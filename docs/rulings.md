@@ -10297,3 +10297,12 @@ Operator, 2026-12-23, first-hand in the session that built R-931. The operator w
   request waits. This is the rule that a snooze already has. The desktop then also shows its notice.
 - The session chose the details: a request from before the settle does not bring the thread back, because the person
   saw it. After the answer the thread is on the shelf Settled again, until the next request or a prompt of the person.
+
+## R-NEW-voicerow — Voice control gets a row of its own in tier 3
+
+Operator, 2026-12-24, first-hand in the session that wrote [voice-control.md](proposals/voice-control.md) (OD-VOC1,
+PLN-003). The operator was asked where voice control of a Mac goes in the work plan: (A) a new row in tier 3, (B) the
+deferred ideas, or (C) a new row in tier 1. The answer: "New row in tier 3".
+
+- Row 4.27 of [priorities.md](plan/priorities.md) is that row, in the category Use.
+- This decides the row only. It approves no requirement of VOC-001 to VOC-024 and names no task.

@@ -1,7 +1,7 @@
 ---
 kind: Proposal
 state: Draft
-evidence: Version 1 (2026-12-24). Not approved. VOC-001 to VOC-024 and the open decisions OD-VOC1 to OD-VOC5. A throwaway test of 2026-12-24 gives the measurements of Section 3. Nothing is built.
+evidence: Version 1.1 (2026-12-24). VOC-001 to VOC-024 are not approved. R-NEW-voicerow decides OD-VOC1 (row 4.27, tier 3). OD-VOC2 to OD-VOC5 are open. A throwaway test of 2026-12-24 gives the measurements of Section 3. Nothing is built.
 ---
 
 # Proposal: voice control of a Mac
@@ -11,12 +11,12 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 | Item | Value |
 | --- | --- |
 | Document | Voice control: say one short request, and Anima does it on this Mac |
-| Version | 1 |
+| Version | 1.1 |
 | Date | 2026-12-24 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 | Status | The header of this document holds the state (PLN-020). History: Draft |
 | From | The operator, 2026-12-24. A VNC session is too much for one or two actions. The operator wants to speak, and to have a small model on the Mac do the action |
-| Serves | No row of work plan Section 4 covers this work. OD-VOC1 asks for one (PLN-003) |
+| Serves | Work plan Section 4, row 4.27 (R-NEW-voicerow) |
 | Identifiers | VOC-001 to VOC-024, OD-VOC1 to OD-VOC5, tasks VC1 to VC5 |
 
 This document obeys the writing rules in Section 0 of the design specification.
@@ -161,11 +161,11 @@ No ruling names a task. Thus none of them can start (PLN-007).
 
 | Number | Question | Recommendation | State |
 | --- | --- | --- | --- |
-| OD-VOC1 | Which row of work plan Section 4 does this work serve? (A) A new row in tier 3, category Use. (B) Row 4.15, deferred ideas: keep the proposal and build nothing. (C) A new row in tier 1. | A. The test is good enough to plan the work, and the launch work of tier 1 stays first | Open |
+| OD-VOC1 | Which row of work plan Section 4 does this work serve? (A) A new row in tier 3, category Use. (B) Row 4.15, deferred ideas: keep the proposal and build nothing. (C) A new row in tier 1. | A. The test is good enough to plan the work, and the launch work of tier 1 stays first | **Decided** (R-NEW-voicerow, operator, 2026-12-24: "New row in tier 3"): A, row 4.27 |
 | OD-VOC2 | Does the first version control only the Mac that hears the person? | Yes. Control of a different Mac is a later proposal, after VOC-024 passes | Open |
 | OD-VOC3 | Can the desktop application carry the microphone entitlement, as a second exception to the rule of no entitlements? | Yes, on one named program only, with the release check changed to permit exactly that key | Open |
 | OD-VOC4 | Where do the two models run? (A) In a helper of the application, on this Mac only. (B) Through the model service of the compute plan. | A. It works when the hub does not answer, and CMP-007 does not cover speech | Open |
-| OD-VOC5 | Do you approve VOC-001 to VOC-024, and task VC1 as the first task? | Yes, after OD-VOC1 to OD-VOC4. VC1 can still stop the work if memory or speed is not good enough | Open |
+| OD-VOC5 | Do you approve VOC-001 to VOC-024, and task VC1 as the first task? | Yes, after OD-VOC2 to OD-VOC4. VC1 can still stop the work if memory or speed is not good enough | Open |
 
 ## 10. Not verified
 
