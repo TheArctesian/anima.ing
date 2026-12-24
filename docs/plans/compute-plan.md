@@ -54,7 +54,7 @@ Level 1 has three layers ([C1](../work-items/compute/C1.md), scope of 2026-11-07
 - **CMP-004.** Level 1 must be complete and in use before Level 2 starts (PH-C-001).
 - **CMP-005.** The hardware signals of layer 1 must come from the daemon that R-084 gave to each machine. Do not add a second reader for a value that the daemon sends (CAP-032).
 - **CMP-006.** The hub must keep three states apart for each variant and each node: catalogued (it can be pulled), downloaded (a copy is on the node), and validated (the copy ran on this runtime and this hardware and gave a correct answer). A variant that can be pulled is not evidence that it runs. The model address lists only validated copies (RTR-011).
-- **CMP-007.** The first release serves text with streaming, and image input for a model with vision. Each other model family of LIBM-008 is a tag of the catalogue only. Before a family is called supported, its request, job, progress and result contract must be agreed, and one model of the family must be validated end to end on a runtime (source: C1).
+- **CMP-007.** The first release serves text with streaming, and image input for a model with vision. Each other model family of LIBM-008 is a tag of the catalogue only. Before a family is called supported, its request, job, progress and result contract must be agreed, and one model of the family must be validated end to end on a runtime (source: C1). Speech recognition on a Mac is needed for voice control (R-NEW-voiceservice); task VC9 of [voice-control-plan.md](voice-control-plan.md) has its contract and its validation.
 
 ### 1.2 Sources
 
@@ -209,7 +209,7 @@ Approved for build (operator, 2026-11-15: "lets build the two buildable ones now
 "Takes work" is the permission of a machine (USE-004 of [jobs.md](../proposals/jobs.md), proposed). The device policy says when a permitted machine takes model work (USE-009).
 
 - **CAP-010.** The operator must set a policy for each compute node: the switch "takes work" of CMP-002, a maximum memory share, a maximum disk share for models, and quiet hours.
-- **CAP-011.** A portable computer must take compute work only on mains power. This is the default, and the operator can change it.
+- **CAP-011.** A portable computer must take compute work only on mains power. This is the default, and the operator can change it. A voice request is an exception (VOC-045 of [voice-control-plan.md](voice-control-plan.md), R-NEW-voiceservice).
 - **CAP-012.** If the operator is active on a client computer, the daemon can refuse new work. The operator sets this for each device.
 - **CAP-013.** When a policy stops a node, the hub must drain it. The node gets no new requests. Current requests continue for 60 seconds or fewer.
 

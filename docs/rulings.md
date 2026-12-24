@@ -10352,6 +10352,7 @@ service of the compute plan. The answer: "A".
 - The speech model runs on the device that hears the person. The model that decides runs on the machine that acts.
 - The model service of the compute plan does not change (CMP-007).
 - This approves no requirement and no task.
+- Changed on the same day by R-NEW-voiceservice: on a computer, the models run through the model service.
 
 ## R-NEW-voicerelease — The first release of voice control can be unreliable
 
@@ -10395,3 +10396,17 @@ question gave two options: (A) remove the rule that Anima does nothing below 60%
 - VOC-008 changes. Anima takes the item with the highest probability, which can be "none of these" or the question.
 - The operator saw the measurements first: 14 of 19 Linux phrases without the rule, and 10 of 20 with it. Without it, the
   model also did "Empty the trash" and "Restart the computer" with no question, in a test where nothing was clicked.
+
+## R-NEW-voiceservice — The models of voice control run through the model service of Anima
+
+Operator, 2026-12-24, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md). The
+operator said about the models: "we running those models through anima we should be". The session showed three gaps and
+asked to change the plan, so that both models run through Anima on a computer, with only the speech of the phone in the
+application. The answer: "Change the plan".
+
+- This changes R-NEW-voicemodels (OD-VOC4). Speech still runs on the device that hears, and the choice on the machine that acts.
+- The three gaps become requirements and task VC9: a way to the local model without the hub (VOC-044), voice on battery as an
+  exception to CAP-011 (VOC-045), and speech on a Mac (CMP-007).
+- The session changed VOC-041 to match: the microphone helper gives the audio to the speech model on the same Mac. It also
+  wrote that a voice request is not in the record of use of the hub, because VOC-034 keeps that list on the target machine.
+- The build and its contracts wait for a ruling.
