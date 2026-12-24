@@ -10352,3 +10352,14 @@ service of the compute plan. The answer: "A".
 - The speech model runs on the device that hears the person. The model that decides runs on the machine that acts.
 - The model service of the compute plan does not change (CMP-007).
 - This approves no requirement and no task.
+
+## R-NEW-voicerelease — The first release of voice control can be unreliable
+
+Operator, 2026-12-24, first-hand in the session that wrote [voice-control.md](proposals/voice-control.md). The operator
+was asked to approve the requirements, with a release bar of 90% correct and no wrong action. The answer: "I think it can
+still be flaky but still release it".
+
+- Missed requests, and wrong actions that do no harm, do not stop a release. The release notes give their counts.
+- The session read "flaky" as reliability, not as safety. Thus a failure of a safety rule still stops a release (VOC-024).
+- The session added the label "Experimental" (VOC-043).
+- The answer did not say if the requirements are approved or if a task can start. OD-VOC5 stays open.
