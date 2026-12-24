@@ -105,7 +105,7 @@ export interface FakeCalls extends ContainerCalls, CatalogueCalls {
   logAnswer: ContainerLog;
 }
 
-export function fakeCalls(containers: readonly Container[] = CONTAINERS): FakeCalls {
+export function fakeCalls(): FakeCalls {
   const answer = <T>(value: T): Promise<HubResult<T>> => Promise.resolve(calls.fail === null ? { ok: true, value } : { ok: false, error: calls.fail });
   const calls: FakeCalls = {
     logsAsked: [],
@@ -118,7 +118,7 @@ export function fakeCalls(containers: readonly Container[] = CONTAINERS): FakeCa
     applies: [{ ...QUEUED, state: 'done', health: 'healthy' }],
     listsAsked: 0,
     fail: null,
-    containers,
+    containers: CONTAINERS,
     logAnswer: LOG,
     list: () => {
       calls.listsAsked += 1;
