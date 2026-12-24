@@ -82,6 +82,24 @@ test('M4-3: VNC uses the iPad viewport with a narrow margin and Back keeps the s
   expect(hub.recording.where({ operation: 'StartSession' })).toHaveLength(1);
 });
 
+for (const [width, height] of [[1280, 800], [1024, 768]] as const) {
+  test(`NAV-005: the tab of an open session stays in reach over the device map at ${String(width)} px`, async ({ page, hub }) => {
+    await page.setViewportSize({ width, height });
+    await openDevices(page);
+    await page.getByRole('button', { name: 'VNC to mac-mini' }).click();
+    const session = page.getByRole('region', { name: 'VNC session on mac-mini' });
+    await expect(session).toBeVisible();
+    await page.getByRole('link', { name: 'Devices', exact: true }).first().click();
+    await expect(session).toBeHidden();
+    await expect(page.getByRole('region', { name: /^3D map/ })).toBeVisible();
+    // The map gives the tabs their line and still ends with the window.
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
+    await page.getByRole('tab', { name: /mac-mini/ }).click();
+    await expect(session).toBeVisible();
+    expect(hub.recording.where({ operation: 'StartSession' })).toHaveLength(1);
+  });
+}
+
 test('MOB-021: on an iPhone VNC fills the screen in each orientation, with one bar under the display', async ({ page, hub }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await page.addInitScript(() => Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_7 like Mac OS X) AppleWebKit/605.1.15' }));

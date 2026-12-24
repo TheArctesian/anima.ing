@@ -26,7 +26,7 @@ test('PRJ-039: GitHub connection guidance and actions fit at narrow and medium w
       account: null,
     } } } });
   });
-  await page.goto('/settings');
+  await page.goto('/settings#settings-integrations');
   const integrations = page.getByRole('region', { name: 'Integrations' });
   const hint = integrations.getByText('Makes a GitHub App in your account', { exact: false });
   const waiting = integrations.getByText('Waiting for you on GitHub', { exact: false });
@@ -61,7 +61,7 @@ test('MOT-043: a switch follows the Reduce motion choice of Settings, also again
     await route.fulfill({ json: { data: { extensions: [{ key: 'projects', name: 'Projects', built: true, fixed: false, on: false, needs: [], worksWith: [], neededBy: [] }] } } });
   });
   const choose = async (choice: 'On' | 'Off'): Promise<number> => {
-    await page.goto('/settings');
+    await page.goto('/settings#settings-appearance');
     await page.getByRole('radiogroup', { name: 'Reduce motion' }).getByRole('radio', { name: choice }).click();
     await page.goto('/extensions');
     const seconds = await page.getByRole('switch', { name: /Projects/u }).evaluate((node) => getComputedStyle(node, '::after').transitionDuration);
