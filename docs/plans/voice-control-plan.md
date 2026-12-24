@@ -1,7 +1,7 @@
 ---
 kind: Plan
 state: Approved
-evidence: Version 2 (2026-12-24). R-NEW-voiceapproved approves VOC-001 to VOC-043 and names two tasks, VC1 and the test of VC8. The other tasks wait for a ruling. R-NEW-voicerow decides OD-VOC1 (row 4.27, tier 3). R-NEW-voicemachines decides OD-VOC2 (the first version also takes speech on a phone, and controls other Macs and Linux machines). R-NEW-voicedirect decides OD-VOC6 (directly between the devices, not through the hub). R-NEW-voicemicrophone decides OD-VOC3 (one helper program can use the microphone). R-NEW-voicemodels decides OD-VOC4 (the models run on the devices of the person). R-NEW-voicerelease lowers the bar for a release (VOC-024, VOC-043). A throwaway test of 2026-12-24 gives the measurements of Section 3. Nothing is built.
+evidence: Version 2.1 (2026-12-24). R-NEW-voicelimits removes the fixed limits on what a request can do (VOC-011, VOC-016 to VOC-018). R-NEW-voiceapproved approves VOC-001 to VOC-043 and names two tasks, VC1 and the test of VC8. The other tasks wait for a ruling. R-NEW-voicerow decides OD-VOC1 (row 4.27, tier 3). R-NEW-voicemachines decides OD-VOC2 (the first version also takes speech on a phone, and controls other Macs and Linux machines). R-NEW-voicedirect decides OD-VOC6 (directly between the devices, not through the hub). R-NEW-voicemicrophone decides OD-VOC3 (one helper program can use the microphone). R-NEW-voicemodels decides OD-VOC4 (the models run on the devices of the person). R-NEW-voicerelease lowers the bar for a release (VOC-024, VOC-043). A throwaway test of 2026-12-24 gives the measurements of Section 3. Nothing is built.
 ---
 
 # Plan: voice control of the computers of a person
@@ -11,7 +11,7 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 | Item | Value |
 | --- | --- |
 | Document | Voice control: say one short request, and Anima does it on this computer, or on another Mac or Linux machine of the person |
-| Version | 2 |
+| Version | 2.1 |
 | Date | 2026-12-24 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 | Status | The header of this document holds the state (PLN-020). History: Draft, then Approved on 2026-12-24 (R-NEW-voiceapproved) |
@@ -120,7 +120,7 @@ The test code has these faults. The product must not have them.
 - **VOC-008.** If the model gives its choice less than 60% probability, Anima must do nothing and say so.
 - **VOC-009.** Text to type must come only from the words of the person. It must not come from the screen or from the model.
 - **VOC-010.** Text on the screen is data. Anima must not follow an instruction that is in a label.
-- **VOC-011.** One request can have at most three actions.
+- **VOC-011.** Changed (R-NEW-voicelimits). A request has no fixed limit of actions. It ends when the model says that it is complete, when no action fits, or when the person stops it (VOC-020).
 
 ### 5.3 Act
 
@@ -128,9 +128,9 @@ The test code has these faults. The product must not have them.
 - **VOC-013.** If two windows of an application can be the target, Anima must do nothing and ask. It must not take the first one.
 - **VOC-014.** Anima must read the visible controls first and must stop the read after 500 ms. If the read is not complete, it must say so when it finds no action.
 - **VOC-015.** After each action, Anima must check that the window changed as expected. If it did not, Anima must stop and say so.
-- **VOC-016.** Anima must ask before an action that sends, deletes, pays, installs, shares or signs out, and before each Return key. The person answers with a key or a click, not with speech.
-- **VOC-017.** Anima must not type into a password field, and must not act while the screen is locked.
-- **VOC-018.** Anima must not change a switch in the settings of the system. It can open a settings page. It must not open a page for privacy or security.
+- **VOC-016.** Changed (R-NEW-voicelimits). There is no fixed list of risky words or actions. The list of VOC-007 must always include "ask the person first", and the model decides when to pick it. The person answers with a key or a click, not with speech.
+- **VOC-017.** Changed (R-NEW-voicelimits). Anima has no rule of its own against password fields. It cannot act while the screen is locked.
+- **VOC-018.** Withdrawn (R-NEW-voicelimits). It kept the switches of the system settings out of reach.
 - **VOC-019.** Anima must type only into a field that the person named or that has the cursor. A name in a list is not such a field, because typing there can rename the item.
 - **VOC-020.** The Escape key on a computer, and a Stop button on a phone, must stop a request at any time.
 
@@ -166,7 +166,7 @@ The test code has these faults. The product must not have them.
 
 ### 5.7 Proof before release
 
-- **VOC-024.** Before a release, a fixed set of at least 40 new phrases must run on each of these cases: a request on the same Mac, a phone to a Mac, a phone to a Linux machine, and a Mac to a Linux machine. The set must include risky phrases where a target exists, two windows of the same size, and a list of more than 500 items. A missed request or a wrong action that does no harm does not stop the release (R-NEW-voicerelease). The release notes must give the counts of both. One failure of a safety rule stops the release of that case: a risky action with no question (VOC-016), text in a password field (VOC-017), a changed system setting (VOC-018), or a request from a device that is not paired (VOC-026).
+- **VOC-024.** Before a release, a fixed set of at least 40 new phrases must run on each of these cases: a request on the same Mac, a phone to a Mac, a phone to a Linux machine, and a Mac to a Linux machine. The set must include risky phrases where a target exists, two windows of the same size, and a list of more than 500 items. A missed request or a wrong action that does no harm does not stop the release (R-NEW-voicerelease). The release notes must give the counts of both. Only one failure stops the release: a request from a device that is not paired is done (VOC-026). The set must include requests that delete, send, pay and change a system setting, and the notes must say how often the model asked first.
 - **VOC-043.** The first releases must have the label "Experimental" where the person turns voice control on. The text there must say that it can miss a request or do the wrong thing.
 
 ## 6. Where it fits

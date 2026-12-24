@@ -10373,3 +10373,16 @@ the two tests can start. The answer: "yes".
 - VOC-001 to VOC-043 are approved. The document moves from the proposals to the plans (PLN-018).
 - Two tasks can start: VC1 (the models without Python) and the test of VC8 (Linux).
 - The build of the function, the contract between devices (VC6) and each release wait for a ruling.
+
+## R-NEW-voicelimits — No fixed limits on what a voice request can do
+
+Operator, 2026-12-24, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md), about the
+rules that stopped a release after R-NEW-voicerelease: "we should not be artificially limiting it, those blocks are
+stupid the model itself restrict it".
+
+- The fixed question before a risky action, the rule against password fields, the rule against switches of the system
+  settings, and the limit of three actions are removed. The model can pick "ask the person first" (VOC-011, VOC-016 to
+  VOC-018).
+- The session kept the pairing of devices (VOC-026). It is not a limit on the model: the model does not see which device
+  sent a request.
+- Not proved: that the model asks or stops by itself. Task VC1 measures it.
