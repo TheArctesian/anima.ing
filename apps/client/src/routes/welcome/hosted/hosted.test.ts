@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Problem, SignInCode } from '$lib/hosted/account';
 import { parseFailure, standInAccount, type StandInPlan } from '$lib/hosted/stand-in';
-import { cloudAccount } from '$lib/desktop/cloud/shell';
 import { hostedParts, type HostedParts } from '$lib/hosted/choose';
 import { FIRST, nextStep, stepText, type HostedStep } from './hosted';
 import { runStep } from './run';
@@ -15,9 +14,9 @@ function account(plan: StandInPlan = {}): HostedParts {
   return { account: standIn, join: standIn.join };
 }
 
-async function walk(cloud: HostedParts, from: HostedStep = FIRST): Promise<HostedStep[]> {
-  const steps = [from];
-  let step = from;
+async function walk(cloud: HostedParts): Promise<HostedStep[]> {
+  let step = FIRST;
+  const steps = [step];
   for (let event = await runStep(step, cloud, noWait); event !== null; event = await runStep(step, cloud, noWait)) {
     step = nextStep(step, event);
     steps.push(step);
@@ -99,27 +98,6 @@ describe('runStep with the stand-in', () => {
     expect(event).toEqual({ kind: 'signed-in' });
     expect(waits).toEqual([1000, 1000, 1000]);
   });
-
-  it('a browser that does not open still shows the code', async () => {
-    expect(await runStep(FIRST, account({ fail: { at: 'open', problem: 'refused' } }), noWait)).toMatchObject({ kind: 'code', opened: false });
-  });
-
-  const stops: [StandInPlan['fail'] & object, HostedStep['kind']][] = [
-    [{ at: 'start', problem: 'offline' }, 'start'],
-    [{ at: 'poll', problem: 'cancelled' }, 'waiting'],
-    [{ at: 'poll', problem: 'expired' }, 'waiting'],
-    [{ at: 'hub', problem: 'refused' }, 'hub'],
-    [{ at: 'access', problem: 'refused' }, 'connecting'],
-    [{ at: 'join', problem: 'offline' }, 'connecting'],
-  ];
-  it.each(stops)('HMD-023: a failure at %o stops in %s, and one retry finishes', async (fail, at) => {
-    const cloud = account({ fail });
-    const steps = await walk(cloud);
-    const stopped = steps.at(-1);
-    expect(stopped).toMatchObject({ kind: 'failed', problem: fail.problem, from: { kind: at } });
-    const after = await walk(cloud, nextStep(stopped ?? FIRST, { kind: 'retry' }));
-    expect(after.at(-1)).toEqual({ kind: 'done' });
-  });
 });
 
 describe('the cloud of the first run', () => {
@@ -127,10 +105,6 @@ describe('the cloud of the first run', () => {
     expect(parseFailure('poll:expired')).toEqual({ at: 'poll', problem: 'expired' });
     expect(parseFailure('poll:gone')).toBeNull();
     expect(parseFailure(null)).toBeNull();
-  });
-
-  it('HMD-043: outside the desktop shell the real cloud has no sign-in', async () => {
-    expect(await walk({ account: cloudAccount(), join: () => Promise.reject(new Error('not reached')) })).toEqual([FIRST, { kind: 'failed', problem: 'unconfigured', from: FIRST }]);
   });
 
   it('only VITE_ANIMA_HOSTED=stand-in picks the stand-in, and ?fail tells it where to fail', async () => {

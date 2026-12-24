@@ -69,7 +69,7 @@ const buttons = (target: HTMLElement) => [...target.querySelectorAll('button')].
 it('FRN-005, S3, MOB-033: Join clears the old token, saves the link address, shows the key, waits for the hub, then offers sign-in', async () => {
   mocks.join.mockResolvedValue({ ok: true, value: { fingerprint: 'ab12-cd34', port: 41_000 } });
   const target = open();
-  await paste(target, INVITE);
+  await paste(target, `  ${INVITE}\n`);
   await settle();
   expect(mocks.join).toHaveBeenCalledWith(INVITE);
   expect(mocks.clear.mock.calls[0]?.[0]).toMatchObject({ origin: 'http://127.0.0.1:41000' });
