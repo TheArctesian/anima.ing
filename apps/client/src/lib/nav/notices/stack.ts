@@ -23,22 +23,42 @@ function fold(cards: HTMLElement, rows: HTMLElement[], room: number): number {
   return rows.length - count;
 }
 
-/** Measure from the bottom edge so scrolling the stack never triggers motion. */
+/** Rows are ordered from the bottom. Only move a group if its previous bottom edge changed. */
+export function travel<T>(before: Map<T, number>, after: Map<T, number>, entry: number): number {
+  if (!after.size) return 0;
+  if (!before.size) return entry;
+  for (const [row, bottom] of after) {
+    const previous = before.get(row);
+    if (previous !== undefined) return previous - bottom;
+  }
+  return entry;
+}
+
+function translate(node: HTMLElement, distance: number) {
+  animate(node, { translate: { y: distance } }, { type: 'instant' });
+  if (distance) animate(node, { translate: { y: 0 } }, springMotion('default', false));
+}
+
+function current(node: HTMLElement) {
+  const [, y = '0'] = node.style.translate.split(' ');
+  return Number.parseFloat(y);
+}
+
+/** The incoming group slides behind the bottom edge. On removal the surface follows the remaining text. */
 function move(cards: HTMLElement, rows: HTMLElement[], offsets: Map<HTMLElement, number>) {
   const next = new Map<HTMLElement, number>();
   for (const row of rows) {
-    if (getComputedStyle(row).visibility !== 'hidden') next.set(row, row.offsetTop - cards.offsetHeight);
+    if (getComputedStyle(row).visibility !== 'hidden') {
+      next.set(row, row.offsetTop + row.offsetHeight - cards.offsetHeight);
+    }
   }
-  if (motionPreference().reduced) return next;
-  for (const [row, top] of next) {
-    const previous = offsets.get(row);
-    if (previous === top) continue;
-    // Continue from the current visual position if another notice arrives mid-flight.
-    const [, y = '0'] = row.style.translate.split(' ');
-    const distance = previous === undefined ? Number.parseFloat(getComputedStyle(cards).rowGap) : previous - top + Number.parseFloat(y);
-    animate(row, { translate: { y: distance } }, { type: 'instant' });
-    animate(row, { translate: { y: 0 } }, springMotion(previous === undefined ? 'default' : 'move', false));
-  }
+  const panel = cards.closest<HTMLElement>('.toasts');
+  if (!panel || (offsets.size === next.size && [...next.keys()].every((row) => offsets.has(row)))) return next;
+  const reduced = motionPreference().reduced;
+  const delta = travel(offsets, next, Number.parseFloat(getComputedStyle(cards).rowGap));
+  const distance = reduced || !next.size ? 0 : delta + current(cards) + current(panel);
+  translate(cards, Math.max(0, distance));
+  translate(panel, Math.min(0, distance));
   return next;
 }
 
