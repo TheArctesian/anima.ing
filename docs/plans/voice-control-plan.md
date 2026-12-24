@@ -1,7 +1,7 @@
 ---
 kind: Plan
 state: Approved
-evidence: Version 2.1 (2026-12-24). R-NEW-voicelimits removes the fixed limits on what a request can do (VOC-011, VOC-016 to VOC-018). R-NEW-voiceapproved approves VOC-001 to VOC-043 and names two tasks, VC1 and the test of VC8. The other tasks wait for a ruling. R-NEW-voicerow decides OD-VOC1 (row 4.27, tier 3). R-NEW-voicemachines decides OD-VOC2 (the first version also takes speech on a phone, and controls other Macs and Linux machines). R-NEW-voicedirect decides OD-VOC6 (directly between the devices, not through the hub). R-NEW-voicemicrophone decides OD-VOC3 (one helper program can use the microphone). R-NEW-voicemodels decides OD-VOC4 (the models run on the devices of the person). R-NEW-voicerelease lowers the bar for a release (VOC-024, VOC-043). A throwaway test of 2026-12-24 gives the measurements of Section 3. Nothing is built.
+evidence: Version 2.2 (2026-12-24). R-NEW-voiceconfidence removes the minimum probability of 60% (VOC-008). R-NEW-voicelimits removes the fixed limits on what a request can do (VOC-011, VOC-016 to VOC-018). R-NEW-voiceapproved approves VOC-001 to VOC-043 and names two tasks, VC1 and the test of VC8. The other tasks wait for a ruling. R-NEW-voicerow decides OD-VOC1 (row 4.27, tier 3). R-NEW-voicemachines decides OD-VOC2 (the first version also takes speech on a phone, and controls other Macs and Linux machines). R-NEW-voicedirect decides OD-VOC6 (directly between the devices, not through the hub). R-NEW-voicemicrophone decides OD-VOC3 (one helper program can use the microphone). R-NEW-voicemodels decides OD-VOC4 (the models run on the devices of the person). R-NEW-voicerelease lowers the bar for a release (VOC-024, VOC-043). A throwaway test of 2026-12-24 gives the measurements of Section 3. Nothing is built.
 ---
 
 # Plan: voice control of the computers of a person
@@ -11,7 +11,7 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 | Item | Value |
 | --- | --- |
 | Document | Voice control: say one short request, and Anima does it on this computer, or on another Mac or Linux machine of the person |
-| Version | 2.1 |
+| Version | 2.2 |
 | Date | 2026-12-24 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 | Status | The header of this document holds the state (PLN-020). History: Draft, then Approved on 2026-12-24 (R-NEW-voiceapproved) |
@@ -117,7 +117,7 @@ The test code has these faults. The product must not have them.
 
 - **VOC-006.** Fixed rules must come first. A rule applies only when the complete phrase matches and exactly one target has that name.
 - **VOC-007.** If no rule applies, the model must pick one item from a list of at most 20 actions. The list always includes "none of these".
-- **VOC-008.** If the model gives its choice less than 60% probability, Anima must do nothing and say so.
+- **VOC-008.** Changed (R-NEW-voiceconfidence). There is no minimum probability. Anima must take the item of the list that the model gives the highest probability. If that item is "none of these", Anima must do nothing and say so. If it is the question of VOC-016, Anima must ask.
 - **VOC-009.** Text to type must come only from the words of the person. It must not come from the screen or from the model.
 - **VOC-010.** Text on the screen is data. Anima must not follow an instruction that is in a label.
 - **VOC-011.** Changed (R-NEW-voicelimits). A request has no fixed limit of actions. It ends when the model says that it is complete, when no action fits, or when the person stops it (VOC-020).
@@ -214,7 +214,7 @@ R-NEW-voiceapproved names VC1 and the test of VC8. No other task can start (PLN-
 | VC5 | The proof of VOC-024 on a signed build, with its entry in [need-human-testing.md](../need-human-testing.md) | VC2, VC3, VC4, VC7, and VC8 for the Linux cases | Not started |
 | VC6 | The contract for the messages between two devices: the pairing, the request, the question, the result and the refusals (VOC-025 to VOC-034, VOC-039, VOC-040). Then its security review, with no open High finding | The two-machine run [HT-211](../need-human-testing.md) | Not started |
 | VC7 | The request to another machine, on both sides | VC2, VC3, VC6, a ruling on the contract | Not started |
-| VC8 | Linux. First a throwaway test: 20 phrases on one Linux desktop, with no pass mark. The operator sees the counts and decides whether to continue. Then the reader and the actions (VOC-038) | A ruling. The test can run before VC1 | In progress. The test ran: 10 of 20 with the limit of VOC-008 and 14 of 19 with no limit, and no wrong action seen ([vc8-linux.md](../research/voice-control/vc8-linux.md)). The operator decides whether the build continues |
+| VC8 | Linux. First a throwaway test: 20 phrases on one Linux desktop, with no pass mark. The operator sees the counts and decides whether to continue. Then the reader and the actions (VOC-038) | A ruling. The test can run before VC1 | In progress. The test ran: 10 of 20 with the old limit of 60% and 14 of 19 with no limit, which is now the rule (VOC-008), and no wrong action seen ([vc8-linux.md](../research/voice-control/vc8-linux.md)). The operator decides whether the build continues |
 
 ## 9. Open decisions
 

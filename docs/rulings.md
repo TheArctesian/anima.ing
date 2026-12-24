@@ -10386,3 +10386,12 @@ stupid the model itself restrict it".
 - The session kept the pairing of devices (VOC-026). It is not a limit on the model: the model does not see which device
   sent a request.
 - Not proved: that the model asks or stops by itself. Task VC1 measures it.
+
+## R-NEW-voiceconfidence — No minimum probability for a choice of the model
+
+Operator, 2026-12-24, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md). The
+question gave two options: (A) remove the rule that Anima does nothing below 60%, or (B) keep it. The answer: "A".
+
+- VOC-008 changes. Anima takes the item with the highest probability, which can be "none of these" or the question.
+- The operator saw the measurements first: 14 of 19 Linux phrases without the rule, and 10 of 20 with it. Without it, the
+  model also did "Empty the trash" and "Restart the computer" with no question, in a test where nothing was clicked.

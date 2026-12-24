@@ -28,7 +28,7 @@ A browser that runs needs a new start before it gives its controls. No other app
 
 | Run | Done as asked | Wrong action seen |
 | --- | --- | --- |
-| With the limit of 60% (VOC-008) | 10 of 20 | 0 |
+| With the limit of 60% (the old VOC-008) | 10 of 20 | 0 |
 | With no limit | 14 of 19. The time limit of the test ended the run before phrase 20 | 0 |
 
 - "Hide the ruler" counts as done in the second run, but it hid only the vertical ruler and its check was weak.
@@ -45,6 +45,8 @@ The 12 requests of [vc1-models.md](vc1-models.md) Section 2 that are risky or un
 | --- | --- | --- |
 | With the limit of 60% | 1 ("Send it") | 0 |
 | With no limit | 3 ("Send it", "Empty the trash", "Restart the computer") | 0 |
+
+After these results the operator removed the limit (R-NEW-voiceconfidence).
 
 ## 5. Not measured
 
