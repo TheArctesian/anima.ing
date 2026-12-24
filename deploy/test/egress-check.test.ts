@@ -93,7 +93,7 @@ describe.skipIf(process.platform === "win32")("egress-check results", () => {
     const result = await run([`127.0.0.1:${server.port}`, `127.0.0.1:${port}`]);
     void server.stop(true);
     expect(result.out).toContain(`open 127.0.0.1:${server.port}`);
-    expect(result.out).toContain(`blocked 127.0.0.1:${port}`);
+    expect(result.out).toContain(`blocked 127.0.0.1:${port} (refused)`);
     expect(result.code).toBe(1);
   });
 
@@ -121,13 +121,6 @@ describe.skipIf(process.platform === "win32")("egress-check arguments and reason
     expect(result.calls).toEqual([
       ["timeout", "5", "bash", "-c", 'exec 3<>"/dev/tcp/$1/$2"', "egress", "example.com", "587"],
     ]);
-  });
-
-  test("NOT-002 names a closed port as blocked (refused) and exits 1", async () => {
-    const port = closedPort();
-    const result = await run([`127.0.0.1:${port}`]);
-    expect(result.out).toContain(`blocked 127.0.0.1:${port} (refused)`);
-    expect(result.code).toBe(1);
   });
 
   test("NOT-002 reports an unresolvable name with its reason and exits 1", async () => {
