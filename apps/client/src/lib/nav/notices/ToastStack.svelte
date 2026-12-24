@@ -89,7 +89,7 @@
     margin: calc(-1 * var(--space-3));
   }
 
-  .window.expanded, .window:has([data-scroll]) {
+  .window.expanded, .window:has(:global([data-scroll])) {
     overflow-y: auto;
     pointer-events: auto;
   }
