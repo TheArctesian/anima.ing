@@ -1,20 +1,20 @@
 ---
-kind: Proposal
-state: Draft
-evidence: Version 1.6 (2026-12-24). VOC-001 to VOC-043 are not approved. R-NEW-voicerow decides OD-VOC1 (row 4.27, tier 3). R-NEW-voicemachines decides OD-VOC2 (the first version also takes speech on a phone, and controls other Macs and Linux machines). R-NEW-voicedirect decides OD-VOC6 (directly between the devices, not through the hub). R-NEW-voicemicrophone decides OD-VOC3 (one helper program can use the microphone). R-NEW-voicemodels decides OD-VOC4 (the models run on the devices of the person). R-NEW-voicerelease lowers the bar for a release (VOC-024, VOC-043). OD-VOC5 is open. A throwaway test of 2026-12-24 gives the measurements of Section 3. Nothing is built.
+kind: Plan
+state: Approved
+evidence: Version 2 (2026-12-24). R-NEW-voiceapproved approves VOC-001 to VOC-043 and names two tasks, VC1 and the test of VC8. The other tasks wait for a ruling. R-NEW-voicerow decides OD-VOC1 (row 4.27, tier 3). R-NEW-voicemachines decides OD-VOC2 (the first version also takes speech on a phone, and controls other Macs and Linux machines). R-NEW-voicedirect decides OD-VOC6 (directly between the devices, not through the hub). R-NEW-voicemicrophone decides OD-VOC3 (one helper program can use the microphone). R-NEW-voicemodels decides OD-VOC4 (the models run on the devices of the person). R-NEW-voicerelease lowers the bar for a release (VOC-024, VOC-043). A throwaway test of 2026-12-24 gives the measurements of Section 3. Nothing is built.
 ---
 
-# Proposal: voice control of the computers of a person
+# Plan: voice control of the computers of a person
 
-Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this proposal (PLN-005).
+Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this plan (PLN-005).
 
 | Item | Value |
 | --- | --- |
 | Document | Voice control: say one short request, and Anima does it on this computer, or on another Mac or Linux machine of the person |
-| Version | 1.6 |
+| Version | 2 |
 | Date | 2026-12-24 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
-| Status | The header of this document holds the state (PLN-020). History: Draft |
+| Status | The header of this document holds the state (PLN-020). History: Draft, then Approved on 2026-12-24 (R-NEW-voiceapproved) |
 | From | The operator, 2026-12-24. A VNC session is too much for one or two actions. The operator wants to speak, and to have a small local model do the action. An example is to speak on a phone and press a button on a laptop |
 | Serves | Work plan Section 4, row 4.27 (R-NEW-voicerow) |
 | Identifiers | VOC-001 to VOC-043, OD-VOC1 to OD-VOC6, tasks VC1 to VC8 |
@@ -171,9 +171,9 @@ The test code has these faults. The product must not have them.
 
 ## 6. Where it fits
 
-| Part of Anima | What exists | What this proposal needs |
+| Part of Anima | What exists | What this plan needs |
 | --- | --- | --- |
-| Microphone button of Code | The button and the recording pill are in `apps/client/src/lib/code/composer/voice/`. No speech engine is behind them ("Voice input is not built yet.") | The same speech part can serve dictation. Dictation stays with task TH69 of [agent-threads.md](agent-threads.md); this proposal does not take it |
+| Microphone button of Code | The button and the recording pill are in `apps/client/src/lib/code/composer/voice/`. No speech engine is behind them ("Voice input is not built yet.") | The same speech part can serve dictation. Dictation stays with task TH69 of [agent-threads.md](../proposals/agent-threads.md); this plan does not take it |
 | Mac input | `crates/anima-rdp-host` sends keys, pointer moves and scrolls with public functions (MRDP-002) | Share the native input part. Add a reader of accessibility data, which does not exist now |
 | Mac permissions | `request_permissions` asks for Screen Recording and input together | A separate request for input only (VOC-021) |
 | Signing | `check-mach-o.sh` refuses each entitlement. MRDP-008 permits one exception, which is not built | A second exception for the microphone (`com.apple.security.device.audio-input`), and a usage text for it. VOC-041 permits it for one helper program (R-NEW-voicemicrophone) |
@@ -181,9 +181,9 @@ The test code has these faults. The product must not have them.
 | Part that acts | The daemon accepts only a fixed list of work types (USE-006), and its queue is for jobs | The desktop application acts, because it runs as the logged-in person. No new work type |
 | Linux input | Screen sharing uses krfb through the RemoteDesktop portal, or WayVNC (LVS-002) | A reader and presses through AT-SPI, which do not exist now |
 | Phone application | It asks for the camera and the location. It has no microphone use | A microphone usage text, the button, and the speech part for the phone |
-| Models | [compute-plan.md](../plans/compute-plan.md) owns the model service. CMP-007 does not support speech yet | The models run in the application: speech on the speaking device, the choice on the target machine (VOC-042, R-NEW-voicemodels) |
+| Models | [compute-plan.md](compute-plan.md) owns the model service. CMP-007 does not support speech yet | The models run in the application: speech on the speaking device, the choice on the target machine (VOC-042, R-NEW-voicemodels) |
 
-R-296 (2026-11-20) said "not voice" for the functions of the Code page. This proposal is a different function: it controls a computer.
+R-296 (2026-11-20) said "not voice" for the functions of the Code page. This plan is a different function: it controls a computer.
 The operator asked for it on 2026-12-24, after that ruling. R-296 does not change.
 
 The first version includes a phone, other Macs and Linux machines (R-NEW-voicemachines). The hub does not
@@ -193,7 +193,7 @@ Measured in the spike L1-12, with both ends on one machine: a request on an open
 and 10.4 ms through a relay. The start of the receiving side took 1.5 to 4.5 seconds. Thus the target machine must start
 it before the first request, and the speaking device must keep the connection open (VOC-040).
 
-## 7. Not in this proposal
+## 7. Not in this plan
 
 - Control of a phone or of a Windows machine, and speech on a Linux or Windows machine.
 - Control of the machine of a different person.
@@ -203,7 +203,7 @@ it before the first request, and the speaking device must keep the connection op
 
 ## 8. Tasks
 
-No ruling names a task. Thus none of them can start (PLN-007).
+R-NEW-voiceapproved names VC1 and the test of VC8. No other task can start (PLN-007).
 
 | Task | Content | Needs | State |
 | --- | --- | --- | --- |
@@ -224,7 +224,7 @@ No ruling names a task. Thus none of them can start (PLN-007).
 | OD-VOC2 | Does the first version control only the Mac that hears the person? | Yes. Control of a different Mac is a later proposal, after VOC-024 passes | **Decided** (R-NEW-voicemachines, operator, 2026-12-24: "Other Macs too", then "Yeah other macs and linux machines too"): no. The first version controls the other Macs and the Linux machines of the person, and takes speech on a phone. Against the recommendation |
 | OD-VOC3 | Can the desktop application carry the microphone entitlement, as a second exception to the rule of no entitlements? | Yes, on one named program only, with the release check changed to permit exactly that key | **Decided** (R-NEW-voicemicrophone, operator, 2026-12-24: "Allow one helper"): yes, on one helper program only (VOC-041) |
 | OD-VOC4 | Where do the two models run? (A) In a helper of the application: speech on the speaking device, the choice on the target machine. Each device then keeps the models that it uses. (B) Through the model service of the compute plan. | A. A request on this Mac then works when the hub does not answer, and CMP-007 does not cover speech | **Decided** (R-NEW-voicemodels, operator, 2026-12-24: "A"): A, on the devices (VOC-042) |
-| OD-VOC5 | Do you approve VOC-001 to VOC-043, with task VC1 and the Linux test of VC8 as the first tasks? | Yes. VC1 can still stop the work if memory or speed is not good enough | Open |
+| OD-VOC5 | Do you approve VOC-001 to VOC-043, with task VC1 and the Linux test of VC8 as the first tasks? | Yes. VC1 can still stop the work if memory or speed is not good enough | **Decided** (R-NEW-voiceapproved, operator, 2026-12-24: "yes"): yes. VC1 and the test of VC8 can start. The build of the function waits for their results and a ruling |
 | OD-VOC6 | How does a request get to another machine? (A) Through the hub, signed by the speaking device and checked by the target machine. (B) Through the hub, and the target machine trusts the hub. (C) Directly between the two devices, with no hub. | A. It works from any network that reaches the hub, and a hub that is broken into cannot control a machine. With B it can. C needs a new connection between two devices | **Decided** (R-NEW-voicedirect, operator, 2026-12-24: "I think C, or whatever the fastarst route, we don't need it to be centralised"): C, directly. A relay carries it only when no direct path exists. Against the recommendation. The text of the recommendation was wrong in one point: a connection of this type already exists in the link (Section 6) |
 
 ## 10. Not verified

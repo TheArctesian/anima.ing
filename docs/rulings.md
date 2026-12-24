@@ -10300,7 +10300,7 @@ Operator, 2026-12-23, first-hand in the session that built R-931. The operator w
 
 ## R-NEW-voicerow — Voice control gets a row of its own in tier 3
 
-Operator, 2026-12-24, first-hand in the session that wrote [voice-control.md](proposals/voice-control.md) (OD-VOC1,
+Operator, 2026-12-24, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md) (OD-VOC1,
 PLN-003). The operator was asked where voice control of a Mac goes in the work plan: (A) a new row in tier 3, (B) the
 deferred ideas, or (C) a new row in tier 1. The answer: "New row in tier 3".
 
@@ -10309,7 +10309,7 @@ deferred ideas, or (C) a new row in tier 1. The answer: "New row in tier 3".
 
 ## R-NEW-voicemachines — The first version of voice control includes a phone, other Macs and Linux machines
 
-Operator, 2026-12-24, first-hand in the session that wrote [voice-control.md](proposals/voice-control.md) (OD-VOC2).
+Operator, 2026-12-24, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md) (OD-VOC2).
 The operator was asked which Macs the first version controls: (A) only the Mac that hears the person, recommended, or
 (B) the other Macs of the person too, from the start, with changes of the hub, a security review, new tests and a later
 release. The answer: "Other Macs too".
@@ -10323,7 +10323,7 @@ speaks on a phone and presses a button on a laptop.
 
 ## R-NEW-voicedirect — A voice request goes directly between the devices
 
-Operator, 2026-12-24, first-hand in the session that wrote [voice-control.md](proposals/voice-control.md) (OD-VOC6).
+Operator, 2026-12-24, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md) (OD-VOC6).
 The operator was asked how a request gets from the speaking device to another machine: (A) through the hub and signed by
 the speaking device, recommended, (B) through the hub, which the machine trusts, or (C) directly between the two devices.
 The answer: "I think C, or whatever the fastarst route, we don't need it to be centralised".
@@ -10334,7 +10334,7 @@ The answer: "I think C, or whatever the fastarst route, we don't need it to be c
 
 ## R-NEW-voicemicrophone — One helper program of the Mac application can use the microphone
 
-Operator, 2026-12-24, first-hand in the session that wrote [voice-control.md](proposals/voice-control.md) (OD-VOC3).
+Operator, 2026-12-24, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md) (OD-VOC3).
 The operator was asked whether the Mac application can have the microphone permission, when no program of it has an
 entitlement now: (A) yes, for one small helper only, recommended, or (B) no, and the person speaks only on a phone. The
 answer: "Allow one helper".
@@ -10345,7 +10345,7 @@ answer: "Allow one helper".
 
 ## R-NEW-voicemodels — The models of voice control run on the devices of the person
 
-Operator, 2026-12-24, first-hand in the session that wrote [voice-control.md](proposals/voice-control.md) (OD-VOC4).
+Operator, 2026-12-24, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md) (OD-VOC4).
 The operator was asked where the two models run: (A) on the devices, inside Anima, recommended, or (B) through the model
 service of the compute plan. The answer: "A".
 
@@ -10355,7 +10355,7 @@ service of the compute plan. The answer: "A".
 
 ## R-NEW-voicerelease — The first release of voice control can be unreliable
 
-Operator, 2026-12-24, first-hand in the session that wrote [voice-control.md](proposals/voice-control.md). The operator
+Operator, 2026-12-24, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md). The operator
 was asked to approve the requirements, with a release bar of 90% correct and no wrong action. The answer: "I think it can
 still be flaky but still release it".
 
@@ -10363,3 +10363,13 @@ still be flaky but still release it".
 - The session read "flaky" as reliability, not as safety. Thus a failure of a safety rule still stops a release (VOC-024).
 - The session added the label "Experimental" (VOC-043).
 - The answer did not say if the requirements are approved or if a task can start. OD-VOC5 stays open.
+
+## R-NEW-voiceapproved — The requirements of voice control are approved, and its two tests start
+
+Operator, 2026-12-24, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md)
+(OD-VOC5). The operator was asked to approve the requirements with the lower release bar of R-NEW-voicerelease, so that
+the two tests can start. The answer: "yes".
+
+- VOC-001 to VOC-043 are approved. The document moves from the proposals to the plans (PLN-018).
+- Two tasks can start: VC1 (the models without Python) and the test of VC8 (Linux).
+- The build of the function, the contract between devices (VC6) and each release wait for a ruling.
