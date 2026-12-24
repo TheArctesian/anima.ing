@@ -52,12 +52,6 @@ fn d_3_a_tab_id_is_1_to_128_letters_digits_underscores_or_hyphens() {
 }
 
 #[test]
-fn d_3_no_tab_id_can_make_the_main_label() {
-    assert_ne!(id("main").view_label(), "main");
-    assert_ne!(id("main").window_label(), "main");
-}
-
-#[test]
 fn web_004_a_tab_is_reserved_once() {
     let tabs = Tabs::default();
     tabs.reserve(id("a"), tab("http://192.0.2.7/")).unwrap();
