@@ -11,3 +11,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `6470f0282` (2026-12-15, H159), by source. AgentUsageModal uses Modal directly in screen mode. The optional opaque surface on ConfirmModal defaults off and leaves all four Agent usage frames unchanged.
 
 - Compared: `d85188059` (2026-12-16, MA-8), by source. The usage dialog keeps the totals and the columns for sessions, prompts, tokens and cost. The values roll in their existing cells.
+- Compared: `e0f1e78c0` (2026-12-24). Compared the dialog styles by source. The desktop surface has softer corners and keeps the 5% inset. Full-screen phone dialogs still have square corners.

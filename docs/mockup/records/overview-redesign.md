@@ -49,3 +49,4 @@
 
 - Compared: `4bfebce6b` (CVM-T1, 2026-12-23), by source. The change adds one choice to the dialog of "Add device" on the Devices page. This mockup does not draw that dialog.
 - Compared: `bba2f0dbd` (2026-12-24, MA-8), the merge of `dev` and of `bots/th233-draft-card` into `ux/odometer`, by source and by a comparison of WebKit pictures with the branch before the odometer, in dark at 1280 and 390 px, with made-up data. The overview of a device keeps its order and its cards. The readings roll when they change.
+- Compared: `e0f1e78c0` (2026-12-24). The missing device page now has a search mark and one way back to Devices. Checked that state in WebKit. The populated overview is unchanged.
