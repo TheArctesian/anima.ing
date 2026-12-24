@@ -7,6 +7,7 @@
   const { now }: { now: Date } = $props();
   const hub = useHub();
   const banner = $derived(unreachableBanner(hub.status.current, hub.address.origin, now, hubIsHosted(hub.address.origin)));
+  let online = $state(navigator.onLine);
   let dismissed = $state(false);
 
   $effect(() => {
@@ -14,9 +15,11 @@
   });
 </script>
 
-<Toast tone="warning" title={dismissed ? null : banner?.title ?? null} dismiss={() => (dismissed = true)}>
+<svelte:window ononline={() => (online = true)} onoffline={() => (online = false)} />
+
+<Toast tone="warning" title={dismissed || !banner ? null : online ? banner.title : 'You’re offline'} dismiss={() => (dismissed = true)}>
   {#if banner}
-    <span>{banner.advice}</span>
+    <span>{#if online}{banner.advice}.{:else}We’ll try to reconnect automatically.{/if}</span>
     <span class="source">
       <span>{banner.origin}</span>
       <span class="age">{banner.age}</span>
@@ -26,6 +29,8 @@
 
 <style>
   .source {
+    margin-block-start: var(--space-1);
+    font-size: var(--text-xs);
     display: flex;
     flex-wrap: wrap;
     column-gap: var(--space-4);

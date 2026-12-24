@@ -5,7 +5,7 @@
   import { fade } from '$lib/motion/roles/transitions';
 
   const icons = {
-    success: 'carbon:checkmark-outline',
+    success: 'carbon:checkmark',
     warning: 'carbon:warning-alt',
     update: 'carbon:download',
     error: 'carbon:warning-alt',
@@ -74,7 +74,7 @@
     align-items: start;
     gap: var(--space-3);
     position: relative;
-    padding: var(--space-2) var(--space-4);
+    padding: var(--space-3) var(--space-4);
     font-family: var(--font-ui);
     font-size: var(--text-md);
     line-height: var(--leading-normal);
@@ -84,7 +84,10 @@
   .symbol {
     display: grid;
     place-items: center;
-    block-size: var(--space-6);
+    inline-size: var(--space-8);
+    block-size: var(--space-8);
+    border-radius: var(--radius-pill);
+    background: var(--notice-rule);
     color: var(--text-secondary);
   }
 
@@ -97,12 +100,25 @@
     background: var(--notice-rule);
   }
 
-  [data-tone='warning'] .symbol { color: var(--status-warning-text); }
-  [data-tone='error'] .symbol, .problem { color: var(--status-down-text); }
+  [data-tone='success'] .symbol {
+    background: var(--status-up-tint);
+    color: var(--status-up-text);
+  }
+
+  [data-tone='warning'] .symbol {
+    background: var(--status-degraded-tint);
+    color: var(--status-degraded-text);
+  }
+
+  [data-tone='error'] .symbol {
+    background: var(--status-down-tint);
+    color: var(--status-down-text);
+  }
+
+  .problem { color: var(--status-down-text); }
 
   .body {
     display: grid;
-    gap: 0;
     justify-items: start;
     overflow-wrap: anywhere;
     text-wrap: pretty;
@@ -119,6 +135,10 @@
     line-height: var(--space-6);
   }
 
+  p:first-child:not(:last-child) {
+    margin-block-end: var(--space-1);
+  }
+
   button {
     display: grid;
     place-items: center;
@@ -127,7 +147,7 @@
     border-radius: var(--radius-md);
     font: inherit;
     font-size: var(--text-md);
-    transition: background-color var(--duration-fast) var(--ease-enter);
+    transition: background-color var(--duration-fast) var(--ease-enter), color var(--duration-fast) var(--ease-enter);
   }
 
   .close {
@@ -152,7 +172,11 @@
     font-weight: var(--weight-medium);
   }
 
-  button:hover {
+  @media (hover: hover) {
+    .toast:hover .close { color: var(--text-secondary); }
+  }
+
+  button:hover, .toast .close:is(:hover, :focus-visible) {
     color: var(--text);
     background: var(--notice-rule);
   }
@@ -164,7 +188,11 @@
   }
 
   @media (pointer: coarse), (max-width: 767.98px) {
-    button { min-block-size: var(--target-min-touch); }
+    p:first-child:not(:last-child) {
+    margin-block-end: var(--space-1);
+  }
+
+  button { min-block-size: var(--target-min-touch); }
     .close {
       inline-size: var(--target-min-touch);
       margin: calc(-1 * var(--space-2));

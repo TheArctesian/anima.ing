@@ -53,18 +53,35 @@
     z-index: var(--layer-toast);
     inset-inline-start: calc(var(--nav-inline-size) + var(--gutter));
     inset-block-end: var(--gutter);
-    inline-size: min(calc(var(--space-16) * 6), calc(100vw - var(--nav-inline-size) - var(--gutter) * 2));
+    inline-size: min(calc(var(--space-16) * 6 + var(--space-6)), calc(100vw - var(--nav-inline-size) - var(--gutter) * 2));
     pointer-events: none;
     --room: 45dvh;
+    opacity: 0;
+    transition: opacity var(--duration-fast) var(--ease-exit);
+  }
+
+  /* Svelte makes a leaving row inert when its fade begins. */
+  .toasts:has(:global(.toast:not([inert]))) {
+    opacity: 1;
+    transition: opacity var(--duration-base) var(--ease-enter);
   }
 
   .toasts:has(:global(.toast)) {
     --notice-rule: var(--border-subtle);
-    overflow: clip;
     pointer-events: auto;
     border-radius: calc(var(--radius-lg) * 3);
-    background: var(--surface-raised);
-    box-shadow: var(--elevation-2), inset 0 0 0 var(--border-thin) var(--notice-rule);
+    background: linear-gradient(var(--status-degraded-wash), transparent) var(--surface-raised);
+    box-shadow: inset 0 0 0 var(--border-thin) var(--notice-rule);
+  }
+
+  .toasts:has(:global(.toast))::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: var(--elevation-2);
+    opacity: var(--opacity-disabled);
+    pointer-events: none;
   }
 
   button {
@@ -76,6 +93,8 @@
     pointer-events: auto;
     padding: 0 var(--space-4);
     border: 0;
+    border-start-start-radius: inherit;
+    border-start-end-radius: inherit;
     border-block-end: var(--border-thin) solid var(--notice-rule);
     background: none;
     color: var(--text-secondary);
@@ -99,9 +118,10 @@
     display: flex;
     flex-direction: column;
     max-block-size: var(--room);
-    overflow: visible;
+    overflow: clip;
     overscroll-behavior: contain;
     padding-block: var(--space-1);
+    border-radius: inherit;
   }
 
   .window.expanded, .window:has(:global([data-scroll])) {

@@ -37,7 +37,7 @@ function move(cards: HTMLElement, rows: HTMLElement[], offsets: Map<HTMLElement,
     const [, y = '0'] = row.style.translate.split(' ');
     const distance = previous === undefined ? Number.parseFloat(getComputedStyle(cards).rowGap) : previous - top + Number.parseFloat(y);
     animate(row, { translate: { y: distance } }, { type: 'instant' });
-    animate(row, { translate: { y: 0 } }, springMotion('snappy', false));
+    animate(row, { translate: { y: 0 } }, springMotion(previous === undefined ? 'default' : 'move', false));
   }
   return next;
 }

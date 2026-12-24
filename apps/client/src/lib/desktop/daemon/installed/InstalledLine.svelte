@@ -5,8 +5,8 @@
 
 <Toast
   tone="success"
-  title={daemonInstalledNow.shown ? 'Daemon installed' : null}
+  title={daemonInstalledNow.shown ? 'Your daemon is installed' : null}
   dismiss={() => (daemonInstalledNow.shown = false)}
 >
-  <span>This computer now reports metrics, tools and AI agent usage counts to this hub.</span>
+  <span>This computer now reports metrics, installed tools and AI agent usage counts to your hub.</span>
 </Toast>

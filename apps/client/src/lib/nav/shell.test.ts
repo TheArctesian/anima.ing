@@ -165,9 +165,22 @@ it('NET-004: when unreachable the banner shows the problem, the hub, the advice 
   const lastContactAt = new Date(NOW.getTime() - 5 * 60_000);
   show('/devices', { connection: 'unreachable', lastContactAt });
   const text = document.querySelector('.toasts [role="status"]:last-child')?.textContent ?? '';
-  for (const part of ['Not on the network', 'https://no-hub.invalid', 'Check the VPN client', 'Data from 5 minutes ago']) {
+  for (const part of ['We can’t reach your hub', 'https://no-hub.invalid', 'Check the VPN client', 'Data from 5 minutes ago']) {
     expect(text).toContain(part);
   }
+});
+
+it('distinguishes an offline device from a hub that has not answered yet', () => {
+  show('/devices', { connection: 'unreachable', lastContactAt: null });
+  window.dispatchEvent(new Event('offline'));
+  flushSync();
+  const warning = document.querySelector('.toasts [data-tone="warning"]');
+  expect(warning?.textContent).toContain('You’re offline');
+  expect(warning?.textContent).toContain('We’ll try to reconnect automatically.');
+  window.dispatchEvent(new Event('online'));
+  flushSync();
+  expect(warning?.textContent).toContain('We can’t reach your hub');
+  expect(warning?.textContent).toContain('Check the VPN client');
 });
 
 it('NET-004: the data age moves on with the clock', () => {
