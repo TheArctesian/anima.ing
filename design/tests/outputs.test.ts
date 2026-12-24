@@ -169,6 +169,12 @@ describe('materials and motion', () => {
     expect(reducedMotion()).not.toContain('threshold');
   });
 
+  test('MOT-040 under reduced motion every spring becomes an instant move', () => {
+    for (const name of ['default', 'snappy', 'move', 'momentum']) {
+      expect(reducedMotion()).toContain(`--spring-${name}: 0ms linear;`);
+    }
+  });
+
   test('MOT-041 TypeScript exports the reduced values without touching thresholds', () => {
     expect(typescript).toContain('export const reducedMotion = {');
     const reduced = typescript.slice(typescript.indexOf('export const reducedMotion'));
