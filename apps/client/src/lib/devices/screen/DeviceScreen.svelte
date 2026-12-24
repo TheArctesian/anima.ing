@@ -1,4 +1,5 @@
 <script lang="ts">
+  import StateMark from '$lib/states/StateMark.svelte';
   import { onMount, untrack } from 'svelte';
   import type { CardDevice } from '$lib/devices/api';
   import LogsPanel from '$lib/events/panel/LogsPanel.svelte';
@@ -174,7 +175,7 @@
       onclick={() => {
         void listing.retry();
       }}
-      {@attach press()}>Retry</button
+      {@attach press()}>Try again</button
     >
   </div>
 {/if}
@@ -199,6 +200,7 @@
       {:else if list.devices.length === 0}
         <div class="empty">
           {#if isFiltered(query)}
+            <StateMark icon="carbon:search" />
             <p>No devices match</p>
             <button
               type="button"
@@ -209,7 +211,8 @@
               {@attach press()}>Clear filters</button
             >
           {:else}
-            <p>No devices yet</p>
+            <StateMark icon="carbon:screen" />
+            <p>Let’s connect your first device</p>
             {#if offersApplication}
               <!-- HMD-066: a browser may be the first sign-in of an account, and a hosted hub gets its computers from the application. -->
               <p class="how">Install the Anima.ing application on a computer and sign in there. The computer then shows here.</p>
@@ -308,15 +311,18 @@
 
   .empty {
     flex-direction: column;
-    padding: var(--space-12);
-    color: var(--text-secondary);
+    padding: var(--space-12) var(--space-4);
+    text-align: center;
+    text-wrap: balance;
+    font-weight: var(--weight-medium);
     font-size: var(--text-lg);
   }
 
   .empty .how {
     max-inline-size: calc(var(--space-16) * 6);
+    color: var(--text-secondary);
+    font-weight: var(--weight-regular);
     font-size: var(--text-md);
-    text-align: center;
   }
 
   .more {
@@ -328,7 +334,7 @@
     min-block-size: var(--target-min-desktop);
     padding: 0 var(--space-3);
     border: var(--border-thin) solid var(--border-strong);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-control);
     background: var(--surface-overlay);
     color: var(--text);
     font: inherit;

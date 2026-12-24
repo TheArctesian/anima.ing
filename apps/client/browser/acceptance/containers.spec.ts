@@ -33,7 +33,7 @@ test.describe('signed in', () => {
     await page.getByText('mac-mini', { exact: true }).first().click();
     await page.getByRole('tab', { name: 'Containers' }).click();
     await expect(page.getByRole('alert')).toContainText('finds no docker command');
-    await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
     expect(watch.pageErrors).toEqual([]);
   });
 });
