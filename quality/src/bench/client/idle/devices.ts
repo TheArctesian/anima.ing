@@ -5,7 +5,7 @@ import type { Command } from "../../command.ts";
 import { launch, pinToBrowserCpus, type Browser } from "../engine.ts";
 import { DEVICE_ROW } from "../screens.ts";
 import { clientOptions, print, startStack, stopStack, visit, write, type ClientOptions, type Stack } from "../stack.ts";
-import { STALL_MS, until } from "../watch.ts";
+import { STALL_MS, sampled, until } from "../watch.ts";
 import { COUNT_WAKES, minuteOf, pageProcesses, processOf, type Rest } from "./minute.ts";
 
 /** Twice the longest timer of the page, the 15 s of the shared map. */
@@ -39,7 +39,9 @@ export const s84IdleDevices: Command = async (root, args) => {
   const browser = await launch(options.tree, options.browser);
   try {
     for (let run = 0; run < options.runs; run++) {
-      for (const [name, { cpuMs, counts }] of Object.entries(await watchOnce(options, browser, stack, windowMs))) {
+      const { all, stalls } = await sampled(1, () => watchOnce(options, browser, stack, windowMs));
+      for (const [name, { cpuMs, counts: seen }] of all.flatMap(Object.entries<Rest>)) {
+        const counts = { ...seen, stalls };
         write(options, {
           metric: `s84-${name.replaceAll("_", "-")}`, unit: "ms", samples: [cpuMs], counts,
           clock: { start: "5 s after the page was idle, or was told that it is hidden", stop: `${windowMs / 1000} s later, scaled to a minute`, where: `the processor time of the page's process, ${options.browser} headless` },
