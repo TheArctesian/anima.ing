@@ -14,6 +14,7 @@
   import { readChosen } from '../import/files';
   import { IMPORT_SOURCES } from '../import/sources';
   import { TERMS_COPY, WORKER_CAUTION_COPY } from '../words';
+  import { seeded } from '../draft/draft';
   import { BotChoicesRead } from './choices.svelte';
   import { draftOf, emptyDraft, formPlaces, inputOf, pinned, withImported, type BotDraft, type DraftField } from './form';
   import RemoteModel from '../../mobile/launch/RemoteModel.svelte';
@@ -42,8 +43,9 @@
     // Keep the draft and original revision together across polling updates.
     const key = bots.editing;
     const bot = untrack(() => bots.list.find((each) => each.id === key));
+    const seed = untrack(() => (key === 'new' ? bots.takeSeed() : null));
     editing = bot;
-    draft = bot === undefined ? emptyDraft(bots.zone) : draftOf(bot, bots.zone);
+    draft = bot !== undefined ? draftOf(bot, bots.zone) : seed === null ? emptyDraft(bots.zone) : seeded(emptyDraft(bots.zone), seed, bots.zone);
     errors = {};
     refusal = null;
     void read.load();
