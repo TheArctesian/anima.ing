@@ -36,12 +36,13 @@ import { s40HostingStorage } from "./hosting/storage.ts";
 import { s35HostingOpen, s36HostingFilter } from "./hosting/fleet.ts";
 import { s76LibraryImport } from "./library/import.ts";
 import { s75LibraryOpen } from "./library/open.ts";
+import { s81LibraryScan } from "./library/scan.ts";
 import { s34LogsExport } from "./logs/export.ts";
 import { s32LogsFilter } from "./logs/filter.ts";
 import { s33LogsScroll } from "./logs/scroll.ts";
 import { s1LaunchAgain } from "./launch/again.ts";
 import { s1Launch } from "./launch/first.ts";
-import { s2DevicesOpen, s22DevicesPhone, s31LogsOpen, s3DetailOpen, s4HeavyOpen, s4Survey } from "./open.ts";
+import { s2DevicesOpen, s22DevicesPhone, s31LogsOpen, s3DetailOpen, s4HeavyOpen, s4Survey, s79ExtensionsOpen } from "./open.ts";
 import { s69ProjectsArrange } from "./projects/arrange.ts";
 import { s70ProjectDetail } from "./projects/detail.ts";
 import { s72ProjectFile } from "./projects/file.ts";
@@ -55,8 +56,11 @@ import { s63TerminalOutput } from "./sessions/shell/output.ts";
 import { s62TerminalTyping } from "./sessions/shell/typing.ts";
 import { s57SshOpen } from "./sessions/ssh.ts";
 import { s67SessionTabs } from "./sessions/tabs.ts";
+import { s78Appearance } from "./settings/appearance.ts";
+import { s77SettingsOpen } from "./settings/open.ts";
 import { s19RecentCopy } from "./launch/recent-copy.ts";
 import { s74AgentUsage } from "./usage/open.ts";
+import { s80VpnOpen } from "./vpn/open.ts";
 
 export const commands: Record<string, Command> = {
   "s1-launch": s1Launch,
@@ -126,4 +130,9 @@ export const commands: Record<string, Command> = {
   "s74-agent-usage": s74AgentUsage,
   "s75-library-open": s75LibraryOpen,
   "s76-library-import": s76LibraryImport,
+  "s77-settings-open": s77SettingsOpen,
+  "s78-appearance": s78Appearance,
+  "s79-extensions-open": s79ExtensionsOpen,
+  "s80-vpn-open": s80VpnOpen,
+  "s81-library-scan": s81LibraryScan,
 };

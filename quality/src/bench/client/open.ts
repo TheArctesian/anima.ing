@@ -2,7 +2,7 @@
 import type { Command } from "../command.ts";
 import { summarise } from "../samples.ts";
 import { launch, pinToBrowserCpus, type Browser } from "./engine.ts";
-import { DETAIL_CHARTS, DETAIL_CONTENT, DEVICE_ROW, LOG_ROW, LOG_TIMELINE, PHONE_ATTENTION, PHONE_ROW, SCREENS, START_SCREEN, linkSelector } from "./screens.ts";
+import { DETAIL_CHARTS, DETAIL_CONTENT, DEVICE_ROW, EXTENSION_ROW, LOG_ROW, LOG_TIMELINE, PHONE_ATTENTION, PHONE_ROW, SCREENS, START_SCREEN, linkSelector } from "./screens.ts";
 import { clientOptions, freshVisit, print, startStack, stopStack, visit, write, type ClientOptions, type Stack } from "./stack.ts";
 import { countsOf } from "./traffic.ts";
 import { STALL_MS, arm, painted, sampled, until } from "./watch.ts";
@@ -107,6 +107,10 @@ export const s4HeavyOpen: Command = (root, args) =>
     if (screen === undefined) throw new Error(`bench: no screen ${name}`);
     return fromScreen(`s4-heavy-open-${name}`, screen.from, screen.tap, screen.content);
   }));
+
+/** The lightest screen of the navigation: what a screen costs without its own work. */
+export const s79ExtensionsOpen: Command = (root, args) =>
+  withOpenings(root, args, 18489, () => [fromScreen("s79-extensions-open", START_SCREEN, linkSelector("/extensions"), EXTENSION_ROW)]);
 
 const NAV_LINKS = `[...new Set([...document.querySelectorAll('nav a[href^="/"]')].map((link) => link.getAttribute('href')))]`;
 

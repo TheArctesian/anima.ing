@@ -21,6 +21,9 @@ export const PHONE_ATTENTION = ".results details.history";
 export const LOG_ROW = '.work ol[aria-label="Log events"] li.row';
 export const LOG_TIMELINE = `.bars[aria-label="Events by time"] ~ ${LOG_ROW}`;
 
+/** An extension of the page Extensions, once the list of the hub is there. */
+export const EXTENSION_ROW = 'ul.rows[aria-busy="false"] > li.extension';
+
 /** Where a tap on a navigation link starts: a screen that sends little (`/settings`). */
 export const START_SCREEN = "/settings";
 

@@ -12,6 +12,7 @@ import { pagesOf } from "../../src/bench/client/devices/more.ts";
 import { frameCounts, lateMs } from "../../src/bench/client/frames.ts";
 import { shortened } from "../../src/bench/client/launch/recent-copy.ts";
 import { BOOKS, EXPORTED, exportOf, isbnOf } from "../../src/bench/client/library/books.ts";
+import { barsOf } from "../../src/bench/client/library/photo.ts";
 import { subscriptionAfter } from "../../src/bench/client/logs/live.ts";
 import { LINES, TEXT_LIMIT, sourceText } from "../../src/bench/client/projects/file.ts";
 import { COMMITS, pageOf, parentsOf } from "../../src/bench/client/projects/hub.ts";
@@ -219,5 +220,13 @@ describe("the books of the library", () => {
     expect(rows).toHaveLength(EXPORTED);
     const known = new Set(Array.from({ length: BOOKS }, (_, at) => isbnOf(at)));
     expect(rows.map((row) => known.has(/=""(\d{13})""/.exec(row)?.[1] ?? "")).lastIndexOf(false)).toBe(EXPORTED - 1001);
+  });
+});
+
+describe("the barcode of a photo", () => {
+  test("has the printed modules of a known ISBN", () => {
+    const left = ["0111011", "0001001", "0100111", "0111101", "0100111", "0101111"];
+    const right = ["1011100", "1110010", "1010000", "1100110", "1001110", "1000100"];
+    expect(barsOf("9780306406157")).toBe(`101${left.join("")}01010${right.join("")}101`);
   });
 });
