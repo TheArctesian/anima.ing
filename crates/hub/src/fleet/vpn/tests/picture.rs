@@ -33,15 +33,6 @@ fn vpn_009_offline_is_unknown_even_with_peer_relay_set() {
 }
 
 #[test]
-fn vpn_009_a_router_with_its_site_tag_is_a_router() {
-    let shown = picture(&status("status-idle.json"));
-
-    assert_eq!(node(&shown, "router-home").role, Role::Router);
-    assert_eq!(shown.hub.role, Role::Hub);
-    assert_eq!(node(&shown, "mac").role, Role::Client);
-}
-
-#[test]
 fn vpn_009_roles_follow_the_first_matching_tag() {
     let shown = picture(&status("status-mixed.json"));
 
@@ -90,36 +81,12 @@ fn vpn_009_an_offline_node_keeps_no_path() {
 }
 
 #[test]
-fn vpn_009_active_with_cur_addr_is_direct() {
-    assert_eq!(
-        router_path(&picture(&status("status-active.json"))),
-        (VpnPath::Direct, None)
-    );
-}
-
-#[test]
-fn vpn_009_active_without_cur_addr_is_relayed_with_region() {
-    assert_eq!(
-        router_path(&picture(&status("status-relayed.json"))),
-        (VpnPath::Relayed, Some("sfo"))
-    );
-}
-
-#[test]
 fn vpn_009_peer_relay_wins() {
     let shown = router_with(true, "192.0.2.10:41641", "100.64.0.20:7777", true);
 
     assert_eq!(router_path(&shown), (VpnPath::PeerRelay, None));
     let mixed = picture(&status("status-mixed.json"));
     assert_eq!(node(&mixed, "router-office1").path, VpnPath::PeerRelay);
-}
-
-#[test]
-fn vpn_009_idle_is_unknown_even_with_relay_set() {
-    assert_eq!(
-        router_path(&picture(&status("status-idle.json"))),
-        (VpnPath::Unknown, None)
-    );
 }
 
 #[test]
@@ -167,14 +134,6 @@ fn vpn_009_only_routers_that_serve_a_site_have_their_checks_read() {
     let found = router_devices(&status("status-mixed.json"), &sites(), &devices);
 
     assert_eq!(found, [device_id(11)]);
-}
-
-#[test]
-fn vpn_010_tagged_without_expiry_is_never() {
-    let shown = picture(&status("status-idle.json"));
-
-    assert_eq!(node(&shown, "router-home").key_state, KeyState::Never);
-    assert_eq!(shown.hub.key_state, KeyState::Never);
 }
 
 #[test]

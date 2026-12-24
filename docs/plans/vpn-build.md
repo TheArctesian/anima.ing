@@ -674,19 +674,16 @@ to it.
 | `vpn_008_host_name_is_cut_to_63_printable_characters` (200 chars, BEL, RLO) | VPN-008 |
 | `vpn_008_a_name_of_only_control_characters_becomes_a_question_mark` | VPN-008 |
 | `vpn_008_null_tailscale_ips_parse_as_empty` | VPN-008 |
-| `vpn_008_the_name_is_the_first_label_of_the_dns_name` | VPN-008, BD-14 |
 | `vpn_009_offline_is_unknown_even_with_peer_relay_set` | VPN-009 |
-| `vpn_009_a_router_with_its_site_tag_is_a_router` | VPN-009, BD-5 |
 | `vpn_009_a_known_path_is_kept_for_three_unknown_reads_then_dropped` (`carry`) | VPN-009, BD-13 |
 | `vpn_009_a_paused_ping_check_does_not_count_and_an_active_one_does` (`reader/ping_checks.rs`) | VPN-009 |
-| `vpn_009_active_with_cur_addr_is_direct` | VPN-009 |
-| `vpn_009_active_without_cur_addr_is_relayed_with_region` | VPN-009 |
+| `vpn_009_vpn_returns_each_site_with_router_state_and_path` (`tests/it/vpn/graphql.rs`: active with `CurAddr` is direct) | VPN-009 |
+| `vpn_009_a_relayed_path_keeps_its_region_for_three_unknown_reads` (relayed with its region, then idle is unknown: spike fact 3) | VPN-009 |
 | `vpn_009_peer_relay_wins` | VPN-009 |
-| `vpn_009_idle_is_unknown_even_with_relay_set` (spike fact 3) | VPN-009 |
-| `vpn_009_router_without_primary_routes_serves_no_site` | VPN-009, BD-6 |
+| `vpn_009_router_without_primary_routes_serves_no_site` | VPN-009, BD-5, BD-6 |
 | `vpn_009_offline_router_gives_offline` | VPN-009 |
 | `vpn_009_ping_check_on_the_router_device_is_reported` | VPN-009 |
-| `vpn_010_tagged_without_expiry_is_never` | VPN-010 |
+| `vp_7_nodes_reply_is_merged_as_waiting_routes` (`tests/it/vpn/broker.rs`: a tagged key without expiry is never) | VPN-010 |
 | `vpn_010_tagged_with_expiry_is_flagged` | VPN-010 |
 | `vpn_010_expiry_in_20_days_is_expiring` | VPN-010 |
 | `vpn_010_kind_is_the_smallest_threshold_not_below_the_days_left` (31→none, 30→30, 15→30, 14→14, 8→14, 7→7, 2→7, 1→1, 0→1, −3→1) | VPN-010 |
@@ -694,7 +691,7 @@ to it.
 | `vpn_011_a_device_whose_host_is_the_magicdns_name_is_matched` (host `NAS.net.anima.ing`, DNSName `nas.net.anima.ing.`) | VPN-011, BD-14 |
 | `vpn_011_a_device_whose_host_is_the_first_label_is_matched` (host `nas`) | VPN-011, BD-14 |
 | `vpn_011_a_device_with_the_same_label_in_another_domain_is_not_matched` (host `nas.home.arpa` → `in_anima` false) | VPN-011, BD-14 |
-| `vpn_011_a_peer_whose_host_name_copies_a_device_is_not_matched` (HostName `nas`, DNSName `evil.net.anima.ing.`) | VPN-011, BD-14 |
+| `vpn_011_a_peer_whose_host_name_copies_a_device_is_not_matched` (HostName `nas`, DNSName `evil.net.anima.ing.`) | VPN-008, VPN-011, BD-14 |
 | `vpn_011_an_unmatched_client_is_not_in_anima` | VPN-011 |
 | `vpn_011_an_daemon_node_matched_by_ip_is_in_anima` (R-105) | VPN-011 |
 
