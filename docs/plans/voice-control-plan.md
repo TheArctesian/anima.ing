@@ -207,7 +207,7 @@ R-NEW-voiceapproved names VC1 and the test of VC8. No other task can start (PLN-
 
 | Task | Content | Needs | State |
 | --- | --- | --- | --- |
-| VC1 | Choose the runtime of the models in a signed application, and measure memory, start time and time for each request, on a Mac, a phone and a Linux machine. The test used Python, which the application does not include | A ruling | In progress. The Mac is measured with MLX ([vc1-models.md](../research/voice-control/vc1-models.md)). The models without Python, the phone and Linux are not |
+| VC1 | Choose the runtime of the models in a signed application, and measure memory, start time and time for each request, on a Mac, a phone and a Linux machine. The test used Python, which the application does not include | A ruling | In progress. The Mac is measured with MLX and with native programs ([vc1-models.md](../research/voice-control/vc1-models.md)). The phone, Linux and a signed application are not |
 | VC2 | The reader and the actions on a Mac, with tests for the three faults of Section 4 (VOC-012 to VOC-020) | A ruling | Not started |
 | VC3 | The rules and the choice by the model (VOC-006 to VOC-011) | VC1 | Not started |
 | VC4 | The key on a Mac, the button on a phone, the indicator, the setup and the permissions, with a mockup first (VOC-001 to VOC-005, VOC-021 to VOC-023, VOC-035 to VOC-037, VOC-041, PLN-019) | VC1 | Not started |
