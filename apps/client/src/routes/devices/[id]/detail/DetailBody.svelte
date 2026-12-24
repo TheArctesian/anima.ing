@@ -52,7 +52,7 @@
   import PhoneHead from '../phone/PhoneHead.svelte';
   import PhoneHeadWaiting from '../phone/PhoneHeadWaiting.svelte';
   import '../phone/device.css';
-  import { detailCalls } from './calls';
+  import { detailCalls, leaveDeleted } from './calls';
   import ErrorState from '$lib/states/ErrorState.svelte';
   import DeviceMissing from './DeviceMissing.svelte';
 
@@ -73,10 +73,7 @@
   const detail = new Detail(hub, id, now);
   const { metrics, sessionPages, feed } = detail;
 
-  const calls = detailCalls(hub, detail, () => {
-    if (page.active) void goto(resolve('/devices'));
-    page.discard?.();
-  });
+  const calls = detailCalls(hub, detail, () => { leaveDeleted(page); });
   const place = $derived(readPlace(page.url.searchParams));
   const device = $derived(detail.device);
   const loading = $derived(device === null && detail.error === null && !detail.missing);
