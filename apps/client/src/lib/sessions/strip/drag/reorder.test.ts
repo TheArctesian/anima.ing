@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { project } from '$lib/motion/gesture';
 import { VELOCITY_WINDOW_MS, isOutside, shifts, slotIndex, velocityOf } from './reorder';
 import { nextFocus } from '../tablist';
 
@@ -12,6 +13,14 @@ describe('slotIndex', () => {
     ['after the strip', 9000, 0, 3],
   ] as const)('with no velocity, a tab %s goes to the place it is over', (_name, centre, velocity, index) => {
     expect(slotIndex(slots, centre, velocity)).toBe(index);
+  });
+
+  it('MOT-032: the place comes from the projected position, not the release position', () => {
+    // Released over place 0 (centre 60), moving right at 120 px/s: projected 60 + 0.12 × 499 ≈ 120 → place 1.
+    expect(slotIndex(slots, 60, 0)).toBe(0);
+    expect(project(60, 120)).toBeGreaterThan(105);
+    expect(slotIndex(slots, 60, 120)).toBe(1);
+    expect(slotIndex(slots, 270, -300)).toBe(1);
   });
 
   it('an empty strip gives place 0', () => {
