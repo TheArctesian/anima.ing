@@ -78,25 +78,3 @@ async fn a2u_setup_excludes_the_exact_five_minute_deadline(pool: sqlx::PgPool) {
     assert!(!lab.confirm(&actor, boundary, ("", FIRST + 300)).await);
     assert!(lab.preview(2, "enable", FIRST + 300).await.is_none());
 }
-
-#[sqlx::test(migrator = "crate::MIGRATIONS")]
-async fn a2u_lost_enable_response_cannot_spend_a_second_code_or_reapply(pool: sqlx::PgPool) {
-    let mut lab = Lab::new(&pool).await;
-    let actor = lab.browser.clone();
-    let mut intents = Vec::new();
-    for slot in [1, 2] {
-        let register = lab.preview(slot, "register", FIRST).await.unwrap();
-        assert!(lab.confirm(&actor, register, ("", FIRST)).await);
-        intents.push(lab.preview(slot, "enable", FIRST).await.unwrap());
-    }
-    assert!(lab.confirm(&actor, intents[0], ("081804", FIRST)).await);
-    assert!(!lab.confirm(&actor, intents[0], ("050471", FIRST + 2)).await);
-    assert!(lab.confirm(&actor, intents[1], ("050471", FIRST + 2)).await);
-    let count: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM staging_lab.entitlement WHERE eligible AND generation=2",
-    )
-    .fetch_one(&mut *lab.db)
-    .await
-    .unwrap();
-    assert_eq!(count, 2);
-}

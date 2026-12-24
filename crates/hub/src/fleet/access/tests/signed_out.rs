@@ -1,5 +1,5 @@
-//! Signed in, validation errors are shown. Signed out they are not, which `tests/it/graphql.rs`
-//! checks. A guard without a clock writes its fault to the log.
+//! Signed in, an error with neither a path nor a code is kept. `tests/it/graphql.rs` checks the
+//! validation errors, signed in and signed out. A guard without a clock writes its fault to the log.
 
 use async_graphql::{EmptySubscription, Object, Request, Schema};
 use chrono::TimeDelta;
@@ -40,14 +40,6 @@ async fn api_010_signed_out_a_resolver_fault_is_internal_and_logged_not_a_refusa
     assert!(capture.text().contains("the disk is full"));
 }
 
-/// Documents the root check allows whose validation fails, each naming a schema part.
-const MAPPING: [&str; 4] = [
-    "{ __typename } fragment F on Query { nosuch }",
-    "{ __typename } fragment F on NoSuchType { id }",
-    "query($x: NoSuchType) { __typename }",
-    "query @nosuch { __typename }",
-];
-
 /// A request whose error has neither a path nor a code: a syntax error, or an
 /// `operationName` the document lacks, named like a secret.
 fn unexplained() -> [Request; 2] {
@@ -64,18 +56,6 @@ async fn log_007_signed_in_an_error_without_a_path_or_code_is_kept() {
         let response = backstopped().execute(request).await;
         assert_eq!(response.errors.len(), 1, "{:?}", response.errors);
         assert_ne!(response.errors[0].message, "Sign in to continue.");
-    }
-}
-
-#[tokio::test]
-async fn api_003_signed_in_validation_errors_are_shown() {
-    for document in MAPPING {
-        let request = identity(now() + TimeDelta::days(1)).attach(Request::new(document));
-        let response = backstopped().execute(request).await;
-        assert!(!response.errors.is_empty(), "{document}");
-        for error in &response.errors {
-            assert_ne!(error.message, "Sign in to continue.", "{document}");
-        }
     }
 }
 
