@@ -12,3 +12,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Prior comparison: `2b239afdb` (2026-12-16, XP-13). Compared the navigation markup with the mockup and checked the optional destinations. Library appears before Projects when enabled. The Devices entry, live sessions and the controls at the foot keep their positions.
 - Compared: `697c54b39` (2026-12-24). With large type at 320 px, the stack scrolls to keep the controls accessible. In WebKit, frame 5 and the local Svelte stack place notices 24 px beyond the navigation bar and 24 px above the bottom edge. The network warning sits below the installation notice. Narrow screens group extra notices under Show more.
+- Compared: `efb6108a1` (2026-12-24). WebKit showed one panel with inset dividers in frame 5 and the local Svelte stack. The daemon checkmark is neutral. The network warning retains its coloured triangle. Both sit 24 px from the rail and bottom edge on desktop.
