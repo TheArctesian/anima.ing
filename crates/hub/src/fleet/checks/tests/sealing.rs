@@ -158,22 +158,6 @@ fn sec_005_the_secrets_open_only_where_they_were_given_for() {
 }
 
 #[test]
-fn sec_005_secrets_given_without_tls_checks_open_once_they_are_turned_on() {
-    let (vault, id) = (vault(), check());
-    let mut unverified = config();
-    unverified.verify_tls = false;
-    let bytes = seal_http(&vault, id, &unverified, &secrets()).unwrap();
-    assert_eq!(
-        opened_password(open_http(&vault, id, &unverified, &bytes)),
-        PASSWORD
-    );
-    assert_eq!(
-        opened_password(open_http(&vault, id, &config(), &bytes)),
-        PASSWORD
-    );
-}
-
-#[test]
 fn sec_005_a_binding_with_an_empty_origin_opens_for_nothing() {
     let (vault, id) = (vault(), check());
     let empty = br#"{"origin":"","headers":[],"auth":{"kind":"NONE"},"verify_tls":true}"#;

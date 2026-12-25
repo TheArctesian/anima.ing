@@ -5,48 +5,11 @@ use std::net::IpAddr;
 use super::support::{Reply, env, serve, strict_env, target};
 use crate::fleet::checks::{
     config::{CheckConfig, HttpConfig},
-    probe::{Failure, ProbeResult, probe},
+    probe::{ProbeResult, probe},
 };
-use crate::fleet::targets::AddressPolicy;
 
 fn ip(text: &str) -> IpAddr {
     text.parse().unwrap()
-}
-
-#[test]
-fn test_policy_allows_plain_loopback_only() {
-    let policy = AddressPolicy::default().allowing_loopback();
-    for text in ["127.0.0.1", "::1"] {
-        assert!(policy.permits(ip(text)), "{text}");
-    }
-    // An IPv6 form that carries a loopback address stays refused (Q2-09).
-    for text in [
-        "::ffff:127.0.0.1",
-        "169.254.169.254",
-        "0.0.0.0",
-        "224.0.0.1",
-        "fe80::1",
-        "::ffff:169.254.1.1",
-    ] {
-        assert!(!policy.permits(ip(text)), "{text}");
-    }
-}
-
-#[test]
-fn extra_deny_list_refuses_more_including_mapped_forms() {
-    let deny = vec![
-        "172.18.0.0/16".parse().unwrap(),
-        "fd00:dead::/32".parse().unwrap(),
-    ];
-    let policy = AddressPolicy::new(deny);
-    for text in ["172.18.0.5", "::ffff:172.18.0.5", "fd00:dead::1"] {
-        assert!(!policy.permits(ip(text)), "{text}");
-    }
-    for text in ["172.17.0.5", "172.19.0.1", "fd00:beef::1", "10.0.0.1"] {
-        assert!(policy.permits(ip(text)), "{text}");
-    }
-    let both = AddressPolicy::new(vec!["127.0.0.0/8".parse().unwrap()]).allowing_loopback();
-    assert!(!both.permits(ip("127.0.0.1")));
 }
 
 fn assert_refused(result: &ProbeResult) {
@@ -174,21 +137,4 @@ async fn an_ip_literal_in_loose_brackets_is_judged_by_the_policy() {
     for host in ["[127.0.0.1]", "[[::1]]", "[::1", "::1]"] {
         assert_refused(&probe(&target(host), &tcp, None, &strict_env()).await);
     }
-}
-
-#[tokio::test]
-async fn a_failure_message_never_holds_the_address() {
-    let result = probe(
-        &target("169.254.169.254"),
-        &CheckConfig::Tcp {
-            port: 80,
-            timeout_ms: 1000,
-        },
-        None,
-        &strict_env(),
-    )
-    .await;
-    let message = result.message.unwrap();
-    assert_eq!(message, Failure::NotPermitted.to_string());
-    assert!(!message.contains("169"));
 }

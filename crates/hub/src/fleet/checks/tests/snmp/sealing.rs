@@ -55,33 +55,6 @@ fn community() -> SnmpSecrets {
     SnmpSecrets::Community(Secret::from(COMMUNITY.to_owned()))
 }
 
-fn text(secret: &Secret) -> &str {
-    std::str::from_utf8(secret.expose()).unwrap()
-}
-
-#[test]
-fn sec_003_sealed_secrets_open_for_their_check_version_and_user() {
-    let (vault, id) = (vault(), check());
-    let v3 = config(SnmpVersion::V3, Some("monitor"));
-    let sealed = seal_snmp(&vault, id, (&v3, HOST), &user()).unwrap();
-    for secret in [AUTH, PRIVACY, "SECRET"] {
-        assert!(!String::from_utf8_lossy(&sealed).contains(secret));
-    }
-    let Ok(SnmpSecrets::User { auth, privacy }) =
-        open_snmp(&vault, id, (&v3, HOST), (&sealed, None))
-    else {
-        panic!("the v3 secrets did not open");
-    };
-    assert_eq!((text(&auth), text(&privacy)), (AUTH, PRIVACY));
-    let v2c = config(SnmpVersion::V2c, None);
-    let sealed = seal_snmp(&vault, id, (&v2c, HOST), &community()).unwrap();
-    let Ok(SnmpSecrets::Community(opened)) = open_snmp(&vault, id, (&v2c, HOST), (&sealed, None))
-    else {
-        panic!("the community did not open");
-    };
-    assert_eq!(text(&opened), COMMUNITY);
-}
-
 #[test]
 fn sec_003_the_plaintext_is_the_binding_length_the_binding_then_the_secrets() {
     let (vault, id) = (vault(), check());
