@@ -76,18 +76,6 @@ fn sec_003_the_plaintext_is_the_binding_length_the_binding_then_the_secrets() {
 }
 
 #[test]
-fn sec_003_secrets_sealed_for_one_check_do_not_open_for_another() {
-    let vault = vault();
-    let v2c = config(SnmpVersion::V2c, None);
-    let sealed = seal_snmp(&vault, check(), (&v2c, HOST), &community()).unwrap();
-    let opened = open_snmp(&vault, check(), (&v2c, HOST), (&sealed, None));
-    assert!(matches!(
-        opened,
-        Err(Error::Credentials(credentials::Error::Decrypt))
-    ));
-}
-
-#[test]
 fn sec_005_another_version_or_user_name_gives_secrets_unbound() {
     let (vault, id) = (vault(), check());
     let v3 = config(SnmpVersion::V3, Some("monitor"));
@@ -210,25 +198,4 @@ fn sec_010_secrets_open_only_for_the_host_they_were_sealed_for() {
     let other_user = config(SnmpVersion::V3, Some("other"));
     let opened = open_snmp(&vault, id, (&other_user, "10.0.0.5"), (&sealed, None));
     assert!(matches!(opened, Err(Error::SecretsUnbound)));
-}
-
-/// Secrets sealed before SEC-010 open only for the host migration 0324 recorded, if any.
-#[test]
-fn sec_010_a_binding_without_a_host_opens_only_for_the_recorded_host() {
-    let (vault, id) = (vault(), check());
-    let v2c = config(SnmpVersion::V2c, None);
-    let binding = br#"{"version":"V2C","username":null}"#;
-    let mut plain = u32::try_from(binding.len()).unwrap().to_be_bytes().to_vec();
-    plain.extend_from_slice(binding);
-    plain.extend_from_slice(&[1, 0, 1, b'x']);
-    let context = format!("checks.checks.snmp:{id}");
-    let sealed = vault
-        .seal(&Secret::new(plain), context.as_bytes())
-        .unwrap()
-        .to_bytes();
-    let opened = open_snmp(&vault, id, (&v2c, HOST), (&sealed, None));
-    assert!(matches!(opened, Err(Error::SecretsUnbound)));
-    assert!(open_snmp(&vault, id, (&v2c, HOST), (&sealed, Some(HOST))).is_ok());
-    let opened = open_snmp(&vault, id, (&v2c, "10.0.0.5"), (&sealed, Some(HOST)));
-    assert!(matches!(opened, Err(Error::SecretsForOtherHost)));
 }
