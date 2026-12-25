@@ -47,3 +47,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `15a82f625` (2026-12-25). Checked the Devices link in the expanded sidebar and icon rail in both themes. The order of the links and the session count are preserved.
 - Compared: `689b16cbf` (2026-12-25). By source and generated CSS. Frame 7 still resolves to 12 px from three 4 px units. The shared panel token preserves that radius and bottom placement.
 - Compared: `bffcef7aa` (2026-12-25, H32), the merge of `dev` into this work. In WebKit in dark at 1280 px, mac-mini, whose only warning is VNC that is not encrypted, has no mark; win-legacy keeps its mark. The notice of a failed hosting setup uses the bottom stack of frame 7.
+- Compared: `346e62ff2` (2026-12-25). In WebKit in dark at 1280 px, with the map off, each row of the list is 60 px high, also the row with meters. With the map on, the picture is the same as before the change.
