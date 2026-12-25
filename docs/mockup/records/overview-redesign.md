@@ -51,3 +51,4 @@
 - Compared: `bba2f0dbd` (2026-12-24, MA-8), the merge of `dev` and of `bots/th233-draft-card` into `ux/odometer`, by source and by a comparison of WebKit pictures with the branch before the odometer, in dark at 1280 and 390 px, with made-up data. The overview of a device keeps its order and its cards. The readings roll when they change.
 - Compared: `e0f1e78c0` (2026-12-25). The missing device page now has a search mark and one way back to Devices. Checked that state in WebKit. The populated overview is unchanged.
 - Compared: `04537b3c9` (2026-12-25). Checked the overview in WebKit. Its layout is unchanged; VNC that is not encrypted no longer gives a Warning badge.
+- Compared: `410f95d4e` (2026-12-25, H346). Compared the source of HostingSection with the mockup. The only change to the device screen is the Manage applications hint in Settings. This mockup does not show that hint. The layout and controls are unchanged.
