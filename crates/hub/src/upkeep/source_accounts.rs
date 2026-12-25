@@ -31,6 +31,7 @@ fn bot_runs(dependencies: &Dependencies, scheduling: sources::Scheduling) -> Joi
         pool: dependencies.pool.clone(),
         bus: dependencies.bus.clone(),
         link: dependencies.runner.clone(),
+        arrivals: dependencies.thread_arrivals.clone(),
         vault: dependencies.vault.clone(),
         forge: Arc::new(runs::Live { scheduling }),
         nodes: dependencies.bot_nodes.clone(),
