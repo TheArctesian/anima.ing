@@ -173,6 +173,23 @@ impl HubClient {
         Ok(client)
     }
 
+    /// The private worker connects only to the desktop UID recorded by root.
+    #[cfg(target_os = "linux")]
+    pub(crate) fn hosting_link(socket: &Path, user: u32) -> Result<Self, HubError> {
+        let mut client = Self::on_link_socket(TIMEOUT)?;
+        let peer = Expected {
+            user,
+            program: peer::Program::OfTheUser,
+        };
+        client.local = Some(Local::new(socket.to_path_buf(), TIMEOUT, peer));
+        Ok(client)
+    }
+
+    #[cfg(target_os = "linux")]
+    pub(crate) async fn hosting_stream(&self) -> Option<tokio::net::UnixStream> {
+        self.local.as_ref()?.connect().await.ok()
+    }
+
     fn on_link_socket(limit: Duration) -> Result<Self, HubError> {
         Self::new(
             Url::parse(ON_LINK_SOCKET).map_err(|_| HubError::Build)?,

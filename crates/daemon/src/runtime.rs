@@ -5,6 +5,10 @@ mod agent_usage;
 mod hosting;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 mod jobs;
+#[cfg(target_os = "linux")]
+pub(crate) use hosting::node::isolated::current as worker_current;
+#[cfg(target_os = "linux")]
+pub use hosting::node::isolated::worker as hosting_worker;
 mod link_wait;
 #[cfg(target_os = "linux")]
 mod managed_code;

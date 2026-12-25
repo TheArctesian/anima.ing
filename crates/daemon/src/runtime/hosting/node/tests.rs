@@ -125,7 +125,7 @@ async fn h62_an_ordinary_computer_claims_and_runs_container_work() {
     let mut hosting = Hosting::with(client, &home, target.device).unwrap();
 
     let token = Arc::new(DaemonToken::from_random([19; 32]));
-    poll(home.dir(), (&target, token.clone()), &mut hosting).await;
+    poll(flags(home.dir()), (&target, token.clone()), &mut hosting).await;
     let claim = next(&mut events).await;
     assert_eq!(claim["os"], std::env::consts::OS);
     assert_eq!(claim["applications"], "on");
