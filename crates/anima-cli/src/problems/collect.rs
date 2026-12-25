@@ -34,27 +34,26 @@ pub(crate) async fn collect(hub: &Hub, id: &str, now: DateTime<Utc>) -> Result<F
             message: format!("No device has the ID {id}."),
             hint: Some(Hint::run("anima device list")),
         })?;
-    let mut gaps = Vec::new();
-    let peers = peers(hub, &mut gaps).await?;
-    let checks = checks(hub, &device, now, &mut gaps).await;
     let targets: Vec<&str> = std::iter::once(id)
         .chain(device.checks.iter().map(|check| check.id.as_str()))
         .collect();
     let week = now - TimeDelta::days(7);
-    let changes = or_gap(
-        changes(hub, &targets, week, &mut gaps).await,
-        "the audit log",
+    let (mut gaps, mut check_gaps, mut change_gaps) = (Vec::new(), Vec::new(), Vec::new());
+    let (peers, checks, changes, events) = tokio::join!(
+        peers(hub, &mut gaps),
+        checks(hub, &device, now, &mut check_gaps),
+        changes(hub, &targets, week, &mut change_gaps),
+        events(hub, id, week),
     );
-    let events = or_gap(events(hub, id, week).await, "the events");
-    let metrics = device.metrics.iter().filter_map(facts::series).collect();
-    let (changes, events) = (
-        changes.unwrap_or_else(|gap| none(gap, &mut gaps)),
-        events.unwrap_or_else(|gap| none(gap, &mut gaps)),
-    );
+    let peers = peers?;
+    gaps.append(&mut check_gaps);
+    gaps.append(&mut change_gaps);
+    let changes = or_gap(changes, "the audit log").unwrap_or_else(|gap| none(gap, &mut gaps));
+    let events = or_gap(events, "the events").unwrap_or_else(|gap| none(gap, &mut gaps));
     Ok(Facts {
         device: facts::device(&device),
         checks,
-        metrics,
+        metrics: device.metrics.iter().filter_map(facts::series).collect(),
         peers,
         events,
         changes,

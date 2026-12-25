@@ -8,13 +8,15 @@
 mod brief;
 mod facts;
 mod history;
+mod repeats;
 #[cfg(test)]
 mod tests;
 mod text;
 
 pub use brief::{Brief, CheckProblem, Dependent, OtherProblem, Silence, brief};
 pub use facts::{
-    Beat, Change, Check, Device, Event, Facts, Peer, PeerCheck, Reading, Series, State,
+    Beat, Change, Check, Device, Disk, Event, Facts, Peer, PeerCheck, Reading, Series, State,
 };
 pub use history::{History, Since, Trend};
+pub use repeats::Repeated;
 pub use text::{SUBJECT, for_agent, for_person};

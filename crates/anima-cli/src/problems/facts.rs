@@ -1,7 +1,7 @@
 //! The answers of the hub as the facts of a brief.
 
 use chrono::{DateTime, SecondsFormat, Utc};
-use problem_brief::{Beat, Change, Device, Event, Peer, PeerCheck, Reading, Series, State};
+use problem_brief::{Beat, Change, Device, Disk, Event, Peer, PeerCheck, Reading, Series, State};
 use serde_json::Value;
 
 use super::documents::{brief_device, brief_peers};
@@ -58,6 +58,12 @@ pub(super) fn device(device: &brief_device::BriefDeviceDevice) -> Device {
         os: enum_name(&device.os),
         state: state(&device.status),
         silence: (stale && expected.is_none()).then_some(last),
+        disk: device.readings.as_ref().and_then(|readings| {
+            Some(Disk {
+                mount: readings.disk_mount.clone()?,
+                percent: readings.disk_percent?,
+            })
+        }),
         expected_offline_until: expected,
     }
 }
@@ -149,7 +155,7 @@ pub(super) fn change(
 }
 
 /// The command that ran, or the changed fields. The device is the subject of the brief, so its
-/// own ID and name are left out.
+/// own ID and name are left out; the ID of a session would make each of its entries different.
 fn detail(change: &Value) -> String {
     if let Some(command) = change.get("command").and_then(Value::as_str) {
         return format!("command {command}");
@@ -159,7 +165,7 @@ fn detail(change: &Value) -> String {
     };
     fields
         .iter()
-        .filter(|(name, _)| !matches!(name.as_str(), "deviceId" | "deviceName"))
+        .filter(|(name, _)| !matches!(name.as_str(), "deviceId" | "deviceName" | "sessionId"))
         .map(|(name, value)| match value {
             Value::String(text) => format!("{name}={text}"),
             other => format!("{name}={other}"),

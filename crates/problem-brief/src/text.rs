@@ -7,6 +7,7 @@ use text_fence::{Mark, fenced};
 
 use crate::brief::{Brief, CheckProblem};
 use crate::history::Trend;
+use crate::repeats::Repeated;
 
 /// What the mark of the fence calls the text ([`Mark::new`]).
 pub const SUBJECT: &str = "problem brief";
@@ -71,6 +72,10 @@ fn write_body(text: &mut String, brief: &Brief) -> fmt::Result {
         )?;
     }
     problems(text, brief)?;
+    if let Some(disk) = &brief.disk {
+        let percent = amount(disk.percent, "%");
+        writeln!(text, "\nFullest disk: {} is {percent} full now", disk.mount)?;
+    }
     section(text, "Metrics, last 24 hours", &brief.metrics, metric)?;
     section(
         text,
@@ -92,20 +97,34 @@ fn write_body(text: &mut String, brief: &Brief) -> fmt::Result {
         &brief.dependents,
         |dependent| format!("{} is {}", dependent.device, dependent.state.word()),
     )?;
-    section(text, "Changes, last 7 days", &brief.changes, |change| {
+    logs(text, brief)?;
+    section(text, "Not in this brief", &brief.gaps, Clone::clone)
+}
+
+/// The changes and the events.
+fn logs(text: &mut String, brief: &Brief) -> fmt::Result {
+    section(text, "Changes, last 7 days", &brief.changes, |row| {
+        let change = &row.entry;
         let separator = if change.detail.is_empty() { "" } else { ": " };
         format!(
-            "{} {} {}{separator}{}",
+            "{} {} {}{separator}{}{}",
             time(change.at),
             change.actor,
             change.action,
-            change.detail
+            change.detail,
+            repeated(row)
         )
     })?;
-    section(text, "Events, last 7 days", &brief.events, |event| {
-        format!("{} {} {}", time(event.at), event.severity, event.message)
-    })?;
-    section(text, "Not in this brief", &brief.gaps, Clone::clone)
+    section(text, "Events, last 7 days", &brief.events, |row| {
+        let event = &row.entry;
+        format!(
+            "{} {} {}{}",
+            time(event.at),
+            event.severity,
+            event.message,
+            repeated(row)
+        )
+    })
 }
 
 fn problems(text: &mut String, brief: &Brief) -> fmt::Result {
@@ -179,6 +198,13 @@ fn section<T>(
     }
     rows.iter()
         .try_for_each(|row| writeln!(text, "- {}", line(row)))
+}
+
+fn repeated<T>(row: &Repeated<T>) -> String {
+    if row.times == 1 {
+        return String::new();
+    }
+    format!(" ({} times since {})", row.times, time(row.first_at))
 }
 
 fn time(at: DateTime<Utc>) -> String {

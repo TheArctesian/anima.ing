@@ -55,8 +55,16 @@ pub struct Device {
     pub state: State,
     /// The daemon of the device stopped sending: when it last sent, if the hub knows.
     pub silence: Option<Option<DateTime<Utc>>>,
+    /// The fullest disk, now.
+    pub disk: Option<Disk>,
     /// The device said that it restarts, and is back before this time (MW-005).
     pub expected_offline_until: Option<DateTime<Utc>>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Disk {
+    pub mount: String,
+    pub percent: f64,
 }
 
 #[derive(Clone, Debug)]

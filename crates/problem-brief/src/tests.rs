@@ -3,6 +3,8 @@ use text_fence::Mark;
 
 use super::*;
 
+mod rows;
+
 fn now() -> DateTime<Utc> {
     DateTime::UNIX_EPOCH + TimeDelta::days(20_000)
 }
@@ -41,6 +43,7 @@ fn facts() -> Facts {
             os: "Linux".to_owned(),
             state: State::Down,
             silence: None,
+            disk: None,
             expected_offline_until: None,
         },
         checks: vec![Check {
@@ -216,31 +219,6 @@ fn red_001_no_known_secret_stays_also_when_a_hidden_character_cuts_it() {
     }];
     let brief = brief(facts, now());
     assert!(!for_person(&brief).contains("hunter2secret"), "{brief:?}");
-}
-
-#[test]
-fn prb_009_a_long_list_or_text_is_cut_and_the_brief_says_so() {
-    let mut facts = facts();
-    facts.checks[0].beats[0].message = Some("x".repeat(5_000));
-    facts.changes = (0..45)
-        .map(|index| Change {
-            at: ago(index),
-            actor: "you".to_owned(),
-            action: format!("change-{index}"),
-            detail: String::new(),
-        })
-        .rev()
-        .collect();
-    let brief = brief(facts, now());
-    assert_eq!(brief.changes.len(), 40);
-    assert_eq!(brief.changes[0].action, "change-0", "newest first");
-    assert_eq!(brief.gaps, ["5 more changes are not shown."]);
-    assert!(
-        brief.problems[0]
-            .message
-            .as_ref()
-            .is_some_and(|m| m.ends_with("… (cut)"))
-    );
 }
 
 #[test]

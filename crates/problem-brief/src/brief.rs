@@ -5,8 +5,9 @@ use redaction::redact_text;
 use serde::Serialize;
 use text_fence::one_line;
 
-use crate::facts::{Change, Check, Device, Event, Facts, Peer, Series, State};
+use crate::facts::{Change, Check, Device, Disk, Event, Facts, Peer, Series, State};
 use crate::history::{History, Since, Trend, history, since, trend};
+use crate::repeats::{Repeated, repeats};
 
 /// The most characters of one text.
 const TEXT_MOST: usize = 300;
@@ -28,6 +29,8 @@ pub struct Brief {
     pub silence: Option<Silence>,
     pub expected_offline_until: Option<DateTime<Utc>>,
     pub problems: Vec<CheckProblem>,
+    /// The fullest disk, now.
+    pub disk: Option<Disk>,
     pub metrics: Vec<Trend>,
     pub devices_down: usize,
     pub devices_counted: usize,
@@ -36,8 +39,8 @@ pub struct Brief {
     pub other_problems: Vec<OtherProblem>,
     /// The devices with a check that depends on this device.
     pub dependents: Vec<Dependent>,
-    pub changes: Vec<Change>,
-    pub events: Vec<Event>,
+    pub changes: Vec<Repeated<Change>>,
+    pub events: Vec<Repeated<Event>>,
     /// What the brief does not hold, one sentence each.
     pub gaps: Vec<String>,
 }
@@ -83,11 +86,9 @@ pub fn brief(facts: Facts, now: DateTime<Utc>) -> Brief {
     let dependents = dependents(&facts.peers, &facts.device.id);
     let mut problems: Vec<CheckProblem> = facts.checks.iter().map(problem).collect();
     problems.sort_by_key(|problem| problem.state != State::Down);
-    let mut changes: Vec<Change> = facts.changes.iter().map(tidy_change).collect();
-    changes.sort_by_key(|change| std::cmp::Reverse(change.at));
-    let mut events: Vec<Event> = facts.events.iter().map(tidy_event).collect();
-    events.sort_by_key(|event| std::cmp::Reverse(event.at));
-    let metrics: Vec<Trend> = facts.metrics.iter().filter_map(tidy_trend).collect();
+    let changes = repeats(facts.changes.iter().map(tidy_change).collect());
+    let events = repeats(facts.events.iter().map(tidy_event).collect());
+    let metrics = metrics(&facts.metrics, &mut gaps);
     let Device {
         id,
         name,
@@ -95,6 +96,7 @@ pub fn brief(facts: Facts, now: DateTime<Utc>) -> Brief {
         os,
         state,
         silence,
+        disk,
         expected_offline_until,
     } = facts.device;
     Brief {
@@ -107,6 +109,10 @@ pub fn brief(facts: Facts, now: DateTime<Utc>) -> Brief {
         silence: silence.map(|last_sent| Silence { last_sent }),
         expected_offline_until: expected_offline_until.filter(|until| *until > now),
         problems: first(problems, PROBLEMS_MOST, "problems", &mut gaps),
+        disk: disk.map(|disk| Disk {
+            mount: tidy(&disk.mount),
+            ..disk
+        }),
         metrics: first(metrics, METRICS_MOST, "metrics", &mut gaps),
         devices_down,
         devices_counted,
@@ -224,6 +230,30 @@ fn tidy_event(event: &Event) -> Event {
         severity: tidy(&event.severity),
         message: tidy(&event.message),
     }
+}
+
+/// The metrics that say something. One that was 0 for the whole day is only named in a gap.
+fn metrics(series: &[Series], gaps: &mut Vec<String>) -> Vec<Trend> {
+    let (idle, trends): (Vec<Trend>, Vec<Trend>) = series
+        .iter()
+        .filter_map(tidy_trend)
+        .partition(|trend| trend.lowest == 0.0 && trend.highest == 0.0);
+    if !idle.is_empty() {
+        let names: Vec<String> = idle
+            .iter()
+            .map(|trend| {
+                format!("{} {}", trend.name, trend.label)
+                    .trim_end()
+                    .to_owned()
+            })
+            .collect();
+        gaps.push(tidy(&format!(
+            "{} metrics were 0 for the whole day: {}",
+            idle.len(),
+            names.join(", ")
+        )));
+    }
+    trends
 }
 
 fn tidy_trend(series: &Series) -> Option<Trend> {

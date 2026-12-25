@@ -41,7 +41,7 @@ fn answers(hub: &FakeHub) {
         data(json!({ "device": {
             "id": DEVICE, "name": "NAS", "kind": "nas", "os": "LINUX", "status": "DOWN",
             "metricsSource": "DAEMON", "metricsStale": false, "expectedOfflineUntil": null,
-            "readings": { "at": ago(0) },
+            "readings": { "at": ago(0), "diskPercent": 99.0, "diskMount": "/data" },
             "checks": [
                 { "id": DISK, "name": "Disk", "type": "SNMP", "status": "DOWN", "paused": false },
                 { "id": PING, "name": "Ping", "type": "ICMP", "status": "UP", "paused": false },
@@ -124,6 +124,7 @@ async fn prb_009_the_brief_holds_the_problem_its_day_its_dependents_and_its_chan
         "disk full",
         "1 of 2 heartbeats had a problem",
         "DISK_PERCENT /: 99.0 % now, 61.0 % at the start",
+        "Fullest disk: /data is 99.0 % full now",
         "TV is Up",
         "AGENT START SESSION: command docker system df",
         "retries=3",

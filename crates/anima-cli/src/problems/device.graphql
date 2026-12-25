@@ -11,6 +11,8 @@ query BriefDevice($id: ID!) {
     expectedOfflineUntil
     readings {
       at
+      diskPercent
+      diskMount
     }
     checks {
       id
