@@ -2,29 +2,66 @@
 //! One `select!` over cancel-safe branches; input waits in a bounded queue, so a slow hub slows
 //! the reader of standard input, never a growing buffer.
 
-use std::io::Write;
+use std::io::{self, Write};
 use std::pin::Pin;
 
 use tokio::sync::{mpsc, watch};
 use tokio::time::{Instant, sleep_until};
 
-use super::codec::{self, CellSize, HubMessage, Sizing};
+use super::codec::{self, CellSize, HubMessage, Printed, Sizing};
 use super::ending::{EndReason, Ending, Stop};
 use crate::hub::tunnel::{Frame, Socket, TunnelError};
 use crate::sessions::pace::{Due, Pace};
 
 pub struct Streams<'a> {
     pub keys: mpsc::Receiver<Vec<u8>>,
-    pub sizes: watch::Receiver<CellSize>,
-    /// Where the device's output goes, unchanged (it is the operator's terminal by design).
-    pub output: &'a mut (dyn Write + Send),
+    pub screen: Screen<'a>,
     pub stop: Pin<Box<dyn Future<Output = ()> + Send + 'a>>,
+}
+
+/// Where the device's output goes, unchanged (it is the operator's terminal by design).
+pub enum Screen<'a> {
+    Terminal {
+        sizes: watch::Receiver<CellSize>,
+        output: &'a mut (dyn Write + Send),
+    },
+    /// A command has no terminal, so its two outputs stay apart (K4 Section 8.8).
+    Command {
+        output: &'a mut (dyn Write + Send),
+        errors: &'a mut (dyn Write + Send),
+    },
+}
+
+impl Screen<'_> {
+    fn print(&mut self, frame: &[u8]) -> io::Result<()> {
+        let (to, bytes) = match self {
+            Self::Terminal { output, .. } => (output, frame),
+            Self::Command { output, errors } => match codec::printed(frame) {
+                Some(Printed::Output(bytes)) => (output, bytes),
+                Some(Printed::Errors(bytes)) => (errors, bytes),
+                None => return Ok(()),
+            },
+        };
+        to.write_all(bytes)?;
+        to.flush()
+    }
+
+    /// The next size of the terminal; `None` when no more come. Cancel safe.
+    async fn resized(&mut self) -> Option<CellSize> {
+        match self {
+            Self::Terminal { sizes, .. } => {
+                sizes.changed().await.ok()?;
+                Some(*sizes.borrow_and_update())
+            }
+            Self::Command { .. } => None,
+        }
+    }
 }
 
 enum Turn {
     Frame(Result<Frame, TunnelError>),
     Keys(Option<Vec<u8>>),
-    Size(bool),
+    Size(Option<CellSize>),
     Due,
     Stop,
 }
@@ -34,6 +71,7 @@ struct Link<'s> {
     pace: Pace,
     sizing: Sizing,
     said: Option<EndReason>,
+    exit: Option<u32>,
     keys_open: bool,
     sizes_open: bool,
 }
@@ -44,40 +82,25 @@ pub async fn relay(socket: &mut Socket, mut streams: Streams<'_>) -> Ending {
         pace: Pace::new(Instant::now()),
         sizing: Sizing::default(),
         said: None,
+        exit: None,
         keys_open: true,
         sizes_open: true,
     };
-    let first = *streams.sizes.borrow_and_update();
-    if let Err((stop, close)) = link.size(first).await {
-        return link.ending(stop, close);
+    if let Screen::Terminal { sizes, .. } = &mut streams.screen {
+        let first = *sizes.borrow_and_update();
+        if let Err((stop, close)) = link.size(first).await {
+            return link.ending(stop, close);
+        }
     }
     loop {
         let turn = tokio::select! {
             frame = link.socket.recv() => Turn::Frame(frame),
             keys = streams.keys.recv(), if link.keys_open => Turn::Keys(keys),
-            changed = streams.sizes.changed(), if link.sizes_open => Turn::Size(changed.is_ok()),
+            size = streams.screen.resized(), if link.sizes_open => Turn::Size(size),
             () = sleep_until(link.pace.next()) => Turn::Due,
             () = &mut streams.stop => Turn::Stop,
         };
-        let step = match turn {
-            Turn::Frame(frame) => link.on_frame(frame, streams.output),
-            Turn::Keys(Some(bytes)) => link.input(&bytes).await,
-            Turn::Keys(None) => {
-                link.keys_open = false;
-                Ok(())
-            }
-            Turn::Size(true) => {
-                let size = *streams.sizes.borrow_and_update();
-                link.size(size).await
-            }
-            Turn::Size(false) => {
-                link.sizes_open = false;
-                Ok(())
-            }
-            Turn::Due => link.on_due().await,
-            Turn::Stop => Err((Stop::Left, None)),
-        };
-        if let Err((stop, close)) = step {
+        if let Err((stop, close)) = link.take(turn, &mut streams.screen).await {
             return link.ending(stop, close);
         }
     }
@@ -91,19 +114,43 @@ impl Link<'_> {
             stop,
             said: self.said,
             close,
+            exit: self.exit,
         }
     }
 
-    fn on_frame(&mut self, frame: Result<Frame, TunnelError>, output: &mut dyn Write) -> Step {
+    async fn take(&mut self, turn: Turn, screen: &mut Screen<'_>) -> Step {
+        match turn {
+            Turn::Frame(frame) => self.on_frame(frame, screen),
+            Turn::Keys(Some(bytes)) => self.input(&bytes).await,
+            Turn::Keys(None) => self.input_ended(screen).await,
+            Turn::Size(Some(size)) => self.size(size).await,
+            Turn::Size(None) => {
+                self.sizes_open = false;
+                Ok(())
+            }
+            Turn::Due => self.on_due().await,
+            Turn::Stop => Err((Stop::Left, None)),
+        }
+    }
+
+    /// Only a command is told that its input ended: a shell goes on to print.
+    async fn input_ended(&mut self, screen: &Screen<'_>) -> Step {
+        self.keys_open = false;
+        match screen {
+            Screen::Command { .. } => self.text(codec::EOF).await,
+            Screen::Terminal { .. } => Ok(()),
+        }
+    }
+
+    fn on_frame(&mut self, frame: Result<Frame, TunnelError>, screen: &mut Screen<'_>) -> Step {
         self.pace.heard(Instant::now());
         match frame {
-            Ok(Frame::Binary(bytes)) => output
-                .write_all(&bytes)
-                .and_then(|()| output.flush())
-                .map_err(|_| (Stop::Left, None)),
+            Ok(Frame::Binary(bytes)) => screen.print(&bytes).map_err(|_| (Stop::Left, None)),
             Ok(Frame::Text(text)) => {
-                if let Some(HubMessage::End(reason)) = codec::decode(&text) {
-                    self.said = Some(reason);
+                match codec::decode(&text) {
+                    Some(HubMessage::End(reason)) => self.said = Some(reason),
+                    Some(HubMessage::Exit(status)) => self.exit = Some(status),
+                    Some(HubMessage::Ping) | None => {}
                 }
                 Ok(())
             }

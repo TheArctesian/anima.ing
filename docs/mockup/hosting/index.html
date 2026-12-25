@@ -186,14 +186,18 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .title { font-size: var(--t-xl); font-weight: 500; line-height: 1.2; }
 
 /* ---------- Navigation bar ---------- */
-.v2 .side { width: 224px; flex: none; display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4) var(--space-2); background: var(--surface-base); }
+.v2 .side { width: 232px; flex: none; display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4) var(--space-3); background: var(--surface-base); }
 .v2 .brand { display: flex; align-items: center; gap: var(--space-2); height: var(--control-md); padding: 0 var(--space-2); font-size: var(--t-lg); }
 .v2 .brand i { width: var(--icon-lg); height: var(--icon-lg); border: var(--border-focus) solid var(--accent); border-radius: var(--radius-sm); }
 .v2 .jump { display: flex; align-items: center; gap: var(--space-2); height: var(--control-md); padding: 0 var(--space-2); border: var(--border-thin) solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface-sunken); color: var(--text-secondary); font-size: var(--t-sm); }
 .v2 .kbd { margin-left: auto; font-family: var(--font-mono); font-size: var(--t-xs); color: var(--text-secondary); padding: 0 var(--space-1); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-sm); }
 .v2 .nav { display: flex; flex-direction: column; gap: var(--space-1); }
-.v2 .nav a { display: flex; align-items: center; gap: var(--space-3); height: var(--control-md); padding: 0 var(--space-2); border-radius: var(--radius-md); color: var(--text-secondary); }
-.v2 .nav a.on { background: var(--surface-selected); color: var(--text); font-weight: 500; }
+.v2 .nav a { display: flex; align-items: center; gap: var(--space-3); height: var(--control-lg); padding: 0 var(--space-3); border-radius: 12px; color: var(--text-secondary); }
+.v2 .nav a.on { background: var(--surface-selected); color: var(--accent); font-weight: 500; position: relative; }
+.v2 .nav a.on::before { content: ""; position: absolute; inset: 12px auto 12px 4px; width: 2px; border-radius: 2px; background: var(--accent); }
+.v2 .nav[aria-label="Live sessions"] { background: var(--surface-raised); border-radius: 12px 12px 0 0; margin-bottom: calc(-1 * var(--space-3)); }
+.v2 .nav[aria-label="Live sessions"] + .hubcard { border: 0; background: var(--surface-raised); border-radius: 0 0 12px 12px; }
+.v2 .nav .n { padding: 0 6px; border-radius: 12px; background: var(--surface-sunken); }
 .v2 .nav a.on .ic { color: var(--accent); }
 .v2 .nav .n { margin-left: auto; font-size: var(--t-xs); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .v2 .nav .n.bad { color: var(--status-down-text); }
@@ -449,7 +453,11 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .fig { display: grid; padding: var(--space-3) var(--space-4); background: var(--surface-raised); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); color: var(--text); text-decoration: none; font-size: var(--t-sm); }
 .v2 .fig b { font-size: var(--t-2xl); font-weight: 500; font-variant-numeric: tabular-nums; }
 .v2 .fig span + span { color: var(--text-secondary); }
-.v2 .fig .w { color: var(--status-warning-text); }
+.v2 .figs:has(a.fig) { display: flex; flex-wrap: wrap; padding: var(--space-1); gap: var(--space-1); border-radius: 12px; border: 1px solid var(--border-subtle); background: var(--surface-raised); }
+.v2 a.fig { display: flex; align-items: baseline; gap: var(--space-1); padding: var(--space-2) var(--space-3); border: none; font-size: var(--t-sm); color: var(--text-secondary); }
+.v2 a.fig span:first-of-type { order: -1; }
+.v2 a.fig b { color: var(--text); font-size: var(--t-lg); }
+.v2 a.fig:hover { background: var(--surface-hover); }
 .v2 .concerns { container-type: inline-size; list-style: none; margin: 0; padding: 0; border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); font-size: var(--t-sm); }
 .v2 .concerns li { display: grid; grid-template-columns: minmax(0, max-content) minmax(35%, 1fr) max-content; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); }
 .v2 .concerns li + li { border-top: var(--border-thin) solid var(--border-subtle); }
@@ -754,13 +762,14 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
       <a class="fig" href="#"><b>7</b><span>Applications running</span><span class="w">3 need you</span></a>
       <a class="fig" href="#"><b>5</b><span>Routes proven</span><span class="w">1 needs you</span></a>
     </div>
+    <details open><summary style="color: var(--status-degraded-text)">5 things to check</summary>
     <ul class="concerns" aria-label="What needs you">
       <li><b>mini</b><span class="sec">Offline 2 h</span><a class="link" href="#">Open device</a></li>
       <li><b>Tracks on pop-os · Managed …000000a1</b><span class="sec">Partly running</span><a class="link" href="#">Show</a></li>
       <li><b>Uptime Kuma on pop-os</b><span class="sec">Stopped</span><a class="link" href="#">Show</a></li>
       <li><b>Jellyfin on nas</b><span class="sec">A newer image: 10.10.4</span><a class="link" href="#">Show</a></li>
       <li><b>wiki.example.com</b><span class="sec">Waits for TXT record</span><a class="link" href="#">Open route</a></li>
-    </ul>
+    </ul></details>
     <div class="toolbar">
       <label class="field" style="width: 320px"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg><input placeholder="Find on any machine" aria-label="Find an application or a container on any machine"></label>
       <button class="btn" type="button">Machine: All machines ▾</button>
@@ -983,13 +992,14 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
       <a class="fig" href="#"><b>7</b><span>Applications running</span><span class="w">3 need you</span></a>
       <a class="fig" href="#"><b>5</b><span>Routes proven</span><span class="w">1 needs you</span></a>
     </div>
+    <details open><summary style="color: var(--status-degraded-text)">5 things to check</summary>
     <ul class="concerns" aria-label="What needs you">
       <li><b>mini</b><span class="sec">Offline 2 h</span><a class="link" href="#">Open device</a></li>
       <li><b>Tracks on pop-os · Managed …000000a1</b><span class="sec">Partly running</span><a class="link" href="#">Show</a></li>
       <li><b>Uptime Kuma on pop-os</b><span class="sec">Stopped</span><a class="link" href="#">Show</a></li>
       <li><b>Jellyfin on nas</b><span class="sec">A newer image: 10.10.4</span><a class="link" href="#">Show</a></li>
       <li><b>wiki.example.com</b><span class="sec">Waits for TXT record</span><a class="link" href="#">Open route</a></li>
-    </ul>
+    </ul></details>
     <div class="toolbar">
       <label class="field" style="width: 320px"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg><input placeholder="Find on any machine" aria-label="Find an application or a container on any machine"></label>
       <button class="btn" type="button">Machine: All machines ▾</button>

@@ -32,7 +32,7 @@
 {/if}
 {#if icon !== undefined && !warning}
   <!-- Beside the title, not in it: the heading's text stays the title alone. -->
-  <span class="mark"><Icon name={icon} /></span>
+  <span class="mark" class:caution={icon === 'carbon:warning'}><Icon name={icon} /></span>
 {/if}
 {#if dismissible}
   <button type="button" class="close" data-dismiss aria-label="Close" title="Close" onclick={onClose} {@attach press()}>
@@ -61,7 +61,7 @@
   }
 
   .marked {
-    padding-inline-start: calc(var(--icon-md) + var(--space-3));
+    padding-inline-start: calc(var(--space-8) + var(--space-3));
   }
 
   .dismissible {
@@ -100,7 +100,15 @@
     display: grid;
     place-items: center;
     block-size: var(--space-8);
+    inline-size: var(--space-8);
+    border-radius: var(--radius-pill);
+    background: var(--accent-tint);
     color: var(--accent);
+  }
+
+  .caution {
+    background: var(--status-degraded-tint);
+    color: var(--status-degraded-text);
   }
 
   .close {
@@ -115,7 +123,7 @@
     padding: 0;
     background: none;
     border: 0;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-pill);
     color: var(--text-secondary);
     font: inherit;
     transition: background-color var(--duration-fast) var(--ease-enter);

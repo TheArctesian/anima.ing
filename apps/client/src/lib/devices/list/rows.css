@@ -150,7 +150,7 @@
   border-block-end: var(--border-thin) solid var(--border-subtle);
 }
 
-/* The meters fill the row: with the padding of the other cells they would make it taller than a row with no meters (MOT-007). */
+/* The meters are centred and nearly as tall as the row: padding would make their row taller than the others (R-224). */
 .device-rows .device > .c-detail {
   padding-block: 0;
 }

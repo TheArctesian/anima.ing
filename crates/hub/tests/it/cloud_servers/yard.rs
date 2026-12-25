@@ -19,7 +19,7 @@ use sqlx::PgPool;
 use super::cloud::{FakeCloud, TOKEN};
 use crate::{
     hub::{Hub, start},
-    link::control::{FakeLink, INVITE, KEY, linked, ok, signed_in_hub},
+    link::control::{FakeLink, INVITE, KEY, linked, ok, refusal, signed_in_hub},
     totp::enrol,
 };
 
@@ -63,6 +63,8 @@ pub struct Yard {
     pub cloud: Arc<FakeCloud>,
     pub link: FakeLink,
     on_link: Arc<AtomicBool>,
+    /// The link refuses to take a computer off.
+    pub keeps: Arc<AtomicBool>,
     rounds: CloudServers,
     ends: CloudServerEnds,
     hand: Arc<Hand>,
@@ -71,7 +73,8 @@ pub struct Yard {
 impl Yard {
     pub async fn new(pool: &PgPool) -> Self {
         let on_link = Arc::new(AtomicBool::new(false));
-        let link = one_computer(on_link.clone());
+        let keeps = Arc::new(AtomicBool::new(false));
+        let link = one_computer(on_link.clone(), keeps.clone());
         let cloud = Arc::new(FakeCloud::default());
         let hand = Arc::new(Hand(Mutex::new(start())));
         let secret = enrol(pool).await;
@@ -88,6 +91,7 @@ impl Yard {
             cloud,
             link,
             on_link,
+            keeps,
             rounds,
             ends,
             hand,
@@ -209,9 +213,10 @@ pub fn text(value: &Value) -> String {
         .to_owned()
 }
 
-fn one_computer(on_link: Arc<AtomicBool>) -> FakeLink {
+fn one_computer(on_link: Arc<AtomicBool>, keeps: Arc<AtomicBool>) -> FakeLink {
     FakeLink::start(move |request| match request["verb"].as_str() {
         Some("invites.make") => ok(&json!({ "invite": INVITE, "expires": "2030-05-06T12:00:00Z" })),
+        Some("devices.revoke") if keeps.load(Ordering::SeqCst) => refusal("INTERNAL"),
         Some("devices.revoke") => {
             on_link.store(false, Ordering::SeqCst);
             ok(&json!({ "streamsClosed": 1 }))

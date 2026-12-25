@@ -6,12 +6,15 @@ use std::path::PathBuf;
 use daemon_core::wire::{EnrolmentCode, is_key_name};
 use zeroize::Zeroizing;
 
+pub use applications::Applications;
+use applications::applications;
+
 use crate::config::origin::{Origin, OriginError};
 use crate::units::plan::Target;
 
 pub const USAGE: &str = "usage: anima-daemon enrol <code | -> [--hub <origin>] [--no-remote-code]
        anima-daemon run [--hosted-hub <data folder>]
-       anima-daemon install [--system]
+       anima-daemon install [--system] [--no-hosting]
        anima-daemon bootstrap --version <version> [--from <folder>] [--plan]   (Linux, as root)
        anima-daemon uninstall
        anima-daemon stop
@@ -19,7 +22,7 @@ pub const USAGE: &str = "usage: anima-daemon enrol <code | -> [--hub <origin>] [
        anima-daemon work repositories [<owner | owner/name>...]
        anima-daemon jobs <on | off>
        anima-daemon applications <on | off> [--dialog]
-       anima-daemon applications state
+       anima-daemon applications <setup [--user <uid>] | state>
        anima-daemon key read <name>
        anima-daemon key forget
        anima-daemon threads
@@ -54,6 +57,8 @@ pub enum Command {
     },
     Install {
         target: Target,
+        /// Whether a terminal is asked to set the machine up as a host of applications.
+        hosting: bool,
     },
     Uninstall,
     Stop,
@@ -170,6 +175,7 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Command, CliError
     }
 }
 
+mod applications;
 mod threads;
 
 /// `allow` or `deny`, then one program that the daemon knows (K8 Section 14.1).
@@ -239,32 +245,6 @@ fn work(mut args: impl Iterator<Item = String>) -> Result<bool, CliError> {
     Ok(on)
 }
 
-/// What `anima-daemon applications` does (task H32).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Applications {
-    /// `on` or `off`. With `--dialog`, the window of the system asks for the password and one word
-    /// on standard output gives the result (the desktop application).
-    Turn { on: bool, dialog: bool },
-    /// `state`: `on` or `off` on standard output.
-    State,
-}
-
-fn applications(mut args: impl Iterator<Item = String>) -> Result<Applications, CliError> {
-    let first = args.next();
-    let rest = (args.next(), args.next());
-    let on = match first.as_deref() {
-        Some("state") if rest == (None, None) => return Ok(Applications::State),
-        Some("on") => true,
-        Some("off") => false,
-        _ => return Err(CliError::Usage),
-    };
-    match rest {
-        (None, None) => Ok(Applications::Turn { on, dialog: false }),
-        (Some(flag), None) if flag == "--dialog" => Ok(Applications::Turn { on, dialog: true }),
-        _ => Err(CliError::Usage),
-    }
-}
-
 fn key(mut args: impl Iterator<Item = String>) -> Result<Command, CliError> {
     let command = match (args.next().as_deref(), args.next()) {
         (Some("read"), Some(name)) if is_key_name(&name) => Command::KeyRead { name },
@@ -278,16 +258,16 @@ fn key(mut args: impl Iterator<Item = String>) -> Result<Command, CliError> {
     Ok(command)
 }
 
-fn install(mut args: impl Iterator<Item = String>) -> Result<Command, CliError> {
-    let target = match args.next().as_deref() {
-        None => Target::User,
-        Some("--system") => Target::System,
-        Some(_) => return Err(CliError::Usage),
-    };
-    if args.next().is_some() {
-        return Err(CliError::Usage);
+fn install(args: impl Iterator<Item = String>) -> Result<Command, CliError> {
+    let (mut target, mut hosting) = (Target::User, true);
+    for arg in args {
+        match arg.as_str() {
+            "--system" if target == Target::User => target = Target::System,
+            "--no-hosting" if hosting => hosting = false,
+            _ => return Err(CliError::Usage),
+        }
     }
-    Ok(Command::Install { target })
+    Ok(Command::Install { target, hosting })
 }
 
 fn enrol(args: impl Iterator<Item = String>) -> Result<Command, CliError> {

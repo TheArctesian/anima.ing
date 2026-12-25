@@ -99,7 +99,7 @@ it('H129: unavailable inventory is never zero and other failure types remain dis
   expect(applicationCount()).toContain('Not read');
   expect(document.body.textContent).toContain('Hub update required for 1 machine');
   expect(document.body.textContent).toContain('SSH refused.');
-  expect(buttons().some((button) => button.textContent.includes('Retry'))).toBe(true);
+  expect(buttons().some((button) => button.textContent.includes('Try again'))).toBe(true);
   expect(rows()).toHaveLength(0);
 });
 

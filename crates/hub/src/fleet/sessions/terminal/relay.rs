@@ -89,7 +89,7 @@ impl Link<'_> {
             Some(Err(error)) => return Some(ended(unreadable(error))),
         };
         match control::parse(&text) {
-            Ok(Control::Resize(size)) => {
+            Ok(Control::Resize(size)) if !self.runs_command => {
                 let writer = Arc::clone(&self.writer);
                 let Size { cols, rows } = size;
                 let change = async move {
@@ -98,8 +98,14 @@ impl Link<'_> {
                 };
                 self.write(Box::pin(change))
             }
+            Ok(Control::Eof) if self.runs_command => {
+                let writer = Arc::clone(&self.writer);
+                self.write(Box::pin(async move { writer.eof().await }))
+            }
             Ok(Control::Ping) => None,
-            Err(_) => Some(ended(Cause::InvalidInstruction)),
+            Ok(Control::Resize(_) | Control::Eof) | Err(_) => {
+                Some(ended(Cause::InvalidInstruction))
+            }
         }
     }
 

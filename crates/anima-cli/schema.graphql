@@ -30,6 +30,8 @@
 # CatalogueEntry.signIn (HOST-072).
 # CVM-030 of docs/proposals/cloud-machines.md (operator, 2026-12-22; CON-001; task CVM-T1) adds the cloud accounts,
 # the cloud servers and KeyPermission.CLOUD_SERVERS.
+# R-939 (operator, 2026-12-24; CON-001) adds KeepAwakeMode, KeepAwakeState, DeviceKeepAwake, Device.keepAwake
+# and setDeviceKeepAwake.
 # Conventions: contracts/conventions.md.
 # A token of the kind command_line (R-383) may do what a login token may do, except issueCommandLineToken.
 # Every operation needs a valid token, except `login`, `signInBrowser`, `hostedDeviceInvite`, `hostedLinkAddress`, `claimDeviceToken`, `hostedBrowserTicket`, `hostedBrowserSignIn` and `claimComputerEnrolment` (API-003, D-4, R-111, R-129, HMD-061, HM-T33).
@@ -1023,6 +1025,41 @@ type ScreenSharingSetup {
   message: String
 }
 
+enum KeepAwakeMode {
+  NEVER
+  "While the computer has mains power; a computer with no battery always has it."
+  ON_MAINS
+  ALWAYS
+}
+
+"What the daemon of a device does about the sleep of its computer, from its last batch (K8 Section 15)."
+enum KeepAwakeState {
+  "The computer does not sleep when it is idle."
+  HELD
+  "Linux: idle sleep of the system is held, but a desktop session can still make the computer sleep."
+  HELD_IDLE
+  "The mode is NEVER, or the daemon does not know the mode yet."
+  OFF
+  "The mode is ON_MAINS and the computer runs on its battery."
+  ON_BATTERY
+  "The mode is ON_MAINS and the daemon cannot read where the power comes from."
+  POWER_UNKNOWN
+  "The system refused the hold, or its program is missing."
+  UNAVAILABLE
+  "The daemon cannot keep this kind of system awake."
+  UNSUPPORTED
+}
+
+"The setting Keep awake of a device."
+type DeviceKeepAwake {
+  "Null: no person chose a mode, so the default applies."
+  chosen: KeepAwakeMode
+  "The mode that the hub tells the daemon. The default is ON_MAINS for a device that hosts applications, else NEVER."
+  effective: KeepAwakeMode!
+  "Null when the device has no daemon that takes the setting."
+  state: KeepAwakeState
+}
+
 "What may leave or enter the device in a session (RA-032, RA-033). All default true."
 type TransferPolicy {
   upload: Boolean!
@@ -1092,6 +1129,8 @@ type Device {
   daemonNeed: DaemonNeed
   "The update of the device's daemon (K8 Section 8.4); null unless the source is DAEMON (R-900)."
   update: DeviceUpdate
+  "When the device's daemon keeps the computer awake, and what it does now (R-939, K8 Section 15)."
+  keepAwake: DeviceKeepAwake!
   # fleet/os_updates (R-905; AOS-034, AOS-046)
   "The newest report of the device's Anima OS updater (K8 Section 4 osUpdate); null unless the source is DAEMON and the newest batch of its daemon had one."
   osUpdate: DeviceOsUpdate
@@ -4769,6 +4808,8 @@ input StartSessionInput {
   display: DisplayInput!
   "Open an RDP or VNC session without control or data transfer."
   viewOnly: Boolean
+  "Run this one command and end, in place of a login shell; SSH only, at most 4096 bytes. The audit log keeps the text, with known secrets redacted (RA-091)."
+  command: String
 }
 
 # ---------------------------------------------------------------- builds (WP-36, R-107)
@@ -7444,6 +7485,8 @@ type Mutation {
   clearVncCredential(deviceId: ID!): VncSettings!
   "Asks the device's daemon to set up krfb with a new VNC password (LVS-001, LVS-006). Linux devices with an enrolled daemon only; else VALIDATION. Sets vnc.enabled, port 5900, username null."
   setUpScreenSharing(deviceId: ID!): ScreenSharingSetup!
+  "Sets when the device's daemon keeps the computer awake; a null mode is the default. The daemon follows it after its next batch (R-939)."
+  setDeviceKeepAwake(deviceId: ID!, mode: KeepAwakeMode): DeviceKeepAwake!
   "The fingerprint must equal the one the hub saw, or CONFLICT. Login or browser token only (D-23, R-100)."
   acceptServerCertificate(deviceId: ID!, fingerprintSha256: String!): ServerCertificate!
   "Accepts the fingerprint observed in the last VNC connection test. CONFLICT if it differs. Login or browser token only (D-23, R-100)."

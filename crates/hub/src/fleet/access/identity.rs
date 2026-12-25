@@ -19,7 +19,10 @@ use super::{
     store,
     tokens::{self, Scope, TokenKind, Transport},
 };
-use crate::{fleet::events::ActorKind, ids::TokenId};
+use crate::{
+    fleet::events::{ActorKind, ToolCall},
+    ids::TokenId,
+};
 
 /// What a stored token grants: its row, its kind and scope, and until when; for an API key,
 /// also its name and what it is made for (LOG-015).
@@ -273,7 +276,12 @@ pub async fn identify(
         None => None,
     };
     let declaration = Declaration::of_headers(headers);
-    Ok(identity.map(|identity| identity.declared(declaration)))
+    let call = ToolCall::of_headers(headers);
+    Ok(identity.map(|identity| {
+        let mut identity = identity.declared(declaration);
+        identity.operator.actor = identity.operator.actor.calling(call);
+        identity
+    }))
 }
 
 /// The identity of a WebSocket connection from its `connection_init` payload

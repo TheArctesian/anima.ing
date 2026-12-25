@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use daemon_core::hardware::parse::pci_vendor;
-use daemon_core::hardware::power::{Supply, from_supplies};
+use daemon_core::hardware::power::{Power, Supply, from_supplies};
 use daemon_core::hardware::{Facts, Hardware, KfdAccess, PowerSource, backends};
 use daemon_core::inventory::Os;
 use daemon_core::readings::{GpuVendor, linux};
@@ -40,7 +40,7 @@ pub(super) async fn read() -> Option<Hardware> {
         free_disk_bytes: free_disk_bytes(),
         cpu_features: cpu_features(),
         backends: backends(&facts),
-        power_source: Some(PowerSource::from(from_supplies(&supplies().await))),
+        power_source: power().await.map(PowerSource::from),
         thermal_state: None,
         operator_active: None,
     })
@@ -121,10 +121,17 @@ async fn dedicated_memory(vendors: &[GpuVendor]) -> Option<u64> {
     (!totals.is_empty()).then(|| totals.iter().sum())
 }
 
-async fn supplies() -> Vec<Supply> {
+pub(super) async fn power() -> Option<Power> {
+    supplies().await.map(|supplies| from_supplies(&supplies))
+}
+
+/// Empty for a computer whose kernel lists no power supplies; `None` when the list cannot be read.
+async fn supplies() -> Option<Vec<Supply>> {
     let mut found = Vec::new();
-    let Ok(mut entries) = tokio::fs::read_dir(POWER_SUPPLIES).await else {
-        return found;
+    let mut entries = match tokio::fs::read_dir(POWER_SUPPLIES).await {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Some(found),
+        Err(_) => return None,
     };
     while let Ok(Some(entry)) = entries.next_entry().await {
         let path = entry.path();
@@ -143,5 +150,5 @@ async fn supplies() -> Vec<Supply> {
             capacity: field("capacity").await.parse().ok().filter(|p| *p <= 100),
         });
     }
-    found
+    Some(found)
 }

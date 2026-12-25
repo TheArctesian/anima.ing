@@ -4,25 +4,25 @@ import { DEVICE_IDS, openDevices } from './screens';
 
 test.use({ signedIn: true });
 
-/** The list with the full width: Devices opens with the map beside a narrow list (D18-ATLAS-CENTRE). */
-async function openWideList(page: Page): Promise<void> {
+/** The list as a table with its column heads: the map leaves the list a narrow panel of two lines a device (D18-ATLAS). */
+async function openWideList(page: Page): Promise<Locator> {
   await openDevices(page);
   await page.getByRole('button', { name: 'List', exact: true }).click();
-  const map = page.getByRole('button', { name: 'Map', exact: true });
-  await map.click();
-  await expect(map).toHaveAttribute('aria-pressed', 'false');
+  await page.getByRole('button', { name: 'Map', exact: true }).click();
+  const table = page.getByRole('table', { name: 'Devices' });
+  await expect(table.getByRole('columnheader', { name: 'Status', exact: true })).toBeVisible();
+  return table;
 }
 
 test('DEV-007: the wide device list gives the name and address separate lines', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await openWideList(page);
-  const table = page.getByRole('table', { name: 'Devices' });
+  const table = await openWideList(page);
   const row = table.getByRole('row', { name: /mac-mini/ });
   const identity = row.getByRole('rowheader');
   const name = identity.getByRole('link', { name: 'mac-mini', exact: true });
   const address = identity.getByText('10.40.0.13', { exact: true });
   await expect(address).toBeVisible();
-  await expect(table.getByRole('columnheader', { name: 'Checks' })).toHaveAttribute('title', 'Last 50 checks');
+  await expect(table.getByRole('columnheader', { name: 'Checks', exact: true })).toHaveAttribute('title', 'Last 50 checks');
 
   const [rowBox, nameBox, addressBox] = await Promise.all([row.boundingBox(), name.boundingBox(), address.boundingBox()]);
   if (rowBox === null || nameBox === null || addressBox === null) throw new Error('The device row is missing its name or address');
@@ -30,28 +30,33 @@ test('DEV-007: the wide device list gives the name and address separate lines', 
   expect(nameBox.y + nameBox.height).toBeLessThanOrEqual(addressBox.y);
   expect(rowBox.x + rowBox.width).toBeLessThanOrEqual(1280);
 
-  const memory = table.getByRole('row', { name: /gpu-box/ }).getByRole('meter', { name: 'Memory' }).getByText('Memory', { exact: true });
+  const memory = table.getByRole('row', { name: /gpu-box/ }).getByRole('meter', { name: 'Memory' });
   await expect(memory).toBeVisible();
-  expect(await memory.evaluate((label) => label.scrollWidth)).toBeLessThanOrEqual(await memory.evaluate((label) => label.clientWidth));
+  const word = memory.getByText('Memory', { exact: true });
+  expect(await word.evaluate((label) => label.scrollWidth <= label.clientWidth)).toBe(true);
   const heights = await Promise.all(['gpu-box', 'win-desktop', 'mac-mini'].map(async (device) => (await table.getByRole('row', { name: new RegExp(device) }).boundingBox())?.height));
   expect(new Set(heights).size).toBe(1);
 });
 
 test('DEV-007, RA-020: status and warning sit side by side inside the Status column', async ({ page, hub }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
   await openDevices(page);
   await page.getByRole('button', { name: 'List', exact: true }).click();
-  const row = page.getByRole('row', { name: /mac-mini/ });
+  const row = page.getByRole('row', { name: /win-legacy/ });
   const status = row.getByRole('cell').filter({ hasText: 'Warning' });
-  const warning = status.getByRole('button', { name: /VNC is not encrypted\. Use it only over the VPN\.$/ });
+  const warning = status.getByRole('button', { name: /^Warning: .*The certificate is ignored: an impostor would not be detected\./ });
+  await expect(warning, 'the panel beside the map shows the mark too').toBeVisible();
+  await page.getByRole('button', { name: 'Map', exact: true }).click();
   const name = row.getByRole('rowheader');
   await expect(status.getByText('Up', { exact: true })).toBeVisible();
   await expect.poll(() => hub.recording.where({ channel: 'graphql-socket', operation: 'DeviceStatusChanged' }).length).toBe(1);
   expect(hub.push('DeviceStatusChanged', {
-    deviceStatusChanged: { deviceId: DEVICE_IDS.macMini, status: 'MAINTENANCE', at: '2026-11-15T20:00:00Z' },
+    deviceStatusChanged: { deviceId: DEVICE_IDS.winLegacy, status: 'MAINTENANCE', at: '2026-11-15T20:00:00Z' },
   })).toBe(1);
   const badge = status.getByText('Maintenance', { exact: true });
 
-  for (const width of [1280, 1101]) {
+  // 1280 px leaves the table a little over the 930 px below which it has no Status column.
+  for (const width of [1600, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     await expect(badge).toBeVisible();
     await expect(warning).toBeVisible();
@@ -151,7 +156,7 @@ test('MOT-007: opening a menu of the toolbar with the pointer does not scroll th
     await expect(button).toHaveAttribute('aria-expanded', 'true');
     await expect(toolbar.getByRole('group', { name: name.replace(': Status', ''), exact: true })).toBeVisible();
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
-    // The press of the button may still scale it by a part of a pixel.
+    // Firefox gives the same place with a different rounding of a hundredth of a pixel.
     expect(Math.abs(((await button.boundingBox())?.y ?? Number.NaN) - top)).toBeLessThan(0.5);
     await page.keyboard.press('Escape');
     await expect(button).toHaveAttribute('aria-expanded', 'false');

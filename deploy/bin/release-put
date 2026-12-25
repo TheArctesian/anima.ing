@@ -7,6 +7,10 @@
 #   release-put daemon <folder> <target> <version>   <folder>/anima-daemon, anima-link, then
 #                                                     release-record.json.sig, then
 #                                                     release-record.json, under <target>/<version>/
+#   release-put hosting <folder> <target> <version>  <folder>/anima-applications,
+#                                                     anima-hosting-settings, then their own
+#                                                     record in the same order, under
+#                                                     <target>/<version>/hosting/
 #   release-put file <file> <key> <content type>     one file at <key>
 #
 # Environment: RELEASES_ENDPOINT, RELEASES_BUCKET, RELEASES_PUBLIC (the public address of the
@@ -42,27 +46,36 @@ put() {
     echo "$2 is put"
 }
 
+# put_release <first program> <second program> <folder> <key of the folder>
+put_release() {
+    # Each file is checked before the first put, so a missing file leaves the bucket as it was.
+    for name in "$1" "$2" release-record.json.sig release-record.json; do
+        [ -f "$3/$name" ] || refuse "$3/$name is not there; nothing is put"
+    done
+    put "$3/$1" "$4/$1" application/octet-stream
+    put "$3/$2" "$4/$2" application/octet-stream
+    put "$3/release-record.json.sig" "$4/release-record.json.sig" "text/plain; charset=utf-8"
+    # Last: a reader that finds the record finds each file that it names, and its signature.
+    put "$3/release-record.json" "$4/release-record.json" application/json
+}
+
 case "${1:-}" in
-daemon)
-    [ "$#" -eq 4 ] || refuse "usage: release-put daemon <folder> <target> <version>"
-    folder=$2 target=$3 version=$4
+daemon | hosting)
+    [ "$#" -eq 4 ] || refuse "usage: release-put $1 <folder> <target> <version>"
+    target=$3 version=$4
     case "$target" in linux-x86_64 | darwin-universal) ;; *) refuse "$target has no daemon release" ;; esac
     echo "$version" | grep -Eq '^(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})$' \
         || refuse "the version is not like 0.9.23"
-    # Each file is checked before the first put, so a missing file leaves the bucket as it was.
-    for name in anima-daemon anima-link release-record.json.sig release-record.json; do
-        [ -f "$folder/$name" ] || refuse "$folder/$name is not there; nothing is put"
-    done
-    put "$folder/anima-daemon" "$target/$version/anima-daemon" application/octet-stream
-    put "$folder/anima-link" "$target/$version/anima-link" application/octet-stream
-    put "$folder/release-record.json.sig" "$target/$version/release-record.json.sig" "text/plain; charset=utf-8"
-    # Last: a reader that finds the record finds each file that it names, and its signature.
-    put "$folder/release-record.json" "$target/$version/release-record.json" application/json
+    if [ "$1" = daemon ]; then
+        put_release anima-daemon anima-link "$2" "$target/$version"
+    else
+        put_release anima-applications anima-hosting-settings "$2" "$target/$version/hosting"
+    fi
     ;;
 file)
     [ "$#" -eq 4 ] || refuse "usage: release-put file <file> <key> <content type>"
     [ -f "$2" ] || refuse "$2 is not there; nothing is put"
     put "$2" "$3" "$4"
     ;;
-*) refuse "usage: release-put daemon <folder> <target> <version> | release-put file <file> <key> <content type>" ;;
+*) refuse "usage: release-put daemon|hosting <folder> <target> <version> | release-put file <file> <key> <content type>" ;;
 esac

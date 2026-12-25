@@ -2,13 +2,15 @@
   import type { AccessWarning } from '$lib/devices/api';
   import Icon from '$lib/icons/Icon.svelte';
   import HelpTip from '$lib/overlay/helptip/HelpTip.svelte';
-  import { WARNING_MEANING, warningLines, warningName } from './actions';
+  import { raisedWarnings, WARNING_MEANING, warningLines, warningName } from './actions';
 
   interface Props {
     warnings: readonly AccessWarning[];
   }
 
   const { warnings }: Props = $props();
+
+  const raised = $derived(raisedWarnings(warnings));
 </script>
 
 <!--
@@ -17,14 +19,14 @@
   which comes and goes with its content and is not reliably announced. Below bp-compact
   only the icon shows (UI-003); the word and the icon say it, not the colour alone.
 -->
-{#if warnings.length > 0}
-  <HelpTip label={warningName(warnings)}>
+{#if raised.length > 0}
+  <HelpTip label={warningName(raised)}>
     {#snippet face()}
       <span class="badge"><Icon name="carbon:warning-alt" size="sm" /><span class="label">Warning</span></span>
     {/snippet}
     <p>{WARNING_MEANING}</p>
     <ul>
-      {#each warningLines(warnings) as line (line)}<li>{line}</li>{/each}
+      {#each warningLines(raised) as line (line)}<li>{line}</li>{/each}
     </ul>
   </HelpTip>
 {/if}

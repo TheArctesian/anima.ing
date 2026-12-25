@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { RoutesStore } from '$lib/application-routes/store.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
-  import Icon from '$lib/icons/Icon.svelte';
+  import StateMark from '$lib/states/StateMark.svelte';
   import type { HostingStore } from '../store.svelte';
 
   const { hosting, routes }: { hosting: HostingStore; routes: RoutesStore } = $props();
@@ -30,7 +30,7 @@
 {#if count || fleet || routing || retrying}
   <details>
     <summary>
-      <Icon name="carbon:warning" />
+      <StateMark icon="carbon:warning" tone="warning" compact />
       <span role="status">
         {#if retrying}Checking the Hub…
         {:else if count}Hub update required for {count} {count === 1 ? 'machine' : 'machines'}
@@ -51,16 +51,16 @@
         {/each}
         {#if routing}<li>Application routes</li>{/if}
       </ul>
-      <FormButton size="sm" icon="carbon:renew" busy={retrying} onclick={() => void retry()}>Retry</FormButton>
+      <FormButton size="sm" icon="carbon:renew" busy={retrying} onclick={() => void retry()}>Try again</FormButton>
     </div>
   </details>
 {/if}
 
 <style>
   details {
-    background: var(--status-warning-tint);
-    border: var(--border-thin) solid var(--status-warning-tint);
-    border-radius: var(--radius-md);
+    background: var(--surface-raised);
+    border: var(--border-thin) solid var(--border-subtle);
+    border-radius: var(--radius-panel);
     color: var(--text);
     font-size: var(--text-md);
     overflow-wrap: anywhere;
@@ -78,7 +78,6 @@
   }
 
   summary::-webkit-details-marker { display: none; }
-  summary :global(.icon) { color: var(--status-warning-text); }
   .toggle { margin-inline-start: auto; color: var(--accent); text-decoration: underline; }
   details[open] .toggle span:first-child, details:not([open]) .toggle span:last-child { display: none; }
   summary:focus-visible { outline: var(--border-focus) solid var(--focus-ring); }

@@ -152,7 +152,7 @@ describe('DeviceBar Web, Edit and badge (D-4, RA-020)', () => {
     show(device({ accessWarnings: ['IGNORED_CERTIFICATE', 'UNENCRYPTED_VNC'] }));
     const badge = document.querySelector<HTMLElement>('.badge');
     expect(words(badge)).toBe('Warning');
-    const expected = warningLines(['IGNORED_CERTIFICATE', 'UNENCRYPTED_VNC']);
+    const expected = warningLines(['IGNORED_CERTIFICATE']);
     labelled(`Warning: ${WARNING_MEANING} ${expected.join(' ')}`).click();
     flushSync();
     const lines = [...document.querySelectorAll('[role="status"] li')].map((line) => line.textContent);

@@ -43,11 +43,13 @@ pub async fn start_ssh(
     hub: &Hub,
     device_id: String,
     pixels: (i64, i64),
+    command: Option<String>,
 ) -> Result<Started, Failure> {
     let input = session_start::StartSessionInput {
         device_id,
         protocol: session_start::Protocol::SSH,
         view_only: None,
+        command,
         display: session_start::DisplayInput {
             width_px: pixels.0,
             height_px: pixels.1,

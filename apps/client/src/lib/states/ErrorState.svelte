@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import Icon from '$lib/icons/Icon.svelte';
+  import StateMark from './StateMark.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
 
   interface Props {
@@ -10,12 +10,12 @@
     cause?: Snippet;
   }
 
-  const { message, retryLabel = 'Retry', onRetry, cause }: Props = $props();
+  const { message, retryLabel = 'Try again', onRetry, cause }: Props = $props();
 </script>
 
 <!-- UI-030. The text keeps the text colour: --status-down text is under 4.5:1 (MAT-005). -->
 <div class="error" role="alert">
-  <span class="mark"><Icon name="carbon:warning" size="lg" /></span>
+  <StateMark icon="carbon:warning" tone="warning" />
   <p>{message}</p>
   <div class="next">
     <FormButton onclick={onRetry}>{retryLabel}</FormButton>
@@ -33,19 +33,18 @@
     text-align: center;
   }
 
-  .mark {
-    display: inline-flex;
-    color: var(--status-down);
-  }
-
   p {
-    max-inline-size: 36ch;
+    max-inline-size: 42ch;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
     margin: 0;
     line-height: var(--leading-normal);
   }
 
   .next {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     align-items: center;
     gap: var(--space-2);
     margin-block-start: var(--space-2);

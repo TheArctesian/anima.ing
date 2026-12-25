@@ -14,7 +14,9 @@ const CLS_LIMIT = 0.01;
 const PAGES = [
   { name: 'the device list', path: '/devices', shown: { role: 'link', name: 'mac-studio' } },
   { name: 'a device detail page', path: `/devices/${DEVICE_IDS.gpuBox}`, shown: { role: 'heading', name: 'gpu-box' } },
-  { name: 'the settings page', path: '/settings', shown: { role: 'button', name: 'Revoke metrics-scrape' }, enabled: 'Interval (seconds)', tall: true },
+  { name: 'the API keys of Settings', path: '/settings#settings-api-keys', shown: { role: 'button', name: 'Revoke metrics-scrape' }, tall: true },
+  { name: 'the check defaults of Settings', path: '/settings#settings-check-defaults', shown: { role: 'heading', name: 'Default check settings' }, enabled: 'Check every', tall: true },
+  { name: 'the notifications of Settings', path: '/settings#settings-notifications', shown: { role: 'heading', name: 'Expiry and default template' }, tall: true },
 ] as const;
 
 type Shown = (typeof PAGES)[number]['shown'];
@@ -65,6 +67,8 @@ async function layoutShiftOf(page: Page, entry: { path: string; shown: Shown; en
     await settle(page, entry);
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
     await page.setViewportSize({ width: WIDTH, height });
+    // A second visit to an address with a fragment moves inside the page; only a new document loads the data again.
+    await page.goto('about:blank');
   } else {
     await slowGraphql(page);
   }

@@ -270,7 +270,7 @@ Integration branch: `phase-1`. Merge to `main` only after operator checkpoint 4.
 - **CR-26 (orchestrator, 2026-11-12; WP-36 T6; K7; R-117, D-34, D-44).** K7 gains `ANIMA_UPDATER_KEY_FILE` (default `/run/secrets/updater/updater_key`) and `ANIMA_UPDATER_KEY_PASSWORD_FILE` (default `/run/secrets/updater/updater_key_password`), and the `ANIMA_UPDATER_PUBLIC_KEY` row now says the hub signs with the private key of `ANIMA_UPDATER_KEY_FILE`, which must be this key's. The password file is empty when the key was made with no password (`tauri signer generate` still seals that key, with the empty password). The hub keeps running with publishing off, with a fixed reason, when the key or password file is missing or unreadable, when the key does not open with the password (a wrong password, or an empty one for a key made with a password), or when the key does not match the public key. Neither the key nor the password ever reaches a log, an error text or GraphQL (LOG-007): the log and the job's failure reason name only the check that failed. Compose mounts the pair as a read-only folder, not as two compose secrets, because compose does not create a container whose secret file is absent (D-44).
 - **CR-25 (orchestrator, 2026-11-11; WP-48 T7, T8; K4).** A recorded session whose recording cannot start is refused, not run unrecorded (D-14). K4 §8.6 gains a row and §11 a sentence: "A recorded session whose recording cannot start ends GATEWAY_ERROR (close 1011) with a fixed sentence before the shell or display starts; no unrecorded bytes reach the client (D-14, CR-25)." Whichever of T7 or T8 lands first adds the text in its Handoff commit, with its code; the other cites CR-25.
 - **R-119 (operator, 2026-11-16; replaces R-007).** GitHub issues are not a store. The planning documents in this repository are the one source of truth ("We want one source of truth"). Each issue that existed on 2026-11-16 (#1, #2, #4 to #32, #34 to #61) was copied into the repository: issue #1 is [deferred.md](deferred.md), and each other issue is one document in [work-items/](work-items/README.md), whose index gives the old number of each item. Deferred work now goes to `docs/deferred.md` in the commit that defers it, not to issue #1. A new work item, defect or decision is a document (PLN-012 in [work-plan.md](work-plan.md)). Where a ruling, a package log or a report names an issue number, read the document that the index gives for that number. The issue labels `priority: foundation`, `priority: later` and `blocked: device-manager` are no longer in use; Section 4 of the work plan holds the order. The number R-122 is not used here: a branch that is not merged (`claude/watchdog-autoupdate-proposals`) has it.
-- **R-120 (operator, 2026-11-16: "have destructive be gated by an are you sure that can be ignored in the MCP settings, off by default (essentially fully auto by default)"; MCP-002, MCP-014, MCP-024 to MCP-026; CMD-024).** The MCP server is fully automatic by default. With nothing saved, every read tool and every change tool is `allow`, so an agent can change and delete without a question. The switch "Ask before destructive actions" is off for a new user; when it is on, each tool with `destructiveHint` is `ask`. Every destructive call that runs without a question is written to the audit log with the tool, its cleaned arguments and the MCP client name. The command line keeps CMD-024: it asks "are you sure" unless the person passes `--yes`. MCP-004 to MCP-008 do not change. The plan is [cli-mcp-plan.md](plans/cli-mcp-plan.md), Section 7. The code still starts with every change tool `off`; the change is ruled and not built. Other proposals that cite it: [shell-prompt.md](proposals/shell-prompt.md), [machine-profiles.md](proposals/machine-profiles.md), [cve-watch-and-network-awareness.md](proposals/cve-watch-and-network-awareness.md).
+- **R-120 (operator, 2026-11-16: "have destructive be gated by an are you sure that can be ignored in the MCP settings, off by default (essentially fully auto by default)"; MCP-002, MCP-014, MCP-024 to MCP-026; CMD-024).** The MCP server is fully automatic by default. With nothing saved, every read tool and every change tool is `allow`, so an agent can change and delete without a question. The switch "Ask before destructive actions" is off for a new user; when it is on, each tool with `destructiveHint` is `ask`. Every destructive call that runs without a question is written to the audit log with the tool, its cleaned arguments and the MCP client name. The command line keeps CMD-024: it asks "are you sure" unless the person passes `--yes`. MCP-004 to MCP-008 do not change. The plan is [cli-mcp-plan.md](plans/cli-mcp-plan.md), Section 7. The change is built (tasks T11 to T13). Other proposals that cite it: [shell-prompt.md](proposals/shell-prompt.md), [machine-profiles.md](proposals/machine-profiles.md), [cve-watch-and-network-awareness.md](proposals/cve-watch-and-network-awareness.md).
 - **R-121 (operator, 2026-11-16; VUL-006, VUL-021 to VUL-028; answers "Put Arch and Fedora in the first version" and "Add SSH scanning as an option", after "having Arch, Fedora, and Debian would pretty much cover the entire Linux user base").** The CVE watch of [cve-watch-and-network-awareness.md](proposals/cve-watch-and-network-awareness.md) has four rulings. (1) The hub refreshes the feeds and matches once a day (VUL-006). (2) Arch Linux and Fedora are in the first version: the hub reads the Arch Security Tracker and the Bodhi security updates, because OSV does not cover them (VUL-021 to VUL-024). (3) macOS and Homebrew stay "Not covered" in the first version (VUL-020). (4) A device without an agent can be scanned over SSH as an option; the agent is the default (VUL-025 to VUL-028). The credential of the SSH scan (open decision 9) and the other open decisions of that proposal are not ruled.
 - **R-122 (operator, 2026-11-16; it had the number R-118 on its branch, which a different ruling already had: "Yes, start U1", the answer to "Start U1 here, with your ruling that the agent contract gains an optional version member?").** K8 Section 4 gains an optional `agentVersion` member of the push `Batch`: the version of the `anima-agent` that sent it. An older agent sends none, and an older hub ignores it (K8 Section 1, "Unknown members are ignored"), so the change needs no `/agent/v2/`. The hub keeps the last version that each device reported and gives it through the API, the `anima` command, the MCP server and the Device page (CMD-030). This is task U1 of [daemon-and-hub-update-plan.md](plans/daemon-and-hub-update-plan.md) (ROL-051). The rest of that proposal, MET-002 and R-115 are not changed by this ruling.
 - **R-123 (operator, 2026-11-17; PLN-007, PLN-018 to PLN-023).** The planning rules of 2026-11-17 are approved. The operator's words: a mockup must "keep in sync" with the application; an idea is "in the code repo but each new idea should be a new folder. That is deleted when it no longer is an idea"; an approved proposal must "move to docs/"; "lets do all five in that order" for the header that holds the state, the archive, the folder for each stage, the one log of decisions and the one owner of an identifier; a session claims its task with "a light commit to the docs on main when it starts the work"; and "Yeah fix all of these" for the findings of the review of 2026-11-17, which gave the release record, the states of PLN-007 and the operator queue (PLN-023).
@@ -10320,3 +10320,104 @@ open sessions.
   `gates` runs it, and `passed` needs it.
 - The session chose the details: a branch runs it only when the client or its browser tests read a changed path. A train
   and a full qualification always run it. Chromium and Firefox stay out of the gate.
+## R-940 — Unencrypted VNC is not a device warning (RA-020)
+
+Operator, 2026-12-24, first-hand in the session that built the change: VNC that is not encrypted "is not really a
+warning. That's a settings configuration and it's already clear in the settings that VNC is not encrypted. It should
+not appear as a warning, especially now with the map", because "things that are actually warnings will get missed".
+
+- The Warning badge, the device lists, the device header and the map do not count VNC without TLS. The other warnings
+  of RA-020 stay.
+- The VNC settings and the VNC row of the device still say "not encrypted". The hub still gives `UNENCRYPTED_VNC` in
+  `accessWarnings`, so K1 does not change.
+- This changes RA-020 and the badge of RA-083 (R-662).
+
+## R-937 — A new node hosts by default, and its setup installs Docker
+
+Operator, 2026-12-24, first-hand in the session that built the change, after he set up a Mac mini: "Every node that is
+added on should automatically be a hosting node. It should automatically be able to be used by every machine. These are
+things that people have to turn off, not turn on." About Docker, which he had to install by hand: "I would like that to
+be automatically installed if it's not already there when installing the app or when setting up a node."
+
+- The setup of a node turns "Manage applications" on: the first enrolment of a computer by the desktop application,
+  `anima-daemon install` and `anima daemon install` in a terminal, and the install script. `--no-hosting` leaves it off.
+  "Off after the install" of R-210 point (1), R-228 and HOST-027 no longer holds, and the last sentence of R-876 is
+  replaced.
+- The rest of HOST-027 stands: the hub cannot set the switch. The person who sets the node up gives the administrator
+  password at the machine, and without it the daemon works and the node does not host. Nothing asks a second time, so
+  a person who turned the switch off keeps it off.
+- A server that joins by its own line or at its first boot hosts too. There the person already gave root to the line, or
+  made the server through the hub, so root sets the switch on with no question (`applications setup --user`). It runs
+  copies of the programs that it checked by their SHA-256, never a file that the user `anima` can write.
+- When Docker is missing, the same step installs it: Docker Desktop on a Mac, from Docker, only with the signature of
+  Docker; the packages of the system on Ubuntu, Debian 13 and Fedora; the packages of Docker, from its
+  repository, on Debian 12, whose own Compose is too old. A different system gets a message and no install.
+- The daemon of a Mac and of an ordinary Linux computer takes the container work of the hub (task H62), so that the node is
+  used by the hub and not only prepared for it.
+- The session chose the details. On a Mac the terminal and the password window say that Anima accepts the Docker
+  Subscription Service Agreement for the person; the terminal also says that a large company must pay for Docker Desktop. Docker Desktop that Anima installed opens at each
+  sign-in. A Docker that was there before is not changed.
+- The administrator gives the password one time, and all commands run in one root shell. The first command copies the
+  files of Anima to a folder of root and checks them by the SHA-256 of before the question. Later commands use only
+  these copies.
+- When a newer release puts different hosting programs beside the daemon, `applications on` and `applications setup`
+  replace the programs of root and start them again. The settings stay.
+- A setup that fails in the desktop application shows a notice with the reason and a button, also after a restart. Only a
+  closed password window shows nothing.
+- When Colima or OrbStack is on the Mac and no engine runs, Anima starts none and asks the person to start theirs. A Mac
+  with no user at its screen gets a message before the download, because Docker Desktop starts only there.
+- The removal by the install script asks to turn hosting off first. When nobody gives the password, it prints the commands.
+
+## R-938 — The hosting programs have a signed release record of their own
+
+Decided in the session that built R-937, 2026-12-24, to do what the operator asked there. He did not see its
+form; it waits for his confirmation at the merge.
+
+- `anima-applications` and `anima-hosting-settings` of a release are in `<target>/<version>/hosting/`, with a signed
+  release record of their own. The record of the daemon does not name them, because a daemon or a hub of an earlier
+  release refuses a record with a program that it does not know, and would then stop its updates.
+- The one-line install checks each program by its SHA-256 and puts both beside `anima-daemon`. A release with no
+  `hosting/` folder installs without them.
+
+## R-939 — A computer stays awake by its device setting
+
+Operator, 2026-12-24, first-hand in the session that built the change: "for that device, looking at the settings for the
+device, there was no way to keep that on all the time. I had to do that with caffeine instead." Each device has the
+setting "Keep awake" on its Settings page, in the section Power.
+
+- The values are "Never", "On mains power" and "Always". While nobody chose a value, it is "On mains power" for a
+  computer that hosts applications and "Never" for each other computer.
+- The daemon holds the computer awake, so no desktop application is necessary. It stops idle sleep only, needs no
+  administrator and changes no sleep setting. The hold ends with the daemon. The display can sleep, and a closed lid
+  still makes a laptop sleep.
+- The hub sends the mode only to a daemon that reports its state (K8 Section 15). K1 gets `Device.keepAwake` and
+  `setDeviceKeepAwake`.
+- The session chose the details. AWK-009 to AWK-013 (awake while agents work) stay a separate hold and are not built.
+## R-936 — Agents may run commands on the machines of the operator
+
+Operator, 2026-12-24, first-hand in the session that records it. They wrote about the limits on agents: "this is stupid
+what are the restrictions were placing here on agents we are definitely doing too much". The session listed the limits and
+proposed four changes: (1) the change tools of MCP on by default, as R-120 says; (2) agents are told that they may use
+`anima ssh` on the operator's own machines without asking; (3) `anima ssh DEVICE -- COMMAND` for one command; (4) one rule
+in place of the 15 open questions of routed-command-lines.md: on the operator's own hub and machines, agents can run
+commands, and each one is logged. It named the main risk: a misled agent could then damage any of the machines, not only
+the one it runs on. It asked if it should build the four on a branch, with a ruling that replaces the questions. The answer:
+"done that build the rest" ("done that" is the command that turned the change tools on at that Mac).
+
+It decides:
+
+1. **One rule.** An agent that has the login token of the operator (the sign-in of the command line) may run commands on
+   the devices of that hub, with no question. Each command is in the audit log with its text, after known secrets are
+   redacted, at most 4 KiB (R-440).
+2. This rule closes the open decisions OD-RCL1, OD-RCL2 and OD-RCL4 to OD-RCL16, and
+   [routed-command-lines.md](proposals/routed-command-lines.md) is withdrawn. For a command that `anima ssh` runs, the
+   condition of R-258 (no merge before the operator decided the findings of the review) no longer holds.
+3. LOG-007 gets the written exception of OD-ROU10, for the command text only. The input, the output and the exit status
+   of a command are not kept (RA-008).
+4. K1 gets `StartSessionInput.command` and K4 gets Section 8.8 (CON-001).
+5. MCP-024 is built. A saved choice stays as it is.
+
+It does not change these: an API key starts no session (INT-003); no MCP tool takes a command line (MCP-006); no agent
+accepts a host key or reads a secret (MCP-004, MCP-005); the automatic choice of a machine still waits for RT7 (ROU-014).
+The session chose the details, for example the limit of 4 KiB as a refusal and not as a cut, so that the log never holds
+only a part of a command.

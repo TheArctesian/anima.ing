@@ -6,6 +6,8 @@
 
 use async_graphql::Enum;
 
+use super::ToolCall;
+
 /// Who did a recorded action (LOG-012). K1 `ActorKind`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Enum)]
 pub enum ActorKind {
@@ -77,7 +79,14 @@ pub struct Actor {
     kind: ActorKind,
     token: Option<TokenKind>,
     // Boxed, so an operator stays small in the session ends that carry one.
-    api_key_name: Option<Box<str>>,
+    named: Option<Box<Named>>,
+}
+
+/// What only some requests say of themselves.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct Named {
+    api_key: Option<String>,
+    tool_call: Option<ToolCall>,
 }
 
 impl Actor {
@@ -87,7 +96,7 @@ impl Actor {
         Self {
             kind: ActorKind::Hub,
             token: None,
-            api_key_name: None,
+            named: None,
         }
     }
 
@@ -101,10 +110,25 @@ impl Actor {
         Self {
             kind,
             token: Some(token),
-            api_key_name: api_key_name
+            named: api_key_name
                 .filter(|_| token == TokenKind::ApiKey)
-                .map(String::into_boxed_str),
+                .map(|name| {
+                    Box::new(Named {
+                        api_key: Some(name),
+                        tool_call: None,
+                    })
+                }),
         }
+    }
+
+    /// The same actor with the MCP call that its request described (MCP-026); only an AI agent
+    /// calls a tool, so any other kind keeps none.
+    #[must_use]
+    pub fn calling(mut self, call: Option<ToolCall>) -> Self {
+        if let Some(call) = call.filter(|_| self.kind == ActorKind::Agent) {
+            self.named.get_or_insert_default().tool_call = Some(call);
+        }
+        self
     }
 
     /// The operator at a login token (User, LOGIN), for tests. Only with the `test-support`
@@ -115,7 +139,7 @@ impl Actor {
         Self {
             kind: ActorKind::User,
             token: Some(TokenKind::Login),
-            api_key_name: None,
+            named: None,
         }
     }
 
@@ -131,6 +155,10 @@ impl Actor {
 
     #[must_use]
     pub fn api_key_name(&self) -> Option<&str> {
-        self.api_key_name.as_deref()
+        self.named.as_ref()?.api_key.as_deref()
+    }
+
+    pub(super) fn tool_call(&self) -> Option<&ToolCall> {
+        self.named.as_ref()?.tool_call.as_ref()
     }
 }

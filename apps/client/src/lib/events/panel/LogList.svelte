@@ -201,6 +201,7 @@
     inline-size: calc(var(--space-16) * 1.25);
     color: var(--text-tertiary);
     font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
     font-size: var(--text-xs);
   }
 
@@ -231,7 +232,7 @@
   }
 
   .warning .severity {
-    color: var(--status-warning-text);
+    color: var(--status-degraded-text);
   }
 
   .error .dot {
@@ -239,7 +240,7 @@
   }
 
   .warning .dot {
-    background: var(--status-warning);
+    background: var(--status-degraded);
   }
 
   .source :global(svg) {

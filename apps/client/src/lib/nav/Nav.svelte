@@ -2,7 +2,6 @@
   import CodeBadge from './phone/CodeBadge.svelte';
   import NeedsYouCount from '$lib/agent-threads/NeedsYouCount.svelte';
   import { asset, resolve } from '$app/paths';
-  import { hubIsHosted } from '$lib/hosted/mark';
   import { useHub } from '$lib/hub/context';
   import Icon from '$lib/icons/Icon.svelte';
   import CollapseToggle from './collapse/CollapseToggle.svelte';
@@ -12,11 +11,9 @@
   import RunningWork from '$lib/work/running/RunningWork.svelte';
   import { press } from '$lib/motion/roles/press';
   import { capabilities } from '$lib/platform/platform';
-  import { fade } from '$lib/motion/roles/transitions';
-  import { watchHubBanner } from './banner-shift';
   import { phoneLayout } from './phone/layout.svelte';
   import './phone/bar.css';
-  import { DEVICES, HOSTING, THREADS, EXTENSIONS, SETTINGS, PHONE_DESTINATIONS, isActive, isActiveOnPhone, optionalDestinations, unreachableBanner, type NavDestination } from './nav';
+  import { DEVICES, HOSTING, THREADS, EXTENSIONS, SETTINGS, PHONE_DESTINATIONS, isActive, isActiveOnPhone, optionalDestinations, type NavDestination } from './nav';
 
   interface Props {
     /** The current route, for the active item. */
@@ -45,14 +42,6 @@
   const { pathname, now, onnavigate, projectsOn = false, libraryOn = false, vpnOn = false, buildsOn = false, iconOnly = false, collapsed = false, canCollapse = false, ontogglecollapse, oncollapse }: Props =
     $props();
   const hub = useHub();
-  const banner = $derived(unreachableBanner(hub.status.current, hub.address.origin, now, hubIsHosted(hub.address.origin)));
-
-  // Below the compact breakpoint the bar and the page make room for the strip; the root attribute tells their styles (NET-004).
-  const strip = watchHubBanner(document.documentElement);
-  $effect(() => {
-    strip.show(banner !== null);
-  });
-  $effect(() => strip.stop);
 </script>
 
 <!-- tabindex="0": WebKit (Safari, WKWebView) skips plain links when Tab is pressed unless they are focusable (NAV-005). -->
@@ -74,7 +63,7 @@
   </a>
 {/snippet}
 
-<nav id="main-nav" aria-label="Main" data-shifts-with-banner>
+<nav id="main-nav" aria-label="Main" data-shell-shift>
   <!-- The top row holds the window buttons on a Mac, and moves the window there (data-tauri-drag-region). -->
   <!-- Collapsed, the bar is one rail on every page, the rail of the page Code: the top row holds the window buttons
        alone, and the mark below it opens the bar (operator, 2026-11-22). -->
@@ -106,18 +95,6 @@
       {@render destination(item)}
     {/each}
   {/if}
-  <!-- Always rendered, so a screen reader announces the text when it appears (NET-004). -->
-  <div class="notice" role="status" data-holds-banner>
-    {#if banner !== null}
-      <div class="banner" transition:fade title="{banner.title}. {banner.origin}. {banner.advice}. {banner.age}">
-        <span class="alert"><Icon name="carbon:warning-alt" /></span>
-        <strong>{banner.title}</strong>
-        <span class="origin">{banner.origin}</span>
-        <span>{banner.advice}</span>
-        <span>{banner.age}</span>
-      </div>
-    {/if}
-  </div>
   <hr />
   <!-- The work that waits or runs, from the hub (PRO-026, PRO-052); the sessions stay in Live sessions below (R-255). -->
   {#if !phoneLayout()}
@@ -136,7 +113,7 @@
 </nav>
 
 <style>
-  /* Fixed width and fixed item height: the banner and the font swap move nothing (MOT-007). */
+  /* Fixed width and fixed item height: the font swap moves nothing (MOT-007). */
   nav {
     position: sticky;
     top: var(--safe-block-start);
@@ -146,9 +123,9 @@
     display: flex;
     flex-direction: column;
     gap: var(--border-focus);
-    padding: var(--space-3) var(--space-2);
+    padding: var(--space-4) var(--space-3);
     border-right: var(--border-thin) solid var(--border-subtle);
-    background: var(--surface-sunken);
+    background: var(--surface-base);
     z-index: var(--layer-nav);
   }
 
@@ -176,9 +153,9 @@
   /* With the window's own title bar the toggle sits at the end of the brand row, as on the website (UR-7). */
   :global(:root:not([data-titlebar='overlay']):not([data-nav='icons'])) .bar {
     position: absolute;
-    inset-block-start: calc(var(--space-3) - var(--space-1) / 2);
+    inset-block-start: var(--space-4);
     inset-inline-end: var(--space-2);
-    block-size: var(--control-sm);
+    block-size: var(--space-8);
   }
 
   .item {
@@ -188,9 +165,9 @@
     align-items: center;
     position: relative;
     gap: var(--space-3);
-    block-size: var(--control-md);
+    block-size: var(--control-lg);
     padding: 0 var(--space-3);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-panel);
     color: var(--text-secondary);
     line-height: var(--leading-tight);
     text-decoration: none;
@@ -198,7 +175,7 @@
   }
 
   .item :global(.icon) {
-    color: var(--text-tertiary);
+    color: inherit;
   }
 
   .brand {
@@ -206,12 +183,15 @@
     flex: none;
     align-items: center;
     gap: var(--space-3);
-    padding: 0 var(--space-2) var(--space-6);
-    font-size: var(--text-md);
-    font-weight: var(--weight-regular);
+    padding: 0 var(--space-2) var(--space-5);
+    min-block-size: var(--space-8);
+    font-weight: var(--weight-medium);
+    font-size: var(--text-lg);
   }
 
   .brand img {
+    border-radius: var(--radius-control);
+    box-shadow: 0 0 0 var(--space-1) var(--accent-tint);
     inline-size: var(--space-6);
     block-size: var(--space-6);
   }
@@ -229,7 +209,8 @@
   /* The current page (NAV-002, UR-7): the accent tint, an accent icon and an accent edge bar, a shape as well as a colour (UI-003). */
   .item[aria-current='page'] {
     background: var(--accent-tint);
-    color: var(--text);
+    font-weight: var(--weight-medium);
+    color: var(--accent);
   }
 
   .item[aria-current='page'] :global(.icon) {
@@ -239,25 +220,16 @@
   .item[aria-current='page']::before {
     content: '';
     position: absolute;
-    inset-block: var(--space-2);
-    inset-inline-start: calc(var(--space-2) * -1);
+    inset-block: var(--space-3);
+    inset-inline-start: var(--space-1);
     inline-size: var(--border-focus);
-    border-start-end-radius: var(--radius-sm);
-    border-end-end-radius: var(--radius-sm);
+    border-radius: var(--radius-pill);
     background: var(--accent);
   }
 
   .item:focus-visible {
     outline: var(--border-focus) solid var(--accent);
     outline-offset: var(--border-focus);
-  }
-
-  .notice {
-    flex: none;
-  }
-
-  .alert {
-    display: none;
   }
 
   /*
@@ -280,81 +252,18 @@
 
   :global(:root[data-nav='icons']) .brand {
     justify-content: center;
-    padding: 0 0 var(--space-3);
-  }
-
-  /* No blur: a backdrop filter would make the bar the containing block of the fixed strip below. */
-  :global(:root[data-nav='icons']) nav {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-
-  /*
-   * When the hub cannot be reached the bar's banner is a strip across the top of the window, one line each for the title,
-   * the hub address (cut with an ellipsis; the whole text is the tooltip), the advice and the data age. Its size is the
-   * same whatever the text, and the bar and the page make room for it, so it covers no control (NET-004, UI-013). They move into that room by FLIP and the strip fades.
-   */
-  :global(:root[data-nav='icons']) .banner {
-    position: fixed;
-    inset-block-start: 0;
-    inset-inline: 0;
-    box-sizing: border-box;
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-auto-rows: calc(var(--text-sm) * var(--leading-tight));
-    align-items: center;
-    gap: 0 var(--space-2);
-    block-size: var(--nav-banner-block-size);
-    padding: var(--space-2) var(--space-3);
-    overflow: hidden;
-    border-block-end: var(--border-thin) solid var(--border-strong);
-    border-radius: 0;
-    background: var(--surface-overlay);
-    box-shadow: var(--elevation-2);
-    white-space: nowrap;
-  }
-
-  :global(:root[data-nav='icons']) .banner > * {
-    grid-column: 1 / -1;
-    min-inline-size: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  :global(:root[data-nav='icons']) .banner > .alert {
-    grid-area: 1 / 1;
-    overflow: visible;
-  }
-
-  :global(:root[data-nav='icons']) .banner > strong {
-    grid-area: 1 / 2;
-  }
-
-  :global(:root[data-nav='icons'][data-hub-banner]) nav {
-    padding-block-start: calc(var(--space-3) + var(--nav-banner-block-size));
-  }
-
-  :global(:root[data-nav='icons']) .alert {
-    display: inline-flex;
+    padding: 0 0 var(--space-4);
   }
 
   hr {
     inline-size: 100%;
-    margin: auto 0 var(--space-2);
+    margin: auto 0 var(--space-3);
     border: 0;
     border-top: var(--border-thin) solid var(--border-subtle);
   }
 
-  .banner {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-md);
-    background: var(--status-down-tint);
-    color: var(--text);
-    font-size: var(--text-sm);
-    line-height: var(--leading-tight);
-    overflow-wrap: anywhere;
+  @media (min-width: 768px) and (max-height: 680px) {
+    .item { block-size: var(--control-md); }
+    .brand { padding-block-end: var(--space-2); }
   }
 </style>

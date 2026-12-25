@@ -49,3 +49,7 @@
 
 - Compared: `4bfebce6b` (CVM-T1, 2026-12-23), by source. The change adds one choice to the dialog of "Add device" on the Devices page. This mockup does not draw that dialog.
 - Compared: `bba2f0dbd` (2026-12-24, MA-8), the merge of `dev` and of `bots/th233-draft-card` into `ux/odometer`, by source and by a comparison of WebKit pictures with the branch before the odometer, in dark at 1280 and 390 px, with made-up data. The overview of a device keeps its order and its cards. The readings roll when they change.
+- Compared: `e0f1e78c0` (2026-12-25). The missing device page now has a search mark and one way back to Devices. Checked that state in WebKit. The populated overview is unchanged.
+- Compared: `11de2d445` (2026-12-25, R-096, MOT-007), by source and by WebKit pictures against `4401f5ef7`, in dark, with made-up data. The loaded Overview of a device is the same in each pixel at 390, 800, 1280 and 1700 px. Only the wait changes: the readings row keeps its place, and Storage and Device details appear when Metrics has its height. The board draws the loaded page.
+- Compared: `04537b3c9` (2026-12-25). Checked the overview in WebKit. Its layout is unchanged; VNC that is not encrypted no longer gives a Warning badge.
+- Compared: `6ad587e68` (2026-12-25, R-096), the merge of `dev` into this work, by WebKit pictures against `dev` at `8b2d7edd2`, in both themes, at 390, 800, 1280 and 1700 px, with made-up data. The loaded Overview of a device is the same in each pixel, also for a device with VNC that is not encrypted.

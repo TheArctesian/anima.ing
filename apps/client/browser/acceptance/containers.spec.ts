@@ -44,8 +44,11 @@ test.describe('signed in', () => {
     await page.goto(`${HUB_ORIGIN}/devices`);
     await page.getByText('mac-mini', { exact: true }).first().click();
     await page.getByRole('tab', { name: 'Containers' }).click();
-    await expect(page.getByRole('row', { name: /^mac-mini/ })).toContainText('finds no docker command');
-    await expect(page.getByRole('button', { name: 'Refresh' })).toBeVisible();
+    const inventory = page.getByRole('region', { name: 'Containers', exact: true });
+    const machine = inventory.getByRole('rowheader', { name: /mac-mini/ });
+    await expect(machine).toContainText('finds no docker command');
+    await inventory.getByRole('button', { name: 'Refresh', exact: true }).click();
+    await expect(machine).toContainText('finds no docker command');
     expect(watch.pageErrors).toEqual([]);
   });
 });

@@ -1,7 +1,7 @@
 <script lang="ts">
   import FormButton from '$lib/forms/FormButton.svelte';
   import { useHub } from '$lib/hub/context';
-  import Icon from '$lib/icons/Icon.svelte';
+  import StateMark from '$lib/states/StateMark.svelte';
   import SettingRow from '$lib/settings/SettingRow.svelte';
   import HelpTip from '$lib/overlay/helptip/HelpTip.svelte';
   import { vpnApi, type SitePath, type VpnNode } from './api';
@@ -62,9 +62,9 @@
 
 {#if picture === undefined && live.error !== null}
   <div class="note">
-    <span class="mark"><Icon name="carbon:warning" size="sm" /></span>
+    <StateMark icon="carbon:warning" tone="warning" compact />
     <p role="alert">Could not load the VPN status.</p>
-    <FormButton tabindex={0} aria-disabled={retrying} aria-busy={retrying} onclick={retry}>Retry</FormButton>
+    <FormButton tabindex={0} aria-disabled={retrying} aria-busy={retrying} onclick={retry}>Try again</FormButton>
   </div>
 {:else if picture === undefined}
   <div class="waiting" aria-hidden="true" inert>
@@ -113,12 +113,7 @@
     gap: var(--space-2);
     min-block-size: var(--space-8);
     padding: var(--space-3) var(--space-4);
-    border-block-start: var(--border-thin) solid var(--border-strong);
-  }
-
-  .mark {
-    display: inline-flex;
-    color: var(--status-down);
+    border-block-start: var(--border-thin) solid var(--border-subtle);
   }
 
   /* The notice stays --text (MAT-005); the icon beside it marks the error, never colour alone (UI-003). */
@@ -148,7 +143,7 @@
   .reason {
     margin: 0;
     padding: var(--space-3) var(--space-4);
-    border-block-start: var(--border-thin) solid var(--border-strong);
+    border-block-start: var(--border-thin) solid var(--border-subtle);
     color: var(--text-secondary);
     font-size: var(--text-sm);
   }

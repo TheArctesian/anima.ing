@@ -1,11 +1,13 @@
+import { breakpoint } from '../../src/lib/motion/tokens';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test, type BrowserContext, type Page } from '@playwright/test';
 import { installSyntheticHub } from '../synthetic/synthetic-hub';
 import { SCREENS } from './screens';
-import { HEIGHT, MODES, storedSettings, type Mode, type Screen } from './shots';
+import { HEIGHT, MODES, PHONE_MODES, palette, storedSettings, type Mode, type Screen } from './shots';
 
-const SHOTS_FOLDER = fileURLToPath(new URL('../../gallery-shots/', import.meta.url));
+const root = fileURLToPath(new URL('../../gallery-shots/', import.meta.url));
+const SHOTS_FOLDER = palette === 'graphite' ? root : `${root}${palette}/`;
 const SETTLE_MS = 400;
 
 const numbered = SCREENS.map((screen, index) => ({ screen, file: `${String(index + 1).padStart(2, '0')}-${screen.name}.png` }));
@@ -31,11 +33,13 @@ async function shoot(page: Page, screen: Screen, path: string): Promise<void> {
   else await page.screenshot({ path, fullPage: screen.windowOnly !== true });
 }
 
-for (const chosen of MODES) {
+function capturePass(chosen: Mode, phone: boolean): void {
   test.describe(chosen.folder, () => {
-    test.use({ viewport: { width: chosen.width, height: HEIGHT }, colorScheme: chosen.theme });
+    test.use({ viewport: { width: chosen.width, height: phone ? 844 : HEIGHT }, hasTouch: phone, colorScheme: chosen.theme });
     mkdirSync(`${SHOTS_FOLDER}${chosen.folder}`, { recursive: true });
     for (const { screen, file } of numbered) {
+      if (phone !== (screen.layout === 'phone')) continue;
+      if (screen.layout === 'desktop' && chosen.width < breakpoint.compact.maxPx) continue;
       test(file, async ({ page, context }) => {
         await prepare(context, chosen, screen);
         await screen.open(page);
@@ -45,3 +49,6 @@ for (const chosen of MODES) {
     }
   });
 }
+
+for (const chosen of MODES) capturePass(chosen, false);
+for (const chosen of PHONE_MODES) capturePass(chosen, true);
