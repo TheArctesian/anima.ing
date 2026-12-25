@@ -10309,7 +10309,7 @@ Operator, 2026-12-23, first-hand in the session that built R-931. The operator w
 - The session chose the details: a request from before the settle does not bring the thread back, because the person
   saw it. After the answer the thread is on the shelf Settled again, until the next request or a prompt of the person.
 
-## R-NEW-voicerow — Voice control gets a row of its own in tier 3
+## R-954 — Voice control gets a row of its own in tier 3
 
 Operator, 2026-12-24, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md) (OD-VOC1,
 PLN-003). The operator was asked where voice control of a Mac goes in the work plan: (A) a new row in tier 3, (B) the
@@ -10318,7 +10318,7 @@ deferred ideas, or (C) a new row in tier 1. The answer: "New row in tier 3".
 - Row 4.27 of [priorities.md](plan/priorities.md) is that row, in the category Use.
 - This decides the row only. It approves no requirement of VOC-001 to VOC-024 and names no task.
 
-## R-NEW-voicemachines — The first version of voice control includes a phone, other Macs and Linux machines
+## R-947 — The first version of voice control includes a phone, other Macs and Linux machines
 
 Operator, 2026-12-24, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md) (OD-VOC2).
 The operator was asked which Macs the first version controls: (A) only the Mac that hears the person, recommended, or
@@ -10332,7 +10332,7 @@ speaks on a phone and presses a button on a laptop.
 - The person can speak on a Mac or on a phone. The phone itself is not controlled.
 - This approves no requirement, no change of a contract and no task. How a request gets to another machine is OD-VOC6.
 
-## R-NEW-voicedirect — A voice request goes directly between the devices
+## R-945 — A voice request goes directly between the devices
 
 Operator, 2026-12-24, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md) (OD-VOC6).
 The operator was asked how a request gets from the speaking device to another machine: (A) through the hub and signed by
@@ -10343,7 +10343,7 @@ The answer: "I think C, or whatever the fastarst route, we don't need it to be c
 - The session read "the fastest route" as: a relay carries the encrypted request only when no direct path exists.
 - This approves no requirement, no contract and no task.
 
-## R-NEW-voicemicrophone — One helper program of the Mac application can use the microphone
+## R-948 — One helper program of the Mac application can use the microphone
 
 Operator, 2026-12-24, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md) (OD-VOC3).
 The operator was asked whether the Mac application can have the microphone permission, when no program of it has an
@@ -10354,7 +10354,7 @@ answer: "Allow one helper".
 - Each other program keeps the rule of no entitlement, except the one of MRDP-008 (R-596). The release check enforces both.
 - This changes no release check now. The task that builds the helper changes it (VC4, not approved).
 
-## R-NEW-voicemodels — The models of voice control run on the devices of the person
+## R-950 — The models of voice control run on the devices of the person
 
 Operator, 2026-12-24, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md) (OD-VOC4).
 The operator was asked where the two models run: (A) on the devices, inside Anima, recommended, or (B) through the model
@@ -10363,9 +10363,9 @@ service of the compute plan. The answer: "A".
 - The speech model runs on the device that hears the person. The model that decides runs on the machine that acts.
 - The model service of the compute plan does not change (CMP-007).
 - This approves no requirement and no task.
-- Changed on the same day by R-NEW-voiceservice: on a computer, the models run through the model service.
+- Changed on the same day by R-956: on a computer, the models run through the model service.
 
-## R-NEW-voicerelease — The first release of voice control can be unreliable
+## R-953 — The first release of voice control can be unreliable
 
 Operator, 2026-12-24, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md). The operator
 was asked to approve the requirements, with a release bar of 90% correct and no wrong action. The answer: "I think it can
@@ -10376,20 +10376,20 @@ still be flaky but still release it".
 - The session added the label "Experimental" (VOC-043).
 - The answer did not say if the requirements are approved or if a task can start. OD-VOC5 stays open.
 
-## R-NEW-voiceapproved — The requirements of voice control are approved, and its two tests start
+## R-941 — The requirements of voice control are approved, and its two tests start
 
 Operator, 2026-12-24, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md)
-(OD-VOC5). The operator was asked to approve the requirements with the lower release bar of R-NEW-voicerelease, so that
+(OD-VOC5). The operator was asked to approve the requirements with the lower release bar of R-953, so that
 the two tests can start. The answer: "yes".
 
 - VOC-001 to VOC-043 are approved. The document moves from the proposals to the plans (PLN-018).
 - Two tasks can start: VC1 (the models without Python) and the test of VC8 (Linux).
 - The build of the function, the contract between devices (VC6) and each release wait for a ruling.
 
-## R-NEW-voicelimits — No fixed limits on what a voice request can do
+## R-946 — No fixed limits on what a voice request can do
 
 Operator, 2026-12-24, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md), about the
-rules that stopped a release after R-NEW-voicerelease: "we should not be artificially limiting it, those blocks are
+rules that stopped a release after R-953: "we should not be artificially limiting it, those blocks are
 stupid the model itself restrict it".
 
 - The fixed question before a risky action, the rule against password fields, the rule against switches of the system
@@ -10399,7 +10399,7 @@ stupid the model itself restrict it".
   sent a request.
 - Not proved: that the model asks or stops by itself. Task VC1 measures it.
 
-## R-NEW-voiceconfidence — No minimum probability for a choice of the model
+## R-943 — No minimum probability for a choice of the model
 
 Operator, 2026-12-24, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md). The
 question gave two options: (A) remove the rule that Anima does nothing below 60%, or (B) keep it. The answer: "A".
@@ -10408,21 +10408,21 @@ question gave two options: (A) remove the rule that Anima does nothing below 60%
 - The operator saw the measurements first: 14 of 19 Linux phrases without the rule, and 10 of 20 with it. Without it, the
   model also did "Empty the trash" and "Restart the computer" with no question, in a test where nothing was clicked.
 
-## R-NEW-voiceservice — The models of voice control run through the model service of Anima
+## R-956 — The models of voice control run through the model service of Anima
 
 Operator, 2026-12-24, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md). The
 operator said about the models: "we running those models through anima we should be". The session showed three gaps and
 asked to change the plan, so that both models run through Anima on a computer, with only the speech of the phone in the
 application. The answer: "Change the plan".
 
-- This changes R-NEW-voicemodels (OD-VOC4). Speech still runs on the device that hears, and the choice on the machine that acts.
+- This changes R-950 (OD-VOC4). Speech still runs on the device that hears, and the choice on the machine that acts.
 - The three gaps become requirements and task VC9: a way to the local model without the hub (VOC-044), voice on battery as an
   exception to CAP-011 (VOC-045), and speech on a Mac (CMP-007).
 - The session changed VOC-041 to match: the microphone helper gives the audio to the speech model on the same Mac. It also
   wrote that a voice request is not in the record of use of the hub, because VOC-034 keeps that list on the target machine.
 - The build and its contracts wait for a ruling.
 
-## R-NEW-voicecontract — The contract of the models of voice control can be written
+## R-944 — The contract of the models of voice control can be written
 
 Operator, 2026-12-25, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md). The
 session asked whether to write the interface for the three changes to the model service (task VC9), for the operator to
@@ -10431,7 +10431,7 @@ approve before any code. The answer: "Write the interface".
 - This permits the text [voice-models.md](../contracts/compute/voice-models.md) (CON-001). It does not accept it, and it permits no build.
 - The acceptance is OD-VOC7. A separate security reviewer reads the text first (AGT-004).
 
-## R-NEW-voiceplaces — A microphone beside the connections of a device and in its screen sessions
+## R-952 — A microphone beside the connections of a device and in its screen sessions
 
 Operator, 2026-12-25, relayed: a side conversation that was split from the session of
 [voice-control-plan.md](plans/voice-control-plan.md) sent these words, and the operator asked it to ("Send them"). It is not
@@ -10442,7 +10442,7 @@ Asked whether the first version confirms with a snapshot, or with text and "Show
 - This adds VOC-046 to VOC-048. VOC-012, VOC-021 and VOC-030 do not change: voice control takes and sends no picture.
 - The details that the side conversation proposed are not decided. They are OD-VOC8. No build is permitted by this ruling.
 
-## R-NEW-voicemodelsaccepted — The contract of the models of voice control is accepted, and VC9 starts
+## R-951 — The contract of the models of voice control is accepted, and VC9 starts
 
 Operator, 2026-12-25, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md) (OD-VOC7).
 Asked to approve [voice-models.md](../contracts/compute/voice-models.md) with its two exceptions, so that the session can
@@ -10452,7 +10452,7 @@ build it, the operator answered: "Approve and build".
 - A voice model also ignores "not while the operator is active" (CAP-012) and the automatic hold of the hub for one hour (VOC-045).
 - VC9 starts, although VC1 has no measurement in the signed application yet. The first part is the way without the hub and the battery.
 
-## R-NEW-voicebutton — The microphone is a button of its own beside SSH
+## R-942 — The microphone is a button of its own beside SSH
 
 Operator, 2026-12-25, relayed: a side conversation about the interface of [voice-control-plan.md](plans/voice-control-plan.md) sent
 these words, and the operator asked it to ("Send them"). It is not first-hand in the session that records it. Asked "own button beside
@@ -10461,7 +10461,7 @@ SSH, or inside the menu with RDP and VNC?", the operator answered: "Own button b
 - This makes VOC-046 more exact. It decides nothing else of OD-VOC8, and it does not accept the mockup of that conversation.
 - No build is permitted by this ruling. VC4 waits for its mockup in `docs/mockup/` (PLN-019).
 
-## R-NEW-voicemockup — The mockup of voice control is approved
+## R-949 — The mockup of voice control is approved
 
 Operator, 2026-12-25, in the side conversation about the interface of [voice-control-plan.md](plans/voice-control-plan.md). The session
 that records it read the words there. Asked "Are you happy with the mockup as a whole, so I can tell the original session it's
@@ -10473,9 +10473,9 @@ approved?", the operator answered: "Approve the mockup".
 - What the mockup does not draw is not approved. Its record in `docs/mockup/records/` has the list.
 - This approves a design. It names no task, so VC4 does not start (PLN-007).
 
-## R-NEW-voicescreens — The other screens of voice control are approved, with four choices
+## R-955 — The other screens of voice control are approved, with four choices
 
-Operator, 2026-12-25, in the same side conversation as R-NEW-voicemockup. The session that records it read the words there. Asked
+Operator, 2026-12-25, in the same side conversation as R-949. The session that records it read the words there. Asked
 "Do you approve the new screens and these four choices, so I can tell the original session?", the operator answered: "Approve them".
 
 - [The mockup](mockup/voice-control/index.html) now also draws, and this approves: the RDP session, the indicator of the key, light mode, the
@@ -10495,7 +10495,7 @@ operator answered: "yes, build the voice control screens".
 - This names the task VC4 of [voice-control-plan.md](plans/voice-control-plan.md), so it can start (PLN-007).
 - It starts no other task. The screens that need the actions (VC2, VC3) or a paired device (VC6, VC7) wait for those tasks.
 
-## R-NEW-voicesource — The source of the speech model is approved
+## R-957 — The source of the speech model is approved
 
 Operator, 2026-12-25, first-hand in the session that records it. Asked "Do you approve Hugging Face as the source for that speech model, and
 may I download it to this Mac to measure it?", with the repository and its size in the same message, the operator answered: "yes".

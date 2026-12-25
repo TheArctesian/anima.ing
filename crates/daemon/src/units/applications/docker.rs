@@ -34,16 +34,15 @@ pub enum Packages {
     /// The packages of Docker: Debian 12 itself has only the first version of Compose.
     Debian12,
     Fedora,
+    Arch,
+    Bazzite,
 }
 
 impl Packages {
     /// The packages for the system that `os_release` describes. A system whose files are an image
-    /// (`image_based`) takes no package.
+    /// (`image_based`) needs an explicit deployment strategy.
     #[must_use]
     pub fn of(os_release: &str, image_based: bool) -> Option<Self> {
-        if image_based {
-            return None;
-        }
         let value = |name: &str| {
             os_release
                 .lines()
@@ -51,6 +50,9 @@ impl Packages {
                 .unwrap_or_default()
                 .trim_matches('"')
         };
+        if image_based {
+            return (value("ID") == "bazzite").then_some(Self::Bazzite);
+        }
         let ubuntu = value("ID_LIKE").split_whitespace().any(|id| id == "ubuntu");
         match value("ID") {
             "ubuntu" => Some(Self::Ubuntu),
@@ -59,9 +61,21 @@ impl Packages {
                 Ok(12) => Some(Self::Debian12),
                 Ok(_) | Err(_) => Some(Self::Debian),
             },
+            "arch" | "omarchy" => Some(Self::Arch),
             "fedora" => Some(Self::Fedora),
             _ if ubuntu => Some(Self::Ubuntu),
             _ => None,
+        }
+    }
+
+    #[must_use]
+    pub const fn programs(self) -> Programs {
+        match self {
+            Self::Arch => Programs {
+                compose: "/usr/lib/docker/cli-plugins/docker-compose",
+                ..PROGRAMS
+            },
+            _ => PROGRAMS,
         }
     }
 
@@ -78,6 +92,24 @@ impl Packages {
             ],
             Self::Debian12 if has_source => vec![update(), install(OF_DOCKER)],
             Self::Debian12 => with_the_source_of_docker(),
+            // Keep any pending OS update. Never apply it live or force a restart.
+            Self::Bazzite => {
+                return vec![Step::new(
+                    "/usr/bin/rpm-ostree",
+                    &[
+                        "install",
+                        "--idempotent",
+                        "--allow-inactive",
+                        "moby-engine",
+                        "docker-cli",
+                        "docker-compose",
+                    ],
+                )];
+            }
+            Self::Arch => vec![Step::new(
+                "/usr/bin/pacman",
+                &["-S", "--needed", "--noconfirm", "docker", "docker-compose"],
+            )],
             Self::Fedora => vec![Step::new(
                 DNF,
                 &["install", "-y", "moby-engine", "docker-compose"],
@@ -191,12 +223,39 @@ mod tests {
     }
 
     #[test]
+    fn h346_only_the_bazzite_image_stages_packages_for_the_next_boot() {
+        assert_eq!(Packages::of("ID=bazzite", false), None);
+        let image = Packages::of("ID=\"bazzite\"\nID_LIKE=fedora", true).unwrap();
+        assert_eq!(image, Packages::Bazzite);
+        let steps = image.install_steps(false);
+        assert_eq!(steps.len(), 1);
+        assert_eq!(steps[0].program, "/usr/bin/rpm-ostree");
+        assert_eq!(
+            steps[0].args,
+            [
+                "install",
+                "--idempotent",
+                "--allow-inactive",
+                "moby-engine",
+                "docker-cli",
+                "docker-compose"
+            ]
+        );
+        assert_eq!(Packages::of("ID=omarchy", false), Some(Packages::Arch));
+        assert_eq!(
+            Packages::Arch.programs().compose,
+            "/usr/lib/docker/cli-plugins/docker-compose"
+        );
+    }
+
+    #[test]
     fn the_engine_starts_after_its_packages_and_apt_waits_for_its_locks() {
         for packages in [
             Packages::Ubuntu,
             Packages::Debian,
             Packages::Debian12,
             Packages::Fedora,
+            Packages::Arch,
         ] {
             let steps = packages.install_steps(false);
             let last = steps.last().expect("a step");

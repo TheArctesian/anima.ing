@@ -123,3 +123,40 @@ async fn log_007_no_error_of_a_failed_read_holds_text_of_the_device(pool: PgPool
         }
     }
 }
+
+#[sqlx::test(
+    migrator = "crate::MIGRATIONS",
+    fixtures(path = "../../../../tests/fixtures", scripts("devices"))
+)]
+async fn host_001_a_mac_keeps_its_path_before_the_desktop_cli(pool: PgPool) {
+    let mut bench = device(&pool, exiting(LISTED, 0)).await;
+    bench.device.os = crate::fleet::devices::OperatingSystem::Macos;
+    let policy = policy();
+    let (rows, _) = super::super::list_with_target(reach(&bench, &policy), &bench.device, now())
+        .await
+        .unwrap();
+    assert_eq!(rows.len(), 2);
+    let heard = execs(&bench);
+    assert_eq!(heard.len(), 1);
+    assert!(heard[0].starts_with(
+        r#"export PATH="$PATH:/Applications/Docker.app/Contents/Resources/bin:$HOME/.docker/bin"; docker ps "#
+    ));
+}
+
+#[sqlx::test(
+    migrator = "crate::MIGRATIONS",
+    fixtures(path = "../../../../tests/fixtures", scripts("devices"))
+)]
+async fn host_001_anima_os_checks_socket_access_only_after_a_failed_read(pool: PgPool) {
+    let mut bench = device(&pool, exiting("", 1)).await;
+    bench.device.distribution = crate::fleet::devices::Distribution::new("anima");
+    let policy = policy();
+    let result = super::super::list_with_target(reach(&bench, &policy), &bench.device, now()).await;
+    assert!(matches!(result, Err(Error::DockerFailed)));
+    let heard = execs(&bench);
+    assert_eq!(heard.len(), 2);
+    assert_eq!(
+        heard[1],
+        "test -S /var/run/docker.sock && test ! -w /var/run/docker.sock"
+    );
+}

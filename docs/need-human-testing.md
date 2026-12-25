@@ -396,7 +396,8 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-430 | Automatic offload and the local Magnitude worker (C3-MAG) | Linux x64, one CUDA GPU, one supported GGUF model and the pinned worker archive | Open |
 | HT-370 | The model address on one computer: the list, a streamed answer, the refusals and the record of use (L1-11) | A Mac or a Linux computer with the daemon and `anima` of `dev` at or after `74f26eb70`, a test hub of the same build, a validated copy of a small model, a second user account, `psql` on the database of the hub | Open |
 | HT-523 | ChatGPT in Chat through the person's own Codex sign-in (CH26) | macOS or Linux desktop application of this work, Codex signed in to a ChatGPT plan | Open |
-| HT-NEW-voicemodels | A model of voice control loads after a restart with no hub, and stays on battery (VC9) | A portable Mac or Linux computer with an enrolled daemon of this work, an installed runtime and a small model | Open |
+| HT-NEW-voicescreens | Hold a key on a Mac, speak, and see the words (VC4) | A Mac with Apple silicon, the application and the daemon of this work, and a hub that knows that Mac | Open |
+| HT-529 | A model of voice control loads after a restart with no hub, and stays on battery (VC9) | A portable Mac or Linux computer with an enrolled daemon of this work, an installed runtime and a small model | Open |
 | HT-521 | Claude in Chat through the person's own sign-in (CH25) | macOS or Linux desktop application of this work, Claude Code signed in to a Claude plan | Open |
 
 ### HT-231: Linux MCP startup and connection health
@@ -2151,13 +2152,19 @@ SSH login environment or socket was tested. This entry remains Open.
     run `command -v docker`, `docker context show` and `docker ps -a`. Compare the list with
     `anima containers list <device>` and Hosting > Applications. Expected: the same containers.
     Do not switch contexts or change socket permissions for this check.
-15. On a test account where Docker is installed but absent from the non-interactive SSH PATH,
-    request the list. Expected: CONFLICT with guidance to check installation and that PATH,
-    not a claim that Docker is absent. The CLI, MCP list and client show the hub's guidance.
-16. On a test account that already has an unavailable engine, denied socket or invalid context,
-    request the list. Expected: UNAVAILABLE with checks for engine, SSH-user access and context;
-    no assertion of the exact cause and no raw Docker diagnostic. If no such account is
-    available, record that case as not tested. Do not change the personal engine or its access.
+15. On a Mac where Docker Desktop runs but the SSH command cannot find its CLI, request
+    the list, storage and a container log. With H345 these use the CLI in the app or the user's
+    Docker bin folder. Expect the same results as in a login shell with the same context.
+    With no CLI in any of these places, expect CONFLICT with guidance about the SSH PATH.
+16. On a Mac with an unavailable engine, denied socket or invalid context, expect UNAVAILABLE
+    and no raw Docker diagnostic. Do not change the personal engine or its access.
+17. On Anima OS with the usual restricted SSH account, run `anima containers list <device>`.
+    If Docker fails and the system socket exists but is not writable, expect CONFLICT explaining
+    the restriction. Check that the service and socket permissions have not changed.
+
+H345 (2026-12-25). The fallback command found Docker Desktop and Compose on an Intel Mac
+with a minimal PATH. The socket probe identified both restricted Anima OS nodes. The full
+read through a hub with this change and the comparison with a populated engine remain open.
 
 ### HT-026: the use of AI agent programs from real session files
 
@@ -14902,7 +14909,34 @@ the hub first, then the daemon of the other computer.
 8. While an agent works on the other computer, settle its thread on the phone, and let the agent ask for an approval
    (R-933). Expect the thread under Needs you on the phone and first in the list on this computer in about
    one minute. Give the approval. Expect the thread on the shelf Settled again.
-## HT-NEW-voicemodels — A voice model with no hub, on battery and after a restart (VC9)
+## HT-NEW-voicescreens — Hold a key on a Mac, speak, and see the words (VC4)
+
+Status: Open. Task VC4 of [voice-control-plan.md](plans/voice-control-plan.md), VOC-001 to VOC-005, VOC-022, VOC-041, VOC-046.
+
+The tests use a microphone program and a hub that are not real, and pictures of each screen. No test opened a real microphone from the
+application, pressed a real key, asked for the permission, or used the speech model through the application. Use a Mac with Apple silicon.
+Its application and its daemon must both be of this work.
+
+1. In Anima, open the device page of this Mac. Expect a microphone button with a plus, left of the button that connects. Open the page
+   of a different device. Expect no microphone button.
+2. Select the button on this Mac, then Download. Expect the source, 672 MB and the licence before the download, and then the progress.
+   Expect "Speech model ready" at the end.
+3. Select Allow microphone. Expect one question of macOS for the microphone. Write down the name that the question shows. Allow it.
+4. Select Turn on. Expect "Hold ⌥ Space in any app and speak." The model can load for a few seconds.
+5. Open a different application, for example TextEdit. Hold Option + Space, say "press save", and let go. Expect a bar at the bottom of
+   the screen with "Listening", then your words and "Anima cannot press controls yet." Expect that TextEdit keeps the focus and that
+   no character is written in it.
+6. Look at the menu bar. Expect the orange microphone mark of macOS only while you hold the key.
+7. Hold the key, speak, and press Esc before you let go. Expect "Stopped. Nothing was pressed." Then press Esc in TextEdit with no
+   request. Expect that Esc works there as usual.
+8. Close the main window of Anima and hold the key again. Expect the bar again.
+9. In Settings, Voice control, choose Right ⌘. If macOS must allow Accessibility, expect a row that says so and opens that page of
+   System Settings. Choose F5 and test it also. Then choose the key that you prefer.
+10. Restart Anima. Expect that the key works with no new question of macOS.
+11. In System Settings, turn the microphone off for the name of step 3. Hold the key. Expect "The microphone is off for Anima."
+12. Turn the switch "Talk from this Mac" off. Expect that the key writes a normal character in TextEdit and that no bar shows.
+
+## HT-529 — A voice model with no hub, on battery and after a restart (VC9)
 
 Status: Open. Task VC9 of [voice-control-plan.md](plans/voice-control-plan.md), VOC-022, VOC-044, VOC-045.
 
@@ -14964,8 +14998,8 @@ no unit started there.
 6. Turn Manage applications off, then restart the application and the computer. Expect it to stay off.
 7. On Ubuntu, Debian and Fedora with no Docker, run the install script. Expect one question, one `sudo`, then a running
    Docker engine and Manage applications on.
-8. On a system that Anima has no packages for (Arch or Bazzite), run it. Expect the daemon to work and a message that says to
-   install Docker.
+8. On an Arch machine with current package databases, expect setup to install Docker and Compose using pacman.
+   On an unrecognised image system, expect no package changes.
 9. Run the install script with `--no-hosting`. Expect no question about hosting, and Manage applications off.
 10. Add a server with its own line, and make a new cloud server. Expect Docker and Manage applications on for each, with no
     question.
@@ -14993,6 +15027,18 @@ no unit started there.
 21. On both, run the install script with `--remove` and give the password. Expect that `anima-applications.service` (Linux) or
     `system/ing.anima.applications` (Mac) is gone. Do it again on a new installation and refuse the password. Expect the
     commands to turn hosting off in the output; run them, and expect the same result.
+22. H346. On a disposable Bazzite node with Podman workloads and a pending system update, approve hosting.
+    Check that the next deployment includes moby-engine, docker-cli and docker-compose and the pending update.
+    No reboot should start automatically. After reboot check Docker, Compose and the applications service, then
+    repeat setup and confirm that the Podman workloads, Docker data and enrolment survive.
+23. H347. On a test Pop!_OS or Omarchy node where the desktop user can already run Docker, approve hosting.
+    Expect a separate locked anima-host account with no Docker access, no change to the login's groups and no
+    second enrolment. Check that the hub receives hosting claims with the original device ID. Test a catalogue
+    install, restart the link, renew the login and repeat. With hosting off, check both hosting units are gone,
+    workloads keep running and the original desktop daemon and link are still active.
+24. With a different local user, try connecting to the session and transport sockets. Expect no response bytes.
+    Switch the enrolled hub on a test node. Expect the old worker session to end before a new claim is accepted.
+
 ## HT-525 — One command on a real device
 
 Status: Open. Task T11 of [cli-mcp-plan.md](plans/cli-mcp-plan.md), RA-091.

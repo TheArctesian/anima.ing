@@ -11,6 +11,7 @@ use super::step::{Question, Step};
 pub mod dialog;
 pub mod docker;
 mod facts;
+pub(crate) mod isolation;
 pub mod offer;
 #[cfg(test)]
 mod tests;

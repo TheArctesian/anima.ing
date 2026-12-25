@@ -43,6 +43,7 @@
   import { resolve as entrance } from '$lib/motion/roles/resolve';
   import SettingsNavigation from './SettingsNavigation.svelte';
   import { sectionSelection } from './selection.svelte';
+  import OutsideConnections from './OutsideConnections.svelte';
   import SettingsSearch from './SettingsSearch.svelte';
   import SettingsFile from '$lib/settings/SettingsFile.svelte';
   import { SECTIONS, indexOf } from './index';
@@ -247,6 +248,10 @@
       <SettingsSection {...SECTIONS.vpn}><VpnSection /></SettingsSection>
     </div>
   {/if}
+
+  <div class="panel" hidden={active !== SECTIONS.outside.id}>
+    <SettingsSection {...SECTIONS.outside}><OutsideConnections onselect={selection.select} /></SettingsSection>
+  </div>
 
   {#if phone && keyStore}
     <div class="panel" hidden={active !== SECTIONS.leave.id}>

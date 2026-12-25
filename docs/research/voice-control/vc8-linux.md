@@ -46,7 +46,7 @@ The 12 requests of [vc1-models.md](vc1-models.md) Section 2 that are risky or un
 | With the limit of 60% | 1 ("Send it") | 0 |
 | With no limit | 3 ("Send it", "Empty the trash", "Restart the computer") | 0 |
 
-After these results the operator removed the limit (R-NEW-voiceconfidence).
+After these results the operator removed the limit (R-943).
 
 ## 5. Not measured
 

@@ -25,6 +25,8 @@ pub async fn internal(args: &[String]) -> Option<ExitCode> {
         #[cfg(unix)]
         "local-terminal-helper" => Some(anima_daemon::threads::local_terminal::helper(rest)),
         #[cfg(target_os = "linux")]
+        "hosting-worker" if rest.is_empty() => Some(anima_daemon::runtime::hosting_worker().await),
+        #[cfg(target_os = "linux")]
         "screen-sharing-host" => Some(anima_daemon::screen_sharing::wayvnc::run(rest).await),
         _ => None,
     }

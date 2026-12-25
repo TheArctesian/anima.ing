@@ -1,7 +1,7 @@
 # The models of voice control: how a computer keeps them loaded, and how the voice program uses them
 
-Status: **accepted** (R-NEW-voicemodelsaccepted, operator, 2026-12-25: "Approve and build"). Version 0.2, 2026-12-25.
-R-NEW-voicecontract permitted task VC9 of [voice-control-plan.md](../../docs/plans/voice-control-plan.md) to write it.
+Status: **accepted** (R-951, operator, 2026-12-25: "Approve and build"). Version 0.2, 2026-12-25.
+R-944 permitted task VC9 of [voice-control-plan.md](../../docs/plans/voice-control-plan.md) to write it.
 Code may be built from this text. Change it only through a programme ruling (CON-001). A separate security reviewer read
 version 0.1 (AGT-004) and found 12 points, two of them High. Version 0.2 has a change for each. Nobody read version 0.2 again.
 
@@ -120,7 +120,7 @@ second version. The daemon sends `{ "version": 2 }`, and the hub answers with st
 | Limit | For a voice model |
 | --- | --- |
 | Mains power only (CAP-011) | **Ignored** (VOC-045) |
-| Not while the operator is active (CAP-012) | **Ignored**. A person who speaks is always active, so this limit would stop each voice request. This is an addition to VOC-045 (R-NEW-voicemodelsaccepted) |
+| Not while the operator is active (CAP-012) | **Ignored**. A person who speaks is always active, so this limit would stop each voice request. This is an addition to VOC-045 (R-951) |
 | Automatic hold of the hub for one hour, after failed work | **Ignored**. It protects the queue of the hub, and voice does not use it. This is also an addition to VOC-045 |
 | Work switch, device off in the hub, maintenance, quiet hours, memory share | Apply. The machine then uses the fixed rules only and says why |
 
@@ -219,7 +219,7 @@ writes the audio, the text, the list, the answer or the key to a log or a file (
 | Attribution | The library shows the licence of Parakeet, CC-BY-4.0 (VOC-023) |
 
 **The source of the model.** The repository `csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8` of Hugging Face has the
-four files (approximately 672 MB). The operator approved it as the source of the speech model (R-NEW-voicesource). Its organisation is not in the
+four files (approximately 672 MB). The operator approved it as the source of the speech model (R-957). Its organisation is not in the
 trusted list, so each person confirms it when they add the model (LIBM-003). Its
 `encoder.int8.onnx` is not the file of the first test: the author replaced it on 2026-12-24. The other three files are the same. VC9
 repeated the measurement with revision `1b9656b62082e659d631466eedad15e7fa75b2e0`, and the result is the same
