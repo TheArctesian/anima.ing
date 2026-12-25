@@ -2,8 +2,8 @@ use crate::failure::Failure;
 use crate::invocation::Invocation;
 use crate::{
     agents, applications, capabilities, catalogue, checks, compute, containers, daemons, devices,
-    domains, hosting, jobs, link, maintenance, model_library, routes, sessions, sites, tags,
-    updates, voice, web_interfaces,
+    domains, hosting, jobs, link, maintenance, model_library, problems, routes, sessions, sites,
+    tags, updates, voice, web_interfaces,
 };
 
 #[derive(Debug, clap::Subcommand)]
@@ -17,6 +17,11 @@ pub enum FleetCommand {
     Device {
         #[command(subcommand)]
         command: devices::DeviceCommand,
+    },
+    /// The problems of devices (brief).
+    Problem {
+        #[command(subcommand)]
+        command: problems::ProblemCommand,
     },
     /// Sites (list, create, set-wake-relay).
     Site {
@@ -138,6 +143,7 @@ impl FleetCommand {
         match self {
             Self::Job { command } => command.run(invocation).await,
             Self::Device { command } => command.run(invocation).await,
+            Self::Problem { command } => command.run(invocation).await,
             Self::Site { command } => command.run(invocation).await,
             Self::Tag { command } => command.run(invocation).await,
             Self::Web { command } => command.run(invocation).await,

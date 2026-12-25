@@ -14,6 +14,7 @@ mod group;
 mod metrics;
 pub mod model;
 mod os_update;
+mod problem_brief;
 mod read;
 pub mod thresholds;
 /// Its own tool set, kept with the other application tools of a device (H21).
@@ -38,6 +39,7 @@ pub enum DeviceTool {
     Search,
     Get,
     Metrics,
+    ProblemBrief,
     CapabilityList,
     ComputePolicyList,
     ComputePolicySet,
@@ -91,7 +93,7 @@ pub enum DeviceTool {
 }
 
 impl DeviceTool {
-    pub const ALL: [Self; 58] = [
+    pub const ALL: [Self; 59] = [
         Self::Group,
         Self::OsUpdate,
         Self::FleetOverview,
@@ -100,6 +102,7 @@ impl DeviceTool {
         Self::OsUpdateList,
         Self::OsUpdateHistory,
         Self::Metrics,
+        Self::ProblemBrief,
         Self::CapabilityList,
         Self::ComputePolicyList,
         Self::AgentUsage,
@@ -161,6 +164,7 @@ impl DeviceTool {
             }
             Self::ContainerInspect => container_summary::definition(),
             Self::Metrics => metrics::definition(),
+            Self::ProblemBrief => problem_brief::definition(),
             Self::CapabilityList => capabilities::definition(),
             Self::ComputePolicyList | Self::ComputePolicySet => compute_policy::definition_of(self),
             Self::DaemonNeedSet => daemon::need::definition(),
@@ -222,6 +226,7 @@ impl DeviceTool {
             Self::Search => read::search(hub, arguments).await,
             Self::Get => read::get(hub, arguments).await,
             Self::Metrics => metrics::metrics(hub, arguments).await,
+            Self::ProblemBrief => problem_brief::brief(hub, arguments).await,
             Self::CapabilityList => capabilities::list(hub, arguments).await,
             Self::ComputePolicyList | Self::ComputePolicySet => {
                 compute_policy::call(self, hub, arguments).await

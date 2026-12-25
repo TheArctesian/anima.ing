@@ -69,7 +69,6 @@ cli out crates/route-proxy/
 cli out crates/providers/
 cli out crates/anima-rdp-host/
 cli out crates/rdp-test-device/
-cli out crates/redaction/
 cli out crates/release-record/
 cli out crates/updater-signature/
 cli out AGENTS.md
@@ -123,7 +122,6 @@ ios out crates/model-relay/
 ios out crates/route-proxy/
 ios out crates/providers/
 ios out crates/rdp-test-device/
-ios out crates/redaction/
 ios out AGENTS.md
 ios out CLAUDE.md
 ios out README.md

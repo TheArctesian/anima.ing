@@ -64,6 +64,13 @@ async fn cmd_020_every_read_command_answers_from_the_real_hub(pool: PgPool) {
     for line in &reads {
         json_of(&anima, line).await;
     }
+    let brief = json_of(&anima, "problem brief nas").await;
+    assert_eq!(brief["device"], "nas");
+    assert_eq!(
+        brief["gaps"],
+        json!([]),
+        "the hub gives each read of the brief"
+    );
     let tables = [
         "device list",
         "audit list",

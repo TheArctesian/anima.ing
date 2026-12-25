@@ -51,6 +51,7 @@ pub mod output;
 pub mod paging;
 pub mod places;
 pub mod private_file;
+pub mod problems;
 pub mod projects;
 pub mod prompt;
 pub mod pull_requests;
