@@ -1,3 +1,4 @@
+import { approved, passed, verifiedTransfer, type ArtifactReader } from './artifacts.ts';
 import type { Signature } from './impact.ts';
 
 const ownership: [string, RegExp][] = [
@@ -51,6 +52,7 @@ export interface Coverage {
   sha: string;
   scenarios: Map<string, string>;
   records: Review[];
+  artifacts?: ArtifactReader;
 }
 
 function unique(values: string[]): boolean {
@@ -95,8 +97,10 @@ export function assess(surface: Signature, inventory: Coverage) {
   const gaps = review ? missingCases(review, inventory.scenarios) : [];
   const cases = review?.cases ?? [];
   const scenarios = Boolean(discovery && review && hasCases(review, gaps));
-  const design = scenarios && cases.every(({ review: r }) => r?.decision === 'approved' && r.reviewer.trim() && r.before.trim() && r.after.trim() && r.date.trim());
-  const regression = scenarios && cases.every(({ regression: r }) => r?.result === 'pass' && r.command.trim() && r.environment.trim() && r.evidence.trim());
+  const read = inventory.artifacts;
+  const verified = scenarios && review && read && verifiedTransfer(read, review, inventory.sha);
+  const design = Boolean(verified && cases.every(item => approved(read, review, item)));
+  const regression = Boolean(verified && cases.every(item => passed(read, review, item)));
   return { discovery, scenarios, design, regression, gaps, exclusions: review?.exclusions ?? [] };
 }
 
