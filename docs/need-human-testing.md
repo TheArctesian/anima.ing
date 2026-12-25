@@ -14947,8 +14947,8 @@ no unit started there.
 6. Turn Manage applications off, then restart the application and the computer. Expect it to stay off.
 7. On Ubuntu, Debian and Fedora with no Docker, run the install script. Expect one question, one `sudo`, then a running
    Docker engine and Manage applications on.
-8. On a system that Anima has no packages for (Arch or Bazzite), run it. Expect the daemon to work and a message that says to
-   install Docker.
+8. On an Arch machine with current package databases, expect setup to install Docker and Compose using pacman.
+   On an unrecognised image system, expect no package changes.
 9. Run the install script with `--no-hosting`. Expect no question about hosting, and Manage applications off.
 10. Add a server with its own line, and make a new cloud server. Expect Docker and Manage applications on for each, with no
     question.
@@ -14976,6 +14976,18 @@ no unit started there.
 21. On both, run the install script with `--remove` and give the password. Expect that `anima-applications.service` (Linux) or
     `system/ing.anima.applications` (Mac) is gone. Do it again on a new installation and refuse the password. Expect the
     commands to turn hosting off in the output; run them, and expect the same result.
+22. H346. On a disposable Bazzite node with Podman workloads and a pending system update, approve hosting.
+    Check that the next deployment includes moby-engine, docker-cli and docker-compose and the pending update.
+    No reboot should start automatically. After reboot check Docker, Compose and the applications service, then
+    repeat setup and confirm that the Podman workloads, Docker data and enrolment survive.
+23. H347. On a test Pop!_OS or Omarchy node where the desktop user can already run Docker, approve hosting.
+    Expect a separate locked anima-host account with no Docker access, no change to the login's groups and no
+    second enrolment. Check that the hub receives hosting claims with the original device ID. Test a catalogue
+    install, restart the link, renew the login and repeat. With hosting off, check both hosting units are gone,
+    workloads keep running and the original desktop daemon and link are still active.
+24. With a different local user, try connecting to the session and transport sockets. Expect no response bytes.
+    Switch the enrolled hub on a test node. Expect the old worker session to end before a new claim is accepted.
+
 ## HT-525 — One command on a real device
 
 Status: Open. Task T11 of [cli-mcp-plan.md](plans/cli-mcp-plan.md), RA-091.
