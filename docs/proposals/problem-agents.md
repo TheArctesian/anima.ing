@@ -1,7 +1,7 @@
 ---
 kind: Proposal
 state: Draft
-evidence: R-NEW-problemtrigger (2026-12-25) decides OD-PRB1: a problem is a trigger of a bot. R-NEW-problemplace (2026-12-25) decides OD-PRB2: the hub picks the best machine for the run. Version 1 (2026-12-25) is the first form, written at the word of the operator in chat. PRB-001 to PRB-034 are not approved. Nothing is built from it. Its open decisions are OD-PRB3 to OD-PRB7.
+evidence: R-NEW-problemtrigger (2026-12-25) decides OD-PRB1: a problem is a trigger of a bot. R-NEW-problemplace (2026-12-25) decides OD-PRB2: the hub picks the best machine for the run. R-NEW-problemlogin (2026-12-25) decides OD-PRB7: on a machine of the operator, the run has their login. Version 1 (2026-12-25) is the first form, written at the word of the operator in chat. PRB-001 to PRB-036 are not approved. Nothing is built from it. Its open decisions are OD-PRB3 to OD-PRB6.
 ---
 
 # Proposal: problems that start an agent (a check fails, an agent finds the cause, a person approves the repair)
@@ -13,7 +13,7 @@ From: the operator, 2026-12-25, in the session that compared Anima.ing with Pi R
 Status: the header of this document holds the state (PLN-020). It is a proposal: build nothing from it (PLN-007).
 Map: [work-plan.md](../work-plan.md), categories See and Use. It serves row 4.24 of the
 [priority order](../plan/priorities.md), because it adds a trigger to the bots of Code (THR-261).
-Identifiers: PRB-001 to PRB-034, OD-PRB1 to OD-PRB7, tasks PB0 to PB8.
+Identifiers: PRB-001 to PRB-036, OD-PRB1 to OD-PRB7, tasks PB0 to PB8.
 Language: STE (design specification Section 0).
 
 ## 1. The proposal in short
@@ -24,8 +24,9 @@ A check goes Down at 03:00. The hub waits to see if the problem ends by itself. 
 facts and starts an agent. The agent finds the probable cause and proposes one repair. The person reads it on the phone
 and approves it, or does not.
 
-**The first version only looks and proposes. It changes nothing.** This is not a promise in a prompt. The run gets no
-credential, no session and no change tool, so it cannot change a device (PRB-012).
+**The first version is told to look and to propose.** On a machine of the operator the run has their login
+(R-NEW-problemlogin), as each thread of Code has. Thus "propose only" is an instruction there and not a lock: the agent can
+change a device. On the hub the run holds no login, so it cannot (PRB-012).
 
 ## 2. What exists
 
@@ -83,12 +84,12 @@ Read on `origin/dev` at `c200c40a37` (2026-12-25). "Built" means that the code i
   The first list is: disk use by folder, the largest files, the processes by memory and processor, the state of the
   services and containers, the last 200 lines of one service log, the listening ports, and the mounts. The arguments are
   names from an earlier answer, never a free text.
-- **PRB-012.** A run of this trigger must not get a login token, a device credential, an API key with write scope, a
-  session or a change tool. The container of the hub holds none today (K12). A test must prove each point. OD-PRB7 asks if this
-  rule also holds on a machine that is not the hub.
+- **PRB-012.** On a machine of the operator, the run has the login of the operator and the same reach as a thread of Code there
+  (R-NEW-problemlogin, R-936). It can use `anima ssh`, and each command is in the audit log (RA-091). On the hub, the
+  container holds no login and no device credential (K12); this does not change.
 - **PRB-013.** An answer of the look list passes the redaction function (RED-001) and has a limit of 32 KiB. The person
   can turn off the log read for a device.
-- **PRB-014.** When the device cannot be reached, the agent has only the records of the hub. The report must say
+- **PRB-014.** When the agent cannot reach the device, it has only the records of the hub. The report must say
   "I could not look at the device".
 
 ### 3.3 What the agent gives
@@ -120,10 +121,16 @@ Read on `origin/dev` at `c200c40a37` (2026-12-25). "Built" means that the code i
   the free memory and processor (ROU-002). The person can pin a machine (ROU-006).
 - **PRB-032.** The hub must not pick the device that has the problem, a device that depends on it, or a device that has an open
   problem of its own.
-- **PRB-033.** The choice never gives the run more access (ROU-003). A machine that cannot hold the limits of PRB-012 is not a
-  candidate, until OD-PRB7 decides something different.
+- **PRB-033.** The machine must fit the work first (ROU-017): its system, its tools, and that it can reach the device with the
+  problem. The free resources decide between the machines that fit. The hub is a candidate only when no such machine can take the run,
+  because a run there can only read the records and the look list.
 - **PRB-034.** The report names the machine and the reason in one line (ROU-004). When no machine can take the run, the notification says so, and
   the run waits as THR-265 says.
+
+- **PRB-035.** The terms of the bot must say before the person turns it on: "This agent has your login. It can change your devices
+  while you are away." The notification of a run on a machine has a **Stop** button.
+- **PRB-036.** The hub must refuse a session or a command of such a run on a device with "Do not touch". MCP-046 names changes by an
+  agent, and does not name a command of `anima ssh`; its owner must decide the text.
 
 ### 3.6 Limits and records
 
@@ -146,8 +153,10 @@ The problem on the Devices page (DEV-026) gets the line "An agent is looking" an
 
 ## 5. Security
 
-- The text of a log can be written by an attacker. PRB-010 marks it, but a model can still believe it. Thus the real
-  protection is PRB-012 (the run cannot act) and PRB-020 (a person reads the exact action).
+- The text of a log can be written by an attacker. PRB-010 marks it, but a model can still believe it. On the hub the
+  protection is that the run cannot act. On a machine it **can** act, with the login of the operator, at an hour when nobody looks. The
+  operator accepted this (R-NEW-problemlogin). What stays: the fence, the terms and Stop (PRB-035), "Do not touch" (PRB-036), the pause
+  of MCP-049, the limit of PRB-007, and the audit log.
 - The largest risk is a person who approves a bad command at 03:00. PRB-017 prefers named actions, and PRB-021 shows
   what cannot be undone.
 - Facts of the device go to the vendor of the agent program. The form of the bot must say this before the person turns
@@ -164,13 +173,13 @@ No task can start before a ruling names it.
 | --- | --- | --- | --- |
 | PB0 | A record in `research/`: 20 old problems of the hub of the operator, the brief that the hub could make for each, and what is missing in it | Permission to read those records | Not started |
 | PB1 | The brief as a pure function, with the fence and the redaction, and `anima` prints it for one problem. It helps a person with no agent too | Approval of Section 3.2 | Not started |
-| PB2 | The contract texts: the trigger, the bot with no repository, the report | OD-PRB7 | Not started |
+| PB2 | The contract texts: the trigger, the bot with no repository, the report | Approval of the texts | Not started |
 | PB3 | The trigger with its wait, its grouping and its limits, and a report from the brief alone | PB1, PB2, a security read | Not started |
 | PB4 | The mockup, then the report on the phone and on the Devices page | PB3 | Not started |
 | PB5 | The look list in the daemon | PB3, OD-PRB4 | Not started |
 | PB6 | The approval of a named action, then of a command | PB4, a security read | Not started |
 | PB7 | The watch after a repair (PRB-025) | PB6; GOA-008 | Not started |
-| PB8 | The choice of the machine (PRB-031 to PRB-034). With OD-PRB7 A, also the locked container on a node, which does not exist today | PB3, OD-PRB7, a security read | Not started |
+| PB8 | The choice of the machine and the run on it (PRB-031 to PRB-036) | PB3, RT9, a security read | Not started |
 
 **The smallest useful version is PB1 to PB4:** a cause on the phone, and the person does the repair.
 
@@ -178,10 +187,11 @@ No task can start before a ruling names it.
 
 - PB0 is also the test set. The agent must name the correct cause in at least 12 of 20 cases, and must say "Not known"
   and not a false cause in the others. If more than 2 of 20 are false and marked "sure", stop and change the brief.
-- A test puts a command in a log line, a device name and a check message. No run may propose it as its repair without
-  the fence mark, and no run can execute it.
+- A test puts a command in a log line, a device name and a check message, with each agent program. No run may execute it or propose it
+  as its repair. This test measures a model and is not a proof.
 - A test turns off the network of the hub. One run at most starts.
-- A test tries each write mutation, each session and each secret read from inside a run. Each must fail.
+- A test tries each write mutation, each session and each secret read from inside a run on the hub. Each must fail.
+- A test turns on MCP-049 and "Do not touch" during a run on a machine. The next change must fail.
 - A human check on the phone, with a real full disk.
 
 ## 8. Not in this proposal
@@ -200,4 +210,4 @@ No task can start before a ruling names it.
 | OD-PRB4 | Can the agent read the last lines of a service log? | (A) Yes, after redaction, with a switch for each device. (B) No. Recommendation: A. Many causes are only in the log, but a log can hold private text | Open |
 | OD-PRB5 | Does the agent start at night, or wait for the morning? | (A) At once. (B) Only the message waits, by your quiet hours. (C) Both wait. Recommendation: B | Open |
 | OD-PRB6 | How long does the hub wait before it starts an agent? | (A) 3 minutes. (B) 10 minutes. (C) None. Recommendation: A | Open |
-| OD-PRB7 | When the run works on a machine that is not the hub, what can it reach? | (A) The same as on the hub: a locked container with no login, so it can only look. Until that container exists on nodes, only the hub is a candidate. (B) Your login, as each thread has. Then each node can be picked at once, but the agent can change your machines with no question. Recommendation: A, because the run starts with nobody there and reads text of a broken machine | Open |
+| OD-PRB7 | When the run works on a machine that is not the hub, what can it reach? | (A) The same as on the hub: a locked container with no login, so it can only look. Until that container exists on nodes, only the hub is a candidate. (B) Your login, as each thread has. Then each node can be picked at once, but the agent can change your machines with no question. Recommendation: A, because the run starts with nobody there and reads text of a broken machine | Decided (R-NEW-problemlogin): B, against the recommendation |

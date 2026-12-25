@@ -10618,3 +10618,23 @@ of THR-291 with the placement of ROU-002, and wrote PRB-031 to PRB-034 as a prop
 
 It does not decide what the run can reach on that machine. The answer does not speak of it, and ROU-003 says that routing never widens
 access. OD-PRB7 asks this. It approves no requirement and names no task (PLN-007).
+
+## R-NEW-problemlogin — A run that a problem starts has the login of the operator
+
+Operator, 2026-12-25, first-hand in the session that records it. They were asked OD-PRB7 of
+[problem-agents.md](proposals/problem-agents.md): on a machine that is not the hub, does the run stay in a locked container (A, the
+recommendation), or does it have their login (B)? The question named the risk of B: a misleading log line could make the agent damage a
+machine while they sleep. The answer: "Use my login".
+
+It decides B, against the recommendation. It agrees with R-936. It does not change K12: a run on the hub holds no login. It does not
+decide if the agent may repair with no approval; that is OD-PRB3, which stays open. It names no task (PLN-007).
+
+## R-NEW-machinefit — The machine must fit the work: its system, its tools and its GPU
+
+Operator, 2026-12-25, first-hand in the same message, about the choice of the machine (R-NEW-problemplace): "point for before and operating
+system/tools (if you are building a IOS app then apple or an android app then whichever one already has a simulator on it or if you
+are doing GPU intesive then whichever has biggest GPU etc)".
+
+It decides the direction: the system and the tools decide first, Android work goes to a machine that has the emulator already, and GPU work
+goes to the largest GPU. The session reads it as a rule for all routed work and not only for problems, and wrote ROU-017 of
+[jobs.md](proposals/jobs.md) with the details as a proposal. It names no task (PLN-007).
