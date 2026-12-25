@@ -1,7 +1,7 @@
 ---
 kind: Plan
-state: Approved. R-NEW-problemplan approves PRB-001 to PRB-040. No task is started. A change of a contract needs its own ruling (CON-001)
-evidence: Version 2 (2026-12-25): R-NEW-problemplan (operator, 2026-12-25: "Approve and push") approves PRB-001 to PRB-040 and the tasks PB0 to PB8. R-NEW-problemtrigger (2026-12-25) decides OD-PRB1: a problem is a trigger of a bot. R-NEW-problemplace (2026-12-25) decides OD-PRB2: the hub picks the best machine for the run. R-NEW-problemlogin (2026-12-25) decides OD-PRB7: on a machine of the operator, the run has their login. R-NEW-problemfix (2026-12-25) decides OD-PRB3: the agent repairs with no approval, with three protections. R-NEW-problemask (2026-12-25) adds the option "Ask first for risky changes". R-NEW-problemnight (2026-12-25) decides OD-PRB5: the agent starts and tells the person at once, at each hour. R-NEW-problemwait (2026-12-25) decides OD-PRB6: the hub waits 3 minutes. R-NEW-problemlogs (2026-12-25) decides OD-PRB4: a run on the hub can read the last lines of a service log. Version 1 (2026-12-25) is the first form, written at the word of the operator in chat. Nothing is built. It has no open decision.
+state: Approved. R-965 approves PRB-001 to PRB-040. No task is started. A change of a contract needs its own ruling (CON-001)
+evidence: Version 2 (2026-12-25): R-965 (operator, 2026-12-25: "Approve and push") approves PRB-001 to PRB-040 and the tasks PB0 to PB8. R-966 (2026-12-25) decides OD-PRB1: a problem is a trigger of a bot. R-964 (2026-12-25) decides OD-PRB2: the hub picks the best machine for the run. R-961 (2026-12-25) decides OD-PRB7: on a machine of the operator, the run has their login. R-960 (2026-12-25) decides OD-PRB3: the agent repairs with no approval, with three protections. R-959 (2026-12-25) adds the option "Ask first for risky changes". R-963 (2026-12-25) decides OD-PRB5: the agent starts and tells the person at once, at each hour. R-967 (2026-12-25) decides OD-PRB6: the hub waits 3 minutes. R-962 (2026-12-25) decides OD-PRB4: a run on the hub can read the last lines of a service log. Version 1 (2026-12-25) is the first form, written at the word of the operator in chat. Nothing is built. It has no open decision.
 ---
 
 # Plan: problems that start an agent (a check fails, an agent finds the cause and repairs it)
@@ -10,7 +10,7 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 
 Version: 2. Date: 2026-12-25.
 From: the operator, 2026-12-25, in the session that compared Anima.ing with Pi Roam. They asked for a plan for each of nine ideas; this is one.
-Status: the header of this document holds the state (PLN-020). Approved by R-NEW-problemplan; it was `proposals/problem-agents.md` before.
+Status: the header of this document holds the state (PLN-020). Approved by R-965; it was `proposals/problem-agents.md` before.
 Map: [work-plan.md](../work-plan.md), categories See and Use. It serves row 4.24 of the
 [priority order](../plan/priorities.md), because it adds a trigger to the bots of Code (THR-261).
 Identifiers: PRB-001 to PRB-040, OD-PRB1 to OD-PRB7, tasks PB0 to PB8.
@@ -24,8 +24,8 @@ A check goes Down at 03:00. The hub waits to see if the problem ends by itself. 
 facts and starts an agent. The agent finds the probable cause, repairs it, and proves that the repair works. The person reads
 on the phone what was wrong and what the agent did.
 
-**The agent can do each repair that it thinks is right, with no approval** (R-NEW-problemfix). It has the login of the operator
-(R-NEW-problemlogin). Three protections stay: a warning before the bot is turned on, a **Stop** button on the notification, and "Do not
+**The agent can do each repair that it thinks is right, with no approval** (R-960). It has the login of the operator
+(R-961). Three protections stay: a warning before the bot is turned on, a **Stop** button on the notification, and "Do not
 touch", which blocks each command of the agent on that device. When only the hub can take the run, the agent has no
 login, and it can only propose (PRB-012). The person can also turn on **Ask first for risky changes** (PRB-038).
 
@@ -89,7 +89,7 @@ Read on `origin/dev` at `c200c40a37` (2026-12-25). "Built" means that the code i
   services and containers, the last 200 lines of one service log, the listening ports, and the mounts. The arguments are
   names from an earlier answer, never a free text.
 - **PRB-012.** On a machine of the operator, the run has the login of the operator and the same reach as a thread of Code there
-  (R-NEW-problemlogin, R-936). It can use `anima ssh`, and each command is in the audit log (RA-091). On the hub, the
+  (R-961, R-936). It can use `anima ssh`, and each command is in the audit log (RA-091). On the hub, the
   container holds no login and no device credential (K12); this does not change.
 - **PRB-013.** An answer of the look list passes the redaction function (RED-001) and has a limit of 32 KiB. The person
   can turn off the log read for a device.
@@ -107,7 +107,7 @@ Read on `origin/dev` at `c200c40a37` (2026-12-25). "Built" means that the code i
 - **PRB-018.** The report "Not known" is a good result. The bot must not repeat the run to get a different one.
 - **PRB-019.** The second message says the cause in one line. A push to a phone obeys MOB-070: the relay sees no name.
 
-### 3.4 The repair (R-NEW-problemfix)
+### 3.4 The repair (R-960)
 
 - **PRB-020.** The agent makes the repair with no approval. This includes a repair that cannot be undone, unless the option of PRB-038 is on.
 - **PRB-021.** The instructions of the run must tell the agent: prefer a repair that can be undone; before a change that cannot be undone, make a
@@ -120,7 +120,7 @@ Read on `origin/dev` at `c200c40a37` (2026-12-25). "Built" means that the code i
   that time. Otherwise it says "The repair did not work". The agent can then try one more time, and not again.
 - **PRB-026.** When a run makes a second device go Down, the hub must stop the run and notify the person at once.
 
-### 3.5 Where the run works (R-NEW-problemplace)
+### 3.5 Where the run works (R-964)
 
 - **PRB-031.** The hub must pick the machine for each run from the hub and the nodes, as "any device" does (THR-291), and then by
   the free memory and processor (ROU-002). The person can pin a machine (ROU-006).
@@ -132,7 +132,7 @@ Read on `origin/dev` at `c200c40a37` (2026-12-25). "Built" means that the code i
 - **PRB-034.** The report names the machine and the reason in one line (ROU-004). When no machine can take the run, the notification says so, and
   the run waits as THR-265 says.
 
-### 3.6 The three protections (R-NEW-problemfix)
+### 3.6 The three protections (R-960)
 
 - **PRB-035.** Before the person turns the bot on, a warning says: "This agent has your login. It can change anything on your devices while
   you are away, also delete data. It does not ask first." The person must confirm it.
@@ -142,14 +142,14 @@ Read on `origin/dev` at `c200c40a37` (2026-12-25). "Built" means that the code i
 - **PRB-037.** The first notification of a run has a **Stop** button. It works on the lock screen of the phone after the unlock of the phone. Stop ends the
   agent and refuses its next command. It does not undo what is done, and the message says what was done.
 
-- **PRB-038.** (R-NEW-problemask.) The warning of PRB-035 has the option **Ask first for risky changes**. It is off by default, and the
+- **PRB-038.** (R-959.) The warning of PRB-035 has the option **Ask first for risky changes**. It is off by default, and the
   person can change it later for the bot. When it is on, the agent does all other repairs by itself and asks only for a risky one.
 - **PRB-039.** A change is risky when it cannot be undone (the tier `name` of UI-033), or when it deletes data, restarts or turns off a whole device,
   or changes the network, the firewall or a sign-in. For a named action the hub decides this and holds the action until the
   person answers. For a command the hub cannot know all that it does: the agent must say if it is risky, and the hub also holds a command
   with a known risky word. The option must say this: "Commands are checked as well as possible." The question shows the exact action and has **Approve** and **Do
   not do it**. An agent cannot answer it (THR-031). With no answer nothing is done, and the problem stays open.
-- **PRB-040.** (R-NEW-problemnight.) After the wait of PRB-004 the agent starts at each hour, and each of its messages is sent at once. Quiet hours do not delay a run of this trigger or its messages.
+- **PRB-040.** (R-963.) After the wait of PRB-004 the agent starts at each hour, and each of its messages is sent at once. Quiet hours do not delay a run of this trigger or its messages.
 
 ### 3.7 Limits and records
 
@@ -174,7 +174,7 @@ The problem on the Devices page (DEV-026) gets the line "An agent is looking" an
 
 - The text of a log can be written by an attacker. PRB-010 marks it, but a model can still believe it. On the hub the
   protection is that the run cannot act. On a machine it **can** act, with the login of the operator, at an hour when nobody looks. The
-  operator accepted this (R-NEW-problemlogin, R-NEW-problemfix). What stays: the fence, the warning (PRB-035), the option to ask first (PRB-038), "Do not touch" (PRB-036),
+  operator accepted this (R-961, R-960). What stays: the fence, the warning (PRB-035), the option to ask first (PRB-038), "Do not touch" (PRB-036),
   Stop (PRB-037), the pause of MCP-049, the limit of PRB-007, and the audit log.
 - The largest risk is a repair that cannot be undone and is wrong. PRB-021 lowers it and does not remove it. "Do not touch" is the only
   real lock, so the warning of PRB-035 must offer the list of devices to set it on.
@@ -186,7 +186,7 @@ The problem on the Devices page (DEV-026) gets the line "An agent is looking" an
 
 ## 6. Tasks
 
-R-NEW-problemplan approves these tasks. A session claims a task before it builds (PLN-022). The order is the cause (PB1 to PB5), then the protections
+R-965 approves these tasks. A session claims a task before it builds (PLN-022). The order is the cause (PB1 to PB5), then the protections
 (PB6), then the repairs (PB7, PB8).
 
 | Task | Work | Needs | State |
@@ -227,10 +227,10 @@ R-NEW-problemplan approves these tasks. A session claims a task before it builds
 
 | ID | Question | Options and recommendation | State |
 | --- | --- | --- | --- |
-| OD-PRB1 | Is this a trigger of a bot, or a function of its own? | (A) A trigger of a bot. (B) A separate "problem agent". Recommendation: A, because the runs, limits and terms exist already | Decided (R-NEW-problemtrigger): A |
-| OD-PRB2 | Where does the run work? | (A) On the hub, with no way into a device. (B) On a machine that you select, with your login. Recommendation: A for the first version. B gives the agent a full shell, so "only looks" would be a promise and not a fact | Decided (R-NEW-problemplace): neither. The hub picks the machine with the most free resources that fits the situation (PRB-031 to PRB-034) |
-| OD-PRB3 | Can a repair run without you, later? | (A) No. (B) Yes, for named actions that can be put back and that you selected before. Recommendation: A now. Ask again after 50 repairs that you approved | Decided (R-NEW-problemfix): the agent repairs anything with no approval, with the three protections of Section 3.6 |
-| OD-PRB4 | Can the agent read the last lines of a service log? | (A) Yes, after redaction, with a switch for each device. (B) No. Recommendation: A. Many causes are only in the log, but a log can hold private text. Since R-NEW-problemlogin this is only for a run on the hub: a run with your login can read the logs | Decided (R-NEW-problemlogs): A |
-| OD-PRB5 | Does the agent start at night, or wait for the morning? | (A) At once. (B) Only the message waits, by your quiet hours. (C) Both wait. Recommendation: B | Decided (R-NEW-problemnight): A, against the recommendation. The messages do not wait either |
-| OD-PRB6 | How long does the hub wait before it starts an agent? | (A) 3 minutes. (B) 10 minutes. (C) None. Recommendation: A | Decided (R-NEW-problemwait): A |
-| OD-PRB7 | When the run works on a machine that is not the hub, what can it reach? | (A) The same as on the hub: a locked container with no login, so it can only look. Until that container exists on nodes, only the hub is a candidate. (B) Your login, as each thread has. Then each node can be picked at once, but the agent can change your machines with no question. Recommendation: A, because the run starts with nobody there and reads text of a broken machine | Decided (R-NEW-problemlogin): B, against the recommendation |
+| OD-PRB1 | Is this a trigger of a bot, or a function of its own? | (A) A trigger of a bot. (B) A separate "problem agent". Recommendation: A, because the runs, limits and terms exist already | Decided (R-966): A |
+| OD-PRB2 | Where does the run work? | (A) On the hub, with no way into a device. (B) On a machine that you select, with your login. Recommendation: A for the first version. B gives the agent a full shell, so "only looks" would be a promise and not a fact | Decided (R-964): neither. The hub picks the machine with the most free resources that fits the situation (PRB-031 to PRB-034) |
+| OD-PRB3 | Can a repair run without you, later? | (A) No. (B) Yes, for named actions that can be put back and that you selected before. Recommendation: A now. Ask again after 50 repairs that you approved | Decided (R-960): the agent repairs anything with no approval, with the three protections of Section 3.6 |
+| OD-PRB4 | Can the agent read the last lines of a service log? | (A) Yes, after redaction, with a switch for each device. (B) No. Recommendation: A. Many causes are only in the log, but a log can hold private text. Since R-961 this is only for a run on the hub: a run with your login can read the logs | Decided (R-962): A |
+| OD-PRB5 | Does the agent start at night, or wait for the morning? | (A) At once. (B) Only the message waits, by your quiet hours. (C) Both wait. Recommendation: B | Decided (R-963): A, against the recommendation. The messages do not wait either |
+| OD-PRB6 | How long does the hub wait before it starts an agent? | (A) 3 minutes. (B) 10 minutes. (C) None. Recommendation: A | Decided (R-967): A |
+| OD-PRB7 | When the run works on a machine that is not the hub, what can it reach? | (A) The same as on the hub: a locked container with no login, so it can only look. Until that container exists on nodes, only the hub is a candidate. (B) Your login, as each thread has. Then each node can be picked at once, but the agent can change your machines with no question. Recommendation: A, because the run starts with nobody there and reads text of a broken machine | Decided (R-961): B, against the recommendation |
