@@ -39,7 +39,7 @@ pub(crate) async fn bench(pool: &PgPool, answer: Answer) -> Bench {
     bench_accepting(pool, server, server::host_key(SEED)).await
 }
 
-pub(crate) async fn bench_accepting(
+async fn bench_accepting(
     pool: &PgPool,
     server: Server,
     accepted: crate::fleet::trust::PublicKey,

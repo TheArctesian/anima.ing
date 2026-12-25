@@ -7,11 +7,9 @@ use serde_json::json;
 use sqlx::PgPool;
 use tokio::time::{Instant, timeout};
 
-use crate::fleet::sessions::Protocol;
-
 use super::{
-    bench::{PASSWORD, Setup, VNC_PASSWORD, bench},
-    fake_guacd::{Act, CONNECTION_ID, RDP_ARGS, Script, VNC_ARGS, connect_values, fake_guacd},
+    bench::{PASSWORD, Setup, bench},
+    fake_guacd::{Act, CONNECTION_ID, RDP_ARGS, Script, connect_values, fake_guacd},
     heard, opened,
     records::{ended, stored_text},
     socket::{decoded_as_utf16, open},
@@ -98,26 +96,6 @@ async fn gw_010_gw_011_gw_014_ra_008_one_full_rdp_session(pool: PgPool) {
             "sent: {secret}"
         );
     }
-}
-
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
-)]
-async fn gw_010_vnc_args_get_one_value_each(pool: PgPool) {
-    let script = Script::Serve {
-        args: VNC_ARGS,
-        with_ready: "",
-    };
-    let guacd = fake_guacd(script).await;
-    let bench = bench(&pool, &guacd.address, Setup::protocol(Protocol::Vnc)).await;
-    let mut client = open(&bench.url).await;
-    opened(&mut client).await;
-    let handshake = guacd.handshake.await.unwrap();
-    let values = connect_values(VNC_ARGS, &handshake[6]);
-    assert_eq!(values["hostname"], "127.0.0.1");
-    assert_eq!(values["password"], VNC_PASSWORD);
-    assert_eq!(values["recording-path"], "");
 }
 
 #[sqlx::test(

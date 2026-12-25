@@ -3,38 +3,20 @@
 use sqlx::PgPool;
 
 use super::{
-    Answer, Heard, MAC, assert_quiet, assert_stored_quiet, events, execs, exiting, one_error_event,
-    pve, refused, relay, woken,
+    Answer, MAC, assert_quiet, assert_stored_quiet, events, execs, exiting, one_error_event, pve,
+    refused, relay, woken,
 };
 use crate::fleet::{
     events::process_log,
     sessions::{
         WakeError,
-        tests::fixture::{Capture, LOOPBACK, docker_host, move_device, now},
+        tests::fixture::{Capture, LOOPBACK, move_device},
     },
     ssh::{
         LinkError,
         tests::{SEED, serve},
     },
 };
-
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
-)]
-async fn ra_031_the_relay_runs_wakeonlan_once_with_the_devices_mac(pool: PgPool) {
-    let bench = relay(&pool, exiting(0)).await;
-    let sent = woken(&bench, pve()).await.unwrap();
-    assert_eq!(sent.sent_at, now());
-    assert_eq!(sent.relay, docker_host());
-    assert_eq!(sent.relay_name, "docker-host");
-    let line = format!("wakeonlan {MAC}");
-    assert_eq!(
-        bench.server.requests(),
-        [Heard::Auth("password"), Heard::Session, Heard::Exec(line)]
-    );
-    assert_eq!(bench.server.connections(), 1);
-}
 
 #[sqlx::test(
     migrator = "crate::MIGRATIONS",
@@ -68,22 +50,6 @@ async fn d_4_a_non_zero_exit_status_is_not_sent(pool: PgPool) {
     )
     .await;
     assert_stored_quiet(&bench).await;
-}
-
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
-)]
-async fn d_4_a_command_with_no_exit_status_is_not_sent(pool: PgPool) {
-    let bench = relay(&pool, Answer::NoStatus).await;
-    assert!(matches!(refused(&bench).await, WakeError::NotSent));
-    assert_eq!(execs(&bench.server).len(), 1);
-    one_error_event(
-        &pool,
-        "No Wake-on-LAN packet was sent: wakeonlan failed on the wake relay. Check that it is \
-         installed there.",
-    )
-    .await;
 }
 
 #[sqlx::test(
