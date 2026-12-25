@@ -4,6 +4,10 @@
 
 use std::time::Instant;
 
+use daemon_core::model_work::names::{Backend, Runtime};
+use daemon_core::model_work::releases::catalog::Bundle;
+use daemon_core::model_work::releases::{Release, SourceEntry};
+
 use super::*;
 
 fn input(name: &str) -> PathBuf {
@@ -102,17 +106,61 @@ async fn voc_044_a_real_model_answers_after_a_restart_with_no_hub() {
     );
 }
 
-/// `ANIMA_TRIAL_SPEECH` is a folder with `anima-speech` and its libraries, `ANIMA_TRIAL_TRANSDUCER` a folder with the
-/// four files of a speech model.
+/// Installs the archive that `deploy/speech/archive.ts` wrote beside `entries`, as a person who names it in the sources of
+/// the machine gets it. Only the download is left out.
+fn install_speech(machine: &Machine, entries: &Path) {
+    let read = std::fs::read(entries).expect("the entries");
+    let said: Value = serde_json::from_slice(&read).expect("json");
+    let mut entry: SourceEntry =
+        serde_json::from_value(said["source"].clone()).expect("a source entry");
+    let text = |value: &Value| -> &'static str {
+        String::leak(value.as_str().expect("a text").to_owned())
+    };
+    entry.bundle = Some(Bundle {
+        directory: text(&said["bundle"]["directory"]),
+        bytes: said["bundle"]["bytes"].as_u64().expect("a size"),
+        digest: text(&said["bundle"]["digest"]),
+        dependency: None,
+    });
+    let name = entry.address.rsplit('/').next().expect("a name");
+    let path = entries.with_file_name(name);
+    let bytes = std::fs::read(&path).expect("the archive");
+    assert_eq!(bytes.len() as u64, entry.size_bytes);
+    assert_eq!(
+        anima_daemon::model::fetch::hex(&Sha256::digest(&bytes)),
+        entry.sha256
+    );
+    let sources = json!({ "sources": [said["source"]] });
+    std::fs::write(machine.home.dir().join(SOURCES_FILE), sources.to_string())
+        .expect("the sources of the machine");
+    let release = Release {
+        runtime: Runtime::AnimaSpeech,
+        version: entry.version.clone(),
+        backend: Backend::Cpu,
+    };
+    let found = machine.node();
+    let same = found
+        .sources
+        .find(&release, &found.os, &found.architecture)
+        .expect("a release for this machine");
+    assert_eq!(same.sha256, entry.sha256);
+    let target = anima_daemon::model::install::Target {
+        folders: found.folders,
+        release,
+        entry,
+        reserve: 0,
+    };
+    place_archive(std::fs::File::open(path).expect("the archive"), &target).expect("installed");
+}
+
+/// `ANIMA_TRIAL_SPEECH` is the `.json` file that `deploy/speech/archive.ts` wrote, `ANIMA_TRIAL_TRANSDUCER` a folder with
+/// the four files of a speech model.
 #[tokio::test]
-#[ignore = "needs a built anima-speech and a speech model on this machine"]
+#[ignore = "needs a built archive of anima-speech and a speech model on this machine"]
 async fn voc_044_a_real_speech_model_hears_the_recording_of_the_probe() {
     let machine = Machine::new(41_880);
+    install_speech(&machine, &input("ANIMA_TRIAL_SPEECH"));
     let folders = machine.node().folders;
-    copy_folder(
-        &input("ANIMA_TRIAL_SPEECH"),
-        &folders.runtimes.join("anima_speech/v1-cpu/bin"),
-    );
     copy_folder(&input("ANIMA_TRIAL_TRANSDUCER"), &machine.folder(OTHER));
     std::fs::remove_file(machine.folder(OTHER).join("model.gguf")).expect("the fake model goes");
     let agreed = anima_daemon::model::voice::agree(&folders.models, OTHER).expect("the files");
