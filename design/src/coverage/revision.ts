@@ -73,3 +73,27 @@ export function exclusive<T>(root: string, run: () => T): T {
     db.close();
   }
 }
+
+/** Read only committed ledger files, including artifacts, from the local review branch. */
+export function ledger(root: string) {
+  const sha = git(root, 'rev-parse', '--verify', 'HEAD^{commit}');
+  const paths = ['design/src/coverage', 'design/bin', 'design/coverage', 'design/package.json'];
+  if (git(root, 'status', '--porcelain', '--untracked-files=all', '--', ...paths)) {
+    throw new Error('Commit scanner and ledger changes before publishing a snapshot.');
+  }
+  const blobs = tracked(root, sha);
+  function read(path: string) {
+    const id = blobs.get('design/coverage/' + path);
+    if (!id) throw new Error('Missing committed ledger file ' + path);
+    return JSON.parse(git(root, 'cat-file', 'blob', id)) as unknown;
+  }
+  const cache = new Map<string, Uint8Array>();
+  function artifacts(hash: string) {
+    if (!/^[\da-f]{64}$/.test(hash)) return;
+    const id = blobs.get('design/coverage/artifacts/' + hash);
+    if (!id) return;
+    if (!cache.has(hash)) cache.set(hash, execFileSync('git', ['cat-file', 'blob', id], { cwd: root, maxBuffer: 32 * 1024 * 1024 }));
+    return cache.get(hash);
+  }
+  return { sha, read, artifacts };
+}
