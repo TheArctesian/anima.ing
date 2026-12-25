@@ -139,11 +139,29 @@ impl Live {
 
 #[cfg(test)]
 mod tests {
-    use super::{Live, Overrun};
+    use super::{Live, MAX_OPERATIONS, Overrun};
 
     fn subscribe(id: &str) -> Vec<u8> {
         format!(r#"{{"id":"{id}","type":"subscribe","payload":{{"query":"{{ a }}"}}}}"#)
             .into_bytes()
+    }
+
+    #[test]
+    fn h_6_a_connection_runs_at_most_32_operations() {
+        let mut live = Live::default();
+        for id in 0..MAX_OPERATIONS {
+            assert_eq!(live.admit(&subscribe(&id.to_string())), Ok(()), "{id}");
+        }
+        assert_eq!(live.admit(&subscribe("one-more")), Err(Overrun::TooMany));
+        assert_eq!(
+            live.admit(br#"{"type":"start","id":"x","payload":{}}"#),
+            Err(Overrun::TooMany)
+        );
+        assert_eq!(live.admit(br#"{"type":"complete","id":"3"}"#), Ok(()));
+        assert_eq!(live.admit(&subscribe("one-more")), Ok(()));
+        live.ended(r#"{"type":"complete","id":"4"}"#);
+        assert_eq!(live.admit(&subscribe("another")), Ok(()));
+        assert_eq!(live.admit(&subscribe("last")), Err(Overrun::TooMany));
     }
 
     #[test]
