@@ -208,6 +208,7 @@ writes the audio, the text, the list, the answer or the key to a log or a file (
 | Part | Rule |
 | --- | --- |
 | Program | A small server of Anima around the sherpa-onnx library. sherpa-onnx has no server with this request and a key. Anima builds it, and the signed daemon release has its entry with its SHA-256 in the default release sources (K11 Section 6) |
+| Archive | `deploy/speech/archive.ts` builds it on a Mac with Apple silicon: the program, the two libraries of sherpa-onnx 2.0.4 with a pinned SHA-256, and the licence of each part. It also writes the entries for the default release sources (K11 Section 6) and for the signed list (K11 Section 9.1). It publishes nothing |
 | Words | It writes no audio and no words to its output, a log or a file. It clears both from its memory after the answer |
 | Where | macOS on Apple silicon, backend `cpu`. A Linux machine does not hear in the first version |
 | Start | One copy for each server. It listens on `127.0.0.1` only. It gets its key in the environment, never in an argument. The isolation, the tree, the loopback check and the supervision of K11 Section 9 apply |

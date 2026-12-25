@@ -57,6 +57,16 @@ pub fn entry() -> SourceEntry {
     }
 }
 
+/// The file of a machine that names its own sources (K11 Section 6).
+pub const SOURCES_FILE: &str = "model-sources.json";
+
+/// The fake releases, unless the machine names its own.
+pub fn name_fakes(home: &Home, node: &mut Node) {
+    if !home.dir().join(SOURCES_FILE).exists() {
+        node.sources.sources = vec![llama_entry(), entry()];
+    }
+}
+
 impl Machine {
     /// Installs a speech server that hears `words`, and turns on only the speech copy.
     fn hears(first_port: u16, words: &str) -> Self {

@@ -21,7 +21,7 @@ use tokio::sync::watch;
 use tokio::task::JoinHandle;
 use uuid::Uuid;
 
-use super::kit::{FAKE_RUNTIME, PROGRAM, archive, contained, entry, release, target};
+use super::kit::{FAKE_RUNTIME, PROGRAM, archive, contained, release, target};
 use super::servers::order;
 
 mod speech;
@@ -32,7 +32,6 @@ const COPY: Uuid = Uuid::from_u128(0x0192_f6aa_0000_7000_8000_0000_0000_0052);
 const OTHER: Uuid = Uuid::from_u128(0x0192_f6aa_0000_7000_8000_0000_0000_0053);
 const MODEL: &[u8] = b"GGUF";
 const EVERY: Duration = Duration::from_millis(500);
-const SOURCES_FILE: &str = "model-sources.json";
 const POLICY: &str = r#"{"version":2,"permitted":true,"memoryShare":100,"quietHours":null}"#;
 
 struct Machine {
@@ -90,9 +89,7 @@ impl Machine {
             name => std::env::var(name).ok(),
         };
         let mut node = node(&self.home, DEVICE, env).expect("a node");
-        if !self.home.dir().join(SOURCES_FILE).exists() {
-            node.sources.sources = vec![entry(), speech::entry()];
-        }
+        speech::name_fakes(&self.home, &mut node);
         node.launcher = PathBuf::from(env!("CARGO_BIN_EXE_anima-daemon"));
         node.ports = self.first_port..=self.first_port + 9;
         node

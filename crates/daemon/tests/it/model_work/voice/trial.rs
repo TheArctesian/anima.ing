@@ -8,6 +8,7 @@ use daemon_core::model_work::names::{Backend, Runtime};
 use daemon_core::model_work::releases::catalog::Bundle;
 use daemon_core::model_work::releases::{Release, SourceEntry};
 
+use super::speech::SOURCES_FILE;
 use super::*;
 
 fn input(name: &str) -> PathBuf {
@@ -141,7 +142,7 @@ fn install_speech(machine: &Machine, entries: &Path) {
     let found = machine.node();
     let same = found
         .sources
-        .find(&release, &found.os, &found.architecture)
+        .find(&release, found.os.as_str(), found.architecture.as_str())
         .expect("a release for this machine");
     assert_eq!(same.sha256, entry.sha256);
     let target = anima_daemon::model::install::Target {
