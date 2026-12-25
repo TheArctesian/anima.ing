@@ -9,7 +9,10 @@ use daemon_core::{
     hardware::Hardware,
     inventory::Inventory,
     readings::Drive,
-    wire::{BatchOsUpdate, BatchUpdate, ContainerUsageBatch, DaemonBuild, Updater},
+    wire::{
+        BatchOsUpdate, BatchUpdate, ContainerUsageBatch, DaemonBuild, KeepAwakeMode,
+        KeepAwakeState, Updater,
+    },
     wire::{
         RefusalCode, SessionReferences, SessionReferencesReceipt, SignIns, SignInsReceipt,
         ThreadSummaries, ThreadSummariesReceipt, TokenHash,
@@ -72,6 +75,8 @@ pub(super) struct Push<'a> {
     pub(super) update: Option<&'a BatchUpdate>,
     /// The `osUpdate` member; `None`: the daemon has no report of Anima OS (R-905).
     pub(super) os_update: Option<&'a BatchOsUpdate>,
+    /// The `keepAwake` member; `None` from a daemon that does not take the setting (K8 Section 15).
+    pub(super) keep_awake: Option<KeepAwakeState>,
     /// `None`: nothing new; `Some`: its state and session days are stored (R-135, AIS-020).
     pub(super) agent_usage: Option<&'a AgentUsage>,
     pub(super) agent_threads: Option<&'a ThreadSummaries>,
@@ -91,6 +96,8 @@ pub(super) struct Receipts {
     pub(super) threads: Option<ThreadSummariesReceipt>,
     pub(super) sessions: Option<SessionReferencesReceipt>,
     pub(super) sign_ins: Option<SignInsReceipt>,
+    /// When the daemon is to keep its computer awake (K8 Section 15).
+    pub(super) keep_awake: Option<KeepAwakeMode>,
     /// Stops the runs of each copy of a sign-in that a sign-out on the node deleted, after the
     /// commit (`forgetSignIn`).
     pub(super) after: Option<AfterCommit>,
@@ -149,7 +156,7 @@ pub(super) async fn write(
     if taken.needed {
         events::record(&mut tx, bus, now, need_gone(push.device, push.name)).await?;
     }
-    let receipts = record_agents(&mut tx, bus, &push, now).await?;
+    let receipts = record_receipts(&mut tx, bus, &push, now).await?;
     tx.commit().await?;
     follow_update_check((db, bus), note, now).await;
     Ok(Written::Kept(kept, receipts))
@@ -284,6 +291,17 @@ async fn record_daemon(
     Ok(note)
 }
 
+/// Keeps what the daemon does about the sleep of its computer; returns the mode that it is to
+/// follow (K8 Section 15).
+async fn record_keep_awake(
+    tx: &mut PgConnection,
+    push: &Push<'_>,
+    now: DateTime<Utc>,
+) -> Result<Option<KeepAwakeMode>, Error> {
+    let hosts = crate::work::jobs::hosts_applications(tx, push.device, now).await?;
+    Ok(devices::keep_awake::record(tx, push.device, (push.keep_awake, hosts)).await?)
+}
+
 /// What the batch says that the rules of a rollout read (K8 Section 8.1).
 fn arrival<'a>(push: &Push<'a>) -> rollout::Arrival<'a> {
     rollout::Arrival {
@@ -307,8 +325,9 @@ fn fresh_again(device: DeviceId, name: &str) -> NewEvent {
 }
 
 /// Stores the thread summaries, the session references and the sign-in states the batch carries
-/// (K8 Sections 4.1, 13.1 and 14.2), each only when its revision is greater than the stored one.
-async fn record_agents(
+/// (K8 Sections 4.1, 13.1 and 14.2), each only when its revision is greater than the stored one, and
+/// the state of "Keep awake" (K8 Section 15).
+async fn record_receipts(
     tx: &mut PgConnection,
     bus: &Bus,
     push: &Push<'_>,
@@ -331,6 +350,7 @@ async fn record_agents(
         threads,
         sessions,
         sign_ins,
+        keep_awake: record_keep_awake(tx, push, now).await?,
         after,
     })
 }

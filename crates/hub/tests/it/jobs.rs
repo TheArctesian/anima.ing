@@ -11,10 +11,12 @@ mod flow;
 mod follow;
 mod found;
 mod hosting;
+mod keep_awake;
 mod model;
 mod model_work;
 mod placement;
 mod refusals;
+mod scope;
 mod source;
 mod surface;
 mod validation;
@@ -34,7 +36,7 @@ use daemon_core::wire::{Limits, WorkArchitecture, WorkKind, WorkOs, WorkReposito
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
-use crate::daemon::harness::{DOCKER_HOST, Daemons, PERMITTED, PVE_01};
+use crate::daemon::harness::{DOCKER_HOST, Daemons, MAC_OFFICE_1, PERMITTED, PVE_01};
 
 const TEST_PROJECT: &str = "0191c000-0000-7000-8000-000000000090";
 

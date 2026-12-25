@@ -40,7 +40,10 @@ function show() {
   daemonInstalledNow.shown = true;
   app = mount(ToastStack, { target: document.body, props: { now } });
   flushSync();
-  const [installed, warning] = document.querySelectorAll<HTMLElement>('[role="status"]');
+  // The network notice stays last, whatever notices stand between the two.
+  const regions = [...document.querySelectorAll<HTMLElement>('[role="status"]')];
+  const installed = regions[0];
+  const warning = regions.at(-1);
   if (!installed || !warning) throw new Error('Missing announcement regions');
   return { installed, warning };
 }

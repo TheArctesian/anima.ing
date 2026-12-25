@@ -6,6 +6,7 @@ use crate::kit::fake_hub::{FakeHub, data};
 
 mod batteries;
 mod get;
+mod keep_awake;
 mod os_update;
 
 const TOKEN: &str = "login-token-for-device-tests";
@@ -54,6 +55,7 @@ pub fn detail(node: &Value) -> Value {
     let extra = json!({
         "distribution": "debian", "macAddress": null, "macAddressSource": null,
         "daemonVersion": null, "sessionLimit": null, "qualityPreset": "BALANCED",
+        "keepAwake": { "chosen": null, "effective": "NEVER", "state": null },
         "accessWarnings": [],
         "ssh": { "enabled": true, "port": 22, "username": "operator", "credentialStored": true,
                  "hostKey": { "algorithm": "ssh-ed25519", "fingerprintSha256": "SHA256:abc" } },

@@ -59,9 +59,9 @@ describe("the daemon of linux-x86_64 in a release", () => {
     expect(job("daemon-linux")["runs-on"]).toBe("ubuntu-22.04");
     expect(job("linux")["runs-on"]).toContain("'ubuntu-22.04'");
     const run = text("daemon-linux");
-    expect(run).toContain('sh deploy/bin/daemon-build "$VERSION" daemon/linux-x86_64');
+    expect(run).toContain('sh deploy/bin/daemon-build "$VERSION" daemon/linux-x86_64 daemon/hosting/linux-x86_64');
     expect(job("daemon-linux").environment).toBeUndefined();
-    expect(Object.keys(job("daemon-linux").outputs ?? {}).sort()).toEqual(["install_sha256", "link_linux_sha256", "linux_sha256"]);
+    expect(Object.keys(job("daemon-linux").outputs ?? {}).sort()).toEqual(["applications_linux_sha256", "install_sha256", "link_linux_sha256", "linux_sha256", "settings_linux_sha256"]);
   });
 
   test("R-190 R-173 its record is signed in the environment of the key after the Linux gates, or full staging qualification", () => {
@@ -87,7 +87,7 @@ describe("the daemon of darwin-universal in a release", () => {
     expect(run).toContain('tar -xzf macos/Anima.app.tar.gz -C work/mac "Anima.ing.app/Contents/MacOS/$program"');
     expect(run).toContain("Mach-O universal binary with 2 architectures");
     expect(run).not.toMatch(/(^|[\s;&|(])(cargo|bun|go|git) /);
-    expect(Object.keys(job("daemon-darwin").outputs ?? {}).sort()).toEqual(["link_macos_sha256", "macos_sha256"]);
+    expect(Object.keys(job("daemon-darwin").outputs ?? {}).sort()).toEqual(["applications_macos_sha256", "link_macos_sha256", "macos_sha256", "settings_macos_sha256"]);
   });
 
   test("R-190 its record waits for the Linux and the Mac gates, and for no Linux or Windows desktop build", () => {
@@ -124,7 +124,7 @@ describe("the record and its check (ROL-003, ROL-004, ROL-010, R-173)", () => {
         ANIMA_RELEASE_REPLACES_FROM: "${{ needs.commit.outputs.replaces_from }}",
         SOURCE_DATE_EPOCH: "${{ needs.commit.outputs.time }}",
       });
-      expect(Object.keys(job(name).outputs ?? {}).sort()).toEqual(["record_sha256", "signature_sha256"]);
+      expect(Object.keys(job(name).outputs ?? {}).sort()).toEqual(["hosting_record_sha256", "hosting_signature_sha256", "record_sha256", "signature_sha256"]);
     }
   });
 
@@ -153,6 +153,36 @@ describe("the record and its check (ROL-003, ROL-004, ROL-010, R-173)", () => {
     expect(value).toEqual(["0.0.0"]);
     expect(text("commit")).toContain("grep -v '^#' deploy/release/replaces-from");
     expect(text("commit")).toContain('echo "replaces_from=$replaces_from"');
+  });
+});
+
+describe("the hosting programs in a release (H33)", () => {
+  const TARGETS = [["record-linux", "daemon-publish-linux", "linux-x86_64"], ["record-darwin", "daemon-publish-darwin", "darwin-universal"]] as const;
+  const PROGRAMS = ["anima-applications", "anima-hosting-settings"];
+
+  test("they have a signed record of their own, which a daemon of before them never reads", () => {
+    for (const [record, , target] of TARGETS) {
+      const run = text(record);
+      expect(run).toContain(`tool/anima-hub release record ${target} "$VERSION" daemon/hosting/${target}`);
+      for (const program of PROGRAMS) {
+        expect(run).toContain(`  daemon/hosting/${target}/${program}"`);
+        expect(run).not.toContain(` daemon/${target}/${program}`);
+      }
+    }
+  });
+
+  test("their files are checked against their digests and are public before the record of the daemon", () => {
+    for (const [, publish, target] of TARGETS) {
+      const run = text(publish);
+      for (const file of [...PROGRAMS, "release-record.json", "release-record.json.sig"]) {
+        expect(run).toContain(`  daemon/hosting/${target}/${file}"`);
+      }
+      const check = run.indexOf(`release check-record ${target} "$VERSION" daemon/hosting/${target}`);
+      const put = run.indexOf(`release-put hosting daemon/hosting/${target} ${target} "$VERSION"`);
+      expect(check).toBeGreaterThan(0);
+      expect(put).toBeGreaterThan(check);
+      expect(run.indexOf(`release-put daemon daemon/${target}`)).toBeGreaterThan(put);
+    }
   });
 });
 
@@ -205,7 +235,7 @@ function daemonBuilds(): DaemonBuild[] {
         const run = steps.map((step) => step.run ?? "").join("\n");
         if (!run.includes("deploy/bin/daemon-build")) return [];
         const others = [...run.matchAll(/cargo build [^\n]*--package (\S+)/g)].map((match) => match[1] ?? "");
-        return [{ label: `${file} ${name}`, steps, programs: ["anima-daemon", ...others] }];
+        return [{ label: `${file} ${name}`, steps, programs: ["anima-daemon", "anima-applications", ...others] }];
       });
     });
 }

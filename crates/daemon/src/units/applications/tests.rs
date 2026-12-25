@@ -1,15 +1,7 @@
 use std::path::Path;
 
-use super::{Accepted, Programs, Sources, UNIT_TEXT, accepted, off_steps, on_steps, programs};
-use crate::units::launcher::{Elevation, shown};
-
-fn sources() -> Sources<'static> {
-    Sources {
-        folder: Path::new("/opt/anima"),
-        unit: Path::new("/tmp/.tmpUnit"),
-        client: Path::new("/tmp/.tmpClient"),
-    }
-}
+use super::{Accepted, Programs, UNIT_TEXT, accepted, off_steps, on_steps, programs, update_steps};
+use crate::units::root_shell::shown;
 
 const DEBIAN: Programs = Programs {
     docker: "/usr/bin/docker",
@@ -46,46 +38,45 @@ fn h32_a_person_names_their_own_daemon_and_root_names_one_only_with_the_system_u
 
 #[test]
 fn h32_on_installs_the_programs_as_root_and_names_the_user_of_the_daemon() {
-    let lines: Vec<String> = on_steps(Elevation::Sudo, &sources(), DEBIAN, Accepted::Person(1000))
+    let lines: Vec<String> = on_steps(DEBIAN, Accepted::Person(1000))
         .iter()
         .map(shown)
         .collect();
     assert_eq!(
         lines,
         [
-            "/usr/bin/sudo /usr/bin/install -D -o root -g root -m 0755 /opt/anima/anima-applications /usr/local/libexec/anima/anima-applications",
-            "/usr/bin/sudo /usr/bin/install -D -o root -g root -m 0755 /opt/anima/anima-hosting-settings /usr/local/libexec/anima/anima-hosting-settings",
-            "/usr/bin/sudo /usr/bin/install -d -o root -g root -m 0700 /var/lib/anima-applications",
-            "/usr/bin/sudo /usr/bin/install -D -o root -g root -m 0600 /tmp/.tmpClient /etc/anima/docker-client/config.json",
-            "/usr/bin/sudo /usr/bin/install -D -o root -g root -m 0644 /tmp/.tmpUnit /etc/systemd/system/anima-applications.service",
-            "/usr/bin/sudo /usr/local/libexec/anima/anima-hosting-settings --enable /var/lib/anima-applications /usr/bin/docker /usr/libexec/docker/cli-plugins/docker-compose --user 1000",
-            "/usr/bin/sudo /usr/bin/systemctl daemon-reload",
-            "/usr/bin/sudo /usr/bin/systemctl enable --now anima-applications.service",
+            "/usr/bin/install -D -o root -g root -m 0755 /var/lib/anima-hosting-setup/anima-applications /usr/local/libexec/anima/anima-applications",
+            "/usr/bin/install -D -o root -g root -m 0755 /var/lib/anima-hosting-setup/anima-hosting-settings /usr/local/libexec/anima/anima-hosting-settings",
+            "/usr/bin/install -d -o root -g root -m 0700 /var/lib/anima-applications",
+            "/usr/bin/install -D -o root -g root -m 0600 /var/lib/anima-hosting-setup/config.json /etc/anima/docker-client/config.json",
+            "/usr/bin/install -D -o root -g root -m 0644 /var/lib/anima-hosting-setup/anima-applications.service /etc/systemd/system/anima-applications.service",
+            "/usr/local/libexec/anima/anima-hosting-settings --enable /var/lib/anima-applications /usr/bin/docker /usr/libexec/docker/cli-plugins/docker-compose --user 1000",
+            "/usr/bin/systemctl daemon-reload",
+            "/usr/bin/systemctl enable --now anima-applications.service",
         ]
     );
 }
 
 #[test]
-fn h32_the_system_account_is_the_default_of_the_settings_and_root_needs_no_sudo() {
-    let steps = on_steps(Elevation::Root, &sources(), DEBIAN, Accepted::SystemAccount);
+fn h32_the_system_account_is_the_default_of_the_settings() {
+    let steps = on_steps(DEBIAN, Accepted::SystemAccount);
     let settings = shown(&steps[5]);
     assert_eq!(
         settings,
         "/usr/local/libexec/anima/anima-hosting-settings --enable /var/lib/anima-applications /usr/bin/docker /usr/libexec/docker/cli-plugins/docker-compose"
     );
-    assert!(steps.iter().all(|step| step.program != "/usr/bin/sudo"));
 }
 
 #[test]
 fn h32_off_stops_the_unit_and_removes_the_settings_and_the_pair_but_no_application() {
-    let steps = off_steps(Elevation::Sudo);
+    let steps = off_steps();
     let lines: Vec<String> = steps.iter().map(shown).collect();
     assert_eq!(
         lines,
         [
-            "/usr/bin/sudo /usr/bin/systemctl disable --now anima-applications.service",
-            "/usr/bin/sudo /usr/bin/rm -f /etc/systemd/system/anima-applications.service /usr/local/libexec/anima/anima-applications /usr/local/libexec/anima/anima-hosting-settings /var/lib/anima-applications/settings.json /var/lib/anima-applications/control/hub-pair.json",
-            "/usr/bin/sudo /usr/bin/systemctl daemon-reload",
+            "/usr/bin/systemctl disable --now anima-applications.service",
+            "/usr/bin/rm -f /etc/systemd/system/anima-applications.service /usr/local/libexec/anima/anima-applications /usr/local/libexec/anima/anima-hosting-settings /var/lib/anima-applications/settings.json /var/lib/anima-applications/control/hub-pair.json",
+            "/usr/bin/systemctl daemon-reload",
         ]
     );
     assert!(steps[0].may_fail, "a unit that is stopped already");
@@ -109,27 +100,33 @@ fn h32_the_unit_serves_the_socket_that_the_daemon_reaches() {
 }
 
 #[test]
-fn h32_the_root_shell_of_the_dialog_quotes_each_word_and_stops_only_at_a_step_that_must_not_fail() {
-    let steps = off_steps(Elevation::Root);
-    let text = super::dialog::script(&steps);
-    let lines: Vec<&str> = text.lines().collect();
-    assert_eq!(lines.len(), steps.len() + 1);
-    assert_eq!(lines[0], "set -u");
-    assert_eq!(
-        lines[1],
-        "'/usr/bin/systemctl' 'disable' '--now' 'anima-applications.service' || true"
+fn h32_root_installs_only_its_own_copies_and_an_update_keeps_the_settings() {
+    let on = on_steps(DEBIAN, Accepted::Person(1000));
+    for step in on.iter().chain(&update_steps()) {
+        if step.args.iter().any(|arg| arg == "-D") {
+            let source = &step.args[step.args.len() - 2];
+            assert!(
+                source.starts_with("/var/lib/anima-hosting-setup/"),
+                "{source}"
+            );
+        }
+    }
+    let lines: Vec<String> = update_steps().iter().map(shown).collect();
+    assert!(
+        !lines
+            .iter()
+            .any(|line| line.contains("--enable") || line.contains(" /var/lib/anima-applications"))
     );
-    assert!(lines[2..].iter().all(|line| line.ends_with(" || exit 1")));
-    let odd = crate::units::step::Step::new("/usr/bin/echo", &["it's"]);
     assert_eq!(
-        super::dialog::script(&[odd]),
-        "set -u\n'/usr/bin/echo' 'it'\\''s' || exit 1\n"
+        lines.last().map(String::as_str),
+        Some("/usr/bin/systemctl restart anima-applications.service")
     );
 }
 
 #[test]
 fn h32_the_desktop_reads_one_fixed_word_for_each_result() {
-    use super::offer::{Error, answer, error_word};
+    use super::offer::Error;
+    use super::words::{answer, error_word};
     use crate::units::launcher::offer::Offer;
     assert_eq!(answer(true, &Offer::Done), "on");
     assert_eq!(answer(false, &Offer::Done), "off");
@@ -141,4 +138,14 @@ fn h32_the_desktop_reads_one_fixed_word_for_each_result() {
         error_word(&Error::Dialog(super::dialog::DialogError::NoPkexec)),
         "no-dialog"
     );
+}
+
+#[test]
+fn h32_the_installer_prints_the_same_commands_when_nobody_gives_the_password() {
+    let installer = include_str!("../../../../../deploy/bin/anima-install");
+    for step in off_steps() {
+        let name = step.program.rsplit('/').next().unwrap_or_default();
+        let printed = format!("  sudo {name} {}\n", step.args.join(" "));
+        assert!(installer.contains(&printed), "{printed}");
+    }
 }

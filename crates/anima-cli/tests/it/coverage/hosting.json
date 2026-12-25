@@ -74,6 +74,7 @@
       "device group": "Shared device map grouping (D18-ATLAS-REPORTS)",
       "device placement": "Shared personal placement (D18-ATLAS-COVERAGE)",
       "device map": "Personal device map observations (D18-ATLAS-REPORTS)",
+      "device keep-awake": "Keeps the computer awake; a device setting, no hosting workflow (R-939)",
       "device os-update": "Device OS management",
       "device create": "Fleet enrolment",
       "device delete": "Fleet enrolment",
@@ -92,6 +93,7 @@
       "containers skipped": "The skip of one update (HOST-056, task H319)"
     },
     "mcp": {
+      "anima_device_keep_awake_set": "Keeps the computer awake; a device setting, no hosting workflow (R-939)",
       "anima_device_group": "Shared device map grouping (D18-ATLAS-REPORTS)",
       "anima_device_os_update": "Device OS management",
       "anima_device_os_update_list": "Device OS management",

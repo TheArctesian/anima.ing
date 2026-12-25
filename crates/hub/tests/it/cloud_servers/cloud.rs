@@ -130,6 +130,11 @@ impl Caller for FakeCloud {
         }
         let body = match call.url.strip_prefix(HOST) {
             Some("latest.json") => br#"{"version":"0.8.42"}"#.to_vec(),
+            // A release of before the programs that host applications.
+            Some(path) if path.contains("/hosting/") => {
+                let body = Vec::new();
+                return Ok(Answer { status: 404, body });
+            }
             Some(path) if path.contains(".sig") => {
                 include_bytes!("../../../src/fleet/cloud_servers/tests/record-0.8.42.json.sig")
                     .to_vec()

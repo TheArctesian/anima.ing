@@ -134,6 +134,8 @@ fn table(device: &device_get::DeviceGetDevice, charges: &[Option<f64>]) -> Table
     if let Some(work) = &device.work {
         table.pair("Takes work", work_words(work));
     }
+    let awake = super::keep_awake::Setting::from(&device.keep_awake);
+    table.pair("Keep awake", awake.words());
     table.pair(
         "Uptime 24 h",
         device
