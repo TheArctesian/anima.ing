@@ -89,7 +89,8 @@
       <Icon name="carbon:microphone" size="sm" />{#if !on}<Icon name="carbon:add" size="sm" />{/if}
     </button>
     {#if open}
-      <div class="panel material-overlay" id="{id}-panel" role="dialog" aria-label={title} bind:this={panel} transition:popover={{ from: button }} {@attach placeNear(() => button)}>
+      <div class="place" bind:this={panel} transition:popover={{ from: button }} {@attach placeNear(() => button)}>
+      <div class="panel" id="{id}-panel" role="dialog" aria-label={title}>
         <header>
           <Icon name="carbon:microphone" size="sm" /><span>{title}</span>
           <FormButton tone="ghost" size="sm" icon="carbon:close" label="Close" onclick={close} />
@@ -107,6 +108,7 @@
           <VoiceSetup {control} />
         {/if}
       </div>
+      </div>
     {/if}
   </span>
 {/if}
@@ -120,16 +122,21 @@
     gap: 0;
   }
 
-  /* Fixed, so nothing on the page moves (MOT-007); `placeNear` sets where. */
-  .panel {
+  /* Fixed, so nothing on the page moves (MOT-007); `placeNear` sets where, and keeps this padding from the window edge. */
+  .place {
     position: fixed;
     z-index: var(--layer-popover);
+    padding: var(--space-2);
+  }
+
+  /* Opaque: this is text to read, and the page under it would show through a glass panel. */
+  .panel {
     box-sizing: border-box;
     inline-size: min(calc(var(--space-16) * 6 + var(--space-4)), calc(100vw - var(--space-4) * 2));
     max-block-size: calc(100vh - var(--space-8));
-    margin: 0;
-    margin-block-end: var(--space-1);
     overflow-y: auto;
+    background: var(--surface-overlay);
+    box-shadow: var(--elevation-3);
     border: var(--border-thin) solid var(--border-strong);
     border-radius: var(--radius-md);
     white-space: normal;

@@ -47,9 +47,9 @@
       {#if on || control.ready}The microphone is open only while you hold the key.{:else}Get the speech model and allow the microphone first.{/if}
     </p>
   {/snippet}
-  <Select aria-label="Key to hold" value={status?.key ?? 'option_space'} disabled={status === null || control.busy} onchange={(event) => void choose(event)}>
+  <span class="key"><Select aria-label="Key to hold" value={status?.key ?? 'option_space'} disabled={status === null || control.busy} onchange={(event) => void choose(event)}>
     {#each KEYS as key (key.value)}<option value={key.value}>{key.label}</option>{/each}
-  </Select>
+  </Select></span>
   <Switch label="Talk from this Mac" checked={on} disabled={control.busy || (!on && !control.ready)} onchange={flip} />
   {#snippet message()}<p role="alert">{control.problem ?? wrong ?? ''}</p>{/snippet}
 </SettingRow>
@@ -97,3 +97,11 @@
     <FormButton busy={control.busy} onclick={() => void control.askMicrophone()}>Allow microphone</FormButton>
   {/if}
 </SettingRow>
+
+<style>
+  /* Wide enough for each key and the arrow, so a change of the key moves nothing (MOT-007). */
+  .key {
+    display: grid;
+    inline-size: calc(var(--space-16) * 2);
+  }
+</style>

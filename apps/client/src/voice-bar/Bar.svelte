@@ -68,7 +68,7 @@
 
   .where {
     padding-inline-end: var(--space-3);
-    border-inline-end: var(--border-thin) solid var(--border-subtle);
+    border-inline-end: var(--border-thin) solid var(--border-strong);
     color: var(--text-secondary);
     font-size: var(--text-sm);
     white-space: nowrap;
