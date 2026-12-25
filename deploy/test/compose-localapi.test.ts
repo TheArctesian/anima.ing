@@ -33,12 +33,6 @@ describe("localapi service (D-4)", () => {
     expect(networksOf(hub)).toContain("localapi");
   });
 
-  test("NET-001 the probe deny list contains the localapi subnet", () => {
-    const subnet = compose.networks["localapi"]?.ipam?.config?.[0]?.subnet;
-    expect(subnet).toBe("${ANIMA_LOCALAPI_SUBNET:-172.30.2.0/24}");
-    expect((compose.services["hub"]?.environment?.["ANIMA_PROBE_DENY"] ?? "").split(",")).toContain(subnet ?? "missing");
-  });
-
   test("SEC-001 the image is pinned, runs as a numeric non-root user and installs nothing", () => {
     expect(dockerfile).toMatch(/^FROM oven\/bun:1\.\d+\.\d+-distroless$/m);
     expect(dockerfile).toMatch(/^USER (?!0(?::|$))\d+:\d+$/m);

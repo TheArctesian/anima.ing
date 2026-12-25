@@ -116,6 +116,7 @@ describe.skipIf(process.platform === "win32")("preflight networks (VP-13)", () =
     ["ANIMA_DATABASE_SUBNET", "172.31.1.0/24"],
     ["ANIMA_LOCALAPI_SUBNET", "172.16.0.0/12"],
     ["ANIMA_ACME_SUBNET", "172.17.0.0/16"],
+    ["ANIMA_ROUTES_SUBNET", "10.0.5.0/24"],
     ["ANIMA_HUB_IP_RANGE", "192.168.0.0/25"],
   ])("VP-13 refuses %s %s outside 172.30.0.0/16, which the VPS firewall keeps off the VPN", async (name, value) => {
     const result = await networks({ [name]: value });

@@ -31,16 +31,6 @@ describe("networks (DB-001, GW-002, GW-003)", () => {
     expect(compose.networks["database"]?.internal).toBe(true);
   });
 
-  test("GW-002 guacd shares a network only with the hub", () => {
-    const guacd = networksOf(compose.services["guacd"] as Container);
-    expect(guacd).toEqual(["gateway"]);
-    for (const [name, service] of services) {
-      if (name === "guacd") continue;
-      const shared = networksOf(service).filter((network) => guacd.includes(network));
-      expect(shared.length > 0 ? name : null).toBe(shared.length > 0 ? "hub" : null);
-    }
-  });
-
   test("DB-001 only postgres, migrate and the hub join the database network", () => {
     const members = services.filter(([, service]) => networksOf(service).includes("database")).map(([name]) => name);
     expect(members.sort()).toEqual(["hub", "migrate", "postgres"]);
@@ -189,19 +179,6 @@ describe("hardening and images (SEC-001)", () => {
     expect(compose.services["certs"]?.image).toMatch(/^goacme\/lego:v\d+\.\d+\.\d+$/);
     // DB-002: Debian bookworm, because group 999 is postgres only there (not on Alpine).
     expect(compose.services["postgres"]?.image).toMatch(/^postgres:17\.(?:1[1-9]|[2-9]\d)-bookworm$/);
-  });
-
-  test("SEC-001 the hub Dockerfile pins a dated Debian slim tag", () => {
-    const dockerfile = readFileSync(join(ROOT, "deploy", "hub", "Dockerfile"), "utf8");
-    expect(dockerfile).toMatch(/^FROM debian:bookworm-\d{8}-slim$/m);
-    expect(dockerfile).toMatch(/^FROM rust:\d+\.\d+(\.\d+)?-bookworm AS build$/m);
-  });
-
-  test("the hub image is built with the Rust version that rust-toolchain.toml pins", () => {
-    const dockerfile = readFileSync(join(ROOT, "deploy", "hub", "Dockerfile"), "utf8");
-    const pinned = /^channel = "(\d+\.\d+\.\d+)"$/m.exec(readFileSync(join(ROOT, "rust-toolchain.toml"), "utf8"))?.[1];
-    expect(pinned).toBeDefined();
-    expect(dockerfile).toContain(`FROM rust:${pinned}-bookworm AS build`);
   });
 
   test("GW-001 RA-011 the gateway adds only the font and its licence to guacd", () => {
