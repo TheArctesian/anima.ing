@@ -121,6 +121,7 @@ fn met_002_net_dev_skips_bad_lines_and_keeps_the_good_ones() {
         linux::interfaces(output),
         [interface("eth2", 7, 9), interface("eth4", u64::MAX, 0),]
     );
+    assert_eq!(linux::interfaces(b"").len(), 0);
 }
 
 #[test]
@@ -134,11 +135,6 @@ fn met_002_net_dev_skips_a_name_that_is_not_utf8_too_long_or_has_a_control_chara
     output.extend_from_slice(b": 1 0 0 0 0 0 0 0 2 0\n");
     output.extend_from_slice(format!("{edge}: 3 0 0 0 0 0 0 0 4 0\n").as_bytes());
     assert_eq!(linux::interfaces(&output), [interface(&edge, 3, 4)]);
-}
-
-#[test]
-fn met_002_net_dev_empty_gives_no_interfaces() {
-    assert_eq!(linux::interfaces(b"").len(), 0);
 }
 
 #[test]
