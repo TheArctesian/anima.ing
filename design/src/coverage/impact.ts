@@ -1,0 +1,127 @@
+import { createHash } from 'node:crypto';
+import { dirname, posix } from 'node:path';
+import type { Snapshot } from './revision.ts';
+
+const client = 'apps/client/src/';
+const browser = 'apps/client/browser/';
+const routes = client + 'routes/';
+const suffixes = ['', '.ts', '.js', '.svelte', '/index.ts', '/index.js'];
+const imports = /(?:\bfrom\s*|\bimport\s*\(?\s*|@import\s*)["']([^"']+)["']/g;
+
+function local(path: string, target: string, files: ReadonlyMap<string,string>): string | undefined {
+  const base = target.startsWith('$lib/') ? client + 'lib' : dirname(path);
+  if (!target.startsWith('.') && !target.startsWith('$lib/')) return;
+  const name = posix.join(base, target.replace(/^\$lib\//, '').split('?')[0]);
+  return suffixes.map(ext => name + ext).find(candidate => files.has(candidate));
+}
+
+export function dependencies(path: string, source: string, files: ReadonlyMap<string,string>): string[] {
+  const links = new Set<string>();
+  for (const match of source.matchAll(imports)) {
+    const resolved = local(path, match[1], files);
+    if (resolved) links.add(resolved);
+  }
+  return [...links].sort();
+}
+
+export function closure(path: string, graph: ReadonlyMap<string,string[]>): Set<string> {
+  const visited = new Set([path]);
+  for (const current of visited) {
+    for (const next of graph.get(current) ?? []) visited.add(next);
+  }
+  return visited;
+}
+
+function digest(paths: Iterable<string>, files: ReadonlyMap<string,string>): string {
+  const hash = createHash('sha256');
+  for (const path of [...paths].sort()) hash.update(JSON.stringify([path, files.get(path)]));
+  return hash.digest('hex');
+}
+
+// SvelteKit wires these without imports. Keep ancestor layouts for reset routes as
+// a conservative superset. A page also depends on its own universal/server loads.
+function routeLinks(paths: string[]) {
+  const byDirectory = new Map<string, string[]>();
+  for (const path of paths) {
+    if (!path.startsWith(routes) || !/\/\+(?:layout|page)(?:@[^/]*)?(?:\.server)?\.(?:svelte|[jt]s)$/.test(path)) continue;
+    const dir = dirname(path);
+    byDirectory.set(dir, [...byDirectory.get(dir) ?? [], path]);
+  }
+  return (path: string) => {
+    const result: string[] = [];
+    if (!path.startsWith(routes) || !/\/\+(?:page|layout|error)\b/.test(path)) return result;
+    for (let dir = dirname(path); dir + '/' === routes || dir.startsWith(routes); dir = dirname(dir)) {
+      for (const link of byDirectory.get(dir) ?? []) {
+        const page = dir === dirname(path) && path.includes('/+page');
+        if (path !== link && (page || link.includes('/+layout'))) result.push(link);
+      }
+    }
+    return result;
+  };
+}
+
+function moduleGraph({ read, blobs }: Snapshot, paths: string[]) {
+  const graph = new Map<string,string[]>();
+  const implicit = routeLinks(paths);
+  for (const path of paths) {
+    if (!path.startsWith(client) && !path.startsWith(browser)) continue;
+    if (!/\.(ts|svelte|css|m?js)$/.test(path) || path.endsWith('.test.ts')) continue;
+    const links = [...dependencies(path, read(path), blobs), ...implicit(path)];
+    graph.set(path, [...new Set(links)].sort());
+  }
+  return graph;
+}
+
+function familyKeys(paths: string[], graph: Map<string,string[]>, blobs: Map<string,string>) {
+  const shared = paths.filter(path => /^(design\/tokens\/|apps\/client\/(static\/|src\/(styles\/|app\.html|routes\/\+layout))|bun\.lock$)/.test(path));
+  const harness = paths.filter(path => path.startsWith(browser) &&
+    (/\/(synthetic|isolation)\/|\.config\.ts$/.test(path) || path === browser + 'gallery/gallery.gallery.ts'));
+  function expand(roots: string[]) {
+    const members = new Set(roots);
+    for (const path of members) for (const link of graph.get(path) ?? []) members.add(link);
+    return digest(members, blobs);
+  }
+  const web = expand(shared);
+  const scenario = web + '.' + expand(harness);
+  // Rust, Tauri, mobile descriptors and resources are wired by their build
+  // systems. Bound the fallback to each product tree, excluding test projects.
+  const keys = new Map<string,string>();
+  return (path: string) => {
+    if (path.startsWith(client)) return web;
+    if (path.startsWith(browser)) return scenario;
+    const root = path.split('/').slice(0, 2).join('/') + '/';
+    if (!keys.has(root)) {
+      const members = paths.filter(name => name.startsWith(root) && !/\/(tests|androidTest|fixtures)\//.test(name));
+      if (/^(apps\/desktop|crates)\//.test(root)) members.push('Cargo.lock', 'Cargo.toml');
+      keys.set(root, digest(members, blobs));
+    }
+    return web + '.' + keys.get(root);
+  };
+}
+
+export function impact(snapshot: Snapshot) {
+  const paths = [...snapshot.blobs.keys()];
+  const graph = moduleGraph(snapshot, paths);
+  const family = familyKeys(paths, graph, snapshot.blobs);
+  return {
+    graph: Object.fromEntries(graph),
+    fingerprint(path: string) {
+      return family(path) + '.' + digest(closure(path, graph), snapshot.blobs);
+    },
+  };
+}
+
+export interface Signature { path: string; blob: string; fingerprint: string }
+
+export function changes(previous: Signature[], current: Signature[]) {
+  const old = new Map(previous.map(item => [item.path, item]));
+  const next = new Set(current.map(item => item.path));
+  const added: string[] = [], edited: string[] = [], impacted: string[] = [];
+  for (const item of current) {
+    const prior = old.get(item.path);
+    if (!prior) added.push(item.path);
+    else if (prior.blob !== item.blob) edited.push(item.path);
+    else if (prior.fingerprint !== item.fingerprint) impacted.push(item.path);
+  }
+  return { added, edited, impacted, removed: previous.filter(item => !next.has(item.path)).map(item => item.path) };
+}
