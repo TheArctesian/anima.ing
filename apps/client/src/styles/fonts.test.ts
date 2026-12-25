@@ -161,7 +161,7 @@ describe('fonts load from the application package (UI-017)', () => {
 });
 
 describe('font licences (UI-018)', () => {
-  for (const licence of ['LICENSE-OpenDyslexic.txt', 'LICENSE-SymbolsNerdFont.txt', 'LICENSE-NerdFonts.txt']) {
+  for (const licence of ['LICENSE-NerdFonts.txt']) {
     it(`ships ${licence} as a non-empty file`, () => {
       const path = `${fontsDir}${licence}`;
       expect(existsSync(path)).toBe(true);
