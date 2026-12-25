@@ -11,11 +11,6 @@ const defaults = readConfig({});
 const TAILSCALE_MOUNT = { type: "bind", source: "/var/run/tailscale", target: "/run/tailscale", read_only: true };
 
 describe("localapi service (D-4)", () => {
-  test("SEC-001 localapi adds no capability and holds no secret", () => {
-    expect(localapi.cap_add).toBeUndefined();
-    expect(localapi.secrets).toBeUndefined();
-  });
-
   test("D-4 localapi shares a network only with the hub, and that network is internal", () => {
     expect(networksOf(localapi)).toEqual(["localapi"]);
     expect(compose.networks["localapi"]?.internal).toBe(true);

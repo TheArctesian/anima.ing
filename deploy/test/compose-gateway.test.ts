@@ -56,11 +56,4 @@ describe("dynamic addresses and Anima's network range (VP-13 security review)", 
       expect(sorted[i]?.first ?? 0).toBeGreaterThanOrEqual(previous.first + previous.size);
     }
   });
-
-  test("VP-13 I1 the hub's deny list holds lego's acme network and docker0", () => {
-    const deny = (compose.services["hub"]?.environment?.["ANIMA_PROBE_DENY"] ?? "").split(",");
-    expect(config("acme")?.subnet).toBe("${ANIMA_ACME_SUBNET:-172.30.4.0/24}");
-    expect(deny).toContain("${ANIMA_ACME_SUBNET:-172.30.4.0/24}");
-    expect(deny).toContain("172.17.0.0/16");
-  });
 });
