@@ -10638,3 +10638,15 @@ are doing GPU intesive then whichever has biggest GPU etc)".
 It decides the direction: the system and the tools decide first, Android work goes to a machine that has the emulator already, and GPU work
 goes to the largest GPU. The session reads it as a rule for all routed work and not only for problems, and wrote ROU-017 of
 [jobs.md](proposals/jobs.md) with the details as a proposal. It names no task (PLN-007).
+
+## R-NEW-problemfix — An agent that a problem starts repairs with no approval, with three protections
+
+Operator, 2026-12-25, first-hand in the session that records it. They were asked OD-PRB3 of
+[problem-agents.md](proposals/problem-agents.md) with three choices: ask first; repair only the safe things of a list (the recommendation); or
+repair anything and tell the operator afterwards. The answer: "fix anything i think, but portections like before these ones", with three:
+"a warning before you turn the bot on", "a Stop button on the notification", and "\"Do not touch\" blocks these agents from running
+any command on that device". They added: "I like the princible now as agents are smart enough".
+
+It decides, against the recommendation: the agent repairs with no approval, also when a repair cannot be undone. The three protections are
+a condition of it, so no repair can ship before them (PRB-035 to PRB-037). It is for the runs that a problem starts. It changes no
+other approval of Code (THR-031) and no confirmation of the client (UI-033). The session wrote the details as a proposal. It names no task (PLN-007).
