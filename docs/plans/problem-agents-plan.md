@@ -192,7 +192,7 @@ R-NEW-problemplan approves these tasks. A session claims a task before it builds
 | Task | Work | Needs | State |
 | --- | --- | --- | --- |
 | PB0 | A record in `research/`: 20 old problems of the hub of the operator, the brief that the hub could make for each, and what is missing in it | Permission to read those records | Not started |
-| PB1 | The brief as a pure function, with the fence and the redaction, and `anima` prints it for one problem. It helps a person with no agent too | Nothing | In progress. Built in `b3367ee7af` on the branch `fleet/problem-brief`; not in `dev` |
+| PB1 | The brief as a pure function, with the fence and the redaction, and `anima` prints it for one problem. It helps a person with no agent too | Nothing | In progress. Built in `b3367ee7af` and `e5e42648e4` on the branch `fleet/problem-brief`; not in `dev` |
 | PB2 | The contract texts: the trigger, the bot with no repository, the report | A ruling for the texts (CON-001) | Not started |
 | PB3 | The trigger with its wait, its grouping and its limits, and a report from the brief alone | PB1, PB2, a security read | Not started |
 | PB4 | The mockup, then the report on the phone and on the Devices page | PB3 | Not started |
