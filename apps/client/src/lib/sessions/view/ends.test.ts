@@ -116,7 +116,7 @@ describe('ended panel and Reconnect (RA-007)', () => {
     expect(target.querySelector('[data-reason]')?.textContent).toBe('Could not open the session.');
     expect([...target.querySelectorAll('button')].some((button) => button.textContent.includes('Reconnect'))).toBe(true);
     const status = target.querySelector('[data-caption]');
-    expect([status?.getAttribute('role'), status?.textContent]).toEqual(['status', expect.stringContaining('Stopped at')]);
+    expect([status?.getAttribute('role'), status?.textContent]).toEqual(['status', expect.stringContaining('Stopped at Gateway')]);
     expect(target.querySelector('.ended')?.classList.contains('under-steps')).toBe(true);
   });
 });

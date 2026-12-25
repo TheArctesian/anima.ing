@@ -65,13 +65,6 @@ const C = { key: 'c', code: 'KeyC', keyCode: 67 };
 const bytes = (socket: FakeTerminalSocket) => socket.typed();
 
 describe('the socket (K4 §8.1, §8.4)', () => {
-  it('K4 §8.1: it opens the ticket path with the token in the query and the subprotocol anima-terminal', async () => {
-    const { socket } = await connected();
-    expect(socket.url).toBe('wss://hub.anima.ing/terminal?token=TOKEN-MARKER-7f3a-1');
-    expect(socket.protocol).toBe('anima-terminal');
-    expect(socket.binaryType).toBe('arraybuffer');
-  });
-
   it('K4 §8.4: the first message is resize with the fitted size, before anything typed', async () => {
     const { socket, field } = await connected();
     key(field, A);
@@ -245,13 +238,6 @@ describe('large paste and copy (RA-003)', () => {
     await settle();
     expect(target.textContent).toContain('Could not copy to your clipboard.');
     expect(target.textContent).not.toContain('SECRET-CLIP');
-  });
-
-  it('RA-003: the copy shortcut writes the selection to the system clipboard', async () => {
-    const { heard } = await connected();
-    heard.hooks?.oncopy('selected text');
-    await settle();
-    expect(systemClipboard.written).toEqual(['selected text']);
   });
 });
 

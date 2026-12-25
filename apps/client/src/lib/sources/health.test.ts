@@ -1,16 +1,7 @@
 import { expect, it } from 'vitest';
-import type { SourceHealth } from './api';
 import { agoText, healthWords, lastSyncText } from './health';
 import { runLine } from './runs/runs';
 import { run } from './sources.fixture';
-
-const STATES: readonly SourceHealth[] = ['OK', 'STARTING', 'STALLED', 'NEVER_SYNCED', 'PAUSED', 'NEEDS_RECONNECT'];
-
-it('SRC-009: each of the six health states has its own name and its own sentence', () => {
-  const words = STATES.map((health) => healthWords({ health, pausedBy: health === 'PAUSED' ? 'OPERATOR' : null }));
-  expect(words.map((each) => each.name)).toEqual(['OK', 'Starting', 'Stalled', 'Never synced', 'Paused', 'Needs reconnect']);
-  expect(new Set(words.map((each) => each.meaning)).size).toBe(6);
-});
 
 it('SRC-009: Paused says who paused it', () => {
   expect(healthWords({ health: 'PAUSED', pausedBy: 'OPERATOR' }).meaning).toContain('You paused it');

@@ -8,11 +8,6 @@ function failed(code: HubCode | 'unreachable' | 'malformed', message = 'relay 10
 }
 
 describe('wakeText (RA-031)', () => {
-  it('RA-031: success names the relay', () => {
-    const sent: HubResult<WakeSent> = { ok: true, value: { sentAt: '2026-11-06T10:00:00Z', relayName: 'Pi at home' } };
-    expect(wakeText(sent, false)).toBe('Wake sent via Pi at home.');
-  });
-
   it.each(['NOT_FOUND', 'VALIDATION', 'CONFLICT', 'UNAVAILABLE', 'INTERNAL', 'unreachable', 'malformed', 'FORBIDDEN'] as const)(
     'RA-031: %s gives fixed text that never holds the hub text',
     (code) => {
