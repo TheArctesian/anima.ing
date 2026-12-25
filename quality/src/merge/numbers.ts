@@ -1,5 +1,7 @@
 /** PLN-021. */
 
+import type { Violation } from "../report.ts";
+
 export interface TextFile {
   path: string;
   text: string;
@@ -90,6 +92,19 @@ export function assign(files: TextFile[]): Assignment {
     if (text !== file.text) changed.push({ path, text });
   }
   return { numbers, changed, renamed };
+}
+
+/** PLN-021: the token of the train may not push a version of a workflow file that GitHub does not have, so one number stops each batch. */
+export function placeholdersInWorkflows(paths: string[], read: (path: string) => string): Violation[] {
+  return paths
+    .filter((path) => path.startsWith(".github/workflows/"))
+    .flatMap((path) =>
+      placeholders([{ path, text: read(path) }]).map((placeholder) => ({
+        path,
+        signal: "number-placeholder-in-workflow",
+        detail: `${placeholder}: the merge would number it, and the train cannot push a changed workflow file; name the plan row or a number that exists`,
+      })),
+    );
 }
 
 export function isShared(branch: string): boolean {

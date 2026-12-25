@@ -239,6 +239,10 @@ state (`register.md`) and the rules (`rules.md`, PLN-001 to PLN-024, operator, 2
   and the mockup check (PLN-019) would fail on the merge. Name the plan row (for example "W3 of
   projects-and-builds-plan.md") or a number that exists. The documents gate refuses such a placeholder on
   each branch (`number-placeholder-in-screen`), so `bun run gates:fast` finds it before the push.
+- Do not write a placeholder in a file of `.github/workflows/`. The merge would number it, and the token of
+  `merge-to-dev` may not push a version of a workflow file that GitHub does not have: the push of the batch
+  fails, and the train stops for each branch. Name the plan row or a number that exists. The documents gate
+  refuses such a placeholder on each branch (`number-placeholder-in-workflow`).
 - When the train leaves a branch out, it says why in one line, also in `bun quality/bin/train.ts --plan`,
   until the branch moves.
 - `docs/plan/register.md`, `docs/operator-queue.md` and the table of `docs/mockup/README.md` are generated. Never
