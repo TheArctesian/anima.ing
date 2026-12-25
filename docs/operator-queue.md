@@ -39,7 +39,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients and site operations | Operator: the check in WorkOS that the Apple method is on for the production client (R-702, OD-M10 (a)); HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md. OD-M9 and OD-M10 of mobile-plan.md Section 3 are decided (R-726: the link now, the gateway later as a second path; R-702: Apple on the account page; R-701: "Delete account" in Settings opens the delete page of the site, task M3-11). Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is In progress: it is built in `dev`, and its device acceptance is open. The claim of M5-7 (2026-11-18, branch `mobile/fdroid-plan`) is stale: the branch has 8 commits that are not in `dev` and no commit after 2026-11-18. The operator decides if the claim stays. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Site operations wait for rows 4.4 to 4.8. The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (209)
+## 2. Open decisions (264)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -165,6 +165,12 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-AGL18 | Which identifier does a row have at the hub? (SF-122) | A | [proposals/agent-layer.md](proposals/agent-layer.md) |
 | OD-AGL19 | What does an alert give a channel of a different party? (SF-125) | A for ntfy and a webhook; B and C for a channel that the person runs | [proposals/agent-layer.md](proposals/agent-layer.md) |
 | OD-AGL20 | Which gate is before the first code? (SF-130) | A. The rows and the alert go to a hub of a different party too | [proposals/agent-layer.md](proposals/agent-layer.md) |
+| OD-MEM1 | R-766 put shared memory later, for paid or larger hubs. Do you open it now? | Open | [proposals/agent-memory.md](proposals/agent-memory.md) |
+| OD-MEM2 | When can other agents use a fact that an agent saved? | Open | [proposals/agent-memory.md](proposals/agent-memory.md) |
+| OD-MEM3 | Do facts go to agents of all vendors? | Open | [proposals/agent-memory.md](proposals/agent-memory.md) |
+| OD-MEM4 | Do facts become old by themselves? | Open | [proposals/agent-memory.md](proposals/agent-memory.md) |
+| OD-MEM5 | Does the device note (DEV-038) become a fact? | Open | [proposals/agent-memory.md](proposals/agent-memory.md) |
+| OD-MEM6 | Does Anima.ing import the memory files of the agent programs? | Open | [proposals/agent-memory.md](proposals/agent-memory.md) |
 | OD-THR122 | Does the hub project and the dispatcher environment (Section 4.21) serve row 4.24, Agent threads and mobile Code? (yes/no) | Open. Recommendation: yes. It is the "any machine" of THR-074 and a new choice at the start of mobile Code (M2-8, R-429). Row 4.7 (jobs) and row 4.21 (the share… | [proposals/agent-threads.md](proposals/agent-threads.md) |
 | OD-THR123 | What AI may run on a rented machine or on another person's machine? (A) Other people's machines run only non-AI container jobs; AI agents run only on the person… | Open. Recommendation: A. It keeps every consumer sign-in with its owner (BOT-020, BOT-066) and keeps agent threads, which run as the daemon's user with Full acc… | [proposals/agent-threads.md](proposals/agent-threads.md) |
 | OD-THR124 | Whose machines are in the first version besides the person's own? (A) Rented machines only (Anima.ing rents them, or the person's own Hetzner project). (B) Rent… | Open. Recommendation: A. Rented machines are already devices of the person (CVM-018) and are in the plan. B needs OD-THR125, a broker and the per-job VM of PRO-… | [proposals/agent-threads.md](proposals/agent-threads.md) |
@@ -172,6 +178,11 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-THR126 | Should STO-001 name the shared project folder of AXT-054 as a bounded exception, limited by the size of a hosted folder that AXT-054 leaves to the hosted offeri… | Open. Recommendation: yes. STO-001 (R-675) keeps bulk data off the hub's disk; AXT-055 (R-714) needs a live directory on the hub's disk because the hub syncs a… | [proposals/agent-threads.md](proposals/agent-threads.md) |
 | OD-THR127 | Should the last sentence of THR-023 ("Under OD-THR4 option B the hub asks the daemon ... and does not keep them") be marked as not in force, since R-292 decided… | Open. Recommendation: yes, as an editorial fix. It changes no behaviour: THR-012 as changed already governs. | [proposals/agent-threads.md](proposals/agent-threads.md) |
 | OD-THR160 | Is the wall of the daemon around a run on the one-click hub (TH220, R-782) enough, or does the run need an account of its own? | Open. The operator decides. Until then, TH220 is built as A and K12 Section 14 says that it is not a boundary. Both options need administrator rights on Ubuntu… | [proposals/agent-threads.md](proposals/agent-threads.md) |
+| OD-SBS1 | Is the heavy line something that the agent asks for, or is it automatic? | Open | [proposals/agents-side-by-side.md](proposals/agents-side-by-side.md) |
+| OD-SBS2 | What does a warning do? | Open | [proposals/agents-side-by-side.md](proposals/agents-side-by-side.md) |
+| OD-SBS3 | How many heavy commands can run at one time? | Open | [proposals/agents-side-by-side.md](proposals/agents-side-by-side.md) |
+| OD-SBS4 | Can computers send the names of changed files to the hub? | Open | [proposals/agents-side-by-side.md](proposals/agents-side-by-side.md) |
+| OD-SBS5 | Do agents get the titles of other threads? | Open | [proposals/agents-side-by-side.md](proposals/agents-side-by-side.md) |
 | OD-AI4 | Is a pane that runs the vendor program as the user of the operator the first way to run an AI agent? | Yes. It is the way that works with a subscription. A run in a container stays in agent-runs.md and comes later. The daemon gets one new function, the session se… | [proposals/ai-direction.md](proposals/ai-direction.md) |
 | OD-AI6 | Does the automatic choice of a model wait? | Yes. The operator or the caller names the model. The rule "cheapest model" of a bot waits for its own decision. | [proposals/ai-direction.md](proposals/ai-direction.md) |
 | OD-AI7 | Does job 1 get its own row in Section 4 of the work plan, before row 4.5? | Yes: one row "AI agents: usage and panes", tier 2b, before the model service. Row 4.5 keeps its number. | [proposals/ai-direction.md](proposals/ai-direction.md) |
@@ -195,6 +206,11 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-PNL4 | Does the first-start question of EXT-008 stay, with Devices, Agents and Projects already selected, or is it removed? | Proposed, not ruled: keep it for a local and a self-hosted first run, and leave it out of the hosted first run (HMD-037). | [proposals/default-panels.md](proposals/default-panels.md) |
 | OD-PNL5 | Is the Agents page a new extension, or the extension "AI coding sessions" with its panes and its usage? The text of sessions (AIS-001 to AIS-008) needs the vaul… | Proposed, not ruled: one default-on extension "Agents" with the agent tools (Hermes Agent; Herdr left the tools by R-389; agent-tools-as-extensions.md; AIS-009… | [proposals/default-panels.md](proposals/default-panels.md) |
 | OD-PNL6 | Does the phone layout show the same three panels? It has four destinations: Devices, Sessions, Logs and Settings (MOB-010). | Proposed, not ruled: not in the first version. Show Agents and Projects on the phone later. | [proposals/default-panels.md](proposals/default-panels.md) |
+| OD-GOA1 | Who runs the loop when the agent program has a goal function of its own? | Open | [proposals/goals-with-proof.md](proposals/goals-with-proof.md) |
+| OD-GOA2 | What is the default limit? | Open | [proposals/goals-with-proof.md](proposals/goals-with-proof.md) |
+| OD-GOA3 | Can an agent start a goal for its own child thread? | Open | [proposals/goals-with-proof.md](proposals/goals-with-proof.md) |
+| OD-GOA4 | What occurs when the agent changed the tests? | Open | [proposals/goals-with-proof.md](proposals/goals-with-proof.md) |
+| OD-GOA5 | Does a goal continue by itself after a restart? | Open | [proposals/goals-with-proof.md](proposals/goals-with-proof.md) |
 | HM-D12 | What must the phone app have before a phone can use "Sign in"? | Build M5-1 with M3-1. Not ruled. | [proposals/hosted-mode.md](proposals/hosted-mode.md) |
 | HM-D31 | Before the first move (HMD-079), does task HM-T44 test two relay nodes of one region on one host against the advice of upstream? | Yes. Test it in HM-T44, and keep HM-D23 unless the test fails. The test on the pool host itself is not done. | [proposals/hosted-mode.md](proposals/hosted-mode.md) |
 | HM-D33 | After a hub went back from a new relay (HMD-081), when does it try that relay again, if its link is still given it? | Open. Recommendation: keep one announce period. [NEEDS CLARIFICATION] | [proposals/hosted-mode.md](proposals/hosted-mode.md) |
@@ -205,14 +221,53 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-LND5 | Is the idle threshold 10 minutes by default, and can the person set it from 5 to 120 minutes for each device? (yes/no) | Open. Recommendation: yes. 10 minutes is the value of the source. A threshold below 5 minutes is shorter than `ACTIVE_WITHIN` today and makes the machine change… | [proposals/jobs.md](proposals/jobs.md) |
 | OD-LND6 | Is a machine with lending on and no idle reading never idle (it takes no borrowed work)? (yes/no) | Open. Recommendation: yes. It fails closed: an older daemon or a missing reader never gives work to a person at the keyboard. Weakness: a Windows or headless Li… | [proposals/jobs.md](proposals/jobs.md) |
 | OD-LND7 | Does a model request of another person use only a model that is already on the machine that lends (no pull of a model for a borrower)? (yes/no) | Open. Recommendation: yes. A model file that another person asks for is untrusted input, and R-346 accepted a model runtime with no required sandbox. It also ke… | [proposals/jobs.md](proposals/jobs.md) |
+| OD-AIN1 | Which levels does the first version have? | Open | [proposals/layered-instructions.md](proposals/layered-instructions.md) |
+| OD-AIN2 | How are they given to the agent? | Open | [proposals/layered-instructions.md](proposals/layered-instructions.md) |
+| OD-AIN3 | Can an agent with your login change an instruction from the command line? | Open | [proposals/layered-instructions.md](proposals/layered-instructions.md) |
+| OD-AIN4 | Does `anima ssh` print the device instructions for you too? | Open | [proposals/layered-instructions.md](proposals/layered-instructions.md) |
+| OD-AIN5 | Do agents that you start outside Anima.ing get the instructions? | Open | [proposals/layered-instructions.md](proposals/layered-instructions.md) |
+| OD-LTL1 | Can the code of an agent run in a sandbox inside Anima.ing? | Open | [proposals/live-tools.md](proposals/live-tools.md) |
+| OD-LTL2 | Where is a tool kept? | Open | [proposals/live-tools.md](proposals/live-tools.md) |
+| OD-LTL3 | Can a button send a message to the agent with no second press? | Open | [proposals/live-tools.md](proposals/live-tools.md) |
+| OD-LTL4 | Can a tool show live facts of your devices in the first version? | Open | [proposals/live-tools.md](proposals/live-tools.md) |
+| OD-LTL5 | Is this a part of Code, or an extension that you turn on? | Open | [proposals/live-tools.md](proposals/live-tools.md) |
+| OD-LTL6 | Does the sandbox part of TH151 move here? | Open | [proposals/live-tools.md](proposals/live-tools.md) |
 | Q1 | Is the root helper (Section 4) accepted as a design? | Yes, after a security review. Ship the basic level first. | [proposals/power-health.md](proposals/power-health.md) |
 | Q2 | Does the SSH collector also get these readers, or the daemon only? | Daemon first. Add the basic readers to the SSH collector later (MET-016 makes this cheap). | [proposals/power-health.md](proposals/power-health.md) |
 | Q3 | Power meters: which plug types first? | Decide after the research task in P4. | [proposals/power-health.md](proposals/power-health.md) |
 | Q4 | Is this a part of Phase 3 metrics work or a new phase? | A new package set after the one-click spikes report, so the two do not compete for the same builders. | [proposals/power-health.md](proposals/power-health.md) |
 | Q5 | Does the hub keep the power use of each program over time, or only the latest list? | The latest list only at the start. History is large and its value is not proved. | [proposals/power-health.md](proposals/power-health.md) |
+| OD-PRB1 | Is this a trigger of a bot, or a function of its own? | Open | [proposals/problem-agents.md](proposals/problem-agents.md) |
+| OD-PRB2 | Where does the run work? | Open | [proposals/problem-agents.md](proposals/problem-agents.md) |
+| OD-PRB3 | Can a repair run without you, later? | Open | [proposals/problem-agents.md](proposals/problem-agents.md) |
+| OD-PRB4 | Can the agent read the last lines of a service log? | Open | [proposals/problem-agents.md](proposals/problem-agents.md) |
+| OD-PRB5 | Does the agent start at night, or wait for the morning? | Open | [proposals/problem-agents.md](proposals/problem-agents.md) |
+| OD-PRB6 | How long does the hub wait before it starts an agent? | Open | [proposals/problem-agents.md](proposals/problem-agents.md) |
+| OD-SPW1 | Can agents read parts of old conversations? | Open | [proposals/search-past-work.md](proposals/search-past-work.md) |
+| OD-SPW2 | Is the search in PostgreSQL? | Open | [proposals/search-past-work.md](proposals/search-past-work.md) |
+| OD-SPW3 | Do you want a search by meaning later? | Open | [proposals/search-past-work.md](proposals/search-past-work.md) |
+| OD-SPW4 | Is the output of tools searched? | Open | [proposals/search-past-work.md](proposals/search-past-work.md) |
+| OD-SPW5 | Does a device share its threads by default, so that the search finds them? | Open | [proposals/search-past-work.md](proposals/search-past-work.md) |
+| OD-BRD1 | Do we start with a full board? | Open | [proposals/shared-whiteboard.md](proposals/shared-whiteboard.md) |
+| OD-BRD2 | Do we write the drawing code or use a library? | Open | [proposals/shared-whiteboard.md](proposals/shared-whiteboard.md) |
+| OD-BRD3 | Can an agent change what you drew? | Open | [proposals/shared-whiteboard.md](proposals/shared-whiteboard.md) |
+| OD-BRD4 | Is the board a live tool (live-tools.md) and not a function of its own? | Open | [proposals/shared-whiteboard.md](proposals/shared-whiteboard.md) |
 | OD-SHA8 | Part 2: may a relay on the computer change the requests of a subscription sign-in (the terms of the provider) | Open. | [proposals/shortened-answers.md](proposals/shortened-answers.md) |
 | OD-SHA5 | The number of rows kept: fixed (15, plus each row of SHA-001), or Headroom's adaptive number | Open. | [proposals/shortened-answers.md](proposals/shortened-answers.md) |
 | OD-AOS15 | The Apple Silicon and Snapdragon previews (AOS-052, AOS-053), four questions. (1) Kernels and firmware in a signed image. (2) Update selection and fallback with… | Open, in part answered (R-777, operator, 2026-12-09): the operator has an M3 Mac and an M5 Mac and does not test on them, and has no Snapdragon laptop. The oper… | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) |
+| OD-TMP1 | For which agents is this? | Open | [proposals/temporary-permission.md](proposals/temporary-permission.md) |
+| OD-TMP2 | What is the longest time? | Open | [proposals/temporary-permission.md](proposals/temporary-permission.md) |
+| OD-TMP3 | Can a grant permit a command in a shell? | Open | [proposals/temporary-permission.md](proposals/temporary-permission.md) |
+| OD-TMP4 | Does an approval need Face ID or a fingerprint on the phone? | Open | [proposals/temporary-permission.md](proposals/temporary-permission.md) |
+| OD-TMP5 | When is it built? | Open | [proposals/temporary-permission.md](proposals/temporary-permission.md) |
+| OD-UND1 | Does this work get a row of its own in the priority order? | Open | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) |
+| OD-UND2 | Do you approve the four words of Section 4 and the rule that each action must have one? | Open | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) |
+| OD-UND3 | Can an agent undo without your press? | Open | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) |
+| OD-UND4 | How long does the hub keep an earlier state and a removed thing? | Open | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) |
+| OD-UND5 | Does an undo bring back an old password or key? | Open | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) |
+| OD-UND6 | Is a rehearsal an offer or a condition? | Open | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) |
+| OD-UND7 | Where does the data of a rehearsal come from? | Open | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) |
+| OD-UND8 | Can the spike UR8 rent machines on your own cloud account? | Open | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) |
 | OD-HOST-129 | C: the copy in the place, and a kind `media` that the copy before an update leaves out | Agree, with F11. The row must also name HOST-054 (R-658) as changed, because HOST-054 names `copies/` of the folder of the application and lists the kinds that… | [research/hosting/h326-design-review.md](research/hosting/h326-design-review.md) |
 | OD-HOST-130 | B: the administrator names the owner, the hub fills `PUID` and `PGID` | Agree, with F15 and the layout of F8. | [research/hosting/h326-design-review.md](research/hosting/h326-design-review.md) |
 | OD-HOST-131 | A: no move in this version | Agree. A move is a switch of live data, which H192 owns. | [research/hosting/h326-design-review.md](research/hosting/h326-design-review.md) |
@@ -253,7 +308,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-PAL3 | What does the palette show before a letter is typed? | The pages, then the devices that need a look, at most 8 rows. | [work-items/device-manager/PAL-1.md](work-items/device-manager/PAL-1.md) |
 | OD-PAL4 | What is there on a phone, and in the bar that is collapsed to icons? | On a phone: no field and no shortcut; the Devices page keeps its own search. In the collapsed bar: one icon button with the same accessible name. | [work-items/device-manager/PAL-1.md](work-items/device-manager/PAL-1.md) |
 
-## 3. Documents that wait for an approval (36)
+## 3. Documents that wait for an approval (46)
 
 | Document | Kind | State |
 | --- | --- | --- |
@@ -263,9 +318,11 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [plans/one-click/s6-spec-delta.md](plans/one-click/s6-spec-delta.md) | Proposal: spec delta for the first run | Draft |
 | [proposals/add-this-machine.md](proposals/add-this-machine.md) | Proposal | Draft. Deferred; partly built |
 | [proposals/agent-layer.md](proposals/agent-layer.md) | Proposal | Direction decided |
+| [proposals/agent-memory.md](proposals/agent-memory.md) | Proposal | Draft |
 | [proposals/agent-runs.md](proposals/agent-runs.md) | Proposal | Draft |
 | [proposals/agent-threads.md](proposals/agent-threads.md) | Proposal | Direction decided |
 | [proposals/agent-tools-as-extensions.md](proposals/agent-tools-as-extensions.md) | Proposal, with a task table | Direction decided |
+| [proposals/agents-side-by-side.md](proposals/agents-side-by-side.md) | Proposal | Draft |
 | [proposals/ai-direction.md](proposals/ai-direction.md) | Proposal | Draft |
 | [proposals/anima-os-orchard.md](proposals/anima-os-orchard.md) | Proposal | Direction decided. R-477 selects Anima OS as an Orchard distribution for iPhones and iPads; R-612 keeps the family a preview and approves AOR-024; R-545 authorizes OR1a; R-578 authorizes the experiments FO1 to FO4 on one J71b; R-607 approves AOR-005 as changed; R-605 names the boards J71b, J71t and J81; R-608 keeps Orchard's kernel and amends AOR-024; R-611 keeps the image on Orchard alone; R-609 approves AOR-025 and AOR-026; R-610 keeps "iPhone and iPad" as the working label until OR4; R-606 approves AOR-020, AOR-021 and AOR-023 as changed; no other requirement is approved and no other task or experiment is authorized |
 | [proposals/bots.md](proposals/bots.md) | Proposal, with a task table | Draft |
@@ -276,6 +333,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/default-panels.md](proposals/default-panels.md) | Proposal | Draft |
 | [proposals/faster-and-smaller.md](proposals/faster-and-smaller.md) | Proposal | Direction decided |
 | [proposals/first-run-setup.md](proposals/first-run-setup.md) | Proposal | Draft. Deferred; not built |
+| [proposals/goals-with-proof.md](proposals/goals-with-proof.md) | Proposal | Draft |
 | [proposals/hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md) | Proposal, with a task table | Direction decided |
 | [proposals/hosted-web-hub.md](proposals/hosted-web-hub.md) | Proposal | Direction decided |
 | [proposals/hosting-route-sign-in.md](proposals/hosting-route-sign-in.md) | Proposal | Draft |
@@ -284,15 +342,22 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/hosting-storage-places.md](proposals/hosting-storage-places.md) | Proposal | Draft |
 | [proposals/in-app-enrolment.md](proposals/in-app-enrolment.md) | Proposal | Draft. Deferred; partly built |
 | [proposals/jobs.md](proposals/jobs.md) | Proposal, with a task table | Direction decided |
+| [proposals/layered-instructions.md](proposals/layered-instructions.md) | Proposal | Draft |
+| [proposals/live-tools.md](proposals/live-tools.md) | Proposal | Draft |
 | [proposals/machine-profiles.md](proposals/machine-profiles.md) | Proposal | Draft |
 | [proposals/new-sources.md](proposals/new-sources.md) | Proposal | Draft |
 | [proposals/other-operators.md](proposals/other-operators.md) | Proposal | Direction decided |
 | [proposals/power-health.md](proposals/power-health.md) | Proposal | Draft |
+| [proposals/problem-agents.md](proposals/problem-agents.md) | Proposal | Draft |
 | [proposals/release-four-platforms.md](proposals/release-four-platforms.md) | Proposal, with a task table | Direction decided |
+| [proposals/search-past-work.md](proposals/search-past-work.md) | Proposal | Draft |
 | [proposals/shared-pool-hosting.md](proposals/shared-pool-hosting.md) | Proposal | Draft |
+| [proposals/shared-whiteboard.md](proposals/shared-whiteboard.md) | Proposal | Draft |
 | [proposals/shell-prompt.md](proposals/shell-prompt.md) | Proposal | Draft |
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
+| [proposals/temporary-permission.md](proposals/temporary-permission.md) | Proposal | Draft |
+| [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) | Proposal | Draft |
 
 ## 4. Checks that only the operator can do (499)
 
