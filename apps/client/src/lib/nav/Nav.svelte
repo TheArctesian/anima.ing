@@ -123,9 +123,9 @@
     display: flex;
     flex-direction: column;
     gap: var(--border-focus);
-    padding: var(--space-3) var(--space-2);
+    padding: var(--space-4) var(--space-3);
     border-right: var(--border-thin) solid var(--border-subtle);
-    background: var(--surface-sunken);
+    background: var(--surface-base);
     z-index: var(--layer-nav);
   }
 
@@ -153,9 +153,9 @@
   /* With the window's own title bar the toggle sits at the end of the brand row, as on the website (UR-7). */
   :global(:root:not([data-titlebar='overlay']):not([data-nav='icons'])) .bar {
     position: absolute;
-    inset-block-start: calc(var(--space-3) - var(--space-1) / 2);
+    inset-block-start: var(--space-4);
     inset-inline-end: var(--space-2);
-    block-size: var(--control-sm);
+    block-size: var(--space-8);
   }
 
   .item {
@@ -165,9 +165,9 @@
     align-items: center;
     position: relative;
     gap: var(--space-3);
-    block-size: var(--control-md);
+    block-size: var(--control-lg);
     padding: 0 var(--space-3);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-panel);
     color: var(--text-secondary);
     line-height: var(--leading-tight);
     text-decoration: none;
@@ -175,7 +175,7 @@
   }
 
   .item :global(.icon) {
-    color: var(--text-tertiary);
+    color: inherit;
   }
 
   .brand {
@@ -183,12 +183,15 @@
     flex: none;
     align-items: center;
     gap: var(--space-3);
-    padding: 0 var(--space-2) var(--space-6);
-    font-size: var(--text-md);
-    font-weight: var(--weight-regular);
+    padding: 0 var(--space-2) var(--space-5);
+    min-block-size: var(--space-8);
+    font-weight: var(--weight-medium);
+    font-size: var(--text-lg);
   }
 
   .brand img {
+    border-radius: var(--radius-control);
+    box-shadow: 0 0 0 var(--space-1) var(--accent-tint);
     inline-size: var(--space-6);
     block-size: var(--space-6);
   }
@@ -206,7 +209,8 @@
   /* The current page (NAV-002, UR-7): the accent tint, an accent icon and an accent edge bar, a shape as well as a colour (UI-003). */
   .item[aria-current='page'] {
     background: var(--accent-tint);
-    color: var(--text);
+    font-weight: var(--weight-medium);
+    color: var(--accent);
   }
 
   .item[aria-current='page'] :global(.icon) {
@@ -216,11 +220,10 @@
   .item[aria-current='page']::before {
     content: '';
     position: absolute;
-    inset-block: var(--space-2);
-    inset-inline-start: calc(var(--space-2) * -1);
+    inset-block: var(--space-3);
+    inset-inline-start: var(--space-1);
     inline-size: var(--border-focus);
-    border-start-end-radius: var(--radius-sm);
-    border-end-end-radius: var(--radius-sm);
+    border-radius: var(--radius-pill);
     background: var(--accent);
   }
 
@@ -249,13 +252,18 @@
 
   :global(:root[data-nav='icons']) .brand {
     justify-content: center;
-    padding: 0 0 var(--space-3);
+    padding: 0 0 var(--space-4);
   }
 
   hr {
     inline-size: 100%;
-    margin: auto 0 var(--space-2);
+    margin: auto 0 var(--space-3);
     border: 0;
     border-top: var(--border-thin) solid var(--border-subtle);
+  }
+
+  @media (min-width: 768px) and (max-height: 680px) {
+    .item { block-size: var(--control-md); }
+    .brand { padding-block-end: var(--space-2); }
   }
 </style>
