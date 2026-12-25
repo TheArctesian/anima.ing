@@ -5,10 +5,10 @@ Part of the work plan: [work-plan.md](../work-plan.md) is the entry point, and i
 | Item | Value |
 | --- | --- |
 | Document | The five categories, the one priority order, and the work that must not be built |
-| Version | 2.3 |
-| Date | 2026-12-11 |
+| Version | 2.4 |
+| Date | 2026-12-24 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
-| Status | Approved text of the work plan, version 1.3 (operator, 2026-11-16). Version 2.0 moved the text to this document. Later versions change the states of the rows. Version 2.2 (2026-12-10) corrects the states that an audit found stale (the operator asked for the audit). |
+| Status | Approved text of the work plan, version 1.3 (operator, 2026-11-16). Version 2.0 moved the text to this document. Later versions change the states of the rows. Version 2.2 (2026-12-10) corrects the states that an audit found stale (the operator asked for the audit). Version 2.4 (2026-12-24) adds row 4.27 (R-954). |
 
 ## 3. Categories
 
@@ -55,6 +55,7 @@ The table gives the order. The section of each row below the table gives the wor
 | 4.21 | 3 | Agent tools as extensions (a tool of another vendor in a pane; Code replaces Herdr and T3 Code; Hermes Agent later, R-766) | Reach, Use | Direction decided (R-196). AXT-001 to AXT-045, AXT-054 to AXT-072 and AXT-090 to AXT-102 (without the agent exception) are approved (R-703, R-712, R-708); the other sections are not. R-766 takes Hermes Agent out as the first tool: it may come back later only as an extension, and AXT-020 to AXT-023 and AXT-089 wait with it. Tier 3, after row 4.7 (OD-AXT11); AX0 to AX2 may run earlier than the tier. | Operator: the approval of AXT-079 to AXT-088, the preview of a dev server (AX40), after the record AX39. Operator: the approval of wave 2 of the shared project folder (AXT-073 to AXT-078), after the review AX31. OD-AXT35 and OD-AXT36 are decided (R-718: the operator starts the thread of Code with one click; R-720 and R-738: each tool is a row of its own in the registry of extensions, and there is no switch "Agent tools"; the row of Hermes Agent waits for it as a later extension, R-766). Operator: the approval of the agent exception of AXT-096, after F1, F2, F4 and F6 of the review AX63 (a remote file drop; AXT-090 to AXT-102 approved for the operator, R-708; OD-AXT37 to OD-AXT43 decided, R-435; OD-AXT44 and OD-AXT45 decided, R-695 and R-696: a granted agent only uploads into the inbox of one named device, at most 100 MiB a file and 500 MiB a grant each day). Agent: AX2 (documents only) in [agent-tools-as-extensions.md](../proposals/agent-tools-as-extensions.md) Section 10; the records AX0, AX20, AX51 and AX63 are done; AX3 to AX16 wait for row 4.7; AX22 (documents only) may start; AX23 to AX31 wait for AX3 and row 4.7; AX32 to AX38 wait for AX31 and the approval of wave 2; AX53 to AX62 wait for row 4.7; AX64 waits for the approval of the agent exception |
 | 4.25 | 3 | Agents: named assistants on Hermes Agent (withdrawn, R-766) | Use, Reach | Withdrawn (R-766). Bots of Code (row 4.24, Section 4.22 of [agent-threads.md](../proposals/agent-threads.md)) take its place. [agents.md](../proposals/agents.md) stays as a record; nothing of it was built. | Nothing: the row is withdrawn, and its number stays. |
 | 4.23 | 3 | The observability suite: status pages, error tracking, product analytics (PostHog) and short links | See, Reach | Approved (R-725, 2026-12-04): OBS-001 to OBS-066. Before that: direction decided (R-246, 2026-11-19, first-hand). R-144 holds the tasks until WP-53 (OD-OBS13). | Operator: the acceptance run WP-53 of row 4.1, which R-144 waits for (OD-OBS13), and the rest of OD-OBS25 when the general rule of R-249 is written, in [extensions-plan.md](../plans/extensions-plan.md) Section 4.17. OBS-001 to OBS-066 are approved (R-725); OD-OBS21 to OD-OBS24 are decided (R-248, R-249, R-250, R-709). Agent: nothing until WP-53 (R-144); then the tasks OB0 to OB19 of [extensions-plan.md](../plans/extensions-plan.md) Section 4.17.9 |
+| 4.27 | 3 | Voice control of the computers of a person | Use | Approved (R-941 and R-956, 2026-12-24): VOC-001 to VOC-045. Only the test tasks VC1 and VC8 (its test) can start. Nothing is built. | Agent: VC1 and the test of VC8 in [voice-control-plan.md](../plans/voice-control-plan.md) Section 8 |
 | 4.12 | 4 | Level 2: one model across machines | Use | Parked. | Row 4.5 in daily use |
 | 4.13 | 4 | A hash chain for the audit log | Foundation | The operator made the work item smaller on 2026-11-12 | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | 4 | Mobile clients and site operations | Foundation, Reach | In progress (mobile). Planned (site operations). | Operator: the check in WorkOS that the Apple method is on for the production client (R-702, OD-M10 (a)); HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md. OD-M9 and OD-M10 of [mobile-plan.md](../plans/mobile-plan.md) Section 3 are decided (R-726: the link now, the gateway later as a second path; R-702: Apple on the account page; R-701: "Delete account" in Settings opens the delete page of the site, task M3-11). Agent: check [claims](../claims/README.md) and the owning rows in [mobile-plan.md](../plans/mobile-plan.md) before taking work. M5-1 is In progress: it is built in `dev`, and its device acceptance is open. The claim of M5-7 (2026-11-18, branch `mobile/fdroid-plan`) is stale: the branch has 8 commits that are not in `dev` and no commit after 2026-11-18. The operator decides if the claim stays. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Site operations wait for rows 4.4 to 4.8. The mobile launch also needs Code under row 4.24 (R-429). |
@@ -268,6 +269,14 @@ The [Orchard proposal](../proposals/anima-os-orchard.md) serves row 4.16 in the 
 - Work items: No work item yet. The tasks OB0 to OB19 are in [extensions-plan.md](../plans/extensions-plan.md) Section 4.17.9
 - State: Direction decided (R-246, operator, 2026-11-19, first-hand). OD-OBS1 to OD-OBS14 are decided (OD-OBS9 withdrawn); R-242 (2026-11-19, first-hand) decides OD-OBS7 and OD-OBS15 to OD-OBS20: Dub for short links, automatic image updates, OD-E6 reversed when the extension works. OD-OBS21 to OD-OBS23 are decided (R-248, R-249, R-250). OD-OBS24 is decided (R-709, operator, 2026-12-04: "A for OD-OBS24"): Dub with local parts only, and Shlink in its place if OB0 fails. OD-OBS25 is decided in part (R-249). OBS-001 to OBS-066 are approved (R-725, operator, 2026-12-04: "A for the approval"); R-144 holds the tasks until WP-53 (OD-OBS13).
 
+### 4.27 Voice control of the computers of a person
+
+- Tier: 3 (R-954, OD-VOC1)
+- Category: Use
+- Work: the person holds a key and says one short request, and Anima does it on that computer or on another Mac or Linux machine of the person, with models that run on these devices; the person can also speak on a phone (VOC-001 to VOC-043)
+- Work items: No work item yet. The tasks VC1 to VC9 are in [voice-control-plan.md](../plans/voice-control-plan.md) Section 8
+- State: Approved (R-941 and R-956, operator, 2026-12-24): VOC-001 to VOC-045. VC1 and the test of VC8 can start; the build waits for their results and a ruling. OD-VOC1 to OD-VOC5 are decided.
+
 ### Notes on the order
 
 Notes:
@@ -281,6 +290,7 @@ Notes:
 - Row 4.25 is withdrawn (R-766); before that it was tier 3, beside row 4.21 (proposed, OD-HAG1). Its number follows 4.24 because it is a new row; it was 4.24 before the branch met `dev`, where row 4.24 is agent threads.
 - Row 4.22 is tier 1, after row 4.3 (R-207, OD-UD4). Its number follows 4.21 because it is a new row; a published number does not change.
 - Row 4.23 is tier 3 (R-246, OD-OBS5). It is a new row, so it follows 4.22. R-144 holds it until WP-53 (OD-OBS13).
+- Row 4.27 is tier 3 (R-954). It is a new row, so it follows 4.26.
 - The states in this table were read on 2026-11-12, except where a row gives a later date. The rows of tier 0, tier 2a and Projects in tier 3a were compared with the commits on `main` on 2026-11-16. Version 2.2 compared the rows 4.1, 4.4, 4.6, 4.7, 4.9, 4.14, 4.17, 4.18, 4.20, 4.22 and 4.23 with `dev` on 2026-12-10.
 - Proxmox VE is withdrawn (R-109). Session recording is deferred (R-113). This plan does not include them.
 

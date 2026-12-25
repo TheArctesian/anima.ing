@@ -80,7 +80,7 @@ impl InstallArgs {
 /// The daemon asks its question in this terminal. The computer is a device already, so a refusal or
 /// a failure here is not one of the enrolment.
 async fn set_up_hosting(invocation: &Invocation) {
-    let set_up = match daemon_program() {
+    let set_up = match program() {
         Ok(program) => Command::new(program)
             .args(["applications", "setup"])
             .status()
@@ -95,16 +95,17 @@ async fn set_up_hosting(invocation: &Invocation) {
     }
 }
 
-fn daemon_program() -> Result<PathBuf, Failure> {
+/// The daemon program of the same release bundle.
+pub(crate) fn program() -> Result<PathBuf, Failure> {
     std::env::current_exe()
         .ok()
         .and_then(|path| path.parent().map(|parent| parent.join("anima-daemon")))
         .filter(|path| path.is_file())
-        .ok_or_else(|| failed("Install the Anima release bundle before enrolling this computer."))
+        .ok_or_else(|| failed("Install the Anima release bundle on this computer first."))
 }
 
 async fn run_daemon(args: &[&str], input: Option<&str>) -> Result<(), Failure> {
-    let mut child = Command::new(daemon_program()?)
+    let mut child = Command::new(program()?)
         .args(args)
         .kill_on_drop(true)
         .stdin(if input.is_some() {

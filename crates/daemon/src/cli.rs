@@ -1,10 +1,8 @@
 //! The command line (MET-012, MET-019, HMD-055, HMD-056, K-E5 Section 2.1).
 
-use std::io::{BufRead, Read as _};
 use std::path::PathBuf;
 
 use daemon_core::wire::{EnrolmentCode, is_key_name};
-use zeroize::Zeroizing;
 
 pub use applications::Applications;
 use applications::applications;
@@ -20,6 +18,7 @@ pub const USAGE: &str = "usage: anima-daemon enrol <code | -> [--hub <origin>] [
        anima-daemon stop
        anima-daemon work <on | off>
        anima-daemon work repositories [<owner | owner/name>...]
+       anima-daemon voice-models <on [--speech <copy>] [--choice <copy>] | off | show [--json]>
        anima-daemon jobs <on | off>
        anima-daemon applications <on | off> [--dialog]
        anima-daemon applications <setup [--user <uid>] | state>
@@ -68,6 +67,9 @@ pub enum Command {
     },
     /// The list of repositories whose jobs this machine takes (R-185); no entry removes it.
     WorkRepositories(Vec<String>),
+    /// The models of voice control on this machine (VOC-022).
+    #[cfg(unix)]
+    VoiceModels(crate::model::voice::command::Turn),
     /// The jobs program of the administrator (task W4 of the projects and builds plan).
     Jobs {
         on: bool,
@@ -146,6 +148,10 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Command, CliError
                 work(args).map(|on| Command::Work { on })
             }
         }
+        #[cfg(unix)]
+        Some("voice-models") => crate::model::voice::command::Turn::parse(args)
+            .map(Command::VoiceModels)
+            .ok_or(CliError::Usage),
         Some("jobs") => work(args).map(|on| Command::Jobs { on }),
         Some("applications") => applications(args).map(Command::Applications),
         Some("enrol") => enrol(args),
@@ -176,7 +182,10 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Command, CliError
 }
 
 mod applications;
+mod code;
 mod threads;
+
+pub use code::{code_from_line, read_code};
 
 /// `allow` or `deny`, then one program that the daemon knows (K8 Section 14.1).
 fn sign_ins(mut args: impl Iterator<Item = String>) -> Result<Command, CliError> {
@@ -301,32 +310,6 @@ fn enrol(args: impl Iterator<Item = String>) -> Result<Command, CliError> {
         hub,
         remote_code,
     })
-}
-
-/// The most bytes read for a code from standard input: a code is under 40.
-const CODE_INPUT_LIMIT: usize = 256;
-
-/// # Errors
-/// [`CliError::NotACode`] when the first line is not a code; the error holds none of the input.
-///
-/// The `StdinLock`'s own buffer is not wiped (LOG-007); the process is short-lived.
-pub fn read_code(mut input: impl BufRead) -> Result<EnrolmentCode, CliError> {
-    // The buffer has room for every byte that can come, so it never moves and is wiped whole.
-    let mut line = Zeroizing::new(String::with_capacity(CODE_INPUT_LIMIT + 1));
-    input
-        .by_ref()
-        .take(CODE_INPUT_LIMIT as u64)
-        .read_line(&mut line)
-        .map_err(|_| CliError::NotACode)?;
-    code_from_line(&line)
-}
-
-/// # Errors
-/// [`CliError::NotACode`] when the rest is not a code.
-pub fn code_from_line(line: &str) -> Result<EnrolmentCode, CliError> {
-    let text = line.strip_suffix('\n').unwrap_or(line);
-    let text = text.strip_suffix('\r').unwrap_or(text);
-    EnrolmentCode::parse(text).ok_or(CliError::NotACode)
 }
 
 #[cfg(test)]

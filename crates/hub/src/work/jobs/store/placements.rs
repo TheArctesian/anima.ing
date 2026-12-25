@@ -1,7 +1,8 @@
 use std::collections::HashMap;
 
 use chrono::{DateTime, Utc};
-use daemon_core::wire::{Claim, Switch};
+use daemon_core::model_work::names::{Format, Word as _};
+use daemon_core::wire::{Claim, Switch, WorkKind};
 use sqlx::PgConnection;
 
 use super::{count, read_word, stored, word};
@@ -23,6 +24,17 @@ fn words<T: serde::Serialize>(all: &[T]) -> Result<Vec<String>, Error> {
 /// A word of a newer daemon is dropped, so it fits no job.
 fn known<T: serde::de::DeserializeOwned>(all: &[String]) -> Vec<T> {
     all.iter().filter_map(|text| read_word(text).ok()).collect()
+}
+
+/// `None` for a claim of other work, which says nothing of the models. A word that this hub does not know is left out.
+fn said_formats(claim: &Claim) -> Option<Vec<&'static str>> {
+    claim.kinds.contains(&WorkKind::Model).then(|| {
+        Format::ALL
+            .iter()
+            .map(|format| format.as_str())
+            .filter(|format| claim.model_formats.iter().any(|said| said == format))
+            .collect()
+    })
 }
 
 /// Keeps what the claim says, and what it does not speak for ([`scope`]). Answers whether the
@@ -53,6 +65,7 @@ pub(in crate::work::jobs) async fn save_said(
          free_memory_bytes = CASE WHEN $15 THEN free_memory_bytes ELSE $8 END, \
          free_disk_bytes = CASE WHEN $15 THEN free_disk_bytes ELSE $9 END, \
          build_recipes = CASE WHEN $15 THEN build_recipes ELSE $10 END, \
+         model_formats = coalesce($16, model_formats), \
          applications_on_at = CASE WHEN $11 THEN last_claim_at ELSE applications_on_at END \
          WHERE device_id = $1 \
          RETURNING $12 AND coalesce(applications_on_at >= $13, false)",
@@ -72,6 +85,7 @@ pub(in crate::work::jobs) async fn save_said(
     .bind(now - scope::HOSTING_KEPT)
     .bind(words(&hosting::TYPES)?)
     .bind(keeps_jobs)
+    .bind(said_formats(claim))
     .fetch_one(conn)
     .await?;
     Ok(stands)
@@ -87,13 +101,15 @@ type OfferRow = (
     i64,
     bool,
     serde_json::Value,
+    Vec<String>,
 );
 
 fn offer(
-    (device, types, kinds, os, architecture, memory, disk, excluded, recipes): OfferRow,
+    (device, types, kinds, os, architecture, memory, disk, excluded, recipes, formats): OfferRow,
 ) -> Result<Offer, Error> {
     Ok(Offer {
         build_recipes: serde_json::from_value(recipes).map_err(|_| Error::Unreadable)?,
+        model_formats: formats,
         device,
         types: known(&types),
         kinds: known(&kinds),
@@ -106,7 +122,7 @@ fn offer(
 }
 
 const SELECT_OFFER: &str = "SELECT device_id, types, kinds, os, architecture, free_memory_bytes, \
-     free_disk_bytes, excluded, build_recipes FROM jobs.machines ";
+     free_disk_bytes, excluded, build_recipes, model_formats FROM jobs.machines ";
 
 /// `None` before the machine's first claim.
 pub(in crate::work::jobs) async fn offer_of(

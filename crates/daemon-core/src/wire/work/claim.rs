@@ -124,4 +124,12 @@ pub struct Claim {
     /// The adopted projects of the machine (K10 version 0.9, Section 7, "The adopted list").
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub adopted: Option<anima_applications_wire::AdoptedList>,
+    /// The formats of a `model_pull` that this machine takes (K11 Section 3). Without the member, the machine takes
+    /// the formats of the first version only. Text, so that a word of a newer daemon does not refuse the claim.
+    #[serde(
+        default,
+        rename = "modelFormats",
+        skip_serializing_if = "Vec::is_empty"
+    )]
+    pub model_formats: Vec<String>,
 }

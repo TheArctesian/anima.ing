@@ -22,6 +22,14 @@ const SAFETENSORS_NAMES: [&str; 7] = [
     "preprocessor_config.json",
 ];
 
+/// The whole of a speech model, in the order of their names.
+pub const SPEECH_FILES: [&str; 4] = [
+    "decoder.int8.onnx",
+    "encoder.int8.onnx",
+    "joiner.int8.onnx",
+    "tokens.txt",
+];
+
 const SAFETENSORS_SUFFIXES: [&str; 3] = [".safetensors", ".safetensors.index.json", ".model"];
 
 /// A path inside a repository (Section 2).
@@ -49,6 +57,7 @@ pub fn permitted(format: Format, name: &str) -> bool {
         Format::Gguf => std::path::Path::new(base)
             .extension()
             .is_some_and(|suffix| suffix == "gguf"),
+        Format::OnnxTransducer => SPEECH_FILES.contains(&flat_name(name)),
         Format::Safetensors | Format::Mlx => {
             SAFETENSORS_NAMES.contains(&base)
                 || SAFETENSORS_SUFFIXES

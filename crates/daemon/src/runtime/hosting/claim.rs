@@ -126,6 +126,7 @@ pub(in crate::runtime) fn empty(device: uuid::Uuid) -> Option<Claim> {
         public_ports: None,
         graphics_processors: None,
         adopted: None,
+        model_formats: Vec::new(),
     })
 }
 

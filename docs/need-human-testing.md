@@ -396,6 +396,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-430 | Automatic offload and the local Magnitude worker (C3-MAG) | Linux x64, one CUDA GPU, one supported GGUF model and the pinned worker archive | Open |
 | HT-370 | The model address on one computer: the list, a streamed answer, the refusals and the record of use (L1-11) | A Mac or a Linux computer with the daemon and `anima` of `dev` at or after `74f26eb70`, a test hub of the same build, a validated copy of a small model, a second user account, `psql` on the database of the hub | Open |
 | HT-523 | ChatGPT in Chat through the person's own Codex sign-in (CH26) | macOS or Linux desktop application of this work, Codex signed in to a ChatGPT plan | Open |
+| HT-529 | A model of voice control loads after a restart with no hub, and stays on battery (VC9) | A portable Mac or Linux computer with an enrolled daemon of this work, an installed runtime and a small model | Open |
 | HT-521 | Claude in Chat through the person's own sign-in (CH25) | macOS or Linux desktop application of this work, Claude Code signed in to a Claude plan | Open |
 
 ### HT-231: Linux MCP startup and connection health
@@ -14907,6 +14908,22 @@ the hub first, then the daemon of the other computer.
 8. While an agent works on the other computer, settle its thread on the phone, and let the agent ask for an approval
    (R-933). Expect the thread under Needs you on the phone and first in the list on this computer in about
    one minute. Give the approval. Expect the thread on the shelf Settled again.
+## HT-529 — A voice model with no hub, on battery and after a restart (VC9)
+
+Status: Open. Task VC9 of [voice-control-plan.md](plans/voice-control-plan.md), VOC-022, VOC-044, VOC-045.
+
+The tests use a small program in place of the model server, and a hub that does not answer. No test restarted a real computer or took
+out its power cable. Use a portable computer whose daemon is of this work and runs for you, not for the system.
+
+1. Add a model of about 3 GB to this computer in Models and load it once. Expect the state "ready". Copy the identifier of the copy.
+2. In a terminal, run `anima voice models on --choice <copy>`. Expect the names and sizes of its files.
+3. Wait one minute and run `anima voice models show`. Expect "Choice: ready".
+4. Take out the power cable and wait two minutes. Run `show` again. Expect "ready".
+5. Turn Wi-Fi off, take out the network cable, and restart the computer. Sign in, wait two minutes and run `show`. Expect "ready", still with no network.
+6. Turn the network on. Unload the model in Models. Run `show`. Expect "stopped (stopped_by_hub)", and the same after 10 minutes.
+7. Run the command of step 2 again. Expect "ready" in one minute.
+8. Ask an agent in Code to run the command of step 2. Expect a refusal that says that a person does this.
+9. Run `anima voice models off`. Expect "Voice models are off." from `show`, and the model unloaded in Models in two minutes.
 
 ## HT-528 — A computer stays awake by its device setting
 

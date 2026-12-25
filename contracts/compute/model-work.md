@@ -61,7 +61,7 @@ This file holds no secret, no token, no key and no example value of a secret.
 | --- | --- |
 | Model item | An item of K10 whose kind is `model`. |
 | Kind `model` | The daemon does the steps itself, with its own user. No job code runs. Only the model work types have this kind. |
-| Runtime | A model server program of a fixed list in the daemon: `llama_server`, `mlx_lm`, `vllm`. The list grows only with a new version of this contract. |
+| Runtime | A model server program of a fixed list in the daemon: `llama_server`, `mlx_lm`, `vllm`, and `anima_speech` ([voice-models.md](voice-models.md) Section 7), which only the daemon starts. The list grows only with a new version of this contract. |
 | Server | One running process of a runtime, with its own loopback port. A node can have more than one (RTC-002). |
 | Variant | A set of model files in one format and one quantisation (LIBM-002). |
 | Copy | The files of one variant on one node, in the model cache; or a found copy. |
@@ -116,7 +116,8 @@ a command, an argument, a flag or an environment variable.
   64 lower-case hexadecimal characters; each other value is refused (`member_unknown`). It is not a path, and the
   daemon never reads a path from it: it finds the model again with its own walk of the folders of Section 10.2.
 - `probe` is a word of a fixed list in the daemon. Today: `text_short` (one fixed prompt, a fixed answer check)
-  and `vision_short` (one fixed image in the daemon program). The hub sends no prompt.
+  and `vision_short` (one fixed image in the daemon program). The hub sends no prompt. `speech_short` is a fixed recording that the
+  daemon sends by itself to `anima_speech` ([voice-models.md](voice-models.md) Section 7).
 
 ### 2.1 `settings`: what the hub may set, and what the daemon owns (SEC-C-007, CAG-004)
 
@@ -174,6 +175,7 @@ daemon, and the daemon refuses each other file of `files` (`file_type`) before i
 | --- | --- |
 | `gguf` | `*.gguf` |
 | `safetensors`, `mlx` | `*.safetensors`, `*.safetensors.index.json`, `config.json`, `generation_config.json`, `tokenizer.json`, `tokenizer_config.json`, `special_tokens_map.json`, `*.model` (a SentencePiece file), `chat_template.jinja`, `preprocessor_config.json` |
+| `onnx_transducer` | Exactly `encoder.int8.onnx`, `decoder.int8.onnx`, `joiner.int8.onnx` and `tokens.txt` ([voice-models.md](voice-models.md) Section 7) |
 
 - Each `.bin`, `.pt`, `.pth`, `.pkl`, `.py`, `.npz`, `.ckpt` and `.h5` file is refused (`file_type`). A name in more than
   one sub-folder is refused (Section 2, R-408).
@@ -273,7 +275,10 @@ because a different program, and each user who can write its folder, can change 
   that the machine takes from an item whose `actor` is `Agent`; by default it has the twelve types. The daemon
   refuses another (`actor_not_permitted`). The hub writes `actor`, so the setting limits an honest hub only.
 - The `Claim` gets `model` in `kinds` and the twelve types in `types` when the daemon has the model function. There is no second
-  model switch (OD-C8). With work off, a mixed thread/model claim may advertise the five exceptions above.
+  model switch (OD-C8). The model claim also has `modelFormats`: the words of Section 2.2 whose files a runtime of this
+  machine can read, for example `["gguf", "safetensors", "mlx", "onnx_transducer"]`. The hub gives a `model_pull` with
+  `onnx_transducer` only to a machine whose claim has that word, and refuses the pull before that when the last model claim did not have it. A claim with no
+  `modelFormats` takes the other three formats. The hub ignores a word that it does not know. With work off, a mixed thread/model claim may advertise the five exceptions above.
 - Model items do not use the job slot of K10 (`free.slots` counts jobs). The hub counts its own leases: one
   machine has at most one model item that changes the machine (`runtime_install`, `model_pull`, `copy_adopt`,
   `copy_delete`, `server_start`, `server_stop`, `model_load`, `model_unload`, `model_keep`) and one `model_measure` at a time. A `model_report`
@@ -722,6 +727,9 @@ setting, no file of a user, no package, no service unit.
   replaces. The system unit adds the three folders to its `ReadWritePaths` and nothing else.
 - On Linux the user folders are below `XDG_DATA_HOME`, not `XDG_CONFIG_HOME`, because a model cache is large and
   is not configuration. A macOS folder below `~/Library/Caches` is not used, because the system can delete it.
+- The state folder also has `voice/`, for the models of voice control ([voice-models.md](voice-models.md)): the last policy
+  of the hub, the reason that a model waits for a person, and the copy that passed the probe. The folder `model-address/` has the
+  second file `voice.json`, with the server key of a voice copy that is ready.
 - A runtime process writes only to a temporary folder below the state folder, which the daemon empties at each
   start of that process (limit: Section 9).
 - The daemon makes, moves and deletes each file and folder of model work relative to an open handle of its
@@ -1101,7 +1109,9 @@ even when installed. A previously accepted source can be withdrawn.
 
 A signed `POST /work/v1/model-permit` with body `{"version":1}` gives the
 permitted local memory share as a whole percent or returns 204 to deny.
-The poll uses the existing authenticated work route. A local-only policy
+The poll uses the existing authenticated work route. With body `{"version":2}` it answers 200 with the limits that the
+daemon keeps for the models of voice control ([voice-models.md](voice-models.md) Section 4). That kept answer has no end
+date, and it is for those models only. A local-only policy
 excludes either role in a pool and preserves local admission. An older client
 that omits the field retains its current value. A person must change it.
 

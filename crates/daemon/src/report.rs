@@ -198,6 +198,14 @@ pub fn switch_unreadable(error: &crate::config::private_file::PrivateFileError) 
     tracing::warn!(%error, "the switch file does not read, so the switch is off");
 }
 
+pub fn voice_switch_unreadable(error: &dyn std::error::Error) {
+    tracing::warn!(%error, "the voice models are off");
+}
+
+pub fn voice_model_failed(cause: daemon_core::model_work::cause::Cause) {
+    tracing::warn!(cause = cause.as_str(), "a voice model did not load");
+}
+
 pub fn claim_failed(cause: Cause) {
     tracing::warn!(%cause, "a claim of model work failed");
 }

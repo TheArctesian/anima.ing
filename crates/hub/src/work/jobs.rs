@@ -17,11 +17,16 @@ mod hosting;
 mod lifecycle;
 mod model;
 mod model_work;
-/// Local-only machines may still return a displaced pin.
+/// What `model-permit` reads for a machine by itself.
 #[derive(Clone, Copy)]
-pub struct LocalPolicy(pub PoolPolicy);
+pub struct LocalPolicy {
+    /// Local-only machines may still return a displaced pin.
+    pub share: PoolPolicy,
+    /// The limits that the daemon keeps for the models of voice control (VOC-044).
+    pub standing: StandingPolicy,
+}
 
-pub use model_work::{ModelBudget, ModelPolicy, PoolPolicy, ReportNote};
+pub use model_work::{ModelBudget, ModelPolicy, PoolPolicy, ReportNote, StandingPolicy};
 mod pinning;
 mod placement;
 mod reasons;

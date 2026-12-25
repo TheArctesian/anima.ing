@@ -1,7 +1,11 @@
 //! Entries of the binary beside the operator commands: the internal ones that the daemon or the
 //! app starts, and the screen-sharing switch (LVS-W4).
 
+use std::io::IsTerminal as _;
 use std::process::ExitCode;
+
+use anima_daemon::config::home::Home;
+use anima_daemon::keys::{self, store::KeyStore};
 
 /// The entries that the daemon or the app starts, not the operator.
 #[cfg_attr(
@@ -39,5 +43,32 @@ pub async fn screen_sharing(turn: anima_daemon::screen_sharing::switch::Turn) ->
             eprintln!("{error}");
             ExitCode::FAILURE
         }
+    }
+}
+
+/// `anima-daemon voice-models <on | off | show>`: its answer on standard output.
+#[cfg(unix)]
+pub fn voice_models(home: &Home, turn: &anima_daemon::model::voice::command::Turn) -> ExitCode {
+    let env = |name: &str| std::env::var(name).ok();
+    match anima_daemon::model::voice::command::run(home, turn, env) {
+        Ok(text) => {
+            println!("{text}");
+            ExitCode::SUCCESS
+        }
+        Err(error) => {
+            eprintln!("{error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// `anima-daemon key read <name>`: the value to standard output, never to a terminal.
+pub fn key_read(name: &str, home: &Home) -> ExitCode {
+    let mut out = std::io::stdout().lock();
+    let to_terminal = out.is_terminal();
+    let asked = (name, chrono::Utc::now());
+    match keys::read(&KeyStore::open(home), asked, (&mut out, to_terminal)) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => crate::failure(&error),
     }
 }

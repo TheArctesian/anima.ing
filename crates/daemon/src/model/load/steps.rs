@@ -3,21 +3,21 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use daemon_core::model_work::cause::Cause;
-use daemon_core::model_work::memory::keep::{Keep, Kept, MAX_FILES};
-use daemon_core::model_work::memory::returns::Displaced;
+use daemon_core::model_work::memory::keep::{Keep, MAX_FILES};
 use daemon_core::model_work::memory::room::{Load, Room, room};
-use daemon_core::model_work::memory::{Held, Memory, OnServer};
+use daemon_core::model_work::memory::{Held, OnServer};
 use daemon_core::model_work::names::Runtime;
 use daemon_core::model_work::router::{Entry, Status, preset};
-use daemon_core::model_work::settings::{self, ServerSettings};
+use daemon_core::model_work::settings::ServerSettings;
 use uuid::Uuid;
 
 use super::router::Waited;
-use super::{At, Loads, OnNode, kept};
+use super::{At, Loads, OnNode};
 use crate::model::cycle::PRESET;
 use crate::model::folders::write_private;
 
 mod draft;
+mod kept_file;
 
 /// What a `model_load` asks.
 pub struct Ask<'a> {
@@ -26,6 +26,8 @@ pub struct Ask<'a> {
     pub settings: &'a ServerSettings,
     pub reserve_bytes: Option<u64>,
     pub keep: Option<Keep>,
+    /// Voice control asks: the load runs on this machine only, and it stays pinned.
+    pub voice: bool,
 }
 
 /// How a load starts: by a `model_load`, or by a return that gives way when `stop` is set.
@@ -48,6 +50,7 @@ impl Loads {
                 settings: &copy.settings,
                 fit: copy.fit.as_ref(),
                 draft_head: copy.draft_head,
+                forgets: copy.voice,
             })
             .collect();
         let text = preset(&entries).ok_or(Cause::CopyNotReady)?;
@@ -57,16 +60,13 @@ impl Loads {
             .map_err(|_| Cause::LimitDisk)
     }
 
-    pub(super) fn save(&self, copy: Uuid) -> Result<(), Cause> {
-        self.kept
-            .get(&copy)
-            .map_or(Ok(()), |kept| kept::write(&self.folders.state, copy, kept))
-    }
-
     /// Unloads `copy` and frees its reservation; a pinned copy that `displaced` names waits for its return. `false`
     /// when the router did not confirm the unload: the copy keeps its reservation, and a later step tries again.
     /// A server that is not ready no longer holds the copy.
     pub(super) async fn unload_one(&mut self, at: &At<'_>, copy: Uuid, displaced: bool) -> bool {
+        if self.speech.end(copy).await {
+            return true;
+        }
         let Some(on_node) = self.copies.get_mut(&copy) else {
             return true;
         };
@@ -117,19 +117,6 @@ impl Loads {
         if displaced && on_node.held.keep.pinned {
             self.mark_displaced(copy, on_node.held.parts, now);
         }
-    }
-
-    /// Marks a pinned copy that lost its memory, so that it waits for its return; a mark soon after its last
-    /// return waits longer.
-    pub(super) fn mark_displaced(&mut self, copy: Uuid, parts: Vec<(Memory, u64)>, now: u64) {
-        let Some(kept) = self.kept.get_mut(&copy) else {
-            return;
-        };
-        let last = kept.returned_at.map(|at| (at, kept.interval));
-        let mark = Displaced::new(copy, Load { parts }, last, now);
-        kept.displaced = true;
-        kept.interval = mark.interval;
-        let _ = self.save(copy);
     }
 
     /// One try of a load. A failed load keeps its memory reservation until the router confirms it no longer
@@ -225,7 +212,10 @@ impl Loads {
                 state: OnServer::Loading,
                 reserved,
                 parts,
-                keep,
+                keep: Keep {
+                    pinned: keep.pinned || ask.voice,
+                    ..keep
+                },
                 used_at: now,
                 returned_unused: false,
             },
@@ -236,6 +226,7 @@ impl Loads {
             decodes: 0,
             fit: None,
             draft_head,
+            voice: ask.voice,
         })
     }
 
@@ -278,7 +269,9 @@ impl Loads {
         let replaces = match self.copies.get(&ask.copy) {
             None => false,
             Some(there) => {
-                let same = there.server == ask.server && there.settings == *ask.settings;
+                let same = there.server == ask.server
+                    && there.settings == *ask.settings
+                    && (there.voice || !ask.voice);
                 match there.held.state {
                     OnServer::Ready | OnServer::Active if same => {
                         return self.kept_after(ask, keep, writes);
@@ -290,7 +283,7 @@ impl Loads {
         };
         let on_node = self.on_node(ask, keep, at)?;
         #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-        if self.try_automatic(at, ask, &on_node).await? {
+        if !self.is_voice(ask.copy) && self.try_automatic(at, ask, &on_node).await? {
             return self.kept_after(ask, keep, writes);
         }
         let load = Load {
@@ -317,23 +310,5 @@ impl Loads {
         self.load_one(at, on_node, &By::Order).await?;
         tracing::info!(copy=%ask.copy,engine="llama.cpp",reason="fits memory budget",startup_ms=started.elapsed().as_millis(),parts=?load.parts,"Local model ready");
         self.kept_after(ask, keep, writes)
-    }
-
-    /// The keep after a load: its keep, and, when the node keeps a file for the copy, its server, its settings and
-    /// no mark.
-    fn kept_after(&mut self, ask: &Ask<'_>, keep: Keep, writes: bool) -> Result<(), Cause> {
-        if let Some(on_node) = self.copies.get_mut(&ask.copy) {
-            on_node.held.keep = keep;
-        }
-        if !writes {
-            return Ok(());
-        }
-        let kept = self.kept.entry(ask.copy).or_insert_with(|| Kept::new(keep));
-        kept.keep = keep;
-        kept.displaced = false;
-        kept.server = Some(ask.server);
-        kept.settings = settings::to_json(ask.settings);
-        kept.reserve_bytes = ask.reserve_bytes;
-        self.save(ask.copy)
     }
 }

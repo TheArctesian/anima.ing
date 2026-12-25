@@ -294,7 +294,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (498)
+## 4. Checks that only the operator can do (499)
 
 | Check | What |
 | --- | --- |
@@ -756,6 +756,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-521 | Claude in Chat through the person's own sign-in (CH25) |
 | HT-522 | The phone bar, Extensions and Logs on a real phone (M2-17) |
 | HT-520 | A thread of Code is the same on each device |
+| HT-529 | A voice model with no hub, on battery and after a restart (VC9) |
 | HT-528 | A computer stays awake by its device setting |
 | HT-527 | A new node hosts from its setup, and Docker is installed |
 | HT-525 | One command on a real device |

@@ -2052,6 +2052,8 @@ export type ModelFitState =
 export type ModelFormat =
   | 'GGUF'
   | 'MLX'
+  /** The four files of a speech model of voice control (voice-models contract, Section 7). */
+  | 'ONNX_TRANSDUCER'
   | 'SAFETENSORS';
 
 /** Where a search of Hugging Face looks (LIBM-004, R-746). */

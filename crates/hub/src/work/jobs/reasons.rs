@@ -95,6 +95,11 @@ pub fn unfit(job: &Job, why: Unfit) -> String {
     match why {
         Unfit::NeverAsked => "the machine never asked this hub for work".to_owned(),
         Unfit::TakesNoWork => "the machine takes no work".to_owned(),
+        Unfit::Format => {
+            "the machine does not take a model of this kind: a speech model needs a Mac with Apple \
+             silicon and the current Anima"
+                .to_owned()
+        }
         Unfit::Requirement(Verdict::Type) => {
             format!(
                 "the machine takes no work of the type {}",
