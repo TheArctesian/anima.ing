@@ -1,6 +1,6 @@
-const gallery = 'apps/client/browser/gallery/';
+export const gallery = 'apps/client/browser/gallery/';
 
-interface Declaration {
+export interface Declaration {
   id: string;
   path: string;
   line: number;
@@ -57,6 +57,14 @@ function screen(path: string, title: string, catalogue: readonly Declaration[]) 
   }));
 }
 
+export function sourceLinks(item: Pick<GalleryCase, 'path' | 'line' | 'titles'>, catalogue: readonly Declaration[]) {
+  const { path, line, titles } = item;
+  const title = titles[titles.length - 1];
+  const declarationId = unique(catalogue.filter(row => row.kind === 'gallery' && row.path === path
+    && row.line === line && (row.dynamic || row.title === title)));
+  return { declarationId, screenId: screen(path, title, catalogue) };
+}
+
 /**
  * Parse the single-project gallery's Playwright --list --reporter=json output.
  * Supply scenarios from the same checkout. This enumerates only the selected
@@ -78,12 +86,11 @@ export function galleryCases(report: unknown, catalogue: readonly Declaration[])
       if (tests.length !== 1 || !tests[0].projectName || !tests[0].expectedStatus || tests[0].results.length !== 0) {
         throw new Error('Expected a single-project Playwright listing without execution results');
       }
-      const declarationId = unique(catalogue.filter(row => row.kind === 'gallery' && row.path === path
-        && row.line === line && (row.dynamic || row.title === title)));
       const { projectName: project, expectedStatus } = tests[0];
       engine ??= project;
       if (project !== engine) throw new Error('Mixed Playwright projects');
-      cases.push({ id, project, path, line, titles: [...titles, title], expectedStatus, declarationId, screenId: screen(path, title, catalogue) });
+      const item = { id, project, path, line, titles: [...titles, title], expectedStatus };
+      cases.push({ ...item, ...sourceLinks(item, catalogue) });
     }
     for (const child of suite.suites ?? []) visit(child, titles);
   }
