@@ -52,9 +52,12 @@ mod import;
 mod runner;
 
 #[tokio::test]
-async fn thr_281_the_read_tools_are_listed_and_the_change_tools_wait_for_allow_write() {
+async fn thr_281_a_read_only_agent_gets_the_read_tools_and_not_the_change_tools() {
     let hub = hub().await;
-    let mut session = Desk::new().start(&hub, LOGIN_TOKEN, &[]).await.0;
+    let mut session = Desk::new()
+        .start(&hub, LOGIN_TOKEN, &["--read-only"])
+        .await
+        .0;
     let names = session.tool_names().await;
     for read in &TOOLS[..5] {
         assert!(names.iter().any(|name| name == read), "{read}");

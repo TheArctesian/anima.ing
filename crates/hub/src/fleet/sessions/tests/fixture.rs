@@ -105,6 +105,7 @@ pub(in crate::fleet::sessions) fn request() -> StartRequest {
             timezone: Some("Europe/Berlin".to_owned()),
         },
         view_only: false,
+        command: None,
         wake: None,
     }
 }

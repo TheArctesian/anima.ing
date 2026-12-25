@@ -43,8 +43,25 @@ it('ignores repeated clicks until the action settles', async () => {
   action.click();
   action.click();
   expect(run).toHaveBeenCalledOnce();
+  flushSync();
+  expect(action.getAttribute('aria-disabled')).toBe('true');
   await Promise.resolve();
+  flushSync();
+  expect(action.getAttribute('aria-disabled')).toBe('false');
   action.click();
   expect(run).toHaveBeenCalledTimes(2);
   expect(dismiss).not.toHaveBeenCalled();
+});
+
+it('leaves composing and held Escape alone and keeps Close independent of the action', () => {
+  const { close, dismiss, run } = show();
+  close.focus();
+  for (const flags of [{ isComposing: true }, { repeat: true }]) {
+    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true, ...flags });
+    expect(close.dispatchEvent(event)).toBe(true);
+  }
+  expect(dismiss).not.toHaveBeenCalled();
+  close.click();
+  expect(dismiss).toHaveBeenCalledOnce();
+  expect(run).not.toHaveBeenCalled();
 });

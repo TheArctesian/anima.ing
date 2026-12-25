@@ -1,0 +1,79 @@
+import { expect, test } from 'bun:test';
+import { changes, closure, dependencies, impact } from '../../src/coverage/impact.ts';
+
+test('resolves local Svelte, lazy, style and library imports without traversing packages', () => {
+  const names = ['apps/client/src/lib/test.svelte.ts', 'a/component.svelte', 'a/shared.css'];
+  const files = new Map(names.map(path => [path, 'blob']));
+  const source = "import { a } from '$lib/test.svelte'; import('./component.svelte'); @import './shared.css'; import 'svelte';";
+  expect(dependencies('a/main.ts', source, files)).toEqual(names.sort());
+});
+
+test('cycles terminate and dependency edits invalidate unchanged callers', () => {
+  expect([...closure('a', new Map([['a', ['b']], ['b', ['c', 'a']]]))]).toEqual(['a', 'b', 'c']);
+  const a = { path: 'a', blob: '1', fingerprint: '1' };
+  const b = { ...a, path: 'b' };
+  expect(changes([a, b, { ...a, path: 'd' }], [{ ...a, fingerprint: '2' }, { ...b, blob: '2' }, { ...a, path: 'c' }]))
+    .toEqual({ added: ['c'], edited: ['b'], impacted: ['a'], removed: ['d'] });
+});
+
+function fixture(files: Record<string, string>) {
+  const blobs = new Map(Object.entries(files));
+  const tree = { sha: 'fixture', blobs, read: (path: string) => files[path] };
+  const before = impact(tree);
+  const affected = (target: string, edit: string) => {
+    if (!blobs.has(edit)) throw new Error('Missing fixture ' + edit);
+    const after = impact({ ...tree, blobs: new Map(blobs).set(edit, 'changed') });
+    return after.fingerprint(target) !== before.fingerprint(target);
+  };
+  return { before, affected };
+}
+
+test('nested route layouts, shared shell imports and sibling loads affect the right pages', () => {
+  const routes = 'apps/client/src/routes/';
+  const page = routes + 'hosting/[id]/+page.svelte';
+  const sibling = routes + 'settings/+page.svelte';
+  const layout = routes + 'hosting/+layout.svelte';
+  const load = routes + 'hosting/[id]/+page.server.ts';
+  const nav = 'apps/client/src/lib/Nav.svelte';
+  const { before, affected } = fixture({
+    [routes + '+layout.svelte']: "import Nav from '$lib/Nav.svelte';",
+    [nav]: '', [layout]: '', [load]: '', [page]: '', [sibling]: '',
+  });
+  expect(before.graph[page]).toEqual([routes + '+layout.svelte', layout, load]);
+  expect(affected(page, layout)).toBe(true);
+  expect(affected(page, load)).toBe(true);
+  expect(affected(sibling, layout)).toBe(false);
+  expect(affected(sibling, load)).toBe(false);
+  expect(affected('apps/client/src/lib/Field.svelte', nav)).toBe(true);
+});
+
+test('browser scenarios include imported steps, implicit setup and synthetic fixtures', () => {
+  const browser = 'apps/client/browser/';
+  const screen = browser + 'gallery/screens-settings.ts';
+  const steps = browser + 'gallery/steps.ts';
+  const helper = browser + 'acceptance/screens.ts';
+  const setup = browser + 'playwright.config.ts';
+  const synthetic = browser + 'synthetic/fixtures.ts';
+  const page = 'apps/client/src/routes/+page.svelte';
+  const { affected } = fixture({
+    [screen]: "import { openSettings } from './steps';",
+    [steps]: "export { openDevices } from '../acceptance/screens';",
+    [helper]: '', [setup]: '', [synthetic]: '', [page]: '',
+  });
+  for (const path of [steps, helper, setup, synthetic]) {
+    expect(affected(screen, path)).toBe(true);
+    expect(affected(page, path)).toBe(false);
+  }
+});
+
+test('native fallback covers platform descriptors and resources without unrelated documentation', () => {
+  const view = 'apps/desktop/ios/View.swift';
+  const config = 'apps/desktop/src-tauri/tauri.ios.conf.json';
+  const slide = 'os/installer/calamares/show.qml';
+  const docs = 'docs/sample.html';
+  const { affected } = fixture({ [view]: '', [config]: '', [slide]: '', [docs]: '', 'Cargo.lock': '' });
+  expect(affected(view, config)).toBe(true);
+  expect(affected(view, 'Cargo.lock')).toBe(true);
+  expect(affected(view, docs)).toBe(false);
+  expect(affected(slide, config)).toBe(false);
+});

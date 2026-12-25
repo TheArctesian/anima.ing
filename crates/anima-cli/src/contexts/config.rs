@@ -34,6 +34,9 @@ pub struct McpPermissions {
     /// The default of the change tools.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub change: Option<String>,
+    /// "Ask before destructive actions" (MCP-025).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub ask_destructive: bool,
     /// Explicit choices, by tool name.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub tools: BTreeMap<String, String>,

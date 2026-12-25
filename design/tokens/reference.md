@@ -72,6 +72,7 @@ Generated from `design/tokens/*.tokens.json` (TOK-001). Names follow contract K5
 | `phone-bar` | `--phone-bar: var(--nord-0)` = `#2E3440`<br>light: `--phone-bar: var(--nord-0)` = `#2E3440` | The bar at the bottom of a phone, dark in both appearances (MOB-010). |
 | `phone-bar-text` | `--phone-bar-text: var(--nord-4)` = `#D8DEE9`<br>light: `--phone-bar-text: var(--nord-4)` = `#D8DEE9` | An item of the phone bar (MOB-010). |
 | `phone-bar-current` | `--phone-bar-current: var(--nord-6)` = `#ECEFF4`<br>light: `--phone-bar-current: var(--nord-white)` = `#FFFFFF` | The current item of the phone bar (MOB-010). |
+| `phone-bar-selected` | `--phone-bar-selected: var(--nord-1)` = `#3B4252`<br>light: `--phone-bar-selected: var(--nord-1)` = `#3B4252` | Background of the selected icon on the dark phone bar (MOB-010). |
 | `phone-bar-mark` | `--phone-bar-mark: var(--nord-8)` = `#88C0D0`<br>light: `--phone-bar-mark: var(--nord-8)` = `#88C0D0` | The mark over the current item of the phone bar, and its focus ring (MOB-010). |
 | `phone-bar-count` | `--phone-bar-count: var(--nord-13)` = `#EBCB8B`<br>light: `--phone-bar-count: var(--nord-13)` = `#EBCB8B` | The count on an item of the phone bar: how many threads need you (MOB-010). |
 | `on-phone-bar-count` | `--on-phone-bar-count: var(--nord-0)` = `#2E3440`<br>light: `--on-phone-bar-count: var(--nord-0)` = `#2E3440` | The number in the count of the phone bar (MOB-010). |
@@ -139,6 +140,7 @@ Generated from `design/tokens/*.tokens.json` (TOK-001). Names follow contract K5
 | `phone-bar` | `--phone-bar: var(--graphite-dark-base)` = `#1B1D21`<br>light: `--phone-bar: var(--graphite-polar-0)` = `#2E3440` | The bar at the bottom of a phone, dark in both appearances (MOB-010). |
 | `phone-bar-text` | `--phone-bar-text: var(--graphite-dark-text-secondary)` = `#A4A8B0`<br>light: `--phone-bar-text: var(--graphite-snow-4)` = `#D8DEE9` | An item of the phone bar (MOB-010). |
 | `phone-bar-current` | `--phone-bar-current: var(--graphite-dark-text)` = `#E6E7E9`<br>light: `--phone-bar-current: var(--graphite-white)` = `#FFFFFF` | The current item of the phone bar (MOB-010). |
+| `phone-bar-selected` | `--phone-bar-selected: var(--graphite-dark-border-subtle)` = `#2C3036`<br>light: `--phone-bar-selected: var(--graphite-dark-border-subtle)` = `#2C3036` | Background of the selected icon on the dark phone bar (MOB-010). |
 | `phone-bar-mark` | `--phone-bar-mark: var(--graphite-frost-8)` = `#88C0D0`<br>light: `--phone-bar-mark: var(--graphite-frost-8)` = `#88C0D0` | The mark over the current item of the phone bar, and its focus ring (MOB-010). |
 | `phone-bar-count` | `--phone-bar-count: var(--graphite-aurora-13)` = `#EBCB8B`<br>light: `--phone-bar-count: var(--graphite-aurora-13)` = `#EBCB8B` | The count on an item of the phone bar: how many threads need you (MOB-010). |
 | `on-phone-bar-count` | `--on-phone-bar-count: var(--graphite-dark-sunken)` = `#16181B`<br>light: `--on-phone-bar-count: var(--graphite-dark-sunken)` = `#16181B` | The number in the count of the phone bar (MOB-010). |
@@ -401,7 +403,9 @@ Generated from `design/tokens/*.tokens.json` (TOK-001). Names follow contract K5
 | --- | --- | --- |
 | `radius-sm` | `--radius-sm: 2px` | Inner details: chips, menu items (UR-7 D8) |
 | `radius-md` | `--radius-md: 4px` | Controls, inputs, tiles: straight-edged (UR-7 D8) |
-| `radius-lg` | `--radius-lg: 4px` | Panels, dialogs: the same 4 px, no larger rounding (UR-7 D8) |
+| `radius-lg` | `--radius-lg: 4px` | Compact panels and dialogs (UR-7 D8) |
+| `radius-control` | `--radius-control: 8px` | Inset controls and navigation selections |
+| `radius-panel` | `--radius-panel: 12px` | Grouped preferences, notices and raised surfaces |
 | `radius-pill` | `--radius-pill: 999px` | Status dots only, never containers (UR-7 D8) |
 
 ## size.border

@@ -65,7 +65,7 @@ describe('CSS spring curves (D-4)', () => {
 });
 
 const SPEC_VALUES: Record<string, string> = {
-  'radius-sm': '2px', 'radius-md': '4px', 'radius-lg': '4px', 'radius-pill': '999px',
+  'radius-sm': '2px', 'radius-md': '4px', 'radius-lg': '4px', 'radius-control': '8px', 'radius-panel': '12px', 'radius-pill': '999px',
   'border-thin': '1px', 'border-focus': '2px',
   'icon-sm': '1rem', 'icon-md': '1.125rem', 'icon-lg': '1.25rem',
   'control-sm': '1.75rem', 'control-md': '2rem', 'control-lg': '2.5rem',

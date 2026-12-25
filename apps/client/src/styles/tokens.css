@@ -175,6 +175,8 @@
   --radius-sm: 2px;
   --radius-md: 4px;
   --radius-lg: 4px;
+  --radius-control: 8px;
+  --radius-panel: 12px;
   --radius-pill: 999px;
   --border-thin: 1px;
   --border-focus: 2px;
@@ -258,6 +260,7 @@
   --phone-bar: var(--graphite-dark-base);
   --phone-bar-text: var(--graphite-dark-text-secondary);
   --phone-bar-current: var(--graphite-dark-text);
+  --phone-bar-selected: var(--graphite-dark-border-subtle);
   --phone-bar-mark: var(--graphite-frost-8);
   --phone-bar-count: var(--graphite-aurora-13);
   --on-phone-bar-count: var(--graphite-dark-sunken);
@@ -320,6 +323,7 @@
   --phone-bar: var(--graphite-polar-0);
   --phone-bar-text: var(--graphite-snow-4);
   --phone-bar-current: var(--graphite-white);
+  --phone-bar-selected: var(--graphite-dark-border-subtle);
   --phone-bar-mark: var(--graphite-frost-8);
   --phone-bar-count: var(--graphite-aurora-13);
   --on-phone-bar-count: var(--graphite-dark-sunken);
@@ -383,6 +387,7 @@
     --phone-bar: var(--graphite-polar-0);
     --phone-bar-text: var(--graphite-snow-4);
     --phone-bar-current: var(--graphite-white);
+    --phone-bar-selected: var(--graphite-dark-border-subtle);
     --phone-bar-mark: var(--graphite-frost-8);
     --phone-bar-count: var(--graphite-aurora-13);
     --on-phone-bar-count: var(--graphite-dark-sunken);
@@ -449,6 +454,7 @@
   --phone-bar: var(--nord-0);
   --phone-bar-text: var(--nord-4);
   --phone-bar-current: var(--nord-6);
+  --phone-bar-selected: var(--nord-1);
   --phone-bar-mark: var(--nord-8);
   --phone-bar-count: var(--nord-13);
   --on-phone-bar-count: var(--nord-0);
@@ -511,6 +517,7 @@
   --phone-bar: var(--nord-0);
   --phone-bar-text: var(--nord-4);
   --phone-bar-current: var(--nord-white);
+  --phone-bar-selected: var(--nord-1);
   --phone-bar-mark: var(--nord-8);
   --phone-bar-count: var(--nord-13);
   --on-phone-bar-count: var(--nord-0);
@@ -574,6 +581,7 @@
     --phone-bar: var(--nord-0);
     --phone-bar-text: var(--nord-4);
     --phone-bar-current: var(--nord-white);
+    --phone-bar-selected: var(--nord-1);
     --phone-bar-mark: var(--nord-8);
     --phone-bar-count: var(--nord-13);
     --on-phone-bar-count: var(--nord-0);

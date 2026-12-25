@@ -4771,6 +4771,8 @@ input StartSessionInput {
   display: DisplayInput!
   "Open an RDP or VNC session without control or data transfer."
   viewOnly: Boolean
+  "Run this one command and end, in place of a login shell; SSH only, at most 4096 bytes. The audit log keeps the text, with known secrets redacted (RA-091)."
+  command: String
 }
 
 # ---------------------------------------------------------------- builds (WP-36, R-107)

@@ -3,6 +3,7 @@
 
 use std::{net::IpAddr, time::Duration};
 
+use chrono::{DateTime, Utc};
 use serde_json::json;
 
 use super::{
@@ -33,17 +34,17 @@ impl CloudServers {
     /// device in the hub is the caller's to remove.
     pub(crate) async fn remove(&self, server: &CloudServer, by: Record) -> Result<(), Error> {
         let account = self.account(server.account_id).await?;
-        let gone = {
-            let opened = self.opened(&account).await?;
-            let late = by.now - server.created_at > longest_unseen(account.provider);
-            match found(&*opened, server, late).await {
-                Ok(Some(id)) => gone(&*opened, &id).await,
-                Ok(None) => Ok(()),
-                Err(error) => Err(error),
+        let deleted = self.end_at_provider(&account, server, by.now).await?;
+        if let Err(error) = self.leave_link(server, &by).await {
+            if deleted {
+                // The disk is gone, so the log says so now: the next try finds no server to delete.
+                let mut tx = self.db.begin().await?;
+                let entry = removed_entry(&account, server);
+                by.trail().write(&mut tx, entry).await?;
+                tx.commit().await?;
             }
-        };
-        self.noted(&account, gone).await?;
-        self.leave_link(server, &by).await?;
+            return Err(error);
+        }
         let mut tx = self.db.begin().await?;
         let until = limits::billed_until(server, by.now);
         store::keep_billed(&mut tx, server, (by.now, until)).await?;
@@ -51,6 +52,25 @@ impl CloudServers {
         let entry = removed_entry(&account, server);
         by.trail().write(&mut tx, entry).await?;
         Ok(tx.commit().await?)
+    }
+
+    /// Whether the provider had the server, and deleted it.
+    async fn end_at_provider(
+        &self,
+        account: &Account,
+        server: &CloudServer,
+        now: DateTime<Utc>,
+    ) -> Result<bool, Error> {
+        let deleted = {
+            let opened = self.opened(account).await?;
+            let late = now - server.created_at > longest_unseen(account.provider);
+            match found(&*opened, server, late).await {
+                Ok(Some(id)) => gone(&*opened, &id).await.map(|()| true),
+                Ok(None) => Ok(false),
+                Err(error) => Err(error),
+            }
+        };
+        self.noted(account, deleted).await
     }
 
     async fn leave_link(&self, server: &CloudServer, by: &Record) -> Result<(), Error> {

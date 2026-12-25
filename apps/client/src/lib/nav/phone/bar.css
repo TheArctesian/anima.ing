@@ -4,7 +4,7 @@
  * status are not in it.
  *
  * The sizes are those of the mockup, frame 6 (docs/mockup/mobile/index.html): a bar of 64 px, 22 px icons, 13 px words,
- * and a mark of 3 px over the whole width of the current destination. The bar is dark in both appearances.
+ * and a rounded highlight behind the current icon. The bar is dark in both appearances.
  *
  * The rules name the bar by its id, so they stand above the rules that each component has for the icons-only bar.
  * The width is the compact breakpoint, as in `layout.svelte.ts`.
@@ -57,6 +57,7 @@
   }
 
   #main-nav .item .icon {
+    position: relative;
     inline-size: 22px;
     block-size: 22px;
     color: inherit;
@@ -67,15 +68,18 @@
     font-weight: var(--weight-medium);
   }
 
-  /* The mark over the current destination: a shape as well as a colour (UI-003). */
+  /* The active icon has a distinct silhouette as well as colour (UI-003). */
+  #main-nav .item[aria-current="page"] .icon { color: var(--phone-bar-mark); }
   #main-nav .item[aria-current="page"]::before {
     content: "";
     position: absolute;
-    inset: 0 0 auto;
-    inline-size: auto;
-    block-size: 3px;
-    border-radius: 0;
-    background: var(--phone-bar-mark);
+    inset: auto;
+    inset-block-start: calc((var(--phone-bar-size) - var(--text-sm) * var(--leading-tight) - var(--space-1) - var(--control-sm)) / 2);
+    inline-size: var(--space-12);
+    block-size: var(--control-sm);
+    border-radius: var(--radius-pill);
+    background: var(--phone-bar-selected);
+    pointer-events: none;
   }
 
   /* The bar ends at the edge of the screen, so the ring of the focus is inside the item. */

@@ -79,7 +79,7 @@ impl SessionTool {
                 Access::Write,
                 Effect::Removes,
                 "Ends a live remote session at once: the person connected loses the \
-                 connection. Ask the operator first. A session that has ended comes back \
+                 connection. A session that has ended comes back \
                  unchanged. Returns the session with its end time and reason.",
             )
             .returns(&[("session", "object", SESSION)]),
