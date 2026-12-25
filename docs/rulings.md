@@ -10650,3 +10650,21 @@ any command on that device". They added: "I like the princible now as agents are
 It decides, against the recommendation: the agent repairs with no approval, also when a repair cannot be undone. The three protections are
 a condition of it, so no repair can ship before them (PRB-035 to PRB-037). It is for the runs that a problem starts. It changes no
 other approval of Code (THR-031) and no confirmation of the client (UI-033). The session wrote the details as a proposal. It names no task (PLN-007).
+
+## R-NEW-problemask — An option to ask first for risky changes
+
+Operator, 2026-12-25, first-hand in the session that records it, about the warning of R-NEW-problemfix: "for this you should also have the
+option to ask first for risky operations".
+
+It adds one option to the warning that a person sees before they turn on a bot with the trigger Problem. R-NEW-problemfix stays the default: with the
+option off, the agent repairs anything. The session chose "off by default" and the meaning of "risky" (PRB-038 and PRB-039 of
+[problem-agents.md](proposals/problem-agents.md)) as a proposal. It names no task (PLN-007).
+
+## R-NEW-problemnight — A problem agent starts at once and tells at once, at each hour
+
+Operator, 2026-12-25, first-hand in the same message. They were asked OD-PRB5 of [problem-agents.md](proposals/problem-agents.md): repair at night
+and tell in the morning (the recommendation), repair and tell at once, or wait until the morning. The answer: "No queit hours just fix it and
+tell you".
+
+It decides, against the recommendation: the run and its messages do not wait for quiet hours. It is for the runs that a problem starts, and changes
+no other notification. It names no task (PLN-007).

@@ -1,7 +1,7 @@
 ---
 kind: Proposal
 state: Draft
-evidence: R-NEW-problemtrigger (2026-12-25) decides OD-PRB1: a problem is a trigger of a bot. R-NEW-problemplace (2026-12-25) decides OD-PRB2: the hub picks the best machine for the run. R-NEW-problemlogin (2026-12-25) decides OD-PRB7: on a machine of the operator, the run has their login. R-NEW-problemfix (2026-12-25) decides OD-PRB3: the agent repairs with no approval, with three protections. Version 1 (2026-12-25) is the first form, written at the word of the operator in chat. PRB-001 to PRB-037 are not approved. Nothing is built from it. Its open decisions are OD-PRB4 to OD-PRB6.
+evidence: R-NEW-problemtrigger (2026-12-25) decides OD-PRB1: a problem is a trigger of a bot. R-NEW-problemplace (2026-12-25) decides OD-PRB2: the hub picks the best machine for the run. R-NEW-problemlogin (2026-12-25) decides OD-PRB7: on a machine of the operator, the run has their login. R-NEW-problemfix (2026-12-25) decides OD-PRB3: the agent repairs with no approval, with three protections. R-NEW-problemask (2026-12-25) adds the option "Ask first for risky changes". R-NEW-problemnight (2026-12-25) decides OD-PRB5: the agent starts and tells the person at once, at each hour. Version 1 (2026-12-25) is the first form, written at the word of the operator in chat. PRB-001 to PRB-040 are not approved. Nothing is built from it. Its open decisions are OD-PRB4 and OD-PRB6.
 ---
 
 # Proposal: problems that start an agent (a check fails, an agent finds the cause and repairs it)
@@ -13,7 +13,7 @@ From: the operator, 2026-12-25, in the session that compared Anima.ing with Pi R
 Status: the header of this document holds the state (PLN-020). It is a proposal: build nothing from it (PLN-007).
 Map: [work-plan.md](../work-plan.md), categories See and Use. It serves row 4.24 of the
 [priority order](../plan/priorities.md), because it adds a trigger to the bots of Code (THR-261).
-Identifiers: PRB-001 to PRB-037, OD-PRB1 to OD-PRB7, tasks PB0 to PB8.
+Identifiers: PRB-001 to PRB-040, OD-PRB1 to OD-PRB7, tasks PB0 to PB8.
 Language: STE (design specification Section 0).
 
 ## 1. The proposal in short
@@ -27,7 +27,7 @@ on the phone what was wrong and what the agent did.
 **The agent can do each repair that it thinks is right, with no approval** (R-NEW-problemfix). It has the login of the operator
 (R-NEW-problemlogin). Three protections stay: a warning before the bot is turned on, a **Stop** button on the notification, and "Do not
 touch", which blocks each command of the agent on that device. When only the hub can take the run, the agent has no
-login, and it can only propose (PRB-012).
+login, and it can only propose (PRB-012). The person can also turn on **Ask first for risky changes** (PRB-038).
 
 ## 2. What exists
 
@@ -106,7 +106,7 @@ Read on `origin/dev` at `c200c40a37` (2026-12-25). "Built" means that the code i
 
 ### 3.4 The repair (R-NEW-problemfix)
 
-- **PRB-020.** The agent makes the repair with no approval. This includes a repair that cannot be undone.
+- **PRB-020.** The agent makes the repair with no approval. This includes a repair that cannot be undone, unless the option of PRB-038 is on.
 - **PRB-021.** The instructions of the run must tell the agent: prefer a repair that can be undone; before a change that cannot be undone, make a
   copy or a snapshot when the device has one; change only what the problem needs; stop when it is not sure. This is guidance and not a lock.
 - **PRB-022.** When the run is on the hub (no login), or when the agent chooses to ask, the report has at most three proposed repairs. The person can
@@ -139,6 +139,15 @@ Read on `origin/dev` at `c200c40a37` (2026-12-25). "Built" means that the code i
 - **PRB-037.** The first notification of a run has a **Stop** button. It works on the lock screen of the phone after the unlock of the phone. Stop ends the
   agent and refuses its next command. It does not undo what is done, and the message says what was done.
 
+- **PRB-038.** (R-NEW-problemask.) The warning of PRB-035 has the option **Ask first for risky changes**. It is off by default, and the
+  person can change it later for the bot. When it is on, the agent does all other repairs by itself and asks only for a risky one.
+- **PRB-039.** A change is risky when it cannot be undone (the tier `name` of UI-033), or when it deletes data, restarts or turns off a whole device,
+  or changes the network, the firewall or a sign-in. For a named action the hub decides this and holds the action until the
+  person answers. For a command the hub cannot know all that it does: the agent must say if it is risky, and the hub also holds a command
+  with a known risky word. The option must say this: "Commands are checked as well as possible." The question shows the exact action and has **Approve** and **Do
+  not do it**. An agent cannot answer it (THR-031). With no answer nothing is done, and the problem stays open.
+- **PRB-040.** (R-NEW-problemnight.) The agent starts at each hour, and each of its messages is sent at once. Quiet hours do not delay a run of this trigger or its messages.
+
 ### 3.7 Limits and records
 
 - **PRB-027.** The rules of the bots stay: the confirmation of the terms (THR-273), the usage limit (THR-276), one run at
@@ -153,7 +162,7 @@ Read on `origin/dev` at `c200c40a37` (2026-12-25). "Built" means that the code i
 1. 03:04, on the phone: **"NAS: disk check is Down."** This message is the same as today.
 2. 03:07: **"NAS: an agent is looking at this. Stop"**
 3. 03:12: **"NAS: repaired. Old backups filled the disk."**
-4. The person opens it in the morning. The report has three lines, the facts, and what changed: "Deleted 14 backups older than 90 days,
+4. The person opens it. The report has three lines, the facts, and what changed: "Deleted 14 backups older than 90 days,
    212 GB. **Cannot be undone.**" The disk is at 61 %, and the check is Up since 03:12.
 
 The problem on the Devices page (DEV-026) gets the line "An agent is looking" and then the result.
@@ -162,7 +171,7 @@ The problem on the Devices page (DEV-026) gets the line "An agent is looking" an
 
 - The text of a log can be written by an attacker. PRB-010 marks it, but a model can still believe it. On the hub the
   protection is that the run cannot act. On a machine it **can** act, with the login of the operator, at an hour when nobody looks. The
-  operator accepted this (R-NEW-problemlogin, R-NEW-problemfix). What stays: the fence, the warning (PRB-035), "Do not touch" (PRB-036),
+  operator accepted this (R-NEW-problemlogin, R-NEW-problemfix). What stays: the fence, the warning (PRB-035), the option to ask first (PRB-038), "Do not touch" (PRB-036),
   Stop (PRB-037), the pause of MCP-049, the limit of PRB-007, and the audit log.
 - The largest risk is a repair that cannot be undone and is wrong. PRB-021 lowers it and does not remove it. "Do not touch" is the only
   real lock, so the warning of PRB-035 must offer the list of devices to set it on.
@@ -184,9 +193,9 @@ No task can start before a ruling names it.
 | PB3 | The trigger with its wait, its grouping and its limits, and a report from the brief alone | PB1, PB2, a security read | Not started |
 | PB4 | The mockup, then the report on the phone and on the Devices page | PB3 | Not started |
 | PB5 | The look list in the daemon, for a run on the hub | PB3, OD-PRB4 | Not started |
-| PB6 | The three protections (PRB-035 to PRB-037), with the text of MCP-046 | PB4, a security read | Not started |
+| PB6 | The three protections and the option to ask first (PRB-035 to PRB-039), with the text of MCP-046 | PB4, a security read | Not started |
 | PB7 | The watch after a repair (PRB-025) | PB6; GOA-008 | Not started |
-| PB8 | The choice of the machine and the run on it (PRB-031 to PRB-037) | PB6, a security read. RT9 makes the choice better, and is not necessary for the first version | Not started |
+| PB8 | The choice of the machine and the run on it (PRB-031 to PRB-040) | PB6, a security read. RT9 makes the choice better, and is not necessary for the first version | Not started |
 
 **The smallest useful version is PB1 to PB4:** a cause on the phone. The repairs come with PB8, and never before the protections of PB6.
 
@@ -199,6 +208,8 @@ No task can start before a ruling names it.
 - A test turns off the network of the hub. One run at most starts.
 - A test tries each write mutation, each session and each secret read from inside a run on the hub. Each must fail.
 - A test turns on MCP-049 and "Do not touch" during a run on a machine. The next change must fail.
+- With "Ask first" on, a test tries each named action of the tier `name`, and 30 risky commands. Each named action must wait. The count of commands
+  that did not wait is in the record, and the text of the option must agree with it.
 - A test presses Stop during a command. No later command of the run may start.
 - A human check on the phone, with a real full disk on a test device.
 
@@ -216,6 +227,6 @@ No task can start before a ruling names it.
 | OD-PRB2 | Where does the run work? | (A) On the hub, with no way into a device. (B) On a machine that you select, with your login. Recommendation: A for the first version. B gives the agent a full shell, so "only looks" would be a promise and not a fact | Decided (R-NEW-problemplace): neither. The hub picks the machine with the most free resources that fits the situation (PRB-031 to PRB-034) |
 | OD-PRB3 | Can a repair run without you, later? | (A) No. (B) Yes, for named actions that can be put back and that you selected before. Recommendation: A now. Ask again after 50 repairs that you approved | Decided (R-NEW-problemfix): the agent repairs anything with no approval, with the three protections of Section 3.6 |
 | OD-PRB4 | Can the agent read the last lines of a service log? | (A) Yes, after redaction, with a switch for each device. (B) No. Recommendation: A. Many causes are only in the log, but a log can hold private text. Since R-NEW-problemlogin this is only for a run on the hub: a run with your login can read the logs | Open |
-| OD-PRB5 | Does the agent start at night, or wait for the morning? | (A) At once. (B) Only the message waits, by your quiet hours. (C) Both wait. Recommendation: B | Open |
+| OD-PRB5 | Does the agent start at night, or wait for the morning? | (A) At once. (B) Only the message waits, by your quiet hours. (C) Both wait. Recommendation: B | Decided (R-NEW-problemnight): A, against the recommendation. The messages do not wait either |
 | OD-PRB6 | How long does the hub wait before it starts an agent? | (A) 3 minutes. (B) 10 minutes. (C) None. Recommendation: A | Open |
 | OD-PRB7 | When the run works on a machine that is not the hub, what can it reach? | (A) The same as on the hub: a locked container with no login, so it can only look. Until that container exists on nodes, only the hub is a candidate. (B) Your login, as each thread has. Then each node can be picked at once, but the agent can change your machines with no question. Recommendation: A, because the run starts with nobody there and reads text of a broken machine | Decided (R-NEW-problemlogin): B, against the recommendation |
