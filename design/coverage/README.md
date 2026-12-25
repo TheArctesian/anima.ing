@@ -64,3 +64,19 @@ work with the active owner to avoid losing it. Complete a claim with `bun design
 On interruption check the active thread, processes, agents and worktree before recording a verified interruption.
 Never expire an active claim on elapsed time alone. The next tick may resume unfinished work.
 The native scheduler stores the local thread and schedule IDs. Keep those identifiers off shared branches.
+
+## Evidence integrity
+
+The scanner uses the committed local HEAD ledger and refuses edits to scanner or ledger files.
+Inventory records both the source SHA and the ledger revision. Refresh the listing on the exact
+reviewed source checkout before scanning. Bind gallery cases with the Playwright keys and
+fingerprints from inventory.json under bindings. A static screen name alone cannot earn credit.
+Absent or invalid listings and skipped or unmapped cases go to backlog.json. A change to a
+declaration, fixture, harness or linked screen requires a new comparison.
+
+The [artifact tests](../tests/coverage/artifacts.test.ts) show the manifest format.
+Store each approved synthetic artifact and its JSON manifest by the lowercase SHA-256 digest
+of its bytes under design/coverage/artifacts. Reference the manifest digests from the review.
+Keep private data out of evidence. A before and after pair needs distinct capture revisions,
+an explicit reviewer decision and verifiable PNGs. Regression evidence needs a successful exit
+code and a retrievable log. Revalidation needs a separate manifest explaining the transfer.

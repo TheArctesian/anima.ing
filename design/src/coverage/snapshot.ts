@@ -2,6 +2,8 @@ import { discover } from './discover.ts';
 import { namedScenarios } from './scenarios.ts';
 import { changes, impact, type Signature } from './impact.ts';
 import { assess, backlog, phase, type Review } from './register.ts';
+import { loadGallery } from './gallery-runtime.ts';
+import type { ArtifactReader } from './artifacts.ts';
 import type { Snapshot } from './revision.ts';
 
 export interface Checkpoint {
@@ -10,18 +12,20 @@ export interface Checkpoint {
   scenarios: { id: string; blob: string; fingerprint: string }[];
 }
 
-export function collect(tree: Snapshot, records: Review[]) {
+export function collect(tree: Snapshot, root: string, records: Review[], artifacts: ArtifactReader) {
   const { read, sha, blobs } = tree;
   const candidates = discover('.', [...blobs.keys()], read);
   const { graph, fingerprint } = impact(tree);
   const catalogue = namedScenarios([...blobs.keys()], read).map(item => ({ ...item, blob: blobs.get(item.path) ?? '', fingerprint: fingerprint(item.path) }));
-  const known = new Map(catalogue.filter(row => row.kind !== 'unresolved' && !row.dynamic && row.blob).map(row => [row.id, row.fingerprint]));
-  const evidence = { sha, records, scenarios: known };
+  const runtime = loadGallery(root, sha, catalogue);
+  const known = new Map(catalogue.filter(row => !row.path.startsWith('apps/client/browser/gallery/') && row.kind !== 'unresolved' && !row.dynamic && row.blob).map(row => [row.id, row.fingerprint]));
+  for (const [id, fingerprint] of runtime.eligible) known.set(id, fingerprint);
+  const evidence = { sha, records, scenarios: known, artifacts };
   const surfaces = candidates.map(item => {
     const signature = { ...item, blob: blobs.get(item.path) ?? '', fingerprint: fingerprint(item.path) };
     return { ...signature, phase: phase(item.path), ...assess(signature, evidence) };
   });
-  return { sha, surfaces, scenarios: catalogue, graph, backlog: backlog(surfaces) };
+  return { sha, surfaces, scenarios: catalogue, graph, runtime, backlog: backlog(surfaces) };
 }
 
 export function compare(previous: Checkpoint, current: Checkpoint) {

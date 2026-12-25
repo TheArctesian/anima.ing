@@ -1,7 +1,7 @@
-import { mkdirSync, mkdtempSync, readFileSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
-import { atRevision, exclusive } from '../src/coverage/revision.ts';
-import { collect, compare, type Checkpoint } from '../src/coverage/snapshot.ts';
+import { atRevision, exclusive, ledger } from '../src/coverage/revision.ts';
+import { collect, compare } from '../src/coverage/snapshot.ts';
 import { dashboard } from '../src/coverage/dashboard.ts';
 import type { Review } from '../src/coverage/register.ts';
 
@@ -10,29 +10,27 @@ const output = join(root, 'design/.coverage');
 const latest = join(output, 'current');
 const option = (key: string) => process.argv.find(word => word.startsWith(key + '='))?.slice(key.length + 1);
 const ref = option('--ref') ?? 'origin/dev';
-const base = option('--base') ?? (json(join(root, 'design/coverage/checkpoint.json')) as { base: string }).base;
-
-function json(file: string) {
-  return JSON.parse(readFileSync(file, 'utf8')) as unknown;
-}
-
-function readPrevious(records: Review[]): Checkpoint {
-  return atRevision(root, base, tree => collect(tree, records));
-}
-
 exclusive(root, () => {
-  const records = json(join(root, 'design/coverage/reviews.json')) as Review[];
-  const previous = readPrevious(records);
-  const { sha, surfaces, scenarios, graph, backlog: pending } = atRevision(root, ref, tree => collect(tree, records));
+  const proof = ledger(root);
+  const records = proof.read('reviews.json') as Review[];
+  const base = option('--base') ?? (proof.read('checkpoint.json') as { base: string }).base;
+  const scan = (rev: string) => atRevision(root, rev, tree => collect(tree, root, records, proof.artifacts));
+  const current = scan(ref);
+  const { sha, surfaces, scenarios, graph, runtime, backlog: pending } = current;
+  const previous = base === sha || base === ref ? current : scan(base);
   if (!surfaces.length || !scenarios.length) throw new Error('Empty discovery result. Check source paths before publishing.');
-  const inventory = { sha, surfaces, scenarios };
+  const inventory = {
+    sha, ledger: proof.sha, surfaces, scenarios, gallery: runtime.status,
+    bindings: Object.fromEntries(runtime.eligible),
+  };
   const drift = compare(previous, inventory);
   const removals = [
     ...drift.surfaces.removed.map(path => ({ measure: 'removed surface', path })),
     ...drift.scenarios.removed.map(path => ({ measure: 'removed scenario', path })),
   ];
-  const backlog = [...pending, ...removals];
-  const dynamic = scenarios.filter(item => item.dynamic || item.kind === 'unresolved').length;
+  const gallery = runtime.backlog.map(({ path, reason, id }) => ({ path, measure: reason, id }));
+  const backlog = [...pending, ...removals, ...gallery];
+  const dynamic = scenarios.filter(item => (item.dynamic || item.kind === 'unresolved') && !runtime.represented.has(item.id)).length;
   mkdirSync(output, { recursive: true });
   const folder = mkdtempSync(join(output, sha + '-'));
   for (const [name, value] of Object.entries({ inventory, drift, graph, backlog })) {
@@ -42,6 +40,6 @@ exclusive(root, () => {
   const link = folder + '.link';
   symlinkSync(basename(folder), link, 'dir');
   renameSync(link, latest);
-  console.log({ sha, surfaces: surfaces.length, declarations: scenarios.length, dynamic, pending: backlog.length, latest });
+  console.log({ sha, surfaces: surfaces.length, declarations: scenarios.length, dynamic, gallery: runtime.status, pending: backlog.length, latest });
   if (process.argv.includes('--strict') && (backlog.length || dynamic)) process.exitCode = 1;
 });
