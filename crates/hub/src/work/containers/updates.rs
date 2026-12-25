@@ -48,9 +48,8 @@ pub struct ImageUpdate {
     pub registry_digest: Option<String>,
 }
 
-pub(super) fn command() -> FixedCommand {
-    FixedCommand::new("docker")
-        .arg("ps")
+pub(super) fn command(cli: FixedCommand) -> FixedCommand {
+    cli.arg("ps")
         .arg("-a")
         .arg("--no-trunc")
         .arg("--format")
