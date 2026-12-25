@@ -114,6 +114,12 @@ executable search, context, permission or API field changes. The CLI, MCP list a
 no screen layout changes. These fixtures do not prove a real Docker Desktop or Colima setup.
 The Mac check remains in HT-032, Open.
 
+H345 (2026-12-25) extends discovery for fixed reads on macOS. The SSH command appends the
+Docker Desktop app and user CLI folders to its own PATH. Existing commands retain precedence.
+On Anima OS, only after a failed list (exit 1), the same SSH link checks whether the system
+socket exists and the account lacks write access. A restricted list gives no evidence about
+whether the separate applications service is enabled. Neither check changes privileges or context.
+
 ### Stage 2: control (approved, R-149; it waits for task W1)
 
 - **HOST-002.** The operator must be able to start, stop and update a container.
@@ -1514,7 +1520,7 @@ The order is hub API, `anima` command, MCP tool, client (CMD-030). A task is bui
 | H342 | Copies 9: a new hub that finds and opens the copies with the recovery key. Section 17 of [hosting-scheduled-copies.md](../proposals/hosting-scheduled-copies.md). | H338, VPS-006, STO-011 | Not started | — |
 | H343 | Copies 10: the switch to a restored copy. Section 17 of [hosting-scheduled-copies.md](../proposals/hosting-scheduled-copies.md). | H192 | Not started | — |
 | H344 | The recipes of the copies: the member `live` of `anima.volumes` and the static test against the data folders of database images. The copy kind `stopped` of tasks H312 to H325 already marks the database volumes that were `files`. Section 17 of [hosting-scheduled-copies.md](../proposals/hosting-scheduled-copies.md). | H325 | Not started | — |
-| H345 | Find Docker Desktop for fixed SSH reads on a Mac and distinguish restricted socket access on Anima OS from missing Docker (HOST-001, HOST-027). Preserve the selected engine and existing owner permissions. | H32 | In progress | — |
+| H345 | Find Docker Desktop for fixed SSH reads on a Mac and distinguish restricted socket access on Anima OS from missing Docker (HOST-001, HOST-027). Preserve the selected engine and existing owner permissions. | H32 | Built, live hub check open (HT-032) | `0d1a3d6af` |
 | H346 | Extend HOST-027 setup to image-based Bazzite. Provision Docker and Compose through the supported system installer after local approval. Handle a pending deployment, restart and retry without enabling a second engine by mistake. Keep Podman workloads intact. Verify on a disposable Bazzite image before a machine in use. | H32 | Built, boot check open (HT-527) | `071ec4489` |
 | H347 | Offer hosting to existing Linux nodes where the desktop user already has Docker access. Run the daemon under a separate identity without that access (R-226). Preserve enrolment, user workloads and explicit opt-outs. Test upgrade and rollback on both Arch and Ubuntu derivatives. | H32, H62 | Built, installed checks open (HT-527) | `071ec4489` |
 
