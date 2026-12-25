@@ -4,9 +4,10 @@ import { fileURLToPath } from 'node:url';
 import { test, type BrowserContext, type Page } from '@playwright/test';
 import { installSyntheticHub } from '../synthetic/synthetic-hub';
 import { SCREENS } from './screens';
-import { HEIGHT, MODES, PHONE_MODES, storedSettings, type Mode, type Screen } from './shots';
+import { HEIGHT, MODES, PHONE_MODES, palette, storedSettings, type Mode, type Screen } from './shots';
 
-const SHOTS_FOLDER = fileURLToPath(new URL('../../gallery-shots/', import.meta.url));
+const root = fileURLToPath(new URL('../../gallery-shots/', import.meta.url));
+const SHOTS_FOLDER = palette === 'graphite' ? root : `${root}${palette}/`;
 const SETTLE_MS = 400;
 
 const numbered = SCREENS.map((screen, index) => ({ screen, file: `${String(index + 1).padStart(2, '0')}-${screen.name}.png` }));

@@ -13,7 +13,9 @@ bun run --cwd apps/client gallery --grep "dark-1280 "   # one pass
 
 If the engine is missing: `bunx playwright install webkit` inside `apps/client`.
 
-Pictures go to `apps/client/gallery-shots/<theme>-<width>[-dyslexic]/<NN>-<screen>.png` (git-ignored). Passes: dark and light at
+The main gallery uses the registered IBM Plex defaults and a separate OpenDyslexic pass. Set `GALLERY_PALETTE=nord` to write under `apps/client/gallery-shots/nord/`. Unsupported palettes fail before capture.
+
+Graphite pictures go to `apps/client/gallery-shots/<theme>-<width>[-dyslexic]/<NN>-<screen>.png` (git-ignored). Passes: dark and light at
 800, 1280 and 1600 wide (900 high), and one OpenDyslexic pass (UI-019) at 1280 dark. The theme and typeface are the stored
 settings (`anima.theme`, `anima.typeface.*`, and `anima.palette` when `GALLERY_PALETTE=nord` is set) plus the matching `prefers-color-scheme`. Motion is reduced. Pages that scroll are
 shot full length; overlays, popovers and the logs panel (fixed to the window) are shot as the window; Settings sections and tall
