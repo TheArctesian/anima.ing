@@ -5,7 +5,7 @@
 use std::time::Instant;
 
 use daemon_core::model_work::names::{Backend, Runtime};
-use daemon_core::model_work::releases::catalog::Bundle;
+use daemon_core::model_work::releases::catalog::{self, Bundle};
 use daemon_core::model_work::releases::{Release, SourceEntry};
 
 use super::speech::SOURCES_FILE;
@@ -154,13 +154,46 @@ fn install_speech(machine: &Machine, entries: &Path) {
     place_archive(std::fs::File::open(path).expect("the archive"), &target).expect("installed");
 }
 
-/// `ANIMA_TRIAL_SPEECH` is the `.json` file that `deploy/speech/archive.ts` wrote, `ANIMA_TRIAL_TRANSDUCER` a folder with
-/// the four files of a speech model.
+/// Downloads and installs the published speech runtime by the order of the hub, from the default sources.
+async fn download_speech(machine: &Machine) {
+    let mut node = machine.node();
+    node.sources = catalog::defaults();
+    let release = Release {
+        runtime: Runtime::AnimaSpeech,
+        version: catalog::SPEECH_VERSION.to_owned(),
+        backend: Backend::Cpu,
+    };
+    let install = order(
+        WorkType::RuntimeInstall,
+        Parameters::Install(release.clone()),
+    );
+    let started = Instant::now();
+    assert_eq!(node.run(&install).await, Ok(None));
+    eprintln!("installed after {:?}", started.elapsed());
+    let entry = node
+        .sources
+        .find(&release, node.os.as_str(), node.architecture.as_str())
+        .expect("a release for this machine");
+    let sources = json!({ "sources": [{
+        "runtime": entry.runtime, "version": entry.version, "backend": entry.backend, "os": entry.os,
+        "architecture": entry.architecture, "address": entry.address, "sha256": entry.sha256,
+        "sizeBytes": entry.size_bytes, "program": entry.program,
+    }] });
+    std::fs::write(machine.home.dir().join(SOURCES_FILE), sources.to_string())
+        .expect("the sources of the machine");
+}
+
+/// `ANIMA_TRIAL_TRANSDUCER` is a folder with the four files of a speech model. `ANIMA_TRIAL_SPEECH` is the `.json` file
+/// that `deploy/speech/archive.ts` wrote, for an archive that is not published; without it the trial downloads the
+/// published one.
 #[tokio::test]
-#[ignore = "needs a built archive of anima-speech and a speech model on this machine"]
+#[ignore = "needs a speech model on this machine, and the network or a built archive of anima-speech"]
 async fn voc_044_a_real_speech_model_hears_the_recording_of_the_probe() {
     let machine = Machine::new(41_880);
-    install_speech(&machine, &input("ANIMA_TRIAL_SPEECH"));
+    match std::env::var_os("ANIMA_TRIAL_SPEECH") {
+        Some(entries) => install_speech(&machine, Path::new(&entries)),
+        None => download_speech(&machine).await,
+    }
     let folders = machine.node().folders;
     copy_folder(&input("ANIMA_TRIAL_TRANSDUCER"), &machine.folder(OTHER));
     std::fs::remove_file(machine.folder(OTHER).join("model.gguf")).expect("the fake model goes");

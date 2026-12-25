@@ -61,7 +61,7 @@ The daemon reads the switch at its start and each 15 seconds. It loads a voice c
 - the voice switch is on, and the work switch of the machine is on (CMP-002);
 - the policy of Section 4 permits it;
 - the files are those of the switch (Section 2), and the checks of K11 Sections 2.2, 2.3 and 5 for a load pass;
-- the runtime is installed. The daemon downloads nothing for this: the hub orders that before (VOC-044).
+- the runtime is installed. The daemon downloads nothing for this: the hub orders that before (VOC-044). A pull of an `onnx_transducer` model puts a `runtime_install` of `anima_speech` in the queue first, and only a machine that says that it takes that format gets it.
 
 **Where it runs.**
 

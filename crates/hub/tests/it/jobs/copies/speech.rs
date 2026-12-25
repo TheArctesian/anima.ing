@@ -61,6 +61,30 @@ async fn voc_022_a_machine_that_hears_gets_the_pull_and_an_older_claim_does_not(
     let (status, _) = work.claim(&token, &model_claim(&json!([]))).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
 
+    let (status, install) = work.claim(&token, &hearing()).await;
+    assert_eq!(status, StatusCode::OK, "{install}");
+    assert_eq!(
+        install["type"], "runtime_install",
+        "the program comes first"
+    );
+    assert_eq!(
+        install["parameters"],
+        json!({ "runtime": "anima_speech", "version": "v1", "backend": "cpu" })
+    );
+    for (state, extra) in [
+        ("preparing", json!({})),
+        ("running", json!({})),
+        ("finishing", json!({})),
+        (
+            "done",
+            json!({ "result": { "outcome": "succeeded", "cause": null, "seconds": 9, "cleanup": {
+                "isolation": "none", "checkout": "none", "secrets": "none", "keychain": "none" } } }),
+        ),
+    ] {
+        let (status, body) = work.report(&token, &report(&install, state, &extra)).await;
+        assert_eq!(status, StatusCode::OK, "{state}: {body}");
+    }
+
     let (status, item) = work.claim(&token, &hearing()).await;
     assert_eq!(status, StatusCode::OK, "{item}");
     assert_eq!(item["type"], "model_pull");

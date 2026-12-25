@@ -62,9 +62,12 @@ impl Offer {
         FIRST_FORMATS.into_iter().chain(said).collect()
     }
 
+    /// The runtime of a speech model goes where its format goes.
     fn takes_format(&self, job: &Job) -> bool {
+        let speech = job.asked.parameters["runtime"] == "anima_speech";
         job.asked.parameters["format"]
             .as_str()
+            .or(speech.then_some("onnx_transducer"))
             .is_none_or(|format| self.pull_formats().contains(&format))
     }
 }
