@@ -10503,6 +10503,17 @@ may I download it to this Mac to measure it?", with the repository and its size 
 - The source is the repository `csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8` of Hugging Face (LIBM-003, VC9).
 - This approves one repository. It does not put its organisation in the trusted list.
 
+## R-969 — The browser tests of the client in WebKit are a gate
+
+Operator, 2026-12-24, first-hand in the session that repaired these tests. The operator was asked: should the WebKit browser
+tests become a GitHub gate? The answer: "Add the gate". The reason given with the question: 25 of these tests failed on
+`dev` with no notice, and some of them showed faults of the application, such as a map that covered the tabs of the
+open sessions.
+
+- The gate `browsers` runs `test:browsers` in WebKit on the production build. The job `browsers` of the workflow
+  `gates` runs it, and `passed` needs it.
+- The session chose the details: a branch runs it only when the client or its browser tests read a changed path. A train
+  and a full qualification always run it. Chromium and Firefox stay out of the gate.
 ## R-940 — Unencrypted VNC is not a device warning (RA-020)
 
 Operator, 2026-12-24, first-hand in the session that built the change: VNC that is not encrypted "is not really a

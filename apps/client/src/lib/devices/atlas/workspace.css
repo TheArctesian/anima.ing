@@ -39,6 +39,14 @@
   background: var(--surface-sunken);
 }
 
+/* The tabs of the open sessions keep their line at the top of the page: the map fills what is left below them (NAV-005). */
+main:has(> .strip-frame > .strip:not([hidden], .leaving)) .devices-workspace.map {
+  --map-top: var(--map-gap);
+
+  block-size: calc(var(--viewport-block-size) - var(--space-8) - var(--target-min-desktop) - var(--space-2));
+  margin-block-start: 0;
+}
+
 .devices-workspace.map .inventory {
   position: absolute;
   inset-block: var(--map-top) var(--map-bottom);
@@ -173,8 +181,10 @@
   display: none;
 }
 
+/* The line keeps its height when a device goes down and has no usage to show (MOT-007). */
 .devices-workspace.map .device-rows .device .c-detail {
   min-inline-size: 0;
+  min-block-size: calc(var(--text-md) * var(--leading-normal));
 }
 
 .devices-workspace.map .device-rows .group th {

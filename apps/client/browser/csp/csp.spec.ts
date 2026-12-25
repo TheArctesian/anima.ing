@@ -80,23 +80,23 @@ test.describe('signed in, under K7 with a report channel', () => {
       )
       .toBe(1);
     await expect(page.getByRole('tab', { name: /mac-mini/ })).toBeVisible();
-    await expect(page.locator('canvas').first()).toBeVisible();
+    await expect(page.locator('[data-display] canvas').first()).toBeVisible();
     await expectNoViolations(page, watch, policy);
   });
 
   test('SEC-001: settings, with the theme cross-fade, Reduce motion and API keys, run under K7 with no violation', async ({ page, watch }) => {
-    await page.goto(`${HUB_ORIGIN}/settings`);
+    await page.goto(`${HUB_ORIGIN}/settings#settings-appearance`);
     await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
-    await expect(page.getByRole('heading', { level: 2, name: 'API keys' })).toBeVisible();
     // Each theme change runs the view-transition cross-fade (WP-50); each motion choice rewrites the root's attributes.
-    for (const theme of ['light', 'dark']) {
-      await page.getByLabel('Theme').selectOption(theme);
-      await expect(page.getByLabel('Theme')).toHaveValue(theme);
+    for (const [group, choices] of [['Theme', ['Light', 'Dark']], ['Reduce motion', ['On', 'Off']]] as const) {
+      for (const name of choices) {
+        const choice = page.getByRole('radiogroup', { name: group }).getByRole('radio', { name, exact: true });
+        await choice.click();
+        await expect(choice).toBeChecked();
+      }
     }
-    for (const motion of ['reduce', 'full']) {
-      await page.getByLabel('Reduce motion').selectOption(motion);
-      await expect(page.getByLabel('Reduce motion')).toHaveValue(motion);
-    }
+    await page.getByRole('link', { name: 'API keys' }).click();
+    await expect(page.getByRole('heading', { level: 2, name: 'API keys' })).toBeVisible();
     await expectNoViolations(page, watch, policy);
   });
 });

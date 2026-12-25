@@ -5,10 +5,12 @@ export interface Jobs {
   rust: boolean;
   rustCrates?: string[];
   go: boolean;
+  browsers: boolean;
   documentsOnly: boolean;
 }
 
-export const EACH_JOB: Jobs = { rust: true, go: true, documentsOnly: false };
+export const EACH_JOB: Jobs = { rust: true, go: true, browsers: true, documentsOnly: false };
+const QUALITY_ONLY: Jobs = { rust: false, go: false, browsers: false, documentsOnly: true };
 
 const RUNNERS = [
   ".github/",
@@ -29,15 +31,24 @@ function readByRust(path: string): boolean {
   return !NOT_RUST.some((prefix) => path.startsWith(prefix));
 }
 
+// The client build reads `contracts/` and `design/`; its browser tests also read fixtures of the command line.
+const NOT_BROWSERS = ["crates/", "apps/desktop/", "link/", "deploy/", "quality/", "os/"];
+const BROWSERS_INSIDE = ["crates/anima-cli/tests/"];
+
+function readByBrowsers(path: string): boolean {
+  if (BROWSERS_INSIDE.some((prefix) => path.startsWith(prefix))) return true;
+  return !NOT_BROWSERS.some((prefix) => path.startsWith(prefix));
+}
+
 export type TestOwner = (path: string) => string | undefined;
 
 export function jobsFor(paths: string[], owner: TestOwner = () => undefined): Jobs {
   if (paths.some((path) => RUNNERS.some((runner) => path.startsWith(runner)))) return EACH_JOB;
   const code = paths.filter((path) => !isDocument(path));
-  if (code.length === 0) return { rust: false, go: false, documentsOnly: true };
+  if (code.length === 0) return QUALITY_ONLY;
   const rust = code.filter(readByRust);
   const owners = rust.map(owner);
-  const jobs = { rust: rust.length > 0, go: code.some((path) => path.startsWith("link/")), documentsOnly: false };
+  const jobs = { rust: rust.length > 0, go: code.some((path) => path.startsWith("link/")), browsers: code.some(readByBrowsers), documentsOnly: false };
   if (rust.length === 0 || owners.some((crate) => crate === undefined)) return jobs;
   return { ...jobs, rustCrates: [...new Set(owners as string[])].sort() };
 }
@@ -66,15 +77,15 @@ export interface DevJobs {
 
 export function devPushJobs({ tree, before, proved, carriedProof }: DevPush): DevJobs {
   const same = proved.get(tree);
-  if (same !== undefined) return { jobs: { rust: false, go: false, documentsOnly: true }, provedBy: same, reason: `run ${String(same)} passed for this tree` };
+  if (same !== undefined) return { jobs: QUALITY_ONLY, provedBy: same, reason: `run ${String(same)} passed for this tree` };
   const parent = before === undefined ? undefined : proved.get(before.tree);
   const documents = before !== undefined && before.changed.length > 0 && before.changed.every(isDocument);
   if (parent !== undefined && documents) {
-    return { jobs: { rust: false, go: false, documentsOnly: true }, reason: `only documents changed on the tree that run ${String(parent)} proved` };
+    return { jobs: QUALITY_ONLY, reason: `only documents changed on the tree that run ${String(parent)} proved` };
   }
   if (carriedProof !== undefined && documents) {
     return {
-      jobs: { rust: false, go: false, documentsOnly: true },
+      jobs: QUALITY_ONLY,
       provedBy: carriedProof,
       reason: `only documents differ from the tree tested by train run ${String(carriedProof)}`,
     };
@@ -83,7 +94,7 @@ export function devPushJobs({ tree, before, proved, carriedProof }: DevPush): De
 }
 
 export function jobLines(jobs: Jobs, proved?: number): string[] {
-  const lines = [`rust=${String(jobs.rust)}`, `go=${String(jobs.go)}`, `documents_only=${String(jobs.documentsOnly)}`, `rust_crates=${jobs.rustCrates?.join(",") ?? ""}`];
+  const lines = [`rust=${String(jobs.rust)}`, `go=${String(jobs.go)}`, `browsers=${String(jobs.browsers)}`, `documents_only=${String(jobs.documentsOnly)}`, `rust_crates=${jobs.rustCrates?.join(",") ?? ""}`];
   return proved === undefined ? lines : [...lines, `proved=${String(proved)}`];
 }
 
