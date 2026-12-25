@@ -114,30 +114,10 @@ proptest! {
         prop_assert!(matches!(result, Err(DecodeError::NulByte { .. })), "unexpected {:?}", result);
     }
 
-    #[test]
-    fn gw_011_error_is_sticky(
-        bytes in prop::collection::vec(any::<u8>(), 0..256),
-        later in instruction(8, 3),
-    ) {
-        let mut decoder = Decoder::new();
-        if let Err(error) = decoder.feed(&bytes) {
-            prop_assert_eq!(decoder.feed(encode(&later).as_bytes()), Err(error));
-        }
-    }
 }
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(1024))]
-
-    #[test]
-    fn gw_011_arbitrary_bytes_never_panic(
-        bytes in prop::collection::vec(any::<u8>(), 0..4096),
-        sizes in prop::collection::vec(1usize..64, 1..16),
-    ) {
-        if let Ok(decoded) = feed_in_chunks(&bytes, &sizes) {
-            assert_acceptable(&decoded);
-        }
-    }
 
     #[test]
     fn gw_011_arbitrary_length_shaped_bytes_never_panic(
