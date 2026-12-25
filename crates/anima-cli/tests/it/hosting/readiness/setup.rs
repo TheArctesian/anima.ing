@@ -117,7 +117,7 @@ async fn h176_a_build_switch_off_at_the_machine_is_no_hosting_step() {
     assert_eq!(guide["steps"], json!([]), "{guide}");
 }
 
-const LINUX_ONLY: &str = "Hosting takes container work only from Linux machines now.";
+const HOSTING_LIMIT: &str = "Hosting takes container work only from Linux machines and Macs now.";
 
 /// The issues of the guide's steps, in order.
 fn issues(guide: &Value) -> Vec<&str> {
@@ -129,15 +129,24 @@ fn issues(guide: &Value) -> Vec<&str> {
 }
 
 /// H227: without a tool inventory, the Hub's device record decides. Its default Other says
-/// nothing, so the machine owner keeps the Compose step, with the Linux limit as a note.
+/// nothing, so the machine owner keeps the Compose step, with the limit of Hosting as a note.
 #[tokio::test]
 async fn h227_without_an_inventory_the_record_decides_and_other_keeps_the_step() {
     for (os, expected, limit) in [
         ("LINUX", vec!["compose_not_advertised"], Value::Null),
-        ("MACOS", vec![], json!(LINUX_ONLY)),
-        ("OTHER", vec!["compose_not_advertised"], json!(LINUX_ONLY)),
-        ("PLAN9", vec!["compose_not_advertised"], json!(LINUX_ONLY)),
-        ("IPADOS", vec![], json!(LINUX_ONLY)),
+        ("MACOS", vec!["compose_not_advertised"], Value::Null),
+        ("WINDOWS", vec![], json!(HOSTING_LIMIT)),
+        (
+            "OTHER",
+            vec!["compose_not_advertised"],
+            json!(HOSTING_LIMIT),
+        ),
+        (
+            "PLAN9",
+            vec!["compose_not_advertised"],
+            json!(HOSTING_LIMIT),
+        ),
+        ("IPADOS", vec![], json!(HOSTING_LIMIT)),
     ] {
         let mut scene = fixture();
         scene["machines"][1]["device"]["os"] = json!(os);
@@ -160,19 +169,19 @@ async fn h227_the_inventory_of_the_daemon_outranks_the_record() {
             vec!["compose_not_advertised"],
             Value::Null,
         ),
-        ("LINUX", json!("macos"), vec![], json!(LINUX_ONLY)),
+        ("LINUX", json!("windows"), vec![], json!(HOSTING_LIMIT)),
         (
             "LINUX",
             json!("freebsd"),
             vec!["compose_not_advertised"],
-            json!(LINUX_ONLY),
+            json!(HOSTING_LIMIT),
         ),
-        ("MACOS", json!("refused"), vec![], json!(LINUX_ONLY)),
+        ("WINDOWS", json!("refused"), vec![], json!(HOSTING_LIMIT)),
         (
             "OTHER",
             json!("refused"),
             vec!["compose_not_advertised"],
-            json!(LINUX_ONLY),
+            json!(HOSTING_LIMIT),
         ),
     ] {
         let mut scene = fixture();
@@ -190,22 +199,22 @@ async fn h227_the_inventory_of_the_daemon_outranks_the_record() {
     }
 }
 
-/// H227: only a claim from Linux puts a machine on the Compose list (`save_said` in the Hub), so
+/// H227: only a claim from Linux or macOS puts a machine on the Compose list (`save_said` in the Hub), so
 /// a listed machine has no limit whatever the inventory says. With the Hub switch off, the Hub
-/// step stays, with the limit only for a machine known not to be Linux.
+/// step stays, with the limit only for a machine that never hosts.
 #[tokio::test]
 async fn h227_the_compose_list_outranks_the_known_os_and_the_hub_step_stays() {
     let mut scene = fixture();
-    scene["machines"][0]["inventoryOs"] = json!("macos");
+    scene["machines"][0]["inventoryOs"] = json!("windows");
     let listed = guide(&scene, &scene["machines"][0]).await;
     assert_eq!(listed["steps"], json!([]), "{listed}");
     assert!(listed["hostingLimit"].is_null(), "{listed}");
 
     scene["machines"][0]["composeAdvertisement"] = json!(false);
     scene["machines"][0]["device"]["work"]["onInHub"] = json!(false);
-    let mac = guide(&scene, &scene["machines"][0]).await;
-    assert_eq!(issues(&mac), ["work_off_in_hub"], "{mac}");
-    assert_eq!(mac["hostingLimit"], LINUX_ONLY);
+    let windows = guide(&scene, &scene["machines"][0]).await;
+    assert_eq!(issues(&windows), ["work_off_in_hub"], "{windows}");
+    assert_eq!(windows["hostingLimit"], HOSTING_LIMIT);
 
     scene["machines"][0]["tools"] = Value::Null;
     scene["machines"][0]["device"]["os"] = json!("OTHER");
@@ -218,7 +227,7 @@ async fn h227_the_compose_list_outranks_the_known_os_and_the_hub_step_stays() {
 #[tokio::test]
 async fn h227_the_setup_table_gives_the_limit_and_no_owner_line() {
     let mut scene = fixture();
-    scene["machines"][1]["device"]["os"] = json!("MACOS");
+    scene["machines"][1]["device"]["os"] = json!("WINDOWS");
     let birch = &scene["machines"][1];
     let terminal = FakeHub::start().await;
     seed(&terminal, &scene, birch, false);
@@ -233,6 +242,6 @@ async fn h227_the_setup_table_gives_the_limit_and_no_owner_line() {
         ])
         .await;
     assert_eq!(shown.code, 0, "{shown:?}");
-    assert!(shown.stdout.contains(LINUX_ONLY), "{}", shown.stdout);
+    assert!(shown.stdout.contains(HOSTING_LIMIT), "{}", shown.stdout);
     assert!(!shown.stdout.contains("Machine owner"), "{}", shown.stdout);
 }

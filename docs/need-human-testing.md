@@ -33,6 +33,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-528 | A computer stays awake by its device setting, with no desktop application (R-939) | A MacBook, a Linux desktop and a Linux server with the system unit, each with the daemon of this change, a hub of this change | Open |
 | HT-519 | The import of a server that an own cloud account has already (CVM-T3) | An account at one provider with a server that Anima did not make (some cents), a hub with this change and a link | Open |
 | HT-518 | The limits of an own cloud account, the automatic delete and the prices of Amazon Web Services (CVM-T2) | An account at Hetzner Cloud and one at Amazon Web Services (some cents each), a hub with this change and a link | Open |
 | HT-517 | A server in your own account at each cloud provider joins and is deleted (CVM-T1) | An account at each provider that you want to check (some cents each), a hub with this change and a link | Open |
@@ -794,15 +795,15 @@ Verify that the phone cannot send input or open another computer. For MRDP-T7 re
   program as the person (R-799). `off` stops and removes the launch daemon, the two programs and the
   settings, and the person's record of the pair of a hub. The tests check the commands as text, the text of the
   plist and the refusals; no test ran `sudo`, `osascript`, `launchctl`, `codesign` or Docker Desktop.
-- Not covered: the work of the hub on a Mac. The daemon does not yet send container work to the program on a Mac
-  (task H62 of the hosted applications plan), so no step installs an application through the hub.
+- Not covered here: the work of the hub on a Mac (task H62 of the hosted applications plan). HT-527 installs
+  an application through the hub.
 - Docker Desktop shares the home folder with its containers; Anima does not change the share list (R-807).
 
 1. Build the branch on the Mac: `cargo build --release -p anima-daemon -p anima-applications`. Put
    `anima-applications` and `anima-hosting-settings` from `target/release/` beside the daemon that runs (for example
    `~/.local/bin/`). The daemon must be enrolled at the test hub and run.
-2. Quit Docker Desktop. Run `anima-daemon applications on`. Expected: it ends with 1 and says that this user has no
-   Docker engine, with no password question.
+2. Quit Docker Desktop. Run `anima-daemon applications on`. Expected: the commands that it shows open Docker Desktop.
+   Answer `n`. Expected: "Nothing changed."
 3. Start Docker Desktop and wait until it runs. Run `anima-daemon applications on`. Expected: it shows the commands
    and asks "Set Manage applications on with sudo? [y/N]". Answer `y` and give the password one time. Expected:
    "Manage applications is on. The applications program runs as this user with the Docker engine of this user."
@@ -845,7 +846,7 @@ Verify that the phone cannot send input or open another computer. For MRDP-T7 re
 2. As a member of the group `docker`, run `target/release/anima-daemon applications on`. Expected: it ends with 1 and
    says that this user can use Docker directly, with no `sudo` question.
 3. Run `sudo gpasswd -d $USER docker`, log out and log in again. Run `id`. Expected: no group `docker`.
-4. Run `target/release/anima-daemon applications on`. Expected: it shows eight commands and asks
+4. Run `target/release/anima-daemon applications on`. Expected: it shows its commands and asks
    "Set Manage applications on with sudo? [y/N]". Answer `y` and give the password one time. Expected:
    "Manage applications is on."
 5. Run `systemctl status anima-applications.service` and `ls -l /run/anima-applications/`. Expected: the unit is
@@ -14901,6 +14902,80 @@ the hub first, then the daemon of the other computer.
    (R-933). Expect the thread under Needs you on the phone and first in the list on this computer in about
    one minute. Give the approval. Expect the thread on the shelf Settled again.
 
+## HT-528 — A computer stays awake by its device setting
+
+Status: Open. R-939; K8 Section 15.
+
+The tests start the real `caffeinate` of one Mac and read its entry in `pmset`. On Linux they use a program in the place of
+`systemd-inhibit`. No test waited for a real sleep, removed a power cable or used logind. Update the hub first, then the
+daemons.
+
+1. Close the Anima application on the MacBook. On a different computer, open its device page, then Settings, then Power.
+   Expect the control Keep awake and one line that says what the computer does.
+2. Connect the MacBook to its power cable and choose On mains power. Expect "Awake now" in less than one minute. On the
+   MacBook, run `pmset -g assertions`. Expect `caffeinate` with `PreventUserIdleSystemSleep`.
+3. Let the MacBook stand with no use, with its lid open, for longer than its sleep time. Expect that its display turns off and
+   that its device stays Up.
+4. Remove the power cable. Expect "It runs on its battery now" in less than one minute after you open the page again.
+5. Choose Never. Expect no `caffeinate` of the daemon in `pmset -g assertions`.
+6. On the Linux desktop, choose Always and run `systemd-inhibit --list`. Expect one row of Anima with `sleep:idle`. Let the
+   desktop stand with no use for longer than its suspend time. Expect no suspend. Then use Suspend in the menu of the
+   desktop, and write what occurs: logind refuses it or asks first, because the hold is on.
+7. On the Linux server with the system unit, choose Always. Expect one row of Anima with `idle` only, and the line "but the
+   power settings of its desktop can still make it sleep".
+8. Stop the daemon of each computer. Expect that its row in `systemd-inhibit --list` or in `pmset -g assertions` is gone.
+9. Turn application hosting on for a computer whose control nobody changed. Expect On mains power on its page.
+
+## HT-527 — A new node hosts from its setup, and Docker is installed
+
+Status: Open. R-937; HOST-027.
+
+The tests check the commands and the text of the root script. The signature check ran against a real Docker Desktop, and
+the package names were installed in containers of Ubuntu 24.04, Debian 13 and Fedora 43. No test installed Docker Desktop,
+showed a password window or changed a real Linux computer.
+The whole Linux setup, its update and `off` ran through `sudo` in containers of Debian 12 with a stand-in for `systemctl`:
+no unit started there.
+
+1. On a Mac with no Docker Desktop, install the Anima application and sign in. Expect one password window that names
+   Docker and its agreement. Give the password. Expect Docker Desktop in Applications and running, and Manage
+   applications on in the device's Settings, section Hosting. Write how long it took.
+2. Restart that Mac and sign in. Expect Docker Desktop to open with no window, and the node to host again.
+3. On an Intel Mac, do step 1 from the terminal with the install script. Expect one question, then the same result.
+4. On a Mac that has Docker Desktop, do step 1. Expect a password window that does not name Docker, and no change to it.
+5. Cancel the password window on a new computer. Expect the daemon to report, and Manage applications off. Restart the
+   application. Expect no second question.
+6. Turn Manage applications off, then restart the application and the computer. Expect it to stay off.
+7. On Ubuntu, Debian and Fedora with no Docker, run the install script. Expect one question, one `sudo`, then a running
+   Docker engine and Manage applications on.
+8. On a system that Anima has no packages for (Arch or Bazzite), run it. Expect the daemon to work and a message that says to
+   install Docker.
+9. Run the install script with `--no-hosting`. Expect no question about hosting, and Manage applications off.
+10. Add a server with its own line, and make a new cloud server. Expect Docker and Manage applications on for each, with no
+    question.
+11. Update the hub first. On the Mac of step 1, wait one minute. Then run `anima hosting setup` for it on a different
+    computer. Expect that the Mac is on the Compose list, with no step for the machine owner. In the Hosting catalogue,
+    install a small application on the Mac. Expect it to run in Docker Desktop, and its state in the hub. Stop it and start it
+    from the hub. (H62: the tests used a program and a hub on loopback, with no Docker engine.)
+12. Do step 11 with the Linux computer of step 7, which is not Anima OS. Expect the same.
+13. On that Mac, open its device page, Settings, Power. Nobody changed Keep awake. Expect On mains power. Turn Manage
+    applications off at the Mac and wait three minutes. Expect Never.
+14. While an application installs on the Mac, start a model download on the same Mac. Expect that both end.
+15. On a Mac with no Docker, start step 1 and turn the network off during the download. Expect the notice "This computer
+    does not host applications yet" with a reason. Quit and open the application. Expect the notice again. Turn the
+    network on and use "Set up hosting". Expect one password window, then Manage applications on and no notice.
+16. During the download of step 15, open the device page and update or remove the daemon. Expect no message that an
+    install runs.
+17. In a terminal on a Mac with no Docker and a slow network, run `anima-daemon applications on`. Expect one password
+    question in total, also when the download takes more than five minutes.
+18. Restart a Mac with no Docker and do not log in at its screen. Over SSH run `anima-daemon applications on`. Expect a
+    message that someone must log in at the Mac, and no download.
+19. On a Mac with Docker Desktop and OrbStack, quit both and run `anima-daemon applications on`. Expect a message to start
+    the engine that you use. Expect that Docker Desktop does not open.
+20. On a Mac and on a Linux computer that host with an earlier release, run the install line of a newer release. Expect the
+    question "Update the hosting programs with sudo?". After it, expect the applications to run and the settings to stay.
+21. On both, run the install script with `--remove` and give the password. Expect that `anima-applications.service` (Linux) or
+    `system/ing.anima.applications` (Mac) is gone. Do it again on a new installation and refuse the password. Expect the
+    commands to turn hosting off in the output; run them, and expect the same result.
 ## HT-525 — One command on a real device
 
 Status: Open. Task T11 of [cli-mcp-plan.md](plans/cli-mcp-plan.md), RA-091.

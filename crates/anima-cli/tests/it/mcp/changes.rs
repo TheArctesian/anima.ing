@@ -242,3 +242,32 @@ async fn r_new_daemonneed_daemon_set_need_sets_or_clears_the_need() {
     assert_eq!(structured(&cleared)["device"]["daemonNeed"], Value::Null);
     session.finish().await;
 }
+
+#[tokio::test]
+async fn keep_awake_set_sends_the_mode_and_the_default_as_null() {
+    let hub = hub().await;
+    let setting = json!({ "chosen": "ON_MAINS", "effective": "ON_MAINS", "state": "OFF" });
+    hub.answer(
+        "KeepAwakeSet",
+        data(json!({ "setDeviceKeepAwake": setting })),
+    )
+    .answer(
+        "KeepAwakeSet",
+        data(json!({ "setDeviceKeepAwake": setting })),
+    );
+    let desk = Desk::new();
+    let mut session = writing(&hub, &desk).await;
+    for (mode, sent_mode) in [("ON_MAINS", json!("ON_MAINS")), ("DEFAULT", Value::Null)] {
+        let answer = session
+            .call(
+                "anima_device_keep_awake_set",
+                json!({ "device": DEVICE, "mode": mode }),
+            )
+            .await;
+        assert_eq!(structured(&answer)["keepAwake"], setting);
+        let sent = hub.seen().pop().expect("a request");
+        assert_eq!(sent.operation, "KeepAwakeSet");
+        assert_eq!(sent.variables["mode"], sent_mode);
+    }
+    session.finish().await;
+}

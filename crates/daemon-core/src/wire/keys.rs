@@ -142,6 +142,14 @@ pub struct PushAccepted {
         skip_serializing_if = "Option::is_none"
     )]
     pub screen_sharing: Option<super::ScreenSharingAsk>,
+    /// When the daemon is to keep its computer awake (K8 Section 15).
+    #[serde(
+        rename = "keepAwake",
+        default,
+        deserialize_with = "super::keep_awake::read_or_none",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub keep_awake: Option<super::KeepAwakeMode>,
     /// The operator asked for a rotation of the device key: the daemon renews at once with a new
     /// key (K8 Section 12).
     #[serde(

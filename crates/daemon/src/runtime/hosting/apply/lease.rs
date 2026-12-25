@@ -8,7 +8,7 @@ use tokio::time::{self, Instant};
 use super::{End, reports};
 use crate::{
     hub::answer::Answer,
-    runtime::source_work::hosting::execution::{Authority, relinquished},
+    runtime::hosting::execution::{Authority, relinquished},
 };
 
 const HEARTBEAT: Duration = Duration::from_secs(10);

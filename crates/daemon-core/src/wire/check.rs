@@ -72,6 +72,8 @@ pub struct Accepted {
     pub update: Option<BatchUpdate>,
     /// What the updater of Anima OS says, when the batch had an `osUpdate` member (R-905).
     pub os_update: Option<BatchOsUpdate>,
+    /// What the daemon does about the sleep of its computer (K8 Section 15).
+    pub keep_awake: Option<super::KeepAwakeState>,
 }
 
 impl Batch {
@@ -136,6 +138,7 @@ impl Batch {
             keys: self.keys.map(|keys| keys.held),
             update: self.update,
             os_update: self.os_update.map(BatchOsUpdate::accepted),
+            keep_awake: self.keep_awake.map(|member| member.state),
         })
     }
 

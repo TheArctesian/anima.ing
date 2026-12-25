@@ -148,13 +148,14 @@ async fn ra_075_device_get_says_where_the_mac_address_came_from() {
     );
 }
 
-/// The members of `Device` that a hub before R-897, OS5-A7 and R-911 does not know.
-const NEWER: [&str; 5] = [
+/// The members of `Device` that a hub before R-897, OS5-A7, R-911 and "Keep awake" does not know.
+const NEWER: [&str; 6] = [
     "daemonBuild",
     "expectedOfflineUntil",
     "osUpdate",
     "macAddressSource",
     "qualityPreset",
+    "keepAwake",
 ];
 
 /// The device of [`detail`] as such a hub gives it.
@@ -200,6 +201,7 @@ async fn r_790_device_get_on_an_older_hub_gives_the_device_without_the_newer_mem
         json["qualityPreset"], "BALANCED",
         "the gateway's preset for such a hub"
     );
+    assert_eq!(json["keepAwake"]["effective"], "NEVER");
     let seen = hub.seen();
     let operations: Vec<&str> = seen.iter().map(|seen| seen.operation.as_str()).collect();
     assert_eq!(operations, ["DeviceGet", "LegacyDeviceGet"]);

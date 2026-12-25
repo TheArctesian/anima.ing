@@ -114,6 +114,16 @@ fixture_test! {
         assert_eq!(audit["change"], json!({ "qualityPreset": "low" }));
     }
 
+    async fn a_changed_keep_awake_setting_is_recorded(pool: PgPool) {
+        let query = "mutation($id: ID!, $mode: KeepAwakeMode) { setDeviceKeepAwake(deviceId: $id, mode: $mode) { effective } }";
+        let vars = json!({ "id": PVE_01, "mode": "ON_MAINS" });
+        let (event, audit) = traced(&pool, query, vars).await;
+        assert_who_and_when(&event, &audit);
+        assert_eq!(event["message"], "Device pve-01 keep awake setting changed.");
+        assert_eq!((audit["action"].clone(), audit["target_id"].clone()), (json!("update"), json!(PVE_01)));
+        assert_eq!(audit["change"], json!({ "keepAwake": "on_mains" }));
+    }
+
     async fn log_005_update_records_only_the_fields_that_were_sent(pool: PgPool) {
         let query = "mutation($id: ID!, $input: UpdateDeviceInput!) { updateDevice(id: $id, input: $input) { id } }";
         let vars = json!({ "id": PVE_01, "input": { "maintenance": true, "tags": ["edge"] } });

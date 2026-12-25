@@ -2,8 +2,7 @@
 use chrono::{DateTime, TimeDelta, Utc};
 use compose_rules::published::Published;
 use daemon_core::wire::{
-    ApplicationApply, COMPOSE_FILE, ENVIRONMENT_FILE, Limits, SecretRequest, WorkKind, WorkOs,
-    WorkType,
+    ApplicationApply, COMPOSE_FILE, ENVIRONMENT_FILE, Limits, SecretRequest, WorkKind, WorkType,
 };
 use sha2::{Digest as _, Sha256};
 use sqlx::{PgConnection, PgPool};
@@ -183,7 +182,7 @@ fn wanted(device: DeviceId, parameters: &ApplicationApply) -> Result<NewJob, Err
     Ok(NewJob {
         work_type: WorkType::ApplicationApply,
         kind: WorkKind::Host,
-        os: Some(WorkOs::Linux),
+        os: None,
         architecture: None,
         project: None,
         target: Target::Host,

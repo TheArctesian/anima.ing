@@ -6,6 +6,8 @@ mod linux;
 mod macos;
 
 use daemon_core::hardware::Hardware;
+#[cfg(unix)]
+use daemon_core::hardware::power::Power;
 
 use super::Platform;
 #[cfg(unix)]
@@ -24,6 +26,15 @@ pub async fn hardware(platform: Platform) -> Option<Hardware> {
         Platform::Linux => linux::read().await,
         #[cfg(windows)]
         Platform::Linux | Platform::Macos | Platform::Windows => None,
+    }
+}
+
+/// Where the power of this computer comes from now; `None` when it cannot be read.
+#[cfg(unix)]
+pub(crate) async fn power() -> Option<Power> {
+    match Platform::current() {
+        Platform::Macos => macos::power().await,
+        Platform::Linux => linux::power().await,
     }
 }
 

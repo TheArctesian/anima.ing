@@ -1,5 +1,5 @@
-use super::{TIME, daemon_file, key, record};
-use crate::{Database, FORMAT, Program, Record, SignError, sign};
+use super::{TIME, daemon_file, expected, key, record};
+use crate::{Database, Expected, FORMAT, File, Program, Record, Refusal, SignError, check, sign};
 
 #[test]
 fn rol_003_the_record_is_json_with_these_fields_and_names() {
@@ -37,7 +37,7 @@ fn rol_036_a_release_that_needs_a_restore_says_so() {
 
 #[test]
 fn a_record_that_breaks_a_rule_is_not_signed() {
-    let breaks: [fn(&mut Record); 9] = [
+    let breaks: [fn(&mut Record); 10] = [
         |r| r.format = FORMAT + 1,
         |r| r.commit = "0123".to_owned(),
         |r| r.commit = r.commit.to_uppercase(),
@@ -50,6 +50,10 @@ fn a_record_that_breaks_a_rule_is_not_signed() {
             let mut other = daemon_file();
             other.program = Program::Command;
             r.files.push(other);
+        },
+        |r| {
+            let hosting = File::of(Program::Applications, b"applications");
+            r.files.push(hosting);
         },
     ];
     for (index, change) in breaks.into_iter().enumerate() {
@@ -67,4 +71,30 @@ fn a_record_that_breaks_a_rule_is_not_signed() {
     command.program = Program::Command;
     two_programs.files.push(command);
     assert!(sign(&two_programs, &key(), TIME).is_ok());
+}
+
+#[test]
+fn the_programs_that_host_applications_have_a_record_of_their_own() {
+    let hosting = Record {
+        files: vec![
+            File::of(Program::Applications, b"applications"),
+            File::of(Program::HostingSettings, b"settings"),
+        ],
+        ..record()
+    };
+    let key = key();
+    let (bytes, signature) = sign(&hosting, &key, TIME).unwrap();
+    let checked = |program| {
+        let asked = Expected {
+            program,
+            ..expected()
+        };
+        check(&bytes, &signature, &key.public_key(), asked).map(|checked| checked.file.name)
+    };
+    assert_eq!(
+        checked(Program::HostingSettings).unwrap(),
+        "anima-hosting-settings"
+    );
+    // The release host cannot give it in place of the record of the daemon (ROL-013).
+    assert_eq!(checked(Program::Daemon), Err(Refusal::RecordMismatch));
 }

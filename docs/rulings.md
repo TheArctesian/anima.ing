@@ -10309,6 +10309,79 @@ Operator, 2026-12-23, first-hand in the session that built R-931. The operator w
 - The session chose the details: a request from before the settle does not bring the thread back, because the person
   saw it. After the answer the thread is on the shelf Settled again, until the next request or a prompt of the person.
 
+## R-940 — Unencrypted VNC is not a device warning (RA-020)
+
+Operator, 2026-12-24, first-hand in the session that built the change: VNC that is not encrypted "is not really a
+warning. That's a settings configuration and it's already clear in the settings that VNC is not encrypted. It should
+not appear as a warning, especially now with the map", because "things that are actually warnings will get missed".
+
+- The Warning badge, the device lists, the device header and the map do not count VNC without TLS. The other warnings
+  of RA-020 stay.
+- The VNC settings and the VNC row of the device still say "not encrypted". The hub still gives `UNENCRYPTED_VNC` in
+  `accessWarnings`, so K1 does not change.
+- This changes RA-020 and the badge of RA-083 (R-662).
+
+## R-937 — A new node hosts by default, and its setup installs Docker
+
+Operator, 2026-12-24, first-hand in the session that built the change, after he set up a Mac mini: "Every node that is
+added on should automatically be a hosting node. It should automatically be able to be used by every machine. These are
+things that people have to turn off, not turn on." About Docker, which he had to install by hand: "I would like that to
+be automatically installed if it's not already there when installing the app or when setting up a node."
+
+- The setup of a node turns "Manage applications" on: the first enrolment of a computer by the desktop application,
+  `anima-daemon install` and `anima daemon install` in a terminal, and the install script. `--no-hosting` leaves it off.
+  "Off after the install" of R-210 point (1), R-228 and HOST-027 no longer holds, and the last sentence of R-876 is
+  replaced.
+- The rest of HOST-027 stands: the hub cannot set the switch. The person who sets the node up gives the administrator
+  password at the machine, and without it the daemon works and the node does not host. Nothing asks a second time, so
+  a person who turned the switch off keeps it off.
+- A server that joins by its own line or at its first boot hosts too. There the person already gave root to the line, or
+  made the server through the hub, so root sets the switch on with no question (`applications setup --user`). It runs
+  copies of the programs that it checked by their SHA-256, never a file that the user `anima` can write.
+- When Docker is missing, the same step installs it: Docker Desktop on a Mac, from Docker, only with the signature of
+  Docker; the packages of the system on Ubuntu, Debian 13 and Fedora; the packages of Docker, from its
+  repository, on Debian 12, whose own Compose is too old. A different system gets a message and no install.
+- The daemon of a Mac and of an ordinary Linux computer takes the container work of the hub (task H62), so that the node is
+  used by the hub and not only prepared for it.
+- The session chose the details. On a Mac the terminal and the password window say that Anima accepts the Docker
+  Subscription Service Agreement for the person; the terminal also says that a large company must pay for Docker Desktop. Docker Desktop that Anima installed opens at each
+  sign-in. A Docker that was there before is not changed.
+- The administrator gives the password one time, and all commands run in one root shell. The first command copies the
+  files of Anima to a folder of root and checks them by the SHA-256 of before the question. Later commands use only
+  these copies.
+- When a newer release puts different hosting programs beside the daemon, `applications on` and `applications setup`
+  replace the programs of root and start them again. The settings stay.
+- A setup that fails in the desktop application shows a notice with the reason and a button, also after a restart. Only a
+  closed password window shows nothing.
+- When Colima or OrbStack is on the Mac and no engine runs, Anima starts none and asks the person to start theirs. A Mac
+  with no user at its screen gets a message before the download, because Docker Desktop starts only there.
+- The removal by the install script asks to turn hosting off first. When nobody gives the password, it prints the commands.
+
+## R-938 — The hosting programs have a signed release record of their own
+
+Decided in the session that built R-937, 2026-12-24, to do what the operator asked there. He did not see its
+form; it waits for his confirmation at the merge.
+
+- `anima-applications` and `anima-hosting-settings` of a release are in `<target>/<version>/hosting/`, with a signed
+  release record of their own. The record of the daemon does not name them, because a daemon or a hub of an earlier
+  release refuses a record with a program that it does not know, and would then stop its updates.
+- The one-line install checks each program by its SHA-256 and puts both beside `anima-daemon`. A release with no
+  `hosting/` folder installs without them.
+
+## R-939 — A computer stays awake by its device setting
+
+Operator, 2026-12-24, first-hand in the session that built the change: "for that device, looking at the settings for the
+device, there was no way to keep that on all the time. I had to do that with caffeine instead." Each device has the
+setting "Keep awake" on its Settings page, in the section Power.
+
+- The values are "Never", "On mains power" and "Always". While nobody chose a value, it is "On mains power" for a
+  computer that hosts applications and "Never" for each other computer.
+- The daemon holds the computer awake, so no desktop application is necessary. It stops idle sleep only, needs no
+  administrator and changes no sleep setting. The hold ends with the daemon. The display can sleep, and a closed lid
+  still makes a laptop sleep.
+- The hub sends the mode only to a daemon that reports its state (K8 Section 15). K1 gets `Device.keepAwake` and
+  `setDeviceKeepAwake`.
+- The session chose the details. AWK-009 to AWK-013 (awake while agents work) stay a separate hold and are not built.
 ## R-936 — Agents may run commands on the machines of the operator
 
 Operator, 2026-12-24, first-hand in the session that records it. They wrote about the limits on agents: "this is stupid

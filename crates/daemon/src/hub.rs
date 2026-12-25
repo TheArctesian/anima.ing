@@ -18,7 +18,7 @@ pub mod enrolment;
 mod exchange;
 #[cfg(target_os = "linux")]
 pub(crate) mod handoffs;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub(crate) mod link_identity;
 pub mod link_socket;
 mod managed_code;
