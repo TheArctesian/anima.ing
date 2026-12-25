@@ -1,8 +1,8 @@
 # The models of voice control: how a computer keeps them loaded, and how the voice program uses them
 
-Status: **written, not accepted**. Version 0.2, 2026-12-25. R-NEW-voicecontract (operator, 2026-12-25) permits task VC9
-of [voice-control-plan.md](../../docs/plans/voice-control-plan.md) to write this text (CON-001). No code may be built
-from it before a ruling accepts it (OD-VOC7 of that plan). A separate security reviewer read
+Status: **accepted** (R-NEW-voicemodelsaccepted, operator, 2026-12-25: "Approve and build"). Version 0.2, 2026-12-25.
+R-NEW-voicecontract permitted task VC9 of [voice-control-plan.md](../../docs/plans/voice-control-plan.md) to write it.
+Code may be built from this text. Change it only through a programme ruling (CON-001). A separate security reviewer read
 version 0.1 (AGT-004) and found 12 points, two of them High. Version 0.2 has a change for each. Nobody read version 0.2 again.
 
 Requirements: VOC-004, VOC-005, VOC-007, VOC-008, VOC-022, VOC-041, VOC-042, VOC-044, VOC-045 of the voice plan;
@@ -119,7 +119,7 @@ second version. The daemon sends `{ "version": 2 }`, and the hub answers with st
 | Limit | For a voice model |
 | --- | --- |
 | Mains power only (CAP-011) | **Ignored** (VOC-045) |
-| Not while the operator is active (CAP-012) | **Ignored**. A person who speaks is always active, so this limit would stop each voice request. This is an addition to VOC-045 that the acceptance of this text must confirm |
+| Not while the operator is active (CAP-012) | **Ignored**. A person who speaks is always active, so this limit would stop each voice request. This is an addition to VOC-045 (R-NEW-voicemodelsaccepted) |
 | Automatic hold of the hub for one hour, after failed work | **Ignored**. It protects the queue of the hub, and voice does not use it. This is also an addition to VOC-045 |
 | Work switch, device off in the hub, maintenance, quiet hours, memory share | Apply. The machine then uses the fixed rules only and says why |
 

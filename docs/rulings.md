@@ -10430,3 +10430,13 @@ Asked whether the first version confirms with a snapshot, or with text and "Show
 
 - This adds VOC-046 to VOC-048. VOC-012, VOC-021 and VOC-030 do not change: voice control takes and sends no picture.
 - The details that the side conversation proposed are not decided. They are OD-VOC8. No build is permitted by this ruling.
+
+## R-NEW-voicemodelsaccepted — The contract of the models of voice control is accepted, and VC9 starts
+
+Operator, 2026-12-25, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md) (OD-VOC7).
+Asked to approve [voice-models.md](../contracts/compute/voice-models.md) with its two exceptions, so that the session can
+build it, the operator answered: "Approve and build".
+
+- The contract is accepted at version 0.2 (CON-001). Its changes to K1, K11 and the model address contract are permitted.
+- A voice model also ignores "not while the operator is active" (CAP-012) and the automatic hold of the hub for one hour (VOC-045).
+- VC9 starts, although VC1 has no measurement in the signed application yet. The first part is the way without the hub and the battery.
