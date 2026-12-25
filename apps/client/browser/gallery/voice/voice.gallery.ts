@@ -3,7 +3,6 @@ import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import type { VoiceStatus } from '../../../src/lib/desktop/voice/shell';
 import { COPIES } from '../../../src/lib/model-copies/fixtures/copies';
-import { SPEECH_SOURCE } from '../../../src/lib/voice/voice';
 import { HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
 import { HEIGHT, MODES, storedSettings, type Mode } from '../shots';
@@ -13,6 +12,8 @@ import { EVERY_STATE } from '../threads/scenario';
 import { installVoice } from './desktop-voice';
 
 const FOLDER = fileURLToPath(new URL('../../../gallery-shots/voice/', import.meta.url));
+/** `SPEECH_SOURCE` of the client; its file reads `$lib`, which these tests cannot. */
+const SPEECH_SOURCE = 'csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8';
 const MAC_ADDRESS = '100.64.0.4';
 
 const NEW: VoiceStatus = {

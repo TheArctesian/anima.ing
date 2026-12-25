@@ -73,6 +73,7 @@ function deviceOfThisMac(hub: Hub): SpeechParts['here'] {
   return async () => {
     if (known !== null) return { ok: true, value: known };
     const host = await currentComputerHost(hub);
+    if (host === null) return { ok: true, value: null };
     const devices = await devicesApi(hub).deviceHosts();
     if (!devices.ok) return devices;
     known = currentComputerId(devices.value, host);
