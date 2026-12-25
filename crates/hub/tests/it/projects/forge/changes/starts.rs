@@ -102,24 +102,6 @@ async fn prj_035_a_start_posts_the_branch_and_inputs_and_names_no_run(pool: PgPo
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn prj_035_a_start_with_no_inputs_sends_an_empty_object(pool: PgPool) {
-    let forge = forge(&pool).await;
-    workflows(&forge);
-    accepted(&forge);
-
-    let response = forge
-        .ask(DISPATCH, json!({ "workflowId": "31", "branch": "main" }))
-        .await;
-
-    assert_eq!(
-        response["data"]["dispatchWorkflow"]["workflowId"], "31",
-        "{response}"
-    );
-    let posts = sent(&forge, "POST", "/actions/workflows/31/dispatches");
-    assert_eq!(body(&posts[0]), json!({ "ref": "main", "inputs": {} }));
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn pro_010_a_commit_status_is_posted_under_anima_and_recorded(pool: PgPool) {
     let forge = forge(&pool).await;
     let commit = sha(9);

@@ -13,9 +13,10 @@
 
 The session that made this record approved nothing. It changed no contract, no migration, no
 product code and no screen. It used synthetic fixtures and disposable PostgreSQL databases only.
-The new tests are disposable. They test a model of the proposed check in the test crate, not
-production code. No Hub runs the model. Section 11 gives each assumption of the model. Delete the
-model and its tests when the tests of the real implementation (T3 of Section 8) land.
+The new tests were disposable. They tested a model of the proposed check in the test crate, not
+production code. No Hub ran the model. Section 11 gives each assumption of the model. The test
+audit of 2026-12 removed the model and its four `h171_` tests before the real implementation (T3 of
+Section 8). Commit `e9491be9d` holds them. The results below are of the date of this record.
 
 ## 1. Result in short
 
@@ -63,8 +64,8 @@ Apply on the same installation. If that changes, only layer L fences it.
 
 ## 3. Reproduction
 
-The tests are in [witness.rs](../../../crates/hub/tests/it/projects/forge/code/compose_source/applied/witness.rs).
-The modelled check is in [candidate.rs](../../../crates/hub/tests/it/projects/forge/code/compose_source/applied/witness/candidate.rs).
+The tests were in `witness.rs` and the modelled check was in `witness/candidate.rs`, both in
+`crates/hub/tests/it/projects/forge/code/compose_source/applied/`. Both files are now removed.
 Each test runs the real claim, report and read of a test Hub with the signed K10 harness. A
 disposable schema `h171_backup` holds copies of the rows that a backup of the Hub holds.
 "Records" means the H89 claim and the H87 record. "Ledger" means the host jobs and the bindings.
@@ -379,7 +380,7 @@ failure was in a file of this task.
 ## 11. The model and the limits of this review
 
 The tests run the real claim, report and read of a test Hub. The check that they add is a model.
-It is in [candidate.rs](../../../crates/hub/tests/it/projects/forge/code/compose_source/applied/witness/candidate.rs).
+It was in `witness/candidate.rs`, which is now removed (see the start of this record).
 Its assumptions:
 
 - The machine receipt is an input of the test. No daemon or applications program writes it. The
@@ -401,8 +402,6 @@ Its assumptions:
 - `WORK_PENDING` from the ledger is tested for `claimed` and `finishing` only, not for
   `preparing` or `running`. No test has read-only host work such as `application_admission`.
 - The owner recovery step is the rehearsal of the restore test, not an owner command.
-
-Delete `witness.rs` and `candidate.rs` when the tests of T3 land.
 
 No human check is added: nothing that a person can check is built. T3 can add one for a restore of
 a test Hub with a real test machine.
