@@ -17,6 +17,7 @@
 {#if drawing}
 <svg
   class="qr"
+  style:--qr-step={drawing.side + 'px'}
   viewBox={`0 0 ${String(drawing.side)} ${String(drawing.side)}`}
   role="img"
   aria-label={label}

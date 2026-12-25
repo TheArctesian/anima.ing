@@ -57,7 +57,10 @@
   }
 
   .pair :global(.qr) {
-    max-inline-size: min(100%, 45dvh);
+    /* Whole pixels per module keep WebKit from clipping narrow lines. */
+    max-inline-size: min(100%, 50dvh);
+    inline-size: round(down, min(100cqi, 50dvh, calc(var(--space-16) * 3.5)), var(--qr-step));
+    min-inline-size: min(100%, 50dvh, var(--qr-step));
     block-size: auto;
     aspect-ratio: 1;
     justify-self: center;

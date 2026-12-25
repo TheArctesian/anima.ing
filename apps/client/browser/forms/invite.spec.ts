@@ -62,6 +62,7 @@ for (const [width, scale, theme] of [[320, 200, 'dark'], [390, 100, 'light'], [5
     await make.tap();
     const qr = dialog.getByRole('img', { name: 'Invite for ' + name });
     await expect(qr).toBeVisible();
+    expect(await qr.evaluate(el => el.getBoundingClientRect().width % (el as SVGSVGElement).viewBox.baseVal.width)).toBe(0);
     await expect(qr).toBeInViewport({ ratio: 1 });
     expect(names).toEqual(['bad name', name]);
     const group = dialog.getByRole('group', { name: 'Invite', exact: true });
@@ -87,7 +88,7 @@ for (const [width, scale, theme] of [[320, 200, 'dark'], [390, 100, 'light'], [5
     await dialog.getByRole('button', { name: 'Make another' }).tap();
     await expect(field).toHaveValue('');
     await make.tap();
-    await expect(dialog.getByRole('img', { name: 'Device enrollment invite' })).toBeVisible();
+    await expect(dialog.getByRole('img', { name: 'Device enrollment invite' })).toBeInViewport({ ratio: 1 });
     await page.screenshot({ path: test.info().outputPath('renewed.png'), scale: 'css' });
     expect(names).toEqual(['bad name', name, '']);
     expect(watch.pageErrors).toEqual([]);
