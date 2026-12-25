@@ -27,6 +27,11 @@ Open `design/.coverage/current/index.html`. The sibling files are machine-readab
 | drift.json | Additions, removals, direct changes and affected consumers since the pinned checkpoint |
 | backlog.json | Unverified measures for each candidate plus known states lacking a scenario |
 
+For standalone windows in `apps/client/src/<name>/`, the scanner links each Svelte component
+to its host `index.html`, sibling `main.ts`, `main.js` or `main.mjs` and `apps/client/vite.<name>.config.ts`
+when present. It follows the startup module’s imports, including styles. Review windows using other
+entry names separately.
+
 Ignored snapshots are local working files. Keep dated milestones, evidence links and exceptions in this
 directory. Protect the source, never collect session secrets, and use synthetic data for visual tests.
 
