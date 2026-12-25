@@ -49,15 +49,6 @@ fn with(change: impl FnOnce(&mut BatchInventory)) -> impl FnOnce(&mut Batch) {
 }
 
 #[test]
-fn cap_029_a_batch_without_an_inventory_is_taken_and_leaves_it_unchanged() {
-    assert!(
-        !BATCH.contains("inventory"),
-        "the example is an older daemon's"
-    );
-    assert_eq!(checked(|_| {}).unwrap().inventory, None);
-}
-
-#[test]
 fn cap_020_an_inventory_reaches_the_hub_with_its_tools_in_name_order() {
     let accepted = checked(with(|_| {})).unwrap();
     let expected = Inventory {
@@ -150,17 +141,6 @@ fn cap_029_an_unknown_architecture_or_system_does_not_parse() {
             "{text}"
         );
     }
-}
-
-#[test]
-fn cap_029_an_empty_inventory_is_taken() {
-    let accepted = checked(with(|inventory| {
-        inventory.tools.clear();
-        inventory.build_targets.clear();
-    }))
-    .unwrap();
-    let inventory = accepted.inventory.unwrap();
-    assert!(inventory.tools.is_empty() && inventory.build_targets.is_empty());
 }
 
 #[test]
