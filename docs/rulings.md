@@ -10487,6 +10487,14 @@ Operator, 2026-12-25, in the same side conversation as R-NEW-voicemockup. The se
 - The notice on the controlled machine stays for 5 seconds after a request (VOC-032).
 - This approves a design. It names no task, so VC4 does not start (PLN-007).
 
+## R-NEW-voicesource — The source of the speech model is approved
+
+Operator, 2026-12-25, first-hand in the session that records it. Asked "Do you approve Hugging Face as the source for that speech model, and
+may I download it to this Mac to measure it?", with the repository and its size in the same message, the operator answered: "yes".
+
+- The source is the repository `csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8` of Hugging Face (LIBM-003, VC9).
+- This approves one repository. It does not put its organisation in the trusted list.
+
 ## R-936 — Agents may run commands on the machines of the operator
 
 Operator, 2026-12-24, first-hand in the session that records it. They wrote about the limits on agents: "this is stupid

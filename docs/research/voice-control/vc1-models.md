@@ -77,7 +77,22 @@ with FluidAudio 0.18.8. It played the same 15 recordings from files, in two runs
 - The recordings came from the microphone of the Mac. The operator then spoke one command into the phone. The result came after 90 ms, and the operator found it good enough (2026-12-25). One command is not a measurement of accuracy.
 - That command had other words before and after the action (a greeting and "please"). The fixed rules must thus also accept a request with such words, or give it to the model.
 
-## 6. Not measured
+## 6. The speech model of the approved source, in `anima_speech`
+
+The repository `csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8` had a new `encoder.int8.onnx` on 2026-12-24. The first tests used the file of
+2026-12-14. On the Mac of Section 3, the program `anima_speech` ran the two versions in turn, two times each, with the 15 recordings two times
+in each run. Other work used the processor at the same time (2026-12-25).
+
+| Encoder | Correct | Median of each round | Longest time | Ready after |
+| --- | --- | --- | --- | --- |
+| 2026-12-14 (SHA-256 `269c3819`) | 15 of 15 in each of 4 rounds | 55, 82, 169 and 113 ms | 369 ms | 0.9 s and 1.2 s |
+| 2026-12-24 (revision `1b9656b6`, SHA-256 `75746d7d`) | 15 of 15 in each of 4 rounds | 59, 99, 81 and 115 ms | 187 ms | 2.2 s and 1.1 s |
+
+- The new file is as correct as the old one. The differences in time are not larger than the differences between two rounds of one file.
+- The program used 0.8 GB to 1.0 GB after the requests, with each file.
+- A recording with no speech gave an empty text.
+
+## 7. Not measured
 
 - The microphone of a phone with more than one command or with noise, an older phone, a phone with less memory, and the use of the battery.
 - A Linux machine with no graphics part that Vulkan can use, or on battery power.

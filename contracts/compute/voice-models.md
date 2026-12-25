@@ -217,10 +217,12 @@ writes the audio, the text, the list, the answer or the key to a log or a file (
 | Attribution | The library shows the licence of Parakeet, CC-BY-4.0 (VOC-023) |
 
 **The source of the model.** The repository `csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8` of Hugging Face has the
-four files (approximately 672 MB). A person must confirm it, because its organisation is not in the trusted list (LIBM-003). Its
-`encoder.int8.onnx` is **not** the tested file: the size is the same and the SHA-256 is different (revision
-`1b9656b6`, read on 2026-12-25). The other three files are the same. VC9 must thus repeat the measurement with
-the files of that repository.
+four files (approximately 672 MB). The operator approved it as the source of the speech model (R-NEW-voicesource). Its organisation is not in the
+trusted list, so each person confirms it when they add the model (LIBM-003). Its
+`encoder.int8.onnx` is not the file of the first test: the author replaced it on 2026-12-24. The other three files are the same. VC9
+repeated the measurement with revision `1b9656b62082e659d631466eedad15e7fa75b2e0`, and the result is the same
+([vc1-models.md](../../docs/research/voice-control/vc1-models.md) Section 6). The author changes files in place, so a download must
+always name the revision and the SHA-256 of each file.
 
 ## 8. Changes to other contracts that the ruling permits
 
