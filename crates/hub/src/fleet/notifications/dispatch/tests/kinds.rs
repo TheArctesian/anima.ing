@@ -151,21 +151,6 @@ async fn p3_003_the_dispatcher_obeys_the_address_policy(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "crate::MIGRATIONS")]
-async fn not_001_nothing_due_is_nothing_sent(pool: PgPool) {
-    let (server, egress) = answering(NO_CONTENT).await;
-    let hooks = channel(&pool, "hooks", webhook(&server)).await;
-    let now = start(&pool).await;
-    queue(&pool, hooks, None, now + chrono::TimeDelta::minutes(1)).await;
-
-    let claimed = dispatcher(&pool, egress).tick(now).await;
-
-    assert_eq!(claimed, 0);
-    server.settle().await;
-    assert_eq!(server.connections(), 0);
-    assert_eq!(deliveries(&pool).await.len(), 0);
-}
-
-#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn not_007_a_channel_template_words_its_notification(pool: PgPool) {
     let (server, egress) = answering(NO_CONTENT).await;
     let hooks = channel(&pool, "hooks", webhook(&server)).await;

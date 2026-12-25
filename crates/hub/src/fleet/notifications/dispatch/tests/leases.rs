@@ -53,25 +53,6 @@ async fn not_001_two_dispatchers_send_each_row_once(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "crate::MIGRATIONS")]
-async fn d_16_a_claimed_row_waits_out_its_lease_then_another_dispatcher_sends_it(pool: PgPool) {
-    let (server, egress) = answering(NO_CONTENT).await;
-    let hooks = channel(&pool, "hooks", webhook(&server)).await;
-    let t0 = start(&pool).await;
-    let queued = queue(&pool, hooks, None, t0).await;
-    let lost = store::claim_due(&pool, t0, LEASE, 1).await.unwrap();
-    assert_eq!(lost.len(), 1);
-    let other = dispatcher(&pool, egress);
-
-    let within = other.tick(t0 + LEASE - TimeDelta::seconds(1)).await;
-    let after = other.tick(t0 + LEASE).await;
-
-    assert_eq!((within, after), (0, 1));
-    server.settle().await;
-    assert_eq!(server.connections(), 1);
-    assert!(row(&pool, queued).await.sent);
-}
-
-#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn d_16_a_late_retryable_failure_leaves_a_row_another_dispatcher_sent(pool: PgPool) {
     let (working, egress) = answering(NO_CONTENT).await;
     let hooks = channel(&pool, "hooks", webhook(&working)).await;

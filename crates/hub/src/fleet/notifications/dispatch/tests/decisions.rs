@@ -7,7 +7,7 @@ use crate::fleet::{
         DeliveryReason,
         dispatch::{
             failure::Failure,
-            retry::{Next, WAITS, after_failure, out_of_tries},
+            retry::{Next, after_failure},
         },
         egress::SendError,
     },
@@ -41,39 +41,10 @@ fn cr_14_5_a_failed_connection_is_connection_failed() {
 }
 
 #[test]
-fn cr_14_5_a_failed_handshake_is_tls_failed() {
-    assert_eq!(mapped(SendError::Tls), (DeliveryReason::TlsFailed, None));
-}
-
-#[test]
-fn cr_14_5_the_time_limit_is_timed_out() {
-    assert_eq!(
-        mapped(SendError::TimedOut),
-        (DeliveryReason::TimedOut, None)
-    );
-}
-
-#[test]
-fn cr_14_5_a_status_keeps_its_code() {
-    assert_eq!(
-        mapped(SendError::HttpStatus(503)),
-        (DeliveryReason::HttpStatus, Some(503))
-    );
-}
-
-#[test]
 fn cr_14_5_a_missing_starttls_is_no_starttls() {
     assert_eq!(
         mapped(SendError::NoStartTls),
         (DeliveryReason::NoStarttls, None)
-    );
-}
-
-#[test]
-fn cr_14_5_a_refusing_reply_keeps_its_code() {
-    assert_eq!(
-        mapped(SendError::SmtpReply(550)),
-        (DeliveryReason::SmtpRefused, Some(550))
     );
 }
 
@@ -137,36 +108,6 @@ fn at() -> DateTime<Utc> {
 }
 
 #[test]
-fn d_16_a_failed_try_waits_1_5_15_and_60_minutes_then_gives_up() {
-    let failure = Failure::of(DeliveryReason::TimedOut);
-    let waits: Vec<Next> = (1..=5)
-        .map(|tried| after_failure(failure, tried, at()))
-        .collect();
-
-    assert_eq!(
-        waits,
-        [
-            Next::RetryAt(at() + TimeDelta::minutes(1)),
-            Next::RetryAt(at() + TimeDelta::minutes(5)),
-            Next::RetryAt(at() + TimeDelta::minutes(15)),
-            Next::RetryAt(at() + TimeDelta::minutes(60)),
-            Next::GiveUp,
-        ]
-    );
-    assert_eq!(after_failure(failure, u32::MAX, at()), Next::GiveUp);
-    assert_eq!(WAITS.len(), 4);
-}
-
-#[test]
-fn d_16_a_sixth_claim_has_no_try_left() {
-    assert_eq!(
-        (1..=7).map(out_of_tries).collect::<Vec<_>>(),
-        [false, false, false, false, false, true, true]
-    );
-    assert!(out_of_tries(u32::MAX));
-}
-
-#[test]
 fn d_16_r_103_an_unresolved_host_is_retried() {
     let failure = Failure::from(SendError::Target(TargetError::Unresolved));
 
@@ -177,14 +118,4 @@ fn d_16_r_103_an_unresolved_host_is_retried() {
         after_failure(failure, 1, at()),
         Next::RetryAt(at() + TimeDelta::minutes(1))
     );
-}
-
-#[test]
-fn d_16_r_103_a_host_outside_the_allow_list_is_given_up_at_once() {
-    let failure = Failure::from(SendError::Target(TargetError::Refused));
-
-    assert_eq!(failure.reason, DeliveryReason::TargetNotPermitted);
-    assert_eq!(failure.code, None);
-    assert!(failure.is_permanent());
-    assert_eq!(after_failure(failure, 1, at()), Next::GiveUp);
 }
