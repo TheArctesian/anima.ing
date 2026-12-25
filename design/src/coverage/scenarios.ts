@@ -109,5 +109,10 @@ function catalogue(path: string, source: string): Scenario[] {
 export function scenarios(root: string): Scenario[] {
   const options = { cwd: root, onlyFiles: true, followSymlinks: false };
   const paths = new Set([...files.scanSync(options), ...screens.scanSync(options), ...design.scanSync(options)]);
-  return [...paths].sort().flatMap((path) => catalogue(path, readFileSync(join(root, path), 'utf8')));
+  return namedScenarios([...paths], path => readFileSync(join(root, path), 'utf8'));
+}
+
+export function namedScenarios(paths: string[], read: (path: string) => string): Scenario[] {
+  return paths.filter(path => files.match(path) || screens.match(path) || design.match(path))
+    .sort().flatMap(path => catalogue(path, read(path)));
 }

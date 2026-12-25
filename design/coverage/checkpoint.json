@@ -1,0 +1,13 @@
+{
+  "base": "62d78a6837c23c81c6a50fd10e9233c814651cab",
+  "phase": "DS-00",
+  "branch": "design/ds-program",
+  "owner": "main thread",
+  "status": "initial discovery",
+  "next": "Reconcile the sidebar merge, enumerate missing cases and verify the first gallery mappings.",
+  "exceptions": [
+    "Gated and platform reachability still requires manual reconciliation.",
+    "Dynamic declarations need runtime enumeration.",
+    "No new migration reference images are automatically accepted."
+  ]
+}

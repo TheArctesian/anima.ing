@@ -1,0 +1,47 @@
+# Anima.ing coverage
+
+The [programme](../../docs/plans/ui-site-language-plan.md) defines the migration and its completion rules.
+[Tasks](tasks.json) gives the ordered phase dependencies and acceptance conditions.
+The current device uses the isolated worktree `wt-ds-program`. Use one owner for this worktree.
+A recovery tick checks the active goal, agents, checkpoint and existing work before starting another job.
+Never run a second worker against the same task. Check active worktrees before resuming inherited work.
+
+## Refresh
+
+Fetch `origin/dev` and run `bun run --cwd design coverage`. The local scanner reads committed regular
+files directly from Git objects. It uses the fetched revision even when this worktree has edits.
+The scanner neither installs nor runs the incoming application. A SQLite writer lease in Git's common directory serializes scans across worktrees.
+A competing process exits immediately and the operating system releases the lease if a worker dies. A failed scan leaves the previous dashboard intact.
+
+To compare two explicit commits run `bun run --cwd design coverage --base=<older-sha> --ref=<newer-sha>`.
+Omitting the base compares against [the pinned checkpoint](checkpoint.json). Scans never update this
+checkpoint. Review all removals and dependency impacts before explicitly advancing it. Refresh against the current dev after inspecting a branch. The optional `--strict`
+check fails for pending coverage or dynamic cases. Passing this diagnostic alone never authorizes a merge.
+
+Open `design/.coverage/current/index.html`. The sibling files are machine-readable.
+
+| File | Purpose |
+| --- | --- |
+| inventory.json | Source SHA, surface fingerprints, provisional phase, case declarations and evidence measures |
+| graph.json | Resolved relative and $lib imports, CSS imports and literal dynamic imports |
+| drift.json | Additions, removals, direct changes and affected consumers since the pinned checkpoint |
+| backlog.json | Unverified measures for each candidate plus known states lacking a scenario |
+
+Ignored snapshots are local working files. Keep dated milestones, evidence links and exceptions in this
+directory. Protect the source, never collect session secrets, and use synthetic data for visual tests.
+
+## Limits and decisions
+
+Phase assignment is provisional. A path is a candidate and may contain many gated states. Static imports
+miss runtime dispatch and some aliases. Shared tokens and global assets invalidate
+client fingerprints together. Non-client platform dependencies use a conservative group fingerprint.
+Evidence transfers only with matching fingerprints and explicit, named revalidation at the new commit.
+Use the full scenario fingerprint in each binding’s blob field, including harness and fixture dependencies.
+Renames produce both a removal and an addition. Review both before transferring any evidence.
+Generated and dynamic gallery cases need an actual run and case enumeration. No platform is excluded by default.
+
+Add a record conforming to `Review` in [register.ts](../src/coverage/register.ts) to [reviews.json](reviews.json)
+only after checking reachability and required states. Link each case to the scenario ID, expected result,
+configuration and evidence. Keep failures and revisions. A review requires the named reviewer and both images.
+An exclusion must have a reason, owner, evidence and revisit condition. Exclusions are held for manual audit
+and never automatically subtract from the denominator. No script writes review decisions or golden images.
