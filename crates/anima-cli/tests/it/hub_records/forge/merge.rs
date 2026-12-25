@@ -104,6 +104,25 @@ async fn prj_029_off_a_terminal_a_merge_needs_the_sha_it_saw_and_yes_or_sends_no
         "pr", "merge", REPOSITORY, "7", "--method", "squash", "--sha", "0123456", "--yes",
     ];
     assert_eq!(ask(&hub, &short).await.code, 2);
+    let not_a_fork = [
+        "pr",
+        "merge",
+        REPOSITORY,
+        "7",
+        "--method",
+        "squash",
+        "--sha",
+        SHA,
+        "--yes",
+        "--fork",
+        "acme/anima",
+    ];
+    let not_a_fork = ask(&hub, &not_a_fork).await;
+    assert_eq!(not_a_fork.code, 2, "{not_a_fork:?}");
+    assert!(
+        not_a_fork.stderr.contains("not from a fork"),
+        "{not_a_fork:?}"
+    );
     assert_eq!(merges(&hub), 0);
 }
 
@@ -121,7 +140,12 @@ async fn pro_013_yes_never_confirms_a_fork_and_only_its_exact_name_does() {
     let yes_only = ask(&hub, &base).await;
     assert_eq!(yes_only.code, 2, "{yes_only:?}");
     assert!(yes_only.stderr.contains("--fork"), "{yes_only:?}");
-    for wrong in ["acme/anima", "Mallory/anima", "mallory/anima2"] {
+    for wrong in [
+        "acme/anima",
+        "Mallory/anima",
+        "mallory/anima2",
+        "mallory/anima ",
+    ] {
         let run = ask(&hub, &[&base[..], &["--fork", wrong]].concat()).await;
         assert_eq!(run.code, 5, "{wrong}: {run:?}");
     }
@@ -134,6 +158,14 @@ async fn pro_013_yes_never_confirms_a_fork_and_only_its_exact_name_does() {
     );
     let sent = &variables(&hub, "PullRequestMergeOne")[0]["input"];
     assert_eq!(sent["forkConfirmed"], "mallory/anima");
+
+    let hub = FakeHub::start().await;
+    let mut deleted = fork_pull_request(9);
+    deleted["headRepository"] = Value::Null;
+    read_as(&hub, &deleted);
+    let run = ask(&hub, &[&base[..], &["--fork", "mallory/anima"]].concat()).await;
+    assert_eq!(run.code, 5, "{run:?}");
+    assert_eq!(merges(&hub), 0);
 }
 
 #[tokio::test]
