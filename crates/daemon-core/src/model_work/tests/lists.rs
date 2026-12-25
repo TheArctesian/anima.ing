@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use crate::model_work::cause::Cause;
-use crate::model_work::command::{environment, llama_arguments};
+use crate::model_work::command::{LLAMA_KEY_VARIABLE, environment, llama_arguments};
 use crate::model_work::machine::{MachineSettings, SettingsError};
 use crate::model_work::names::{Backend, Runtime};
 use crate::model_work::releases::{ArchiveFormat, Release, SourceEntry, accepted};
@@ -64,7 +64,11 @@ fn the_command_line_binds_loopback_and_holds_no_key() {
     // The daemon loads: a request never loads a copy by itself (K11 Section 11.1).
     assert!(words.windows(2).any(|pair| pair == ["--models-max", "0"]));
     assert!(words.iter().any(|word| word == "--no-models-autoload"));
-    let env = environment(&PathBuf::from("/s/tmp"), &PathBuf::from("/r/bin"), "k");
+    let env = environment(
+        &PathBuf::from("/s/tmp"),
+        &PathBuf::from("/r/bin"),
+        (LLAMA_KEY_VARIABLE, "k"),
+    );
     let names: Vec<&str> = env.iter().map(|(name, _)| name.as_str()).collect();
     assert_eq!(
         names,

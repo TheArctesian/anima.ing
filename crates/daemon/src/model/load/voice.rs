@@ -1,13 +1,16 @@
 //! The load of a copy for voice control (`contracts/compute/voice-models.md`, Section 3): pinned, on this machine
 //! only, with no words of an earlier request in the memory of the router.
 
+pub(in crate::model) mod speech;
+
 use std::time::Duration;
 
 use daemon_core::model_work::cause::Cause;
-use daemon_core::model_work::memory::OnServer;
 use daemon_core::model_work::memory::keep::Keep;
 use daemon_core::model_work::memory::room::{Load, Room, room};
+use daemon_core::model_work::memory::{Held, OnServer};
 use daemon_core::model_work::settings::ServerSettings;
+use daemon_core::model_work::voice::Job;
 use uuid::Uuid;
 
 use super::steps::Ask;
@@ -56,6 +59,12 @@ fn settings() -> ServerSettings {
 }
 
 impl Loads {
+    /// Each copy that holds memory, with the speech copy.
+    pub(super) fn held(&self) -> Vec<Held> {
+        let copies = self.copies.values().map(|copy| &copy.held);
+        copies.chain(self.speech.held()).cloned().collect()
+    }
+
     pub(super) fn is_voice(&self, copy: Uuid) -> bool {
         self.voice.as_ref().is_some_and(|named| named.copy == copy)
     }
@@ -79,15 +88,20 @@ impl Loads {
 
 impl Shared {
     /// Names the copy of voice control, so that no other load of it leaves this machine.
-    pub(in crate::model) async fn name_voice(&self, named: Option<Named>) {
+    pub(in crate::model) async fn name_voice(&self, job: Job, named: Option<Named>) {
         let mut loads = self.for_order().await;
-        if loads.voice != named {
-            loads.voice = named;
+        match job {
+            Job::Speech => loads.speech.named = named,
+            Job::Choice => loads.voice = named,
         }
     }
 
-    pub(in crate::model) async fn named_voice(&self) -> Option<Named> {
-        self.for_order().await.voice.clone()
+    pub(in crate::model) async fn named_voice(&self, job: Job) -> Option<Named> {
+        let loads = self.for_order().await;
+        match job {
+            Job::Speech => loads.speech.named.clone(),
+            Job::Choice => loads.voice.clone(),
+        }
     }
 
     /// The load that voice control made still holds.
@@ -154,7 +168,7 @@ impl Shared {
         }
     }
 
-    /// Publishes the state of voice control; `serving` is the server and the copy that passed each check.
+    /// Publishes the state of voice control; `serving` is the server and the choice copy that passed each check.
     pub(in crate::model) async fn publish_voice(
         &self,
         servers: &supervise::Shared,
@@ -171,6 +185,6 @@ impl Shared {
             loads.copies.get(&copy).filter(|on| on.serves_voice())?;
             Some((server, router.key.as_str(), copy))
         });
-        publication.voice(jobs, serving);
+        publication.voice(jobs, serving, loads.speech.run());
     }
 }

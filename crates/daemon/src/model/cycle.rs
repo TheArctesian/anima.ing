@@ -32,8 +32,10 @@ pub const PRESET: &str = "preset.ini";
 
 mod automatic;
 pub(in crate::model) mod bandwidth;
+mod speech;
 mod start;
 mod voice;
+pub(in crate::model) use voice::name as voice_name;
 
 pub const BUILT: [WorkType; 12] = [
     WorkType::ModelReport,

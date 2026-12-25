@@ -5,7 +5,7 @@ mod placement;
 mod tree;
 mod voice;
 pub(super) use placement::Layout;
-pub(super) use voice::Jobs;
+pub(super) use voice::{Jobs, SpeechRun};
 #[cfg(test)]
 mod tests;
 
@@ -13,6 +13,7 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use chrono::{DateTime, Utc};
+use daemon_core::model_work::names::{Runtime, Word as _};
 use daemon_core::model_work::{address, memory::OnServer};
 use serde::Serialize;
 use uuid::Uuid;
@@ -271,13 +272,16 @@ impl Publication {
 
 impl Published {
     fn write(&self) -> std::io::Result<()> {
+        // A reader of servers.json refuses the whole file for a runtime that it does not know (voice-models contract,
+        // Section 5).
         let visible = || {
             self.servers
                 .values()
+                .filter(|s| s.runtime != Runtime::AnimaSpeech.as_str())
                 .map(|s| s.worker.as_deref().unwrap_or(s))
         };
         let copies: usize = visible().map(|server| server.copies.len()).sum();
-        let servers = if self.servers.len() <= address::MAX_SERVERS && copies <= address::MAX_COPIES
+        let servers = if visible().count() <= address::MAX_SERVERS && copies <= address::MAX_COPIES
         {
             visible().collect()
         } else {
@@ -299,8 +303,6 @@ impl Published {
         if let Err(error) = placement::write(&self.path, &list) {
             crate::report::model_folder_failed(&error);
         }
-        // The reader of servers.json refuses the whole file for a runtime that it does not know, so the models of
-        // voice control have a file of their own (voice-models contract, Section 5).
         let voice = self.write_voice();
         self.path.write(bytes.as_slice())?;
         voice

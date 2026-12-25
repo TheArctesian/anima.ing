@@ -69,6 +69,7 @@ pub struct Loads {
     policy_share: u8,
     /// The copy of voice control while its switch is on, loaded or not.
     voice: Option<voice::Named>,
+    speech: voice::speech::Speech,
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
     pool: pool::Placements,
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
@@ -294,6 +295,7 @@ impl Loads {
             lending: std::sync::Arc::new(AtomicBool::new(false)),
             policy_share: 100,
             voice: None,
+            speech: voice::speech::Speech::default(),
             #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
             pool: pool::Placements::default(),
             #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
@@ -301,10 +303,6 @@ impl Loads {
             folders,
             publication: None,
         }
-    }
-
-    fn held(&self) -> Vec<Held> {
-        self.copies.values().map(|copy| copy.held.clone()).collect()
     }
 
     fn models(&self, now: u64) -> BTreeMap<Uuid, Vec<Value>> {
@@ -335,6 +333,7 @@ impl Loads {
                 }
             }
         }
+        by_server.extend(self.speech.listed());
         by_server
     }
 

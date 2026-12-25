@@ -6,3 +6,22 @@ pub mod standing;
 pub mod switch;
 #[cfg(test)]
 mod tests;
+
+/// What a voice model does.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Job {
+    /// A recording in, its words out, in a server of its own.
+    Speech,
+    /// A request and a list in, one letter out, on the managed router.
+    Choice,
+}
+
+impl Job {
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Speech => "speech",
+            Self::Choice => "choice",
+        }
+    }
+}

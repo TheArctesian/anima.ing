@@ -15,11 +15,20 @@ pub(in crate::model) struct Jobs {
     pub choice: State,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub(super) struct Voice {
     jobs: Jobs,
     /// The one load of the choice copy that was checked. A later load of the same copy has a different generation.
     checked: Option<Uuid>,
+    /// The one run of the speech server that was checked.
+    speech: Option<SpeechRun>,
+}
+
+/// A run of the speech server, whose identifier is that of its copy. Each start makes a new key.
+#[derive(Clone, PartialEq, Eq)]
+pub(in crate::model) struct SpeechRun {
+    pub copy: Uuid,
+    pub key: Zeroizing<String>,
 }
 
 impl Default for Voice {
@@ -30,6 +39,7 @@ impl Default for Voice {
                 choice: State::Off,
             },
             checked: None,
+            speech: None,
         }
     }
 }
@@ -76,6 +86,18 @@ impl<'a> Job<'a> {
     }
 }
 
+impl<'a> Address<'a> {
+    fn of(server: &'a Server, copy: Uuid) -> Self {
+        Self {
+            copy,
+            runtime: server.runtime,
+            port: server.port,
+            key: server.key.clone(),
+            tree: &server.tree,
+        }
+    }
+}
+
 fn serving(server: &Server, generation: Uuid) -> Option<&PublishedCopy> {
     server
         .copies
@@ -88,20 +110,18 @@ impl Published {
         let choice = self.voice.checked.and_then(|generation| {
             self.servers.values().find_map(|server| {
                 let copy = serving(server, generation)?;
-                Some(Address {
-                    copy: copy.copy,
-                    runtime: server.runtime,
-                    port: server.port,
-                    key: server.key.clone(),
-                    tree: &server.tree,
-                })
+                Some(Address::of(server, copy.copy))
             })
+        });
+        let speech = self.voice.speech.as_ref().and_then(|run| {
+            let server = self.servers.get(&run.copy)?;
+            (server.key == run.key).then(|| Address::of(server, run.copy))
         });
         let document = Document {
             version: VERSION,
             device: self.device,
             written: Utc::now(),
-            speech: Job::of(self.voice.jobs.speech, None),
+            speech: Job::of(self.voice.jobs.speech, speech),
             choice: Job::of(self.voice.jobs.choice, choice),
         };
         let bytes = Zeroizing::new(serde_json::to_vec(&document)?);
@@ -110,9 +130,14 @@ impl Published {
 }
 
 impl Publication {
-    /// Publishes the state of each job. `serving` names the server, its key and the copy that was checked; the
-    /// address goes out only while that same load holds.
-    pub(in crate::model) fn voice(&self, jobs: Jobs, serving: Option<(Uuid, &str, Uuid)>) {
+    /// Publishes the state of each job. `serving` names the server, its key and the choice copy that was checked, and
+    /// `speech` the run of the speech server; an address goes out only while that same load holds.
+    pub(in crate::model) fn voice(
+        &self,
+        jobs: Jobs,
+        serving: Option<(Uuid, &str, Uuid)>,
+        speech: Option<SpeechRun>,
+    ) {
         let changed = {
             let mut held = self.held();
             let checked = serving.and_then(|(server, key, copy)| {
@@ -120,7 +145,11 @@ impl Publication {
                 let copy = server.copies.iter().find(|held| held.copy == copy)?;
                 (server.key.as_str() == key).then_some(copy.generation)
             });
-            let next = super::voice::Voice { jobs, checked };
+            let next = Voice {
+                jobs,
+                checked,
+                speech,
+            };
             let changed = held.voice != next;
             held.voice = next;
             changed

@@ -244,10 +244,20 @@ Tested on one Mac on 2026-12-25 with llama.cpp b13683 and Qwen3.5 4B (Q4_K_M):
 - The load by the daemon itself, with no hub, after its processes ended and started again: ready in 3.9 seconds, 5 of 5 correct answers to one simple
   request, approximately 60 ms each after the first (420 ms). A request with no key got 401. This was not a restart of the computer.
 
+Tested on one Mac on 2026-12-25 with `anima_speech`, sherpa-onnx 2.0.4 and the model files of the earlier test:
+
+- 15 of 15 recorded phrases had the correct words, two times. The median was 52 ms for each on a quiet Mac, and 79 to 93 ms while
+  the Mac built other programs. The program used 1.2 GB. The daemon keeps two times the size of the files for it.
+- The load by the daemon itself, with its probe: ready in 6.2 seconds. After a restart of the daemon with no hub: 1.7 seconds. This was not a
+  restart of the computer.
+- The program listened on `127.0.0.1` only, wrote nothing to its output, and refused a request with a wrong key.
+
 Not tested. VC9 must prove each of these:
 
 - That the llama.cpp version of the daemon (`b13146`) runs this model and this request. If it does not, the pinned version must change.
-- The program `anima_speech`. It does not exist. The tests ran the command-line program of sherpa-onnx.
+- The speech model of the repository of Section 7. The tests ran with the encoder of the earlier test, which is a different file.
+- A download of `anima_speech` by the daemon. The program is built and tested, but no release has its archive, so the default release
+  sources have no entry for it.
 - The first load after a restart of the computer with no hub, and a voice request on battery.
 - That the fixed text of Section 6.2 removes the words from the memory of `llama_server`.
 - A list of 20 lines with long labels.
@@ -261,3 +271,4 @@ Not tested. VC9 must prove each of these:
 | VM-P3 | A program of the same user can read `voice.json` and change the switch. A thread of an agent is such a program, and the hub can start one where threads are on | The same limit as MR-P5 and SF-365. The checks protect against other users, web pages and a wrong listener, not against a program of the same user |
 | VM-P4 | The router does one request at a time for each copy (`--parallel 1`). A long answer of Chat from the same copy thus holds a voice request until it ends | The voice program shows that the model is busy, and the person can stop the request. VC9 measures two parallel slots for a voice copy, and their memory. A different model for Chat has no such wait |
 | VM-P5 | Section 3 says that the report leaves out the time of the last use. A hub of today refuses a report without `usedSecondsAgo` | The daemon always reports 0 for a voice copy. The value never changes, so it tells the hub nothing about when a person speaks. The operator confirms the words of Section 3 |
+| VM-P6 | The hub cannot order the download of a speech model yet: its library has no format `onnx_transducer` (Section 8, K1), and no release of Anima holds `anima_speech` | The third part of VC9. Until then a person can place both by hand for a test |

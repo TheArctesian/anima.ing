@@ -24,6 +24,7 @@ use uuid::Uuid;
 use super::kit::{FAKE_RUNTIME, PROGRAM, archive, contained, entry, release, target};
 use super::servers::order;
 
+mod speech;
 mod trial;
 
 const DEVICE: Uuid = Uuid::from_u128(0x0192_f6aa_0000_7000_8000_0000_0000_0051);
@@ -88,7 +89,7 @@ impl Machine {
             name => std::env::var(name).ok(),
         };
         let mut node = node(&self.home, DEVICE, env).expect("a node");
-        node.sources.sources = vec![entry()];
+        node.sources.sources = vec![entry(), speech::entry()];
         node.launcher = PathBuf::from(env!("CARGO_BIN_EXE_anima-daemon"));
         node.ports = self.first_port..=self.first_port + 9;
         node
@@ -115,22 +116,30 @@ impl Machine {
     }
 
     fn choice(&self) -> Value {
+        self.published("choice")
+    }
+
+    fn published(&self, job: &str) -> Value {
         let path = self.home.dir().join("model-address/voice.json");
         std::fs::read(path)
             .ok()
             .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
-            .map_or(Value::Null, |published| published["choice"].clone())
+            .map_or(Value::Null, |published| published[job].clone())
     }
 
     /// The choice once its state is `state`, or the last one after `seconds`.
     async fn reaches(&self, state: &str, seconds: u32) -> Value {
+        self.job_reaches("choice", state, seconds).await
+    }
+
+    async fn job_reaches(&self, job: &str, state: &str, seconds: u32) -> Value {
         for _ in 0..seconds * 10 {
-            if self.choice()["state"] == state {
+            if self.published(job)["state"] == state {
                 break;
             }
             tokio::time::sleep(Duration::from_millis(100)).await;
         }
-        self.choice()
+        self.published(job)
     }
 
     /// One run with a hub that gives the limits, so that the daemon keeps them.
@@ -165,10 +174,7 @@ fn stopped(reason: &str) -> Value {
 }
 
 fn preset(home: &Path) -> String {
-    let path = home
-        .join("model-state/servers")
-        .join(DEVICE.to_string())
-        .join("preset.ini");
+    let path = home.join(format!("model-state/servers/{DEVICE}/preset.ini"));
     std::fs::read_to_string(path).expect("the preset")
 }
 

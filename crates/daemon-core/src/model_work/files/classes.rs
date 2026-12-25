@@ -164,7 +164,7 @@ pub const TOKENIZER_CLASSES: [&str; 15] = [
 pub fn architectures(runtime: Runtime) -> Option<&'static [&'static str]> {
     match runtime {
         Runtime::Vllm => Some(&VLLM_ARCHITECTURES),
-        Runtime::LlamaServer | Runtime::MlxLm => None,
+        Runtime::LlamaServer | Runtime::MlxLm | Runtime::AnimaSpeech => None,
     }
 }
 

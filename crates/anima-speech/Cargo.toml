@@ -1,0 +1,43 @@
+[package]
+name = "anima-speech"
+description = "The runtime anima_speech: a local server that turns one recording into text (contracts/compute/voice-models.md, Section 7)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# The library of sherpa-onnx has a C interface, so `recognizer/library.rs` holds the unsafe calls, each with its reason.
+[lints.rust]
+warnings = "deny"
+unsafe_code = "deny"
+
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+mod_module_files = "deny"
+too_many_lines = "deny"
+too_many_arguments = "deny"
+cognitive_complexity = "deny"
+excessive_nesting = "deny"
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+
+[[bin]]
+name = "anima-speech"
+path = "src/main.rs"
+
+[dependencies]
+axum.workspace = true
+http-body-util.workspace = true
+# The library is beside the program, so a build needs neither the library nor its headers.
+libloading = "0.8"
+serde_json.workspace = true
+subtle.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["signal"] }
+zeroize.workspace = true
+
+[dev-dependencies]
+# The command line and the key variable that the daemon uses.
+daemon-core = { path = "../daemon-core" }
+tempfile.workspace = true
+tower.workspace = true

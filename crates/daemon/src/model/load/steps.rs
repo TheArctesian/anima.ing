@@ -64,6 +64,9 @@ impl Loads {
     /// when the router did not confirm the unload: the copy keeps its reservation, and a later step tries again.
     /// A server that is not ready no longer holds the copy.
     pub(super) async fn unload_one(&mut self, at: &At<'_>, copy: Uuid, displaced: bool) -> bool {
+        if self.speech.end(copy).await {
+            return true;
+        }
         let Some(on_node) = self.copies.get_mut(&copy) else {
             return true;
         };

@@ -5,37 +5,55 @@ use std::time::Duration;
 
 use chrono::Utc;
 use daemon_core::model_work::cause::Cause;
-use daemon_core::model_work::names::Probe;
+use daemon_core::model_work::voice::Job;
 use daemon_core::model_work::voice::published::{Reason, State};
 use daemon_core::model_work::voice::standing::Standing;
 use daemon_core::model_work::voice::switch::Agreed;
 use tokio::sync::watch;
 use tokio::time::{Instant, MissedTickBehavior, interval};
 
+mod load;
 mod pace;
 
 use pace::Pace;
 
 use super::policy::{Asked, Source};
-use super::records::{self, Checked, Halt};
+use super::records::{self, Halt};
 use super::{agreed, switch};
 use crate::config::home::Home;
 use crate::model::address::Jobs;
 use crate::model::cycle::Node;
-use crate::model::load::{self, measure::Measure, voice::Entry, voice::Named};
+use crate::model::load::{now, voice::Named};
 use crate::runtime::model_work::switch_on;
 
 /// The time between two reads of the policy of the hub while voice models are on (Section 4).
 const POLICY_EVERY: Duration = Duration::from_mins(5);
 
+/// One model of voice control.
+struct Track {
+    state: State,
+    /// The load that passed each check.
+    serving: Option<Agreed>,
+    pace: Pace,
+}
+
+impl Track {
+    fn new() -> Self {
+        Self {
+            state: State::Off,
+            serving: None,
+            pace: Pace::default(),
+        }
+    }
+}
+
 struct Keeper {
     node: Node,
     source: Source,
     home: Home,
-    /// The load that passed each check.
-    serving: Option<Agreed>,
-    pace: Pace,
-    /// The switch that `pace` belongs to.
+    speech: Track,
+    choice: Track,
+    /// The switch that the paces belong to.
     stamp: String,
     asked: Option<Instant>,
 }
@@ -51,8 +69,8 @@ pub async fn keep(
         node,
         source,
         home,
-        serving: None,
-        pace: Pace::default(),
+        speech: Track::new(),
+        choice: Track::new(),
         stamp: String::new(),
         asked: None,
     };
@@ -70,6 +88,20 @@ pub async fn keep(
 }
 
 impl Keeper {
+    fn track(&self, job: Job) -> &Track {
+        match job {
+            Job::Speech => &self.speech,
+            Job::Choice => &self.choice,
+        }
+    }
+
+    fn track_mut(&mut self, job: Job) -> &mut Track {
+        match job {
+            Job::Speech => &mut self.speech,
+            Job::Choice => &mut self.choice,
+        }
+    }
+
     fn policy(&self) -> Option<Standing> {
         let hub = (self.source.origin.as_str(), self.node.device);
         records::policy(&self.node.folders.state, hub)
@@ -86,52 +118,67 @@ impl Keeper {
     }
 
     async fn tick(&mut self) {
-        let Some(set) = self.set() else {
-            self.end(State::Off, State::Off).await;
-            self.node.loads.name_voice(None).await;
-            return;
-        };
-        if self.stamp != set.stamp {
-            // A person turned voice models on again, so nothing of before holds a load back.
-            self.stamp.clone_from(&set.stamp);
-            self.pace = Pace::default();
+        let set = self.set();
+        let on = set.is_some();
+        let (mut speech, mut choice) = (None, None);
+        if let Some(set) = set {
+            if self.stamp != set.stamp {
+                // A person turned voice models on again, so nothing of before holds a load back.
+                self.stamp = set.stamp;
+                self.speech.pace = Pace::default();
+                self.choice.pace = Pace::default();
+            }
+            (speech, choice) = (set.switch.speech, set.switch.choice);
         }
         // The first load uses the kept policy and does not wait for the hub.
-        if self.policy().is_none() {
+        if on && self.policy().is_none() {
             self.ask().await;
         }
-        // TODO(VC9): the program `anima_speech` is not built, so no release of it is installed.
-        let speech = set
-            .switch
-            .speech
-            .as_ref()
-            .map_or(State::Off, |_| State::Stopped(Reason::RuntimeMissing));
-        match &set.switch.choice {
-            None => {
-                self.end(speech, State::Off).await;
-                self.node.loads.name_voice(None).await;
-            }
-            Some(agreed) => {
-                self.name(speech, agreed).await;
-                self.choose(speech, agreed).await;
+        let jobs = [(Job::Speech, speech), (Job::Choice, choice)]
+            .map(|(job, agreed)| (job, self.permitted(job, agreed)));
+        // The voice program reads each end before a server stops.
+        for (job, permitted) in &jobs {
+            if let Err(state) = permitted {
+                let track = self.track_mut(*job);
+                (track.state, track.serving) = (*state, None);
             }
         }
-        if self.asked.is_none_or(|at| at.elapsed() >= POLICY_EVERY) {
+        self.publish().await;
+        for (job, permitted) in jobs {
+            match permitted {
+                Ok((agreed, share)) => {
+                    self.name(job, &agreed).await;
+                    self.run(job, &agreed, share).await;
+                }
+                Err(state) => self.end(job, state).await,
+            }
+        }
+        if on && self.asked.is_none_or(|at| at.elapsed() >= POLICY_EVERY) {
             self.ask().await;
         }
     }
 
+    /// Unloads the copy; a stopped copy keeps its name, so that an order of the hub for it is heard.
+    async fn end(&self, job: Job, state: State) {
+        self.unload(job).await;
+        if state == State::Off {
+            self.node.loads.name_voice(job, None).await;
+        }
+    }
+
     /// Names the copy of the person; a different one of before goes first.
-    async fn name(&mut self, speech: State, agreed: &Agreed) {
-        let before = self.node.loads.named_voice().await;
+    async fn name(&mut self, job: Job, agreed: &Agreed) {
+        let before = self.node.loads.named_voice(job).await;
         if before.is_some_and(|named| named.copy != agreed.copy) {
-            self.end(speech, State::Loading).await;
+            self.track_mut(job).serving = None;
+            self.change(job, State::Loading).await;
+            self.unload(job).await;
         }
         let named = Named {
             copy: agreed.copy,
             stamp: self.stamp.clone(),
         };
-        self.node.loads.name_voice(Some(named)).await;
+        self.node.loads.name_voice(job, Some(named)).await;
     }
 
     /// Asks the hub for the policy. Only silence keeps the last answer: a refusal, a different hub or the end of the
@@ -148,46 +195,51 @@ impl Keeper {
         }
     }
 
-    async fn publish(&self, speech: State, choice: State) {
+    async fn publish(&self) {
+        let jobs = Jobs {
+            speech: self.speech.state,
+            choice: self.choice.state,
+        };
         let serving = self
+            .choice
             .serving
             .as_ref()
-            .filter(|_| choice == State::Ready)
+            .filter(|_| self.choice.state == State::Ready)
             .map(|agreed| (self.node.device, agreed.copy));
         self.node
             .loads
-            .publish_voice(&self.node.servers, Jobs { speech, choice }, serving)
+            .publish_voice(&self.node.servers, jobs, serving)
             .await;
     }
 
-    /// Publishes the end first, then unloads the copy after the request that runs.
-    async fn end(&mut self, speech: State, choice: State) {
-        self.publish(speech, choice).await;
-        self.serving = None;
-        if let Some(named) = self.node.loads.named_voice().await {
-            let _step = self.node.loads.steps.lock().await;
-            self.node
-                .loads
-                .end_voice(&self.node.servers, named.copy)
-                .await;
+    async fn change(&mut self, job: Job, state: State) {
+        self.track_mut(job).state = state;
+        self.publish().await;
+    }
+
+    /// The copy with its memory share now, or the state of a model that may not run.
+    fn permitted(&self, job: Job, agreed: Option<Agreed>) -> Result<(Agreed, u8), State> {
+        let agreed = agreed.ok_or(State::Off)?;
+        match self.share(job, &agreed) {
+            Ok(share) => Ok((agreed, share)),
+            Err(reason) => Err(State::Stopped(reason)),
         }
     }
 
-    /// The memory share now, or why the choice model may not run.
-    fn permitted(&self, agreed: &Agreed) -> Result<u8, Reason> {
+    fn share(&self, job: Job, agreed: &Agreed) -> Result<u8, Reason> {
         if !switch_on(&self.home) {
             return Err(Reason::SwitchOff);
         }
         let policy = self.policy().ok_or(Reason::PolicyUnknown)?;
         let share = policy.share(Utc::now())?;
         let state = &self.node.folders.state;
-        let release = self.node.voice_release();
-        if let Some(halt) = records::halt(state) {
+        let release = self.release(job);
+        if let Some(halt) = records::halt(state, job) {
             let same_runtime = halt.release.is_none() || halt.release == release;
             if halt.stamp == self.stamp && same_runtime {
                 return Err(halt.reason);
             }
-            records::end_halt(state);
+            records::end_halt(state, job);
         }
         if self.node.settings.sandbox {
             return Err(Reason::Isolation);
@@ -201,100 +253,46 @@ impl Keeper {
         Ok(share)
     }
 
-    async fn choose(&mut self, speech: State, agreed: &Agreed) {
-        let share = match self.permitted(agreed) {
-            Ok(share) => share,
-            Err(reason) => return self.end(speech, State::Stopped(reason)).await,
-        };
-        let now = load::now();
-        if self.serving.as_ref() == Some(agreed) {
-            if self.node.loads.serves_voice(agreed.copy).await {
-                return self.publish(speech, State::Ready).await;
+    async fn run(&mut self, job: Job, agreed: &Agreed, share: u8) {
+        if self.track(job).serving.as_ref() == Some(agreed) {
+            if self.serves(job, agreed).await {
+                return self.change(job, State::Ready).await;
             }
-            self.serving = None;
-            self.pace.lost(agreed.copy, now);
+            let track = self.track_mut(job);
+            track.serving = None;
+            track.pace.lost(agreed.copy, now());
         }
-        if now < self.pace.not_before {
-            let reason = self.pace.waiting.unwrap_or(Reason::LoadFailed);
-            return self.publish(speech, State::Stopped(reason)).await;
+        let pace = &self.track(job).pace;
+        if now() < pace.not_before {
+            let reason = pace.waiting.unwrap_or(Reason::LoadFailed);
+            return self.change(job, State::Stopped(reason)).await;
         }
-        self.publish(speech, State::Loading).await;
-        let state = match self.bring_up(agreed, share).await {
+        self.change(job, State::Loading).await;
+        let state = match self.bring_up(job, agreed, share).await {
             Ok(()) => {
-                self.serving = Some(agreed.clone());
-                self.pace.loaded(load::now());
+                let track = self.track_mut(job);
+                track.serving = Some(agreed.clone());
+                track.pace.loaded(now());
                 State::Ready
             }
-            Err(cause) => State::Stopped(self.failed(cause)),
+            Err(cause) => State::Stopped(self.failed(job, cause)),
         };
-        self.publish(speech, state).await;
+        self.change(job, state).await;
     }
 
-    fn failed(&mut self, cause: Cause) -> Reason {
+    fn failed(&mut self, job: Job, cause: Cause) -> Reason {
         crate::report::voice_model_failed(cause);
         let reason = Reason::from(cause);
         if reason.waits_for_a_person() || cause == Cause::LoadCrash {
             let halt = Halt {
                 stamp: self.stamp.clone(),
                 reason,
-                release: self.node.voice_release(),
+                release: self.release(job),
             };
-            records::keep_halt(&self.node.folders.state, &halt);
+            records::keep_halt(&self.node.folders.state, job, &halt);
         } else {
-            self.pace.failed(cause, load::now());
+            self.track_mut(job).pace.failed(cause, now());
         }
         reason
-    }
-
-    /// Loads the copy and checks it, before the voice program can read its address.
-    async fn bring_up(&self, agreed: &Agreed, share: u8) -> Result<(), Cause> {
-        let node = &self.node;
-        let models = &node.folders.models;
-        let seen = agreed::check(models, agreed).await?;
-        let _step = node.loads.steps.lock().await;
-        // An order of the hub can come before this step.
-        if records::halt(&node.folders.state).is_some() {
-            return Err(Cause::MemoryBusy);
-        }
-        let release = node.voice_router().await?;
-        let entry = if self.pace.lost {
-            Entry::Return
-        } else {
-            Entry::First
-        };
-        let target = (node.device, agreed.copy);
-        node.loads
-            .load_voice(&node.servers, target, (share, entry))
-            .await?;
-        let checked = Checked {
-            release,
-            agreed: agreed.clone(),
-        };
-        let passed = if agreed::seen(models, agreed.copy)? == seen {
-            self.probe(&checked).await
-        } else {
-            Err(Cause::CopyChanged)
-        };
-        if passed.is_err() {
-            node.loads.end_voice(&node.servers, agreed.copy).await;
-        }
-        passed
-    }
-
-    async fn probe(&self, checked: &Checked) -> Result<(), Cause> {
-        let node = &self.node;
-        if records::is_checked(&node.folders.state, checked) {
-            return Ok(());
-        }
-        let ask = Measure {
-            server: node.device,
-            copy: checked.agreed.copy,
-            probe: Probe::TextShort,
-        };
-        node.loads
-            .measure(&node.servers, &node.launcher, ask)
-            .await?;
-        records::keep_checked(&node.folders.state, checked);
-        Ok(())
     }
 }

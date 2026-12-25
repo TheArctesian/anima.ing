@@ -37,7 +37,7 @@ pub fn environment_empty<N: AsRef<std::ffi::OsStr>>(mut names: impl Iterator<Ite
 #[must_use]
 pub const fn release_hosts(runtime: Runtime) -> &'static [&'static str] {
     match runtime {
-        Runtime::LlamaServer => &[
+        Runtime::LlamaServer | Runtime::AnimaSpeech => &[
             "github.com",
             "objects.githubusercontent.com",
             "release-assets.githubusercontent.com",

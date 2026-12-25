@@ -61,7 +61,7 @@ This file holds no secret, no token, no key and no example value of a secret.
 | --- | --- |
 | Model item | An item of K10 whose kind is `model`. |
 | Kind `model` | The daemon does the steps itself, with its own user. No job code runs. Only the model work types have this kind. |
-| Runtime | A model server program of a fixed list in the daemon: `llama_server`, `mlx_lm`, `vllm`. The list grows only with a new version of this contract. |
+| Runtime | A model server program of a fixed list in the daemon: `llama_server`, `mlx_lm`, `vllm`, and `anima_speech` ([voice-models.md](voice-models.md) Section 7), which only the daemon starts. The list grows only with a new version of this contract. |
 | Server | One running process of a runtime, with its own loopback port. A node can have more than one (RTC-002). |
 | Variant | A set of model files in one format and one quantisation (LIBM-002). |
 | Copy | The files of one variant on one node, in the model cache; or a found copy. |
@@ -116,7 +116,8 @@ a command, an argument, a flag or an environment variable.
   64 lower-case hexadecimal characters; each other value is refused (`member_unknown`). It is not a path, and the
   daemon never reads a path from it: it finds the model again with its own walk of the folders of Section 10.2.
 - `probe` is a word of a fixed list in the daemon. Today: `text_short` (one fixed prompt, a fixed answer check)
-  and `vision_short` (one fixed image in the daemon program). The hub sends no prompt.
+  and `vision_short` (one fixed image in the daemon program). The hub sends no prompt. `speech_short` is a fixed recording that the
+  daemon sends by itself to `anima_speech` ([voice-models.md](voice-models.md) Section 7).
 
 ### 2.1 `settings`: what the hub may set, and what the daemon owns (SEC-C-007, CAG-004)
 
@@ -174,6 +175,7 @@ daemon, and the daemon refuses each other file of `files` (`file_type`) before i
 | --- | --- |
 | `gguf` | `*.gguf` |
 | `safetensors`, `mlx` | `*.safetensors`, `*.safetensors.index.json`, `config.json`, `generation_config.json`, `tokenizer.json`, `tokenizer_config.json`, `special_tokens_map.json`, `*.model` (a SentencePiece file), `chat_template.jinja`, `preprocessor_config.json` |
+| `onnx_transducer` | Exactly `encoder.int8.onnx`, `decoder.int8.onnx`, `joiner.int8.onnx` and `tokens.txt` ([voice-models.md](voice-models.md) Section 7) |
 
 - Each `.bin`, `.pt`, `.pth`, `.pkl`, `.py`, `.npz`, `.ckpt` and `.h5` file is refused (`file_type`). A name in more than
   one sub-folder is refused (Section 2, R-408).

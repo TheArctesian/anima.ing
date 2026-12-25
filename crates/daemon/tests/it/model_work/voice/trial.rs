@@ -101,3 +101,28 @@ async fn voc_044_a_real_model_answers_after_a_restart_with_no_hub() {
             .all(|(status, text)| *status == 200 && text.trim() == "1")
     );
 }
+
+/// `ANIMA_TRIAL_SPEECH` is a folder with `anima-speech` and its libraries, `ANIMA_TRIAL_TRANSDUCER` a folder with the
+/// four files of a speech model.
+#[tokio::test]
+#[ignore = "needs a built anima-speech and a speech model on this machine"]
+async fn voc_044_a_real_speech_model_hears_the_recording_of_the_probe() {
+    let machine = Machine::new(41_880);
+    let folders = machine.node().folders;
+    copy_folder(
+        &input("ANIMA_TRIAL_SPEECH"),
+        &folders.runtimes.join("anima_speech/v1-cpu/bin"),
+    );
+    copy_folder(&input("ANIMA_TRIAL_TRANSDUCER"), &machine.folder(OTHER));
+    std::fs::remove_file(machine.folder(OTHER).join("model.gguf")).expect("the fake model goes");
+    let agreed = anima_daemon::model::voice::agree(&folders.models, OTHER).expect("the files");
+    switch::write(machine.home.dir(), &Switch::on(Some(agreed), None)).expect("on");
+    for asked in [limits(), Asked::Silent] {
+        let started = Instant::now();
+        let work = machine.start(asked);
+        let ready = machine.job_reaches("speech", "ready", 60).await;
+        eprintln!("speech after {:?}", started.elapsed());
+        work.end().await;
+        assert_eq!(ready["state"], "ready", "{ready}");
+    }
+}

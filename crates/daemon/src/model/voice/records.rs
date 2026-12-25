@@ -4,6 +4,7 @@
 use std::path::Path;
 
 use daemon_core::model_work::order::Parameters;
+use daemon_core::model_work::voice::Job;
 use daemon_core::model_work::voice::published::Reason;
 use daemon_core::model_work::voice::standing::Standing;
 use daemon_core::model_work::voice::switch::Agreed;
@@ -12,14 +13,12 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::model::folders::{read_private, remove_private, write_private};
-use crate::model::load;
+use crate::model::load::{self, voice::Named};
 
 const FOLDER: &str = "voice";
 const MAX_BYTES: u64 = 16 << 10;
 
 const POLICY: &str = "policy.json";
-const HALT: &str = "halt.json";
-const CHECKED: &str = "checked.json";
 
 fn read<T: DeserializeOwned>(state: &Path, name: &str) -> Option<T> {
     let bytes = read_private(state, FOLDER, name, MAX_BYTES).ok()?;
@@ -41,6 +40,14 @@ fn remove(state: &Path, name: &str) {
     {
         crate::report::model_folder_failed(&error);
     }
+}
+
+fn halt_of(job: Job) -> String {
+    format!("{}-halt.json", job.as_str())
+}
+
+fn checked_of(job: Job) -> String {
+    format!("{}-checked.json", job.as_str())
 }
 
 /// The last answer of the hub, for this hub and this device only.
@@ -82,16 +89,16 @@ pub struct Halt {
     pub release: Option<String>,
 }
 
-pub fn halt(state: &Path) -> Option<Halt> {
-    read(state, HALT)
+pub fn halt(state: &Path, job: Job) -> Option<Halt> {
+    read(state, &halt_of(job))
 }
 
-pub fn keep_halt(state: &Path, halt: &Halt) {
-    write(state, HALT, halt);
+pub fn keep_halt(state: &Path, job: Job, halt: &Halt) {
+    write(state, &halt_of(job), halt);
 }
 
-pub fn end_halt(state: &Path) {
-    remove(state, HALT);
+pub fn end_halt(state: &Path, job: Job) {
+    remove(state, &halt_of(job));
 }
 
 /// The copy that answered the probe, on one runtime with these files (CMP-006).
@@ -102,37 +109,43 @@ pub struct Checked {
     pub agreed: Agreed,
 }
 
-pub fn is_checked(state: &Path, checked: &Checked) -> bool {
-    read::<Checked>(state, CHECKED).is_some_and(|kept| kept == *checked)
+pub fn is_checked(state: &Path, job: Job, checked: &Checked) -> bool {
+    read::<Checked>(state, &checked_of(job)).is_some_and(|kept| kept == *checked)
 }
 
-pub fn keep_checked(state: &Path, checked: &Checked) {
-    write(state, CHECKED, checked);
+pub fn keep_checked(state: &Path, job: Job, checked: &Checked) {
+    write(state, &checked_of(job), checked);
 }
 
-/// An order of the hub about the voice copy, before it runs: one that takes the copy away stops voice control, and a
+/// An order of the hub about a voice copy, before it runs: one that takes the copy away stops voice control, and a
 /// load of the copy starts it again (Section 3).
 pub async fn heard(state: &Path, loads: &load::Shared, (device, order): (Uuid, &Parameters)) {
-    let Some(named) = loads.named_voice().await else {
-        return;
-    };
+    for (job, router) in [(Job::Speech, None), (Job::Choice, Some(device))] {
+        if let Some(named) = loads.named_voice(job).await {
+            let server = router.unwrap_or(named.copy);
+            heard_for(state, (job, server, named), order);
+        }
+    }
+}
+
+fn heard_for(state: &Path, (job, on, named): (Job, Uuid, Named), order: &Parameters) {
     match order {
         Parameters::Unload { copy, .. } | Parameters::CopyDelete { copy }
             if *copy != named.copy => {}
-        Parameters::Stop { server } if *server != device => {}
+        Parameters::Stop { server } if *server != on => {}
         Parameters::Unload { .. } | Parameters::CopyDelete { .. } | Parameters::Stop { .. } => {
             let halt = Halt {
                 stamp: named.stamp,
                 reason: Reason::StoppedByHub,
                 release: None,
             };
-            keep_halt(state, &halt);
+            keep_halt(state, job, &halt);
         }
         Parameters::Load { copy, .. }
             if *copy == named.copy
-                && halt(state).is_some_and(|halt| halt.reason == Reason::StoppedByHub) =>
+                && halt(state, job).is_some_and(|halt| halt.reason == Reason::StoppedByHub) =>
         {
-            end_halt(state);
+            end_halt(state, job);
         }
         _ => {}
     }
