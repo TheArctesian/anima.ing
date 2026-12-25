@@ -22,8 +22,8 @@
   <input class={[size, mono && 'mono', type === 'number' && 'number']} {type} aria-invalid={invalid || undefined} bind:value {...rest} />
 {:else}
   <span class="with-icon">
-    <span class="lead"><Icon name={icon} size="sm" /></span>
     <input class={[size, mono && 'mono', type === 'number' && 'number']} {type} aria-invalid={invalid || undefined} bind:value {...rest} />
+    <span class="lead"><Icon name={icon} size="sm" /></span>
   </span>
 {/if}
 
@@ -82,7 +82,7 @@
 
   /* A placeholder is an example, not a value: lighter and slanted, so the two never look alike. */
   input::placeholder {
-    color: var(--text-tertiary);
+    color: var(--text-secondary);
     font-style: italic;
     opacity: 1;
   }
@@ -97,7 +97,7 @@
   }
 
   input:disabled,
-  .with-icon:has(input:disabled) .lead {
+  input:disabled + .lead {
     opacity: var(--opacity-disabled);
   }
 

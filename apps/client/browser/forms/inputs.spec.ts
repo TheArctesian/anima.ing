@@ -42,5 +42,14 @@ test('DS-04: disabled state includes the leading icon and trailing chevron', asy
     const opacity = await control.evaluate((node) => getComputedStyle(node).opacity);
     expect(Number(opacity)).toBeLessThan(1);
     await expect(icon).toHaveCSS('opacity', opacity);
+    // Temporarily include the decoration in hit testing to check its actual paint order.
+    const above = await icon.evaluate((node) => {
+      const { x, y, width, height } = node.getBoundingClientRect();
+      node.style.pointerEvents = 'auto';
+      const hit = document.elementFromPoint(x + width / 2, y + height / 2);
+      node.style.removeProperty('pointer-events');
+      return node.contains(hit);
+    });
+    expect(above).toBe(true);
   }
 });
