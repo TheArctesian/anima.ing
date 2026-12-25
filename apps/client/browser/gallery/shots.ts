@@ -1,3 +1,6 @@
+import { PALETTES } from '../../src/lib/palette/palette';
+import { TEXT_ROLES } from '../../src/lib/typeface/typeface';
+import { breakpoint } from '../../src/lib/motion/tokens';
 import type { Locator, Page } from '@playwright/test';
 import type { Fixtures } from '../synthetic/fixtures';
 
@@ -29,19 +32,27 @@ export const MODES: readonly Mode[] = [
   mode('dark', DYSLEXIC_WIDTH, true),
 ];
 
+// Extra passes only for phone-specific screens. An explicit width list takes precedence.
+export const PHONE_MODES: readonly Mode[] = asked.length ? MODES.filter((item) => item.width < breakpoint.compact.maxPx) : [
+  ...THEMES.map((theme) => mode(theme, 390, false)),
+  mode('dark', 390, true),
+];
+
+export const palette = process.env['GALLERY_PALETTE'] ?? 'graphite';
+if (!PALETTES.some(item => item.id === palette)) throw new Error('Unsupported gallery palette');
+
 export function storedSettings(chosen: Mode): Record<string, string> {
-  const typeface = chosen.dyslexic ? 'opendyslexic' : 'fira-code';
-  const palette = process.env['GALLERY_PALETTE'];
   return {
     'anima.theme': chosen.theme,
-    'anima.typeface.ui': typeface,
-    'anima.typeface.mono': typeface,
-    ...(palette === undefined ? {} : { 'anima.palette': palette }),
+    'anima.typeface.ui': chosen.dyslexic ? 'opendyslexic' : TEXT_ROLES[0].default,
+    'anima.typeface.mono': chosen.dyslexic ? 'opendyslexic' : TEXT_ROLES[1].default,
+    'anima.palette': palette,
   };
 }
 
 export interface Screen {
   readonly name: string;
+  readonly layout?: 'desktop' | 'phone';
   readonly signedOut?: true;
   readonly fixtures?: (loaded: Fixtures) => Fixtures;
   readonly open: (page: Page) => Promise<void>;

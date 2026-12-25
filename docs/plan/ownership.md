@@ -16,6 +16,7 @@ One document owns each concern. Add a requirement to its owner, not to this docu
 
 | Concern | Owner | Identifiers |
 | --- | --- | --- |
+| Application design language and whole-app coverage | [ui-site-language-plan.md](../plans/ui-site-language-plan.md) | DS-00 to DS-16 are delivery tasks. The design specification owns UI, NAV and MOT requirements. |
 | Device manager: hub, clients, sessions, checks, metrics, notifications | [design-spec.md](../spec/design-spec.md) | As published there |
 | VPN: status, key expiry, policy checks, and the enrolment of a machine in the VPN | [design-spec.md](../spec/design-spec.md) defines VPN-001 to VPN-014. [vpn-plan.md](../plans/vpn-plan.md) is the plan of the work; its copies are notes. The enrolment of the daemon is K8 (`contracts/daemon-push.md`), not this row | VPN-001 to VPN-014. [vpn-plan.md](../plans/vpn-plan.md) Section 5.5 proposes VPN-015 to VPN-023 (not approved) |
 | Spare-computer OS image, installer, host state and recovery integration (proposed; not approved) | [spare-computer-os.md](../proposals/spare-computer-os.md); shared workload and permission concerns stay with their existing owners | AOS-001 to AOS-049 (AOS-026 to AOS-049 proposed by the operating systems sweep of 2026-11-29; AOS-025 approved by R-591, AOS-040 by R-642, AOS-026 to AOS-034 by R-613, AOS-030 and AOS-034 as later work, AOS-035 to AOS-039 by R-577, and AOS-041 to AOS-049 by R-657, 2026-12-02; AOS-004 by R-566, 2026-12-03; AOS-001 to AOS-003 and AOS-005 to AOS-024 not approved) |

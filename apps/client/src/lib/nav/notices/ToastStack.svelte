@@ -71,7 +71,7 @@
   .toasts:has(:global(.toast)) {
     --notice-rule: var(--border-subtle);
     pointer-events: auto;
-    border-radius: calc(var(--radius-lg) * 3);
+    border-radius: var(--radius-panel);
     background: linear-gradient(var(--status-degraded-wash), transparent) var(--surface-raised);
     box-shadow: inset 0 0 0 var(--border-thin) var(--notice-rule);
   }

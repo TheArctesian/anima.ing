@@ -1,16 +1,109 @@
 ---
 kind: Plan
-state: Approved. Build state not checked
-evidence: Approved for implementation on 2026-11-13.
+state: In progress
+evidence: Version 1.1 (2026-12-25). The operator requested DS-00 through DS-16. The shared components and Settings landed in `62d78a6837`.
 ---
 
-# Anima UI: the website's design language (draft for review)
+# Anima UI design language
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this plan (PLN-005).
 
-Status: the header of this document holds the state (PLN-020). History: **approved for implementation (operator, 2026-11-13).** Each phase lands on `main` once
-`bun run gates` passes. The mockups are in `docs/mockup/site-language/index.html`; the spec text
+Status: the header of this document holds the state (PLN-020). History: **approved for implementation (operator, 2026-11-13).** Integrate approved work through the merge train on `dev`.
+Follow the [release procedure](../procedures/releases.md) for later promotion. The mockups are in `docs/mockup/site-language/index.html`; the spec text
 for each row goes into `design-spec.md` in Phase B.
+
+## Design system programme
+
+Version 1.1, 2026-12-25. The operator requested continuous coverage of Anima.ing, including new work on `dev`.
+This programme serves [priority 4.1](../plan/priorities.md) and the [design specification](../spec/design-spec.md), Sections 5 and 6.
+The historical phases below record earlier decisions. The relevant feature plan still owns each product behaviour.
+
+### Decisions
+
+- Keep the approved notification stack (`6fd393002f`), shared components and Settings (`62d78a6837`) as visual references.
+  Use the approved navigation preview (`15a82f625`) for comparison. Check integration separately.
+- Group related controls on a quiet surface with inset dividers. Use teal for selection and reserve stronger colour for meaning.
+  Pair status colour with a word or symbol. Keep dense data legible and preserve the space for work.
+- Follow the existing motion rules for focus, feedback and disclosure. Keep the outcome clear under reduced motion.
+- Extend the [tokens](../../design/tokens/), [synthetic hub](../../apps/client/browser/synthetic/) and [WebKit gallery](../../apps/client/browser/gallery/).
+  Use the existing platform behaviour and access rules. Never enable a live service to capture an unavailable state.
+- Use independent reviewers for shared components and changed screens. Never accept replacement images solely because the latest run produced them.
+
+### Tasks
+
+The table holds the delivery state and evidence. The [machine-readable register](../../design/coverage/tasks.json) supplies the acceptance criteria and dependencies.
+Keep its status fields in step with this table. Start independent tasks after their listed dependencies pass.
+Work on separate surfaces in isolated worktrees. Check claims before each assignment, including overlapping work on maps and sessions.
+Keep one owner for shared files. Review combined changes before integration.
+
+| Task | Scope | Needs | State | Commits or work in progress |
+| --- | --- | --- | --- | --- |
+| DS-00 | Programme and inventory | None | In progress | [Inventory and drift evidence](../../design/coverage/evidence.md) at `57d9b9bacc` |
+| DS-01 | Foundations and guidance | DS-00 | In progress | Guidance at `5ec29edf66` and shared tokens at `689b16cbfa` |
+| DS-02 | Feedback and states | DS-01 | In progress | Notice interaction checks |
+| DS-03 | Settings and navigation | DS-02 | In progress | Gallery checks at `59f307d5a8` and `92e6677947` |
+| DS-04 | Forms and controls | DS-01 | In progress | Shared control audit |
+| DS-05 | Dialogs and menus | DS-02, DS-04 | Not started | — |
+| DS-06 | Lists, tables and filters | DS-02, DS-04, DS-05 | Not started | — |
+| DS-07 | Devices | DS-03, DS-06 | Not started | — |
+| DS-08 | Hosting | DS-03, DS-06 | Not started | — |
+| DS-09 | Charts and logs | DS-02, DS-06 | Not started | — |
+| DS-10 | Code and Chat | DS-03, DS-05, DS-06 | Not started | — |
+| DS-11 | Projects, Library and extensions | DS-03, DS-06 | Not started | — |
+| DS-12 | VPN, terminals and remote access | DS-03, DS-05, DS-06 | Not started | — |
+| DS-13 | Authentication and onboarding | DS-02, DS-04, DS-05 | Not started | — |
+| DS-14 | Native and mobile | DS-03, DS-04, DS-05 | Not started | — |
+| DS-15 | Independent audit | DS-01, DS-02, DS-03, DS-04, DS-05, DS-06, DS-07, DS-08, DS-09, DS-10, DS-11, DS-12, DS-13, DS-14 | Not started | — |
+| DS-16 | Permanent enforcement | DS-15 | Not started | — |
+
+### Coverage and evidence
+
+Run `bun run --cwd design coverage` from the repository root to refresh the local snapshot.
+Inspect the dashboard and inventory in `design/.coverage/current`. Keep durable evidence outside that ignored directory.
+Record the source commit, changes since that commit and the exact test configuration with each result.
+Use stable identifiers to connect a surface, its owner, its consumers, its scenarios and its evidence.
+Track four measures separately. Publish the count and denominator of each measure.
+
+| Measure | What counts | Evidence |
+| --- | --- | --- |
+| Discovery | Every entry point and nested surface has an owner and a reachability decision. Include optional, gated and platform-only views. | Source path, route or trigger, platform, capability, shared dependencies and task |
+| Scenarios | Each applicable state and configuration has a reproducible case. | Fixture, steps, action, expected outcome and configuration |
+| Design review | A reviewer checked the rendered state against the approved language. | Before and after images, reviewer, date, decision and remaining findings |
+| Regression | The required checks passed on the relevant revision. | Command or run link, commit, environment, result and retained failure evidence |
+
+For each surface, list applicable states before counting cases. Include intermediate states and recovery after failure.
+Check both appearances, each registered palette, supported interface and machine typefaces, motion settings and responsive breakpoints.
+Exercise keyboard and touch paths, accessible names, focus order, announcements, contrast, zoom and text clipping.
+Check the supported browser engines and applicable native builds. A browser screenshot cannot certify a native interaction.
+Record each exclusion with its scope, reason, reviewer, evidence and condition for review.
+Keep unavailable environments and missing permissions visible as outstanding checks.
+Use [human checks](../need-human-testing.md) for work that needs a person.
+
+### Checkpoints and handoff
+
+1. Fetch `origin/dev` at the start of each cycle and before integration. Record its SHA and the worktree revision.
+2. Compare the inventory with the previous checkpoint. Track additions, removals, renames and changes to shared dependencies.
+3. Add missing scenarios and affected consumers to the backlog. Reopen stale reviews and results. Preserve earlier evidence.
+4. Select unblocked work. Record the owner, branch, scope, dependency and next action before leaving a task.
+5. Run the affected checks. Record failures before correcting them. Keep tests and approved references intact.
+6. Obtain the required approvals for integration, significant decisions and external changes. Check the combined candidate through the merge train.
+7. Verify the integrated commit on `origin/dev`. Refresh coverage if the target moved. Record outstanding work and the next checkpoint.
+
+Use one recovery check every 30 minutes during migration. Skip a cycle when the owner is active.
+Check incoming work every two hours. Run the regression matrix nightly, summarise progress daily and audit all surfaces weekly.
+Record schedule changes and verify the next run. Do not run overlapping workers on the same task.
+
+The initial inventory base is `62d78a6837c23c81c6a50fd10e9233c814651cab`.
+DS-01 must check the palette-specific phone highlight against UI-001.
+DS-03 must compare the inset navigation marker with the width in NAV-002.
+Record resolutions against the applicable specification and approved design.
+
+Close migration only at a recorded, current `origin/dev` SHA.
+Every surface must be accounted for. All applicable scenarios, required gates and visual reviews must pass.
+Resolve unexplained regressions and untracked additions. Verify all approved integrations and review every exclusion.
+Stop migration recovery at that checkpoint. Keep monitoring drift and reopen coverage when a new change invalidates evidence.
+
+## Original design decisions
 
 ### Answers to the open questions (2026-11-13)
 
