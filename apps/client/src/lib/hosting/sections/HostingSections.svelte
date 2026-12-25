@@ -135,13 +135,13 @@
     block-size: var(--control-sm);
     padding: 0;
     border: 0;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-control);
     background: transparent;
     color: var(--text);
     cursor: pointer;
   }
 
-  .heading button { border: var(--border-thin) solid var(--border-subtle); }
+  .heading button { color: var(--text-secondary); }
   .links { overflow-y: auto; }
   .row { gap: var(--space-1); }
   .row + .row { margin-block-start: var(--space-1); }
@@ -157,8 +157,8 @@
     min-inline-size: 0;
     min-block-size: var(--control-md);
     padding: 0 var(--space-3);
-    border-radius: var(--radius-sm);
-    color: var(--text);
+    border-radius: var(--radius-control);
+    color: var(--text-secondary);
     font-size: var(--text-md);
     text-decoration: none;
     white-space: nowrap;
@@ -175,11 +175,14 @@
   a:hover, button:hover { background: var(--surface-hover); }
 
   a[aria-current='page'], a.parent {
-    background: var(--accent-tint);
-    box-shadow: inset var(--space-1) 0 var(--accent);
-    color: var(--accent);
+    background: var(--surface-raised);
+    box-shadow: inset 0 0 0 var(--border-thin) var(--border-subtle);
+    color: var(--text);
     font-weight: var(--weight-medium);
   }
+
+  a:is([aria-current='page'], .parent) :global(.icon) { color: var(--accent); }
+  a:hover { color: var(--text); }
 
   :is(a, button):focus-visible {
     outline: var(--border-focus) solid var(--focus-ring);
@@ -188,9 +191,11 @@
 
   .online {
     margin-block-start: auto;
-    margin-inline: var(--space-3);
-    padding-block-start: var(--space-3);
-    border-block-start: var(--border-thin) solid var(--border-subtle);
+    margin-inline: 0;
+    padding: var(--space-3);
+    color: var(--text-secondary);
+    border-radius: var(--radius-panel);
+    background: var(--surface-base);
     font-size: var(--text-sm);
   }
 
@@ -202,7 +207,7 @@
     border-radius: var(--radius-pill);
   }
 
-  .up { background: var(--status-up); }
+  .up { background: var(--status-up); box-shadow: 0 0 0 var(--space-1) var(--status-up-tint); }
   .compact { inline-size: calc(var(--control-lg) + var(--space-4)); }
   .compact :is(.heading, a, .online) { padding-inline: 0; justify-content: center; }
 
