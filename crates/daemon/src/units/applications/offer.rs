@@ -11,6 +11,7 @@ use tempfile::NamedTempFile;
 
 use super::dialog::{self, DialogError};
 use super::facts::{Docker, docker_of, exists, has_docker_right};
+use super::isolation;
 use super::words::{answer, error_word, said};
 use super::{
     Accepted, CLIENT_CONFIGURATION, ENGINE_SOCKET, PROGRAM, PROGRAM_NAME, QUESTION_OFF,
@@ -82,7 +83,7 @@ pub enum Asker {
 pub fn on(program: &Path, uid: u32, asker: Asker) -> Result<Offer, Error> {
     let folder = program.parent().unwrap_or(Path::new("/"));
     if is_on() {
-        return update(folder, uid, asker);
+        return update(program, uid, asker);
     }
     let (found, docker) = docker_of()?;
     for name in [PROGRAM_NAME, SETTINGS_NAME] {
@@ -91,18 +92,33 @@ pub fn on(program: &Path, uid: u32, asker: Asker) -> Result<Offer, Error> {
         }
     }
     let account = accepted(uid, exists(SYSTEM_UNIT_FILE)).ok_or(Error::Root)?;
-    if account == Accepted::Person(uid) && has_docker_right(asker, uid)? {
-        return Err(Error::DockerRight);
-    }
-    let texts = Texts::write()?;
-    let mut steps = LINUX.steps(&texts.sources(folder)?);
+    let isolated = account == Accepted::Person(uid) && has_docker_right(asker, uid)?;
+    let texts = Texts::write(uid, isolated)?;
+    let mut steps = LINUX.steps(&texts.sources(program)?);
     steps.extend(docker.steps());
-    steps.extend(on_steps(found, account));
+    let mut activate = on_steps(found, account);
+    if isolated {
+        isolation::provision(&mut activate, uid);
+    }
+    if docker.next_boot() {
+        // systemd pulls in docker.service through Requires on the first boot of the image.
+        for step in &mut activate {
+            step.args.retain(|arg| arg != "--now");
+        }
+    }
+    steps.extend(activate);
     let accepts = match account {
         Accepted::SystemAccount => "the daemon of the anima-daemon account".to_owned(),
+        Accepted::Person(_) if isolated => {
+            "a separate hosting account without Docker access".to_owned()
+        }
         Accepted::Person(uid) => format!("the daemon of user {uid} only"),
     };
     let (first, deadline) = match docker {
+        _ if docker.next_boot() => (
+            "Docker and Compose will be staged for the next boot. Restart to begin hosting.\n",
+            DOCKER_DEADLINE,
+        ),
         Docker::Missing(..) => (
             "This machine has no Docker. Anima installs it from the packages of this system.\n",
             DOCKER_DEADLINE,
@@ -121,16 +137,32 @@ pub fn on(program: &Path, uid: u32, asker: Asker) -> Result<Offer, Error> {
 
 /// Replaces the programs that root runs when the ones in `folder` are different, and keeps the
 /// settings.
-fn update(folder: &Path, uid: u32, asker: Asker) -> Result<Offer, Error> {
+fn update(program: &Path, uid: u32, asker: Asker) -> Result<Offer, Error> {
+    let folder = program.parent().ok_or(Error::Root)?;
     if ![PROGRAM_NAME, SETTINGS_NAME]
         .iter()
         .all(|name| folder.join(name).is_file())
     {
         return Ok(Offer::NotNeeded);
     }
-    let texts = Texts::write()?;
-    let sources = texts.sources(folder)?;
-    let current = [PROGRAM, SETTINGS, UNIT_FILE];
+    let isolated = exists(isolation::FILE);
+    if isolated
+        && !std::fs::read_to_string(isolation::RECORD)
+            .map_err(Error::Program)?
+            .starts_with(&format!("{uid}:"))
+    {
+        return Err(Error::Program(io::ErrorKind::PermissionDenied.into()));
+    }
+    let texts = Texts::write(uid, isolated)?;
+    let sources = texts.sources(program)?;
+    let current = [
+        PROGRAM,
+        SETTINGS,
+        UNIT_FILE,
+        super::CLIENT_FILE,
+        isolation::BINARY,
+        isolation::FILE,
+    ];
     if !sources
         .iter()
         .zip(current)
@@ -140,6 +172,9 @@ fn update(folder: &Path, uid: u32, asker: Asker) -> Result<Offer, Error> {
     }
     let mut steps = LINUX.steps(&sources);
     steps.extend(update_steps());
+    if isolated {
+        isolation::refresh(&mut steps);
+    }
     let heading = "The hosting programs beside this daemon are not the ones that run. The update replaces them and starts the applications program again. The settings stay, and the applications keep running. It needs these commands as root:";
     asked_run((asker, uid), &steps, (heading, QUESTION_UPDATE), DEADLINE)
 }
@@ -148,25 +183,36 @@ fn update(folder: &Path, uid: u32, asker: Asker) -> Result<Offer, Error> {
 struct Texts {
     unit: NamedTempFile,
     client: NamedTempFile,
+    worker: Option<NamedTempFile>,
 }
 
 impl Texts {
-    fn write() -> Result<Self, Error> {
+    fn write(uid: u32, isolated: bool) -> Result<Self, Error> {
         Ok(Self {
+            worker: isolated
+                .then(|| source_file(&isolation::unit(uid)))
+                .transpose()
+                .map_err(Error::Temporary)?,
             unit: source_file(UNIT_TEXT).map_err(Error::Temporary)?,
             client: source_file(CLIENT_CONFIGURATION).map_err(Error::Temporary)?,
         })
     }
 
     /// The files that root copies: the programs in `folder`, the unit, the client configuration.
-    fn sources(&self, folder: &Path) -> Result<[Source; 4], Error> {
+    fn sources(&self, program: &Path) -> Result<Vec<Source>, Error> {
+        let folder = program.parent().ok_or(Error::Root)?;
         let read = |name, path: &Path| Source::read(name, path).map_err(Error::Temporary);
-        Ok([
+        let mut sources = vec![
             read(PROGRAM_NAME, &folder.join(PROGRAM_NAME))?,
             read(SETTINGS_NAME, &folder.join(SETTINGS_NAME))?,
             read(UNIT, self.unit.path())?,
             read(STAGED_CLIENT, self.client.path())?,
-        ])
+        ];
+        if let Some(worker) = &self.worker {
+            sources.push(read(isolation::WORKER, program)?);
+            sources.push(read(isolation::SERVICE, worker.path())?);
+        }
+        Ok(sources)
     }
 }
 
@@ -180,7 +226,11 @@ pub fn off(uid: u32, asker: Asker) -> Result<Offer, Error> {
     }
     let heading = "Manage applications off stops the applications program and removes its settings. The applications that Anima installed keep running. It needs these commands as root:";
     let words = (heading, QUESTION_OFF.into());
-    asked_run((asker, uid), &off_steps(), words, DEADLINE)
+    let mut steps = off_steps();
+    if exists(isolation::FILE) {
+        steps.splice(0..0, isolation::remove());
+    }
+    asked_run((asker, uid), &steps, words, DEADLINE)
 }
 
 /// Whether "Manage applications" is on: its system unit is installed.

@@ -8,7 +8,7 @@ mod follow;
 #[cfg(test)]
 mod frames;
 mod journal;
-mod node;
+pub(super) mod node;
 mod reports;
 #[cfg(all(test, target_os = "linux"))]
 mod tests;

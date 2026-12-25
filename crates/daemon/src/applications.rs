@@ -90,6 +90,16 @@ impl Client {
         })
     }
 
+    #[cfg(target_os = "linux")]
+    pub(crate) fn worker(origin: &str, device: Uuid) -> Option<Self> {
+        daemon_core::source_jobs::link_fingerprint(origin)?;
+        Some(Self {
+            owner: Owner::of_this_computer()?,
+            device: device.to_string(),
+            hub: pairing::Hub::Worker(origin.to_owned()),
+        })
+    }
+
     pub(crate) fn journal_origin(&self) -> &str {
         self.hub.journal()
     }

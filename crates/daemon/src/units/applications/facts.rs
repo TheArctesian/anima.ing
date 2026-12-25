@@ -20,6 +20,10 @@ pub enum Docker {
 }
 
 impl Docker {
+    pub const fn next_boot(&self) -> bool {
+        matches!(self, Self::Missing(Packages::Bazzite, _))
+    }
+
     pub fn steps(&self) -> Vec<Step> {
         match self {
             Self::Runs => Vec::new(),
@@ -49,7 +53,7 @@ pub fn docker_of() -> Result<(Programs, Docker), Error> {
     Packages::of(&os_release, exists("/run/ostree-booted"))
         .map(|packages| {
             (
-                docker::PROGRAMS,
+                packages.programs(),
                 Docker::Missing(packages, docker::has_source(&apt_sources())),
             )
         })
@@ -88,8 +92,8 @@ fn is_system_engine(path: &Path) -> bool {
 /// Whether the user `uid` can use Docker directly (R-226). Root reads it from the groups of the
 /// user, because its own right to the socket says nothing of the user.
 pub fn has_docker_right(asker: Asker, uid: u32) -> Result<bool, Error> {
-    if asker != Asker::Root {
-        return Ok(can_write(ENGINE_SOCKET));
+    if asker != Asker::Root && can_write(ENGINE_SOCKET) {
+        return Ok(true);
     }
     let failed = |error: nix::Error| Error::Program(error.into());
     let user = nix::unistd::User::from_uid(uid.into())
