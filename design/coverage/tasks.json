@@ -12,7 +12,7 @@
     "dependsOn": [
       "DS-00"
     ],
-    "status": "pending",
+    "status": "in_progress",
     "acceptance": "Extend semantic tokens and the existing generators. Check contrast and token parity. Exercise the reusable Anima design skill and agent instructions on a sample change."
   },
   {
@@ -21,7 +21,7 @@
     "dependsOn": [
       "DS-01"
     ],
-    "status": "pending",
+    "status": "in_progress",
     "acceptance": "Exercise loading, empty, stale, offline, partial, denied, failed, recovery and success states. Check live announcements, stacking, dismissal and retry."
   },
   {
@@ -30,7 +30,7 @@
     "dependsOn": [
       "DS-02"
     ],
-    "status": "pending",
+    "status": "in_progress",
     "acceptance": "Check section search, active states, collapsed rails, session controls, hub status, deep links, keyboard routing and phone tabs."
   },
   {
@@ -39,7 +39,7 @@
     "dependsOn": [
       "DS-01"
     ],
-    "status": "pending",
+    "status": "in_progress",
     "acceptance": "Check labels, descriptions, validation, save and rollback, disabled and busy actions, focus, mixed selections and long values."
   },
   {

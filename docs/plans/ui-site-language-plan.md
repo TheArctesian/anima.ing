@@ -38,11 +38,11 @@ Keep one owner for shared files. Review combined changes before integration.
 
 | Task | Scope | Needs | State | Commits or work in progress |
 | --- | --- | --- | --- | --- |
-| DS-00 | Programme and inventory | None | In progress | Local branch `design/ds-program` |
-| DS-01 | Foundations and guidance | DS-00 | Not started | — |
-| DS-02 | Feedback and states | DS-01 | Not started | — |
-| DS-03 | Settings and navigation | DS-02 | Not started | — |
-| DS-04 | Forms and controls | DS-01 | Not started | — |
+| DS-00 | Programme and inventory | None | In progress | [Inventory and drift evidence](../../design/coverage/evidence.md) at `57d9b9bacc` |
+| DS-01 | Foundations and guidance | DS-00 | In progress | Guidance at `5ec29edf66` and shared tokens at `689b16cbfa` |
+| DS-02 | Feedback and states | DS-01 | In progress | Notice interaction checks |
+| DS-03 | Settings and navigation | DS-02 | In progress | Gallery checks at `59f307d5a8` and `92e6677947` |
+| DS-04 | Forms and controls | DS-01 | In progress | Shared control audit |
 | DS-05 | Dialogs and menus | DS-02, DS-04 | Not started | — |
 | DS-06 | Lists, tables and filters | DS-02, DS-04, DS-05 | Not started | — |
 | DS-07 | Devices | DS-03, DS-06 | Not started | — |

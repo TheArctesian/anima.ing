@@ -44,3 +44,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `e0f1e78c0` (2026-12-25). Checked the empty inventory and unavailable hub in WebKit. Recovery uses a small amber mark and Try again. The toast stays below the list. Card corners and log colours change without changing row height.
 - Compared: `e39b47cf9` (2026-12-25). WebKit showed the first device heading, one line of guidance and Add device together beside the map. Filtered results use the same component with a search icon.
 - Compared: `15a82f625` (2026-12-25). Checked the Devices link in the expanded sidebar and icon rail in both themes. The order of the links and the session count are preserved.
+- Compared: `689b16cbf` (2026-12-25). By source and generated CSS. Frame 7 still resolves to 12 px from three 4 px units. The shared panel token preserves that radius and bottom placement.
