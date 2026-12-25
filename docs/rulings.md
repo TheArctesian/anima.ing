@@ -10451,3 +10451,12 @@ build it, the operator answered: "Approve and build".
 - The contract is accepted at version 0.2 (CON-001). Its changes to K1, K11 and the model address contract are permitted.
 - A voice model also ignores "not while the operator is active" (CAP-012) and the automatic hold of the hub for one hour (VOC-045).
 - VC9 starts, although VC1 has no measurement in the signed application yet. The first part is the way without the hub and the battery.
+
+## R-NEW-voicebutton — The microphone is a button of its own beside SSH
+
+Operator, 2026-12-25, relayed: a side conversation about the interface of [voice-control-plan.md](plans/voice-control-plan.md) sent
+these words, and the operator asked it to ("Send them"). It is not first-hand in the session that records it. Asked "own button beside
+SSH, or inside the menu with RDP and VNC?", the operator answered: "Own button beside SSH".
+
+- This makes VOC-046 more exact. It decides nothing else of OD-VOC8, and it does not accept the mockup of that conversation.
+- No build is permitted by this ruling. VC4 waits for its mockup in `docs/mockup/` (PLN-019).
