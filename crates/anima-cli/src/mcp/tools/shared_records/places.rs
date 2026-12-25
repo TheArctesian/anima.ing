@@ -215,6 +215,7 @@ fn merge() -> Definition {
          its other names. `place:<from>` still resolves. This cannot be undone. \
          Returns the remaining place.",
     )
+    .destroys()
     .returns(&[("place", "object", "The remaining place.")])
 }
 

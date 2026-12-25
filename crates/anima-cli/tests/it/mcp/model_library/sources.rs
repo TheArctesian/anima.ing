@@ -75,7 +75,7 @@ async fn h95_mcp_keeps_write_gating_and_cannot_confirm_untrusted_imports() {
         refusal("VALIDATION", "The publisher has not been approved."),
     );
     let desk = Desk::new();
-    let (mut default, _) = desk.start(&hub, API_KEY, &[]).await;
+    let (mut default, _) = desk.start(&hub, API_KEY, &["--read-only"]).await;
     assert!(!default.tool_names().await.iter().any(|tool| tool == ADD));
     default.finish().await;
 
