@@ -2,6 +2,8 @@
 
 mod agent_usage;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
+mod hosting;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 mod jobs;
 mod link_wait;
 #[cfg(target_os = "linux")]
@@ -35,7 +37,6 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::{path::PathBuf, sync::Arc};
 
 use chrono::Utc;
-use daemon_core::wire::KeepAwakeState;
 use tokio::sync::mpsc;
 use tokio::time::{Instant, sleep_until};
 use uuid::Uuid;
@@ -43,7 +44,7 @@ use uuid::Uuid;
 use crate::config::home::{Home, HomeError};
 pub(crate) use crate::hub::HubTarget;
 use crate::hub::{HubClient, HubError, TIMEOUT};
-use crate::keep_awake::Exchange;
+use crate::keep_awake::{self, Exchange};
 use crate::keys::{keeper::Keeper, store::KeyStore};
 use crate::push::{Event, Pusher, pacing::RHYTHM};
 use crate::readers::Platform;
@@ -130,7 +131,7 @@ pub async fn run(
     ));
     let source = sampling::source(hosted_hub);
     let mut sharing = shared_tasks(home, &sender, &pusher);
-    keep_awake(&mut sharing, awake, refusal_ends);
+    keep_awake::begin(&mut sharing, awake, refusal_ends);
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     let mut managed = managed_tasks(home, pusher.runtime_target());
     let mut sampling = tokio::spawn(sampling::sample(source, sender));
@@ -164,16 +165,6 @@ pub async fn run(
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     managed.abort_all();
     outcome
-}
-
-/// Keeps this computer awake as the hub says; a container of a hosted hub and Windows cannot.
-fn keep_awake(tasks: &mut tokio::task::JoinSet<()>, exchange: Exchange, hosted: bool) {
-    if hosted || cfg!(windows) {
-        exchange.report(KeepAwakeState::Unsupported);
-        return;
-    }
-    #[cfg(unix)]
-    tasks.spawn(crate::keep_awake::run(exchange));
 }
 
 /// The tasks that share what the node holds for the person: sessions and sign-ins (K8 13, 14).
@@ -223,17 +214,20 @@ fn managed_tasks(home: &Home, target: HubTarget) -> tokio::task::JoinSet<()> {
     tasks.spawn(workspaces::run(home.clone(), target.clone()));
     tasks.spawn(workspaces::handoffs::run(target.clone()));
     tasks.spawn(source_work::run(home.clone(), target.clone()));
+    tasks.spawn(hosting::run(home.clone(), target.clone()));
     tasks.spawn(jobs::run(home.clone(), target.clone()));
     tasks.spawn(managed_transcripts::run(home.clone(), target));
     tasks
 }
 
-/// The tasks of a Mac that take work of the hub: the native jobs (task W4-mac).
+/// The tasks of a Mac that take work of the hub: the native jobs (task W4-mac) and the container
+/// work (task H62).
 #[cfg(target_os = "macos")]
 fn managed_tasks(home: &Home, target: HubTarget) -> tokio::task::JoinSet<()> {
     let mut tasks = tokio::task::JoinSet::new();
     #[cfg(target_arch = "aarch64")]
     tasks.spawn(test_builders::run(home.clone(), target.clone()));
+    tasks.spawn(hosting::run(home.clone(), target.clone()));
     tasks.spawn(jobs::run(home.clone(), target));
     tasks
 }

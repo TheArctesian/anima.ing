@@ -190,7 +190,7 @@ async function planSteps(hub: ReturnType<typeof syntheticHub>['hub'], machine: D
 }
 
 const OWNER_STEP = ['Machine owner · Check Hosting and the applications program on this machine.', null];
-const LINUX_ONLY = ['Hosting takes container work only from Linux machines now.', null];
+const HOSTING_LIMIT = ['Hosting takes container work only from Linux machines and Macs now.', null];
 
 it('H224: each plan refusal that a setup step corrects links to that step of the same machine, and no other', async () => {
   const ssh = { enabled: true, credentialStored: true, hostKey: { algorithm: 'ssh-ed25519' } };
@@ -216,17 +216,17 @@ it('H224: each plan refusal that a setup step corrects links to that step of the
 
 it('H224, H227: the Compose step of the Target plan follows the operating system that readiness knows for the machine', async () => {
   const id = (end: number) => `cafecafe-0000-4000-8000-0000000000${String(end)}`;
-  const mac = { ...fixture.refused, id: id(21), name: 'Elm', os: 'MACOS' };
+  const windows = { ...fixture.refused, id: id(21), name: 'Elm', os: 'WINDOWS' };
   const other = { ...fixture.refused, id: id(22), name: 'Oak', os: 'OTHER' };
   const reported = { ...fixture.refused, id: id(23), name: 'Pine', os: 'OTHER' };
-  const devices = [mac, other, reported];
+  const devices = [windows, other, reported];
   const { hub } = syntheticHub({
     device: ({ id: wanted }: { id: string }) => devices.find((machine) => machine.id === wanted) ?? null,
-    capabilities: () => [{ device: reported, foundAt: '2026-12-19T08:00:00Z', os: 'macos', tools: [] }],
+    capabilities: () => [{ device: reported, foundAt: '2026-12-19T08:00:00Z', os: 'windows', tools: [] }],
   });
-  expect(await planSteps(hub, mac)).toEqual([LINUX_ONLY]);
-  expect(await planSteps(hub, other)).toEqual([OWNER_STEP, LINUX_ONLY]);
-  expect(await planSteps(hub, reported)).toEqual([LINUX_ONLY]);
+  expect(await planSteps(hub, windows)).toEqual([HOSTING_LIMIT]);
+  expect(await planSteps(hub, other)).toEqual([OWNER_STEP, HOSTING_LIMIT]);
+  expect(await planSteps(hub, reported)).toEqual([HOSTING_LIMIT]);
 });
 
 it('H224: a Hub that refuses the read of the work switch still gives the Target plan, with no Compose guidance', async () => {

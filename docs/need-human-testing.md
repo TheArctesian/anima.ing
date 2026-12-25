@@ -795,8 +795,8 @@ Verify that the phone cannot send input or open another computer. For MRDP-T7 re
   program as the person (R-799). `off` stops and removes the launch daemon, the two programs and the
   settings, and the person's record of the pair of a hub. The tests check the commands as text, the text of the
   plist and the refusals; no test ran `sudo`, `osascript`, `launchctl`, `codesign` or Docker Desktop.
-- Not covered: the work of the hub on a Mac. The daemon does not yet send container work to the program on a Mac
-  (task H62 of the hosted applications plan), so no step installs an application through the hub.
+- Not covered here: the work of the hub on a Mac (task H62 of the hosted applications plan). HT-NEW-hostdefault installs
+  an application through the hub.
 - Docker Desktop shares the home folder with its containers; Anima does not change the share list (R-807).
 
 1. Build the branch on the Mac: `cargo build --release -p anima-daemon -p anima-applications`. Put
@@ -14950,3 +14950,11 @@ showed a password window or changed a real Linux computer.
 9. Run the install script with `--no-hosting`. Expect no question about hosting, and Manage applications off.
 10. Add a server with its own line, and make a new cloud server. Expect Docker and Manage applications on for each, with no
     question.
+11. Update the hub first. On the Mac of step 1, wait one minute. Then run `anima hosting setup` for it on a different
+    computer. Expect that the Mac is on the Compose list, with no step for the machine owner. In the Hosting catalogue,
+    install a small application on the Mac. Expect it to run in Docker Desktop, and its state in the hub. Stop it and start it
+    from the hub. (H62: the tests used a program and a hub on loopback, with no Docker engine.)
+12. Do step 11 with the Linux computer of step 7, which is not Anima OS. Expect the same.
+13. On that Mac, open its device page, Settings, Power. Nobody changed Keep awake. Expect On mains power. Turn Manage
+    applications off at the Mac and wait three minutes. Expect Never.
+14. While an application installs on the Mac, start a model download on the same Mac. Expect that both end.

@@ -10,10 +10,22 @@ mod keeper;
 mod tests;
 
 use daemon_core::wire::{BatchKeepAwake, KeepAwakeMode, KeepAwakeState};
-use tokio::sync::watch;
+use tokio::{sync::watch, task::JoinSet};
 
 #[cfg(unix)]
 pub use keeper::run;
+
+/// Keeps this computer awake as the hub says; a container of a hosted hub and Windows cannot.
+pub(crate) fn begin(tasks: &mut JoinSet<()>, exchange: Exchange, hosted: bool) {
+    #[cfg(unix)]
+    if !hosted {
+        tasks.spawn(run(exchange));
+        return;
+    }
+    exchange.report(KeepAwakeState::Unsupported);
+    #[cfg(windows)]
+    let _ = (tasks, exchange, hosted);
+}
 
 /// What the pusher and the task that holds the computer awake tell each other. The last mode
 /// stays while the hub does not answer.

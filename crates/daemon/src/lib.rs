@@ -1,7 +1,7 @@
 //! The Anima push daemon: it pushes this computer's metrics to the hub (MET-011 to MET-020,
 //! `contracts/daemon-push.md`).
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub mod applications;
 #[cfg(target_os = "linux")]
 pub mod bootstrap;

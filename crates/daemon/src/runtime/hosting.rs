@@ -1,11 +1,16 @@
-//! Run host attempts separately from the source owner while sharing the hub claim.
+//! Run the container work of the hub (K10 Section 6.4). On Anima OS the source owner sends the claim
+//! for both; each other computer has the loop of [`run`].
 mod adopted_list;
 mod apply;
+pub(super) mod claim;
 mod execution;
 mod follow;
-mod journal;
-mod reports;
 #[cfg(test)]
+mod frames;
+mod journal;
+mod node;
+mod reports;
+#[cfg(all(test, target_os = "linux"))]
 mod tests;
 
 use std::{
@@ -32,6 +37,8 @@ use self::{
 };
 use super::HubTarget;
 
+pub(super) use node::run;
+
 type State = Arc<Mutex<Journal>>;
 
 pub(super) struct Hosting {
@@ -46,7 +53,11 @@ pub(super) struct Hosting {
 impl Hosting {
     pub(super) async fn open(home: &Home, target: &HubTarget) -> Option<Self> {
         let client = Client::enrolled(&target.origin, target.device).await?;
-        let journal = Journal::open(home, target.device, client.journal_origin().to_owned())
+        Self::with(client, home, target.device)
+    }
+
+    fn with(client: Client, home: &Home, device: uuid::Uuid) -> Option<Self> {
+        let journal = Journal::open(home, device, client.journal_origin().to_owned())
             .map_err(|_| {
                 tracing::warn!("Hosting work journal could not be opened.");
             })

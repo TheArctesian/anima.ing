@@ -12,17 +12,21 @@ use axum::{Json, Router, extract::State as AxumState, response::IntoResponse as 
 use chrono::{SecondsFormat, TimeDelta};
 use serde_json::json;
 use tokio::{
-    io::{AsyncReadExt as _, AsyncWriteExt as _},
+    io::AsyncReadExt as _,
     net::{TcpListener, UnixListener, UnixStream},
     sync::{Notify, mpsc},
 };
 use uuid::Uuid;
 
-use super::*;
+use super::{
+    frames::{read, write_reply},
+    *,
+};
 use crate::{
     config::origin::Origin,
     hub::{HubClient, TIMEOUT},
-    runtime::source_work::{Coordinator, claiming},
+    runtime::source_work::claiming,
+    source_work::Coordinator,
     token_store::{Credential, TokenStore},
 };
 
@@ -304,20 +308,4 @@ async fn on_socket(mut stream: UnixStream, invocations: Arc<AtomicUsize>, execut
     executed.notify_one();
     // The simulated Docker command ran. Leave the reply unread until the daemon shuts down.
     assert_eq!(stream.read(&mut [0; 1]).await.unwrap(), 0);
-}
-
-async fn read<T: serde::de::DeserializeOwned>(stream: &mut UnixStream) -> T {
-    let length = stream.read_u32().await.unwrap() as usize;
-    let mut body = vec![0; length];
-    stream.read_exact(&mut body).await.unwrap();
-    serde_json::from_slice(&body).unwrap()
-}
-
-async fn write_reply(stream: &mut UnixStream, reply: &Reply) {
-    let body = serde_json::to_vec(reply).unwrap();
-    stream
-        .write_u32(u32::try_from(body.len()).unwrap())
-        .await
-        .unwrap();
-    stream.write_all(&body).await.unwrap();
 }

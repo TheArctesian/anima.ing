@@ -231,11 +231,8 @@ pub async fn hosts_applications(
     device: crate::ids::DeviceId,
     now: DateTime<Utc>,
 ) -> Result<bool, sqlx::Error> {
-    store::hosting::hosts_applications(conn, device, now - HOSTING_KEPT).await
+    store::hosting::hosts_applications(conn, device, now - claiming::scope::HOSTING_KEPT).await
 }
-
-/// One claim in several asks for applications, so this is longer than `placement::FRESH`.
-const HOSTING_KEPT: chrono::TimeDelta = chrono::TimeDelta::minutes(2);
 
 pub const LEASE_SWEEP: std::time::Duration = std::time::Duration::from_secs(30);
 

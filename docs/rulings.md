@@ -10341,6 +10341,8 @@ be automatically installed if it's not already there when installing the app or 
 - When Docker is missing, the same step installs it: Docker Desktop on a Mac, from Docker, only with the signature of
   Docker; the packages of the system on Ubuntu, Debian 13 and Fedora; the packages of Docker, from its
   repository, on Debian 12, whose own Compose is too old. A different system gets a message and no install.
+- The daemon of a Mac and of an ordinary Linux computer takes the container work of the hub (task H62), so that the node is
+  used by the hub and not only prepared for it.
 - The session chose the details. On a Mac the terminal and the password window say that Anima accepts the Docker
   Subscription Service Agreement for the person; the terminal also says that a large company must pay for Docker Desktop. Docker Desktop that Anima installed opens at each
   sign-in. A Docker that was there before is not changed.
