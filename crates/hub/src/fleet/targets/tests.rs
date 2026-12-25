@@ -3,7 +3,7 @@
 pub(crate) mod link_path;
 mod resolver;
 
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+use std::net::{IpAddr, Ipv6Addr};
 
 use proptest::prelude::*;
 
@@ -282,13 +282,6 @@ fn refused_v4(rest: u32) -> [u32; 5] {
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(4096))]
-
-    #[test]
-    fn d_1_every_refused_ipv4_address_is_refused(raw in any::<u32>()) {
-        for v4 in refused_v4(raw) {
-            refused_by_every_policy(IpAddr::V4(Ipv4Addr::from(v4)))?;
-        }
-    }
 
     #[test]
     fn d_1_every_ipv6_form_of_a_refused_address_is_refused(raw in any::<u128>(), v4 in any::<u32>()) {

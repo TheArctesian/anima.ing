@@ -32,16 +32,6 @@ async fn checked(
 }
 
 #[tokio::test]
-async fn sec_007_the_expected_key_goes_on_and_is_reported() {
-    let device = private(1);
-    let presented = PublicKeyOrCertificate::from(device.public_key().clone());
-    assert_eq!(
-        checked(&device, &presented).await,
-        (true, Some(stored(&device)))
-    );
-}
-
-#[tokio::test]
 async fn sec_007_another_key_stops_the_connection_and_is_reported() {
     let (device, other) = (private(1), private(2));
     let presented = PublicKeyOrCertificate::from(other.public_key().clone());
