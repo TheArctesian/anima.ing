@@ -53,7 +53,7 @@
     onmade?.();
     await tick();
     if (moveFocus) resultPanel?.querySelector('button')?.focus();
-    else resultPanel?.scrollIntoView({ block: 'start' });
+    else resultPanel?.scrollIntoView?.({ block: 'start' });
   }
 
   function another(event: MouseEvent): void {
