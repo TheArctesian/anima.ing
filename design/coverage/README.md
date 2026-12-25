@@ -45,3 +45,12 @@ only after checking reachability and required states. Link each case to the scen
 configuration and evidence. Keep failures and revisions. A review requires the named reviewer and both images.
 An exclusion must have a reason, owner, evidence and revisit condition. Exclusions are held for manual audit
 and never automatically subtract from the denominator. No script writes review decisions or golden images.
+
+## Enumerate the WebKit gallery
+
+Use only a reviewed checkout with committed sources. Build the client and run
+`bun run --cwd design coverage:gallery`. This executes the local Playwright configuration.
+The printed folder contains cases.json for that revision. Each row carries the Playwright ID,
+title path, declared status, source location and any unambiguous declaration and screen links.
+Review the missing declarations, unbound cases and skipped IDs separately. A listing gives no
+execution or approval credit. Use the static scanner alone on incoming, unreviewed sources.

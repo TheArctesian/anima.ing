@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "coverage:gallery": "bun bin/gallery-inventory.ts",
     "coverage": "bun bin/coverage.ts",
     "tokens": "bun bin/tokens.ts",
     "tokens:check": "bun bin/tokens.ts --check",
