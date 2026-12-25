@@ -225,6 +225,7 @@
             checksNotice={detail.checksError === null ? undefined : overviewChecksNotice}
             onStorage={() => selectDeviceTab('storage')}
             onReviewChecks={() => selectDeviceTab('checks')}
+            readDownSince={calls.downSince}
             {metrics}
             range={place.range}
             {vpn}

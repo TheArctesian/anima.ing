@@ -54,6 +54,7 @@ export const SECTIONS = {
   apiKeys: { id: 'settings-api-keys', title: 'API keys', icon: 'carbon:api-key', description: "Keys for programs that call the hub's GraphQL API." },
   integrations: { id: 'settings-integrations', title: 'Integrations', icon: 'carbon:link', description: 'Where Anima.ing reads records from. Keys stay in the hub.' },
   mcp: { id: 'settings-mcp', title: 'MCP', icon: 'carbon:security', description: 'What coding agents may do through anima mcp on this computer.' },
+  outside: { id: 'settings-outside-connections', title: 'Outside connections', icon: 'carbon:earth', description: 'The outside service of the device map: what it receives, and whether it is on.' },
   vpn: { id: 'settings-vpn', title: 'VPN', icon: 'carbon:connect', description: 'How the hub reaches each site, and when each VPN key expires.' },
 } as const satisfies Record<string, IndexEntry & { readonly description: string }>;
 
@@ -65,12 +66,12 @@ const when = (flag: boolean | undefined, entry: IndexEntry): IndexEntry | false 
 
 /** WP-50 F-10, R-224. */
 export function indexOf(shown: IndexShown): readonly IndexEntry[] {
-  const { account, hub, billing, logs, leave, remoteAccess, localHub, linkDevices, routes, stayAwake, appearance, codeAppearance, codeShortcuts, codeNotifications, runner, notifications, checkDefaults, retention, machineUpdates, updates, apiKeys, integrations, mcp, vpn } = SECTIONS;
+  const { account, hub, billing, logs, leave, remoteAccess, localHub, linkDevices, routes, stayAwake, appearance, codeAppearance, codeShortcuts, codeNotifications, runner, notifications, checkDefaults, retention, machineUpdates, updates, apiKeys, integrations, mcp, outside, vpn } = SECTIONS;
   const groups: readonly (readonly [string, readonly (IndexEntry | false)[]])[] = [
     [GROUPS.hub, [when(shown.logs, logs), account, when(shown.billing, billing), when(shown.keyStore, hub), when(shown.linkDevices, linkDevices), routes, notifications, checkDefaults, retention, machineUpdates]],
     [GROUPS.computer, [when(shown.remoteAccess, remoteAccess), when(shown.localHub, localHub), when(shown.stayAwake, stayAwake), appearance, when(shown.localModels, SECTIONS.localModels), when(shown.runnerReport, runner), when(shown.desktopRows, updates), when(shown.mcpPermissions, mcp)]],
     [GROUPS.code, [codeAppearance, when(shown.agentThreads, codeShortcuts), when(shown.agentThreads, codeNotifications)]],
-    [GROUPS.connections, [integrations, apiKeys, when(shown.vpn, vpn), when(shown.leave, leave)]],
+    [GROUPS.connections, [integrations, apiKeys, when(shown.vpn, vpn), outside, when(shown.leave, leave)]],
   ];
   return groups.flatMap(([group, entries]) => entries.filter((entry) => entry !== false).map((entry) => ({ ...entry, group })));
 }

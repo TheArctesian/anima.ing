@@ -6,6 +6,8 @@
   import { SiteLocations } from './location/sources.svelte';
   import SiteAssignment from './location/SiteAssignment.svelte';
   import AtlasPin from './AtlasPin.svelte';
+  import { resolve } from '$app/paths';
+  import { streetsDisclosure, worldwideStreets } from './streets/streets.svelte';
   import type { Globe } from './map/globe';
   import { MIN_ZOOM } from './map/zoom';
   import { facing } from './map/facing';
@@ -33,26 +35,23 @@
   }
 
   let { devices, currentId, hubOrigin, active = true, scoped, onScope }: Props = $props();
-  const storageKey = $derived(`anima.device-placements.${hubOrigin}`);
   const sites = new SiteLocations(useHub());
 
   const shared = new SharedMap(useHub());
   const overrides = $derived(shared.overrides);
   let category = $state('');
   onMount(() => shared.watch(() => active));
-  const desktop = capabilities().thisMachine;
-  let online = $state(false);
+  const streets = $derived(worldwideStreets(hubOrigin));
   let tileError = $state(false);
   const reports = $derived(shared.reports((id) => byId.get(id)?.name ?? 'Reported position'));
   const measured = $derived(Object.fromEntries(Object.entries(reports).filter(([, point]) => !point.approximate)));
   const places = $derived({ ...reports, ...sites.inherited(devices), ...measured, ...overrides });
   const selectedSite = $derived(devices.find((device) => device.id === deviceId)?.site);
-  $effect(() => { globe?.worldwide(online); });
+  $effect(() => { globe?.worldwide(streets.on); });
   $effect(() => { globe?.face(facing(clustersFor(groups, MIN_ZOOM))); });
   function toggleTiles(): void {
     tileError = false;
-    online = !online;
-    try { localStorage.setItem(storageKey + '.online', String(online)); } catch { /* Session only. */ }
+    streets.set(!streets.on);
   }
   let selection = $state<MapPin | null>(null);
   let globe = $state.raw<Globe>();
@@ -77,9 +76,8 @@
 
   onMount(() => {
     void sites.refresh();
-    try { online = localStorage.getItem(storageKey + '.online') === 'true'; } catch { /* Offline. */ }
     const refresh = (): void => { if (active) void sites.refresh(); };
-    const missing = (): void => { if (online) tileError = true; };
+    const missing = (): void => { if (streets.on) tileError = true; };
     window.addEventListener('anima-tile-missing', missing);
     window.addEventListener('focus', refresh);
     return () => { window.removeEventListener('anima-tile-missing', missing); window.removeEventListener('focus', refresh); };
@@ -96,7 +94,7 @@
       const next = new Map(surface);
       globe = next;
       next.observe((current) => { zoom = current; }, (remote) => {
-        if (remote) { tileError = true; online = false; }
+        if (remote) { tileError = true; streets.fail(); }
         else unavailable = true;
       });
     }).catch(() => { if (mounted) unavailable = true; });
@@ -203,8 +201,8 @@
     {:else if editing}
       <form class="atlas-location" onsubmit={save}>
         <div class="atlas-form-actions">
-          <label><input type="checkbox" checked={online} onchange={toggleTiles} /> Worldwide streets and 3D buildings</label>
-          <span>OpenFreeMap receives {desktop ? 'your IP' : 'the hub’s IP'} and the areas viewed. Recent tiles stay on this device until evicted or switched off.</span>
+          <label><input type="checkbox" checked={streets.on} onchange={toggleTiles} /> Worldwide streets and 3D buildings</label>
+          <span>{streetsDisclosure(capabilities().thisMachine)}</span>
         </div>
         {#if capabilities().daemonLocation && (currentId || reporter.device)}
           <div class="atlas-form-actions">
@@ -280,7 +278,7 @@
   <div class="atlas-foot">
     {#if shared.unavailable}<span role="status">Hub map unavailable</span>{/if}
     {#if tileError}<span role="status">Some tiles unavailable. Cached areas still work.</span>{/if}
-    {#if selection && !online && !districtAt(selection)}
+    {#if selection && !streets.on && !districtAt(selection)}
       <FormButton size="sm" tone="ghost" onclick={() => { grouping = false; editing = true; }}>Enable worldwide detail…</FormButton>
     {/if}
     {#if scoped}
@@ -292,6 +290,8 @@
     {:else if mapped.length === 0}
       <span>Set a location to place a device on the map.</span>
     {/if}
+    <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the path comes from resolve(); only the hash is added -->
+    <a class="atlas-outside" href="{resolve('/settings')}#settings-outside-connections" tabindex="0">Outside map: {streets.on ? 'on' : 'off'}</a>
     <a href="https://www.naturalearthdata.com/" tabindex="0">Natural Earth</a>
     <a href="https://openfreemap.org/" tabindex="0">OpenFreeMap</a>
     <a href="https://openmaptiles.org/" tabindex="0">OpenMapTiles</a>

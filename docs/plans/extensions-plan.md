@@ -570,6 +570,8 @@ Each section gives: purpose, sources, data, interface, requirements and data cla
 
 ### 4.1 Map
 
+The client shows the name "Personal map", so that it is not confused with the device map of the Devices page.
+
 **Purpose.** Show where the operator was, the places that they use, and where their sites and belongings are. **Class:** B.
 
 **Sources.**
