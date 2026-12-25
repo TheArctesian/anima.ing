@@ -65,6 +65,13 @@ const C = { key: 'c', code: 'KeyC', keyCode: 67 };
 const bytes = (socket: FakeTerminalSocket) => socket.typed();
 
 describe('the socket (K4 §8.1, §8.4)', () => {
+  it('K4 §8.1: it opens the ticket path with the token in the query and the subprotocol anima-terminal', async () => {
+    const { socket } = await connected();
+    expect(socket.url).toBe('wss://hub.anima.ing/terminal?token=TOKEN-MARKER-7f3a-1');
+    expect(socket.protocol).toBe('anima-terminal');
+    expect(socket.binaryType).toBe('arraybuffer');
+  });
+
   it('K4 §8.4: the first message is resize with the fitted size, before anything typed', async () => {
     const { socket, field } = await connected();
     key(field, A);
