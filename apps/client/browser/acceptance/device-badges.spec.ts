@@ -33,14 +33,14 @@ test('DEV-007: the wide device list gives the name and address separate lines', 
 test('DEV-007, RA-020: status and warning sit side by side inside the Status column', async ({ page, hub }) => {
   await openDevices(page);
   await page.getByRole('button', { name: 'List', exact: true }).click();
-  const row = page.getByRole('row', { name: /mac-mini/ });
+  const row = page.getByRole('row', { name: /win-legacy/ });
   const status = row.getByRole('cell').filter({ hasText: 'Warning' });
-  const warning = status.getByTitle('VNC is not encrypted. Use it only over the VPN.');
+  const warning = status.getByTitle('The certificate is ignored: an impostor would not be detected.');
   const name = row.getByRole('rowheader');
   await expect(status.getByText('Up', { exact: true })).toBeVisible();
   await expect.poll(() => hub.recording.where({ channel: 'graphql-socket', operation: 'DeviceStatusChanged' }).length).toBe(1);
   expect(hub.push('DeviceStatusChanged', {
-    deviceStatusChanged: { deviceId: DEVICE_IDS.macMini, status: 'MAINTENANCE', at: '2026-11-15T20:00:00Z' },
+    deviceStatusChanged: { deviceId: DEVICE_IDS.winLegacy, status: 'MAINTENANCE', at: '2026-11-15T20:00:00Z' },
   })).toBe(1);
   const badge = status.getByText('Maintenance', { exact: true });
 

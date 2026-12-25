@@ -46,3 +46,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `04537b3c9` (2026-12-25). Checked the list and the map in WebKit. A device whose only warning is VNC that is not encrypted has no mark, as frame 1 now shows. The rows keep their layout.
 - Compared: `15a82f625` (2026-12-25). Checked the Devices link in the expanded sidebar and icon rail in both themes. The order of the links and the session count are preserved.
 - Compared: `689b16cbf` (2026-12-25). By source and generated CSS. Frame 7 still resolves to 12 px from three 4 px units. The shared panel token preserves that radius and bottom placement.
+- Compared: `bffcef7aa` (2026-12-25, H32), the merge of `dev` into this work. In WebKit in dark at 1280 px, mac-mini, whose only warning is VNC that is not encrypted, has no mark; win-legacy keeps its mark. The notice of a failed hosting setup uses the bottom stack of frame 7.
