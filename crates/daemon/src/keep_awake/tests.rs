@@ -153,6 +153,7 @@ async fn a_refused_or_missing_program_is_unavailable() {
         if state != KeepAwakeState::Held {
             break;
         }
+        tokio::time::sleep(Duration::from_millis(100)).await;
     }
     assert_eq!(state, KeepAwakeState::Unavailable);
     let mut keepers = [
