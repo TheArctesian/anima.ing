@@ -10668,3 +10668,10 @@ tell you".
 
 It decides, against the recommendation: the run and its messages do not wait for quiet hours. It is for the runs that a problem starts, and changes
 no other notification. It names no task (PLN-007).
+
+## R-NEW-problemwait — The hub waits 3 minutes before a problem starts an agent
+
+Operator, 2026-12-25, first-hand in the session that records it. They were asked OD-PRB6 of [problem-agents.md](proposals/problem-agents.md): start at once,
+after 3 minutes (the recommendation) or after 10 minutes. The answer: "Wait 3 minutes".
+
+The notification of the problem does not wait (PRB-008). It names no task (PLN-007).

@@ -1,7 +1,7 @@
 ---
 kind: Proposal
 state: Draft
-evidence: R-NEW-problemtrigger (2026-12-25) decides OD-PRB1: a problem is a trigger of a bot. R-NEW-problemplace (2026-12-25) decides OD-PRB2: the hub picks the best machine for the run. R-NEW-problemlogin (2026-12-25) decides OD-PRB7: on a machine of the operator, the run has their login. R-NEW-problemfix (2026-12-25) decides OD-PRB3: the agent repairs with no approval, with three protections. R-NEW-problemask (2026-12-25) adds the option "Ask first for risky changes". R-NEW-problemnight (2026-12-25) decides OD-PRB5: the agent starts and tells the person at once, at each hour. Version 1 (2026-12-25) is the first form, written at the word of the operator in chat. PRB-001 to PRB-040 are not approved. Nothing is built from it. Its open decisions are OD-PRB4 and OD-PRB6.
+evidence: R-NEW-problemtrigger (2026-12-25) decides OD-PRB1: a problem is a trigger of a bot. R-NEW-problemplace (2026-12-25) decides OD-PRB2: the hub picks the best machine for the run. R-NEW-problemlogin (2026-12-25) decides OD-PRB7: on a machine of the operator, the run has their login. R-NEW-problemfix (2026-12-25) decides OD-PRB3: the agent repairs with no approval, with three protections. R-NEW-problemask (2026-12-25) adds the option "Ask first for risky changes". R-NEW-problemnight (2026-12-25) decides OD-PRB5: the agent starts and tells the person at once, at each hour. R-NEW-problemwait (2026-12-25) decides OD-PRB6: the hub waits 3 minutes. Version 1 (2026-12-25) is the first form, written at the word of the operator in chat. PRB-001 to PRB-040 are not approved. Nothing is built from it. Its open decision is OD-PRB4.
 ---
 
 # Proposal: problems that start an agent (a check fails, an agent finds the cause and repairs it)
@@ -146,7 +146,7 @@ Read on `origin/dev` at `c200c40a37` (2026-12-25). "Built" means that the code i
   person answers. For a command the hub cannot know all that it does: the agent must say if it is risky, and the hub also holds a command
   with a known risky word. The option must say this: "Commands are checked as well as possible." The question shows the exact action and has **Approve** and **Do
   not do it**. An agent cannot answer it (THR-031). With no answer nothing is done, and the problem stays open.
-- **PRB-040.** (R-NEW-problemnight.) The agent starts at each hour, and each of its messages is sent at once. Quiet hours do not delay a run of this trigger or its messages.
+- **PRB-040.** (R-NEW-problemnight.) After the wait of PRB-004 the agent starts at each hour, and each of its messages is sent at once. Quiet hours do not delay a run of this trigger or its messages.
 
 ### 3.7 Limits and records
 
@@ -228,5 +228,5 @@ No task can start before a ruling names it.
 | OD-PRB3 | Can a repair run without you, later? | (A) No. (B) Yes, for named actions that can be put back and that you selected before. Recommendation: A now. Ask again after 50 repairs that you approved | Decided (R-NEW-problemfix): the agent repairs anything with no approval, with the three protections of Section 3.6 |
 | OD-PRB4 | Can the agent read the last lines of a service log? | (A) Yes, after redaction, with a switch for each device. (B) No. Recommendation: A. Many causes are only in the log, but a log can hold private text. Since R-NEW-problemlogin this is only for a run on the hub: a run with your login can read the logs | Open |
 | OD-PRB5 | Does the agent start at night, or wait for the morning? | (A) At once. (B) Only the message waits, by your quiet hours. (C) Both wait. Recommendation: B | Decided (R-NEW-problemnight): A, against the recommendation. The messages do not wait either |
-| OD-PRB6 | How long does the hub wait before it starts an agent? | (A) 3 minutes. (B) 10 minutes. (C) None. Recommendation: A | Open |
+| OD-PRB6 | How long does the hub wait before it starts an agent? | (A) 3 minutes. (B) 10 minutes. (C) None. Recommendation: A | Decided (R-NEW-problemwait): A |
 | OD-PRB7 | When the run works on a machine that is not the hub, what can it reach? | (A) The same as on the hub: a locked container with no login, so it can only look. Until that container exists on nodes, only the hub is a candidate. (B) Your login, as each thread has. Then each node can be picked at once, but the agent can change your machines with no question. Recommendation: A, because the run starts with nobody there and reads text of a broken machine | Decided (R-NEW-problemlogin): B, against the recommendation |
