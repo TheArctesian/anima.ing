@@ -14,6 +14,8 @@ members = [
     "crates/updater-signature",
     "crates/release-record",
     "crates/redaction",
+    "crates/text-fence",
+    "crates/problem-brief",
     "crates/model-relay",
     "crates/shortening",
     "crates/compose-rules",

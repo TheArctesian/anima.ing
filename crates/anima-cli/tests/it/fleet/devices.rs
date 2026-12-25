@@ -8,6 +8,7 @@ mod batteries;
 mod get;
 mod keep_awake;
 mod os_update;
+mod problems;
 
 const TOKEN: &str = "login-token-for-device-tests";
 

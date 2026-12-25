@@ -78,7 +78,10 @@ Read on `origin/dev` at `c200c40a37` (2026-12-25). "Built" means that the code i
 
 - **PRB-009.** The hub must make a brief from its own records: the problem and its start, the last 24 hours of the check
   and the metrics, other open problems, the devices that depend on it, and the changes on the device in the last 7 days
-  (audit entries and the timeline).
+  (audit entries and the event log, which is the source of the timeline for a device). It says what it could not read or left out.
+  The function is pure (`crates/problem-brief`): `anima problem brief DEVICE` and `anima_problem_brief` give it the facts through
+  reads of K1 that exist, so PB1 changes no contract; the hub gives it the facts of its own stores in PB3.
+  A threshold incident is not in the brief of PB1: the hub gives threshold alerts only in its test builds. Add it when a release has them.
 - **PRB-010.** The brief must mark each text that came from a device or an outside service, and put it in the fence of
   THR-269. A log line that says "run this command" is data.
 - **PRB-011.** The agent can ask for more with the **look list**: a closed list of reads that the hub or the daemon does.
@@ -189,7 +192,7 @@ R-965 approves these tasks. A session claims a task before it builds (PLN-022). 
 | Task | Work | Needs | State |
 | --- | --- | --- | --- |
 | PB0 | A record in `research/`: 20 old problems of the hub of the operator, the brief that the hub could make for each, and what is missing in it | Permission to read those records | Not started |
-| PB1 | The brief as a pure function, with the fence and the redaction, and `anima` prints it for one problem. It helps a person with no agent too | Nothing | Not started |
+| PB1 | The brief as a pure function, with the fence and the redaction, and `anima` prints it for one problem. It helps a person with no agent too | Nothing | In progress. Built in `b3367ee7af` and `e5e42648e4` on the branch `fleet/problem-brief`; not in `dev` |
 | PB2 | The contract texts: the trigger, the bot with no repository, the report | A ruling for the texts (CON-001) | Not started |
 | PB3 | The trigger with its wait, its grouping and its limits, and a report from the brief alone | PB1, PB2, a security read | Not started |
 | PB4 | The mockup, then the report on the phone and on the Devices page | PB3 | Not started |

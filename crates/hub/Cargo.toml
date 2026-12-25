@@ -73,6 +73,8 @@ updater-signature = { path = "../updater-signature" }
 release-record = { path = "../release-record" }
 # The text redaction the event log, the audit log and each ingest path share (LOG-007, RED-001).
 redaction = { path = "../redaction" }
+# The fence around text of others in a prompt (MCP-008, THR-269).
+text-fence = { path = "../text-fence" }
 # Sources (K-E1): the types the engine and the providers share, the GitHub declaration the
 # wiring registers, and the boxed futures of the `Intake` trait object.
 # Servers in a person's own cloud account (CVM-030), and the gzip of their first boot.
