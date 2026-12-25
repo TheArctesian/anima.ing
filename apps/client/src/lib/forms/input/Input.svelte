@@ -96,8 +96,12 @@
     border-color: var(--danger);
   }
 
-  input:disabled {
+  input:disabled,
+  .with-icon:has(input:disabled) .lead {
     opacity: var(--opacity-disabled);
+  }
+
+  input:disabled {
     cursor: not-allowed;
   }
 </style>
