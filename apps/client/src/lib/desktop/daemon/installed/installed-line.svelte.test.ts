@@ -32,7 +32,9 @@ describe('the line that tells the person the daemon was installed (R-382, HMD-05
     expect(said()).toBe('');
     showDaemonHere({ kind: 'installed' });
     flushSync();
-    expect(said()).toContain('The daemon is installed on this computer');
+    expect(said()).toContain('Your daemon is installed');
+    expect(said()).toContain('This computer');
+    expect(said()).toContain('AI agent usage counts');
     expect(said()).toContain('metrics');
     document.querySelector('button')?.click();
     flushSync();

@@ -43,6 +43,9 @@
 
   .mark {
     justify-self: center;
+    border-radius: var(--radius-control);
+    box-shadow: 0 0 0 var(--space-2) var(--accent-tint);
+    margin-block-end: var(--space-2);
     inline-size: var(--space-8);
     block-size: var(--space-8);
   }

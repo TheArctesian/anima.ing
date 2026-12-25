@@ -284,6 +284,9 @@
 
   .mark {
     justify-self: center;
+    border-radius: var(--radius-control);
+    box-shadow: 0 0 0 var(--space-2) var(--accent-tint);
+    margin-block-end: var(--space-2);
     inline-size: var(--space-8);
     block-size: var(--space-8);
   }
@@ -324,7 +327,7 @@
     inline-size: 100%;
     block-size: var(--control-lg);
     border: 0;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-control);
     background: var(--accent);
     color: var(--on-accent);
     font: inherit;

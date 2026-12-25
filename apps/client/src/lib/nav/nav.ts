@@ -72,7 +72,7 @@ export function unreachableBanner(status: HubStatus, origin: string, now: Date, 
   // A copy on the screen may be older than the last contact, and is all there is after a start with no hub (FND-007).
   const since = status.copyFrom ?? status.lastContactAt;
   const age = since === null ? 'No data yet' : `Data from ${dataAge(since, now)}`;
-  return { title: 'Not on the network', origin: hosted ? hubName(origin, true) : origin, advice: networkAdvice(hosted), age };
+  return { title: 'We can’t reach your hub', origin: hosted ? hubName(origin, true) : origin, advice: networkAdvice(hosted), age };
 }
 
 /** `dataAge` changes at most once a minute. */

@@ -60,3 +60,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `4bfebce6b` (CVM-T1, 2026-12-23), by source. The change adds one choice to the dialog of "Add device" on the Devices page. This mockup does not draw that dialog.
 - Compared: `5e73f1578` (2026-12-23, M2-17), by source. Only the phone Settings changed: Logs is its first entry and the Extensions section is gone. The layouts that this mockup draws are unchanged.
 - Compared: `bba2f0dbd` (2026-12-24, MA-8), the merge of `dev` and of `bots/th233-draft-card` into `ux/odometer`, by source and by a comparison of WebKit pictures with the branch before the odometer, in dark at 1280 and 390 px, with made-up data. Devices and Settings keep their layout; only the edges of digits differ.
+- Compared: `e0f1e78c0` (2026-12-25). Checked sign-in, Settings and the missing device page in WebKit. Rounded controls and small marks keep the single accent for selection.

@@ -111,7 +111,7 @@
     min-block-size: var(--device-card-block-size);
     padding: var(--space-4);
     border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-panel);
     color: var(--text);
     overflow: hidden;
     transition: border-color var(--duration-fast) var(--ease-enter);

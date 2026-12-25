@@ -206,7 +206,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .head .actions { margin-left: auto; display: flex; gap: var(--space-2); align-items: center; }
 .v2 .body { padding: 0 var(--space-8) var(--space-8); display: flex; flex-direction: column; gap: var(--space-4); flex: 1; min-height: 0; }
 .v2 .toolbar { display: flex; align-items: center; gap: var(--space-2); }
-.v2 .card { background: var(--surface-raised); border-radius: var(--radius-lg); }
+.v2 .card { background: var(--surface-raised); border-radius: 12px; }
 
 /* ---------- Controls ---------- */
 .v2 .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); height: var(--control-md); padding: 0 var(--space-3); border: var(--border-thin) solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--text); white-space: nowrap; cursor: pointer; }
@@ -306,7 +306,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .switch { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--text-secondary); font-size: var(--t-sm); }
 .v2 .switch::before { content: ""; width: var(--space-8); height: var(--space-4); border-radius: var(--radius-pill); background: var(--accent); }
 .v2 .switch.off::before { background: var(--border-strong); }
-.v2 .empty { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); padding: var(--space-8); }
+.v2 .empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--space-2); padding: var(--space-6) var(--space-4); }
 .v2 .note { font-size: var(--t-sm); color: var(--text-secondary); }
 
 /* ---------- Forms and settings ---------- */
@@ -398,6 +398,15 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .lchip.off i { background: none; box-shadow: inset 0 0 0 1px var(--text-quiet); }
 .v2 .lday { padding: var(--space-3) var(--space-2) var(--space-2); border-bottom: var(--border-thin) solid var(--border-subtle); color: var(--text-secondary); font-size: var(--t-sm); font-weight: 500; }
 .v2 .lrow { display: grid; grid-template-columns: 80px 90px 1fr; gap: var(--space-4); padding: var(--space-2); border-bottom: var(--border-thin) solid var(--border-subtle); font-size: var(--t-sm); }
+/* Shell notices stay beside the rail and above the bottom edge. */
+.v2 .toast-stack { position: absolute; inset: auto auto var(--space-6) var(--space-6); width: 408px; padding: var(--space-1) var(--space-4); background: linear-gradient(var(--status-degraded-wash), transparent) var(--surface-raised); border-radius: calc(var(--radius-lg) * 3); box-shadow: 0 4px 16px color-mix(in srgb, var(--shadow) 20%, transparent), inset 0 0 0 var(--border-thin) var(--border-subtle); }
+.v2 .toast { display: grid; grid-template-columns: var(--space-8) 1fr var(--space-6); gap: var(--space-3); padding-block: var(--space-3); }
+.v2 .toast + .toast { border-top: var(--border-thin) solid var(--border-subtle); }
+.v2 .toast svg { position: static; width: var(--space-8); height: var(--space-8); padding: 7px; border-radius: 50%; background: var(--status-up-tint); }
+.v2 .toast + .toast svg { background: var(--status-degraded-tint); }
+.v2 .toast b { display: block; margin-bottom: var(--space-1); font-weight: 500; line-height: var(--space-6); }
+.v2 .toast .sec { display: block; font-size: var(--t-sm); text-wrap: pretty; }
+.v2 .toast button { background: none; border: 0; color: var(--text-tertiary); height: var(--space-6); font-size: var(--t-lg); }
 </style>
 </head>
 <body>
@@ -646,6 +655,43 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 <figure>
   <img src="atlas-neighborhood.webp" width="1440" height="930" alt="An angled neighborhood map beside the same device panel, with two site pins and status counts" style="max-width:100%;height:auto">
   <figcaption>Frame 6. Shared pins and category overrides follow the signed-in operator. Approximate locations carry ≈ and stay at regional scale. A known site takes precedence over a regional estimate. The camera starts with a 12° bearing and tilts up to 60° near streets. A drag covers more distance at world scale. A city pin opens the neighborhood and reveals the individual sites. The inventory stays fixed. A site pin counts the devices by status. Enrolled machines estimate their region by default. Precise sharing needs permission. Devices fall back to shared site coordinates and group by proximity. Locations offers Edit groups to name a group, separate devices or restore automatic grouping across clients of this hub. Set location offers shared overrides and opt-in worldwide street detail on desktop and in the browser. Under the selected device, Automatic approximate location saves immediately on the hub.</figcaption>
+</figure>
+<figure>
+<div class="v2" data-theme="light" style="width: 960px; height: 620px">
+  <aside class="side">
+    <div class="brand"><i aria-hidden="true"></i>Anima.ing</div>
+    <nav class="nav"><a class="on" href="#">Devices</a><a href="#">Code</a><a href="#">Hosting</a></nav>
+    <div class="foot">
+      <span class="sec">Disconnected</span>
+      <nav class="nav"><a href="#">Extensions</a><a href="#">Settings</a></nav>
+    </div>
+  </aside>
+  <main class="page" style="position: relative; padding: var(--space-6)">
+    <h1 class="display" style="margin: 0">Devices</h1>
+    <div class="toast-stack">
+      <div class="toast">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--status-up-text)" aria-hidden="true"><path d="m7 12 3 3 7-7"/></svg>
+        <div><b>Your daemon is installed</b><span class="sec">This computer now reports metrics, installed tools and AI agent usage counts to your hub.</span></div>
+        <button type="button" aria-label="Close">×</button>
+      </div>
+      <div class="toast">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--status-degraded-text)" aria-hidden="true"><path d="M12 2 1 21h22Z M12 8v6m0 2v2"/></svg>
+        <div><b>You’re offline</b><span class="sec">We’ll try to reconnect automatically.</span><span class="sec">Hosted by Anima.ing · Data from 3 minutes ago</span></div>
+        <button type="button" aria-label="Close">×</button>
+      </div>
+    </div>
+  </main>
+</div>
+<figcaption>Frame 7. Notifications share one panel at the foot of the page beside the navigation bar. A sage checkmark confirms setup. Amber marks a connection problem. Updates stay neutral. The network warning stays lowest. Each close button dismisses one notice. Show more reveals any notices that do not fit.</figcaption>
+</figure>
+<figure>
+  <div class="v2" data-theme="dark" style="justify-content:center"><div class="empty">
+    <svg class="ic" style="background:var(--accent-tint);color:var(--accent);width:40px;height:40px;padding:10px;border-radius:50%" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="16" height="11"/><path d="M10 14v3M6 17h8"/></svg>
+    <strong>Let’s connect your first device</strong>
+    <p class="sec">Add a computer or server to see its status here.</p>
+    <button class="btn" type="button">Add device</button>
+  </div></div>
+  <figcaption>Devices before a computer has been added, with no filters applied.</figcaption>
 </figure>
 </body>
 </html>

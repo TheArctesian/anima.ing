@@ -18,7 +18,3 @@
 :root[data-titlebar='overlay'] .shell:has(.pages:not(.covered) [data-window-page]:not([data-workspace][hidden] *)) > main:has(.strip-frame > .strip:not([hidden])) {
   padding-block-start: var(--control-md);
 }
-
-:root[data-nav='icons'][data-hub-banner] .shell:has(.pages:not(.covered) [data-window-page]:not([data-workspace][hidden] *)) > main {
-  padding-block-start: calc(var(--space-6) + var(--nav-banner-block-size) + var(--titlebar-block-size));
-}

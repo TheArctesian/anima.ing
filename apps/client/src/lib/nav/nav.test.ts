@@ -40,7 +40,7 @@ describe('navigation view logic', () => {
   it('NET-004: the banner names the problem, the hub, the advice and the data age', () => {
     const lastContactAt = new Date(NOW.getTime() - 2 * 3_600_000);
     expect(unreachableBanner(status('unreachable', lastContactAt), 'https://hub.anima.ing', NOW, false)).toEqual({
-      title: 'Not on the network',
+      title: 'We can’t reach your hub',
       origin: 'https://hub.anima.ing',
       advice: 'Check the VPN client',
       age: 'Data from 2 hours ago',

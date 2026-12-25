@@ -181,7 +181,7 @@ it('PRO-059: a hub older than project groups hides them with a quiet note, not a
   expect(text()).toContain('Groups need a newer hub');
   expect(text()).not.toContain('Unknown field');
   expect(document.querySelector('[role="alert"]')).toBeNull();
-  expect([...document.querySelectorAll('button')].map((each) => each.textContent.trim())).not.toContain('Retry');
+  expect([...document.querySelectorAll('button')].map((each) => each.textContent.trim())).not.toContain('Try again');
   expect(document.querySelector('[aria-label="Show by"]')).toBeNull();
 });
 

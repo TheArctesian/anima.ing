@@ -32,17 +32,28 @@
 
   /* Each line is reserved from tokens, so nothing below moves when the font arrives (MOT-007). */
   p {
-    margin: 0 0 var(--space-2);
+    margin: 0 0 var(--space-3);
     min-block-size: calc(var(--text-sm) * var(--leading-tight));
-    color: var(--text-tertiary);
+    color: var(--text-secondary);
     font-size: var(--text-sm);
     line-height: var(--leading-tight);
   }
 
-  /* Every row draws a hairline above itself; the list closes with one under the last. */
   .rows {
     display: flex;
     flex-direction: column;
-    border-block-end: var(--border-thin) solid var(--border-subtle);
+    min-inline-size: 0;
+    padding-inline: var(--space-5);
+    background: var(--surface-raised);
+    border: var(--border-thin) solid var(--border-subtle);
+    border-radius: var(--radius-panel);
+  }
+
+  .rows > :global(.row:first-child) {
+    border-block-start: 0;
+  }
+
+  @container (max-inline-size: 32rem) {
+    .rows { padding-inline: var(--space-3); }
   }
 </style>

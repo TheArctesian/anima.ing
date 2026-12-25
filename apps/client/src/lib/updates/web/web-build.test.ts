@@ -127,6 +127,21 @@ function harness(own = '0.8.26') {
   };
 }
 
+it('closing hides just that build without reloading or clearing the idle offer', async () => {
+  const h = harness();
+  h.serve('0.8.27');
+  await h.build.check();
+  h.build.close();
+  await h.build.check();
+  expect(h.build.notice).toBeNull();
+  expect(h.build.offered).toBe('0.8.27');
+  expect(h.state.reloads).toBe(0);
+  h.serve('0.8.28');
+  await h.build.check();
+  expect(h.build.notice).toBe('Anima 0.8.28 is available');
+  h.stop();
+});
+
 describe('UPD-016 the watch of the open page', () => {
   it('UPD-016: shows the notice when the page comes to the front and the hub serves another build', async () => {
     const h = harness();

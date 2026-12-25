@@ -32,8 +32,29 @@
 </script>
 
 <SettingRow label="Theme">
-  <Segmented label="Theme" options={THEMES.map((each) => ({ value: each.id, label: each.label }))} value={theme} onchange={choose} />
+  <Segmented label="Theme" options={THEMES.map((each) => ({ value: each.id, label: each.label }))} value={theme} onchange={choose}>
+    {#snippet preview(value)}
+      <span aria-hidden="true" class="sample" class:light={value === 'light'} class:system={value === 'system'}></span>
+    {/snippet}
+  </Segmented>
   {#snippet message()}
     {#if problem !== null}<p role="alert">{problem}</p>{/if}
   {/snippet}
 </SettingRow>
+
+<style>
+  .sample {
+    inline-size: var(--icon-sm);
+    block-size: var(--icon-sm);
+    border-radius: var(--radius-pill);
+    background: var(--graphite-dark-base);
+    box-shadow: inset 0 0 0 var(--border-thin) var(--border-strong);
+  }
+
+  .light { background: var(--graphite-light-raised); }
+  .system { background: linear-gradient(90deg, var(--graphite-dark-base) 50%, var(--graphite-light-raised) 50%); }
+
+  @container (max-inline-size: 23rem) {
+    .sample { display: none; }
+  }
+</style>

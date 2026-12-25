@@ -35,6 +35,7 @@ const text = (selector: string) => [...document.querySelectorAll(selector)].map(
 
 it('HSE-019: each number opens its section with Needs you chosen', async () => {
   await overview();
+  expect(document.querySelector('summary')?.textContent).toContain('things to check');
   expect(text('.figures a')).toEqual(['Machines online 2 1 needs you', 'Applications running 2 1 needs you', 'Routes verified 3 3 need you']);
   expect([...document.querySelectorAll('.figures a')].map((each) => each.getAttribute('href'))).toEqual(['/hosting/machines', '/hosting?show=needs-you', '/hosting/routes?show=needs-you']);
 });
@@ -50,7 +51,7 @@ it('HSE-019: each thing that needs you has one line with one action', async () =
 it('HSE-019: with nothing that needs you, the list is one line that says so', async () => {
   calls.machines = () => Promise.resolve({ ok: true, value: [{ id: 'm-pop', name: 'pop-os', state: 'UP' }] });
   await overview([]);
-  expect(text('.concerns li')).toEqual(['Nothing needs you.']);
+  expect(text('.concerns li')).toEqual(['Everything looks good.']);
 });
 
 it('HSE-019: a machine whose containers did not answer is read again from its line', async () => {

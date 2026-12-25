@@ -85,7 +85,7 @@ it('HSE-016: a failed read gives the words of the hub and a retry', async () => 
   calls.machines = () => Promise.resolve({ ok: false, error: { code: 'UNAVAILABLE', message: 'The hub did not answer.' } });
   await open();
   expect(document.body.textContent).toContain('The hub did not answer.');
-  expect([...document.querySelectorAll('button')].some((button) => button.textContent.includes('Retry'))).toBe(true);
+  expect([...document.querySelectorAll('button')].some((button) => button.textContent.includes('Try again'))).toBe(true);
 });
 
 it('HSE-021: the toolbar counts the machines that need you, finds a machine by name and sorts by processor, and the sort stays', async () => {
