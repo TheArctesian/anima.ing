@@ -202,6 +202,12 @@
   font-size: var(--text-xs);
 }
 
+/* The state of the map, apart from the credits of its data. */
+.atlas-foot .atlas-outside {
+  margin-inline-end: auto;
+  color: var(--text);
+}
+
 .atlas-location {
   box-sizing: border-box;
   display: grid;

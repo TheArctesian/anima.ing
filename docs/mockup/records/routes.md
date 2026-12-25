@@ -48,3 +48,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `5e73f1578` (2026-12-23, M2-17), by source. Only the phone Settings changed: Logs is its first entry and the Extensions section is gone. The Routes layout that this mockup draws is unchanged.
 - Compared: `bba2f0dbd` (2026-12-24, MA-8), the merge of `dev` and of `bots/th233-draft-card` into `ux/odometer`, by source and by a comparison of WebKit pictures with the branch before the odometer, in dark at 1280 and 390 px, with made-up data. The Routes section is the same in each pixel.
 - Compared: `e0f1e78c0` (2026-12-25). Compared the Settings navigation and route destination by source. The active category gains a tinted background. Routes still opens in Hosting.
+- Compared: `a0d3a75ab` (2026-12-25), the merge of `dev` into `fix/persona-findings`, by source. Settings has a new entry, Outside connections. The entry Routes still opens Hosting, and no route screen changed.

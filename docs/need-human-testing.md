@@ -2150,13 +2150,19 @@ SSH login environment or socket was tested. This entry remains Open.
     run `command -v docker`, `docker context show` and `docker ps -a`. Compare the list with
     `anima containers list <device>` and Hosting > Applications. Expected: the same containers.
     Do not switch contexts or change socket permissions for this check.
-15. On a test account where Docker is installed but absent from the non-interactive SSH PATH,
-    request the list. Expected: CONFLICT with guidance to check installation and that PATH,
-    not a claim that Docker is absent. The CLI, MCP list and client show the hub's guidance.
-16. On a test account that already has an unavailable engine, denied socket or invalid context,
-    request the list. Expected: UNAVAILABLE with checks for engine, SSH-user access and context;
-    no assertion of the exact cause and no raw Docker diagnostic. If no such account is
-    available, record that case as not tested. Do not change the personal engine or its access.
+15. On a Mac where Docker Desktop runs but the SSH command cannot find its CLI, request
+    the list, storage and a container log. With H345 these use the CLI in the app or the user's
+    Docker bin folder. Expect the same results as in a login shell with the same context.
+    With no CLI in any of these places, expect CONFLICT with guidance about the SSH PATH.
+16. On a Mac with an unavailable engine, denied socket or invalid context, expect UNAVAILABLE
+    and no raw Docker diagnostic. Do not change the personal engine or its access.
+17. On Anima OS with the usual restricted SSH account, run `anima containers list <device>`.
+    If Docker fails and the system socket exists but is not writable, expect CONFLICT explaining
+    the restriction. Check that the service and socket permissions have not changed.
+
+H345 (2026-12-25). The fallback command found Docker Desktop and Compose on an Intel Mac
+with a minimal PATH. The socket probe identified both restricted Anima OS nodes. The full
+read through a hub with this change and the comparison with a populated engine remain open.
 
 ### HT-026: the use of AI agent programs from real session files
 
