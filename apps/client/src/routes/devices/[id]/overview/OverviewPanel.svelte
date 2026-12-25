@@ -78,6 +78,10 @@
   // Read once: a later move of the URL (a range, a tab) leaves the disclosure as the person set it. Without the card
   // it stays closed, because the fragment has no target there.
   const detailsOpen = untrack(() => revealWork && workCard);
+  // What is below Metrics stays out of sight until Metrics has its height, so it never moves in view (R-096, MOT-007).
+  // The fragment `WORK_CARD` asks for a card there at once, and a hidden card takes no focus.
+  let metricsSettled = $state(false);
+  const held = $derived(!metricsSettled && !detailsOpen);
   const storage = $derived(!hub && hasMetrics(device.metricsSource));
   const fullest = $derived(storageRows(metrics.view?.drives ?? []).flatMap((drive) => drive.mounts)
     .reduce<{ path: string; percent: number } | null>((highest, mount) =>
@@ -89,7 +93,7 @@
 
 <!-- Health and metrics sit above storage and device details. -->
 <div class="overview-fit">
-  <div class="overview-columns">
+  <div class="overview-columns" class:held>
     <div class="overview-main">
       <div class="brief">
       <HealthBrief status={device.status} day={device.day} {checks} pending={checksPending} unavailable={checksNotice !== undefined} onReview={onReviewChecks}>
@@ -106,7 +110,7 @@
         </div>
       {/if}
 
-      <MetricsSection deviceId={device.id} appCpu={device.os === 'ANDROID' && device.metricsSource === 'DAEMON'} source={device.metricsSource} {metrics} {range} {now} {clock} {onRange} {onRetry} {onSettings} container={hub} storageReading={storage ? fullest : null} needLine={daemonNeedLine(device, thisComputerDevice.id)} />
+      <MetricsSection deviceId={device.id} appCpu={device.os === 'ANDROID' && device.metricsSource === 'DAEMON'} source={device.metricsSource} {metrics} {range} {now} {clock} {onRange} {onRetry} {onSettings} container={hub} storageReading={storage ? fullest : null} needLine={daemonNeedLine(device, thisComputerDevice.id)} onSettled={(settled) => { metricsSettled ||= settled; }} />
 
       <!-- The hub's own device lists no drives: its disk is the bytes of its data, in "Plan and usage" (HMD-072). -->
       {#if !hub}
@@ -152,6 +156,11 @@
 </div>
 
 <style>
+  .held > :global(:not(.overview-main)),
+  .held > .overview-main > :global(.metrics ~ *) {
+    visibility: hidden;
+  }
+
   @container (min-inline-size: 64rem) {
     .overview-main {
       display: grid;
