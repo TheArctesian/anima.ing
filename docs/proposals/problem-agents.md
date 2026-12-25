@@ -1,7 +1,7 @@
 ---
 kind: Proposal
 state: Draft
-evidence: Version 1 (2026-12-25) is the first form, written at the word of the operator in chat. PRB-001 to PRB-030 are not approved. Nothing is built from it. Its open decisions are OD-PRB1 to OD-PRB6.
+evidence: R-NEW-problemtrigger (2026-12-25) decides OD-PRB1: a problem is a trigger of a bot. Version 1 (2026-12-25) is the first form, written at the word of the operator in chat. PRB-001 to PRB-030 are not approved. Nothing is built from it. Its open decisions are OD-PRB2 to OD-PRB6.
 ---
 
 # Proposal: problems that start an agent (a check fails, an agent finds the cause, a person approves the repair)
@@ -152,7 +152,7 @@ No task can start before a ruling names it.
 | --- | --- | --- | --- |
 | PB0 | A record in `research/`: 20 old problems of the hub of the operator, the brief that the hub could make for each, and what is missing in it | Permission to read those records | Not started |
 | PB1 | The brief as a pure function, with the fence and the redaction, and `anima` prints it for one problem. It helps a person with no agent too | Approval of Section 3.2 | Not started |
-| PB2 | The contract texts: the trigger, the bot with no repository, the report | OD-PRB1, OD-PRB2 | Not started |
+| PB2 | The contract texts: the trigger, the bot with no repository, the report | OD-PRB2 | Not started |
 | PB3 | The trigger with its wait, its grouping and its limits, and a report from the brief alone | PB1, PB2, a security read | Not started |
 | PB4 | The mockup, then the report on the phone and on the Devices page | PB3 | Not started |
 | PB5 | The look list in the daemon | PB3, OD-PRB4 | Not started |
@@ -181,7 +181,7 @@ No task can start before a ruling names it.
 
 | ID | Question | Options and recommendation | State |
 | --- | --- | --- | --- |
-| OD-PRB1 | Is this a trigger of a bot, or a function of its own? | (A) A trigger of a bot. (B) A separate "problem agent". Recommendation: A, because the runs, limits and terms exist already | Open |
+| OD-PRB1 | Is this a trigger of a bot, or a function of its own? | (A) A trigger of a bot. (B) A separate "problem agent". Recommendation: A, because the runs, limits and terms exist already | Decided (R-NEW-problemtrigger): A |
 | OD-PRB2 | Where does the run work? | (A) On the hub, with no way into a device. (B) On a machine that you select, with your login. Recommendation: A for the first version. B gives the agent a full shell, so "only looks" would be a promise and not a fact | Open |
 | OD-PRB3 | Can a repair run without you, later? | (A) No. (B) Yes, for named actions that can be put back and that you selected before. Recommendation: A now. Ask again after 50 repairs that you approved | Open |
 | OD-PRB4 | Can the agent read the last lines of a service log? | (A) Yes, after redaction, with a switch for each device. (B) No. Recommendation: A. Many causes are only in the log, but a log can hold private text | Open |

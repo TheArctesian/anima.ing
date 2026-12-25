@@ -10596,3 +10596,12 @@ It does not change these: an API key starts no session (INT-003); no MCP tool ta
 accepts a host key or reads a secret (MCP-004, MCP-005); the automatic choice of a machine still waits for RT7 (ROU-014).
 The session chose the details, for example the limit of 4 KiB as a refusal and not as a cut, so that the log never holds
 only a part of a command.
+
+## R-NEW-problemtrigger — A problem is a trigger of a bot of Code
+
+Operator, 2026-12-25, first-hand in the session that records it. They were asked OD-PRB1 of
+[problem-agents.md](proposals/problem-agents.md): is a problem that starts an agent a new trigger of the bots that exist
+(A, the recommendation), or a separate "problem agent" (B)? The answer: "Yes, a bot trigger".
+
+It decides the direction of OD-PRB1 only. The runs, the limits and the confirmation of the terms of the bots apply. It approves
+no requirement, names no task and changes no contract (PLN-007, CON-001). OD-PRB2 to OD-PRB6 stay open.
