@@ -1,0 +1,4 @@
+interface:
+  display_name: "Anima Design"
+  short_description: "Build and verify Anima client interfaces"
+  default_prompt: "Use $anima-design to review the Anima device list empty state and verify its recovery action."

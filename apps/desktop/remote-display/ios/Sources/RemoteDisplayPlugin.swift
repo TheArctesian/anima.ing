@@ -129,6 +129,6 @@ class RemoteDisplayPlugin: Plugin {
 }
 
 @_cdecl("init_plugin_remote_display")
-func initPlugin() -> Plugin {
+public func initPlugin() -> Plugin {
   return RemoteDisplayPlugin()
 }

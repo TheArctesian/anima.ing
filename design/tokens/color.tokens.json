@@ -507,6 +507,16 @@
             }
           }
         },
+        "phone-bar-selected": {
+          "$type": "color",
+          "$value": "{color.nord.1}",
+          "$description": "Background of the selected icon on the dark phone bar (MOB-010).",
+          "$extensions": {
+            "anima": {
+              "light": "{color.nord.1}"
+            }
+          }
+        },
         "phone-bar-mark": {
           "$type": "color",
           "$value": "{color.nord.8}",
@@ -1216,6 +1226,16 @@
           "$extensions": {
             "anima": {
               "light": "{color.graphite.white}"
+            }
+          }
+        },
+        "phone-bar-selected": {
+          "$type": "color",
+          "$value": "{color.graphite.dark-border-subtle}",
+          "$description": "Background of the selected icon on the dark phone bar (MOB-010).",
+          "$extensions": {
+            "anima": {
+              "light": "{color.graphite.dark-border-subtle}"
             }
           }
         },
