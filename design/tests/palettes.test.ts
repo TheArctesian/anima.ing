@@ -70,6 +70,7 @@ function textRules(palette: Palette, appearance: Appearance): void {
           expect(ratioOf(palette.id, 'phone-bar-text', 'phone-bar', appearance)).toBeGreaterThanOrEqual(4.5);
           expect(ratioOf(palette.id, 'phone-bar-current', 'phone-bar', appearance)).toBeGreaterThanOrEqual(4.5);
           expect(ratioOf(palette.id, 'phone-bar-mark', 'phone-bar', appearance)).toBeGreaterThanOrEqual(3);
+          expect(ratioOf(palette.id, 'phone-bar-mark', 'phone-bar-selected', appearance)).toBeGreaterThanOrEqual(3);
           expect(ratioOf(palette.id, 'on-phone-bar-count', 'phone-bar-count', appearance)).toBeGreaterThanOrEqual(4.5);
         });
 

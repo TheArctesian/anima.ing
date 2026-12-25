@@ -78,7 +78,7 @@
     inline-size: var(--space-12);
     block-size: var(--control-sm);
     border-radius: var(--radius-pill);
-    background: var(--graphite-dark-border-subtle);
+    background: var(--phone-bar-selected);
     pointer-events: none;
   }
 
