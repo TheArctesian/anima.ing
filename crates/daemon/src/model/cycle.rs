@@ -7,6 +7,7 @@ use daemon_core::model_work::cause::Cause;
 use daemon_core::model_work::folders::Folders;
 use daemon_core::model_work::found::{self, Root};
 use daemon_core::model_work::machine::MachineSettings;
+use daemon_core::model_work::names::{Format, Word as _};
 use daemon_core::model_work::order::{self, Checked, ModelMachine, Order, Parameters};
 use daemon_core::model_work::releases::Sources;
 use daemon_core::model_work::settings::SettingLimits;
@@ -139,7 +140,18 @@ impl Node {
             public_ports: None,
             graphics_processors: None,
             adopted: None,
+            model_formats: self.formats(),
         }
+    }
+
+    /// The formats that a runtime of this machine can read; speech needs Apple silicon (voice-models contract, Section 7).
+    fn formats(&self) -> Vec<String> {
+        let hears = self.os == WorkOs::Macos && self.architecture == WorkArchitecture::Aarch64;
+        Format::ALL
+            .iter()
+            .filter(|format| hears || **format != Format::OnnxTransducer)
+            .map(|format| format.as_str().to_owned())
+            .collect()
     }
 
     fn place(&self) -> Place<'_> {

@@ -212,8 +212,8 @@ writes the audio, the text, the list, the answer or the key to a log or a file (
 | Where | macOS on Apple silicon, backend `cpu`. A Linux machine does not hear in the first version |
 | Start | One copy for each server. It listens on `127.0.0.1` only. It gets its key in the environment, never in an argument. The isolation, the tree, the loopback check and the supervision of K11 Section 9 apply |
 | Format | `onnx_transducer`: exactly `encoder.int8.onnx`, `decoder.int8.onnx`, `joiner.int8.onnx` and `tokens.txt`. Each other file is refused (`file_type`). Before a load, the daemon or the program refuses an ONNX file that names an external data file or an operator outside the built-in ones, and a `tokens.txt` larger than 4 MiB (`file_rejected`) |
-| Capability | `speech_recognition`. The model is not in `/v1/models`, and a chat request to it gets `endpoint_unsupported` |
-| Validation | The probe `speech_short`: a short recording in the daemon program with fixed words. It is correct when the words agree, without capitals and punctuation. It must be a synthetic voice or a recording made for this use, never one of a person who tested |
+| Capability | `transcription`, the word that LIBM-008 has already for speech recognition (VM-P7). The model is not in `/v1/models`, and a chat request to it gets `endpoint_unsupported` |
+| Validation | Only the daemon does it, before it publishes the copy (Section 3). The hub refuses to order a validation of a speech copy, whose state in the hub stays `downloaded`. The probe `speech_short`: a short recording in the daemon program with fixed words. It is correct when the words agree, without capitals and punctuation. It must be a synthetic voice or a recording made for this use, never one of a person who tested |
 | Attribution | The library shows the licence of Parakeet, CC-BY-4.0 (VOC-023) |
 
 **The source of the model.** The repository `csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8` of Hugging Face has the
@@ -228,7 +228,8 @@ the files of that repository.
   Version 2 of `model-permit`, and its kept answer in place of the grant of 60 seconds, for voice copies only ("Automatic selection").
   The runtime `anima_speech`, the format `onnx_transducer` and the probe `speech_short` (Sections 1, 2 and 2.2); the
   loads that the daemon starts by itself (Section 11.1, MW-P5); the file `voice.json` (Section 10). A hub sends the new words only to
-  a daemon that says that it knows them.
+  a daemon that says that it knows them: the claim member `modelFormats` (K11 Section 3). A daemon names `onnx_transducer` only on
+  macOS with Apple silicon.
 - **The model address contract.** The server key can also go to the voice program of the same user, for a voice copy (Sections 3, 6
   and 13 there). Its listener does not change.
 - **K1.** The new values of the lists of runtimes, formats and capabilities of the library.
@@ -271,4 +272,5 @@ Not tested. VC9 must prove each of these:
 | VM-P3 | A program of the same user can read `voice.json` and change the switch. A thread of an agent is such a program, and the hub can start one where threads are on | The same limit as MR-P5 and SF-365. The checks protect against other users, web pages and a wrong listener, not against a program of the same user |
 | VM-P4 | The router does one request at a time for each copy (`--parallel 1`). A long answer of Chat from the same copy thus holds a voice request until it ends | The voice program shows that the model is busy, and the person can stop the request. VC9 measures two parallel slots for a voice copy, and their memory. A different model for Chat has no such wait |
 | VM-P5 | Section 3 says that the report leaves out the time of the last use. A hub of today refuses a report without `usedSecondsAgo` | The daemon always reports 0 for a voice copy. The value never changes, so it tells the hub nothing about when a person speaks. The operator confirms the words of Section 3 |
-| VM-P6 | The hub cannot order the download of a speech model yet: its library has no format `onnx_transducer` (Section 8, K1), and no release of Anima holds `anima_speech` | The third part of VC9. Until then a person can place both by hand for a test |
+| VM-P6 | The hub can order the download of a speech model, but not of the program: no release of Anima holds `anima_speech` | The last part of VC9. Until then a person can place the program by hand for a test |
+| VM-P7 | Section 7 of version 0.2 had a new capability `speech_recognition`. The library has `transcription` for the same thing, and it gives that tag to each speech recognition model of Hugging Face | Use `transcription`, and add no second word. It is built so |

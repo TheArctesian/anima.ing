@@ -65,6 +65,10 @@ fn to_graphql(error: Error) -> GraphQlError {
                 types::state_words(state)
             ),
         )]),
+        Error::ChecksItself => invalid(&[FieldError::new(
+            "id",
+            "The machine checks a speech model itself when voice models are turned on there.",
+        )]),
         Error::NotLoaded => invalid(&[FieldError::new(
             "id",
             "No server of the machine holds this copy ready. Load the copy first, then validate it.",

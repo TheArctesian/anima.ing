@@ -253,6 +253,19 @@ fn a_pull_is_refused_at_the_hub_for_files_that_a_machine_refuses() {
 }
 
 #[test]
+fn voc_022_a_speech_model_is_pulled_with_its_format_and_no_other_file() {
+    let names = daemon_core::model_work::files::SPEECH_FILES;
+    let mut speech = source(names.iter().map(|name| file(name)).collect());
+    speech.variant.format = Format::OnnxTransducer;
+    assert_eq!(unpullable(&speech), None);
+    let place = (DeviceId::from(Uuid::now_v7()), Actor::User);
+    let wanted = order::pull(CopyId::from(Uuid::now_v7()), &speech, place);
+    assert_eq!(wanted.parameters["format"], "onnx_transducer");
+    speech.variant.files.push(file("model.onnx"));
+    assert!(unpullable(&speech).is_some());
+}
+
+#[test]
 fn the_pull_item_has_the_members_of_k11_and_the_machine() {
     let copy = CopyId::from(Uuid::now_v7());
     let device = DeviceId::from(Uuid::now_v7());

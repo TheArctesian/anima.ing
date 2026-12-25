@@ -21,9 +21,13 @@ pub(super) const HOLD: TimeDelta = TimeDelta::seconds(20);
 /// The most age of the last claim of a machine that a job can wait for.
 pub(super) const FRESH: TimeDelta = TimeDelta::seconds(30);
 
+/// The formats that each daemon with the model function takes.
+const FIRST_FORMATS: [&str; 3] = ["gguf", "safetensors", "mlx"];
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Offer {
     pub build_recipes: Option<daemon_core::wire::BuildRecipes>,
+    pub model_formats: Vec<String>,
     pub device: DeviceId,
     pub types: Vec<WorkType>,
     pub kinds: Vec<WorkKind>,
@@ -39,6 +43,7 @@ impl Offer {
     pub(super) fn of(claim: &Claim, machine: &Machine) -> Self {
         Self {
             build_recipes: claim.build_recipes.clone(),
+            model_formats: claim.model_formats.clone(),
             device: machine.device,
             types: claim.types.clone(),
             kinds: claim.kinds.clone(),
@@ -48,6 +53,19 @@ impl Offer {
             disk_bytes: claim.free.disk_bytes,
             excluded: machine.excluded,
         }
+    }
+
+    /// The formats of a pull for this machine. One that came after the first version goes only to a machine that says
+    /// that it takes it (K11 Section 3).
+    pub(super) fn pull_formats(&self) -> Vec<&str> {
+        let said = self.model_formats.iter().map(String::as_str);
+        FIRST_FORMATS.into_iter().chain(said).collect()
+    }
+
+    fn takes_format(&self, job: &Job) -> bool {
+        job.asked.parameters["format"]
+            .as_str()
+            .is_none_or(|format| self.pull_formats().contains(&format))
     }
 }
 
@@ -232,7 +250,7 @@ pub(super) fn never_fits(
     // A machine sends its model claims apart from its job claims, so its last claim says nothing
     // of a model item; the claim checks the switch, the type and the policy (K11 Section 3, R-474).
     if job.asked.kind == WorkKind::Model {
-        return None;
+        return (!offer.takes_format(job)).then_some(Unfit::Format);
     }
     if machine.switch == Switch::Off || is_off(machine, now) {
         return Some(Unfit::TakesNoWork);
@@ -252,6 +270,8 @@ pub enum Unfit {
     NeverAsked,
     TakesNoWork,
     Requirement(Verdict),
+    /// The machine did not say that it takes the format of the model.
+    Format,
 }
 
 pub(super) fn recipe_fits(job: &Job, offer: &Offer) -> bool {

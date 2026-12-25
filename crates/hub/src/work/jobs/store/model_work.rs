@@ -33,6 +33,7 @@ pub(in crate::work::jobs) async fn next(
             AND $2 <> ALL(refused_by)
             AND (os IS NULL OR os = $4) AND (architecture IS NULL OR architecture = $5)
             AND limit_memory_bytes <= $6 AND limit_disk_bytes <= $7
+            AND coalesce(parameters->>'format' = ANY($11), true)
          ORDER BY CASE work_type WHEN 'model_drain' THEN 0 WHEN 'server_stop' THEN 1
             WHEN 'model_unload' THEN 2 ELSE 3 END, created_at, id
          LIMIT 1 FOR UPDATE SKIP LOCKED",
@@ -47,6 +48,7 @@ pub(in crate::work::jobs) async fn next(
     .bind(ordinary)
     .bind(stored(budget.memory_bytes).unwrap_or(i64::MAX))
     .bind(stored(budget.disk_bytes).unwrap_or(i64::MAX))
+    .bind(offer.pull_formats())
     .fetch_optional(&mut *conn)
     .await?;
     let Some((id, actor)) = selected else {

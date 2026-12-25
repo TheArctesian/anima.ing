@@ -54,6 +54,9 @@ pub enum Error {
     /// Only a `downloaded` or `validated` copy can be validated (K11 Section 11).
     #[error("the copy cannot be validated now")]
     NotValidatable(CopyState),
+    /// The machine checks a speech model itself, with its own recording (voice-models contract, Section 7).
+    #[error("the machine checks a speech model itself")]
+    ChecksItself,
     /// No server of the machine holds the copy ready, by its last model report (K11 Section 11.1).
     #[error("no server holds the copy ready")]
     NotLoaded,

@@ -62,6 +62,7 @@ const fn format_of(format: Format) -> names::Format {
         Format::Gguf => names::Format::Gguf,
         Format::Mlx => names::Format::Mlx,
         Format::Safetensors => names::Format::Safetensors,
+        Format::OnnxTransducer => names::Format::OnnxTransducer,
     }
 }
 

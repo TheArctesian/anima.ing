@@ -275,7 +275,10 @@ because a different program, and each user who can write its folder, can change 
   that the machine takes from an item whose `actor` is `Agent`; by default it has the twelve types. The daemon
   refuses another (`actor_not_permitted`). The hub writes `actor`, so the setting limits an honest hub only.
 - The `Claim` gets `model` in `kinds` and the twelve types in `types` when the daemon has the model function. There is no second
-  model switch (OD-C8). With work off, a mixed thread/model claim may advertise the five exceptions above.
+  model switch (OD-C8). The model claim also has `modelFormats`: the words of Section 2.2 whose files a runtime of this
+  machine can read, for example `["gguf", "safetensors", "mlx", "onnx_transducer"]`. The hub gives a `model_pull` with
+  `onnx_transducer` only to a machine whose claim has that word, and refuses the pull before that when the last model claim did not have it. A claim with no
+  `modelFormats` takes the other three formats. The hub ignores a word that it does not know. With work off, a mixed thread/model claim may advertise the five exceptions above.
 - Model items do not use the job slot of K10 (`free.slots` counts jobs). The hub counts its own leases: one
   machine has at most one model item that changes the machine (`runtime_install`, `model_pull`, `copy_adopt`,
   `copy_delete`, `server_start`, `server_stop`, `model_load`, `model_unload`, `model_keep`) and one `model_measure` at a time. A `model_report`
