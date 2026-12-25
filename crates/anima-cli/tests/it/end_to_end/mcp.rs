@@ -49,7 +49,7 @@ async fn mcp_002_read_tools_find_the_fleet_and_an_off_tool_changes_nothing(pool:
     let reader = hub.login_token().await;
     let [nas, web] = fleet(&hub, &reader).await;
     let desk = Desk::on(hub.anima());
-    let (mut session, initialised) = desk.start_at(&hub.origin, &reader, &[]).await;
+    let (mut session, initialised) = desk.start_at(&hub.origin, &reader, &["--read-only"]).await;
     assert!(
         initialised["serverInfo"]["name"].is_string(),
         "{initialised}"
@@ -109,6 +109,14 @@ async fn mcp_002_read_tools_find_the_fleet_and_an_off_tool_changes_nothing(pool:
 }
 
 async fn widen_at_a_terminal(desk: &Desk) {
+    let limit = desk
+        .anima()
+        .run(&words("mcp permissions set --read-only"))
+        .await;
+    assert_eq!(
+        limit.code, 0,
+        "a change toward off needs no person: {limit:?}"
+    );
     let line = "mcp permissions set --ask anima_site_create --allow anima_device_delete";
     let refused = desk.anima().run(&words(line)).await;
     assert_eq!(refused.code, 2, "no terminal, no widening: {refused:?}");

@@ -39,13 +39,17 @@ const MAX_ANSWER: usize = 32 * 1024 * 1024;
 pub const ACTOR_HEADER: &str = "anima-actor";
 pub const AGENT: &str = "agent";
 
+/// The header that describes an MCP call to the audit log (K7, MCP-026).
+pub const TOOL_CALL_HEADER: &str = "anima-tool-call";
+
 /// `Debug` shows the origin and the token's kind only.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Hub {
     origin: Origin,
     token: Option<Token>,
     http: Client,
     declares_agent: bool,
+    tool_call: Option<HeaderValue>,
 }
 
 impl Hub {
@@ -69,6 +73,7 @@ impl Hub {
             token,
             http,
             declares_agent: false,
+            tool_call: None,
         })
     }
 
@@ -77,6 +82,15 @@ impl Hub {
     pub const fn declaring_agent(mut self) -> Self {
         self.declares_agent = true;
         self
+    }
+
+    /// The same connection, whose requests describe `call` to the hub's audit log (MCP-026).
+    #[must_use]
+    pub fn describing(&self, call: HeaderValue) -> Self {
+        Self {
+            tool_call: Some(call),
+            ..self.clone()
+        }
     }
 
     #[must_use]
@@ -145,6 +159,9 @@ impl Hub {
         }
         if self.declares_agent {
             request = request.header(ACTOR_HEADER, AGENT);
+        }
+        if let Some(call) = &self.tool_call {
+            request = request.header(TOOL_CALL_HEADER, call);
         }
         let mut response = request
             .send()

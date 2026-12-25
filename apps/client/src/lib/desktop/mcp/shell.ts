@@ -42,18 +42,18 @@ function isKind(value: unknown): value is McpKind {
 
 function toolFrom(row: unknown): McpTool | null {
   if (!isRecord(row)) return null;
-  const { toolset, tool, kind, needsSignIn, state, description } = row;
+  const { toolset, tool, kind, needsSignIn, destructive, state, description } = row;
   if (typeof toolset !== 'string' || typeof tool !== 'string' || typeof description !== 'string') return null;
-  if (!isKind(kind) || !isState(state) || typeof needsSignIn !== 'boolean') return null;
-  return { toolset, tool, kind, needsSignIn, state, description };
+  if (!isKind(kind) || !isState(state) || typeof needsSignIn !== 'boolean' || typeof destructive !== 'boolean') return null;
+  return { toolset, tool, kind, needsSignIn, destructive, state, description };
 }
 
 /** The answer crosses a process boundary, so every field is checked. */
 function permissionsFrom(answer: unknown): McpPermissions | null {
-  if (!isRecord(answer) || typeof answer.hub !== 'string' || typeof answer.summary !== 'string' || !Array.isArray(answer.tools)) return null;
+  if (!isRecord(answer) || typeof answer.hub !== 'string' || typeof answer.summary !== 'string' || typeof answer.askDestructive !== 'boolean' || !Array.isArray(answer.tools)) return null;
   const tools = (answer.tools as unknown[]).map(toolFrom);
   if (tools.some((tool) => tool === null)) return null;
-  return { hub: answer.hub, summary: answer.summary, tools: tools as McpTool[] };
+  return { hub: answer.hub, summary: answer.summary, askDestructive: answer.askDestructive, tools: tools as McpTool[] };
 }
 
 function problemOf(reason: unknown): McpShellProblem {

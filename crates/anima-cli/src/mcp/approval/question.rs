@@ -66,7 +66,7 @@ pub fn question(
 }
 
 /// One `path: value` line for each leaf, identifying arguments first, the rest in key order.
-fn lines(definition: &Definition, arguments: Option<&JsonObject>) -> Vec<String> {
+pub(super) fn lines(definition: &Definition, arguments: Option<&JsonObject>) -> Vec<String> {
     let known = definition
         .input
         .get("properties")

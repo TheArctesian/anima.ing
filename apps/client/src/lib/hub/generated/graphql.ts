@@ -2534,6 +2534,8 @@ export type StartGithubConnectInput = {
 };
 
 export type StartSessionInput = {
+  /** Run this one command and end, in place of a login shell; SSH only, at most 4096 bytes. The audit log keeps the text, with known secrets redacted (RA-091). */
+  command?: string | null | undefined;
   deviceId: string;
   display: DisplayInput;
   protocol: Protocol;

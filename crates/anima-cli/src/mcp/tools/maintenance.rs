@@ -137,7 +137,7 @@ impl MaintenanceTool {
                 "anima_maintenance_delete",
                 Access::Write,
                 Effect::Removes,
-                "Deletes a maintenance window. Ask the operator first; confirm must be the \
+                "Deletes a maintenance window. `confirm` must be the \
                  window's exact name.",
             )
             .returns(&[("deleted", "string", "The deleted window's id.")]),

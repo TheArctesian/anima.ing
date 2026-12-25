@@ -104,7 +104,7 @@ impl WebTool {
                 "anima_web_interface_delete",
                 Access::Write,
                 Effect::Removes,
-                "Deletes a web interface of a device. Ask the operator first; confirm must be \
+                "Deletes a web interface of a device. `confirm` must be \
                  its exact label.",
             )
             .returns(&[("deleted", "string", "The deleted interface's id.")]),

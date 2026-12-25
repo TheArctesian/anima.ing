@@ -46,6 +46,7 @@ async fn starting(bench: &Bench, live: &Live, asleep: bool) -> Result<Ticket, Er
             timezone: None,
         },
         view_only: false,
+        command: None,
         wake: Some(Waking {
             asleep,
             vault: bench.vault.clone(),

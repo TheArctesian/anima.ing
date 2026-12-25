@@ -23,9 +23,12 @@ fn firing(state: &str) -> Value {
 }
 
 #[tokio::test]
-async fn mcp_002_the_reminder_tools_that_change_are_off_until_writing_is_allowed() {
+async fn mcp_002_the_reminder_tools_that_change_are_off_for_a_read_only_agent() {
     let hub = hub().await;
-    let mut reading = Desk::new().start(&hub, LOGIN_TOKEN, &[]).await.0;
+    let mut reading = Desk::new()
+        .start(&hub, LOGIN_TOKEN, &["--read-only"])
+        .await
+        .0;
     let names = reading.tool_names().await;
     for read in [
         "anima_reminders_list",

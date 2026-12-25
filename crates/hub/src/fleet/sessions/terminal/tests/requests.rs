@@ -30,7 +30,7 @@ async fn k4_8_5_a_request_the_connection_never_takes_is_gateway_error_at_the_wai
     assert_eq!(end.cause, Cause::GatewayError);
     assert_eq!(
         end.message.of(Protocol::Ssh),
-        "The device did not answer the hub's request for a terminal or shell in time, so the \
+        "The device did not answer the hub's request for a terminal, shell or command in time, so the \
          hub closed the SSH session."
     );
     assert_eq!(started.elapsed(), Duration::from_secs(15));

@@ -14958,3 +14958,32 @@ showed a password window or changed a real Linux computer.
 13. On that Mac, open its device page, Settings, Power. Nobody changed Keep awake. Expect On mains power. Turn Manage
     applications off at the Mac and wait three minutes. Expect Never.
 14. While an application installs on the Mac, start a model download on the same Mac. Expect that both end.
+## HT-525 — One command on a real device
+
+Status: Open. Task T11 of [cli-mcp-plan.md](plans/cli-mcp-plan.md), RA-091.
+
+Built: `anima ssh DEVICE -- COMMAND`. The tests use an SSH server that they make themselves, not the SSH server of a real
+computer. Update the hub first, then `anima`. Use a device whose SSH works in Anima; its name is `DEVICE` below.
+
+1. Run `anima ssh DEVICE -- uname -a`. Expect one line about that device, and no prompt.
+2. Run `anima ssh DEVICE -- "ls /nothing; exit 3"`, then `echo $?`. Expect the error of `ls`, and 3.
+3. Run `echo hello | anima ssh DEVICE -- cat`. Expect `hello`, and the command ends.
+4. Open Logs, then the audit log. Expect one start of a session for each command, with its text.
+5. Ask a coding agent for the free disk space of that device. Expect that it runs `anima ssh` and does not ask you to.
+
+## HT-526 — The question before a destructive action, in a real coding agent
+
+Status: Open. Tasks T11 to T13 of [cli-mcp-plan.md](plans/cli-mcp-plan.md), R-120.
+
+Built: the switch "Ask before destructive actions" and the record of a destructive call in the audit log. The tests use an
+MCP client that they make themselves, not a real coding agent. Update the hub first, then the desktop app and `anima`.
+Make a check with the name `Delete me` on a device for each of steps 2 and 4.
+
+1. Open Settings, then MCP. Expect "Ask before destructive actions" above "All tools", off.
+2. Start a new session of your coding agent and tell it to delete the check `Delete me`. Expect that it is deleted and
+   that Anima asks nothing. The agent's own program can still ask, by its own settings.
+3. Run `anima audit list --actor agent --json`. Expect the delete, with `mcpCall`: the tool `anima_check_delete`, the
+   name of the check and the name of your coding agent.
+4. Turn the switch on, start a new session, and give the same order. Expect a question that names the tool and the
+   check. Decline it. Expect that the check stays.
+5. Turn the switch off. Expect "Saved. Ask before destructive actions: off."
