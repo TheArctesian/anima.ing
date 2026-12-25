@@ -10460,3 +10460,15 @@ SSH, or inside the menu with RDP and VNC?", the operator answered: "Own button b
 
 - This makes VOC-046 more exact. It decides nothing else of OD-VOC8, and it does not accept the mockup of that conversation.
 - No build is permitted by this ruling. VC4 waits for its mockup in `docs/mockup/` (PLN-019).
+
+## R-NEW-voicemockup — The mockup of voice control is approved
+
+Operator, 2026-12-25, in the side conversation about the interface of [voice-control-plan.md](plans/voice-control-plan.md). The session
+that records it read the words there. Asked "Are you happy with the mockup as a whole, so I can tell the original session it's
+approved?", the operator answered: "Approve the mockup".
+
+- This decides OD-VOC8 as [the mockup](mockup/voice-control/index.html) draws it: the button, the panel, the session button, the text result with
+  "Show screen", the phone, and the setup in three steps.
+- The form of the pairing code is only an example. The contract of the pairing sets its strength.
+- What the mockup does not draw is not approved. Its record in `docs/mockup/records/` has the list.
+- This approves a design. It names no task, so VC4 does not start (PLN-007).
