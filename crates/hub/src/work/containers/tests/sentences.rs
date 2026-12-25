@@ -35,6 +35,7 @@ fn k7_what_the_operator_can_fix_is_conflict_and_a_silent_device_is_unavailable()
     let code = |error| stated(error).0;
     for fixable in [
         Error::NoDocker,
+        Error::RestrictedSocket,
         Error::Link(LinkError::SshOff),
         Error::Link(LinkError::NoHostKey),
         Error::Link(LinkError::HostKeyChanged),

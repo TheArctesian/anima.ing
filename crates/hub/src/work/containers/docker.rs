@@ -30,18 +30,28 @@ const NO_SUCH_CONTAINER: [&str; 2] = [
     "Error: No such container",
 ];
 
-pub(super) fn list_command() -> FixedCommand {
-    FixedCommand::new("docker")
-        .arg("ps")
+/// Keep the SSH account's selected CLI and context. Docker Desktop need not install
+/// a system symlink, and noninteractive SSH does not load the login profile.
+pub(super) fn cli(os: crate::fleet::devices::OperatingSystem) -> FixedCommand {
+    if os == crate::fleet::devices::OperatingSystem::Macos {
+        FixedCommand::new(
+            r#"export PATH="$PATH:/Applications/Docker.app/Contents/Resources/bin:$HOME/.docker/bin"; docker"#,
+        )
+    } else {
+        FixedCommand::new("docker")
+    }
+}
+
+pub(super) fn list_command(cli: FixedCommand) -> FixedCommand {
+    cli.arg("ps")
         .arg("-a")
         .arg("--no-trunc")
         .arg("--format")
         .arg(LIST_FORMAT)
 }
 
-pub(super) fn log_command(tail: &Tail) -> FixedCommand {
-    FixedCommand::new("docker")
-        .arg("logs")
+pub(super) fn log_command(cli: FixedCommand, tail: &Tail) -> FixedCommand {
+    cli.arg("logs")
         .arg("--timestamps")
         .arg("--tail")
         .number(tail.lines.get())
