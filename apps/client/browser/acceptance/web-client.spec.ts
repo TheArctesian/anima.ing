@@ -133,7 +133,12 @@ test.describe('the updater', () => {
       const calls: string[] = [];
       Reflect.set(window, 'animaTauriCalls', calls);
       Reflect.set(window, 'isTauri', true);
-      Reflect.set(window, '__TAURI_INTERNALS__', { invoke: (command: string) => Promise.reject(new Error(String(calls.push(command)))), transformCallback: () => 0 });
+      Reflect.set(window, '__TAURI_INTERNALS__', {
+        invoke: (command: string) => Promise.reject(new Error(String(calls.push(command)))),
+        transformCallback: () => 0,
+        // The shell names its window; on Windows and Linux the client asks for it to draw the frame.
+        metadata: { currentWindow: { label: 'main' }, currentWebview: { windowLabel: 'main', label: 'main' } },
+      });
     });
     await page.goto(`${HUB_ORIGIN}/sign-in`, { waitUntil: 'domcontentloaded' });
     await expect.poll(() => requested.filter((path) => updater.includes(path)).length).toBeGreaterThan(0);
