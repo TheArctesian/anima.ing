@@ -48,7 +48,9 @@ pub(in crate::work::jobs) async fn save_said(
         .collect();
     sqlx::query(
         "UPDATE jobs.machines SET name = $2, types = $3, kinds = $4, os = $5, architecture = $6, \
-         free_slots = $7, free_memory_bytes = $8, free_disk_bytes = $9, build_recipes = $10 WHERE device_id = $1",
+         free_slots = $7, free_memory_bytes = $8, free_disk_bytes = $9, build_recipes = $10, \
+         applications_on_at = CASE WHEN $11 THEN last_claim_at ELSE applications_on_at END \
+         WHERE device_id = $1",
     )
     .bind(device)
     .bind(name)
@@ -60,6 +62,7 @@ pub(in crate::work::jobs) async fn save_said(
     .bind(stored(claim.free.memory_bytes)?)
     .bind(stored(claim.free.disk_bytes)?)
     .bind(serde_json::to_value(&claim.build_recipes).map_err(|_| Error::Unreadable)?)
+    .bind(crate::work::jobs::hosting::can_take(claim))
     .execute(conn)
     .await?;
     Ok(())

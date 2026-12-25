@@ -8,15 +8,22 @@
 use std::path::Path;
 
 use super::launcher::{Elevation, step};
-use super::step::Step;
+use super::step::{Question, Step};
 
 pub mod dialog;
+pub mod docker;
 pub mod offer;
 #[cfg(test)]
 mod tests;
 
 /// The question of the terminal before the commands of `on` run.
 pub const QUESTION_ON: &str = "Set Manage applications on with sudo? [y/N] ";
+
+/// Setup sets it on unless the person refuses: Enter is yes.
+pub const QUESTION_SETUP: Question<'static> = Question {
+    text: "Set this machine up to host applications? [Y/n] ",
+    enter: true,
+};
 
 /// The question of the terminal before the commands of `off` run.
 pub const QUESTION_OFF: &str = "Set Manage applications off with sudo? [y/N] ";

@@ -607,7 +607,9 @@ The hub applies this table (R-234). The machine cannot see the actor. The hub ma
   the work route with a container type of contract K10. No other path changes a machine for hosted
   applications. Stage 1 stays as it is: it reads through SSH and changes nothing.
 - **HOST-027.** A machine takes container work only when its owner set "Manage applications" on at
-  the machine. It is off after the install. The hub cannot set it.
+  the machine. The setup of a node sets it on, with the administrator password that the person gives
+  at the machine, and installs Docker when it is missing (R-NEW-hostdefault). The owner sets it off
+  at the machine. The hub cannot set it.
 - **HOST-028.** A machine applies to each Compose file that the hub gives the rules of the profile
   `contained`: the file may have only what a fixed list permits. There is no profile `full` in the
   first version (R-228, which changes R-210); a file that needs more is started at the machine and

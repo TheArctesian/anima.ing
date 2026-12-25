@@ -134,7 +134,7 @@ fn h32_the_terminal_runs_each_step_through_sudo_and_the_window_in_one_root_shell
     assert!(text.ends_with(&format!(
         "[ \"$ok\" = 1 ] || '/bin/launchctl' 'bootstrap' 'system' '{PLIST}' || exit 1\n"
     )));
-    let quoted = apple_script("echo 'a\"b' \\\nnext");
+    let quoted = apple_script("echo 'a\"b' \\\nnext", "Anima asks.");
     assert!(quoted.starts_with("do shell script \"echo 'a\\\"b' \\\\\\nnext\""));
     assert!(quoted.ends_with("with administrator privileges"));
 }

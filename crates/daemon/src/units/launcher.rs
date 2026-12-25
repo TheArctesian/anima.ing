@@ -49,13 +49,6 @@ pub const fn elevation(uid: u32, terminal: bool) -> Option<Elevation> {
     }
 }
 
-/// Whether the answer to [`QUESTION`] is yes: `y` or `yes`, in any case. Each other answer,
-/// also an empty one, is no.
-#[must_use]
-pub fn is_yes(line: &str) -> bool {
-    matches!(line.trim().to_ascii_lowercase().as_str(), "y" | "yes")
-}
-
 /// The three commands that install the launcher `source` and the rendered profile `rendered` (a
 /// private temporary file).
 #[must_use]

@@ -163,6 +163,7 @@ struct ContainersToLinksMutation(
     domains::graphql::ingress::Mutation,
     devices::graphql::Mutation,
     devices::graphql::screen_sharing::ScreenSharingMutation,
+    devices::graphql::keep_awake::KeepAwakeMutation,
     DeviceRemoval,
     extensions::graphql::Mutation,
     link::graphql::Mutation,

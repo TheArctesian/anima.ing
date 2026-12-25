@@ -5,33 +5,28 @@
 //! fixed word; an error goes to standard error only (LOG-007).
 
 use std::fs::{self, DirBuilder, OpenOptions};
-use std::io::{self, Read as _, Write as _};
+use std::io::{self, Write as _};
 use std::os::unix::fs::{
     DirBuilderExt as _, FileTypeExt as _, MetadataExt as _, OpenOptionsExt as _,
 };
 use std::path::Path;
-use std::process::{Child, Command, Stdio};
-use std::time::{Duration, Instant};
+use std::process::{Command, Stdio};
 
 use super::{
-    Folders, PLIST, PROGRAM_NAME, QUESTION_OFF, QUESTION_ON, SETTINGS_NAME, Sources, apple_script,
-    engine, off_steps, on_steps, plist_text, script, through_sudo,
+    DOCKER, Engine, Folders, PLIST, PROGRAM_NAME, QUESTION_OFF, QUESTION_ON, QUESTION_SETUP,
+    SETTINGS_NAME, Sources, docker, engine, off_steps, on_steps, plist_text,
+    root::as_root,
+    through_sudo,
+    words::{answer, error_word, said},
 };
 use crate::hub::peer::{Expected, Program};
 use crate::units::native_jobs::offer::{self as admin, Done, confirmed_run};
-use crate::units::step::{Step, source_file};
-
-/// How long the window of the system and the commands as root may take.
-const ADMIN_DEADLINE: Duration = Duration::from_secs(300);
-const OSASCRIPT: &str = "/usr/bin/osascript";
-const POLL: Duration = Duration::from_millis(100);
-/// The answer of `osascript` when the person closes the window of the password.
-const CANCELED: &str = "(-128)";
+use crate::units::step::{Question, STEP_DEADLINE, Step, run_step, source_file};
 
 /// Why "Manage applications" did not change.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    #[error("no Docker engine of this user: start Docker Desktop, then run this command again")]
+    #[error("the Docker engine of this user does not run: start it, then run this command again")]
     NoEngine,
     #[error("the Docker programs were not found: install Docker Desktop")]
     NoDockerPrograms,
@@ -39,6 +34,8 @@ pub enum Error {
     NotBeside(String),
     #[error("run this command as the person who owns the Docker engine, not as root")]
     Root,
+    #[error("a Mac is set up by its own user: run `anima-daemon applications setup` as that user")]
+    ServerOnly,
     #[error("the home folder is too long for the socket of the applications program")]
     SocketPath,
     #[error("the name of this user cannot be read")]
@@ -62,6 +59,8 @@ pub enum Error {
 pub enum Asker {
     /// The question in the terminal, then `sudo`.
     Terminal,
+    /// As [`Self::Terminal`], from the setup of a new node: Enter is yes.
+    Setup,
     /// The window of the system, through `osascript` (the desktop application).
     Dialog,
 }
@@ -90,14 +89,7 @@ pub fn on(program: &Path, uid: u32, home: &Path, asker: Asker) -> Result<Done, E
             return Err(Error::NotBeside(name.to_owned()));
         }
     }
-    let exists = |path: &str| Path::new(path).is_file();
-    let found = engine(home, |socket| is_engine_of(socket, uid), exists).ok_or_else(|| {
-        if engine(home, |_| true, exists).is_some() {
-            Error::NoEngine
-        } else {
-            Error::NoDockerPrograms
-        }
-    })?;
+    let found = docker_of(home, uid)?;
     let folders = Folders::of(home);
     folders.control_socket().ok_or(Error::SocketPath)?;
     let user = nix::unistd::User::from_uid(nix::unistd::Uid::from_raw(uid))
@@ -118,12 +110,89 @@ pub fn on(program: &Path, uid: u32, home: &Path, asker: Asker) -> Result<Done, E
         folder,
         plist: plist.path(),
     };
-    let steps = on_steps(&sources, &found, uid, requirement.as_deref());
+    let (found, mut steps, installs) = docker_steps(found, (&user.name, uid), home);
+    steps.extend(on_steps(&sources, &found, uid, requirement.as_deref()));
+    let first = if installs {
+        "This Mac has no Docker. Anima installs Docker Desktop from docker.com (above 600 MB) and accepts the Docker Subscription Service Agreement for you: https://www.docker.com/legal/docker-subscription-service-agreement/. Docker Desktop is free for personal use and for a small business; a larger one needs a paid subscription.\n"
+    } else {
+        ""
+    };
     let heading = format!(
-        "Manage applications lets the hub install and change applications on the Docker engine of this user ({}). On an engine of a user, the rules protect against the hub, not against a different program of this user. The applications program runs as user {uid}. It needs these commands:",
+        "{first}Manage applications lets the hub install and change applications on the Docker engine of this user ({}). On an engine of a user, the rules protect against the hub, not against a different program of this user. The applications program runs as user {uid}. It needs these commands:",
         found.socket.display()
     );
-    asked_run(asker, steps, (&heading, QUESTION_ON))
+    let question = match asker {
+        Asker::Setup => QUESTION_SETUP,
+        Asker::Terminal | Asker::Dialog => QUESTION_ON.into(),
+    };
+    let done = asked_run(asker, steps, (&heading, question), installs)?;
+    if installs && done == Done::Changed {
+        open_at_login(home).map_err(Error::Folder)?;
+    }
+    Ok(done)
+}
+
+/// The engine of the user, the commands that install and start it, and whether they install it.
+fn docker_steps(found: Docker, (name, uid): (&str, u32), home: &Path) -> (Engine, Vec<Step>, bool) {
+    let mut steps = Vec::new();
+    let installs = matches!(found, Docker::Missing);
+    let found = match found {
+        Docker::Runs(found) => found,
+        Docker::Stopped | Docker::Missing => docker::desktop(home),
+    };
+    if installs {
+        steps = docker::install_steps(docker::address(apple_silicon()), name);
+    }
+    if !is_engine_of(&found.socket, uid) {
+        steps.extend(docker::start_steps(&found, uid));
+    }
+    (found, steps, installs)
+}
+
+/// The Docker of the user.
+enum Docker {
+    Runs(Engine),
+    /// Docker Desktop is installed and does not run.
+    Stopped,
+    Missing,
+}
+
+fn docker_of(home: &Path, uid: u32) -> Result<Docker, Error> {
+    let exists = |path: &str| Path::new(path).is_file();
+    if let Some(found) = engine(home, |socket| is_engine_of(socket, uid), exists) {
+        return Ok(Docker::Runs(found));
+    }
+    if Path::new(docker::APPLICATION).is_dir() {
+        return Ok(Docker::Stopped);
+    }
+    if engine(home, |_| true, exists).is_some() {
+        return Err(Error::NoEngine);
+    }
+    if DOCKER.iter().any(|path| exists(path)) {
+        return Err(Error::NoDockerPrograms);
+    }
+    Ok(Docker::Missing)
+}
+
+/// Whether the processor is of Apple, also when this program runs translated.
+fn apple_silicon() -> bool {
+    Command::new("/usr/sbin/sysctl")
+        .args(["-n", "hw.optional.arm64"])
+        .env_clear()
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .output()
+        .is_ok_and(|answer| answer.stdout.starts_with(b"1"))
+}
+
+/// The Docker that Anima installed opens at each login of the user, so that the applications come
+/// back after a restart. A Docker that the person installed keeps their choice.
+fn open_at_login(home: &Path) -> io::Result<()> {
+    let file = docker::login_file(home);
+    if let Some(folder) = file.parent() {
+        fs::create_dir_all(folder)?;
+    }
+    fs::write(file, docker::LOGIN_TEXT)
 }
 
 /// Sets "Manage applications" off for the user with the home folder `home`, after `asker` asked
@@ -136,18 +205,31 @@ pub fn off(home: &Path, asker: Asker) -> Result<Done, Error> {
         return Ok(Done::NotNeeded);
     }
     let heading = "Manage applications off stops the applications program and removes its settings. The applications that Anima installed keep running. It needs these commands:";
-    let done = asked_run(asker, off_steps(), (heading, QUESTION_OFF))?;
+    let done = asked_run(asker, off_steps(), (heading, QUESTION_OFF.into()), false)?;
     if done == Done::Changed {
         remove_pair(&Folders::of(home))?;
     }
     Ok(done)
 }
 
-fn asked_run(asker: Asker, steps: Vec<Step>, words: (&str, &str)) -> Result<Done, Error> {
-    match asker {
-        Asker::Terminal => Ok(confirmed_run(&through_sudo(steps), words)?),
-        Asker::Dialog => as_root(&steps),
+/// `installs`: the steps install Docker Desktop, so they take longer and leave files to remove.
+fn asked_run(
+    asker: Asker,
+    steps: Vec<Step>,
+    words: (&str, Question<'_>),
+    installs: bool,
+) -> Result<Done, Error> {
+    if asker == Asker::Dialog {
+        return as_root(&steps, installs);
     }
+    let done = confirmed_run(&through_sudo(steps), words);
+    if installs && done.is_err() {
+        for step in through_sudo(docker::clean_steps()) {
+            // Only what the failed install left: the first error is the one to say.
+            let _ = run_step(&step, STEP_DEADLINE);
+        }
+    }
+    Ok(done?)
 }
 
 /// The real socket is a socket of the user `uid`: an engine of a user (Section 6.4.1).
@@ -212,50 +294,6 @@ fn private_folder(folder: &Path, uid: u32) -> io::Result<()> {
     fs::set_permissions(folder, std::os::unix::fs::PermissionsExt::from_mode(0o700))
 }
 
-/// Runs `steps` in one root shell after the password in the window of the system.
-fn as_root(steps: &[Step]) -> Result<Done, Error> {
-    let mut errors = tempfile::tempfile().map_err(Error::Temporary)?;
-    let mut child = Command::new(OSASCRIPT)
-        .args(["-e", &apple_script(&script(steps))])
-        .env_clear()
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(errors.try_clone().map_err(Error::Temporary)?)
-        .spawn()
-        .map_err(Error::Temporary)?;
-    let succeeded = wait(&mut child)?;
-    if succeeded {
-        return Ok(Done::Changed);
-    }
-    let mut said = String::new();
-    io::Seek::rewind(&mut errors).map_err(Error::Temporary)?;
-    errors
-        .take(4096)
-        .read_to_string(&mut said)
-        .map_err(Error::Temporary)?;
-    if said.contains(CANCELED) {
-        Ok(Done::Declined)
-    } else {
-        Err(Error::Failed)
-    }
-}
-
-fn wait(child: &mut Child) -> Result<bool, Error> {
-    let started = Instant::now();
-    loop {
-        match child.try_wait() {
-            Ok(Some(status)) => return Ok(status.success()),
-            Ok(None) if started.elapsed() < ADMIN_DEADLINE => std::thread::sleep(POLL),
-            Ok(None) => {
-                let _ = child.kill();
-                let _ = child.wait();
-                return Err(Error::TimedOut);
-            }
-            Err(error) => return Err(Error::Temporary(error)),
-        }
-    }
-}
-
 /// Sets "Manage applications" on or off for the user that runs this program, and says the result
 /// on standard error.
 ///
@@ -264,6 +302,23 @@ fn wait(child: &mut Child) -> Result<bool, Error> {
 pub fn turn_and_say(turn_on: bool) -> Result<(), Error> {
     let done = turn(turn_on, Asker::Terminal)?;
     eprintln!("{}", said(turn_on, &done));
+    Ok(())
+}
+
+/// Sets "Manage applications" on in the setup of a new node, and says the result on standard error.
+/// With no terminal nothing is asked and nothing changes.
+///
+/// # Errors
+/// As [`on`].
+pub fn set_up_and_say() -> Result<(), Error> {
+    let done = turn(true, Asker::Setup)?;
+    match done {
+        Done::NoTerminal => {}
+        Done::Declined => eprintln!(
+            "This Mac does not host applications. Set it on later with `anima-daemon applications on`."
+        ),
+        Done::Changed | Done::NotNeeded => eprintln!("{}", said(true, &done)),
+    }
     Ok(())
 }
 
@@ -297,52 +352,4 @@ fn turn(turn_on: bool, asker: Asker) -> Result<Done, Error> {
         &home,
         asker,
     )
-}
-
-/// The word of the desktop application for each result of [`on`] or [`off`].
-const fn answer(turned_on: bool, done: &Done) -> &'static str {
-    match (turned_on, done) {
-        (true, Done::Changed) => "on",
-        (false, Done::Changed) => "off",
-        (true, Done::NotNeeded) => "already-on",
-        (false, Done::NotNeeded) => "already-off",
-        (_, Done::Declined) => "declined",
-        (_, Done::NoTerminal) => "failed",
-    }
-}
-
-/// The word of the desktop application for each [`Error`].
-const fn error_word(error: &Error) -> &'static str {
-    match error {
-        Error::NoEngine => "no-engine",
-        Error::NoDockerPrograms => "no-docker",
-        Error::NotBeside(_) => "not-beside",
-        Error::Root => "root",
-        Error::TimedOut => "timed-out",
-        Error::SocketPath
-        | Error::User
-        | Error::Signature
-        | Error::Folder(_)
-        | Error::Temporary(_)
-        | Error::Admin(_)
-        | Error::Failed => "failed",
-    }
-}
-
-/// The line on standard error for each result of [`on`] or [`off`].
-const fn said(turned_on: bool, done: &Done) -> &'static str {
-    match (turned_on, done) {
-        (true, Done::NotNeeded) => "Manage applications is already on.",
-        (true, Done::Changed) => {
-            "Manage applications is on. The applications program runs as this user with the Docker engine of this user."
-        }
-        (false, Done::NotNeeded) => "Manage applications is already off.",
-        (false, Done::Changed) => {
-            "Manage applications is off. The applications that Anima installed keep running."
-        }
-        (_, Done::Declined) => "Nothing changed.",
-        (_, Done::NoTerminal) => {
-            "Nothing changed: run this command in a terminal, where sudo can ask for the password."
-        }
-    }
 }

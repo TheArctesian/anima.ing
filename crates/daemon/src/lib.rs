@@ -10,6 +10,7 @@ pub mod config;
 pub mod device_key;
 pub mod device_leases;
 pub mod hub;
+pub mod keep_awake;
 pub mod keychain_wait;
 pub mod keys;
 #[cfg(all(target_os = "linux", target_pointer_width = "64"))]

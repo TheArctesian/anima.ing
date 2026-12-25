@@ -10,23 +10,22 @@ const STATES: ReadonlySet<string> = new Set<ApplicationsState>(['on', 'off', 'no
 /** The shell gives one fixed word; the daemon's own text never reaches the page (LOG-007). */
 const MESSAGES: Readonly<Record<string, string>> = {
   declined: 'Nothing changed: the password was not given.',
-  'no-engine': 'This computer has no system Docker engine. Install Docker Engine. A rootless Docker is not supported yet.',
-  'no-docker': 'The Docker programs were not found. Install Docker Engine with its Compose plug-in.',
+  'no-engine': 'This computer has no system Docker engine, and Anima could not install one. Install Docker Engine, then try again. A rootless Docker is not supported yet.',
+  'no-docker': 'The Docker programs were not found, and Anima could not install them on this system. Install Docker Engine with its Compose plug-in.',
   'not-beside': 'The applications program is not beside the daemon. Restart the app, then try again.',
   root: 'The daemon of this computer runs as root. Run `anima-daemon applications on` as root in a terminal.',
   'docker-right':
     'Your user can use Docker directly, as a member of the group docker. Leave the group, log out and in again, then try again.',
   'no-dialog': 'This system has no password window (pkexec). Run `anima-daemon applications on` in a terminal.',
-  'timed-out': 'The password window waited too long. Try again.',
+  'timed-out': 'The password window or the install of Docker took too long. Try again.',
   'no-daemon': 'Install the daemon on this computer first, in Monitoring.',
   'old-daemon': 'The daemon on this computer is older than the app. Restart the app to update it, then try again.',
 };
 /** On a Mac the program runs as the user who owns Docker Desktop's engine (R-799): other causes, other steps. */
 const MAC_MESSAGES: Readonly<Record<string, string>> = {
-  'no-engine': 'Docker Desktop is not running for your user. Start Docker Desktop, then try again.',
-  'no-docker': 'The Docker programs were not found. Install Docker Desktop, then try again.',
+  'no-engine': 'Docker Desktop did not start for your user. Open Docker Desktop, then try again.',
+  'no-docker': 'The Docker programs were not found, and Anima could not install them. Install Docker Desktop, then try again.',
   root: 'The daemon of this Mac runs as root. Run `anima-daemon applications on` in a terminal as the user who runs Docker Desktop.',
-  'timed-out': 'The password window waited too long. Try again.',
 };
 const FAILED = 'Manage applications did not change. Run `anima-daemon applications on` or `off` in a terminal to see why.';
 

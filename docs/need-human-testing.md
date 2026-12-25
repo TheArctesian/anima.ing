@@ -33,6 +33,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-NEW-keepawake | A computer stays awake by its device setting, with no desktop application (R-NEW-keepawake) | A MacBook, a Linux desktop and a Linux server with the system unit, each with the daemon of this change, a hub of this change | Open |
 | HT-519 | The import of a server that an own cloud account has already (CVM-T3) | An account at one provider with a server that Anima did not make (some cents), a hub with this change and a link | Open |
 | HT-518 | The limits of an own cloud account, the automatic delete and the prices of Amazon Web Services (CVM-T2) | An account at Hetzner Cloud and one at Amazon Web Services (some cents each), a hub with this change and a link | Open |
 | HT-517 | A server in your own account at each cloud provider joins and is deleted (CVM-T1) | An account at each provider that you want to check (some cents each), a hub with this change and a link | Open |
@@ -14900,3 +14901,52 @@ the hub first, then the daemon of the other computer.
 8. While an agent works on the other computer, settle its thread on the phone, and let the agent ask for an approval
    (R-933). Expect the thread under Needs you on the phone and first in the list on this computer in about
    one minute. Give the approval. Expect the thread on the shelf Settled again.
+
+## HT-NEW-keepawake — A computer stays awake by its device setting
+
+Status: Open. R-NEW-keepawake; K8 Section 15.
+
+The tests start the real `caffeinate` of one Mac and read its entry in `pmset`. On Linux they use a program in the place of
+`systemd-inhibit`. No test waited for a real sleep, removed a power cable or used logind. Update the hub first, then the
+daemons.
+
+1. Close the Anima application on the MacBook. On a different computer, open its device page, then Settings, then Power.
+   Expect the control Keep awake and one line that says what the computer does.
+2. Connect the MacBook to its power cable and choose On mains power. Expect "Awake now" in less than one minute. On the
+   MacBook, run `pmset -g assertions`. Expect `caffeinate` with `PreventUserIdleSystemSleep`.
+3. Let the MacBook stand with no use, with its lid open, for longer than its sleep time. Expect that its display turns off and
+   that its device stays Up.
+4. Remove the power cable. Expect "It runs on its battery now" in less than one minute after you open the page again.
+5. Choose Never. Expect no `caffeinate` of the daemon in `pmset -g assertions`.
+6. On the Linux desktop, choose Always and run `systemd-inhibit --list`. Expect one row of Anima with `sleep:idle`. Let the
+   desktop stand with no use for longer than its suspend time. Expect no suspend. Then use Suspend in the menu of the
+   desktop, and write what occurs: logind refuses it or asks first, because the hold is on.
+7. On the Linux server with the system unit, choose Always. Expect one row of Anima with `idle` only, and the line "but the
+   power settings of its desktop can still make it sleep".
+8. Stop the daemon of each computer. Expect that its row in `systemd-inhibit --list` or in `pmset -g assertions` is gone.
+9. Turn application hosting on for a computer whose control nobody changed. Expect On mains power on its page.
+
+## HT-NEW-hostdefault — A new node hosts from its setup, and Docker is installed
+
+Status: Open. R-NEW-hostdefault; HOST-027.
+
+The tests check the commands and the text of the root script. The signature check ran against a real Docker Desktop, and
+the package names were installed in containers of Ubuntu 24.04, Debian 13 and Fedora 43. No test installed Docker Desktop,
+showed a password window or changed a real Linux computer.
+
+1. On a Mac with no Docker Desktop, install the Anima application and sign in. Expect one password window that names
+   Docker and its agreement. Give the password. Expect Docker Desktop in Applications and running, and Manage
+   applications on in the device's Settings, section Hosting. Write how long it took.
+2. Restart that Mac and sign in. Expect Docker Desktop to open with no window, and the node to host again.
+3. On an Intel Mac, do step 1 from the terminal with the install script. Expect one question, then the same result.
+4. On a Mac that has Docker Desktop, do step 1. Expect a password window that does not name Docker, and no change to it.
+5. Cancel the password window on a new computer. Expect the daemon to report, and Manage applications off. Restart the
+   application. Expect no second question.
+6. Turn Manage applications off, then restart the application and the computer. Expect it to stay off.
+7. On Ubuntu, Debian and Fedora with no Docker, run the install script. Expect one question, one `sudo`, then a running
+   Docker engine and Manage applications on.
+8. On a system that Anima has no packages for (Arch or Bazzite), run it. Expect the daemon to work and a message that says to
+   install Docker.
+9. Run the install script with `--no-hosting`. Expect no question about hosting, and Manage applications off.
+10. Add a server with its own line, and make a new cloud server. Expect Docker and Manage applications on for each, with no
+    question.

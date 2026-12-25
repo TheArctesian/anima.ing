@@ -124,6 +124,15 @@ pub struct Batch {
     /// `anima_os` sends it; a hub older than R-905 ignores it.
     #[serde(rename = "osUpdate", default, skip_serializing_if = "Option::is_none")]
     pub os_update: Option<BatchOsUpdate>,
+    /// What the daemon does about the sleep of the computer, in each batch (K8 Section 15). A
+    /// daemon that does not take the setting never sends it.
+    #[serde(
+        rename = "keepAwake",
+        default,
+        deserialize_with = "super::keep_awake::read_or_none",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub keep_awake: Option<super::BatchKeepAwake>,
 }
 
 /// The lists a batch announces besides its points, each `None` when unchanged (K8 Section 4).
@@ -281,6 +290,7 @@ impl Batch {
             keys: None,
             update: None,
             os_update: None,
+            keep_awake: None,
         }
     }
 

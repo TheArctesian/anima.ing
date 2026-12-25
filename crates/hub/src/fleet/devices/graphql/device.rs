@@ -9,6 +9,7 @@ use sqlx::PgPool;
 
 use super::{
     error::to_graphql,
+    keep_awake::DeviceKeepAwake,
     remote::{DeviceRdp, DeviceVnc},
     screen_sharing::ScreenSharingSetupOf,
     ssh::DeviceSsh,
@@ -325,6 +326,11 @@ impl Device {
             .load_one(self.id)
             .await
             .map_err(internal)
+    }
+
+    /// When the device's daemon keeps the computer awake, and what it does now (K8 Section 15).
+    async fn keep_awake(&self, ctx: &Context<'_>) -> Result<DeviceKeepAwake> {
+        DeviceKeepAwake::of(ctx, self).await
     }
 
     /// Most sessions open at once; null is no limit (RA-036).

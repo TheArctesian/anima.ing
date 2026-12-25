@@ -148,6 +148,7 @@ async fn push(
         daemon_build: accepted.daemon_build.as_ref(),
         update: accepted.update.as_ref(),
         os_update: accepted.os_update.as_ref(),
+        keep_awake: accepted.keep_awake,
         agent_usage: accepted.agent_usage.as_ref(),
         agent_threads,
         session_references: accepted.session_references.as_ref(),
@@ -264,6 +265,7 @@ async fn answer(
         session_references: receipts.sessions,
         sign_ins: receipts.sign_ins,
         screen_sharing,
+        keep_awake: receipts.keep_awake,
         rotate_key,
         hub,
     };

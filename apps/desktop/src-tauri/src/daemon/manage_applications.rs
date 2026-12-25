@@ -15,8 +15,8 @@ use super::{
 
 const STATE_ARGS: [&str; 2] = ["applications", "state"];
 const STATE_DEADLINE: Duration = Duration::from_secs(10);
-/// The daemon waits five minutes for its root shell; the rest is margin.
-const TURN_DEADLINE: Duration = Duration::from_secs(330);
+/// The daemon waits 40 minutes for its root shell when it installs Docker; the rest is margin.
+const TURN_DEADLINE: Duration = Duration::from_mins(41);
 const LONGEST: u64 = 64;
 
 /// The words of `applications state`.

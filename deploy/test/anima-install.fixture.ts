@@ -9,6 +9,8 @@ export const VERSION = "0.9.40";
 export const TARGET = process.platform === "darwin" ? "darwin-universal" : "linux-x86_64";
 export const CLAIM = "C".repeat(43);
 export const INVITE = "anima-invite.1.SU5WSVRFLUNPREUtMTIzNA.fd41-hub";
+export const APPLICATIONS_SETUP = "anima-daemon applications setup";
+export const DAEMON_INSTALL = "anima-daemon install --no-hosting";
 export const ENROL = `anima_enrol_${"E".repeat(22)}`;
 export const CODE = `anima-install.1.${CLAIM}.${INVITE}`;
 
@@ -38,7 +40,15 @@ esac
 exit 0`);
 
 export const DAEMON = standIn("anima-daemon", `[ "$1" = enrol ] && printf 'stdin %s\\n' "$(cat)" >> "$STAND_IN_LOG"
+if [ "$1 $2" = "applications setup" ]; then
+  [ -t 0 ] && echo "stdin terminal" >> "$STAND_IN_LOG"
+  echo "stdin folder $(dirname "$0") $(ls "$(dirname "$0")" | tr '\\n' ' ')" >> "$STAND_IN_LOG"
+  exit "\${SETUP_EXIT:-0}"
+fi
 exit 0`);
+
+const APPLICATIONS = standIn("anima-applications", "exit 0");
+const HOSTING_SETTINGS = standIn("anima-hosting-settings", "exit 0");
 
 /** curl: a link that answers /health and the claim; anything else is a closed port. */
 const CURL = standIn("curl", `case "$*" in
@@ -57,6 +67,14 @@ export function write(path: string, text: string): void {
   chmodSync(path, 0o755);
 }
 
+function publish(target: string): void {
+  const folder = join(release, target, VERSION);
+  write(join(folder, "anima-link"), LINK);
+  write(join(folder, "anima-daemon"), DAEMON);
+  write(join(folder, "hosting", "anima-applications"), APPLICATIONS);
+  write(join(folder, "hosting", "anima-hosting-settings"), HOSTING_SETTINGS);
+}
+
 export function installerFixtures(): void {
   beforeEach(() => {
     room = mkdtempSync(join(tmpdir(), "anima-install-"));
@@ -64,8 +82,7 @@ export function installerFixtures(): void {
     release = join(room, "release");
     log = join(room, "log");
     mkdirSync(home);
-    write(join(release, TARGET, VERSION, "anima-link"), LINK);
-    write(join(release, TARGET, VERSION, "anima-daemon"), DAEMON);
+    publish(TARGET);
     write(join(room, "bin", "curl"), CURL);
     write(join(room, "bin", "loginctl"), standIn("loginctl", "exit 1"));
     writeFileSync(log, "");
@@ -79,13 +96,24 @@ export function installerFixtures(): void {
 
 interface Run { code: number; out: string; err: string }
 
-interface Change { link?: string; daemon?: string; target?: string; env?: Record<string, string>; options?: string[]; answer?: string }
+interface Change { link?: string; daemon?: string; hosting?: string[]; target?: string; env?: Record<string, string>; options?: string[]; answer?: string; pipedAtTerminal?: boolean }
+
+const hostingOptions = (applications = sha256(APPLICATIONS)): string[] =>
+  ["--applications-sha256", applications, "--hosting-settings-sha256", sha256(HOSTING_SETTINGS)];
+export const wrongHosting = (): string[] => hostingOptions("0".repeat(64));
+
+const TERMINAL = ["/usr/bin/python3", join(import.meta.dir, "anima-install-terminal.py")];
 
 export function install(code: string, change: Change = {}): Run {
   const args = ["/bin/sh", SCRIPT, "--version", VERSION, "--target", change.target ?? TARGET,
-    "--link-sha256", change.link ?? sha256(LINK), "--daemon-sha256", change.daemon ?? sha256(DAEMON), "--from", release, ...change.options ?? []];
+    "--link-sha256", change.link ?? sha256(LINK), "--daemon-sha256", change.daemon ?? sha256(DAEMON),
+    ...change.hosting ?? hostingOptions(), "--from", release, ...change.options ?? []];
+  if (change.pipedAtTerminal === true) {
+    const piped = ["/bin/sh", "-c", "code=$1; shift; printf '%s\\n' \"$code\" | \"$@\"", "sh", code, ...args];
+    return run([...TERMINAL, ...piped], "{}", change.env);
+  }
   if (change.answer !== undefined) {
-    return run(["/usr/bin/python3", join(import.meta.dir, "anima-install-terminal.py"), ...args],
+    return run([...TERMINAL, ...args],
       JSON.stringify({ code, answer: change.answer }), change.env);
   }
   return run(args, `${code}\n`, change.env);
@@ -94,6 +122,8 @@ export function install(code: string, change: Change = {}): Run {
 export function run(args: string[], stdin: string, env: Record<string, string> = {}): Run {
   const result = Bun.spawnSync(args, {
     stdin: new TextEncoder().encode(stdin),
+    // A session of its own: the terminal of the person who runs the tests is not the one of the script.
+    detached: true,
     env: { PATH: `${join(room, "bin")}:/usr/bin:/bin:/usr/sbin:/sbin`, HOME: home, STAND_IN_LOG: log, ...env },
     stdout: "pipe",
     stderr: "pipe",
@@ -104,6 +134,7 @@ export function run(args: string[], stdin: string, env: Record<string, string> =
 export const remove = (): Run => run(["/bin/sh", SCRIPT, "--remove"], "");
 export const linkHome = (): string => process.platform === "darwin" ? join(home, "Library/Application Support/anima-link") : join(home, ".local/share/anima-link");
 export const daemonHome = (): string => process.platform === "darwin" ? join(home, "Library/Application Support/anima-daemon") : join(home, ".config/anima-daemon");
+export const hostingCopies = (): string[] => ["anima-applications", "anima-hosting-settings"].map((name) => join(home, ".local/bin", name));
 export const daemonCopy = (): string => join(home, ".local/bin/anima-daemon");
 export const lines = (): string[] => readFileSync(log, "utf8").split("\n").filter((line) => line !== "");
 export const commands = (): string[] => lines().filter((line) => !line.startsWith("stdin "));
@@ -116,8 +147,7 @@ export function appUnit(state: string): void {
 
 
 export function lingerFixture(system = "Linux", state = "no", outcome = "yes", uid = "1001"): void {
-  write(join(release, system === "Linux" ? "linux-x86_64" : "darwin-universal", VERSION, "anima-link"), LINK);
-  write(join(release, system === "Linux" ? "linux-x86_64" : "darwin-universal", VERSION, "anima-daemon"), DAEMON);
+  publish(system === "Linux" ? "linux-x86_64" : "darwin-universal");
   write(join(room, "bin", "uname"), `#!/bin/sh
 [ "$1" = -s ] && echo ${system} || echo x86_64
 `);
@@ -136,3 +166,28 @@ case "$*" in
   *) exit 2 ;;
 esac`));
 }
+
+/** The folder where root keeps its copies, in place of /var/lib. */
+export const rootFolder = (): string => join(room, "var-lib");
+
+/** A Linux server whose user `anima`, with the home of this test, has the programs of the release. */
+export function serverFixture(uid = "0"): void {
+  lingerFixture("Linux", "no", "yes", uid);
+  mkdirSync(rootFolder());
+  const [applications, settings] = hostingCopies();
+  write(daemonCopy(), DAEMON);
+  write(applications ?? "", APPLICATIONS);
+  write(settings ?? "", HOSTING_SETTINGS);
+  write(join(room, "bin", "getent"), `#!/bin/sh
+[ "$2" = anima ] && echo "anima:x:1001:1001::${home}:/bin/bash"
+`);
+  write(join(room, "bin", "timeout"), '#!/bin/sh\nshift\nexec "$@"\n');
+  write(join(room, "bin", "runuser"), standIn("runuser", 'shift 3\nexec "$@"'));
+  write(join(room, "bin", "mktemp"), `#!/bin/sh
+[ "$1 $2" = "-d /var/lib/anima-host.XXXXXX" ] || exit 9
+exec /usr/bin/mktemp -d "${rootFolder()}/anima-host.XXXXXX"
+`);
+}
+
+export const hostFor = (user = "anima", env: Record<string, string> = {}): Run =>
+  run(["/bin/sh", SCRIPT, "--host-for", user, "--daemon-sha256", sha256(DAEMON), ...hostingOptions()], "", env);

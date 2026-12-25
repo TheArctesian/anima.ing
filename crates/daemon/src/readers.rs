@@ -21,6 +21,8 @@ mod windows;
 use chrono::{DateTime, Utc};
 use daemon_core::readings::Reading;
 pub use hardware::hardware;
+#[cfg(unix)]
+pub(crate) use hardware::power;
 pub(crate) use inventory::distribution;
 pub use inventory::inventory;
 pub use network::network;

@@ -35,6 +35,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::{path::PathBuf, sync::Arc};
 
 use chrono::Utc;
+use daemon_core::wire::KeepAwakeState;
 use tokio::sync::mpsc;
 use tokio::time::{Instant, sleep_until};
 use uuid::Uuid;
@@ -42,6 +43,7 @@ use uuid::Uuid;
 use crate::config::home::{Home, HomeError};
 pub(crate) use crate::hub::HubTarget;
 use crate::hub::{HubClient, HubError, TIMEOUT};
+use crate::keep_awake::Exchange;
 use crate::keys::{keeper::Keeper, store::KeyStore};
 use crate::push::{Event, Pusher, pacing::RHYTHM};
 use crate::readers::Platform;
@@ -111,6 +113,8 @@ pub async fn run(
         }
     };
     let (pusher, device, link) = prepare(home, credential).await?;
+    let awake = Exchange::default();
+    let pusher = pusher.with_keep_awake(awake.clone());
     let (sender, receiver) = mpsc::channel(CHANNEL_ROOM);
     let refusal_ends = hosted_hub.is_some();
     #[cfg(target_os = "linux")]
@@ -126,6 +130,7 @@ pub async fn run(
     ));
     let source = sampling::source(hosted_hub);
     let mut sharing = shared_tasks(home, &sender, &pusher);
+    keep_awake(&mut sharing, awake, refusal_ends);
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     let mut managed = managed_tasks(home, pusher.runtime_target());
     let mut sampling = tokio::spawn(sampling::sample(source, sender));
@@ -159,6 +164,16 @@ pub async fn run(
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     managed.abort_all();
     outcome
+}
+
+/// Keeps this computer awake as the hub says; a container of a hosted hub and Windows cannot.
+fn keep_awake(tasks: &mut tokio::task::JoinSet<()>, exchange: Exchange, hosted: bool) {
+    if hosted || cfg!(windows) {
+        exchange.report(KeepAwakeState::Unsupported);
+        return;
+    }
+    #[cfg(unix)]
+    tasks.spawn(crate::keep_awake::run(exchange));
 }
 
 /// The tasks that share what the node holds for the person: sessions and sign-ins (K8 13, 14).

@@ -18,6 +18,8 @@ mod check;
 #[path = "wire/batch/daemon_build.rs"]
 mod daemon_build;
 mod inventory;
+#[path = "wire/batch/keep_awake.rs"]
+mod keep_awake;
 mod keys;
 #[path = "wire/batch/network.rs"]
 mod network;
@@ -54,6 +56,7 @@ pub use bodies::{
 pub use check::Accepted;
 pub use daemon_build::{DaemonBuild, Updater};
 pub use inventory::{BatchInventory, BatchTool};
+pub use keep_awake::{BatchKeepAwake, KeepAwakeMode, KeepAwakeState};
 pub use keys::{
     BatchKeys, FetchedKey, KeyFetch, KeyValue, KeyVersion, KeysCurrent, MAX_KEYS, MAX_VALUE_BYTES,
     PushAccepted, is_key_name, versions_fit,

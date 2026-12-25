@@ -7,7 +7,6 @@ use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
-use crate::units::launcher::ADMIN_DEADLINE;
 use crate::units::launcher::offer::Offer;
 use crate::units::step::Step;
 
@@ -57,7 +56,7 @@ pub fn script(steps: &[Step]) -> String {
 /// # Errors
 /// [`DialogError`] when `pkexec` is missing or does not start, a step fails, or the deadline
 /// passes.
-pub fn run(steps: &[Step]) -> Result<Offer, DialogError> {
+pub fn run(steps: &[Step], deadline: Duration) -> Result<Offer, DialogError> {
     let pkexec = PKEXEC
         .into_iter()
         .find(|path| Path::new(path).is_file())
@@ -74,7 +73,7 @@ pub fn run(steps: &[Step]) -> Result<Offer, DialogError> {
             .write_all(script(steps).as_bytes())
             .map_err(DialogError::Start)?;
     }
-    match wait(&mut child, ADMIN_DEADLINE)? {
+    match wait(&mut child, deadline)? {
         0 => Ok(Offer::Done),
         code if DISMISSED.contains(&code) => Ok(Offer::Declined),
         _ => Err(DialogError::Failed),

@@ -11,6 +11,7 @@ mod flow;
 mod follow;
 mod found;
 mod hosting;
+mod keep_awake;
 mod model;
 mod model_work;
 mod placement;

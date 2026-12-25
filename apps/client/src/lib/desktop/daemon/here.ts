@@ -1,4 +1,5 @@
 import { automatic, watchAutomatic } from '$lib/devices/enrollment/automatic';
+import { turnManageApplications } from '$lib/desktop/applications/applications';
 import { readCloudDevice } from '$lib/desktop/cloud/device';
 import { thisLinkAddress, type LinkAddress } from '$lib/desktop/link/identity';
 import { readLink } from '$lib/desktop/link/shell';
@@ -41,6 +42,8 @@ export interface DaemonHereParts {
   readonly recover?: (deviceId: string) => Promise<{ readonly code: string } | null>;
   readonly enrol: (deviceId: string) => Promise<HubResult<{ readonly code: string }>>;
   readonly install: (code: string, origin: string) => Promise<DaemonShellResult>;
+  /** Makes a computer that is new to the hub a hosting node; its person turns that off in Settings. */
+  readonly host?: () => Promise<boolean>;
   readonly origin: string;
   /** No part lets the device of the hub decide, as before R-764. */
   readonly precedence?: () => Promise<DaemonPrecedence>;
@@ -109,7 +112,16 @@ async function turn(parts: DaemonHereParts): Promise<Turn> {
   // The code goes to the shell and nowhere else (LOG-007); a code the shell does not use expires at the hub.
   const made = await parts.enrol(device.id);
   if (!made.ok) return { did: { kind: 'failed', step: 'enrol' }, again: false, note: 'the hub made no enrolment code' };
-  return installCode(parts, made.value.code);
+  const installed = await installCode(parts, made.value.code);
+  if (installed.did.kind === 'installed' && device.metricsSource !== 'DAEMON') void hostByDefault(parts);
+  return installed;
+}
+
+/** Nothing waits for this: the password window and an install of Docker can take many minutes. */
+async function hostByDefault({ host, log }: DaemonHereParts): Promise<void> {
+  if (host === undefined) return;
+  const on = await host().catch(() => false);
+  log?.(`the daemon of this computer: Manage applications is ${on ? 'on' : 'still off'}`);
 }
 
 async function installCode(parts: DaemonHereParts, code: string): Promise<Turn> {
@@ -201,6 +213,7 @@ export function installDaemonOnThisComputer(hub: Hub, show: (did: DaemonHere | '
       : Promise.resolve({ ok: false, error: { code: 'FORBIDDEN', message: 'Automatic enrollment is off.' } }),
     install: (code, origin) => allowed() ? installDaemon(code, origin)
       : Promise.resolve({ ok: false, problem: 'unavailable', message: 'Automatic enrollment is off.' }),
+    host: async () => allowed() && (await turnManageApplications(true, '')).ok,
     origin: hub.address.origin,
     precedence: daemonPrecedence,
     keychainWaits: daemonKeychainWaits,

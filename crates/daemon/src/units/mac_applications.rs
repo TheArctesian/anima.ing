@@ -10,14 +10,27 @@ use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use super::{plan::BOOTSTRAP_RETRIES, step::Step};
+use super::{
+    plan::BOOTSTRAP_RETRIES,
+    step::{Question, Step},
+};
 
+pub mod docker;
 #[cfg(target_os = "macos")]
 pub mod offer;
+#[cfg(target_os = "macos")]
+mod root;
 #[cfg(test)]
 mod tests;
+#[cfg(target_os = "macos")]
+mod words;
 
 pub const QUESTION_ON: &str = "Set Manage applications on with sudo? [y/N] ";
+/// Setup sets it on unless the person refuses: Enter is yes.
+pub const QUESTION_SETUP: Question<'static> = Question {
+    text: "Set this Mac up to host applications? [Y/n] ",
+    enter: true,
+};
 pub const QUESTION_OFF: &str = "Set Manage applications off with sudo? [y/N] ";
 
 /// The program file of the applications program beside the daemon program.
@@ -317,6 +330,22 @@ pub fn through_sudo(steps: Vec<Step>) -> Vec<Step> {
 #[must_use]
 pub fn script(steps: &[Step]) -> String {
     let mut text = String::from("set -u\n");
+    text.push_str(&lines(steps));
+    text
+}
+
+/// [`script`], with `clean` at its end, also after a failure.
+#[must_use]
+pub fn script_with(steps: &[Step], clean: &[Step]) -> String {
+    format!(
+        "clean() {{\n{}}}\ntrap clean EXIT\n{}",
+        lines(clean),
+        script(steps)
+    )
+}
+
+fn lines(steps: &[Step]) -> String {
+    let mut text = String::new();
     for step in steps {
         let line: Vec<String> = std::iter::once(step.program.to_owned())
             .chain(step.args.iter().cloned())
@@ -343,14 +372,12 @@ pub fn script(steps: &[Step]) -> String {
 
 /// The `AppleScript` that runs `script` as root after the password in the window of the system.
 #[must_use]
-pub fn apple_script(script: &str) -> String {
+pub fn apple_script(script: &str, prompt: &str) -> String {
     let literal = script
         .replace('\\', "\\\\")
         .replace('"', "\\\"")
         .replace('\n', "\\n");
-    format!(
-        "do shell script \"{literal}\" with prompt \"Anima needs the password of an administrator to set Manage applications.\" with administrator privileges"
-    )
+    format!("do shell script \"{literal}\" with prompt \"{prompt}\" with administrator privileges")
 }
 
 /// Whole seconds, at least one.
