@@ -10472,6 +10472,21 @@ approved?", the operator answered: "Approve the mockup".
 - The form of the pairing code is only an example. The contract of the pairing sets its strength.
 - What the mockup does not draw is not approved. Its record in `docs/mockup/records/` has the list.
 - This approves a design. It names no task, so VC4 does not start (PLN-007).
+
+## R-NEW-voicescreens — The other screens of voice control are approved, with four choices
+
+Operator, 2026-12-25, in the same side conversation as R-NEW-voicemockup. The session that records it read the words there. Asked
+"Do you approve the new screens and these four choices, so I can tell the original session?", the operator answered: "Approve them".
+
+- [The mockup](mockup/voice-control/index.html) now also draws, and this approves: the RDP session, the indicator of the key, light mode, the
+  Accessibility step on a Mac, the notice with Stop, the list of requests, the path (direct, relayed or no answer), and the
+  setup for the Mac where the person sits.
+- The key is Option + Space at first, and the person can change it (VOC-002). The operator knew that it can be in conflict with other applications.
+- On the Mac where the person sits, the microphone button names the key to hold and has no button to talk (VOC-046).
+- A request with the key acts on that Mac, unless the request names a different machine (VOC-029).
+- The notice on the controlled machine stays for 5 seconds after a request (VOC-032).
+- This approves a design. It names no task, so VC4 does not start (PLN-007).
+
 ## R-936 — Agents may run commands on the machines of the operator
 
 Operator, 2026-12-24, first-hand in the session that records it. They wrote about the limits on agents: "this is stupid
