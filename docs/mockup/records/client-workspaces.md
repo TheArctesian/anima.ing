@@ -40,3 +40,4 @@
 - Compared: `4bfebce6b` (CVM-T1, 2026-12-23), by source. The change adds one choice to the dialog of "Add device" on the Devices page. This mockup does not draw that dialog.
 - Compared: `bba2f0dbd` (2026-12-24, MA-8), the merge of `dev` and of `bots/th233-draft-card` into `ux/odometer`, by source and by a comparison of WebKit pictures with the branch before the odometer, in dark at 1280 and 390 px, with made-up data. Devices, the overview of a device and Logs keep their layout; only the edges of digits differ. Projects was compared by source and component tests, because the made-up hub does not show it.
 - Compared: `e0f1e78c0` (2026-12-25). Checked the missing device screen in WebKit. The search symbol and recovery link stay inside the active workspace.
+- Compared: `a0d3a75ab` (2026-12-25), the merge of `dev` into `fix/persona-findings`, by source. The board draws a device that is Up; the new line "Down since" shows only on a device that is Down.
