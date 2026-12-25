@@ -51,6 +51,18 @@ test('finds markup and imperative candidates outside SvelteKit from the supplied
   });
 });
 
+test('keeps OS permission prompts and browser consent in the review queue', () => {
+  const prompts = new Map([
+    ['apps/desktop/Location.swift', 'manager.requestWhenInUseAuthorization()'],
+    ['apps/desktop/Location.kt', 'requestPermissionForAlias("position", invoke, "start")'],
+    ['crates/app/dialog.rs', 'const PROMPT: &str = "/usr/bin/pkexec";'],
+    ['crates/remote/elevation.rs', 'do shell script with administrator privileges'],
+    ['apps/client/src/location.ts', 'navigator.geolocation.getCurrentPosition(show)'],
+  ]);
+  const paths = [...prompts.keys()];
+  expect(discover('.', paths, (path) => prompts.get(path) ?? '').map(({ path }) => path)).toEqual(paths.sort());
+});
+
 test('skips mockups, environment files, dependencies and test scripts before reading', () => {
   const paths = ['docs/mockup/index.html', '.env.ts', '.env/local.ts', 'apps/client/browser/gallery/view.ts',
     'node_modules/x/lib.rs', '../outside.rs', 'apps/client/src/status.test.ts'];

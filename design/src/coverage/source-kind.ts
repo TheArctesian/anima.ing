@@ -2,10 +2,10 @@
 const MARKUP = /\.(?:svelte|vue|astro|jsx|tsx|html?|hbs|njk|twig|tmpl|qml|storyboard|xib|xaml|slint|ui)$/i;
 const ROUTE = /\/\+(?:page|layout|error)(?:@[^/]*)?(?:\.server)?\.[jt]s$/;
 const FIXTURE = /(?:^|\/)(?:tests|fixtures|androidTest|spikes|__tests__)\/|(?:\.test|\.spec|\.fixture|Fixture|Tests)\.[^.]+$/i;
-const NATIVE = /\b(?:ASWebAuthenticationSession|UI(?:View|ViewController|Window|HostingController|Touch|NotificationFeedbackGenerator)|NS(?:Alert|Menu|Window|View)|View|SwiftUI|Activity|AppCompatActivity|ViewGroup|WKWebView|WebView|Toast|AlertDialog|Composable|NotificationCompat|Flutter|StatelessWidget|StatefulWidget)\b/;
-const SHELL = /\b(?:TrayIcon(?:Builder)?|MenuItem|MenuBuilder|Webview(?:Window)?Builder|WebviewWindow|NotificationExt|DialogExt|MessageDialog|gtk|egui|iced|ratatui|slint|MessageBoxW|NSAlert|NSMenu|NSWindow)\b|\b(?:display (?:alert|dialog|notification)|notify-send|zenity|kdialog)\b/;
+const NATIVE = /\b(?:ASWebAuthenticationSession|requestWhenInUseAuthorization|requestAlwaysAuthorization|requestPermissionForAlias|requestPermissions|requestAccess|UI(?:View|ViewController|Window|HostingController|Touch|NotificationFeedbackGenerator)|NS(?:Alert|Menu|Window|View)|View|SwiftUI|Activity|AppCompatActivity|ViewGroup|WKWebView|WebView|Toast|AlertDialog|Composable|NotificationCompat|Flutter|StatelessWidget|StatefulWidget)\b/;
+const SHELL = /\b(?:TrayIcon(?:Builder)?|MenuItem|MenuBuilder|Webview(?:Window)?Builder|WebviewWindow|NotificationExt|DialogExt|MessageDialog|gtk|egui|iced|ratatui|slint|MessageBoxW|NSAlert|NSMenu|NSWindow|NSOpenPanel|NSSavePanel|pkexec|with administrator privileges)\b|\b(?:display (?:alert|dialog|notification)|notify-send|zenity|kdialog)\b/;
 const INLINE = /<!doctype\s+html\b|<html\s|<main[ >]|<form[ >]|<body[ >]|<button[ >]|<h1[ >]/;
-const DOM = /\b(?:createElement(?:NS)?|getContext|drawImage|showNotification|sendNotification|Notification|WebviewWindow|showOpenFilePicker)\(|\.innerHTML\s*=|@tauri-apps\/plugin-(?:dialog|notification)/;
+const DOM = /\b(?:createElement(?:NS)?|getContext|drawImage|showNotification|sendNotification|Notification|WebviewWindow|showOpenFilePicker|showSaveFilePicker|Notification\.requestPermission|geolocation\.(?:getCurrentPosition|watchPosition)|getUserMedia|getDisplayMedia)\(|\.innerHTML\s*=|@tauri-apps\/plugin-(?:dialog|notification)/;
 
 function markupKind(path: string): string {
   if (/\.svelte$/.test(path)) return /\/\+(page|layout|error)(?:@[^/]*)?\.svelte$/.exec(path)?.[1] ?? 'component';
