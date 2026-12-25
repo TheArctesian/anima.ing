@@ -42,3 +42,4 @@
 - Compared: `e0f1e78c0` (2026-12-25). Checked the missing device screen in WebKit. The search symbol and recovery link stay inside the active workspace.
 - Compared: `04537b3c9` (2026-12-25). The device workspace gains the section Power in Settings. Checked it in WebKit at 1280 and 390 px. The tabs and the other workspaces keep their layout.
 - Compared: `a0d3a75ab` (2026-12-25), the merge of `dev` into `fix/persona-findings`, by source. The board draws a device that is Up; the new line "Down since" shows only on a device that is Down.
+- Compared: `ef8c26900` (2026-12-25), the merge of `dev` with the section Power into `fix/persona-findings`, in WebKit in dark at 1280 and 390 px, with made-up data. The Overview and Settings of a device keep their tabs and layout. "Down since" shows only on a device that is Down.
