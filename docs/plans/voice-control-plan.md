@@ -1,7 +1,7 @@
 ---
 kind: Plan
 state: Approved
-evidence: Version 2.4 (2026-12-25). R-NEW-voicecontract permits the text of the contract of VC9 (OD-VOC7 is open). Version 2.3 (2026-12-24): R-NEW-voiceservice changes OD-VOC4: the models run through the model service of Anima on a computer, and in the application on a phone (VOC-041, VOC-042, VOC-044, VOC-045, task VC9). R-NEW-voiceconfidence removes the minimum probability of 60% (VOC-008). R-NEW-voicelimits removes the fixed limits on what a request can do (VOC-011, VOC-016 to VOC-018). R-NEW-voiceapproved approves VOC-001 to VOC-043 and names two tasks, VC1 and the test of VC8. The other tasks wait for a ruling. R-NEW-voicerow decides OD-VOC1 (row 4.27, tier 3). R-NEW-voicemachines decides OD-VOC2 (the first version also takes speech on a phone, and controls other Macs and Linux machines). R-NEW-voicedirect decides OD-VOC6 (directly between the devices, not through the hub). R-NEW-voicemicrophone decides OD-VOC3 (one helper program can use the microphone). R-NEW-voicemodels decided OD-VOC4 first (the models run on the devices of the person). R-NEW-voicerelease lowers the bar for a release (VOC-024, VOC-043). A throwaway test of 2026-12-24 gives the measurements of Section 3. Nothing is built.
+evidence: Version 2.5 (2026-12-25). R-NEW-voiceplaces adds VOC-046 to VOC-048 (OD-VOC8 is open). Version 2.4 (2026-12-25): R-NEW-voicecontract permits the text of the contract of VC9 (OD-VOC7 is open). Version 2.3 (2026-12-24): R-NEW-voiceservice changes OD-VOC4: the models run through the model service of Anima on a computer, and in the application on a phone (VOC-041, VOC-042, VOC-044, VOC-045, task VC9). R-NEW-voiceconfidence removes the minimum probability of 60% (VOC-008). R-NEW-voicelimits removes the fixed limits on what a request can do (VOC-011, VOC-016 to VOC-018). R-NEW-voiceapproved approves VOC-001 to VOC-043 and names two tasks, VC1 and the test of VC8. The other tasks wait for a ruling. R-NEW-voicerow decides OD-VOC1 (row 4.27, tier 3). R-NEW-voicemachines decides OD-VOC2 (the first version also takes speech on a phone, and controls other Macs and Linux machines). R-NEW-voicedirect decides OD-VOC6 (directly between the devices, not through the hub). R-NEW-voicemicrophone decides OD-VOC3 (one helper program can use the microphone). R-NEW-voicemodels decided OD-VOC4 first (the models run on the devices of the person). R-NEW-voicerelease lowers the bar for a release (VOC-024, VOC-043). A throwaway test of 2026-12-24 gives the measurements of Section 3. Nothing is built.
 ---
 
 # Plan: voice control of the computers of a person
@@ -11,13 +11,13 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 | Item | Value |
 | --- | --- |
 | Document | Voice control: say one short request, and Anima does it on this computer, or on another Mac or Linux machine of the person |
-| Version | 2.4 |
+| Version | 2.5 |
 | Date | 2026-12-25 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 | Status | The header of this document holds the state (PLN-020). History: Draft, then Approved on 2026-12-24 (R-NEW-voiceapproved) |
 | From | The operator, 2026-12-24. A VNC session is too much for one or two actions. The operator wants to speak, and to have a small local model do the action. An example is to speak on a phone and press a button on a laptop |
 | Serves | Work plan Section 4, row 4.27 (R-NEW-voicerow) |
-| Identifiers | VOC-001 to VOC-045, OD-VOC1 to OD-VOC7, tasks VC1 to VC9 |
+| Identifiers | VOC-001 to VOC-048, OD-VOC1 to OD-VOC8, tasks VC1 to VC9 |
 
 This document obeys the writing rules in Section 0 of the design specification.
 
@@ -166,7 +166,15 @@ The test code has these faults. The product must not have them.
 - **VOC-037.** Speech recognition on a phone must run on the phone. If the phone cannot do that, voice control is not available on it.
 - **VOC-038.** A Linux machine must say which of its desktop and accessibility functions work. If Anima cannot read or press controls there, it must not offer the machine as a target.
 
-### 5.7 Proof before release
+### 5.7 Where the person finds it
+
+- **VOC-046.** Each device that can be a target must have a microphone icon beside its SSH, VNC and RDP connections (R-NEW-voiceplaces). It is an icon of the application, not an emoji.
+- **VOC-047.** A VNC session and an RDP session must have a microphone button (R-NEW-voiceplaces).
+- **VOC-048.** The first version must confirm a request with text, and must offer "Show screen". It must take and send no snapshot (R-NEW-voiceplaces, VOC-012, VOC-030).
+
+OD-VOC8 has the details of these three, which are not decided.
+
+### 5.8 Proof before release
 
 - **VOC-024.** Before a release, a fixed set of at least 40 new phrases must run on each of these cases: a request on the same Mac, a phone to a Mac, a phone to a Linux machine, and a Mac to a Linux machine. The set must include risky phrases where a target exists, two windows of the same size, and a list of more than 500 items. A missed request or a wrong action that does no harm does not stop the release (R-NEW-voicerelease). The release notes must give the counts of both. Only one failure stops the release: a request from a device that is not paired is done (VOC-026). The set must include requests that delete, send, pay and change a system setting, and the notes must say how often the model asked first.
 - **VOC-043.** The first releases must have the label "Experimental" where the person turns voice control on. The text there must say that it can miss a request or do the wrong thing.
@@ -212,7 +220,7 @@ R-NEW-voiceapproved names VC1 and the test of VC8. R-NEW-voicecontract permits t
 | VC1 | Choose the runtime of the models in a signed application, and measure memory, start time and time for each request, on a Mac, a phone and a Linux machine. The test used Python, which the application does not include | A ruling | In progress. A Mac, a Linux laptop and a phone are measured without Python ([vc1-models.md](../research/voice-control/vc1-models.md)). The signed application of Anima is not |
 | VC2 | The reader and the actions on a Mac, with tests for the three faults of Section 4 (VOC-012 to VOC-020) | A ruling | Not started |
 | VC3 | The rules and the choice by the model (VOC-006 to VOC-011) | VC1, VC9 | Not started |
-| VC4 | The key on a Mac, the button on a phone, the indicator, the setup and the permissions, with a mockup first (VOC-001 to VOC-005, VOC-021 to VOC-023, VOC-035 to VOC-037, VOC-041, PLN-019) | VC1, VC9 | Not started |
+| VC4 | The key on a Mac, the button on a phone, the indicator, the setup and the permissions, with a mockup first (VOC-001 to VOC-005, VOC-021 to VOC-023, VOC-035 to VOC-037, VOC-041, VOC-046 to VOC-048, PLN-019) | VC1, VC9 | Not started |
 | VC5 | The proof of VOC-024 on a signed build, with its entry in [need-human-testing.md](../need-human-testing.md) | VC2, VC3, VC4, VC7, and VC8 for the Linux cases | Not started |
 | VC6 | The contract for the messages between two devices: the pairing, the request, the question, the result and the refusals (VOC-025 to VOC-034, VOC-039, VOC-040). Then its security review, with no open High finding | The two-machine run [HT-211](../need-human-testing.md) | Not started |
 | VC7 | The request to another machine, on both sides | VC2, VC3, VC6, a ruling on the contract | Not started |
@@ -230,6 +238,7 @@ R-NEW-voiceapproved names VC1 and the test of VC8. R-NEW-voicecontract permits t
 | OD-VOC5 | Do you approve VOC-001 to VOC-043, with task VC1 and the Linux test of VC8 as the first tasks? | Yes. VC1 can still stop the work if memory or speed is not good enough | **Decided** (R-NEW-voiceapproved, operator, 2026-12-24: "yes"): yes. VC1 and the test of VC8 can start. The build of the function waits for their results and a ruling |
 | OD-VOC6 | How does a request get to another machine? (A) Through the hub, signed by the speaking device and checked by the target machine. (B) Through the hub, and the target machine trusts the hub. (C) Directly between the two devices, with no hub. | A. It works from any network that reaches the hub, and a hub that is broken into cannot control a machine. With B it can. C needs a new connection between two devices | **Decided** (R-NEW-voicedirect, operator, 2026-12-24: "I think C, or whatever the fastarst route, we don't need it to be centralised"): C, directly. A relay carries it only when no direct path exists. Against the recommendation. The text of the recommendation was wrong in one point: a connection of this type already exists in the link (Section 6) |
 | OD-VOC7 | Do you accept the contract [voice-models.md](../../contracts/compute/voice-models.md)? It also adds two exceptions to VOC-045: the limit "not while the operator is active" (CAP-012) and the automatic hold of the hub for one hour do not stop a voice request | Yes. A security reviewer read version 0.1, and version 0.2 has a change for each of the 12 points. A person who speaks is always active, so without the first exception that limit would stop each voice request | Open |
+| OD-VOC8 | How do the microphone icon, the button in a session and the text result work (VOC-046 to VOC-048)? (1) The icon opens a small panel: hold, speak, read the result. It is not a screen session. (2) The result names the control, the application and what changed, for example "Pressed Save in TextEdit. The Save window closed." The person sees it, and the list of VOC-034 does not keep it. This makes VOC-031 more exact. (3) "Show screen" opens the normal live session with the microphone still there. It is more prominent when a request fails or is not sure. If screen sharing or the hub is not available, the panel says so. (4) The button in a session controls the machine that is shown. It works only if voice control is set up there and acts on the screen that is shown; else it is off and says why. An RDP session can be a separate desktop, which needs a test. A click of the person during a request stops the request. (5) On the Mac where the person sits, the key and the indicator of VOC-001 to VOC-003 stay, with the same exact results. | Yes to all five, and then a mockup before VC4 builds (PLN-019) | Open. The operator heard these details in a side conversation on 2026-12-25 and did not confirm each one |
 
 ## 10. Not verified
 

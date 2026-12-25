@@ -10419,3 +10419,14 @@ approve before any code. The answer: "Write the interface".
 
 - This permits the text [voice-models.md](../contracts/compute/voice-models.md) (CON-001). It does not accept it, and it permits no build.
 - The acceptance is OD-VOC7. A separate security reviewer reads the text first (AGT-004).
+
+## R-NEW-voiceplaces — A microphone beside the connections of a device and in its screen sessions
+
+Operator, 2026-12-25, relayed: a side conversation that was split from the session of
+[voice-control-plan.md](plans/voice-control-plan.md) sent these words, and the operator asked it to ("Send them"). It is not
+first-hand in the session that records it. About the place: "I was thinking it could be another way of connecting like VNC
+or SSH or RDP where it's just a mic", and "I think have a mic button in the VNC and RDP sessions would be good as well".
+Asked whether the first version confirms with a snapshot, or with text and "Show screen": "Text and Show screen".
+
+- This adds VOC-046 to VOC-048. VOC-012, VOC-021 and VOC-030 do not change: voice control takes and sends no picture.
+- The details that the side conversation proposed are not decided. They are OD-VOC8. No build is permitted by this ruling.
