@@ -13,6 +13,7 @@ export interface IndexShown {
   readonly agentThreads?: boolean;
   readonly leave?: boolean;
   readonly stayAwake: boolean;
+  readonly voiceControl?: boolean;
   readonly runnerReport?: boolean;
   readonly desktopRows: boolean;
   readonly mcpPermissions: boolean;
@@ -34,6 +35,7 @@ export const SECTIONS = {
   // Routes is a section of Hosting (HSE-010); the index opens it there.
   routes: { id: 'settings-routes', title: 'Routes in Hosting', icon: 'carbon:server-dns', href: '/hosting/routes', description: 'Names of yours that the hub sends to your applications.' },
   remoteAccess: { id: 'settings-remote-access', title: 'Remote access', icon: 'carbon:remote-connection', description: 'Connections to this computer from your other devices.' },
+  voice: { id: 'settings-voice', title: 'Voice control', icon: 'carbon:microphone', description: 'Experimental. Hold a key and speak to this Mac. For now it only shows the words that it hears.' },
   // Visibility follows the same shell/hub state as the content (FRN-006, FRN-009).
   localHub: { id: 'settings-local-hub', title: "This computer's hub", icon: 'carbon:bare-metal-server', description: 'The hub on this computer, its database and link.' },
   linkDevices: { id: 'settings-link-devices', title: 'Devices on the link', icon: 'carbon:remote-connection', description: 'Devices that reach this hub over the link.' },
@@ -69,7 +71,7 @@ export function indexOf(shown: IndexShown): readonly IndexEntry[] {
   const { account, hub, billing, logs, leave, remoteAccess, localHub, linkDevices, routes, stayAwake, appearance, codeAppearance, codeShortcuts, codeNotifications, runner, notifications, checkDefaults, retention, machineUpdates, updates, apiKeys, integrations, mcp, outside, vpn } = SECTIONS;
   const groups: readonly (readonly [string, readonly (IndexEntry | false)[]])[] = [
     [GROUPS.hub, [when(shown.logs, logs), account, when(shown.billing, billing), when(shown.keyStore, hub), when(shown.linkDevices, linkDevices), routes, notifications, checkDefaults, retention, machineUpdates]],
-    [GROUPS.computer, [when(shown.remoteAccess, remoteAccess), when(shown.localHub, localHub), when(shown.stayAwake, stayAwake), appearance, when(shown.localModels, SECTIONS.localModels), when(shown.runnerReport, runner), when(shown.desktopRows, updates), when(shown.mcpPermissions, mcp)]],
+    [GROUPS.computer, [when(shown.remoteAccess, remoteAccess), when(shown.voiceControl, SECTIONS.voice), when(shown.localHub, localHub), when(shown.stayAwake, stayAwake), appearance, when(shown.localModels, SECTIONS.localModels), when(shown.runnerReport, runner), when(shown.desktopRows, updates), when(shown.mcpPermissions, mcp)]],
     [GROUPS.code, [codeAppearance, when(shown.agentThreads, codeShortcuts), when(shown.agentThreads, codeNotifications)]],
     [GROUPS.connections, [integrations, apiKeys, when(shown.vpn, vpn), outside, when(shown.leave, leave)]],
   ];

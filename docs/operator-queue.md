@@ -352,7 +352,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/temporary-permission.md](proposals/temporary-permission.md) | Proposal | Draft |
 | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (499)
+## 4. Checks that only the operator can do (500)
 
 | Check | What |
 | --- | --- |
@@ -814,6 +814,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-521 | Claude in Chat through the person's own sign-in (CH25) |
 | HT-522 | The phone bar, Extensions and Logs on a real phone (M2-17) |
 | HT-520 | A thread of Code is the same on each device |
+| HT-530 | Hold a key on a Mac, speak, and see the words (VC4) |
 | HT-529 | A voice model with no hub, on battery and after a restart (VC9) |
 | HT-528 | A computer stays awake by its device setting |
 | HT-527 | A new node hosts from its setup, and Docker is installed |

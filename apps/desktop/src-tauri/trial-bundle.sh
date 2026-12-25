@@ -27,7 +27,10 @@ STAGE=$HERE/binaries
 # The programs of Manage applications are in the Linux and the macOS bundle (H33, R-799).
 RUST_PROGRAMS="anima anima-local-hub anima-hub anima-database anima-gateway anima-daemon anima-applications anima-hosting-settings"
 EXTERNAL='"binaries/anima","binaries/anima-local-hub","binaries/anima-hub","binaries/anima-database","binaries/anima-gateway","binaries/anima-daemon","binaries/anima-applications","binaries/anima-hosting-settings","binaries/anima-link"'
-CARRIED="\"externalBin\":[$EXTERNAL],\"resources\":{\"database\":\"database\"}"
+MICROPHONE=
+# The one program that can use the microphone, as an application of its own (VOC-041).
+if [ "$(uname -s)" = Darwin ]; then MICROPHONE=',"microphone":"microphone"'; fi
+CARRIED="\"externalBin\":[$EXTERNAL],\"resources\":{\"database\":\"database\"$MICROPHONE}"
 export CI=true
 # A trial must not check the feed: the published version can be lower, and it would install it (DEF-001).
 # The shell checks only whether its mark is set, so the marks are unset, never emptied.
@@ -59,6 +62,15 @@ cargo_build() {
         --package anima-applications --bin anima-applications --bin anima-hosting-settings "$@" )
 }
 
+cargo_microphone() {
+    ( cd "$ROOT" && cargo build --release --locked --package anima-microphone \
+        --target aarch64-apple-darwin --target x86_64-apple-darwin )
+    lipo -create -output "$TARGET_FOLDER/anima-microphone" \
+        "$TARGET_FOLDER/aarch64-apple-darwin/release/anima-microphone" "$TARGET_FOLDER/x86_64-apple-darwin/release/anima-microphone"
+    rm -rf "$HERE/microphone"
+    /bin/sh "$HERE/microphone-app.sh" "$TARGET_FOLDER/anima-microphone" "$HERE/microphone" "$VERSION" "$IDENTITY"
+}
+
 tauri() {
     ( cd "$ROOT" && bun run --cwd apps/desktop tauri "$@" )
 }
@@ -84,6 +96,7 @@ Darwin)
         lipo -create -output "$STAGE/$name-universal-apple-darwin" \
             "$STAGE/$name-aarch64-apple-darwin" "$STAGE/$name-x86_64-apple-darwin"
     done
+    cargo_microphone
     MAC="\"macOS\":{\"signingIdentity\":\"${IDENTITY:--}\"}"
     tauri build --no-bundle --target universal-apple-darwin \
         --config "{\"version\":\"$VERSION\",\"bundle\":{$CARRIED}}"

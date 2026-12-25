@@ -498,6 +498,7 @@ type Documents = {
     "\n  mutation HoldDeviceUpdate($deviceId: ID!, $held: Boolean!) {\n    holdDeviceUpdate(deviceId: $deviceId, held: $held) {\n      state\n      cause\n      told\n      available\n      tries\n      held\n    }\n  }\n": typeof types.HoldDeviceUpdateDocument,
     "\n  mutation TryDeviceUpdateAgain($deviceId: ID!) {\n    tryDeviceUpdateAgain(deviceId: $deviceId) {\n      state\n      cause\n      told\n      available\n      tries\n      held\n    }\n  }\n": typeof types.TryDeviceUpdateAgainDocument,
     "\n  mutation SetUpdateSetting($automatically: UpdateAutomatically!, $window: UpdateWindowInput) {\n    setUpdateSetting(automatically: $automatically, window: $window) {\n      automatically\n      window {\n        days\n        start\n        hours\n        timeZone\n      }\n    }\n  }\n": typeof types.SetUpdateSettingDocument,
+    "\n  query VoiceSpeechVariants {\n    libraryModels {\n      variants {\n        address\n        sourceRepository\n      }\n    }\n  }\n": typeof types.VoiceSpeechVariantsDocument,
     "\n  fragment VpnNodeFields on VpnNode {\n    name\n    address\n    os\n    role\n    tags\n    routes\n    waitingRoutes\n    online\n    lastSeen\n    keyExpiry\n    keyState\n    path\n    relayRegion\n    inAnima\n    device {\n      id\n      name\n    }\n  }\n": typeof types.VpnNodeFieldsFragmentDoc,
     "\n  fragment VpnPictureFields on VpnPicture {\n    readAt\n    fresh\n    hub {\n      ...VpnNodeFields\n    }\n    sites {\n      site {\n        id\n        name\n        subnet\n      }\n      router {\n        ...VpnNodeFields\n      }\n      state\n      path\n      relayRegion\n      hasPingCheck\n      waitingRouter {\n        ...VpnNodeFields\n      }\n    }\n    nodes {\n      ...VpnNodeFields\n    }\n    broker\n  }\n": typeof types.VpnPictureFieldsFragmentDoc,
     "\n  query Vpn {\n    vpn {\n      ...VpnPictureFields\n    }\n  }\n": typeof types.VpnDocument,
@@ -1004,6 +1005,7 @@ const documents: Documents = {
     "\n  mutation HoldDeviceUpdate($deviceId: ID!, $held: Boolean!) {\n    holdDeviceUpdate(deviceId: $deviceId, held: $held) {\n      state\n      cause\n      told\n      available\n      tries\n      held\n    }\n  }\n": types.HoldDeviceUpdateDocument,
     "\n  mutation TryDeviceUpdateAgain($deviceId: ID!) {\n    tryDeviceUpdateAgain(deviceId: $deviceId) {\n      state\n      cause\n      told\n      available\n      tries\n      held\n    }\n  }\n": types.TryDeviceUpdateAgainDocument,
     "\n  mutation SetUpdateSetting($automatically: UpdateAutomatically!, $window: UpdateWindowInput) {\n    setUpdateSetting(automatically: $automatically, window: $window) {\n      automatically\n      window {\n        days\n        start\n        hours\n        timeZone\n      }\n    }\n  }\n": types.SetUpdateSettingDocument,
+    "\n  query VoiceSpeechVariants {\n    libraryModels {\n      variants {\n        address\n        sourceRepository\n      }\n    }\n  }\n": types.VoiceSpeechVariantsDocument,
     "\n  fragment VpnNodeFields on VpnNode {\n    name\n    address\n    os\n    role\n    tags\n    routes\n    waitingRoutes\n    online\n    lastSeen\n    keyExpiry\n    keyState\n    path\n    relayRegion\n    inAnima\n    device {\n      id\n      name\n    }\n  }\n": types.VpnNodeFieldsFragmentDoc,
     "\n  fragment VpnPictureFields on VpnPicture {\n    readAt\n    fresh\n    hub {\n      ...VpnNodeFields\n    }\n    sites {\n      site {\n        id\n        name\n        subnet\n      }\n      router {\n        ...VpnNodeFields\n      }\n      state\n      path\n      relayRegion\n      hasPingCheck\n      waitingRouter {\n        ...VpnNodeFields\n      }\n    }\n    nodes {\n      ...VpnNodeFields\n    }\n    broker\n  }\n": types.VpnPictureFieldsFragmentDoc,
     "\n  query Vpn {\n    vpn {\n      ...VpnPictureFields\n    }\n  }\n": types.VpnDocument,
@@ -2976,6 +2978,10 @@ export function graphql(source: "\n  mutation TryDeviceUpdateAgain($deviceId: ID
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation SetUpdateSetting($automatically: UpdateAutomatically!, $window: UpdateWindowInput) {\n    setUpdateSetting(automatically: $automatically, window: $window) {\n      automatically\n      window {\n        days\n        start\n        hours\n        timeZone\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation SetUpdateSetting($automatically: UpdateAutomatically!, $window: UpdateWindowInput) {\n    setUpdateSetting(automatically: $automatically, window: $window) {\n      automatically\n      window {\n        days\n        start\n        hours\n        timeZone\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query VoiceSpeechVariants {\n    libraryModels {\n      variants {\n        address\n        sourceRepository\n      }\n    }\n  }\n"): (typeof documents)["\n  query VoiceSpeechVariants {\n    libraryModels {\n      variants {\n        address\n        sourceRepository\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

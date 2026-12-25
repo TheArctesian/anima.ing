@@ -396,6 +396,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-430 | Automatic offload and the local Magnitude worker (C3-MAG) | Linux x64, one CUDA GPU, one supported GGUF model and the pinned worker archive | Open |
 | HT-370 | The model address on one computer: the list, a streamed answer, the refusals and the record of use (L1-11) | A Mac or a Linux computer with the daemon and `anima` of `dev` at or after `74f26eb70`, a test hub of the same build, a validated copy of a small model, a second user account, `psql` on the database of the hub | Open |
 | HT-523 | ChatGPT in Chat through the person's own Codex sign-in (CH26) | macOS or Linux desktop application of this work, Codex signed in to a ChatGPT plan | Open |
+| HT-530 | Hold a key on a Mac, speak, and see the words (VC4) | A Mac with Apple silicon, the application and the daemon of this work, and a hub that knows that Mac | Open |
 | HT-529 | A model of voice control loads after a restart with no hub, and stays on battery (VC9) | A portable Mac or Linux computer with an enrolled daemon of this work, an installed runtime and a small model | Open |
 | HT-521 | Claude in Chat through the person's own sign-in (CH25) | macOS or Linux desktop application of this work, Claude Code signed in to a Claude plan | Open |
 
@@ -14908,6 +14909,33 @@ the hub first, then the daemon of the other computer.
 8. While an agent works on the other computer, settle its thread on the phone, and let the agent ask for an approval
    (R-933). Expect the thread under Needs you on the phone and first in the list on this computer in about
    one minute. Give the approval. Expect the thread on the shelf Settled again.
+## HT-530 — Hold a key on a Mac, speak, and see the words (VC4)
+
+Status: Open. Task VC4 of [voice-control-plan.md](plans/voice-control-plan.md), VOC-001 to VOC-005, VOC-022, VOC-041, VOC-046.
+
+The tests use a microphone program and a hub that are not real, and pictures of each screen. No test opened a real microphone from the
+application, pressed a real key, asked for the permission, or used the speech model through the application. Use a Mac with Apple silicon.
+Its application and its daemon must both be of this work.
+
+1. In Anima, open the device page of this Mac. Expect a microphone button with a plus, left of the button that connects. Open the page
+   of a different device. Expect no microphone button.
+2. Select the button on this Mac, then Download. Expect the source, 672 MB and the licence before the download, and then the progress.
+   Expect "Speech model ready" at the end.
+3. Select Allow microphone. Expect one question of macOS for the microphone. Write down the name that the question shows. Allow it.
+4. Select Turn on. Expect "Hold ⌥ Space in any app and speak." The model can load for a few seconds.
+5. Open a different application, for example TextEdit. Hold Option + Space, say "press save", and let go. Expect a bar at the bottom of
+   the screen with "Listening", then your words and "Anima cannot press controls yet." Expect that TextEdit keeps the focus and that
+   no character is written in it.
+6. Look at the menu bar. Expect the orange microphone mark of macOS only while you hold the key.
+7. Hold the key, speak, and press Esc before you let go. Expect "Stopped. Nothing was pressed." Then press Esc in TextEdit with no
+   request. Expect that Esc works there as usual.
+8. Close the main window of Anima and hold the key again. Expect the bar again.
+9. In Settings, Voice control, choose Right ⌘. If macOS must allow Accessibility, expect a row that says so and opens that page of
+   System Settings. Choose F5 and test it also. Then choose the key that you prefer.
+10. Restart Anima. Expect that the key works with no new question of macOS.
+11. In System Settings, turn the microphone off for the name of step 3. Hold the key. Expect "The microphone is off for Anima."
+12. Turn the switch "Talk from this Mac" off. Expect that the key writes a normal character in TextEdit and that no bar shows.
+
 ## HT-529 — A voice model with no hub, on battery and after a restart (VC9)
 
 Status: Open. Task VC9 of [voice-control-plan.md](plans/voice-control-plan.md), VOC-022, VOC-044, VOC-045.

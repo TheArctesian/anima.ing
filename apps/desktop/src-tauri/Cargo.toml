@@ -129,6 +129,9 @@ nix = { version = "0.31", default-features = false, features = ["signal", "proce
 rustix = { version = "1.1", default-features = false, features = ["std", "process", "fs"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
+# Voice control of this Mac: the program that can use the microphone, and the key that the person holds (VOC-001, VOC-041).
+anima-microphone = { path = "../../../crates/anima-microphone" }
+anima-hold-key = { path = "../../../crates/anima-hold-key" }
 # Descriptor-relative directory enumeration closes its descriptor on initialization failure.
 rustix = { version = "1.1", default-features = false, features = ["std", "fs"] }
 # Downcasts keyring's macOS PlatformFailure to tell a refused Keychain prompt from a failure;

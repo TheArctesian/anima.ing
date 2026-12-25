@@ -150,7 +150,9 @@ version = "0.1.0"
 dependencies = [
  "agent-threads",
  "anima-cli",
+ "anima-hold-key",
  "anima-location",
+ "anima-microphone",
  "anima-rdp-host",
  "anima-windows",
  "base64 0.23.1",
@@ -427,6 +429,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "anima-hold-key"
+version = "0.1.0"
+dependencies = [
+ "cc",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "anima-hub"
 version = "0.1.0"
 dependencies = [
@@ -561,6 +571,15 @@ dependencies = [
  "reqwest 0.12.28",
  "serde_json",
  "tokio",
+]
+
+[[package]]
+name = "anima-microphone"
+version = "0.1.0"
+dependencies = [
+ "cc",
+ "thiserror 2.0.21",
+ "zeroize",
 ]
 
 [[package]]

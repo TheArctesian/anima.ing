@@ -10487,6 +10487,14 @@ Operator, 2026-12-25, in the same side conversation as R-949. The session that r
 - The notice on the controlled machine stays for 5 seconds after a request (VOC-032).
 - This approves a design. It names no task, so VC4 does not start (PLN-007).
 
+## R-968 — The build of the voice control screens starts
+
+Operator, 2026-12-25, first-hand in the session that records it. Asked "Should I start building the voice control screens?", the
+operator answered: "yes, build the voice control screens".
+
+- This names the task VC4 of [voice-control-plan.md](plans/voice-control-plan.md), so it can start (PLN-007).
+- It starts no other task. The screens that need the actions (VC2, VC3) or a paired device (VC6, VC7) wait for those tasks.
+
 ## R-957 — The source of the speech model is approved
 
 Operator, 2026-12-25, first-hand in the session that records it. Asked "Do you approve Hugging Face as the source for that speech model, and
