@@ -1,19 +1,11 @@
 import { untrack } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
-import { animate, type Animatable, type Playback } from '../animate';
+import { animate, type Animatable } from '../animate';
 import { springMotion } from '../options';
 import { motionPreference, type MotionPreference } from '../preference';
 
 export interface SharedOptions {
   readonly preference?: MotionPreference;
-}
-
-/** The last match: the layout's keyed block mounts each new page after the pages still fading out. */
-function counterpart(element: HTMLElement, key: string): HTMLElement | undefined {
-  const matches = [...document.querySelectorAll<HTMLElement>('[data-shared]')].filter(
-    (other) => other !== element && other.dataset.shared === key && !other.closest('[hidden]'),
-  );
-  return matches.at(-1);
 }
 
 /** Hides `element` so the item is not seen twice while its page fades out. */
@@ -46,30 +38,39 @@ const LOOK = [
   'text-overflow',
 ] as const;
 
-/** Above both pages, so it flies at full strength while they cross-fade (5.7.3); a page that mounts mid-flight departs from it. */
-function copyAt(element: HTMLElement, place: DOMRectReadOnly): HTMLElement {
-  const copy = element.cloneNode(true) as HTMLElement;
+type Look = ReadonlyMap<string, string>;
+
+function lookOf(element: HTMLElement): Look {
   const style = getComputedStyle(element);
-  for (const property of LOOK) copy.style.setProperty(property, style.getPropertyValue(property));
+  return new Map(LOOK.map((property) => [property, style.getPropertyValue(property)]));
+}
+
+/** Above both pages, so it flies at full strength while they cross-fade (5.7.3); a page that mounts mid-flight departs from it. */
+function copyOf({ element, look, from, to }: Route): HTMLElement {
+  const copy = element.cloneNode(true) as HTMLElement;
+  const centre = {
+    x: from.left + from.width / 2 - (to.left + to.width / 2),
+    y: from.top + from.height / 2 - (to.top + to.height / 2),
+  };
+  for (const [property, value] of look) copy.style.setProperty(property, value);
   copy.removeAttribute('id');
   copy.setAttribute('aria-hidden', 'true');
   copy.inert = true;
   copy.dataset.flight = '';
   Object.assign(copy.style, {
     position: 'fixed',
-    left: `${String(place.left)}px`,
-    top: `${String(place.top)}px`,
-    width: `${String(place.width)}px`,
-    height: `${String(place.height)}px`,
+    left: `${String(to.left)}px`,
+    top: `${String(to.top)}px`,
+    width: `${String(to.width)}px`,
+    height: `${String(to.height)}px`,
     margin: '0',
     boxSizing: 'border-box',
     pointerEvents: 'none',
     zIndex: 'var(--layer-popover)',
     opacity: '1',
-    translate: '',
-    scale: '',
+    translate: `${String(centre.x)}px ${String(centre.y)}px`,
+    scale: `${String(ratio(from.width, to.width))} ${String(ratio(from.height, to.height))}`,
   });
-  document.body.append(copy);
   return copy;
 }
 
@@ -86,48 +87,90 @@ export function sharedItem(key: string, options: SharedOptions = {}): Attachment
   return (element) => {
     element.dataset.shared = key;
     // Read once per attach, so a later change does not re-run the flight.
-    const flight = untrack(() => depart(element, key, preference));
+    const arrival = untrack(() => arrive(element, key, preference));
     return () => {
       delete element.dataset.shared;
-      if (flight === undefined) return;
-      flight.land();
+      if (arrival === undefined) return;
+      arrival.left = true;
+      arrival.land?.();
     };
   };
 }
 
-interface Flight {
-  readonly playback: Playback;
-  readonly land: () => void;
+interface Arrival {
+  readonly element: HTMLElement;
+  readonly key: string;
+  readonly preference: MotionPreference;
+  /** Set when the item is detached, which can be before its flight departs. */
+  left: boolean;
+  /** Set once the item is in flight. */
+  land?: () => void;
 }
 
-function fly(copy: Animatable, from: DOMRectReadOnly, to: DOMRectReadOnly, preference: MotionPreference): Playback {
-  const translate = {
-    x: from.left + from.width / 2 - (to.left + to.width / 2),
-    y: from.top + from.height / 2 - (to.top + to.height / 2),
-  };
-  const scale = { x: ratio(from.width, to.width), y: ratio(from.height, to.height) };
-  animate(copy, { translate, scale }, { type: 'instant' });
-  return animate(copy, { translate: { x: 0, y: 0 }, scale: 1 }, springMotion('move', preference.reduced));
+/** One flight, measured before any flight of its batch writes to the page. */
+interface Route {
+  readonly arrival: Arrival;
+  readonly element: HTMLElement;
+  readonly outgoing: HTMLElement;
+  readonly from: DOMRectReadOnly;
+  readonly to: DOMRectReadOnly;
+  readonly look: Look;
 }
 
-function depart(element: HTMLElement, key: string, preference: MotionPreference): Flight | undefined {
+let arrivals: Arrival[] = [];
+
+/** The items that mount together depart together, before the next paint: a page of devices has hundreds of them. */
+function arrive(element: HTMLElement, key: string, preference: MotionPreference): Arrival | undefined {
   if (preference.reduced) return undefined;
-  const outgoing = counterpart(element, key);
-  if (outgoing === undefined) return undefined;
-  const from = outgoing.getBoundingClientRect();
-  const to = element.getBoundingClientRect();
-  const showOutgoing = hide(outgoing);
-  const showArriving = hide(element);
-  // A copy that was itself in flight is the outgoing end; it goes once the new copy has taken its place.
-  if (outgoing.dataset.flight !== undefined) outgoing.remove();
-  const copy = copyAt(element, to);
-  const playback = fly(copy, from, to, preference);
-  const land = () => {
-    playback.stop();
-    copy.remove();
-    showOutgoing();
-    showArriving();
-  };
-  playback.finished.then(land, land);
-  return { playback, land };
+  const arrival: Arrival = { element, key, preference, left: false };
+  if (arrivals.length === 0) queueMicrotask(departAll);
+  arrivals.push(arrival);
+  return arrival;
+}
+
+function routesOf(batch: readonly Arrival[]): Route[] {
+  const arriving = new Map(batch.map((arrival) => [arrival.key, arrival]));
+  const mounted = new Set(batch.map(({ element }) => element));
+  // The last match: the layout's keyed block mounts each new page after the pages still fading out.
+  const counterparts = new Map<string, HTMLElement>();
+  for (const other of document.querySelectorAll<HTMLElement>('[data-shared]')) {
+    const key = other.dataset.shared;
+    if (key === undefined || !arriving.has(key) || mounted.has(other) || other.closest('[hidden]')) continue;
+    counterparts.set(key, other);
+  }
+  return [...counterparts].flatMap(([key, outgoing]) => {
+    const arrival = arriving.get(key);
+    if (arrival === undefined) return [];
+    const { element } = arrival;
+    const from = outgoing.getBoundingClientRect();
+    return [{ arrival, element, outgoing, from, to: element.getBoundingClientRect(), look: lookOf(element) }];
+  });
+}
+
+/** Reads every place and look, then writes: a read after a write would lay the whole page out again for each item. */
+function departAll(): void {
+  const batch = arrivals.filter(({ left }) => !left);
+  arrivals = [];
+  const flights = routesOf(batch).map((route) => {
+    const showOutgoing = hide(route.outgoing);
+    const showArriving = hide(route.element);
+    // A copy that was itself in flight is the outgoing end; it goes once the new copy has taken its place.
+    if (route.outgoing.dataset.flight !== undefined) route.outgoing.remove();
+    const show = () => {
+      showOutgoing();
+      showArriving();
+    };
+    return { arrival: route.arrival, copy: copyOf(route), show };
+  });
+  document.body.append(...flights.map(({ copy }) => copy));
+  for (const { arrival, copy, show } of flights) {
+    const playback = animate(copy, { translate: { x: 0, y: 0 }, scale: 1 }, springMotion('move', arrival.preference.reduced));
+    const land = () => {
+      playback.stop();
+      copy.remove();
+      show();
+    };
+    arrival.land = land;
+    playback.finished.then(land, land);
+  }
 }
