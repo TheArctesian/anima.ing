@@ -10675,3 +10675,11 @@ Operator, 2026-12-25, first-hand in the session that records it. They were asked
 after 3 minutes (the recommendation) or after 10 minutes. The answer: "Wait 3 minutes".
 
 The notification of the problem does not wait (PRB-008). It names no task (PLN-007).
+
+## R-NEW-problemlogs — A problem agent on the hub can read the last lines of a service log
+
+Operator, 2026-12-25, first-hand in the session that records it. They were asked OD-PRB4 of [problem-agents.md](proposals/problem-agents.md) for a run on the
+hub, which has no login: can it get the last 200 lines of one service log, after redaction, with a switch for each device (the recommendation)? The
+question named the cost: private text that the redaction does not know goes to the vendor of the agent. The answer: "Yes, allow logs".
+
+With this, each open decision of the proposal is made. The requirements are not approved yet, and no task is named (PLN-007).
