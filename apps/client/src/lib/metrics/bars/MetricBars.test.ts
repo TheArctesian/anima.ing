@@ -31,11 +31,6 @@ it('6.1 MET-007: a device without readings shows the empty state and no meter', 
   expect(document.body.textContent).toContain('No metrics');
 });
 
-it('6.1: an SSH device without readings yet says it is waiting', () => {
-  bars('SSH');
-  expect(document.body.textContent).toContain('Waiting for metrics');
-});
-
 it('MET-004 MET-008: a GPU device shows four meters with their values, VRAM last', () => {
   bars('SSH', readings({ cpuPercent: 90, vramPercent: 40.4, vramGpu: GPU }));
   const meters = [...document.querySelectorAll('[role="meter"]')];

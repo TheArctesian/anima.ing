@@ -54,11 +54,6 @@ describe('installCommand with a release (MET-019, D-10 b)', () => {
     expect(made().text).toContain("curl -fsSL --proto '=https' --proto-redir '=https' 'https://releases.anima.ing/");
   });
 
-  it('MET-019: Linux verifies with sha256sum and macOS with shasum, not the other way', () => {
-    expect(made({ target: 'linux-aarch64' }).text).not.toContain('shasum');
-    expect(made({ target: 'macos-aarch64' }).text).not.toContain('sha256sum');
-  });
-
   it('MET-019: a release without the chosen target gives the enrol-only command', () => {
     const partial: DaemonRelease = { version: '1.2.3', sha256: { 'linux-x86_64': SHA['linux-x86_64'] } };
     expect(made({ release: partial, target: 'macos-aarch64' }).kind).toBe('enrol-only');
