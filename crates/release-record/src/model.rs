@@ -30,6 +30,10 @@ pub enum Program {
     Gateway,
     #[serde(rename = "anima-link")]
     Link,
+    #[serde(rename = "anima-applications")]
+    Applications,
+    #[serde(rename = "anima-hosting-settings")]
+    HostingSettings,
 }
 
 /// What the hub of the release before can do with the database of this release (ROL-034,
@@ -43,7 +47,7 @@ pub enum Database {
     RestoreNeeded,
 }
 
-/// One program file of the release, under `<target>/<version>/<name>` (ROL-005).
+/// One program file of the release, beside its record (ROL-005).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct File {
@@ -86,12 +90,14 @@ fn is_file_name(name: &str) -> bool {
 
 impl Program {
     /// Each program, in the order of ROL-001.
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 7] = [
         Self::Daemon,
         Self::Command,
         Self::Hub,
         Self::Gateway,
         Self::Link,
+        Self::Applications,
+        Self::HostingSettings,
     ];
 
     /// The name of the program, which is also the name of its file in a release folder.
@@ -103,7 +109,16 @@ impl Program {
             Self::Hub => "anima-hub",
             Self::Gateway => "anima-gateway",
             Self::Link => "anima-link",
+            Self::Applications => "anima-applications",
+            Self::HostingSettings => "anima-hosting-settings",
         }
+    }
+
+    /// Whether the record in [`crate::HOSTING_FOLDER`] names the program, and the record of the
+    /// daemon does not.
+    #[must_use]
+    pub const fn is_hosting(self) -> bool {
+        matches!(self, Self::Applications | Self::HostingSettings)
     }
 
     #[must_use]
@@ -139,12 +154,17 @@ impl Record {
                 .iter()
                 .all(|before| before.program != file.program && before.name != file.name)
         });
+        let one_kind = self
+            .files
+            .windows(2)
+            .all(|pair| pair[0].program.is_hosting() == pair[1].program.is_hosting());
         self.format == FORMAT
             && is_hex(&self.commit, 40)
             && self.replaces_from <= self.version
             && !self.files.is_empty()
             && files_valid
             && unique
+            && one_kind
     }
 
     #[must_use]

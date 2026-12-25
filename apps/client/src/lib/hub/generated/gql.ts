@@ -229,6 +229,8 @@ type Documents = {
     "\n  mutation CreateDeviceOnOlderHub($input: CreateDeviceInput!) {\n    createDevice(input: $input) {\n      ...DeviceDetailFields\n    }\n  }\n": typeof types.CreateDeviceOnOlderHubDocument,
     "\n  mutation UpdateDevice($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      ...DeviceDetailFields\n      ...NewerDeviceFields\n    }\n  }\n": typeof types.UpdateDeviceDocument,
     "\n  mutation UpdateDeviceOnOlderHub($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      ...DeviceDetailFields\n    }\n  }\n": typeof types.UpdateDeviceOnOlderHubDocument,
+    "\n  query KeepAwakeSetting($id: ID!) {\n    device(id: $id) {\n      keepAwake {\n        effective\n        state\n      }\n    }\n  }\n": typeof types.KeepAwakeSettingDocument,
+    "\n  mutation SetDeviceKeepAwake($deviceId: ID!, $mode: KeepAwakeMode) {\n    setDeviceKeepAwake(deviceId: $deviceId, mode: $mode) {\n      effective\n      state\n    }\n  }\n": typeof types.SetDeviceKeepAwakeDocument,
     "\n  query CloudProviders {\n    cloudProviders {\n      key\n      name\n      fields { key label secret required help link choices { value label } }\n    }\n  }\n": typeof types.CloudProvidersDocument,
     "\n  query CloudAccounts {\n    cloudAccounts { id label state fault currency monthlyLimit mostServers monthlyCost unpricedServers provider { key name sizedByHand } }\n  }\n": typeof types.CloudAccountsDocument,
     "\n  query CloudAccountOptions($account: ID!) {\n    cloudAccountOptions(account: $account) {\n      currency\n      locations { id name }\n      types { id name cores memoryMb diskGb prices { location hourly monthly } }\n      images { id name location }\n      sshKeys { id name }\n    }\n  }\n": typeof types.CloudAccountOptionsDocument,
@@ -733,6 +735,8 @@ const documents: Documents = {
     "\n  mutation CreateDeviceOnOlderHub($input: CreateDeviceInput!) {\n    createDevice(input: $input) {\n      ...DeviceDetailFields\n    }\n  }\n": types.CreateDeviceOnOlderHubDocument,
     "\n  mutation UpdateDevice($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      ...DeviceDetailFields\n      ...NewerDeviceFields\n    }\n  }\n": types.UpdateDeviceDocument,
     "\n  mutation UpdateDeviceOnOlderHub($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      ...DeviceDetailFields\n    }\n  }\n": types.UpdateDeviceOnOlderHubDocument,
+    "\n  query KeepAwakeSetting($id: ID!) {\n    device(id: $id) {\n      keepAwake {\n        effective\n        state\n      }\n    }\n  }\n": types.KeepAwakeSettingDocument,
+    "\n  mutation SetDeviceKeepAwake($deviceId: ID!, $mode: KeepAwakeMode) {\n    setDeviceKeepAwake(deviceId: $deviceId, mode: $mode) {\n      effective\n      state\n    }\n  }\n": types.SetDeviceKeepAwakeDocument,
     "\n  query CloudProviders {\n    cloudProviders {\n      key\n      name\n      fields { key label secret required help link choices { value label } }\n    }\n  }\n": types.CloudProvidersDocument,
     "\n  query CloudAccounts {\n    cloudAccounts { id label state fault currency monthlyLimit mostServers monthlyCost unpricedServers provider { key name sizedByHand } }\n  }\n": types.CloudAccountsDocument,
     "\n  query CloudAccountOptions($account: ID!) {\n    cloudAccountOptions(account: $account) {\n      currency\n      locations { id name }\n      types { id name cores memoryMb diskGb prices { location hourly monthly } }\n      images { id name location }\n      sshKeys { id name }\n    }\n  }\n": types.CloudAccountOptionsDocument,
@@ -1896,6 +1900,14 @@ export function graphql(source: "\n  mutation UpdateDevice($id: ID!, $input: Upd
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation UpdateDeviceOnOlderHub($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      ...DeviceDetailFields\n    }\n  }\n"): (typeof documents)["\n  mutation UpdateDeviceOnOlderHub($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      ...DeviceDetailFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query KeepAwakeSetting($id: ID!) {\n    device(id: $id) {\n      keepAwake {\n        effective\n        state\n      }\n    }\n  }\n"): (typeof documents)["\n  query KeepAwakeSetting($id: ID!) {\n    device(id: $id) {\n      keepAwake {\n        effective\n        state\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SetDeviceKeepAwake($deviceId: ID!, $mode: KeepAwakeMode) {\n    setDeviceKeepAwake(deviceId: $deviceId, mode: $mode) {\n      effective\n      state\n    }\n  }\n"): (typeof documents)["\n  mutation SetDeviceKeepAwake($deviceId: ID!, $mode: KeepAwakeMode) {\n    setDeviceKeepAwake(deviceId: $deviceId, mode: $mode) {\n      effective\n      state\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

@@ -274,3 +274,13 @@ pub fn update_refused(version: impl std::fmt::Display, cause: &'static str) {
 pub fn update_not_written(what: &'static str, kind: std::io::ErrorKind) {
     tracing::warn!(%kind, "{what} of the update could not be written");
 }
+
+/// What the daemon does about the sleep of this computer changed.
+pub fn keep_awake(state: daemon_core::wire::KeepAwakeState) {
+    tracing::info!(?state, "the hold that keeps this computer awake changed");
+}
+
+/// This computer is to stay awake, but the daemon cannot hold it or cannot read its power source.
+pub fn not_kept_awake(state: daemon_core::wire::KeepAwakeState) {
+    tracing::warn!(?state, "this computer is not kept awake");
+}

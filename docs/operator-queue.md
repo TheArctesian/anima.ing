@@ -295,6 +295,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
 ## 4. Checks that only the operator can do (497)
+## 4. Checks that only the operator can do (498)
 
 | Check | What |
 | --- | --- |
@@ -757,6 +758,8 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-522 | The phone bar, Extensions and Logs on a real phone (M2-17) |
 | HT-520 | A thread of Code is the same on each device |
 | HT-NEW-voicemodels | A voice model with no hub, on battery and after a restart (VC9) |
+| HT-528 | A computer stays awake by its device setting |
+| HT-527 | A new node hosts from its setup, and Docker is installed |
 | HT-525 | One command on a real device |
 | HT-526 | The question before a destructive action, in a real coding agent |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |

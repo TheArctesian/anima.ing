@@ -82,3 +82,21 @@ async fn voc_022_a_machine_that_hears_gets_the_pull_and_an_older_claim_does_not(
         "{refused}"
     );
 }
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn voc_022_a_claim_for_containers_says_nothing_of_the_formats(pool: sqlx::PgPool) {
+    let (work, token) = ready(&pool, &hearing()).await;
+    let mut hosting = hearing();
+    hosting.as_object_mut().unwrap().remove("modelFormats");
+    hosting["applications"] = json!("on");
+    hosting["types"] = json!(["container_action"]);
+    hosting["kinds"] = json!(["host"]);
+    let (status, text) = work.claim(&token, &hosting).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{text}");
+
+    let asked = pull(&work, MODEL).await;
+    assert!(asked["data"]["pullModel"]["id"].is_string(), "{asked}");
+}

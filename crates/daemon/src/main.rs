@@ -123,7 +123,7 @@ async fn dispatch(command: Command, home: Home) -> ExitCode {
             hub,
             remote_code,
         } => enrol(code, hub, &home, remote_code).await,
-        Command::Install { target } => install(target, &home),
+        Command::Install { target, hosting } => install(target, &home, hosting),
         Command::Uninstall => uninstall(&home),
         Command::Stop => stop_unit(),
         Command::Work { on } => done(work_switch::turn_and_say(&home, on)),
@@ -154,7 +154,7 @@ async fn dispatch(command: Command, home: Home) -> ExitCode {
     }
 }
 
-fn install(target: Target, home: &Home) -> ExitCode {
+fn install(target: Target, home: &Home, hosting: bool) -> ExitCode {
     let program = match std::env::current_exe() {
         Ok(program) => program,
         Err(error) => return failure(&error),
@@ -174,8 +174,9 @@ fn install(target: Target, home: &Home) -> ExitCode {
     match units::install::install(target, &host, env, |step| run_step(step, STEP_DEADLINE)) {
         Ok(file) => {
             eprintln!("Installed {} and started the daemon.", file.display());
-            units::launcher_after_install(&host)
-                .map_or_else(|error| failure(&error), |()| ExitCode::SUCCESS)
+            let launcher = units::launcher_after_install(&host);
+            units::hosting_after_install(hosting);
+            done(launcher)
         }
         Err(error) => failure(&error),
     }

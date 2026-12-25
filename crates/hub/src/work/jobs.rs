@@ -226,6 +226,19 @@ pub async fn container_actions_available(
     store::hosting::available(db, device, now - placement::FRESH).await
 }
 
+/// Whether the named machine hosts applications: it asked for that work a short time ago and the
+/// operator did not switch its work off.
+///
+/// # Errors
+/// Database failure.
+pub async fn hosts_applications(
+    conn: &mut sqlx::PgConnection,
+    device: crate::ids::DeviceId,
+    now: DateTime<Utc>,
+) -> Result<bool, sqlx::Error> {
+    store::hosting::hosts_applications(conn, device, now - claiming::scope::HOSTING_KEPT).await
+}
+
 pub const LEASE_SWEEP: std::time::Duration = std::time::Duration::from_secs(30);
 
 /// A device that never asked for work has no entry (USE-004, CMP-002).

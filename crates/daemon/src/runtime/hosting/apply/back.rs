@@ -45,7 +45,7 @@ impl Work {
     }
 }
 
-pub(in crate::runtime::source_work::hosting) async fn run(
+pub(in crate::runtime::hosting) async fn run(
     state: State,
     client: &Client,
     authority: &Authority,

@@ -13,9 +13,9 @@ use crate::{
 };
 
 use super::{End, Lease, State, observe, write};
-use crate::runtime::source_work::hosting::execution::Authority;
+use crate::runtime::hosting::execution::Authority;
 
-pub(in crate::runtime::source_work::hosting) async fn run(
+pub(in crate::runtime::hosting) async fn run(
     state: State,
     client: &Client,
     authority: &Authority,

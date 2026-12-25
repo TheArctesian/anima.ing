@@ -4,7 +4,7 @@
 use daemon_core::model_work::memory::pool;
 #[cfg(unix)]
 use daemon_core::model_work::voice::standing::Standing;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 use daemon_core::wire::container_follow::Accepted;
 use daemon_core::wire::{Claim, DaemonToken, Reported, WorkType};
 use serde::Serialize;
@@ -142,7 +142,7 @@ impl HubClient {
         self.post(call, |_, body| read_json(body)).await
     }
 
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     pub(crate) async fn report_follow(
         &self,
         token: &DaemonToken,
@@ -159,16 +159,16 @@ impl HubClient {
     }
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 mod hosting;
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub use hosting::ApplicationStartError;
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 mod secrets;
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub(crate) use secrets::ReleasedSecret;
 
 #[cfg(test)]

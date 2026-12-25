@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use chrono::{DateTime, Utc};
 use daemon_core::model_work::names::{Format, Word as _};
-use daemon_core::wire::{Claim, WorkKind, WorkType};
+use daemon_core::wire::{Claim, Switch, WorkKind};
 use sqlx::PgConnection;
 
 use super::{count, read_word, stored, word};
@@ -10,6 +10,8 @@ use crate::{
     ids::{DeviceId, JobId, ProjectId},
     work::jobs::{
         Error,
+        claiming::scope,
+        hosting,
         placement::{Offer, Verdict},
         reasons::Decision,
     },
@@ -35,33 +37,38 @@ fn said_formats(claim: &Claim) -> Option<Vec<&'static str>> {
     })
 }
 
+/// Keeps what the claim says, and what it does not speak for ([`scope`]). Answers whether the
+/// offer of container work of a separate claim still stands.
 pub(in crate::work::jobs) async fn save_said(
     conn: &mut PgConnection,
     (device, name): (DeviceId, &str),
     claim: &Claim,
-) -> Result<(), Error> {
+    now: DateTime<Utc>,
+) -> Result<bool, Error> {
+    let hosts = hosting::can_take(claim);
     let types: Vec<_> = claim
         .types
         .iter()
         .copied()
-        .filter(|kind| {
-            !matches!(
-                kind,
-                WorkType::ContainerAction
-                    | WorkType::ApplicationApply
-                    | WorkType::ApplicationBack
-                    | WorkType::ApplicationRemove
-                    | WorkType::DockerPrune
-                    | WorkType::AdoptedApply
-                    | WorkType::ApplicationAdmission
-                    | WorkType::CatalogueOverrideApply
-            ) || crate::work::jobs::hosting::can_take(claim)
-        })
+        .filter(|kind| hosts || !hosting::is_queued(*kind))
         .collect();
-    sqlx::query(
-        "UPDATE jobs.machines SET name = $2, types = $3, kinds = $4, os = $5, architecture = $6, \
-         free_slots = $7, free_memory_bytes = $8, free_disk_bytes = $9, build_recipes = $10, \
-         model_formats = coalesce($11, model_formats) WHERE device_id = $1",
+    let keeps_jobs = claim.switch == Switch::On && !scope::covers_jobs(claim);
+    let stands = sqlx::query_scalar(
+        "UPDATE jobs.machines SET name = $2, os = $5, architecture = $6, \
+         types = $3 || ARRAY(SELECT kept FROM unnest(types) AS kept WHERE CASE \
+           WHEN kept = ANY($14) THEN $12 AND coalesce(applications_on_at >= $13, false) \
+           ELSE $15 END), \
+         kinds = $4 || ARRAY(SELECT kept FROM unnest(kinds) AS kept WHERE CASE \
+           WHEN kept = 'host' THEN $12 AND coalesce(applications_on_at >= $13, false) \
+           ELSE $15 END), \
+         free_slots = CASE WHEN $15 THEN free_slots ELSE $7 END, \
+         free_memory_bytes = CASE WHEN $15 THEN free_memory_bytes ELSE $8 END, \
+         free_disk_bytes = CASE WHEN $15 THEN free_disk_bytes ELSE $9 END, \
+         build_recipes = CASE WHEN $15 THEN build_recipes ELSE $10 END, \
+         model_formats = coalesce($16, model_formats), \
+         applications_on_at = CASE WHEN $11 THEN last_claim_at ELSE applications_on_at END \
+         WHERE device_id = $1 \
+         RETURNING $12 AND coalesce(applications_on_at >= $13, false)",
     )
     .bind(device)
     .bind(name)
@@ -73,10 +80,15 @@ pub(in crate::work::jobs) async fn save_said(
     .bind(stored(claim.free.memory_bytes)?)
     .bind(stored(claim.free.disk_bytes)?)
     .bind(serde_json::to_value(&claim.build_recipes).map_err(|_| Error::Unreadable)?)
+    .bind(hosts)
+    .bind(!scope::covers_hosting(claim))
+    .bind(now - scope::HOSTING_KEPT)
+    .bind(words(&hosting::TYPES)?)
+    .bind(keeps_jobs)
     .bind(said_formats(claim))
-    .execute(conn)
+    .fetch_one(conn)
     .await?;
-    Ok(())
+    Ok(stands)
 }
 
 type OfferRow = (

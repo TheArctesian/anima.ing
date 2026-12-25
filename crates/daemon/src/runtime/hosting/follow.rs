@@ -25,6 +25,7 @@ use super::{execution::Authority, reports};
 const PAUSE: Duration = Duration::from_secs(2);
 const SLOTS: usize = 2;
 
+#[cfg(target_os = "linux")]
 pub(super) fn protect_process() {
     use rustix::process::{DumpableBehavior, set_dumpable_behavior};
     if cfg!(feature = "disposable-follow")
@@ -34,10 +35,20 @@ pub(super) fn protect_process() {
     }
 }
 
+#[cfg(target_os = "linux")]
 pub(super) fn private_process() -> bool {
     use rustix::process::{DumpableBehavior, dumpable_behavior};
     cfg!(feature = "disposable-follow")
         && dumpable_behavior().ok() == Some(DumpableBehavior::NotDumpable)
+}
+
+/// A Mac has no call that keeps a process from a memory dump, so it offers no follow.
+#[cfg(target_os = "macos")]
+pub(super) const fn protect_process() {}
+
+#[cfg(target_os = "macos")]
+pub(super) const fn private_process() -> bool {
+    false
 }
 
 #[derive(Default)]

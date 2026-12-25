@@ -43,7 +43,7 @@ pub async fn enqueue_container_action(
         NewJob {
             work_type: WorkType::ContainerAction,
             kind: WorkKind::Host,
-            os: Some(WorkOs::Linux),
+            os: None,
             architecture: None,
             project: None,
             target: Target::Host,
@@ -106,7 +106,7 @@ fn removal_job(device: DeviceId, parameters: serde_json::Value) -> NewJob {
     NewJob {
         work_type: WorkType::ApplicationRemove,
         kind: WorkKind::Host,
-        os: Some(WorkOs::Linux),
+        os: None,
         architecture: None,
         project: None,
         target: Target::Host,
@@ -178,22 +178,28 @@ pub(super) async fn admit<'a>(
     Ok(key)
 }
 
+/// Each container type of K10 Section 6.4.
+pub(super) const TYPES: [WorkType; 9] = [
+    WorkType::ContainerAction,
+    WorkType::ContainerFollow,
+    WorkType::ApplicationApply,
+    WorkType::ApplicationBack,
+    WorkType::ApplicationRemove,
+    WorkType::DockerPrune,
+    WorkType::AdoptedApply,
+    WorkType::ApplicationAdmission,
+    WorkType::CatalogueOverrideApply,
+];
+
+/// Whether `kind` waits in the queue of a machine; a follow never does.
+pub(super) fn is_queued(kind: WorkType) -> bool {
+    kind != WorkType::ContainerFollow && TYPES.contains(&kind)
+}
+
 pub(super) fn can_take(claim: &Claim) -> bool {
-    claim.os == WorkOs::Linux
+    matches!(claim.os, WorkOs::Linux | WorkOs::Macos)
         && claim.applications == Switch::On
-        && claim.types.iter().any(|kind| {
-            matches!(
-                kind,
-                WorkType::ContainerAction
-                    | WorkType::ApplicationApply
-                    | WorkType::ApplicationBack
-                    | WorkType::ApplicationRemove
-                    | WorkType::DockerPrune
-                    | WorkType::AdoptedApply
-                    | WorkType::ApplicationAdmission
-                    | WorkType::CatalogueOverrideApply
-            )
-        })
+        && claim.types.iter().any(|kind| is_queued(*kind))
         && claim.kinds.contains(&WorkKind::Host)
 }
 
