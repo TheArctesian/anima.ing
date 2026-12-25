@@ -147,6 +147,13 @@ with a reason: `#[expect(clippy::rule, reason = "...")]` or
 - Design values come from tokens (`design/tokens/`); motion uses the helpers in
   `$lib/motion/` (spec Sections 5.5 and 5.7).
 
+### Anima client design
+
+For client UI changes and visual reviews, use the [Anima design skill](design/skills/anima-design/SKILL.md).
+Read the [design system programme](docs/plans/ui-site-language-plan.md#design-system-programme) for task dependencies and approval evidence.
+Check the affected states with the synthetic hub and compare rendered results with the approved references.
+Record unavailable checks and unexpected differences. Keep accepted visual references intact until review.
+
 ### Fixing a failed limit
 
 Measure, read the whole unit and its callers, find the seam (domain concept, pure vs I/O,
