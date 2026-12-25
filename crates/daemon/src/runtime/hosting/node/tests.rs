@@ -3,7 +3,7 @@ use std::{os::unix::fs::PermissionsExt as _, path::Path, sync::Arc, time::Durati
 
 use anima_applications_wire::{Command, Decision, Message, Reply};
 use axum::{Json, Router, routing::post};
-use chrono::{TimeDelta, Utc};
+use chrono::{SecondsFormat, TimeDelta, Utc};
 use serde_json::{Value, json};
 use tokio::{
     net::{TcpListener, UnixListener, UnixStream},
@@ -49,10 +49,16 @@ fn program(socket: &Path) {
     });
 }
 
+/// The form of a time in K10: whole seconds, UTC.
+fn lease() -> Value {
+    let until = Utc::now() + TimeDelta::seconds(90);
+    json!({ "until": until.to_rfc3339_opts(SecondsFormat::Secs, true) })
+}
+
 fn work() -> Value {
     json!({
         "id": Uuid::now_v7(), "type": "container_action", "kind": "host", "attempt": 1,
-        "lease": { "until": Utc::now() + TimeDelta::seconds(90) }, "project": null, "secrets": [],
+        "lease": lease(), "project": null, "secrets": [],
         "limits": { "seconds": 120, "idleSeconds": 1, "memoryBytes": 1, "diskBytes": 1, "orphanSeconds": 1 },
         "parameters": { "container": "a".repeat(64), "action": "restart" }
     })
@@ -73,8 +79,7 @@ async fn hub(home: &Home) -> (HubTarget, mpsc::UnboundedReceiver<Value>) {
             "/work/v1/report",
             post(move |Json(body): Json<Value>| async move {
                 reports.send(body).unwrap();
-                let until = Utc::now() + TimeDelta::seconds(90);
-                Json(json!({ "lease": { "until": until }, "stop": null, "logEnd": 0 }))
+                Json(json!({ "lease": lease(), "stop": null, "logEnd": 0 }))
             }),
         );
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
