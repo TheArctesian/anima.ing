@@ -149,3 +149,29 @@ fn h32_the_installer_prints_the_same_commands_when_nobody_gives_the_password() {
         assert!(installer.contains(&printed), "{printed}");
     }
 }
+
+#[test]
+fn h347_hosting_has_a_dedicated_identity_and_preserves_the_desktop_login() {
+    let mut steps = on_steps(DEBIAN, Accepted::Person(1000));
+    super::isolation::provision(&mut steps, 1000);
+    let settings = steps
+        .iter()
+        .find(|s| s.args.iter().any(|a| a == "--enable"))
+        .unwrap();
+    assert_eq!(settings.program, "/bin/sh");
+    assert!(settings.args[1].contains("id -u anima-host"));
+    assert!(!settings.args.iter().any(|a| a == "1000"));
+    assert!(steps.iter().all(|s| !shown(s).contains("usermod")));
+    let unit = super::isolation::unit(1000);
+    assert!(unit.contains("User=anima-host\n"));
+    assert!(unit.contains("NoNewPrivileges=yes"));
+    assert!(unit.contains("ProtectHome=yes"));
+    assert!(unit.contains("PartOf=anima-applications.service"));
+    assert!(!unit.contains("SupplementaryGroups"));
+    let cleanup = super::isolation::remove();
+    assert_eq!(
+        cleanup[0].args,
+        ["disable", "--now", "anima-host-worker.service"]
+    );
+    assert!(!shown(&cleanup[1]).contains("/var/lib/"));
+}

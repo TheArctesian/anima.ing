@@ -6,8 +6,13 @@ use crate::{
 
 #[derive(Clone)]
 pub(super) enum Hub {
-    Https { journal: String, wire: String },
+    Https {
+        journal: String,
+        wire: String,
+    },
     Link(LinkIdentity),
+    #[cfg(target_os = "linux")]
+    Worker(String),
 }
 
 impl Hub {
@@ -26,6 +31,8 @@ impl Hub {
         match self {
             Self::Https { wire, .. } => wire,
             Self::Link(link) => link.origin(),
+            #[cfg(target_os = "linux")]
+            Self::Worker(origin) => origin,
         }
     }
 
@@ -33,6 +40,8 @@ impl Hub {
         match self {
             Self::Https { journal, .. } => journal,
             Self::Link(link) => link.origin(),
+            #[cfg(target_os = "linux")]
+            Self::Worker(origin) => origin,
         }
     }
 
@@ -40,6 +49,8 @@ impl Hub {
         match self {
             Self::Https { .. } => true,
             Self::Link(link) => link.current().await,
+            #[cfg(target_os = "linux")]
+            Self::Worker(origin) => crate::runtime::worker_current(origin).await,
         }
     }
 }

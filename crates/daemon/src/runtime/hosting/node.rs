@@ -1,4 +1,6 @@
 //! The claims for container work of a computer that is not Anima OS (K10 Section 4; task H62).
+#[cfg(target_os = "linux")]
+pub(in crate::runtime) mod isolated;
 #[cfg(test)]
 mod tests;
 
@@ -32,6 +34,12 @@ pub(in crate::runtime) async fn run(home: Home, target: HubTarget) {
     ticks.set_missed_tick_behavior(MissedTickBehavior::Delay);
     loop {
         ticks.tick().await;
+        #[cfg(target_os = "linux")]
+        if let Some(users) = isolated::Users::installed() {
+            hosting = None;
+            isolated::serve(&home, &target, users).await;
+            continue;
+        }
         if hosting.is_none() && owner.is_installed() {
             hosting = Hosting::open(&home, &target).await;
         }
@@ -39,12 +47,23 @@ pub(in crate::runtime) async fn run(home: Home, target: HubTarget) {
             && let Some(credential) = target.credential().await
         {
             let token = Arc::new(credential.token);
-            poll(home.dir(), (&target, token), hosting).await;
+            poll(flags(home.dir()), (&target, token), hosting).await;
         }
     }
 }
 
-async fn poll(dir: &Path, (target, token): (&HubTarget, Arc<DaemonToken>), hosting: &mut Hosting) {
+fn flags(dir: &Path) -> (bool, bool) {
+    (
+        work_switch::is_on(dir).unwrap_or(false),
+        work_machine::is_unclean(dir),
+    )
+}
+
+async fn poll(
+    (enabled, unclean): (bool, bool),
+    (target, token): (&HubTarget, Arc<DaemonToken>),
+    hosting: &mut Hosting,
+) {
     if !hosting.current().await {
         return;
     }
@@ -54,10 +73,10 @@ async fn poll(dir: &Path, (target, token): (&HubTarget, Arc<DaemonToken>), hosti
     claim.holds = hosting.holds();
     hosting.tick(target, &token);
     // The switch and the state of the jobs are of the machine; with no free slot no job comes here.
-    if work_switch::is_on(dir).unwrap_or(false) {
+    if enabled {
         claim.switch = Switch::On;
     }
-    claim.unclean = work_machine::is_unclean(dir);
+    claim.unclean = unclean;
     let mut offered = Offered::by(Some(hosting)).await;
     offered.add_to(&mut claim, Some(hosting)).await;
     let answer = offered

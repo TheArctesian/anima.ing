@@ -15,7 +15,7 @@ const MESSAGES: Readonly<Record<string, string>> = {
   'not-beside': 'The applications program is not beside the daemon. Restart the app, then try again.',
   root: 'The daemon of this computer runs as root. Run `anima-daemon applications on` as root in a terminal.',
   'docker-right':
-    'Your user can use Docker directly, as a member of the group docker. Leave the group, log out and in again, then try again.',
+    'This daemon cannot separate hosting from your login in the group docker. Update Anima, then turn on Manage applications again.',
   'no-dialog': 'This system has no password window (pkexec). Run `anima-daemon applications on` in a terminal.',
   'timed-out': 'The password window or the install of Docker took too long. Try again.',
   'no-daemon': 'Install the daemon on this computer first, in Monitoring.',
