@@ -14,7 +14,7 @@ import { ANY_NAME, publicNames } from "../names.ts";
 import { behindProxy } from "../serving.ts";
 
 const TABLES = [1, 100, 1000];
-/** The clock is read this long after a table was given: the read is over, and the next one is most of a minute away. */
+/** The clock is read this long after a table was given. A proxy that reads more often has read more tables by then, and the time is shared among them. */
 const AFTER_TABLE_MS = 5000;
 
 interface Reads {
@@ -29,13 +29,16 @@ async function readAgain(tree: string, count: number, refreshes: number): Promis
     const reads: Reads = { names: count, processor: [], memoryKiB: [] };
     await sleep(AFTER_TABLE_MS);
     let before = fineProcessorMs(pid);
+    let given = hub.tablesGiven();
     for (let at = 0; at < refreshes; at++) {
       await hub.nextTable();
       await sleep(AFTER_TABLE_MS);
       const after = fineProcessorMs(pid);
-      reads.processor.push(after - before);
+      const tables = hub.tablesGiven();
+      reads.processor.push((after - before) / (tables - given));
       reads.memoryKiB.push(memoryOf(pid).vmRssKiB);
       before = after;
+      given = tables;
     }
     return reads;
   });
@@ -51,7 +54,7 @@ export const proxyRefresh: Command = async (root, args) => {
       metric: `w26-proxy-refresh-${names}`,
       commit: commitOf(tree, "HEAD"),
       unit: "ms",
-      clock: { start: "5 s after a table was given", stop: "5 s after the next one was given", where: "the proxy process, user and system time" },
+      clock: { start: "5 s after a table was given", stop: "5 s after the next one was given, divided by the tables given between", where: "the proxy process, user and system time" },
       samples: processor,
       counts: { names, memory_after_second_read_kib: first, memory_after_last_read_kib: last },
       notes: ["each name has the same certificate of 1 link with a P-256 key; a public one has 2 or 3 links"],

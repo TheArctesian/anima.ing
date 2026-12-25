@@ -22,8 +22,10 @@ export interface StandInHub {
   applicationPort: number;
   /** Settles when the proxy has been given its first table. */
   tableGiven: Promise<void>;
-  /** Settles when the proxy has been given its table once more; it asks each minute. */
+  /** Settles when the proxy has been given its table once more. */
   nextTable: () => Promise<void>;
+  /** How many times the proxy has been given its table. */
+  tablesGiven: () => number;
   /** Gives these names from the next read of the table. */
   serve: (names: Certified[]) => void;
   /** The connections to the application that the proxy asked for. */
@@ -75,10 +77,11 @@ export async function startHub(names: Certified[], application: Application, str
   const applicationPort = (serving.address() as AddressInfo).port;
 
   let table = tableOf(names, streams);
-  let connects = 0;
+  let [connects, tables] = [0, 0];
   let reading = Promise.withResolvers<undefined>();
   const tableGiven = reading.promise;
   const given = (): void => {
+    tables += 1;
     reading.resolve(undefined);
     reading = Promise.withResolvers<undefined>();
   };
@@ -107,6 +110,7 @@ export async function startHub(names: Certified[], application: Application, str
     applicationPort,
     tableGiven,
     nextTable: () => reading.promise,
+    tablesGiven: () => tables,
     serve: (changed) => {
       table = tableOf(changed, streams);
     },
