@@ -14,6 +14,6 @@ mod route;
 mod upstream;
 mod usage;
 
-pub use command::AddressCommand;
+pub use command::{AddressCommand, speech_folder};
 pub use inventory::speech::NotReady;
 pub use upstream::speech::{HearError, hear, ready as speech_ready};

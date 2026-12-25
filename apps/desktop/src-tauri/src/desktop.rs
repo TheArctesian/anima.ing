@@ -10,6 +10,8 @@ use std::sync::Arc;
 
 use tauri::Manager;
 
+#[cfg(target_os = "macos")]
+use crate::voice;
 use crate::{
     agent_runner, agent_threads, builder, cloud, command_line, command_line_sign_in, daemon,
     hub_listener, keystore, link, local_hub, mcp_agents, mcp_permissions, process_log,
@@ -34,6 +36,9 @@ pub fn run() {
         let keep = window.state::<link::exit::Exit>().active();
         #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
         let keep = keep || link::rdp::running();
+        // The key of voice control works in each application, also with this window closed (VOC-001).
+        #[cfg(target_os = "macos")]
+        let keep = keep || voice::listens(window.app_handle());
         if window.label() == "main"
             && keep
             && let tauri::WindowEvent::CloseRequested { api, .. } = event
@@ -157,6 +162,16 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         stay_awake::stay_awake_floor,
         stay_awake::stay_awake_lid_set_up,
         stay_awake::stay_awake_lid_remove,
+        #[cfg(target_os = "macos")]
+        voice::commands::voice_read,
+        #[cfg(target_os = "macos")]
+        voice::commands::voice_microphone_ask,
+        #[cfg(target_os = "macos")]
+        voice::commands::voice_speech_on,
+        #[cfg(target_os = "macos")]
+        voice::commands::voice_talk,
+        #[cfg(target_os = "macos")]
+        voice::commands::voice_settings_open,
         web_view::commands::web_view_pinning,
         web_view::commands::web_view_open,
         web_view::preview::web_view_preview_handoff,
@@ -194,6 +209,8 @@ fn with_state(app: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
         .setup(|app| {
             tauri::async_runtime::spawn(keystore::forget_retired_updater_key());
             stay_awake::start(app.handle());
+            #[cfg(target_os = "macos")]
+            voice::start(app.handle());
             link::start(app.handle());
             #[cfg(target_os = "linux")]
             command_line::refresh_at_start();
@@ -218,6 +235,8 @@ fn on_run_event(app: &tauri::AppHandle, event: &tauri::RunEvent) {
         link::rdp::close();
         #[cfg(target_os = "linux")]
         link::wayvnc::close();
+        #[cfg(target_os = "macos")]
+        voice::stop(app);
         app.state::<builder::Running>().cancel();
         app.state::<daemon::Installing>().stop();
         link::shutdown(&app.state::<Arc<link::DeviceLink>>());

@@ -150,7 +150,9 @@ version = "0.1.0"
 dependencies = [
  "agent-threads",
  "anima-cli",
+ "anima-hold-key",
  "anima-location",
+ "anima-microphone",
  "anima-rdp-host",
  "anima-windows",
  "base64 0.23.1",

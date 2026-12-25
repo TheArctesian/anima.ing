@@ -49,6 +49,7 @@ The file `voice-models` in the daemon folder, mode 0600, written as the work swi
   `anima voice models show`. The desktop application uses the same functions.
 - The hub has no function that reads or writes this file. `show` gives the state of Section 5.
 - There is no MCP tool for `on` and `off`, because only a person turns voice control on (VOC-001, VOC-033).
+  The desktop application runs the daemon program with `--application`, after a click of the person.
   `on` refuses without an interactive terminal or the desktop application, and in a thread of an agent. That is a guard, not a
   boundary (VM-P3).
 - `on` needs copies that are on this machine. It does not download: the pull is the one of K11, after the consent of

@@ -69,6 +69,8 @@ mod system_settings;
 mod this_machine;
 #[cfg(desktop)]
 mod user_folders;
+#[cfg(target_os = "macos")]
+mod voice;
 #[cfg(desktop)]
 mod web_view;
 
