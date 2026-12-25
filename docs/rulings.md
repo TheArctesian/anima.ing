@@ -10596,3 +10596,100 @@ It does not change these: an API key starts no session (INT-003); no MCP tool ta
 accepts a host key or reads a secret (MCP-004, MCP-005); the automatic choice of a machine still waits for RT7 (ROU-014).
 The session chose the details, for example the limit of 4 KiB as a refusal and not as a cut, so that the log never holds
 only a part of a command.
+
+## R-966 — A problem is a trigger of a bot of Code
+
+Operator, 2026-12-25, first-hand in the session that records it. They were asked OD-PRB1 of
+[problem-agents-plan.md](plans/problem-agents-plan.md): is a problem that starts an agent a new trigger of the bots that exist
+(A, the recommendation), or a separate "problem agent" (B)? The answer: "Yes, a bot trigger".
+
+It decides the direction of OD-PRB1 only. The runs, the limits and the confirmation of the terms of the bots apply. It approves
+no requirement, names no task and changes no contract (PLN-007, CON-001). OD-PRB2 to OD-PRB6 stay open.
+
+## R-964 — The hub picks the best machine for a run that a problem starts
+
+Operator, 2026-12-25, first-hand in the session that records it. They were asked OD-PRB2 of
+[problem-agents-plan.md](plans/problem-agents-plan.md): does the run work on the hub, with no way into a device (A, the recommendation), or
+on a machine that they select, with their login (B)? The answer: "I think whatever has the most resources to run on or whatever is the
+best for the situation".
+
+It decides the place: the hub picks the machine, by its free resources and by the situation. The session reads it as the choice "any device"
+of THR-291 with the placement of ROU-002, and wrote PRB-031 to PRB-034 as a proposal of the details.
+
+It does not decide what the run can reach on that machine. The answer does not speak of it, and ROU-003 says that routing never widens
+access. OD-PRB7 asks this. It approves no requirement and names no task (PLN-007).
+
+## R-961 — A run that a problem starts has the login of the operator
+
+Operator, 2026-12-25, first-hand in the session that records it. They were asked OD-PRB7 of
+[problem-agents-plan.md](plans/problem-agents-plan.md): on a machine that is not the hub, does the run stay in a locked container (A, the
+recommendation), or does it have their login (B)? The question named the risk of B: a misleading log line could make the agent damage a
+machine while they sleep. The answer: "Use my login".
+
+It decides B, against the recommendation. It agrees with R-936. It does not change K12: a run on the hub holds no login. It does not
+decide if the agent may repair with no approval; that is OD-PRB3, which stays open. It names no task (PLN-007).
+
+## R-958 — The machine must fit the work: its system, its tools and its GPU
+
+Operator, 2026-12-25, first-hand in the same message, about the choice of the machine (R-964): "point for before and operating
+system/tools (if you are building a IOS app then apple or an android app then whichever one already has a simulator on it or if you
+are doing GPU intesive then whichever has biggest GPU etc)".
+
+It decides the direction: the system and the tools decide first, Android work goes to a machine that has the emulator already, and GPU work
+goes to the largest GPU. The session reads it as a rule for all routed work and not only for problems, and wrote ROU-017 of
+[jobs.md](proposals/jobs.md) with the details as a proposal. It names no task (PLN-007).
+
+## R-960 — An agent that a problem starts repairs with no approval, with three protections
+
+Operator, 2026-12-25, first-hand in the session that records it. They were asked OD-PRB3 of
+[problem-agents-plan.md](plans/problem-agents-plan.md) with three choices: ask first; repair only the safe things of a list (the recommendation); or
+repair anything and tell the operator afterwards. The answer: "fix anything i think, but portections like before these ones", with three:
+"a warning before you turn the bot on", "a Stop button on the notification", and "\"Do not touch\" blocks these agents from running
+any command on that device". They added: "I like the princible now as agents are smart enough".
+
+It decides, against the recommendation: the agent repairs with no approval, also when a repair cannot be undone. The three protections are
+a condition of it, so no repair can ship before them (PRB-035 to PRB-037). It is for the runs that a problem starts. It changes no
+other approval of Code (THR-031) and no confirmation of the client (UI-033). The session wrote the details as a proposal. It names no task (PLN-007).
+
+## R-959 — An option to ask first for risky changes
+
+Operator, 2026-12-25, first-hand in the session that records it, about the warning of R-960: "for this you should also have the
+option to ask first for risky operations".
+
+It adds one option to the warning that a person sees before they turn on a bot with the trigger Problem. R-960 stays the default: with the
+option off, the agent repairs anything. The session chose "off by default" and the meaning of "risky" (PRB-038 and PRB-039 of
+[problem-agents-plan.md](plans/problem-agents-plan.md)) as a proposal. It names no task (PLN-007).
+
+## R-963 — A problem agent starts at once and tells at once, at each hour
+
+Operator, 2026-12-25, first-hand in the same message. They were asked OD-PRB5 of [problem-agents-plan.md](plans/problem-agents-plan.md): repair at night
+and tell in the morning (the recommendation), repair and tell at once, or wait until the morning. The answer: "No queit hours just fix it and
+tell you".
+
+It decides, against the recommendation: the run and its messages do not wait for quiet hours. It is for the runs that a problem starts, and changes
+no other notification. It names no task (PLN-007).
+
+## R-967 — The hub waits 3 minutes before a problem starts an agent
+
+Operator, 2026-12-25, first-hand in the session that records it. They were asked OD-PRB6 of [problem-agents-plan.md](plans/problem-agents-plan.md): start at once,
+after 3 minutes (the recommendation) or after 10 minutes. The answer: "Wait 3 minutes".
+
+The notification of the problem does not wait (PRB-008). It names no task (PLN-007).
+
+## R-962 — A problem agent on the hub can read the last lines of a service log
+
+Operator, 2026-12-25, first-hand in the session that records it. They were asked OD-PRB4 of [problem-agents-plan.md](plans/problem-agents-plan.md) for a run on the
+hub, which has no login: can it get the last 200 lines of one service log, after redaction, with a switch for each device (the recommendation)? The
+question named the cost: private text that the redaction does not know goes to the vendor of the agent. The answer: "Yes, allow logs".
+
+With this, each open decision of the proposal is made. The requirements are not approved yet, and no task is named (PLN-007).
+
+## R-965 — "Problems that start an agent" is approved as a plan
+
+Operator, 2026-12-25, first-hand in the session that records it. After each of its seven decisions was made, they were asked: "Do you approve the
+'Problems that start an agent' proposal as a plan, and should I push the branch?" The question said that the approval also covers the details that the
+session filled in, for example 10 runs in a day and one more try after a repair that failed. The answer: "Approve and push".
+
+It approves PRB-001 to PRB-040 and the tasks PB0 to PB8 of [problem-agents-plan.md](plans/problem-agents-plan.md). No repair ships before
+the protections (PRB-035 to PRB-039) and a security read. It does not approve: a text of a contract (CON-001), the text that MCP-046 needs, ROU-017 of
+[jobs.md](proposals/jobs.md), a read of the old problems on the hub of the operator (PB0), or the nine other proposals of that day.
