@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icon from '$lib/icons/Icon.svelte';
   import { press } from '$lib/motion/roles/press';
+  import SetupNotice from '$lib/desktop/applications/SetupNotice.svelte';
   import InstalledLine from '$lib/desktop/daemon/installed/InstalledLine.svelte';
   import UpdateNotices from '$lib/updates/UpdateNotices.svelte';
   import NetworkNotice from './NetworkNotice.svelte';
@@ -41,6 +42,7 @@
     <div class="cards">
       <UpdateNotices />
       <InstalledLine />
+      <SetupNotice />
       <NetworkNotice {now} />
     </div>
   </div>

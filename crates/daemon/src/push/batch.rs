@@ -132,6 +132,7 @@ impl Pusher {
             ),
             self.updater,
         );
+        batch.keep_awake = self.keep_awake.member();
         if let Some(keys) = &self.keys {
             batch = batch.with_keys(keys.held());
         }

@@ -135,6 +135,8 @@ pub struct Pusher {
     /// The update of this daemon (K8 Section 8); `None` where only a person replaces it (ROL-044).
     #[cfg(target_os = "linux")]
     updates: Option<crate::update::fetch::Updates>,
+    /// The setting "Keep awake" of this computer (K8 Section 15).
+    keep_awake: crate::keep_awake::Exchange,
     /// How this machine replaces the program, from its distribution (R-897, AOS-030).
     updater: daemon_core::wire::Updater,
     /// The newest report of the updater of Anima OS, in each batch of an `anima_os` daemon until
@@ -178,6 +180,7 @@ impl Pusher {
             device_keys: None,
             #[cfg(target_os = "linux")]
             updates: None,
+            keep_awake: crate::keep_awake::Exchange::default(),
             updater: daemon_core::wire::Updater::None,
             os_update: None,
         }
@@ -191,12 +194,6 @@ impl Pusher {
             keys: Some(keeper),
             ..self
         }
-    }
-
-    /// The same pusher with its retry waits spread by `spread` instead of the OS random source.
-    #[must_use]
-    pub fn with_spread(self, spread: fn() -> f64) -> Self {
-        Self { spread, ..self }
     }
 
     /// Takes what sampling produced.

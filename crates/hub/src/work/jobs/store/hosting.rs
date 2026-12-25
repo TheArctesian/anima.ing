@@ -21,6 +21,21 @@ fn admission_wait() -> TimeDelta {
     TimeDelta::seconds(i64::try_from(ADMISSION_QUEUE_SECONDS).expect("small K10 interval"))
 }
 
+pub(in crate::work::jobs) async fn hosts_applications(
+    conn: &mut PgConnection,
+    device: DeviceId,
+    since: DateTime<Utc>,
+) -> sqlx::Result<bool> {
+    sqlx::query_scalar(
+        "SELECT EXISTS (SELECT FROM jobs.machines WHERE device_id = $1
+         AND applications_on_at >= $2 AND NOT off_by_operator)",
+    )
+    .bind(device)
+    .bind(since)
+    .fetch_one(conn)
+    .await
+}
+
 pub(in crate::work::jobs) async fn duplicate(
     conn: &mut PgConnection,
     device: DeviceId,

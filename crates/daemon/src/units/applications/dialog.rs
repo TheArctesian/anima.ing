@@ -7,12 +7,10 @@ use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
-use crate::units::launcher::ADMIN_DEADLINE;
 use crate::units::launcher::offer::Offer;
-use crate::units::step::Step;
+use crate::units::root_shell::SHELL;
 
 const PKEXEC: [&str; 2] = ["/usr/bin/pkexec", "/run/current-system/sw/bin/pkexec"];
-const SHELL: &str = "/bin/sh";
 /// `pkexec` ends with 126 when the person closes its window, and with 127 when the person is not
 /// allowed.
 const DISMISSED: [i32; 2] = [126, 127];
@@ -31,33 +29,12 @@ pub enum DialogError {
     TimedOut,
 }
 
-/// The shell text of `steps`: it stops at the first failure of a step that must not fail.
-#[must_use]
-pub fn script(steps: &[Step]) -> String {
-    let mut text = String::from("set -u\n");
-    for step in steps {
-        let words: Vec<String> = std::iter::once(step.program.to_owned())
-            .chain(step.args.iter().cloned())
-            .map(|word| quoted(&word))
-            .collect();
-        let end = if step.may_fail {
-            " || true"
-        } else {
-            " || exit 1"
-        };
-        text.push_str(&words.join(" "));
-        text.push_str(end);
-        text.push('\n');
-    }
-    text
-}
-
-/// Runs `steps` as root after the password in the window of the system.
+/// Runs `script` as root after the password in the window of the system.
 ///
 /// # Errors
-/// [`DialogError`] when `pkexec` is missing or does not start, a step fails, or the deadline
+/// [`DialogError`] when `pkexec` is missing or does not start, a command fails, or the deadline
 /// passes.
-pub fn run(steps: &[Step]) -> Result<Offer, DialogError> {
+pub fn run(script: &str, deadline: Duration) -> Result<Offer, DialogError> {
     let pkexec = PKEXEC
         .into_iter()
         .find(|path| Path::new(path).is_file())
@@ -71,10 +48,10 @@ pub fn run(steps: &[Step]) -> Result<Offer, DialogError> {
         .map_err(DialogError::Start)?;
     if let Some(mut input) = child.stdin.take() {
         input
-            .write_all(script(steps).as_bytes())
+            .write_all(script.as_bytes())
             .map_err(DialogError::Start)?;
     }
-    match wait(&mut child, ADMIN_DEADLINE)? {
+    match wait(&mut child, deadline)? {
         0 => Ok(Offer::Done),
         code if DISMISSED.contains(&code) => Ok(Offer::Declined),
         _ => Err(DialogError::Failed),
@@ -95,9 +72,4 @@ fn wait(child: &mut Child, deadline: Duration) -> Result<i32, DialogError> {
             Err(error) => return Err(DialogError::Start(error)),
         }
     }
-}
-
-/// One word for the shell, in single quotes.
-fn quoted(word: &str) -> String {
-    format!("'{}'", word.replace('\'', r"'\''"))
 }

@@ -14,6 +14,9 @@ pub mod plan {
     pub(crate) const SYSTEM_HOME: &str = "/var/lib/anima-daemon";
 }
 
+/// The applications program does not run on Windows: nothing is set up.
+pub const fn hosting_after_install(_asked: bool) {}
+
 /// The admin step of the model launcher is Linux only (L1-6c): on Windows it does nothing.
 ///
 /// # Errors

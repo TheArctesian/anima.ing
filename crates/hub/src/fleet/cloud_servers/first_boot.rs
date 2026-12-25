@@ -32,9 +32,21 @@ until [ -S "/run/user/$uid/systemd/private" ]; do
 done
 runuser -u anima -- env HOME=/home/anima XDG_RUNTIME_DIR="/run/user/$uid" \
     sh /usr/local/lib/anima-install.sh --version VERSION --target linux-x86_64 \
-    --link-sha256 LINK_SHA256 --daemon-sha256 DAEMON_SHA256 --enable-linger \
+    --link-sha256 LINK_SHA256 --daemon-sha256 DAEMON_SHA256HOSTING_OPTIONS --enable-linger \
     < /root/anima-install-code
 "#;
+
+/// Root turns hosting on after the installation. The server is a device already, so a failure is
+/// only said, in the log of cloud-init.
+fn host_step(programs: &Programs) -> String {
+    programs.host_options().map_or_else(String::new, |options| {
+        let command = format!("sh /usr/local/lib/anima-install.sh {options}");
+        format!(
+            "{command} \\\n    || echo 'This server is a device of the hub, but it does not host \
+             applications yet. To try again, run as root: {command}' >&2\n"
+        )
+    })
+}
 
 struct Written {
     path: &'static str,
@@ -44,10 +56,12 @@ struct Written {
 }
 
 fn files(programs: &Programs, code: &str) -> io::Result<[Written; 3]> {
-    let first_boot = FIRST_BOOT
+    let mut first_boot = FIRST_BOOT
+        .replace("HOSTING_OPTIONS", &programs.hosting_options())
         .replace("LINK_SHA256", &programs.link_sha256)
         .replace("DAEMON_SHA256", &programs.daemon_sha256)
         .replace("VERSION", &programs.version);
+    first_boot.push_str(&host_step(programs));
     let code = Zeroizing::new(format!("{code}\n"));
     Ok([
         Written {
@@ -110,6 +124,7 @@ pub(super) fn script(programs: &Programs, code: &str) -> io::Result<Zeroizing<St
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::fleet::cloud_servers::releases::Hosting;
 
     /// The limit of AWS, before base64.
     const MOST_USER_DATA: usize = 16 * 1024;
@@ -119,6 +134,10 @@ mod tests {
             version: "0.8.42".to_owned(),
             link_sha256: "a".repeat(64),
             daemon_sha256: "b".repeat(64),
+            hosting: Some(Hosting {
+                applications_sha256: "c".repeat(64),
+                settings_sha256: "d".repeat(64),
+            }),
         }
     }
 
@@ -128,6 +147,39 @@ mod tests {
             INSTALL_SCRIPT == include_str!("../../../../../deploy/bin/anima-install"),
             "copy deploy/bin/anima-install to crates/hub/src/fleet/cloud_servers/anima-install.sh"
         );
+    }
+
+    fn first_boot(programs: &Programs) -> String {
+        use std::io::Read as _;
+        let [_, _, first_boot] = files(programs, "anima-install.1.secret").unwrap();
+        let bytes = STANDARD.decode(first_boot.content.as_str()).unwrap();
+        let mut text = String::new();
+        flate2::read::GzDecoder::new(&*bytes)
+            .read_to_string(&mut text)
+            .unwrap();
+        text
+    }
+
+    #[test]
+    fn the_first_boot_names_the_hosting_programs_only_of_a_release_that_has_them() {
+        let options = format!(
+            "--daemon-sha256 {} --applications-sha256 {} --hosting-settings-sha256 {} --no-hosting --enable-linger \\\n",
+            "b".repeat(64),
+            "c".repeat(64),
+            "d".repeat(64)
+        );
+        let text = first_boot(&programs());
+        assert!(text.contains(&options));
+        let host = "\nsh /usr/local/lib/anima-install.sh --host-for anima --daemon-sha256 bbbb";
+        assert!(text.find(host) > text.find("< /root/anima-install-code"));
+        assert!(text.contains(" \\\n    || echo '"), "{text}");
+        let before = Programs {
+            hosting: None,
+            ..programs()
+        };
+        let options = format!("--daemon-sha256 {} --enable-linger \\\n", "b".repeat(64));
+        assert!(first_boot(&before).contains(&options));
+        assert!(!first_boot(&before).contains("--host-for"));
     }
 
     #[test]

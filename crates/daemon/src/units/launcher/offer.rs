@@ -4,9 +4,9 @@
 use std::io::{self, BufRead as _, IsTerminal as _, Write as _};
 use std::path::Path;
 
-use super::{ADMIN_DEADLINE, Elevation, PROGRAM_NAME, elevation, is_yes, shown};
+use super::{ADMIN_DEADLINE, Elevation, PROGRAM_NAME, elevation, shown};
 use crate::model::tree::launcher;
-use crate::units::step::{Step, run_step};
+use crate::units::step::{Question, Step, run_step};
 
 const HEADING: &str =
     "The model launcher needs these commands (AppArmor restricts user namespaces here):";
@@ -116,20 +116,21 @@ pub fn uninstall_and_say(uid: u32) -> Result<(), OfferError> {
 }
 
 /// Shows `heading` and `steps`, asks `question` for `sudo`, and runs them in order.
-pub(in crate::units) fn confirmed_run(
+pub(in crate::units) fn confirmed_run<'a>(
     elevation: Elevation,
     steps: &[Step],
-    (heading, question): (&str, &str),
+    (heading, question): (&str, impl Into<Question<'a>>),
 ) -> Result<Offer, OfferError> {
+    let question = question.into();
     eprintln!("{heading}");
     for step in steps {
         eprintln!("  {}", shown(step));
     }
     if elevation == Elevation::Sudo {
-        eprint!("{question}");
+        eprint!("{}", question.text);
         let mut line = String::new();
         let read = io::stdin().lock().read_line(&mut line);
-        if read.is_err() || !is_yes(&line) {
+        if read.is_err() || !question.accepts(&line) {
             return Ok(Offer::Declined);
         }
     }

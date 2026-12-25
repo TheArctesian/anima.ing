@@ -49,6 +49,11 @@ query DeviceGet($id: ID!) {
       heldOffUntil
       excluded
     }
+    keepAwake {
+      chosen
+      effective
+      state
+    }
     sessionLimit
     qualityPreset
     accessWarnings

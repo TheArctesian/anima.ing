@@ -11,6 +11,16 @@ use super::accounts::HubTakes;
 use crate::keys::keeper::Asking;
 
 impl Pusher {
+    /// The same pusher with `exchange` between the hub and the task that keeps this computer
+    /// awake: each batch carries its state, and each answer that names a mode sets it.
+    #[must_use]
+    pub fn with_keep_awake(self, exchange: crate::keep_awake::Exchange) -> Self {
+        Self {
+            keep_awake: exchange,
+            ..self
+        }
+    }
+
     /// Acts on what the hub's `Accepted` of `batch` names: the salt, the lists it holds now, the
     /// screen-sharing setup and the keys.
     pub(super) async fn follow_accepted(
@@ -37,6 +47,7 @@ impl Pusher {
             self.announced.storage = None;
             self.folders.send_replace(Some(policy.clone()));
         }
+        self.keep_awake.ask(accepted.keep_awake);
         self.estimate.follow(accepted.request_estimate, now);
         if batch.location.is_some()
             && let Some(receiver) = &mut self.location

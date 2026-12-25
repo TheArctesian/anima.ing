@@ -119,6 +119,7 @@ async fn push(
         profile_handles: None,
         screen_sharing: None,
         rotate_key: false,
+        keep_awake: None,
         hub: None,
     })
     .into_response()

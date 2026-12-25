@@ -231,7 +231,7 @@ describe('warning badge (RA-020, D-6)', () => {
     expect(badge?.textContent.replace(/\p{Co}/gu, '').trim()).toBe('Warning');
     // Below bp-compact the word is visually hidden but stays in its own element (RA-020, UI-003).
     expect(badge?.querySelector('.label')?.textContent).toBe('Warning');
-    const lines = warningLines(['RDP_SECURITY', 'UNENCRYPTED_VNC']);
+    const lines = warningLines(['RDP_SECURITY']);
     expect(badgeButton()?.getAttribute('aria-label')).toBe(`Warning: ${WARNING_MEANING} ${lines.join(' ')}`);
     badgeButton()?.click();
     flushSync();
@@ -240,8 +240,8 @@ describe('warning badge (RA-020, D-6)', () => {
     expect([...(tip?.querySelectorAll('li') ?? [])].map((line) => line.textContent)).toEqual(lines);
   });
 
-  it('RA-020: a card without warnings shows no badge, and a table row with warnings shows one', () => {
-    showCard({});
+  it('RA-020: a card whose VNC is not encrypted shows no badge, and a table row with warnings shows one', () => {
+    showCard({ accessWarnings: ['UNENCRYPTED_VNC'] });
     expect(document.querySelector('.badge')).toBeNull();
     document.body.replaceChildren();
     app = mount(DeviceTable, {

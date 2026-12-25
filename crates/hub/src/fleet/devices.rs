@@ -4,6 +4,7 @@
 pub(crate) mod folders;
 pub mod graphql;
 mod hub_device;
+pub(crate) mod keep_awake;
 mod loaders;
 mod mac;
 pub(crate) mod map;

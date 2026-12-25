@@ -2,6 +2,7 @@ import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { checksApi } from '$lib/checks/api';
 import { devicesApi } from '$lib/devices/client';
+import { keepAwakeCalls } from '$lib/devices/keep-awake/api';
 import { screenSharingCalls } from '$lib/devices/screen-sharing/calls';
 import type { Hub, HubResult } from '$lib/hub/hub';
 import type { usePage } from '$lib/page/workspace/context';
@@ -22,7 +23,7 @@ export interface DetailCalls {
 export function detailCalls(hub: Hub, detail: Detail, onDeleted: () => void): DetailCalls {
   const connections = sessionsApi(hub);
   const checks = checksApi(hub);
-  const settingsHub = { devices: devicesApi(hub), sessions: connections, webInterfaces: webInterfacesApi(hub), screenSharing: screenSharingCalls(hub) };
+  const settingsHub = { devices: devicesApi(hub), sessions: connections, webInterfaces: webInterfacesApi(hub), screenSharing: screenSharingCalls(hub), keepAwake: keepAwakeCalls(hub, detail.id) };
   return {
     settings: settingsCalls(detail.id, settingsHub, detail),
     onTest: connections.testConnection,

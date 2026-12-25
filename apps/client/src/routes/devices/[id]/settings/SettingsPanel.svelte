@@ -1,6 +1,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import type { DeviceDetail } from '$lib/devices/api';
+  import { canStayAwake } from '$lib/devices/keep-awake/keep-awake';
   import type { ConnectionTestResult } from '$lib/devices/form/connection-test';
   import { formValues } from '$lib/devices/form/values';
   import WebInterfaces from '$lib/devices/form/web/WebInterfaces.svelte';
@@ -18,9 +19,10 @@
   import DeviceSection from './device/DeviceSection.svelte';
   import HostingSection from './device/HostingSection.svelte';
   import MonitoringSection from './device/MonitoringSection.svelte';
+  import PowerSection from './device/PowerSection.svelte';
   import SessionsSection from './device/SessionsSection.svelte';
   import { SettingsDraft, type Later } from './draft.svelte';
-  import { INDEX, SECTIONS } from './sections';
+  import { indexOf, SECTIONS } from './sections';
 
   interface Props {
     device: DeviceDetail;
@@ -45,6 +47,7 @@
   // The draft lives as long as the tab; it reads the saved device afresh for each change.
   // svelte-ignore state_referenced_locally
   const draft = new SettingsDraft(() => saved, (values) => calls.onSave(values), later);
+  const power = $derived(canStayAwake(device));
   let confirming = $state(false);
   let root = $state<HTMLElement>();
 
@@ -69,6 +72,7 @@
     <div class="groups">
     <DeviceSection {draft} macSource={device.macAddressSource} />
     <MonitoringSection {draft} {device} {daemon} {now} {onOpenChecks} />
+    {#if power}<PowerSection calls={calls.keepAwake} silent={device.metricsStale} />{/if}
     <ConnectionsSection {draft} {device} {saved} {calls} {section} {onTest} />
     <HostingSection host={device.host} os={device.os} shell={daemon.shell} />
     <SessionsSection {draft} deviceId={device.id} />
@@ -82,7 +86,7 @@
     </section>
     </div>
   </div>
-  <PageIndex entries={INDEX} label="On this page" heading="On this page" narrow="hidden" />
+  <PageIndex entries={indexOf(power)} label="On this page" heading="On this page" narrow="hidden" />
 </div>
 
 <ConfirmModal
