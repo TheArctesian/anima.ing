@@ -157,4 +157,4 @@ No task can start before a ruling names it.
 | OD-TMP2 | What is the longest time? | (A) 24 hours. (B) 4 hours. (C) 7 days. Recommendation: A | Open |
 | OD-TMP3 | Can a grant permit a command in a shell? | (A) No, only named operations. (B) Yes, on one device. Recommendation: A. An API key cannot open a session today (INT-003), and a shell makes each other limit empty | Open |
 | OD-TMP4 | Does an approval need Face ID or a fingerprint on the phone? | (A) Yes, for a change operation. (B) No. Recommendation: A, where the phone has it | Open |
-| OD-TMP5 | When is it built? | (A) After the first version of [problem-agents.md](problem-agents.md) shows that agents need it. (B) Now. Recommendation: A. Until then nobody waits for it | Open |
+| OD-TMP5 | When is it built? | (A) After the first version of [problem-agents-plan.md](../plans/problem-agents-plan.md) shows that agents need it. (B) Now. Recommendation: A. Until then nobody waits for it | Open |

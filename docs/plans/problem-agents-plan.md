@@ -1,24 +1,24 @@
 ---
-kind: Proposal
-state: Direction decided
-evidence: R-NEW-problemtrigger (2026-12-25) decides OD-PRB1: a problem is a trigger of a bot. R-NEW-problemplace (2026-12-25) decides OD-PRB2: the hub picks the best machine for the run. R-NEW-problemlogin (2026-12-25) decides OD-PRB7: on a machine of the operator, the run has their login. R-NEW-problemfix (2026-12-25) decides OD-PRB3: the agent repairs with no approval, with three protections. R-NEW-problemask (2026-12-25) adds the option "Ask first for risky changes". R-NEW-problemnight (2026-12-25) decides OD-PRB5: the agent starts and tells the person at once, at each hour. R-NEW-problemwait (2026-12-25) decides OD-PRB6: the hub waits 3 minutes. R-NEW-problemlogs (2026-12-25) decides OD-PRB4: a run on the hub can read the last lines of a service log. Version 1 (2026-12-25) is the first form, written at the word of the operator in chat. PRB-001 to PRB-040 are not approved. Nothing is built from it. It has no open decision.
+kind: Plan
+state: Approved. R-NEW-problemplan approves PRB-001 to PRB-040. No task is started. A change of a contract needs its own ruling (CON-001)
+evidence: Version 2 (2026-12-25): R-NEW-problemplan (operator, 2026-12-25: "Approve and push") approves PRB-001 to PRB-040 and the tasks PB0 to PB8. R-NEW-problemtrigger (2026-12-25) decides OD-PRB1: a problem is a trigger of a bot. R-NEW-problemplace (2026-12-25) decides OD-PRB2: the hub picks the best machine for the run. R-NEW-problemlogin (2026-12-25) decides OD-PRB7: on a machine of the operator, the run has their login. R-NEW-problemfix (2026-12-25) decides OD-PRB3: the agent repairs with no approval, with three protections. R-NEW-problemask (2026-12-25) adds the option "Ask first for risky changes". R-NEW-problemnight (2026-12-25) decides OD-PRB5: the agent starts and tells the person at once, at each hour. R-NEW-problemwait (2026-12-25) decides OD-PRB6: the hub waits 3 minutes. R-NEW-problemlogs (2026-12-25) decides OD-PRB4: a run on the hub can read the last lines of a service log. Version 1 (2026-12-25) is the first form, written at the word of the operator in chat. Nothing is built. It has no open decision.
 ---
 
-# Proposal: problems that start an agent (a check fails, an agent finds the cause and repairs it)
+# Plan: problems that start an agent (a check fails, an agent finds the cause and repairs it)
 
-Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this proposal (PLN-005).
+Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this plan (PLN-005).
 
-Version: 1. Date: 2026-12-25.
+Version: 2. Date: 2026-12-25.
 From: the operator, 2026-12-25, in the session that compared Anima.ing with Pi Roam. They asked for a plan for each of nine ideas; this is one.
-Status: the header of this document holds the state (PLN-020). It is a proposal: build nothing from it (PLN-007).
+Status: the header of this document holds the state (PLN-020). Approved by R-NEW-problemplan; it was `proposals/problem-agents.md` before.
 Map: [work-plan.md](../work-plan.md), categories See and Use. It serves row 4.24 of the
 [priority order](../plan/priorities.md), because it adds a trigger to the bots of Code (THR-261).
 Identifiers: PRB-001 to PRB-040, OD-PRB1 to OD-PRB7, tasks PB0 to PB8.
 Language: STE (design specification Section 0).
 
-## 1. The proposal in short
+## 1. The plan in short
 
-Anima.ing sees a problem, and Anima.ing runs agents. The two parts are not connected. This proposal connects them.
+Anima.ing sees a problem, and Anima.ing runs agents. The two parts are not connected. This plan connects them.
 
 A check goes Down at 03:00. The hub waits to see if the problem ends by itself. If it does not, the hub collects the
 facts and starts an agent. The agent finds the probable cause, repairs it, and proves that the repair works. The person reads
@@ -45,14 +45,14 @@ Read on `origin/dev` at `c200c40a37` (2026-12-25). "Built" means that the code i
 
 ### 2.1 Overlap (PLN-004)
 
-| Part | Owner | This proposal |
+| Part | Owner | This plan |
 | --- | --- | --- |
-| Bots, runs, triggers, limits | [agent-threads.md](agent-threads.md) Section 4.22 | Adds one kind of trigger and a bot without a repository. All other rules stay |
+| Bots, runs, triggers, limits | [agent-threads.md](../proposals/agent-threads.md) Section 4.22 | Adds one kind of trigger and a bot without a repository. All other rules stay |
 | When a problem starts and ends | design-spec.md (NOT, CHK, DEV-026) | Reads the decision. It adds no second rule for Down |
-| A restart of a watched program, with no agent | [watchdog.md](watchdog.md) | Comes first. An agent starts only when the watchdog gave up or does not watch the thing |
-| Undo of a repair | [undo-and-rehearsal.md](undo-and-rehearsal.md) | Uses its words. A repair shows if it can be put back |
-| Goals and proof | [goals-with-proof.md](goals-with-proof.md) | Uses the check "stays up" to prove a repair |
-| Updates that start by themselves | R-249 | Not changed. This proposal starts no update |
+| A restart of a watched program, with no agent | [watchdog.md](../proposals/watchdog.md) | Comes first. An agent starts only when the watchdog gave up or does not watch the thing |
+| Undo of a repair | [undo-and-rehearsal.md](../proposals/undo-and-rehearsal.md) | Uses its words. A repair shows if it can be put back |
+| Goals and proof | [goals-with-proof.md](../proposals/goals-with-proof.md) | Uses the check "stays up" to prove a repair |
+| Updates that start by themselves | R-249 | Not changed. This plan starts no update |
 
 ## 3. Requirements
 
@@ -151,7 +151,7 @@ Read on `origin/dev` at `c200c40a37` (2026-12-25). "Built" means that the code i
 ### 3.7 Limits and records
 
 - **PRB-027.** The rules of the bots stay: the confirmation of the terms (THR-273), the usage limit (THR-276), one run at
-  a time, and pause. "Pause agent changes" (MCP-049) also stops each repair of this proposal.
+  a time, and pause. "Pause agent changes" (MCP-049) also stops each repair of this plan.
 - **PRB-028.** The audit log keeps: the problem, the run, each look by name, each change, and who approved or stopped it. It keeps
   no log line, no prompt and no report (THR-280, LOG-007).
 - **PRB-029.** Each function has its `anima` command and its MCP tool in the order of CMD-030, except the approval of PRB-022.
@@ -183,13 +183,14 @@ The problem on the Devices page (DEV-026) gets the line "An agent is looking" an
 
 ## 6. Tasks
 
-No task can start before a ruling names it.
+R-NEW-problemplan approves these tasks. A session claims a task before it builds (PLN-022). The order is the cause (PB1 to PB5), then the protections
+(PB6), then the repairs (PB7, PB8).
 
 | Task | Work | Needs | State |
 | --- | --- | --- | --- |
 | PB0 | A record in `research/`: 20 old problems of the hub of the operator, the brief that the hub could make for each, and what is missing in it | Permission to read those records | Not started |
-| PB1 | The brief as a pure function, with the fence and the redaction, and `anima` prints it for one problem. It helps a person with no agent too | Approval of Section 3.2 | Not started |
-| PB2 | The contract texts: the trigger, the bot with no repository, the report | Approval of the texts | Not started |
+| PB1 | The brief as a pure function, with the fence and the redaction, and `anima` prints it for one problem. It helps a person with no agent too | Nothing | Not started |
+| PB2 | The contract texts: the trigger, the bot with no repository, the report | A ruling for the texts (CON-001) | Not started |
 | PB3 | The trigger with its wait, its grouping and its limits, and a report from the brief alone | PB1, PB2, a security read | Not started |
 | PB4 | The mockup, then the report on the phone and on the Devices page | PB3 | Not started |
 | PB5 | The look list in the daemon, for a run on the hub | PB3 | Not started |
@@ -213,7 +214,7 @@ No task can start before a ruling names it.
 - A test presses Stop during a command. No later command of the run may start.
 - A human check on the phone, with a real full disk on a test device.
 
-## 8. Not in this proposal
+## 8. Not in this plan
 
 - Agents that watch all the time; a prediction of a problem that did not start.
 - Problems of an application that Anima.ing does not watch.
