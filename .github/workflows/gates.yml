@@ -448,7 +448,7 @@ jobs:
           GATES_DOCUMENTS_ONLY: ${{ needs.base.outputs.documents_only }}
         run: bun quality/bin/gates.ts --group bun,quality
 
-  # The browser tests of the client in WebKit, on the production build (R-NEW-browsergate).
+  # The browser tests of the client in WebKit, on the production build.
   browsers:
     needs: base
     if: needs.base.outputs.browsers == 'true'
