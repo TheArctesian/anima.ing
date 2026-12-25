@@ -88,6 +88,13 @@ interface Screen {
   captures: number[];
 }
 
+function routeStates(node: ts.Node, file: ts.SourceFile) {
+  const outer = ts.findAncestor(node, ts.isArrowFunction);
+  const nested = outer && ts.isCallExpression(outer.parent) ? outer.parent.expression : undefined;
+  return nested && ts.isPropertyAccessExpression(nested) && nested.name.text === 'flatMap'
+    ? literalArray(nested.expression, file) : undefined;
+}
+
 // The design board declares groups of named paths in routes({...}) and Object.entries({...}).
 function routeNames(node: ts.CallExpression, file: ts.SourceFile): Screen[] {
   const [input] = node.arguments;
@@ -95,10 +102,7 @@ function routeNames(node: ts.CallExpression, file: ts.SourceFile): Screen[] {
   const record = ts.isAsExpression(input) ? input.expression : input;
   if (!ts.isObjectLiteralExpression(record)) return [];
   const map = node.parent.parent;
-  const outer = ts.findAncestor(node, ts.isArrowFunction);
-  const nested = outer && ts.isCallExpression(outer.parent) ? outer.parent.expression : undefined;
-  const states = nested && ts.isPropertyAccessExpression(nested) && nested.name.text === 'flatMap'
-    ? literalArray(nested.expression, file) : undefined;
+  const states = routeStates(node, file);
   const pattern = states && ts.isCallExpression(map) ? map.arguments[0]?.getText().match(/name:\s*`([^`]+)`/)?.[1] : undefined;
   if (node.expression.getText() === 'Object.entries' && !ts.isCallExpression(map)) return [];
   return record.properties.filter(ts.isPropertyAssignment).flatMap(({ name }) => {
