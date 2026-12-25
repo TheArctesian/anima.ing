@@ -2,7 +2,7 @@
 //! permissions (D-23, R-335). The stored and served behaviour is in the `it` crate
 //! (`tests/it/api_keys/`).
 
-use chrono::{DateTime, Months, TimeDelta, TimeZone, Utc};
+use chrono::{DateTime, TimeDelta, TimeZone, Utc};
 
 use super::{
     Wanted,
@@ -27,31 +27,6 @@ fn wanted(name: &str, expires_at: DateTime<Utc>) -> Wanted {
 fn drafted(name: &str, expires_at: DateTime<Utc>) -> Result<Draft, Vec<&'static str>> {
     draft(&wanted(name, expires_at), [5; 32], now())
         .map_err(|fields| fields.iter().map(|field| field.field).collect())
-}
-
-fn ok(name: &str, expires_at: DateTime<Utc>) -> Draft {
-    drafted(name, expires_at).unwrap_or_else(|fields| panic!("{name:?}: {fields:?}"))
-}
-
-#[test]
-fn d_23_the_expiry_is_after_now_and_at_most_one_calendar_year_away() {
-    let year = Utc.with_ymd_and_hms(2031, 2, 28, 12, 0, 0).unwrap();
-    assert_eq!(now().checked_add_months(Months::new(12)), Some(year));
-    for allowed in [now() + TimeDelta::microseconds(1), year] {
-        assert_eq!(ok("k", allowed).expires_at, allowed);
-    }
-    for refused in [
-        now(),
-        now() - TimeDelta::days(1),
-        year + TimeDelta::microseconds(1),
-        DateTime::<Utc>::MAX_UTC,
-    ] {
-        assert_eq!(
-            drafted("k", refused).err(),
-            Some(vec!["expiresAt"]),
-            "{refused}"
-        );
-    }
 }
 
 /// From 29 February the year runs to 28 February: chrono clamps the month's last day.

@@ -43,6 +43,10 @@ async fn net_002_an_unreadable_list_closes_the_connection_before_any_tls() {
     }
     let lines = capture.lines();
     assert_eq!(lines.len(), 1, "logged once, not per connection: {lines:?}");
+    assert_eq!(
+        lines[0]["fields"]["fault"], "database_unreachable",
+        "{lines:?}"
+    );
 }
 
 #[tokio::test]
@@ -100,22 +104,5 @@ async fn net_002_d_11_a_peer_refused_at_accept_is_written_once_a_minute(pool: Pg
         access_warnings(&pool).await,
         refused,
         "once a minute per address"
-    );
-}
-
-#[tokio::test]
-async fn net_002_an_unreadable_list_is_logged_once_a_minute_not_per_connection() {
-    let (capture, _guard) = crate::fleet::events::process_log::tests::capture::capture_log("error");
-    let edge = edge(&[]);
-    for _ in 0..5 {
-        edge.unavailable(&crate::fleet::access::Error::Unreachable(
-            sqlx::Error::PoolTimedOut,
-        ));
-    }
-    let lines = capture.lines();
-    assert_eq!(lines.len(), 1, "{lines:?}");
-    assert_eq!(
-        lines[0]["fields"]["fault"], "database_unreachable",
-        "{lines:?}"
     );
 }
