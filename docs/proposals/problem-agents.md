@@ -1,7 +1,7 @@
 ---
 kind: Proposal
 state: Draft
-evidence: R-NEW-problemtrigger (2026-12-25) decides OD-PRB1: a problem is a trigger of a bot. Version 1 (2026-12-25) is the first form, written at the word of the operator in chat. PRB-001 to PRB-030 are not approved. Nothing is built from it. Its open decisions are OD-PRB2 to OD-PRB6.
+evidence: R-NEW-problemtrigger (2026-12-25) decides OD-PRB1: a problem is a trigger of a bot. R-NEW-problemplace (2026-12-25) decides OD-PRB2: the hub picks the best machine for the run. Version 1 (2026-12-25) is the first form, written at the word of the operator in chat. PRB-001 to PRB-034 are not approved. Nothing is built from it. Its open decisions are OD-PRB3 to OD-PRB7.
 ---
 
 # Proposal: problems that start an agent (a check fails, an agent finds the cause, a person approves the repair)
@@ -13,7 +13,7 @@ From: the operator, 2026-12-25, in the session that compared Anima.ing with Pi R
 Status: the header of this document holds the state (PLN-020). It is a proposal: build nothing from it (PLN-007).
 Map: [work-plan.md](../work-plan.md), categories See and Use. It serves row 4.24 of the
 [priority order](../plan/priorities.md), because it adds a trigger to the bots of Code (THR-261).
-Identifiers: PRB-001 to PRB-030, OD-PRB1 to OD-PRB6, tasks PB0 to PB7.
+Identifiers: PRB-001 to PRB-034, OD-PRB1 to OD-PRB7, tasks PB0 to PB8.
 Language: STE (design specification Section 0).
 
 ## 1. The proposal in short
@@ -84,7 +84,8 @@ Read on `origin/dev` at `c200c40a37` (2026-12-25). "Built" means that the code i
   services and containers, the last 200 lines of one service log, the listening ports, and the mounts. The arguments are
   names from an earlier answer, never a free text.
 - **PRB-012.** A run of this trigger must not get a login token, a device credential, an API key with write scope, a
-  session or a change tool. Its container holds none today (K12). A test must prove each point.
+  session or a change tool. The container of the hub holds none today (K12). A test must prove each point. OD-PRB7 asks if this
+  rule also holds on a machine that is not the hub.
 - **PRB-013.** An answer of the look list passes the redaction function (RED-001) and has a limit of 32 KiB. The person
   can turn off the log read for a device.
 - **PRB-014.** When the device cannot be reached, the agent has only the records of the hub. The report must say
@@ -113,7 +114,18 @@ Read on `origin/dev` at `c200c40a37` (2026-12-25). "Built" means that the code i
   that time. Otherwise it says "The repair did not work", and proposes nothing more by itself.
 - **PRB-026.** A proposal ends when the problem ends or after 24 hours.
 
-### 3.5 Limits and records
+### 3.5 Where the run works (R-NEW-problemplace)
+
+- **PRB-031.** The hub must pick the machine for each run from the hub and the nodes, as "any device" does (THR-291), and then by
+  the free memory and processor (ROU-002). The person can pin a machine (ROU-006).
+- **PRB-032.** The hub must not pick the device that has the problem, a device that depends on it, or a device that has an open
+  problem of its own.
+- **PRB-033.** The choice never gives the run more access (ROU-003). A machine that cannot hold the limits of PRB-012 is not a
+  candidate, until OD-PRB7 decides something different.
+- **PRB-034.** The report names the machine and the reason in one line (ROU-004). When no machine can take the run, the notification says so, and
+  the run waits as THR-265 says.
+
+### 3.6 Limits and records
 
 - **PRB-027.** The rules of the bots stay: the confirmation of the terms (THR-273), the usage limit (THR-276), one run at
   a time, and pause. "Pause agent changes" (MCP-049) also stops each repair of this proposal.
@@ -152,12 +164,13 @@ No task can start before a ruling names it.
 | --- | --- | --- | --- |
 | PB0 | A record in `research/`: 20 old problems of the hub of the operator, the brief that the hub could make for each, and what is missing in it | Permission to read those records | Not started |
 | PB1 | The brief as a pure function, with the fence and the redaction, and `anima` prints it for one problem. It helps a person with no agent too | Approval of Section 3.2 | Not started |
-| PB2 | The contract texts: the trigger, the bot with no repository, the report | OD-PRB2 | Not started |
+| PB2 | The contract texts: the trigger, the bot with no repository, the report | OD-PRB7 | Not started |
 | PB3 | The trigger with its wait, its grouping and its limits, and a report from the brief alone | PB1, PB2, a security read | Not started |
 | PB4 | The mockup, then the report on the phone and on the Devices page | PB3 | Not started |
 | PB5 | The look list in the daemon | PB3, OD-PRB4 | Not started |
 | PB6 | The approval of a named action, then of a command | PB4, a security read | Not started |
 | PB7 | The watch after a repair (PRB-025) | PB6; GOA-008 | Not started |
+| PB8 | The choice of the machine (PRB-031 to PRB-034). With OD-PRB7 A, also the locked container on a node, which does not exist today | PB3, OD-PRB7, a security read | Not started |
 
 **The smallest useful version is PB1 to PB4:** a cause on the phone, and the person does the repair.
 
@@ -182,8 +195,9 @@ No task can start before a ruling names it.
 | ID | Question | Options and recommendation | State |
 | --- | --- | --- | --- |
 | OD-PRB1 | Is this a trigger of a bot, or a function of its own? | (A) A trigger of a bot. (B) A separate "problem agent". Recommendation: A, because the runs, limits and terms exist already | Decided (R-NEW-problemtrigger): A |
-| OD-PRB2 | Where does the run work? | (A) On the hub, with no way into a device. (B) On a machine that you select, with your login. Recommendation: A for the first version. B gives the agent a full shell, so "only looks" would be a promise and not a fact | Open |
+| OD-PRB2 | Where does the run work? | (A) On the hub, with no way into a device. (B) On a machine that you select, with your login. Recommendation: A for the first version. B gives the agent a full shell, so "only looks" would be a promise and not a fact | Decided (R-NEW-problemplace): neither. The hub picks the machine with the most free resources that fits the situation (PRB-031 to PRB-034) |
 | OD-PRB3 | Can a repair run without you, later? | (A) No. (B) Yes, for named actions that can be put back and that you selected before. Recommendation: A now. Ask again after 50 repairs that you approved | Open |
 | OD-PRB4 | Can the agent read the last lines of a service log? | (A) Yes, after redaction, with a switch for each device. (B) No. Recommendation: A. Many causes are only in the log, but a log can hold private text | Open |
 | OD-PRB5 | Does the agent start at night, or wait for the morning? | (A) At once. (B) Only the message waits, by your quiet hours. (C) Both wait. Recommendation: B | Open |
 | OD-PRB6 | How long does the hub wait before it starts an agent? | (A) 3 minutes. (B) 10 minutes. (C) None. Recommendation: A | Open |
+| OD-PRB7 | When the run works on a machine that is not the hub, what can it reach? | (A) The same as on the hub: a locked container with no login, so it can only look. Until that container exists on nodes, only the hub is a candidate. (B) Your login, as each thread has. Then each node can be picked at once, but the agent can change your machines with no question. Recommendation: A, because the run starts with nobody there and reads text of a broken machine | Open |

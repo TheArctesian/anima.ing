@@ -10605,3 +10605,16 @@ Operator, 2026-12-25, first-hand in the session that records it. They were asked
 
 It decides the direction of OD-PRB1 only. The runs, the limits and the confirmation of the terms of the bots apply. It approves
 no requirement, names no task and changes no contract (PLN-007, CON-001). OD-PRB2 to OD-PRB6 stay open.
+
+## R-NEW-problemplace — The hub picks the best machine for a run that a problem starts
+
+Operator, 2026-12-25, first-hand in the session that records it. They were asked OD-PRB2 of
+[problem-agents.md](proposals/problem-agents.md): does the run work on the hub, with no way into a device (A, the recommendation), or
+on a machine that they select, with their login (B)? The answer: "I think whatever has the most resources to run on or whatever is the
+best for the situation".
+
+It decides the place: the hub picks the machine, by its free resources and by the situation. The session reads it as the choice "any device"
+of THR-291 with the placement of ROU-002, and wrote PRB-031 to PRB-034 as a proposal of the details.
+
+It does not decide what the run can reach on that machine. The answer does not speak of it, and ROU-003 says that routing never widens
+access. OD-PRB7 asks this. It approves no requirement and names no task (PLN-007).

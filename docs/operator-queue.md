@@ -237,11 +237,11 @@ This document is generated: `bun run quality:register` writes it from the docume
 | Q3 | Power meters: which plug types first? | Decide after the research task in P4. | [proposals/power-health.md](proposals/power-health.md) |
 | Q4 | Is this a part of Phase 3 metrics work or a new phase? | A new package set after the one-click spikes report, so the two do not compete for the same builders. | [proposals/power-health.md](proposals/power-health.md) |
 | Q5 | Does the hub keep the power use of each program over time, or only the latest list? | The latest list only at the start. History is large and its value is not proved. | [proposals/power-health.md](proposals/power-health.md) |
-| OD-PRB2 | Where does the run work? | Open | [proposals/problem-agents.md](proposals/problem-agents.md) |
 | OD-PRB3 | Can a repair run without you, later? | Open | [proposals/problem-agents.md](proposals/problem-agents.md) |
 | OD-PRB4 | Can the agent read the last lines of a service log? | Open | [proposals/problem-agents.md](proposals/problem-agents.md) |
 | OD-PRB5 | Does the agent start at night, or wait for the morning? | Open | [proposals/problem-agents.md](proposals/problem-agents.md) |
 | OD-PRB6 | How long does the hub wait before it starts an agent? | Open | [proposals/problem-agents.md](proposals/problem-agents.md) |
+| OD-PRB7 | When the run works on a machine that is not the hub, what can it reach? | Open | [proposals/problem-agents.md](proposals/problem-agents.md) |
 | OD-SPW1 | Can agents read parts of old conversations? | Open | [proposals/search-past-work.md](proposals/search-past-work.md) |
 | OD-SPW2 | Is the search in PostgreSQL? | Open | [proposals/search-past-work.md](proposals/search-past-work.md) |
 | OD-SPW3 | Do you want a search by meaning later? | Open | [proposals/search-past-work.md](proposals/search-past-work.md) |
