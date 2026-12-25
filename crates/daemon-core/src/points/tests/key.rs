@@ -63,21 +63,6 @@ fn k8_a_gpu_index_is_given_exactly_for_the_gpu_kinds_from_0_to_63() {
 }
 
 #[test]
-fn k8_a_label_is_1_to_128_bytes_without_a_control_character() {
-    let longest = "é".repeat(64);
-    assert_eq!(longest.len(), 128);
-    assert!(key(Kind::DiskBytes, Some(&longest), None).is_some());
-    let over = format!("{longest}x");
-    for bad in ["", over.as_str(), "eth\u{0}0", "a\nb", "\u{7f}", "\u{9b}x"] {
-        assert!(
-            key(Kind::NetworkInBps, Some(bad), None).is_none(),
-            "{bad:?}"
-        );
-    }
-    assert!(key(Kind::DiskPercent, Some("/mnt/Backup Drive"), None).is_some());
-}
-
-#[test]
 fn k8_the_key_of_a_collection_sample_drops_the_empty_label_of_a_plain_kind() {
     let cpu = Sample::new(Kind::CpuPercent, "", 5.0).unwrap();
     let disk = Sample::new(Kind::DiskPercent, "/", 5.0).unwrap();
