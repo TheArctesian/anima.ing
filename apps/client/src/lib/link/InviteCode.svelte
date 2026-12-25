@@ -22,7 +22,8 @@
     <div class="pair">
       <QrCode text={invite.invite} label={name === '' ? 'Device enrollment invite' : `Invite for ${name}`} />
       <div class="side">
-        <p>On {name || 'the device you’re adding'}, open Anima.ing and choose <strong>Scan enrollment QR</strong>. You can also paste the key. It works once.</p>
+        {#if name}<p class="name">{name}</p>{/if}
+        <p>Open Anima.ing on the device you’re adding and choose <strong>Scan enrollment QR</strong>. You can also paste the key. It works once.</p>
         <!-- Not a live region: a countdown read out every second would drown the page. -->
         <p class="left">Expires in <time datetime={invite.expiresAt}><Odometer value={countdownText(left)} /></time></p>
       </div>
@@ -34,7 +35,16 @@
 </div>
 
 <style>
+  /* Keep the QR quiet zone intact even after scrolling back from Copy. */
+  :global(.surface[role="dialog"] > .body):has(.invite) { mask-image: none; }
+
+  .name { font-weight: var(--weight-medium); }
+
   .invite {
+    container-type: inline-size;
+    grid-template-columns: minmax(0, 1fr);
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
     display: grid;
     gap: var(--space-3);
   }
@@ -44,6 +54,25 @@
     grid-template-columns: auto minmax(0, 1fr);
     gap: var(--space-4);
     align-items: center;
+  }
+
+  .pair :global(.qr) {
+    max-inline-size: min(100%, 45dvh);
+    block-size: auto;
+    aspect-ratio: 1;
+    justify-self: center;
+  }
+
+  @container (width < 26rem) {
+    .pair {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-3);
+    }
+  }
+
+  @container (width < 19rem) {
+    .invite :global(.copy .row) { flex-direction: column; }
+    .invite :global(.copy .text) { flex: none; inline-size: 100%; box-sizing: border-box; }
   }
 
   .side {

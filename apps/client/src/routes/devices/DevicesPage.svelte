@@ -206,9 +206,9 @@
   <DeviceScreen {active} listVersion={listVersion + (hub.status.current.copyEnds ?? 0)} {query} onQueryChange={changeQuery} onAddDevice={() => { result = null; panel = 'choose'; }} onConnect={connect} onOpenWeb={openWeb} {wake} {screenSharing} />
 </section>
 
-<Modal open={panel !== null} title={panel === 'invite' ? 'Enroll another device' : panel === 'cloud' ? 'Your cloud servers' : 'Add device'} preset="md" dismissible onClose={close}>
+<Modal open={panel !== null} title={panel === 'invite' ? 'Enroll another device' : panel === 'cloud' ? 'Your cloud servers' : 'Add device'} preset="md" solid={panel === 'invite'} reflow={panel === 'invite'} size={panel === 'invite' ? 'guide' : 'content'} dismissible onClose={close}>
   {#if panel === 'invite'}
-    <div class="choices">
+    <div class="choices invite">
       <InviteMaker api={link} now={clock.current} />
       <FormButton tone="ghost" onclick={() => (panel = 'choose')}>Back</FormButton>
     </div>
@@ -241,6 +241,10 @@
 <style>
   section { min-inline-size: 0; }
   .choices { display: grid; gap: var(--space-3); justify-items: start; }
+  .choices.invite { grid-template-columns: minmax(0, 1fr); }
+  @media (pointer: coarse), (max-width: 767.98px) {
+    .choices.invite > :global(button) { min-block-size: var(--target-min-touch); }
+  }
   .choices.mobile { justify-items: stretch; }
   .choices p { margin: 0; }
 </style>
