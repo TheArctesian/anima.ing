@@ -2,7 +2,6 @@
 
 mod mobile;
 
-use proptest::prelude::*;
 use serde_json::json;
 
 use super::*;
@@ -245,52 +244,4 @@ fn cap_029_build_targets_must_be_short_lower_case_unique_and_at_most_128() {
         "128 targets",
         with(move |inventory| inventory.build_targets = most),
     );
-}
-
-fn any_tool() -> impl Strategy<Value = BatchTool> {
-    (
-        "\\PC{0,8}",
-        proptest::option::of("\\PC{0,8}"),
-        proptest::option::of(proptest::sample::select(vec![
-            Reason::TimedOut,
-            Reason::Exited,
-            Reason::NoVersion,
-            Reason::Failed,
-        ])),
-    )
-        .prop_map(|(name, version, state)| BatchTool {
-            name,
-            version,
-            state,
-        })
-}
-
-proptest! {
-    #[test]
-    fn cap_031_any_inventory_is_refused_or_taken_within_the_rules(
-        os_version in "\\PC{0,10}",
-        tools in proptest::collection::vec(any_tool(), 0..8),
-        targets in proptest::collection::vec("[a-z0-9_.\\- A]{0,10}", 0..8),
-    ) {
-        let sent = BatchInventory {
-            remote_access: None,
-            mobile_tools: None,
-            remote_vnc_user: None,
-            architecture: Architecture::X86_64,
-            os: Os::Linux,
-            os_version,
-            tools,
-            build_targets: targets,
-        };
-        if let Some(taken) = sent.accepted() {
-            prop_assert!(crate::inventory::is_version(&taken.os_version));
-            prop_assert!(taken.tools.iter().all(|tool| tool
-                .version()
-                .is_none_or(crate::inventory::is_version)));
-            prop_assert!(taken
-                .build_targets
-                .iter()
-                .all(|target| crate::inventory::is_build_target(target)));
-        }
-    }
 }

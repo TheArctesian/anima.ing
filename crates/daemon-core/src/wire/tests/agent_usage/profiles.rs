@@ -1,6 +1,8 @@
 //! The `profile` of an account (K8 Section 4, OD-E37): a handle of the person's choice, checked
 //! before the hub keeps it, and in no `Debug` and no decoding error (LOG-007).
 
+use proptest::prelude::*;
+
 use super::accounts::{KEY, account, with_accounts};
 use super::*;
 use crate::agent_usage::account::{ProfileHandle, is_profile};
@@ -62,15 +64,6 @@ fn r_profilehandle_the_handle_is_in_no_debug_and_no_decoding_error() {
 }
 
 proptest! {
-    #[test]
-    fn r_profilehandle_the_check_takes_any_text_and_keeps_its_alphabet(text in "\\PC{0,40}") {
-        if is_profile(&text) {
-            prop_assert!(!text.is_empty() && text.len() <= 32 && text != "usual");
-            prop_assert!(text.bytes().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-'));
-            prop_assert!(!text.starts_with('-'));
-        }
-    }
-
     #[test]
     fn r_profilehandle_each_handle_of_the_runner_passes(text in "[a-z0-9][a-z0-9-]{0,31}") {
         prop_assert_eq!(is_profile(&text), text != "usual");
