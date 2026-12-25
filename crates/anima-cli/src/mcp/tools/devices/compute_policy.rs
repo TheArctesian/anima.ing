@@ -65,7 +65,7 @@ pub fn definition_of(tool: DeviceTool) -> Definition {
             "Changes the named values of the device policy of one device and keeps the others: \
              the memory share, the disk share for models, the quiet hours, mains power only, \
              and no new model work while the operator is active. It does not turn the switch \
-             'takes work' on or off; that stays at the machine. Ask the operator first. Returns \
+             'takes work' on or off; that stays at the machine. Returns \
              the policy. An API key may call it only when it holds the permission DEVICE_POLICY.",
         )
         .returns(&[("policy", "object", FIELDS)]);

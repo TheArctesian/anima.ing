@@ -49,7 +49,7 @@ pub use model::{
 };
 pub use quality::QualityNumbers;
 pub use serving::Serving;
-pub use start::{DEFAULT_DPI, DisplayRequest, StartRequest, Waking, Woken, start};
+pub use start::{Command, DEFAULT_DPI, DisplayRequest, StartRequest, Waking, Woken, start};
 pub use terminal::terminal_router;
 pub use tickets::{PendingTicket, Presented, Ticket};
 pub use tunnel::tunnel_router;
