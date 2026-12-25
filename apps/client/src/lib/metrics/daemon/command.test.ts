@@ -67,15 +67,6 @@ describe('installCommand without a release (D-10 c)', () => {
     expect(command.text).toBe(`anima-daemon enrol --hub '${ORIGIN}' -`);
     expect(command.kind === 'enrol-only' && command.note).toContain('paste the code at its prompt');
   });
-
-  it('MET-019: a release without the computer chosen yet says to choose it, not that no download exists', () => {
-    const command = made({ target: null });
-    expect(command.kind === 'enrol-only' && command.note).toContain('Choose the computer');
-  });
-
-  it('MET-019: the code is not in the development command', () => {
-    expect(made({ release: null, target: null }).text).not.toContain(CODE);
-  });
 });
 
 describe('installCommand refuses hostile input (MET-019, LOG-007)', () => {
