@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
-import { HUB_ORIGIN } from '../synthetic/access';
-import type { Screen } from './shots';
-import { section } from './steps';
+import { HUB_ORIGIN } from '../../synthetic/access';
+import type { Screen } from '../shots';
+import { section } from '../steps';
 
 const main = (page: Page) => page.getByRole('navigation', { name: 'Main', exact: true });
 const hosting = (page: Page) => page.getByRole('navigation', { name: 'Hosting sections' });

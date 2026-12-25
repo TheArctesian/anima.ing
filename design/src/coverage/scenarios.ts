@@ -6,7 +6,7 @@ import { screenNames } from './screen-names.ts';
 const browser = 'apps/client/browser/';
 const files = new Bun.Glob(browser + '**/*.{spec,gallery}.ts');
 const design = new Bun.Glob(browser + 'design/**/{capture,*.scene}.ts');
-const screens = new Bun.Glob(browser + 'gallery/screens{,-*}.ts');
+const screens = new Bun.Glob(browser + 'gallery/**/screens{,-*}.ts');
 
 /**
  * DS-00 source inventory, never execution or design evidence. A screen is a named gallery or board

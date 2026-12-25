@@ -52,7 +52,7 @@ function screen(path: string, title: string, catalogue: readonly Declaration[]) 
   const key = path === gallery + 'pictures/extensions.gallery.ts' ? name.replace(/-(light|dark)$/, '') : name;
   return unique(catalogue.filter(row => {
     if (row.kind !== 'screen' || row.dynamic || row.title !== key) return false;
-    return main ? row.path.startsWith(gallery) && /^screens(?:-[^/]+)?\.ts$/.test(row.path.slice(gallery.length))
+    return main ? row.path.startsWith(gallery) && /^(?:[^/]+\/)*screens(?:-[^/]+)?\.ts$/.test(row.path.slice(gallery.length))
       : row.path === path;
   }));
 }

@@ -1,4 +1,4 @@
-import { NAVIGATION_SCREENS } from './screens-navigation';
+import { NAVIGATION_SCREENS } from './navigation/screens-navigation';
 import { DEVICE_LIST_SCREENS } from './screens-devices';
 import { DEVICE_PAGE_SCREENS } from './screens-device-page';
 import { SESSION_SCREENS } from './screens-sessions';
