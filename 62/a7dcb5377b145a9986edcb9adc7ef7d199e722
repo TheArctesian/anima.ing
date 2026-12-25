@@ -1,0 +1,2 @@
+2026-12-25T13:10:08.320Z
+`bun run quality:documents` failed on the merge commit: docs/mockup/records/client-workspaces.md: screen-changed-after-mockup apps/client/src/routes/devices has 4 layout file(s) that changed after fd3ad2dcb; compare [client-workspaces/index.html](client-workspaces/index.html) again
