@@ -41,6 +41,7 @@ members = [
     "crates/model-launcher",
     "crates/anima-speech",
     "crates/anima-microphone",
+    "crates/anima-hold-key",
     "crates/runner-channel",
     "crates/anima-runner",
     "apps/desktop/src-tauri",

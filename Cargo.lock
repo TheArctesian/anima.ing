@@ -427,6 +427,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "anima-hold-key"
+version = "0.1.0"
+dependencies = [
+ "cc",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "anima-hub"
 version = "0.1.0"
 dependencies = [

@@ -60,6 +60,7 @@ cli out crates/daemon/
 cli out crates/anima-jobs/
 cli out crates/anima-speech/
 cli out crates/anima-microphone/
+cli out crates/anima-hold-key/
 cli out crates/model-launcher/
 cli out crates/guac-protocol/
 cli out crates/hub/
@@ -115,6 +116,7 @@ ios out crates/daemon/
 ios out crates/anima-jobs/
 ios out crates/anima-speech/
 ios out crates/anima-microphone/
+ios out crates/anima-hold-key/
 ios out crates/model-launcher/
 ios in crates/daemon-core/
 ios out crates/guac-protocol/
