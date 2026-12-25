@@ -17,8 +17,12 @@ pub mod ready;
 pub mod refresh;
 pub mod removal;
 pub mod render;
+#[path = "units/step/root_shell.rs"]
+pub mod root_shell;
 mod sandbox;
 pub mod session;
+#[path = "units/step/staged.rs"]
+pub mod staged;
 pub mod step;
 pub mod token_file;
 pub(crate) mod trust;

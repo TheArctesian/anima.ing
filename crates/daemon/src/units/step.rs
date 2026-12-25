@@ -24,8 +24,8 @@ pub struct Step {
     pub env: Vec<(&'static str, String)>,
     /// `launchctl bootstrap` right after `bootout` answers EIO for some seconds, so it gets several tries.
     pub retries: &'static [Duration],
-    /// Longer than the deadline of the run, for a download.
-    pub patience: Option<Duration>,
+    /// The files that a root shell removes when this step fails.
+    pub undo: &'static [&'static str],
 }
 
 impl Step {
@@ -37,7 +37,7 @@ impl Step {
             may_not_run: false,
             env: Vec::new(),
             retries: &[],
-            patience: None,
+            undo: &[],
         }
     }
 
@@ -91,9 +91,6 @@ pub(super) fn source_file(text: &str) -> io::Result<tempfile::NamedTempFile> {
 /// # Errors
 /// The I/O error when the program cannot start or be waited on, or [`io::ErrorKind::TimedOut`] past `deadline`.
 pub fn run_step(step: &Step, deadline: Duration) -> io::Result<bool> {
-    let deadline = step
-        .patience
-        .map_or(deadline, |longer| longer.max(deadline));
     let mut ok = run_once(step, deadline)?;
     for pause in step.retries {
         if ok {

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, statSync, writeFileSync } from "node:fs";
-import { APPLICATIONS_SETUP, CODE, commands, DAEMON_INSTALL, daemonCopy, hostingCopies, install, installerFixtures, lines, linkHome, log, remove, VERSION, write, wrongHosting } from "./anima-install.fixture";
+import { APPLICATIONS_SETUP, CODE, commands, DAEMON_INSTALL, daemonCopy, hostingCopies, hosts, install, installerFixtures, lines, linkHome, log, remove, removeAtTerminal, VERSION, write, wrongHosting } from "./anima-install.fixture";
 
 installerFixtures();
 
@@ -82,5 +82,30 @@ describe.skipIf(process.platform === "win32")("the removal of the hosting progra
     expect(install(CODE, { hosting: [] }).code).toBe(0);
     expect(remove().code).toBe(0);
     for (const program of hostingCopies()) expect(existsSync(program)).toBe(true);
+  });
+
+  test("--remove turns hosting off at the terminal before the daemon goes", () => {
+    expect(install(CODE).code).toBe(0);
+    hosts();
+    writeFileSync(log, "");
+    const result = removeAtTerminal();
+    expect(result.code, result.err).toBe(0);
+    const daemon = commands().filter((line) => line.startsWith("anima-daemon"));
+    expect(daemon.indexOf("anima-daemon applications off")).toBeGreaterThan(-1);
+    expect(daemon.indexOf("anima-daemon applications off")).toBeLessThan(daemon.indexOf("anima-daemon uninstall"));
+    expect(result.err).not.toContain("still hosts");
+  });
+
+  test.each([
+    ["no terminal", remove],
+    ["no password", () => removeAtTerminal({ NO_PASSWORD: "1" })],
+  ])("with %s --remove prints the commands that turn hosting off, and removes the rest", (_name, removed) => {
+    expect(install(CODE).code).toBe(0);
+    hosts();
+    const result = removed();
+    expect(result.code, result.err).toBe(0);
+    expect(result.err).toContain("still hosts applications");
+    expect(result.err).toContain(process.platform === "darwin" ? "sudo launchctl bootout system/ing.anima.applications" : "sudo systemctl disable --now anima-applications.service");
+    expect(existsSync(daemonCopy())).toBe(false);
   });
 });

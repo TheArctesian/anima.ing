@@ -4,22 +4,27 @@
 //! of the system ([`super::dialog`]).
 
 use std::io::{self, IsTerminal as _};
-use std::os::unix::fs::{FileTypeExt as _, MetadataExt as _};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::time::Duration;
 
+use tempfile::NamedTempFile;
+
 use super::dialog::{self, DialogError};
-use super::docker::{self, Packages};
+use super::facts::{Docker, docker_of, exists, has_docker_right};
+use super::words::{answer, error_word, said};
 use super::{
-    Accepted, CLIENT_CONFIGURATION, DOCKER, ENGINE_SOCKET, PROGRAM_NAME, Programs, QUESTION_OFF,
-    QUESTION_ON, QUESTION_SETUP, SETTINGS_NAME, Sources, UNIT_FILE, UNIT_TEXT, accepted, off_steps,
-    on_steps, programs,
+    Accepted, CLIENT_CONFIGURATION, ENGINE_SOCKET, PROGRAM, PROGRAM_NAME, QUESTION_OFF,
+    QUESTION_ON, QUESTION_SETUP, QUESTION_UPDATE, SETTINGS, SETTINGS_NAME, STAGED_CLIENT, UNIT,
+    UNIT_FILE, UNIT_TEXT, accepted, off_steps, on_steps, update_steps,
 };
-use crate::units::launcher::offer::{Offer, OfferError, confirmed_run};
-use crate::units::launcher::{ADMIN_DEADLINE, Elevation, elevation};
+use crate::units::launcher::offer::Offer;
 use crate::units::plan::SYSTEM_UNIT_FILE;
+use crate::units::root_shell;
+use crate::units::staged::{LINUX, Source};
 use crate::units::step::{Question, Step, source_file};
 
+/// How long the password and the commands may take.
+const DEADLINE: Duration = Duration::from_mins(10);
 /// With the packages of Docker.
 const DOCKER_DEADLINE: Duration = Duration::from_mins(40);
 
@@ -48,8 +53,10 @@ pub enum Error {
     Program(io::Error),
     #[error("a temporary file: {0}")]
     Temporary(io::Error),
-    #[error(transparent)]
-    Admin(#[from] OfferError),
+    #[error("the commands as root did not complete")]
+    Failed,
+    #[error("the commands as root did not run to their end: {0}")]
+    Run(io::Error),
     #[error(transparent)]
     Dialog(#[from] DialogError),
 }
@@ -73,11 +80,11 @@ pub enum Asker {
 /// # Errors
 /// [`Error`] when the machine has no system engine, a program is missing, or a command fails.
 pub fn on(program: &Path, uid: u32, asker: Asker) -> Result<Offer, Error> {
-    if exists(UNIT_FILE) {
-        return Ok(Offer::NotNeeded);
+    let folder = program.parent().unwrap_or(Path::new("/"));
+    if is_on() {
+        return update(folder, uid, asker);
     }
     let (found, docker) = docker_of()?;
-    let folder = program.parent().unwrap_or(Path::new("/"));
     for name in [PROGRAM_NAME, SETTINGS_NAME] {
         if !folder.join(name).is_file() {
             return Err(Error::NotBeside(name.to_owned()));
@@ -87,87 +94,81 @@ pub fn on(program: &Path, uid: u32, asker: Asker) -> Result<Offer, Error> {
     if account == Accepted::Person(uid) && has_docker_right(asker, uid)? {
         return Err(Error::DockerRight);
     }
-    let unit = source_file(UNIT_TEXT).map_err(Error::Temporary)?;
-    let client = source_file(CLIENT_CONFIGURATION).map_err(Error::Temporary)?;
-    let sources = Sources {
-        folder,
-        unit: unit.path(),
-        client: client.path(),
+    let texts = Texts::write()?;
+    let mut steps = LINUX.steps(&texts.sources(folder)?);
+    steps.extend(docker.steps());
+    steps.extend(on_steps(found, account));
+    let accepts = match account {
+        Accepted::SystemAccount => "the daemon of the anima-daemon account".to_owned(),
+        Accepted::Person(uid) => format!("the daemon of user {uid} only"),
     };
-    let steps = |elevation| {
-        let mut steps = docker.steps(elevation);
-        steps.extend(on_steps(elevation, &sources, found, account));
-        steps
-    };
-    let heading = match account {
-        Accepted::SystemAccount => {
-            "Manage applications lets the hub install and change applications on the system Docker engine. The applications program accepts the daemon of the anima-daemon account. It needs these commands:".to_owned()
-        }
-        Accepted::Person(uid) => format!(
-            "Manage applications lets the hub install and change applications on the system Docker engine. The applications program accepts the daemon of user {uid} only. It needs these commands:"
+    let (first, deadline) = match docker {
+        Docker::Missing(..) => (
+            "This machine has no Docker. Anima installs it from the packages of this system.\n",
+            DOCKER_DEADLINE,
         ),
+        Docker::Runs | Docker::Stopped => ("", DEADLINE),
     };
-    let heading = match docker {
-        Docker::Missing(_) => format!(
-            "This machine has no Docker. Anima installs it from the packages of this system.\n{heading}"
-        ),
-        Docker::Runs | Docker::Stopped => heading,
-    };
+    let heading = format!(
+        "{first}Manage applications lets the hub install and change applications on the system Docker engine. The applications program accepts {accepts}. It needs these commands as root:"
+    );
     let question = match asker {
         Asker::Setup => QUESTION_SETUP,
         Asker::Terminal | Asker::Dialog | Asker::Root => QUESTION_ON.into(),
     };
-    let deadline = match docker {
-        Docker::Missing(_) => DOCKER_DEADLINE,
-        Docker::Runs | Docker::Stopped => ADMIN_DEADLINE,
-    };
-    asked_run(asker, uid, (&steps, deadline), (&heading, question))
+    asked_run((asker, uid), &steps, (&heading, question), deadline)
 }
 
-/// The Docker of the system.
-enum Docker {
-    Runs,
-    /// The programs are installed and the engine does not run.
-    Stopped,
-    Missing(Packages),
+/// Replaces the programs that root runs when the ones in `folder` are different, and keeps the
+/// settings.
+fn update(folder: &Path, uid: u32, asker: Asker) -> Result<Offer, Error> {
+    if ![PROGRAM_NAME, SETTINGS_NAME]
+        .iter()
+        .all(|name| folder.join(name).is_file())
+    {
+        return Ok(Offer::NotNeeded);
+    }
+    let texts = Texts::write()?;
+    let sources = texts.sources(folder)?;
+    let current = [PROGRAM, SETTINGS, UNIT_FILE];
+    if !sources
+        .iter()
+        .zip(current)
+        .any(|(source, installed)| source.differs_from(Path::new(installed)))
+    {
+        return Ok(Offer::NotNeeded);
+    }
+    let mut steps = LINUX.steps(&sources);
+    steps.extend(update_steps());
+    let heading = "The hosting programs beside this daemon are not the ones that run. The update replaces them and starts the applications program again. The settings stay, and the applications keep running. It needs these commands as root:";
+    asked_run((asker, uid), &steps, (heading, QUESTION_UPDATE), DEADLINE)
 }
 
-impl Docker {
-    fn steps(&self, elevation: Elevation) -> Vec<Step> {
-        match self {
-            Self::Runs => Vec::new(),
-            Self::Stopped => vec![docker::start_step(elevation)],
-            Self::Missing(packages) => packages.install_steps(elevation),
-        }
+/// The two texts that root installs, in private temporary files while root copies them.
+struct Texts {
+    unit: NamedTempFile,
+    client: NamedTempFile,
+}
+
+impl Texts {
+    fn write() -> Result<Self, Error> {
+        Ok(Self {
+            unit: source_file(UNIT_TEXT).map_err(Error::Temporary)?,
+            client: source_file(CLIENT_CONFIGURATION).map_err(Error::Temporary)?,
+        })
+    }
+
+    /// The files that root copies: the programs in `folder`, the unit, the client configuration.
+    fn sources(&self, folder: &Path) -> Result<[Source; 4], Error> {
+        let read = |name, path: &Path| Source::read(name, path).map_err(Error::Temporary);
+        Ok([
+            read(PROGRAM_NAME, &folder.join(PROGRAM_NAME))?,
+            read(SETTINGS_NAME, &folder.join(SETTINGS_NAME))?,
+            read(UNIT, self.unit.path())?,
+            read(STAGED_CLIENT, self.client.path())?,
+        ])
     }
 }
-
-fn docker_of() -> Result<(Programs, Docker), Error> {
-    let runs = is_system_engine(Path::new(ENGINE_SOCKET));
-    if let Some(found) = programs(exists) {
-        if runs {
-            return Ok((found, Docker::Runs));
-        }
-        // A rootless Docker has the programs and no unit of the system.
-        return if DOCKER_UNITS.iter().any(|unit| exists(unit)) {
-            Ok((found, Docker::Stopped))
-        } else {
-            Err(Error::NoSystemEngine)
-        };
-    }
-    if runs || DOCKER.iter().any(|path| exists(path)) {
-        return Err(Error::NoDockerPrograms);
-    }
-    let os_release = std::fs::read_to_string("/etc/os-release").unwrap_or_default();
-    Packages::of(&os_release, exists("/run/ostree-booted"))
-        .map(|packages| (docker::PROGRAMS, Docker::Missing(packages)))
-        .ok_or(Error::NoDockerPrograms)
-}
-
-const DOCKER_UNITS: [&str; 2] = [
-    "/usr/lib/systemd/system/docker.service",
-    "/etc/systemd/system/docker.service",
-];
 
 /// Sets "Manage applications" off, after `asker` asked the person.
 ///
@@ -177,13 +178,9 @@ pub fn off(uid: u32, asker: Asker) -> Result<Offer, Error> {
     if !exists(UNIT_FILE) {
         return Ok(Offer::NotNeeded);
     }
-    let heading = "Manage applications off stops the applications program and removes its settings. The applications that Anima installed keep running. It needs these commands:";
-    asked_run(
-        asker,
-        uid,
-        (&off_steps, ADMIN_DEADLINE),
-        (heading, QUESTION_OFF.into()),
-    )
+    let heading = "Manage applications off stops the applications program and removes its settings. The applications that Anima installed keep running. It needs these commands as root:";
+    let words = (heading, QUESTION_OFF.into());
+    asked_run((asker, uid), &off_steps(), words, DEADLINE)
 }
 
 /// Whether "Manage applications" is on: its system unit is installed.
@@ -192,26 +189,30 @@ pub fn is_on() -> bool {
     exists(UNIT_FILE)
 }
 
-/// `steps` are the commands; `deadline` is how long the window of the system and the commands may take.
+/// Runs `steps` in one root shell after `asker` asked the person, who is the user `uid`.
+/// `deadline` is how long the password and the commands may take together.
 fn asked_run(
-    asker: Asker,
-    uid: u32,
-    (steps, deadline): (&dyn Fn(Elevation) -> Vec<Step>, Duration),
-    words: (&str, Question<'_>),
+    (asker, uid): (Asker, u32),
+    steps: &[Step],
+    (heading, question): (&str, Question<'_>),
+    deadline: Duration,
 ) -> Result<Offer, Error> {
-    match asker {
-        Asker::Terminal | Asker::Setup => {
-            let Some(elevation) = elevation(uid, io::stdin().is_terminal()) else {
-                return Ok(Offer::NoTerminal);
-            };
-            Ok(confirmed_run(elevation, &steps(elevation), words)?)
-        }
-        Asker::Root => Ok(confirmed_run(
-            Elevation::Root,
-            &steps(Elevation::Root),
-            words,
-        )?),
-        Asker::Dialog => Ok(dialog::run(&steps(Elevation::Root), deadline)?),
+    let script = root_shell::script(steps, &[LINUX.clean_step()]);
+    if asker == Asker::Dialog {
+        return Ok(dialog::run(&script, deadline)?);
+    }
+    let is_root = asker == Asker::Root || uid == 0;
+    if !is_root && !io::stdin().is_terminal() {
+        return Ok(Offer::NoTerminal);
+    }
+    root_shell::show(heading, steps);
+    if !is_root && !root_shell::agreed(question) {
+        return Ok(Offer::Declined);
+    }
+    if root_shell::run(script, is_root, deadline).map_err(Error::Run)? {
+        Ok(Offer::Done)
+    } else {
+        Err(Error::Failed)
     }
 }
 
@@ -279,89 +280,4 @@ fn turn(turn_on: bool, asker: Asker) -> Result<Offer, Error> {
     } else {
         off(uid, asker)
     }
-}
-
-/// The word of the desktop application for each result of [`on`] or [`off`].
-#[must_use]
-pub fn answer(turned_on: bool, offer: &Offer) -> &'static str {
-    match (turned_on, offer) {
-        (true, Offer::Done) => "on",
-        (false, Offer::Done) => "off",
-        (true, Offer::NotNeeded) => "already-on",
-        (false, Offer::NotNeeded) => "already-off",
-        (_, Offer::Declined) => "declined",
-        (_, Offer::NoTerminal) => "failed",
-    }
-}
-
-/// The word of the desktop application for each [`Error`].
-#[must_use]
-pub fn error_word(error: &Error) -> &'static str {
-    match error {
-        Error::NoSystemEngine => "no-engine",
-        Error::NoDockerPrograms => "no-docker",
-        Error::NotBeside(_) => "not-beside",
-        Error::Root => "root",
-        Error::DockerRight => "docker-right",
-        Error::Dialog(DialogError::NoPkexec) => "no-dialog",
-        Error::Dialog(DialogError::TimedOut) => "timed-out",
-        Error::NotRoot
-        | Error::Program(_)
-        | Error::Temporary(_)
-        | Error::Admin(_)
-        | Error::Dialog(_) => "failed",
-    }
-}
-
-/// The line on standard error for each result of [`on`] or [`off`].
-#[must_use]
-fn said(turned_on: bool, offer: &Offer) -> &'static str {
-    match (turned_on, offer) {
-        (true, Offer::NotNeeded) => "Manage applications is already on.",
-        (true, Offer::Done) => {
-            "Manage applications is on. The hub can now queue container work for this machine."
-        }
-        (false, Offer::NotNeeded) => "Manage applications is already off.",
-        (false, Offer::Done) => {
-            "Manage applications is off. The applications that Anima installed keep running."
-        }
-        (_, Offer::Declined) => "Nothing changed.",
-        (_, Offer::NoTerminal) => {
-            "Nothing changed: run this command in a terminal, where sudo can ask for the password."
-        }
-    }
-}
-
-fn exists(path: &str) -> bool {
-    std::fs::symlink_metadata(path).is_ok()
-}
-
-/// The real socket of the engine is a socket that root owns (Section 4.1: a system engine).
-fn is_system_engine(path: &Path) -> bool {
-    let real = std::fs::canonicalize(path).unwrap_or_else(|_| PathBuf::from(path));
-    std::fs::metadata(real).is_ok_and(|found| found.file_type().is_socket() && found.uid() == 0)
-}
-
-/// This process can write the socket: the same right that the startup check refuses.
-/// Whether the user `uid` can use Docker directly (R-226). Root reads it from the groups of the
-/// user, because its own right to the socket says nothing of the user.
-fn has_docker_right(asker: Asker, uid: u32) -> Result<bool, Error> {
-    if asker != Asker::Root {
-        return Ok(can_write(ENGINE_SOCKET));
-    }
-    let failed = |error: nix::Error| Error::Program(error.into());
-    let user = nix::unistd::User::from_uid(uid.into())
-        .map_err(failed)?
-        .ok_or_else(|| Error::Program(io::ErrorKind::NotFound.into()))?;
-    let Some(docker) = nix::unistd::Group::from_name("docker").map_err(failed)? else {
-        return Ok(false);
-    };
-    let name = std::ffi::CString::new(user.name)
-        .map_err(|_| Error::Program(io::ErrorKind::InvalidData.into()))?;
-    let groups = nix::unistd::getgrouplist(&name, user.gid).map_err(failed)?;
-    Ok(groups.contains(&docker.gid))
-}
-
-fn can_write(path: &str) -> bool {
-    rustix::fs::access(path, rustix::fs::Access::WRITE_OK).is_ok()
 }

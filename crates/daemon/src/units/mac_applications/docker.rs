@@ -30,9 +30,6 @@ const HDIUTIL: &str = "/usr/bin/hdiutil";
 const OPEN: &str = "/usr/bin/open";
 const TEST: &str = "/bin/test";
 
-/// The image is above 600 MB, and the installer copies several GB.
-const PATIENCE: Duration = Duration::from_mins(30);
-
 /// The first start of Docker Desktop makes its virtual machine: about five minutes at most.
 const ENGINE_WAIT: &[Duration] = &[Duration::from_secs(2); 150];
 
@@ -71,7 +68,7 @@ pub fn address(apple_silicon: bool) -> &'static str {
 /// The commands that install Docker Desktop from `address` for the user `user`.
 #[must_use]
 pub fn install_steps(address: &str, user: &str) -> Vec<Step> {
-    let mut download = Step::new(
+    let download = Step::new(
         CURL,
         &[
             "-fsSL",
@@ -86,10 +83,8 @@ pub fn install_steps(address: &str, user: &str) -> Vec<Step> {
             address,
         ],
     );
-    download.patience = Some(PATIENCE);
     let user = format!("--user={user}");
-    let mut install = Step::new(MOUNTED_INSTALL, &["--accept-license", &user]);
-    install.patience = Some(PATIENCE);
+    let install = Step::new(MOUNTED_INSTALL, &["--accept-license", &user]);
     let mut steps = clean_steps();
     steps.extend([
         Step::new(

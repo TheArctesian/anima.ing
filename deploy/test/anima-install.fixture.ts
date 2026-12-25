@@ -45,6 +45,10 @@ if [ "$1 $2" = "applications setup" ]; then
   echo "stdin folder $(dirname "$0") $(ls "$(dirname "$0")" | tr '\\n' ' ')" >> "$STAND_IN_LOG"
   exit "\${SETUP_EXIT:-0}"
 fi
+case "$1 $2" in
+  "applications state") if [ -f "$HOME/hosts" ]; then echo on; else echo off; fi ;;
+  "applications off") [ -n "\${NO_PASSWORD:-}" ] || rm -f "$HOME/hosts" ;;
+esac
 exit 0`);
 
 const APPLICATIONS = standIn("anima-applications", "exit 0");
@@ -132,6 +136,9 @@ export function run(args: string[], stdin: string, env: Record<string, string> =
 }
 
 export const remove = (): Run => run(["/bin/sh", SCRIPT, "--remove"], "");
+/** `--remove` at a terminal; `env` can hold `NO_PASSWORD`, for a person who does not give it. */
+export const removeAtTerminal = (env: Record<string, string> = {}): Run => run([...TERMINAL, "/bin/sh", SCRIPT, "--remove"], "{}", env);
+export const hosts = (): void => { writeFileSync(join(home, "hosts"), ""); };
 export const linkHome = (): string => process.platform === "darwin" ? join(home, "Library/Application Support/anima-link") : join(home, ".local/share/anima-link");
 export const daemonHome = (): string => process.platform === "darwin" ? join(home, "Library/Application Support/anima-daemon") : join(home, ".config/anima-daemon");
 export const hostingCopies = (): string[] => ["anima-applications", "anima-hosting-settings"].map((name) => join(home, ".local/bin", name));

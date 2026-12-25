@@ -802,8 +802,8 @@ Verify that the phone cannot send input or open another computer. For MRDP-T7 re
 1. Build the branch on the Mac: `cargo build --release -p anima-daemon -p anima-applications`. Put
    `anima-applications` and `anima-hosting-settings` from `target/release/` beside the daemon that runs (for example
    `~/.local/bin/`). The daemon must be enrolled at the test hub and run.
-2. Quit Docker Desktop. Run `anima-daemon applications on`. Expected: it ends with 1 and says that this user has no
-   Docker engine, with no password question.
+2. Quit Docker Desktop. Run `anima-daemon applications on`. Expected: the commands that it shows open Docker Desktop.
+   Answer `n`. Expected: "Nothing changed."
 3. Start Docker Desktop and wait until it runs. Run `anima-daemon applications on`. Expected: it shows the commands
    and asks "Set Manage applications on with sudo? [y/N]". Answer `y` and give the password one time. Expected:
    "Manage applications is on. The applications program runs as this user with the Docker engine of this user."
@@ -846,7 +846,7 @@ Verify that the phone cannot send input or open another computer. For MRDP-T7 re
 2. As a member of the group `docker`, run `target/release/anima-daemon applications on`. Expected: it ends with 1 and
    says that this user can use Docker directly, with no `sudo` question.
 3. Run `sudo gpasswd -d $USER docker`, log out and log in again. Run `id`. Expected: no group `docker`.
-4. Run `target/release/anima-daemon applications on`. Expected: it shows eight commands and asks
+4. Run `target/release/anima-daemon applications on`. Expected: it shows its commands and asks
    "Set Manage applications on with sudo? [y/N]". Answer `y` and give the password one time. Expected:
    "Manage applications is on."
 5. Run `systemctl status anima-applications.service` and `ls -l /run/anima-applications/`. Expected: the unit is
@@ -14933,6 +14933,8 @@ Status: Open. R-NEW-hostdefault; HOST-027.
 The tests check the commands and the text of the root script. The signature check ran against a real Docker Desktop, and
 the package names were installed in containers of Ubuntu 24.04, Debian 13 and Fedora 43. No test installed Docker Desktop,
 showed a password window or changed a real Linux computer.
+The whole Linux setup, its update and `off` ran through `sudo` in containers of Debian 12 with a stand-in for `systemctl`:
+no unit started there.
 
 1. On a Mac with no Docker Desktop, install the Anima application and sign in. Expect one password window that names
    Docker and its agreement. Give the password. Expect Docker Desktop in Applications and running, and Manage
@@ -14958,6 +14960,22 @@ showed a password window or changed a real Linux computer.
 13. On that Mac, open its device page, Settings, Power. Nobody changed Keep awake. Expect On mains power. Turn Manage
     applications off at the Mac and wait three minutes. Expect Never.
 14. While an application installs on the Mac, start a model download on the same Mac. Expect that both end.
+15. On a Mac with no Docker, start step 1 and turn the network off during the download. Expect the notice "This computer
+    does not host applications yet" with a reason. Quit and open the application. Expect the notice again. Turn the
+    network on and use "Set up hosting". Expect one password window, then Manage applications on and no notice.
+16. During the download of step 15, open the device page and update or remove the daemon. Expect no message that an
+    install runs.
+17. In a terminal on a Mac with no Docker and a slow network, run `anima-daemon applications on`. Expect one password
+    question in total, also when the download takes more than five minutes.
+18. Restart a Mac with no Docker and do not log in at its screen. Over SSH run `anima-daemon applications on`. Expect a
+    message that someone must log in at the Mac, and no download.
+19. On a Mac with Docker Desktop and OrbStack, quit both and run `anima-daemon applications on`. Expect a message to start
+    the engine that you use. Expect that Docker Desktop does not open.
+20. On a Mac and on a Linux computer that host with an earlier release, run the install line of a newer release. Expect the
+    question "Update the hosting programs with sudo?". After it, expect the applications to run and the settings to stay.
+21. On both, run the install script with `--remove` and give the password. Expect that `anima-applications.service` (Linux) or
+    `system/ing.anima.applications` (Mac) is gone. Do it again on a new installation and refuse the password. Expect the
+    commands to turn hosting off in the output; run them, and expect the same result.
 ## HT-525 — One command on a real device
 
 Status: Open. Task T11 of [cli-mcp-plan.md](plans/cli-mcp-plan.md), RA-091.

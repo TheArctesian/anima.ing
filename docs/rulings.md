@@ -10346,6 +10346,16 @@ be automatically installed if it's not already there when installing the app or 
 - The session chose the details. On a Mac the terminal and the password window say that Anima accepts the Docker
   Subscription Service Agreement for the person; the terminal also says that a large company must pay for Docker Desktop. Docker Desktop that Anima installed opens at each
   sign-in. A Docker that was there before is not changed.
+- The administrator gives the password one time, and all commands run in one root shell. The first command copies the
+  files of Anima to a folder of root and checks them by the SHA-256 of before the question. Later commands use only
+  these copies.
+- When a newer release puts different hosting programs beside the daemon, `applications on` and `applications setup`
+  replace the programs of root and start them again. The settings stay.
+- A setup that fails in the desktop application shows a notice with the reason and a button, also after a restart. Only a
+  closed password window shows nothing.
+- When Colima or OrbStack is on the Mac and no engine runs, Anima starts none and asks the person to start theirs. A Mac
+  with no user at its screen gets a message before the download, because Docker Desktop starts only there.
+- The removal by the install script asks to turn hosting off first. When nobody gives the password, it prints the commands.
 
 ## R-NEW-hostingrecord — The hosting programs have a signed release record of their own
 

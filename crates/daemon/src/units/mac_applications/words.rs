@@ -19,7 +19,7 @@ pub const fn answer(turned_on: bool, done: &Done) -> &'static str {
 /// The word of the desktop application for each [`Error`].
 pub const fn error_word(error: &Error) -> &'static str {
     match error {
-        Error::NoEngine => "no-engine",
+        Error::NoEngine | Error::NoSession => "no-engine",
         Error::NoDockerPrograms => "no-docker",
         Error::NotBeside(_) => "not-beside",
         Error::Root => "root",
@@ -30,7 +30,7 @@ pub const fn error_word(error: &Error) -> &'static str {
         | Error::Signature
         | Error::Folder(_)
         | Error::Temporary(_)
-        | Error::Admin(_)
+        | Error::Run(_)
         | Error::Failed => "failed",
     }
 }

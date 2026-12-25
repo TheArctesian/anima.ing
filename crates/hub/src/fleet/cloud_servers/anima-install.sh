@@ -23,15 +23,16 @@
 #       It asks nothing. Root runs only copies of its own that have these SHA-256 values.
 #   anima-install --remove
 #       Stops and removes the two units, the programs, the token and the key of the link,
-#       when this script installed them.
+#       when this script installed them. It first asks to turn hosting off, which needs the
+#       password of an administrator; when nobody gives it, it prints the commands that do it.
 #
 # The release publishes this file as install/<version>/anima-install.sh. The line pins this
 # file by its SHA-256, and this file pins each program by the SHA-256 of the line: nothing of an
 # unknown version is run. <target> is linux-x86_64 or darwin-universal; the programs are at
 # https://releases.anima.ing/<target>/<version>/, or below <folder> with the same layout.
 #
-# A second run with a new install code updates the programs and enrols the daemon again; it
-# joins the link only when this computer has not joined yet. The secrets of the run (the invite,
+# A second run with a new install code updates the programs, also the hosting programs that the
+# system runs, and enrols the daemon again; it joins the link only when this computer has not joined yet. The secrets of the run (the invite,
 # the claim and the enrolment code) go from one program to the next on standard input and never
 # reach an argument, a file or the output. The claim goes to the hub through the socket of the
 # daemon, in a folder of this user only, never through the port of the link (K8 Section 1).
@@ -274,12 +275,42 @@ read_code() {
     fi
 }
 
+hosting_state() {
+    "$DAEMON" applications state 2> /dev/null || echo unknown
+}
+
+# Before the daemon goes, because its command turns hosting off. The applications program runs as
+# a service of the system, so it does not stop with the programs of this user.
+hosting_off() {
+    if [ ! -f "$HOSTING_OURS" ] || [ ! -x "$DAEMON" ] || [ "$(hosting_state)" != on ]; then return 0; fi
+    if [ -t 0 ]; then
+        "$DAEMON" applications off || true
+    elif (: < /dev/tty) 2> /dev/null; then
+        "$DAEMON" applications off < /dev/tty || true
+    fi
+    [ "$(hosting_state)" != off ] || return 0
+    say "this computer still hosts applications: its service runs as part of the system. To stop and remove it, run these commands as an administrator:"
+    if [ "$SYSTEM" = darwin ]; then
+        cat >&2 <<'COMMANDS'
+  sudo launchctl bootout system/ing.anima.applications
+  sudo rm -f /Library/LaunchDaemons/ing.anima.applications.plist /Library/PrivilegedHelperTools/ing.anima.applications /Library/PrivilegedHelperTools/ing.anima.hosting-settings /private/etc/anima/applications.json
+COMMANDS
+    else
+        cat >&2 <<'COMMANDS'
+  sudo systemctl disable --now anima-applications.service
+  sudo rm -f /etc/systemd/system/anima-applications.service /usr/local/libexec/anima/anima-applications /usr/local/libexec/anima/anima-hosting-settings /var/lib/anima-applications/settings.json /var/lib/anima-applications/control/hub-pair.json
+  sudo systemctl daemon-reload
+COMMANDS
+    fi
+}
+
 remove() {
     folders
     not_root
     if [ -x "$LINK" ] && other_link_unit "$LINK"; then
         refuse "the application keeps the link of this computer: remove Anima with the application. Nothing was removed."
     fi
+    hosting_off
     if [ -f "$OURS" ]; then
         if [ -x "$DAEMON" ]; then
             "$DAEMON" uninstall || say "the unit of the daemon could not be removed"

@@ -3,7 +3,7 @@ import { invoke, isTauri } from '@tauri-apps/api/core';
 /** The switch "Manage applications" of this computer, as the daemon's copy answers (task H32, HOST-027). */
 export type ApplicationsState = 'on' | 'off' | 'no-daemon' | 'old-daemon';
 
-export type ApplicationsTurn = { readonly ok: true; readonly on: boolean } | { readonly ok: false; readonly message: string };
+export type ApplicationsTurn = { readonly ok: true; readonly on: boolean } | { readonly ok: false; readonly message: string; /** The person closed the password window. */ readonly declined?: true };
 
 const STATES: ReadonlySet<string> = new Set<ApplicationsState>(['on', 'off', 'no-daemon', 'old-daemon']);
 
@@ -23,10 +23,11 @@ const MESSAGES: Readonly<Record<string, string>> = {
 };
 /** On a Mac the program runs as the user who owns Docker Desktop's engine (R-799): other causes, other steps. */
 const MAC_MESSAGES: Readonly<Record<string, string>> = {
-  'no-engine': 'Docker Desktop did not start for your user. Open Docker Desktop, then try again.',
+  'no-engine': 'The Docker engine of your user does not run. Start the one that you use (Docker Desktop, OrbStack or Colima), then try again.',
   'no-docker': 'The Docker programs were not found, and Anima could not install them. Install Docker Desktop, then try again.',
   root: 'The daemon of this Mac runs as root. Run `anima-daemon applications on` in a terminal as the user who runs Docker Desktop.',
 };
+const BUSY = 'A setup of this computer already runs. If it waits for your password, its window can be behind another one.';
 const FAILED = 'Manage applications did not change. Run `anima-daemon applications on` or `off` in a terminal to see why.';
 
 /** `null` outside the desktop app, or when the shell cannot ask the daemon. */
@@ -53,8 +54,9 @@ export async function turnManageApplications(on: boolean, os: string): Promise<A
     const answer = await invoke('daemon_applications_turn', { on });
     if (answer === 'on' || answer === 'already-on') return { ok: true, on: true };
     if (answer === 'off' || answer === 'already-off') return { ok: true, on: false };
-    return { ok: false, message: refusal(answer, os) };
-  } catch {
-    return { ok: false, message: FAILED };
+    return { ok: false, message: refusal(answer, os), ...(answer === 'declined' && { declined: true }) };
+  } catch (reason) {
+    const busy = typeof reason === 'object' && reason !== null && 'code' in reason && reason.code === 'busy';
+    return { ok: false, message: busy ? BUSY : FAILED };
   }
 }

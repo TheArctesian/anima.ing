@@ -2,19 +2,19 @@
 //! the hosted applications): `anima-daemon applications on` puts the program, its settings command
 //! and its system unit in place and sets "Manage applications" on for the system Docker engine;
 //! `anima-daemon applications off` takes them out. Fixed commands only, as the model launcher
-//! (R-327); no shell runs, and no argument comes from outside this program but the paths it made
+//! (R-327), in one root shell; no argument comes from outside this program but the paths it made
 //! and the user id that the operating system gives.
 
-use std::path::Path;
-
-use super::launcher::{Elevation, step};
+use super::staged::LINUX;
 use super::step::{Question, Step};
 
 pub mod dialog;
 pub mod docker;
+mod facts;
 pub mod offer;
 #[cfg(test)]
 mod tests;
+mod words;
 
 /// The question of the terminal before the commands of `on` run.
 pub const QUESTION_ON: &str = "Set Manage applications on with sudo? [y/N] ";
@@ -27,6 +27,12 @@ pub const QUESTION_SETUP: Question<'static> = Question {
 
 /// The question of the terminal before the commands of `off` run.
 pub const QUESTION_OFF: &str = "Set Manage applications off with sudo? [y/N] ";
+
+/// The question before newer programs replace the ones that run.
+pub const QUESTION_UPDATE: Question<'static> = Question {
+    text: "Update the hosting programs with sudo? [Y/n] ",
+    enter: true,
+};
 
 /// The program file of the applications program beside the daemon program.
 pub const PROGRAM_NAME: &str = "anima-applications";
@@ -107,69 +113,83 @@ pub const fn accepted(uid: u32, system_daemon: bool) -> Option<Accepted> {
     }
 }
 
-/// The files that `on` copies from: the two programs beside the daemon program, and the two
-/// private temporary files with [`UNIT_TEXT`] and [`CLIENT_CONFIGURATION`].
-pub struct Sources<'a> {
-    pub folder: &'a Path,
-    pub unit: &'a Path,
-    pub client: &'a Path,
+/// The name of the copy of [`CLIENT_CONFIGURATION`] in the folder of root.
+const STAGED_CLIENT: &str = "config.json";
+
+fn copy(mode: &str, name: &str, target: &str) -> Step {
+    let source = LINUX.path(name);
+    Step::new(
+        INSTALL,
+        &[
+            "-D", "-o", "root", "-g", "root", "-m", mode, &source, target,
+        ],
+    )
 }
 
-/// The commands that set "Manage applications" on: the two programs, the private folder of the
-/// applications, the client configuration, the unit, the settings, and the start of the unit.
+/// The commands, as root, that set "Manage applications" on from the copies of root
+/// ([`LINUX`]): the two programs, the private folder of the applications, the client
+/// configuration, the unit, the settings, and the start of the unit.
 #[must_use]
-pub fn on_steps(
-    elevation: Elevation,
-    sources: &Sources<'_>,
-    programs: Programs,
-    accepted: Accepted,
-) -> Vec<Step> {
-    let copy = |mode: &str, source: &Path, target: &str| {
-        let mut args = words(&["-D", "-o", "root", "-g", "root", "-m", mode]);
-        args.extend([source.to_string_lossy().into_owned(), target.to_owned()]);
-        step(elevation, INSTALL, args)
-    };
-    let mut settings = words(&["--enable", ROOT, programs.docker, programs.compose]);
+pub fn on_steps(programs: Programs, accepted: Accepted) -> Vec<Step> {
+    let mut settings = Step::new(
+        SETTINGS,
+        &["--enable", ROOT, programs.docker, programs.compose],
+    );
     if let Accepted::Person(uid) = accepted {
-        settings.extend(["--user".to_owned(), uid.to_string()]);
+        settings.args.extend(["--user".to_owned(), uid.to_string()]);
     }
-    vec![
-        copy("0755", &sources.folder.join(PROGRAM_NAME), PROGRAM),
-        copy("0755", &sources.folder.join(SETTINGS_NAME), SETTINGS),
-        step(
-            elevation,
+    let enable = [
+        settings,
+        Step::new(SYSTEMCTL, &["daemon-reload"]),
+        Step::new(SYSTEMCTL, &["enable", "--now", UNIT]),
+    ];
+    let mut steps = vec![
+        copy("0755", PROGRAM_NAME, PROGRAM),
+        copy("0755", SETTINGS_NAME, SETTINGS),
+        Step::new(
             INSTALL,
-            words(&["-d", "-o", "root", "-g", "root", "-m", "0700", ROOT]),
+            &["-d", "-o", "root", "-g", "root", "-m", "0700", ROOT],
         ),
-        copy("0600", sources.client, CLIENT_FILE),
-        copy("0644", sources.unit, UNIT_FILE),
-        step(elevation, SETTINGS, settings),
-        step(elevation, SYSTEMCTL, words(&["daemon-reload"])),
-        step(elevation, SYSTEMCTL, words(&["enable", "--now", UNIT])),
+        copy("0600", STAGED_CLIENT, CLIENT_FILE),
+        copy("0644", UNIT, UNIT_FILE),
+    ];
+    // The unit file says that it is on, so it goes when a later command fails.
+    steps.extend(enable.map(|step| Step {
+        undo: &[UNIT_FILE],
+        ..step
+    }));
+    steps
+}
+
+/// The commands, as root, that replace the programs and the unit from the copies of root and start
+/// the unit again. The settings, the applications and the pair of the hub stay.
+#[must_use]
+pub fn update_steps() -> Vec<Step> {
+    vec![
+        copy("0755", PROGRAM_NAME, PROGRAM),
+        copy("0755", SETTINGS_NAME, SETTINGS),
+        copy("0644", UNIT, UNIT_FILE),
+        Step::new(SYSTEMCTL, &["daemon-reload"]),
+        Step::new(SYSTEMCTL, &["restart", UNIT]),
     ]
 }
 
-/// The commands that set "Manage applications" off: the unit stops, and the unit, the two
+/// The commands, as root, that set "Manage applications" off: the unit stops, and the unit, the two
 /// programs, the settings and the record of the pair of a hub go (Section 4.2: a new "on" pairs
 /// again). Each application that Anima installed keeps running, with its files in the private
 /// folder (SF-030).
 #[must_use]
-pub fn off_steps(elevation: Elevation) -> Vec<Step> {
-    let mut stop = step(elevation, SYSTEMCTL, words(&["disable", "--now", UNIT]));
+pub fn off_steps() -> Vec<Step> {
+    let mut stop = Step::new(SYSTEMCTL, &["disable", "--now", UNIT]);
     stop.may_fail = true;
     let settings = format!("{ROOT}/settings.json");
     let pair = format!("{ROOT}/control/hub-pair.json");
     vec![
         stop,
-        step(
-            elevation,
+        Step::new(
             REMOVE,
-            words(&["-f", UNIT_FILE, PROGRAM, SETTINGS, &settings, &pair]),
+            &["-f", UNIT_FILE, PROGRAM, SETTINGS, &settings, &pair],
         ),
-        step(elevation, SYSTEMCTL, words(&["daemon-reload"])),
+        Step::new(SYSTEMCTL, &["daemon-reload"]),
     ]
-}
-
-fn words(args: &[&str]) -> Vec<String> {
-    args.iter().map(|arg| (*arg).to_owned()).collect()
 }
