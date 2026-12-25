@@ -2,6 +2,7 @@ import { discover } from './discover.ts';
 import { namedScenarios } from './scenarios.ts';
 import { changes, impact, type Signature } from './impact.ts';
 import { assess, backlog, phase, type Review } from './register.ts';
+import { loadBrowser } from '../program/browser-runtime.ts';
 import { loadGallery } from './gallery-runtime.ts';
 import type { ArtifactReader } from './artifacts.ts';
 import type { Snapshot } from './revision.ts';
@@ -17,7 +18,14 @@ export function collect(tree: Snapshot, root: string, records: Review[], artifac
   const candidates = discover('.', [...blobs.keys()], read);
   const { graph, fingerprint } = impact(tree);
   const catalogue = namedScenarios([...blobs.keys()], read).map(item => ({ ...item, blob: blobs.get(item.path) ?? '', fingerprint: fingerprint(item.path) }));
-  const runtime = loadGallery(root, sha, catalogue);
+  const gallery = loadGallery(root, sha, catalogue);
+  const browser = loadBrowser(root, sha, catalogue);
+  const runtime = {
+    gallery: gallery.status, browser: browser.status,
+    represented: new Set([...gallery.represented, ...browser.represented]),
+    backlog: [...gallery.backlog, ...browser.backlog],
+    eligible: new Map([...gallery.eligible, ...browser.eligible]),
+  };
   const known = new Map(catalogue.filter(row => !row.path.startsWith('apps/client/browser/gallery/') && row.kind !== 'unresolved' && !row.dynamic && row.blob).map(row => [row.id, row.fingerprint]));
   for (const [id, fingerprint] of runtime.eligible) known.set(id, fingerprint);
   const evidence = { sha, records, scenarios: known, artifacts };

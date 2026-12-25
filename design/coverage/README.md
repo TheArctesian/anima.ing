@@ -80,3 +80,8 @@ of its bytes under design/coverage/artifacts. Reference the manifest digests fro
 Keep private data out of evidence. A before and after pair needs distinct capture revisions,
 an explicit reviewer decision and verifiable PNGs. Regression evidence needs a successful exit
 code and a retrievable log. Revalidation needs a separate manifest explaining the transfer.
+
+For dynamic browser specs, also run `bun run --cwd design coverage:browser` on that checkout.
+Each configured engine is listed separately. The scanner exposes engine-specific bindings
+and keeps skipped cases pending. Reproduce the combined snapshot with
+`bun run --cwd design coverage --ref=HEAD`. Keep the default scan for incoming dev revisions.

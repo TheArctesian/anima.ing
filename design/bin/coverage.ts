@@ -20,7 +20,7 @@ exclusive(root, () => {
   const previous = base === sha || base === ref ? current : scan(base);
   if (!surfaces.length || !scenarios.length) throw new Error('Empty discovery result. Check source paths before publishing.');
   const inventory = {
-    sha, ledger: proof.sha, surfaces, scenarios, gallery: runtime.status,
+    sha, ledger: proof.sha, surfaces, scenarios, gallery: runtime.gallery, browser: runtime.browser,
     bindings: Object.fromEntries(runtime.eligible),
   };
   const drift = compare(previous, inventory);
@@ -28,8 +28,8 @@ exclusive(root, () => {
     ...drift.surfaces.removed.map(path => ({ measure: 'removed surface', path })),
     ...drift.scenarios.removed.map(path => ({ measure: 'removed scenario', path })),
   ];
-  const gallery = runtime.backlog.map(({ path, reason, id }) => ({ path, measure: reason, id }));
-  const backlog = [...pending, ...removals, ...gallery];
+  const outstanding = runtime.backlog.map(({ path, reason, id }) => ({ path, measure: reason, id }));
+  const backlog = [...pending, ...removals, ...outstanding];
   const dynamic = scenarios.filter(item => (item.dynamic || item.kind === 'unresolved') && !runtime.represented.has(item.id)).length;
   mkdirSync(output, { recursive: true });
   const folder = mkdtempSync(join(output, sha + '-'));
@@ -40,6 +40,6 @@ exclusive(root, () => {
   const link = folder + '.link';
   symlinkSync(basename(folder), link, 'dir');
   renameSync(link, latest);
-  console.log({ sha, surfaces: surfaces.length, declarations: scenarios.length, dynamic, gallery: runtime.status, pending: backlog.length, latest });
+  console.log({ sha, surfaces: surfaces.length, declarations: scenarios.length, dynamic, gallery: runtime.gallery, browser: runtime.browser, pending: backlog.length, latest });
   if (process.argv.includes('--strict') && (backlog.length || dynamic)) process.exitCode = 1;
 });
