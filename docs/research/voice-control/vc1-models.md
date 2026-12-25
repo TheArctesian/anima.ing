@@ -74,11 +74,12 @@ with FluidAudio 0.18.8. It played the same 15 recordings from files, in two runs
 - The memory is what iOS counts for the application. It possibly does not include memory that the system uses for the model.
 - The words were the same as on the Mac. The one difference was "Go back?" with a question mark. The fixed rules must thus ignore the punctuation at the end.
 - The model files are 461 MB.
-- The recordings came from the microphone of the Mac. The microphone of the phone is not tested.
+- The recordings came from the microphone of the Mac. The operator then spoke one command into the phone. The result came after 90 ms, and the operator found it good enough (2026-12-25). One command is not a measurement of accuracy.
+- That command had other words before and after the action (a greeting and "please"). The fixed rules must thus also accept a request with such words, or give it to the model.
 
 ## 6. Not measured
 
-- The microphone of a phone, an older phone, a phone with less memory, and the use of the battery.
+- The microphone of a phone with more than one command or with noise, an older phone, a phone with less memory, and the use of the battery.
 - A Linux machine with no graphics part that Vulkan can use, or on battery power.
 - The native programs in the signed application of Anima.
 - The memory of the two models at the same time, and the time on a Mac with less memory.
