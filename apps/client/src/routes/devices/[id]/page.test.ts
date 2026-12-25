@@ -16,24 +16,24 @@ function panel(): HTMLElement | null {
 }
 
 describe('route edge (D-14)', () => {
-  it('D-14: a malformed ID shows "Device not found" and sends no request', async () => {
+  it('D-14: a malformed ID shows "We couldn’t find this device" and sends no request', async () => {
     route.param = 'new';
     const fake = await show();
-    expect(document.querySelector('h1')?.textContent).toBe('Device not found');
+    expect(document.querySelector('h1')?.textContent).toBe('We couldn’t find this device');
     expect(fake.requests).toEqual([]);
     expect(fake.subscriptions).toEqual([]);
   });
 
-  it('D-14: an ID the hub does not know shows "Device not found"', async () => {
+  it('D-14: an ID the hub does not know shows "We couldn’t find this device"', async () => {
     await show(answers({ Device: { device: null } }));
-    expect(document.querySelector('h1')?.textContent).toBe('Device not found');
+    expect(document.querySelector('h1')?.textContent).toBe('We couldn’t find this device');
     expect(document.querySelector('[role="tablist"]')).toBeNull();
   });
 
-  it('K7: a failed load shows the hub message and Retry loads again', async () => {
+  it('K7: a failed load shows the hub message and Try again repeats the request', async () => {
     const fake = await show(answers({ Device: { code: 'UNAVAILABLE', message: 'The database is unreachable.' } }));
     expect(document.querySelector('[role="alert"]')?.textContent).toContain('The database is unreachable.');
-    button('Retry').click();
+    button('Try again').click();
     await settle();
     expect(fake.requests.filter((request) => request.operation === 'Device')).toHaveLength(2);
   });
@@ -234,7 +234,7 @@ describe('live updates (D-11)', () => {
 });
 
 describe('checks tab (CHK-005, Section 6.4)', () => {
-  it.each(['', '?tab=checks'])('K7: with %j a failed checks load shows the message, and Retry loads again', async (search) => {
+  it.each(['', '?tab=checks'])('K7: with %j a failed checks load shows the message, and Try again repeats the request', async (search) => {
     const fake = await show(answers({ Device: { device: device({ metricsSource: 'SSH' }) }, DeviceChecks: { code: 'UNAVAILABLE', message: 'The database is unreachable.' } }), search);
     expect(panel()?.querySelector('.notice')?.textContent).toContain('The database is unreachable.');
     expect(panel()?.querySelectorAll('#overview-metrics, #overview-storage')).toHaveLength(search === '' ? 2 : 0);

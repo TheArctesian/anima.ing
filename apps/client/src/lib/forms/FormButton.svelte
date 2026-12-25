@@ -87,7 +87,7 @@
     padding: 0 var(--space-3);
     background: none;
     border: var(--border-thin) solid transparent;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-control);
     color: var(--text);
     font: inherit;
     font-weight: var(--weight-regular);

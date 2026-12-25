@@ -2,17 +2,11 @@ import type { Animatable } from '$lib/motion/animate';
 import { motionPreference, type MotionPreference } from '$lib/motion/preference';
 import { flip, measure, type Places } from '$lib/motion/roles/flip';
 
-/** The stylesheets of the bar and of the page read it to make room for the strip below `bp-compact`. */
-const ATTRIBUTE = 'data-hub-banner';
-
-/** Each child of a marked container moves by FLIP when the strip comes or goes. */
-const SHIFTS_WITH_BANNER = 'data-shifts-with-banner';
-
-/** Marks the child that holds the fixed strip: a `translate` on it would become the strip's containing block. */
-const HOLDS_BANNER = 'data-holds-banner';
+/** Each child of a marked container moves by FLIP when the bar changes width. */
+const SHELL_SHIFT = 'data-shell-shift';
 
 function pinned(root: HTMLElement): HTMLElement[] {
-  return [...root.querySelectorAll<HTMLElement>(`[${SHIFTS_WITH_BANNER}] *`)].filter(
+  return [...root.querySelectorAll<HTMLElement>(`[${SHELL_SHIFT}] *`)].filter(
     (element) => getComputedStyle(element).position === 'fixed',
   );
 }
@@ -22,14 +16,14 @@ function shifting(root: HTMLElement): Animatable[] {
   const fixed = pinned(root);
   const found: Animatable[] = [];
   const visit = (element: Element): void => {
-    if (!(element instanceof HTMLElement) || element.hasAttribute(HOLDS_BANNER) || fixed.includes(element)) return;
+    if (!(element instanceof HTMLElement) || fixed.includes(element)) return;
     if (fixed.some((each) => element.contains(each))) {
       for (const child of element.children) visit(child);
     } else {
       found.push(element);
     }
   };
-  for (const container of root.querySelectorAll(`[${SHIFTS_WITH_BANNER}]`)) {
+  for (const container of root.querySelectorAll(`[${SHELL_SHIFT}]`)) {
     for (const child of container.children) visit(child);
   }
   return found;
@@ -61,23 +55,4 @@ export function shiftShell(root: HTMLElement, change: () => void, preference: Mo
   void flip(places, { spring: 'default', preference }).finished.then(() => {
     settle(places);
   });
-}
-
-/** The first call sets the state with no motion, since nothing was on screen before. */
-export function watchHubBanner(root: HTMLElement, preference: MotionPreference = motionPreference()) {
-  let known = false;
-  return {
-    show(shown: boolean): void {
-      if (!known) {
-        known = true;
-        root.toggleAttribute(ATTRIBUTE, shown);
-        return;
-      }
-      if (root.hasAttribute(ATTRIBUTE) === shown) return;
-      shiftShell(root, () => root.toggleAttribute(ATTRIBUTE, shown), preference);
-    },
-    stop(): void {
-      root.removeAttribute(ATTRIBUTE);
-    },
-  };
 }

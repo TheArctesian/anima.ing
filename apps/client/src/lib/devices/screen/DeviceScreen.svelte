@@ -1,4 +1,5 @@
 <script lang="ts">
+  import EmptyState from '$lib/states/EmptyState.svelte';
   import { onMount, untrack } from 'svelte';
   import type { CardDevice } from '$lib/devices/api';
   import LogsPanel from '$lib/events/panel/LogsPanel.svelte';
@@ -174,7 +175,7 @@
       onclick={() => {
         void listing.retry();
       }}
-      {@attach press()}>Retry</button
+      {@attach press()}>Try again</button
     >
   </div>
 {/if}
@@ -195,28 +196,19 @@
       {:else if list === null}
         <!-- Nothing has loaded yet, and the skeleton waits for its threshold. -->
       {:else if inventory.length === 0 && scope !== null && map}
-        <div class="empty"><p>No matching devices at this location</p><button type="button" onclick={() => { scope = null; }}>Show all locations</button></div>
+        <EmptyState icon="carbon:search" title="No matching devices at this location" line="Show all locations to see your other devices.">
+          {#snippet action()}<FormButton onclick={() => { scope = null; }}>Show all locations</FormButton>{/snippet}
+        </EmptyState>
+      {:else if list.devices.length === 0 && isFiltered(query)}
+        <EmptyState icon="carbon:search" title="No devices match" line="Clear the filters to see all your devices.">
+          {#snippet action()}<FormButton onclick={() => onQueryChange(withoutFilters(query))}>Clear filters</FormButton>{/snippet}
+        </EmptyState>
       {:else if list.devices.length === 0}
-        <div class="empty">
-          {#if isFiltered(query)}
-            <p>No devices match</p>
-            <button
-              type="button"
-              tabindex="0"
-              onclick={() => {
-                onQueryChange(withoutFilters(query));
-              }}
-              {@attach press()}>Clear filters</button
-            >
-          {:else}
-            <p>No devices yet</p>
-            {#if offersApplication}
-              <!-- HMD-066: a browser may be the first sign-in of an account, and a hosted hub gets its computers from the application. -->
-              <p class="how">Install the Anima.ing application on a computer and sign in there. The computer then shows here.</p>
-            {/if}
-            <button type="button" tabindex="0" onclick={onAddDevice} {@attach press()}>Add device</button>
-          {/if}
-        </div>
+        <!-- HMD-066: the application adds the computer on a hosted hub. -->
+        <EmptyState icon="carbon:screen" title="Let’s connect your first device"
+          line={offersApplication ? 'Install the Anima.ing application on a computer and sign in there. The computer then shows here.' : 'Add a computer or server to see its status here.'}>
+          {#snippet action()}<FormButton onclick={onAddDevice}>Add device</FormButton>{/snippet}
+        </EmptyState>
       {:else if phoneLayout()}
         <PhoneRows counts={items?.counts} devices={shownDevices} beats={listing.beats} {query} {onConnect} charges={listing.charges} memory={listing.memory} />
       {:else if query.view === 'table'}
@@ -291,7 +283,6 @@
   }
 
   .notice,
-  .empty,
   .more {
     display: flex;
     align-items: center;
@@ -301,22 +292,8 @@
   }
 
   .notice p,
-  .empty p,
   .more p {
     margin: 0;
-  }
-
-  .empty {
-    flex-direction: column;
-    padding: var(--space-12);
-    color: var(--text-secondary);
-    font-size: var(--text-lg);
-  }
-
-  .empty .how {
-    max-inline-size: calc(var(--space-16) * 6);
-    font-size: var(--text-md);
-    text-align: center;
   }
 
   .more {
@@ -328,7 +305,7 @@
     min-block-size: var(--target-min-desktop);
     padding: 0 var(--space-3);
     border: var(--border-thin) solid var(--border-strong);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-control);
     background: var(--surface-overlay);
     color: var(--text);
     font: inherit;

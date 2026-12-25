@@ -53,12 +53,6 @@
     pointer-events: auto;
   }
 
-  /* When the hub cannot be reached below the compact breakpoint, its strip is the top of the window and this one
-     stands below it. */
-  :global(:root[data-nav='icons'][data-hub-banner]) .strip {
-    inset-block-start: var(--nav-banner-block-size);
-  }
-
   /* The page starts below the strip. These are the two frames of the root layout (routes/+layout.svelte). The page
      before sign-in fills the window: it gives the strip its height and keeps its own without a scroll. */
   :global(:root[data-titlebar='frameless'] .shell > main) {

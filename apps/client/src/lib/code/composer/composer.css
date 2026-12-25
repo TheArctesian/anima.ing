@@ -5,7 +5,7 @@
  */
 :root {
   /* The card (B.2.1): 16 px at the sides, 16 px above the editor, 8 px under it; the footer 8 px on three sides. */
-  --code-composer-radius: var(--radius-md);
+  --code-composer-radius: var(--radius-panel);
   --code-composer-pad-inline: var(--space-4);
   --code-composer-pad-start: var(--space-4);
   --code-composer-pad-end: var(--space-2);
