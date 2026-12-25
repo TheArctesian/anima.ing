@@ -45,6 +45,17 @@ impl StandIn {
             .collect()
     }
 
+    /// A busy computer can take longer to run the stand-in than the keeper waits for it.
+    async fn started(&self) -> Vec<String> {
+        for _ in 0..200 {
+            if !self.starts().is_empty() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        self.starts()
+    }
+
     fn mac(&self) -> Keeper {
         Keeper::new(Programs::Mac {
             caffeinate: self.program(),
@@ -100,7 +111,7 @@ async fn on_mains_holds_on_mains_only_and_says_why_it_does_not() {
     );
     assert_eq!(keeper.process(), Some(process), "one hold for both modes");
     assert_eq!(
-        program.starts(),
+        program.started().await,
         [format!("-i -w {}", std::process::id())],
         "it follows the daemon and holds idle sleep only"
     );
@@ -134,8 +145,17 @@ async fn a_hold_whose_program_ended_starts_again() {
 async fn a_refused_or_missing_program_is_unavailable() {
     let refused = StandIn::new("exit 1");
     let missing = PathBuf::from("/nonexistent/program");
+    let mut slow = refused.mac();
+    let mut state = KeepAwakeState::Held;
+    for _ in 0..20 {
+        // A refusal after the wait of `caffeinate` is seen at the next check.
+        state = slow.follow(KeepAwakeMode::Always, None).await;
+        if state != KeepAwakeState::Held {
+            break;
+        }
+    }
+    assert_eq!(state, KeepAwakeState::Unavailable);
     let mut keepers = [
-        refused.mac(),
         refused.linux(),
         Keeper::new(Programs::Mac {
             caffeinate: missing.clone(),
