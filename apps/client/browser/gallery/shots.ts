@@ -1,3 +1,4 @@
+import { breakpoint } from '../../src/lib/motion/tokens';
 import type { Locator, Page } from '@playwright/test';
 import type { Fixtures } from '../synthetic/fixtures';
 
@@ -29,6 +30,12 @@ export const MODES: readonly Mode[] = [
   mode('dark', DYSLEXIC_WIDTH, true),
 ];
 
+// Extra passes only for phone-specific screens. An explicit width list takes precedence.
+export const PHONE_MODES: readonly Mode[] = asked.length ? MODES.filter((item) => item.width < breakpoint.compact.maxPx) : [
+  ...THEMES.map((theme) => mode(theme, 390, false)),
+  mode('dark', 390, true),
+];
+
 export function storedSettings(chosen: Mode): Record<string, string> {
   const typeface = chosen.dyslexic ? 'opendyslexic' : 'fira-code';
   const palette = process.env['GALLERY_PALETTE'];
@@ -42,6 +49,7 @@ export function storedSettings(chosen: Mode): Record<string, string> {
 
 export interface Screen {
   readonly name: string;
+  readonly layout?: 'desktop' | 'phone';
   readonly signedOut?: true;
   readonly fixtures?: (loaded: Fixtures) => Fixtures;
   readonly open: (page: Page) => Promise<void>;

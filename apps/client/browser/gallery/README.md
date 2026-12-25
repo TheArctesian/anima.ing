@@ -22,6 +22,15 @@ dialogs are shot as the element.
 The gallery uses its own config (`gallery.config.ts`) and files named `*.gallery.ts`, so `test:browsers` never runs it. It uses
 the same deny-all proxy as the browser tests; nothing reaches a network.
 
+## Navigation
+
+Run `bun run --cwd apps/client gallery --grep 'navigation-'` to capture the expanded sidebar in Settings,
+its crop, Live sessions, the compact bar, and both Hosting sidebar widths (104–109). Phone-only cases
+(110–111) use a 390 × 844 touch viewport for Settings and the tap through to Hosting, in both themes and
+dark OpenDyslexic. Set `GALLERY_WIDTHS=390,1440` for the preview widths. Widths below 768 select the
+phone cases and wider windows select the desktop cases. The other gallery screens keep their existing
+viewport and input settings.
+
 ## Layout
 
 - `shots.ts`: the passes and the `Screen` type. `screens.ts` joins the lists; `screens-*.ts` hold the screens by area.

@@ -1,3 +1,4 @@
+import { NAVIGATION_SCREENS } from './screens-navigation';
 import { DEVICE_LIST_SCREENS } from './screens-devices';
 import { DEVICE_PAGE_SCREENS } from './screens-device-page';
 import { SESSION_SCREENS } from './screens-sessions';
@@ -34,4 +35,5 @@ export const SCREENS: readonly Screen[] = [
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     },
   },
+  ...NAVIGATION_SCREENS,
 ];
