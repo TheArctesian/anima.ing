@@ -1,7 +1,7 @@
 ---
 kind: Plan
 state: Approved
-evidence: Version 2.3 (2026-12-24). R-NEW-voiceservice changes OD-VOC4: the models run through the model service of Anima on a computer, and in the application on a phone (VOC-041, VOC-042, VOC-044, VOC-045, task VC9). R-NEW-voiceconfidence removes the minimum probability of 60% (VOC-008). R-NEW-voicelimits removes the fixed limits on what a request can do (VOC-011, VOC-016 to VOC-018). R-NEW-voiceapproved approves VOC-001 to VOC-043 and names two tasks, VC1 and the test of VC8. The other tasks wait for a ruling. R-NEW-voicerow decides OD-VOC1 (row 4.27, tier 3). R-NEW-voicemachines decides OD-VOC2 (the first version also takes speech on a phone, and controls other Macs and Linux machines). R-NEW-voicedirect decides OD-VOC6 (directly between the devices, not through the hub). R-NEW-voicemicrophone decides OD-VOC3 (one helper program can use the microphone). R-NEW-voicemodels decided OD-VOC4 first (the models run on the devices of the person). R-NEW-voicerelease lowers the bar for a release (VOC-024, VOC-043). A throwaway test of 2026-12-24 gives the measurements of Section 3. Nothing is built.
+evidence: Version 2.4 (2026-12-25). R-NEW-voicecontract permits the text of the contract of VC9 (OD-VOC7 is open). Version 2.3 (2026-12-24): R-NEW-voiceservice changes OD-VOC4: the models run through the model service of Anima on a computer, and in the application on a phone (VOC-041, VOC-042, VOC-044, VOC-045, task VC9). R-NEW-voiceconfidence removes the minimum probability of 60% (VOC-008). R-NEW-voicelimits removes the fixed limits on what a request can do (VOC-011, VOC-016 to VOC-018). R-NEW-voiceapproved approves VOC-001 to VOC-043 and names two tasks, VC1 and the test of VC8. The other tasks wait for a ruling. R-NEW-voicerow decides OD-VOC1 (row 4.27, tier 3). R-NEW-voicemachines decides OD-VOC2 (the first version also takes speech on a phone, and controls other Macs and Linux machines). R-NEW-voicedirect decides OD-VOC6 (directly between the devices, not through the hub). R-NEW-voicemicrophone decides OD-VOC3 (one helper program can use the microphone). R-NEW-voicemodels decided OD-VOC4 first (the models run on the devices of the person). R-NEW-voicerelease lowers the bar for a release (VOC-024, VOC-043). A throwaway test of 2026-12-24 gives the measurements of Section 3. Nothing is built.
 ---
 
 # Plan: voice control of the computers of a person
@@ -11,13 +11,13 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 | Item | Value |
 | --- | --- |
 | Document | Voice control: say one short request, and Anima does it on this computer, or on another Mac or Linux machine of the person |
-| Version | 2.3 |
-| Date | 2026-12-24 |
+| Version | 2.4 |
+| Date | 2026-12-25 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 | Status | The header of this document holds the state (PLN-020). History: Draft, then Approved on 2026-12-24 (R-NEW-voiceapproved) |
 | From | The operator, 2026-12-24. A VNC session is too much for one or two actions. The operator wants to speak, and to have a small local model do the action. An example is to speak on a phone and press a button on a laptop |
 | Serves | Work plan Section 4, row 4.27 (R-NEW-voicerow) |
-| Identifiers | VOC-001 to VOC-045, OD-VOC1 to OD-VOC6, tasks VC1 to VC9 |
+| Identifiers | VOC-001 to VOC-045, OD-VOC1 to OD-VOC7, tasks VC1 to VC9 |
 
 This document obeys the writing rules in Section 0 of the design specification.
 
@@ -205,7 +205,7 @@ it before the first request, and the speaking device must keep the connection op
 
 ## 8. Tasks
 
-R-NEW-voiceapproved names VC1 and the test of VC8. No other task can start (PLN-007).
+R-NEW-voiceapproved names VC1 and the test of VC8. R-NEW-voicecontract permits the text of the contract of VC9, not its build. No other task can start (PLN-007).
 
 | Task | Content | Needs | State |
 | --- | --- | --- | --- |
@@ -217,7 +217,7 @@ R-NEW-voiceapproved names VC1 and the test of VC8. No other task can start (PLN-
 | VC6 | The contract for the messages between two devices: the pairing, the request, the question, the result and the refusals (VOC-025 to VOC-034, VOC-039, VOC-040). Then its security review, with no open High finding | The two-machine run [HT-211](../need-human-testing.md) | Not started |
 | VC7 | The request to another machine, on both sides | VC2, VC3, VC6, a ruling on the contract | Not started |
 | VC8 | Linux. First a throwaway test: 20 phrases on one Linux desktop, with no pass mark. The operator sees the counts and decides whether to continue. Then the reader and the actions (VOC-038) | A ruling. The test can run before VC1 | In progress. The test ran: 10 of 20 with the old limit of 60% and 14 of 19 with no limit, which is now the rule (VOC-008), and no wrong action seen ([vc8-linux.md](../research/voice-control/vc8-linux.md)). The operator decides whether the build continues |
-| VC9 | The changes to the model service for voice control: a way to the local model without the hub (VOC-044), voice on battery (VOC-045), and speech on a Mac, with its request contract and one validated model (CMP-007). The source of the speech model must be approved (LIBM-003) | VC1, and a ruling on the contracts (CON-001) | Not started |
+| VC9 | The changes to the model service for voice control: a way to the local model without the hub (VOC-044), voice on battery (VOC-045), and speech on a Mac, with its request contract and one validated model (CMP-007). The source of the speech model must be approved (LIBM-003) | VC1, and a ruling on the contracts (CON-001) | In progress. The text of the contract is written ([voice-models.md](../../contracts/compute/voice-models.md), R-NEW-voicecontract). OD-VOC7 must accept it before a build. Nothing is built |
 
 ## 9. Open decisions
 
@@ -229,6 +229,7 @@ R-NEW-voiceapproved names VC1 and the test of VC8. No other task can start (PLN-
 | OD-VOC4 | Where do the two models run? (A) In a helper of the application: speech on the speaking device, the choice on the target machine. Each device then keeps the models that it uses. (B) Through the model service of the compute plan. | A. A request on this Mac then works when the hub does not answer, and CMP-007 does not cover speech | **Decided**, then changed. First R-NEW-voicemodels (operator, 2026-12-24: "A"): A. Then R-NEW-voiceservice (operator, 2026-12-24: "Change the plan"): B on computers, and in the application on a phone (VOC-042, VOC-044, VOC-045). The reason of the recommendation was weak: the model service already runs the model on the same machine, and only its request path needs the hub |
 | OD-VOC5 | Do you approve VOC-001 to VOC-043, with task VC1 and the Linux test of VC8 as the first tasks? | Yes. VC1 can still stop the work if memory or speed is not good enough | **Decided** (R-NEW-voiceapproved, operator, 2026-12-24: "yes"): yes. VC1 and the test of VC8 can start. The build of the function waits for their results and a ruling |
 | OD-VOC6 | How does a request get to another machine? (A) Through the hub, signed by the speaking device and checked by the target machine. (B) Through the hub, and the target machine trusts the hub. (C) Directly between the two devices, with no hub. | A. It works from any network that reaches the hub, and a hub that is broken into cannot control a machine. With B it can. C needs a new connection between two devices | **Decided** (R-NEW-voicedirect, operator, 2026-12-24: "I think C, or whatever the fastarst route, we don't need it to be centralised"): C, directly. A relay carries it only when no direct path exists. Against the recommendation. The text of the recommendation was wrong in one point: a connection of this type already exists in the link (Section 6) |
+| OD-VOC7 | Do you accept the contract [voice-models.md](../../contracts/compute/voice-models.md)? It also adds two exceptions to VOC-045: the limit "not while the operator is active" (CAP-012) and the automatic hold of the hub for one hour do not stop a voice request | Yes. A security reviewer read version 0.1, and version 0.2 has a change for each of the 12 points. A person who speaks is always active, so without the first exception that limit would stop each voice request | Open |
 
 ## 10. Not verified
 

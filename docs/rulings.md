@@ -10410,3 +10410,12 @@ application. The answer: "Change the plan".
 - The session changed VOC-041 to match: the microphone helper gives the audio to the speech model on the same Mac. It also
   wrote that a voice request is not in the record of use of the hub, because VOC-034 keeps that list on the target machine.
 - The build and its contracts wait for a ruling.
+
+## R-NEW-voicecontract — The contract of the models of voice control can be written
+
+Operator, 2026-12-25, first-hand in the session that wrote [voice-control-plan.md](plans/voice-control-plan.md). The
+session asked whether to write the interface for the three changes to the model service (task VC9), for the operator to
+approve before any code. The answer: "Write the interface".
+
+- This permits the text [voice-models.md](../contracts/compute/voice-models.md) (CON-001). It does not accept it, and it permits no build.
+- The acceptance is OD-VOC7. A separate security reviewer reads the text first (AGT-004).
