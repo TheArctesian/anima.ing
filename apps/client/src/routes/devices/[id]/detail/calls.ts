@@ -1,5 +1,6 @@
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
+import { checksApi } from '$lib/checks/api';
 import { devicesApi } from '$lib/devices/client';
 import { screenSharingCalls } from '$lib/devices/screen-sharing/calls';
 import type { Hub, HubResult } from '$lib/hub/hub';
@@ -7,22 +8,26 @@ import type { usePage } from '$lib/page/workspace/context';
 import { sessionsApi } from '$lib/sessions/api';
 import { webInterfacesApi } from '$lib/web-interfaces/api';
 import type { Detail } from '../detail.svelte';
+import { readDownSince } from '../overview/facts/down-since';
 import { settingsCalls, type SettingsCalls } from '../settings/calls';
 
-/** The connection test and the confirmed delete (DEV-014). */
+/** The connection test, the confirmed delete (DEV-014) and the start of a failure. */
 export interface DetailCalls {
   readonly settings: SettingsCalls;
   readonly onTest: ReturnType<typeof sessionsApi>['testConnection'];
   readonly onDelete: () => Promise<HubResult<unknown>>;
+  readonly downSince: (checkIds: readonly string[]) => ReturnType<typeof readDownSince>;
 }
 
 export function detailCalls(hub: Hub, detail: Detail, onDeleted: () => void): DetailCalls {
   const connections = sessionsApi(hub);
+  const checks = checksApi(hub);
   const settingsHub = { devices: devicesApi(hub), sessions: connections, webInterfaces: webInterfacesApi(hub), screenSharing: screenSharingCalls(hub) };
   return {
     settings: settingsCalls(detail.id, settingsHub, detail),
     onTest: connections.testConnection,
     onDelete: () => detail.deleteDevice(onDeleted),
+    downSince: (checkIds) => readDownSince(checks.heartbeats, checkIds),
   };
 }
 

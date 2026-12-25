@@ -4,7 +4,7 @@
   import CodeReadiness from './CodeReadiness.svelte';
   import OsUpdatePanel from '$lib/os-updates/OsUpdatePanel.svelte';
   import type { OsUpdateCalls } from '$lib/os-updates/api';
-  import { untrack, type Snippet } from 'svelte';
+  import { untrack, type ComponentProps, type Snippet } from 'svelte';
   import { isHubDevice } from '$lib/devices/actions/actions';
   import type { DeviceStatus } from '$lib/devices/card/card';
   import type { DaemonNeed, MetricsSource } from '$lib/hub/generated/graphql';
@@ -41,11 +41,12 @@
   interface Props {
     device: OverviewDevice &
       SideDevice & { readonly status: DeviceStatus; readonly metricsSource: MetricsSource; readonly daemonNeed?: DaemonNeed | null };
-    checks: readonly { readonly status: DeviceStatus; readonly name?: string; readonly paused?: boolean }[];
+    checks: readonly { readonly id?: string; readonly status: DeviceStatus; readonly name?: string; readonly paused?: boolean }[];
     checksPending?: boolean;
     checksNotice?: Snippet | undefined;
     onStorage?: () => void;
     onReviewChecks?: (() => void) | undefined;
+    readDownSince?: ComponentProps<typeof HealthBrief>['readDownSince'];
     metrics: Pick<DeviceMetrics, 'view' | 'span' | 'shownRange' | 'chartShape' | 'readings' | 'battery' | 'error' | 'liveError'> &
       Partial<Pick<DeviceMetrics, 'memoryBytes'>>;
     range: MetricRange;
@@ -72,7 +73,7 @@
   }
 
   let updating = $state(false);
-  const { device, checks, metrics, range, vpn = null, now, clock, onRange, onRetry, onSettings, onConnect, onOpenWeb, onSection, readKept, readCode, osUpdates, work, revealWork = false, checksSummary, checksPending = false, checksNotice, onReviewChecks, onStorage }: Props = $props();
+  const { device, checks, metrics, range, vpn = null, now, clock, onRange, onRetry, onSettings, onConnect, onOpenWeb, onSection, readKept, readCode, osUpdates, work, revealWork = false, checksSummary, checksPending = false, checksNotice, onReviewChecks, readDownSince, onStorage }: Props = $props();
   const hub = $derived(isHubDevice(device));
   const workCard = $derived(work !== undefined && !hub && device.metricsSource === 'DAEMON');
   // Read once: a later move of the URL (a range, a tab) leaves the disclosure as the person set it. Without the card
@@ -92,7 +93,7 @@
   <div class="overview-columns">
     <div class="overview-main">
       <div class="brief">
-      <HealthBrief status={device.status} day={device.day} {checks} pending={checksPending} unavailable={checksNotice !== undefined} onReview={onReviewChecks}>
+      <HealthBrief status={device.status} day={device.day} {checks} pending={checksPending} unavailable={checksNotice !== undefined} onReview={onReviewChecks} {readDownSince} {now}>
         <OverviewFacts {device} {checks} hostKey={false} checksKnown={!checksPending && checksNotice === undefined} />
         {@render checksSummary?.()}
       </HealthBrief>
