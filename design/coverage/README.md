@@ -54,3 +54,13 @@ The printed folder contains cases.json for that revision. Each row carries the P
 title path, declared status, source location and any unambiguous declaration and screen links.
 Review the missing declarations, unbound cases and skipped IDs separately. A listing gives no
 execution or approval credit. Use the static scanner alone on incoming, unreviewed sources.
+
+## Scheduled handoff
+
+Run `bun design/bin/window.ts status` from the programme worktree to see active work and recent outcomes.
+Use `bun design/bin/window.ts claim recovery` for a recovery tick. Other schedules use drift, nightly, daily
+or weekly. An atomic claim covers all linked worktrees. Continue only when claimed. Record any other due
+work with the active owner to avoid losing it. Complete a claim with `bun design/bin/window.ts finish TOKEN "outcome and commit"`.
+On interruption check the active thread, processes, agents and worktree before recording a verified interruption.
+Never expire an active claim on elapsed time alone. The next tick may resume unfinished work.
+The native scheduler stores the local thread and schedule IDs. Keep those identifiers off shared branches.
