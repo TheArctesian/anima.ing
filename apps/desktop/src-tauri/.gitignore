@@ -15,5 +15,8 @@
 # `database`.
 /database/
 
+# The one program of a Mac that can use the microphone (VOC-041), made by `microphone-app.sh`.
+/microphone/
+
 # Private Linux screen-sharing runtime (LVS-012).
 /wayvnc/

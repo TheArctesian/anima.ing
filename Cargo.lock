@@ -564,6 +564,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "anima-microphone"
+version = "0.1.0"
+dependencies = [
+ "cc",
+ "thiserror 2.0.21",
+ "zeroize",
+]
+
+[[package]]
 name = "anima-os-execution"
 version = "0.1.0"
 dependencies = [
