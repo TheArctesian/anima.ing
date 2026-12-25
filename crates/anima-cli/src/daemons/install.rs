@@ -71,15 +71,17 @@ impl InstallArgs {
     }
 }
 
-async fn run_daemon(args: &[&str], input: Option<&str>) -> Result<(), Failure> {
-    let program = std::env::current_exe()
+/// The daemon program of the same release bundle.
+pub(crate) fn program() -> Result<std::path::PathBuf, Failure> {
+    std::env::current_exe()
         .ok()
         .and_then(|path| path.parent().map(|parent| parent.join("anima-daemon")))
         .filter(|path| path.is_file())
-        .ok_or_else(|| {
-            failed("Install the Anima release bundle before enrolling this computer.")
-        })?;
-    let mut child = Command::new(program)
+        .ok_or_else(|| failed("Install the Anima release bundle on this computer first."))
+}
+
+async fn run_daemon(args: &[&str], input: Option<&str>) -> Result<(), Failure> {
+    let mut child = Command::new(program()?)
         .args(args)
         .kill_on_drop(true)
         .stdin(if input.is_some() {

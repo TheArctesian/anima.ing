@@ -36,6 +36,7 @@ fn the_preset_names_each_copy_once_in_a_fixed_order_with_the_settings_of_its_loa
         settings: &plain,
         fit: None,
         draft_head: false,
+        forgets: false,
     };
     let first = Entry {
         copy: copy(1),
@@ -44,6 +45,7 @@ fn the_preset_names_each_copy_once_in_a_fixed_order_with_the_settings_of_its_loa
         settings: &settings,
         fit: None,
         draft_head: false,
+        forgets: false,
     };
     let text = preset(&[second.clone(), first.clone()]).unwrap_or_default();
     assert_eq!(
@@ -68,6 +70,7 @@ fn only_a_copy_with_a_draft_head_is_told_to_draft() {
         settings: &settings,
         fit: None,
         draft_head,
+        forgets: false,
     };
     assert_eq!(
         preset(&[entry(1, true), entry(2, false)]).unwrap_or_default(),
@@ -95,6 +98,7 @@ fn a_path_that_could_end_a_line_or_start_a_section_is_refused() {
             settings: &plain,
             fit: None,
             draft_head: false,
+            forgets: false,
         };
         assert_eq!(preset(&[entry]), None, "{path:?}");
     }
@@ -177,6 +181,7 @@ fn only_the_reserved_devices_are_fitted_without_overriding_whole_layer_selection
             settings: &settings,
             fit: Some(&fit),
             draft_head: false,
+            forgets: false,
         }])
         .unwrap()
     };

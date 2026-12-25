@@ -3,7 +3,7 @@ use crate::invocation::Invocation;
 use crate::{
     agents, applications, capabilities, catalogue, checks, compute, containers, daemons, devices,
     domains, hosting, jobs, link, maintenance, model_library, routes, sessions, sites, tags,
-    updates, web_interfaces,
+    updates, voice, web_interfaces,
 };
 
 #[derive(Debug, clap::Subcommand)]
@@ -110,6 +110,11 @@ pub enum FleetCommand {
         #[command(subcommand)]
         command: link::LinkCommand,
     },
+    /// Voice control on this computer (models).
+    Voice {
+        #[command(subcommand)]
+        command: voice::VoiceCommand,
+    },
     /// Remote sessions (list, end).
     Session {
         #[command(subcommand)]
@@ -151,6 +156,7 @@ impl FleetCommand {
             Self::Check { command } => command.run(invocation).await,
             Self::Maintenance { command } => command.run(invocation).await,
             Self::Link { command } => command.run(invocation).await,
+            Self::Voice { command } => command.run(invocation).await,
             Self::Session { command } => command.run(invocation).await,
             Self::Ssh(args) => args.run(invocation).await,
             Self::Files { command } => command.run(invocation).await,

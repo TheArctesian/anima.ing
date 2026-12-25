@@ -42,6 +42,7 @@ fn stopping_or_replacing_a_router_releases_its_placement_and_capability() {
                 decodes: 0,
                 fit: None,
                 draft_head: false,
+                voice: false,
             },
         );
         loads.pool.current = Some(Placement {

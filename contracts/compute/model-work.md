@@ -722,6 +722,9 @@ setting, no file of a user, no package, no service unit.
   replaces. The system unit adds the three folders to its `ReadWritePaths` and nothing else.
 - On Linux the user folders are below `XDG_DATA_HOME`, not `XDG_CONFIG_HOME`, because a model cache is large and
   is not configuration. A macOS folder below `~/Library/Caches` is not used, because the system can delete it.
+- The state folder also has `voice/`, for the models of voice control ([voice-models.md](voice-models.md)): the last policy
+  of the hub, the reason that a model waits for a person, and the copy that passed the probe. The folder `model-address/` has the
+  second file `voice.json`, with the server key of a voice copy that is ready.
 - A runtime process writes only to a temporary folder below the state folder, which the daemon empties at each
   start of that process (limit: Section 9).
 - The daemon makes, moves and deletes each file and folder of model work relative to an open handle of its
@@ -1101,7 +1104,9 @@ even when installed. A previously accepted source can be withdrawn.
 
 A signed `POST /work/v1/model-permit` with body `{"version":1}` gives the
 permitted local memory share as a whole percent or returns 204 to deny.
-The poll uses the existing authenticated work route. A local-only policy
+The poll uses the existing authenticated work route. With body `{"version":2}` it answers 200 with the limits that the
+daemon keeps for the models of voice control ([voice-models.md](voice-models.md) Section 4). That kept answer has no end
+date, and it is for those models only. A local-only policy
 excludes either role in a pool and preserves local admission. An older client
 that omits the field retains its current value. A person must change it.
 

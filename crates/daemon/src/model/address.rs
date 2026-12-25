@@ -2,7 +2,10 @@
 
 mod files;
 mod placement;
+mod tree;
+mod voice;
 pub(super) use placement::Layout;
+pub(super) use voice::Jobs;
 #[cfg(test)]
 mod tests;
 
@@ -16,48 +19,7 @@ use uuid::Uuid;
 use zeroize::Zeroizing;
 
 use super::server::Running;
-
-#[derive(Clone, PartialEq, Eq, Serialize)]
-#[serde(untagged)]
-enum Tree {
-    #[cfg(target_os = "linux")]
-    Linux { cgroup: std::path::PathBuf },
-    #[cfg(not(target_os = "linux"))]
-    Mac { processes: Vec<Process> },
-}
-
-#[cfg(not(target_os = "linux"))]
-#[derive(Clone, PartialEq, Eq, Serialize)]
-struct Process {
-    pid: i32,
-    started: String,
-}
-
-impl Tree {
-    fn of(running: &Running) -> Option<Self> {
-        if !running.known.contains(&running.leader) {
-            return None;
-        }
-        #[cfg(target_os = "linux")]
-        {
-            let cgroup = running.cgroup.as_ref()?.clone();
-            Some(Self::Linux { cgroup })
-        }
-        #[cfg(not(target_os = "linux"))]
-        {
-            let mut processes: Vec<Process> = running
-                .known
-                .iter()
-                .map(|identity| Process {
-                    pid: identity.pid,
-                    started: identity.start.clone(),
-                })
-                .collect();
-            processes.sort_unstable_by_key(|identity| identity.pid);
-            Some(Self::Mac { processes })
-        }
-    }
-}
+use tree::Tree;
 
 #[derive(PartialEq, Eq, Serialize)]
 pub(super) struct Server {
@@ -126,6 +88,14 @@ struct List<'a> {
     servers: Vec<&'a Server>,
 }
 
+/// Where the daemon in `home` publishes the server list; `voice.json` is beside it.
+pub(super) fn list_path(
+    home: &std::path::Path,
+    env: impl Fn(&str) -> Option<String>,
+) -> Option<std::path::PathBuf> {
+    files::Place::locate(home, env).map(|place| place.path())
+}
+
 #[derive(Clone)]
 pub(crate) struct Publication(Arc<Mutex<Published>>);
 
@@ -133,6 +103,7 @@ struct Published {
     path: files::Place,
     device: Uuid,
     servers: BTreeMap<Uuid, Server>,
+    voice: voice::Voice,
     pending: bool,
 }
 
@@ -146,16 +117,24 @@ impl Publication {
             path: files::Place::locate(home, env)?,
             device,
             servers: BTreeMap::new(),
+            voice: voice::Voice::default(),
             pending: true,
         }))))
     }
 
     /// The empty list precedes the sweep and the first claim. It is also written at shutdown.
     pub(crate) fn clear(&self) {
+        self.held().voice = voice::Voice::default();
         self.change(|servers| {
             servers.clear();
             true
         });
+    }
+
+    fn held(&self) -> std::sync::MutexGuard<'_, Published> {
+        self.0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     pub(super) fn retry(&self) {
@@ -278,10 +257,7 @@ impl Publication {
     }
 
     fn change(&self, edit: impl FnOnce(&mut BTreeMap<Uuid, Server>) -> bool) {
-        let mut held = self
-            .0
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut held = self.held();
         let changed = edit(&mut held.servers);
         held.pending |= changed;
         if held.pending {
@@ -323,6 +299,10 @@ impl Published {
         if let Err(error) = placement::write(&self.path, &list) {
             crate::report::model_folder_failed(&error);
         }
-        self.path.write(bytes.as_slice())
+        // The reader of servers.json refuses the whole file for a runtime that it does not know, so the models of
+        // voice control have a file of their own (voice-models contract, Section 5).
+        let voice = self.write_voice();
+        self.path.write(bytes.as_slice())?;
+        voice
     }
 }

@@ -23,7 +23,7 @@ use anima_daemon::config::home::Home;
 use anima_daemon::config::private_file;
 #[path = "cli/enroll.rs"]
 mod enroll;
-use anima_daemon::keys::{self, store::KeyStore};
+use anima_daemon::keys::store::KeyStore;
 use anima_daemon::readers::Platform;
 use anima_daemon::sign_ins::switch::turn_and_say as sign_in_switch;
 use anima_daemon::token_store::TokenStore;
@@ -127,6 +127,8 @@ async fn dispatch(command: Command, home: Home) -> ExitCode {
         Command::Uninstall => uninstall(&home),
         Command::Stop => stop_unit(),
         Command::Work { on } => done(work_switch::turn_and_say(&home, on)),
+        #[cfg(unix)]
+        Command::VoiceModels(turn) => entries::voice_models(&home, &turn),
         Command::WorkRepositories(entries) => work_switch::set_repositories(&home, &entries),
         #[cfg(unix)]
         Command::ShareModels(on) => done(start_here::share_models(&home, on)),
@@ -142,24 +144,13 @@ async fn dispatch(command: Command, home: Home) -> ExitCode {
         Command::Jobs { on } => units::turn_jobs(on, &home),
         #[cfg(unix)]
         Command::Applications(ask) => units::turn_applications(ask),
-        Command::KeyRead { name } => key_read(&name, &home),
+        Command::KeyRead { name } => entries::key_read(&name, &home),
         Command::Holder { .. } | Command::HolderPublicRoot(_) | Command::Version => {
             ExitCode::FAILURE
         }
         Command::KeyForget => done(KeyStore::open(&home).forget()),
         #[cfg(target_os = "linux")]
         Command::ScreenSharing(turn) => entries::screen_sharing(turn).await,
-    }
-}
-
-/// `anima-daemon key read <name>`: the value to standard output, never to a terminal.
-fn key_read(name: &str, home: &Home) -> ExitCode {
-    let mut out = std::io::stdout().lock();
-    let to_terminal = out.is_terminal();
-    let asked = (name, chrono::Utc::now());
-    match keys::read(&KeyStore::open(home), asked, (&mut out, to_terminal)) {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(error) => failure(&error),
     }
 }
 

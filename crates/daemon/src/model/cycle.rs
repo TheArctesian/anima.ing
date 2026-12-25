@@ -33,6 +33,7 @@ pub const PRESET: &str = "preset.ini";
 mod automatic;
 pub(in crate::model) mod bandwidth;
 mod start;
+mod voice;
 
 pub const BUILT: [WorkType; 12] = [
     WorkType::ModelReport,
@@ -49,6 +50,7 @@ pub const BUILT: [WorkType; 12] = [
     WorkType::ModelMeasure,
 ];
 
+#[derive(Clone)]
 pub struct Node {
     pub device: Uuid,
     pub os: WorkOs,
@@ -200,6 +202,26 @@ impl Node {
         if !BUILT.contains(&order.work_type) {
             return Err(Cause::TypeUnknown);
         }
+        super::voice::heard(
+            &self.folders.state,
+            &self.loads,
+            (self.device, &order.parameters),
+        )
+        .await;
+        // Voice control starts the managed router too, so one step at a time changes the servers and their copies.
+        let loads = std::sync::Arc::clone(&self.loads);
+        let _step = match &order.parameters {
+            Parameters::Load { .. }
+            | Parameters::Unload { .. }
+            | Parameters::CopyDelete { .. }
+            | Parameters::Start { .. }
+            | Parameters::Stop { .. } => Some(loads.steps.lock().await),
+            _ => None,
+        };
+        self.step(order).await
+    }
+
+    async fn step(&mut self, order: &Order) -> Result<Option<Value>, Cause> {
         if matches!(
             order.parameters,
             Parameters::Load {

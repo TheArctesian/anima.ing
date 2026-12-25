@@ -312,7 +312,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (494)
+## 4. Checks that only the operator can do (495)
 
 | Check | What |
 | --- | --- |
@@ -774,6 +774,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-521 | Claude in Chat through the person's own sign-in (CH25) |
 | HT-522 | The phone bar, Extensions and Logs on a real phone (M2-17) |
 | HT-520 | A thread of Code is the same on each device |
+| HT-NEW-voicemodels | A voice model with no hub, on battery and after a restart (VC9) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

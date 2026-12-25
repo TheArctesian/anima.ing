@@ -21,6 +21,7 @@ pub mod router;
 pub(in crate::model) mod runners;
 mod steps;
 mod tick;
+pub(in crate::model) mod voice;
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -59,11 +60,15 @@ pub struct OnNode {
     pub fit: Option<daemon_core::model_work::router::Fit>,
     /// The load drafts with the head in the model file.
     pub draft_head: bool,
+    /// Voice control loaded it: checked files, only on this machine, and a router that keeps no prompt.
+    pub voice: bool,
 }
 
 pub struct Loads {
     lending: std::sync::Arc<AtomicBool>,
     policy_share: u8,
+    /// The copy of voice control while its switch is on, loaded or not.
+    voice: Option<voice::Named>,
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
     pool: pool::Placements,
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
@@ -88,6 +93,8 @@ pub struct Shared {
     pub waiting: AtomicBool,
     /// The switch is on and the device policy permits model work (Section 3): a return may run.
     pub permitted: AtomicBool,
+    /// Held by each step that starts or stops a server or changes its copies: an order of the hub, or voice control.
+    pub(in crate::model) steps: tokio::sync::Mutex<()>,
 }
 
 /// The servers of the node that the daemon can reach now, by server.
@@ -119,6 +126,7 @@ impl Shared {
             loads: tokio::sync::Mutex::new(Loads::open(folders)),
             waiting: AtomicBool::new(false),
             permitted: AtomicBool::new(false),
+            steps: tokio::sync::Mutex::new(()),
         }
     }
 
@@ -185,6 +193,7 @@ impl Shared {
                     settings,
                     reserve_bytes: *reserve_bytes,
                     keep: *keep,
+                    voice: false,
                 };
                 let mut loads = self.for_load().await?;
                 if let Some(share) = automatic_share {
@@ -284,6 +293,7 @@ impl Loads {
             busy_at: BTreeMap::new(),
             lending: std::sync::Arc::new(AtomicBool::new(false)),
             policy_share: 100,
+            voice: None,
             #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
             pool: pool::Placements::default(),
             #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
@@ -301,14 +311,20 @@ impl Loads {
         let mut by_server: BTreeMap<Uuid, Vec<Value>> = BTreeMap::new();
         for copy in self.copies.values() {
             let held = &copy.held;
+            // A voice copy says neither that it works nor when it did: else the hub sees when a person speaks (VOC-034).
+            let state = match held.state {
+                OnServer::Active if copy.voice => OnServer::Ready,
+                state => state,
+            };
             let ago = match held.state {
+                _ if copy.voice => 0,
                 OnServer::Active | OnServer::Loading => 0,
                 _ => now.saturating_sub(held.used_at) / 60 * 60,
             };
             let list = by_server.entry(copy.server).or_default();
             if list.len() < MAX_LISTED {
                 list.push(json!({
-                    "copy": held.copy, "state": held.state.as_str(), "reservedBytes": held.reserved,
+                    "copy": held.copy, "state": state.as_str(), "reservedBytes": held.reserved,
                     "idleSeconds": held.keep.idle_seconds, "pinned": held.keep.pinned, "usedSecondsAgo": ago,
                 }));
                 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]

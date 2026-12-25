@@ -69,7 +69,7 @@ impl Loads {
             kept.displaced = false;
         }
         if let Some(on_node) = self.copies.get_mut(&copy) {
-            on_node.held.keep = keep;
+            on_node.keep(keep);
             kept.server = Some(on_node.server);
             kept.settings = settings::to_json(&on_node.settings);
             kept.reserve_bytes = kept.reserve_bytes.or(Some(on_node.held.reserved));

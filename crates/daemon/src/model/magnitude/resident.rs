@@ -234,6 +234,7 @@ mod tests {
         let node = OnNode {
             fit: None,
             draft_head: false,
+            voice: false,
             server: Uuid::nil(),
             model: folder.join("copy.gguf"),
             projector: None,

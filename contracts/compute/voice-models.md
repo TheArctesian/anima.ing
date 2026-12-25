@@ -241,12 +241,14 @@ Tested on one Mac on 2026-12-25 with llama.cpp b13683 and Qwen3.5 4B (Q4_K_M):
 - The request of Section 6.2, with a server key: 14 of 15 correct, with the same wrong choice as the earlier test. A request with no key got 401.
 - It was as fast as the request form of the earlier test, when both ran in turn. The Mac was busy, so
   [vc1-models.md](../../docs/research/voice-control/vc1-models.md) keeps the better time.
+- The load by the daemon itself, with no hub, after its processes ended and started again: ready in 3.9 seconds, 5 of 5 correct answers to one simple
+  request, approximately 60 ms each after the first (420 ms). A request with no key got 401. This was not a restart of the computer.
 
 Not tested. VC9 must prove each of these:
 
 - That the llama.cpp version of the daemon (`b13146`) runs this model and this request. If it does not, the pinned version must change.
 - The program `anima_speech`. It does not exist. The tests ran the command-line program of sherpa-onnx.
-- The first load after a restart with no hub, and a voice request on battery.
+- The first load after a restart of the computer with no hub, and a voice request on battery.
 - That the fixed text of Section 6.2 removes the words from the memory of `llama_server`.
 - A list of 20 lines with long labels.
 
@@ -258,3 +260,4 @@ Not tested. VC9 must prove each of these:
 | VM-P2 | A daemon of a system installation runs as a different user, so the voice program cannot read the file (MR-P1) | Not in the first version. `anima voice models on` refuses there and says why |
 | VM-P3 | A program of the same user can read `voice.json` and change the switch. A thread of an agent is such a program, and the hub can start one where threads are on | The same limit as MR-P5 and SF-365. The checks protect against other users, web pages and a wrong listener, not against a program of the same user |
 | VM-P4 | The router does one request at a time for each copy (`--parallel 1`). A long answer of Chat from the same copy thus holds a voice request until it ends | The voice program shows that the model is busy, and the person can stop the request. VC9 measures two parallel slots for a voice copy, and their memory. A different model for Chat has no such wait |
+| VM-P5 | Section 3 says that the report leaves out the time of the last use. A hub of today refuses a report without `usedSecondsAgo` | The daemon always reports 0 for a voice copy. The value never changes, so it tells the hub nothing about when a person speaks. The operator confirms the words of Section 3 |

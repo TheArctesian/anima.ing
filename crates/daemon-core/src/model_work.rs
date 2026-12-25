@@ -20,3 +20,4 @@ pub mod settings;
 pub mod supervision;
 #[cfg(test)]
 mod tests;
+pub mod voice;

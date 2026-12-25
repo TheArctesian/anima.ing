@@ -2,6 +2,8 @@
 
 #[cfg(unix)]
 use daemon_core::model_work::memory::pool;
+#[cfg(unix)]
+use daemon_core::model_work::voice::standing::Standing;
 #[cfg(target_os = "linux")]
 use daemon_core::wire::container_follow::Accepted;
 use daemon_core::wire::{Claim, DaemonToken, Reported, WorkType};
@@ -47,6 +49,26 @@ impl HubClient {
             Answer::Accepted(share @ 1..=100) => Some(share),
             _ => None,
         }
+    }
+
+    /// The limits that the daemon keeps for the models of voice control; `None` from a hub that does not know them.
+    #[cfg(unix)]
+    pub(crate) async fn standing_policy(&self, token: &DaemonToken) -> Answer<Option<Standing>> {
+        let call = Call {
+            route: "work/v1/model-permit",
+            bearer: Some(token),
+            body: json(&serde_json::json!({"version": 2})),
+            response_limit: 512,
+            ok: &[200, 204],
+        };
+        self.post(call, |status, body| {
+            if status == 204 {
+                Some(None)
+            } else {
+                Standing::read(body).map(Some)
+            }
+        })
+        .await
     }
 
     #[cfg(unix)]
