@@ -13001,6 +13001,33 @@ must never publish an address. A working explicit choice must stay in place.
    worker and listener disappear, the input files retain their digests, and normal
    Anima chat still uses its original runtime. Remove the temporary files.
 
+## HT-524 — A bot draft from the chat in a real thread (THR-295, TH233)
+
+Status: Open. Built on `bots/th233-draft-card` (commits ed09b04d4 and 68e13453f): the read MCP tool
+`anima_bot_draft`, the output of an MCP call of Codex in the runner, and the card in the Code
+timeline that opens New bot with the draft in it. The tests drive the tool, the runner and the
+card with fixtures, and WebKit showed the card and the form from synthetic runner updates. They
+do not show that a real Claude Code or Codex calls the tool when asked, nor that the real result
+reaches the card.
+
+1. Start the desktop app on a hub with at least two projects. In Code, open a new thread with
+   Claude Code on this computer, with the `bots` tool set of the Anima MCP server on. Expected:
+   `anima_bot_draft` is listed although no change tool of bots is allowed.
+2. Send: "Make a bot that fixes the failing tests every weekday at 03:00 and opens a PR."
+   Expected: the agent calls `anima_bot_draft` and does not call `anima_bot_make`. After the
+   answer, a card shows the name, what it does, "Claude Code", the schedule and "Still to
+   choose: the repository." The card has no grey fill.
+3. Press "Review in New bot". Expected: the sheet New bot opens with the name, what it does and
+   the schedule of the card; the Repository chip lists each repository of the hub. Choose one
+   and press Create. Expected: one bot is made, and it waits for the confirmation of its terms.
+4. Close the thread and open it again. Expected: the card is still under the answer.
+5. Repeat steps 1 to 3 with Codex. Expected: the same card and the same form.
+6. Ask for a bot named "Nightly Tests". Expected: the agent gets the rule of the name, calls the
+   tool again with a name such as `nightly-tests`, and the card shows the newest draft only.
+7. Open the same thread on a phone that is signed in to the hub. Expected: the same card after the
+   answer. Press "Review in New bot". Expected: the phone sheet New bot opens with the draft in it.
+8. On the desktop, type a word in the search of the inbox, then press "Review in New bot" in the
+   thread. Expected: the sheet New bot opens.
 ## HT-447 — Four client screens and Storage
 
 Status: Open. [UI plan](plans/ui-site-language-plan.md#four-client-screens-and-device-storage), WS-11.

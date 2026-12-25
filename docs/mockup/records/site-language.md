@@ -34,6 +34,7 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `e2a71661e` (2026-12-16, TH232). Checked the wording and wrapping of Refresh list and the unavailable location explanation. The action checks the list without sending the draft.
 
+- Compared: `d85188059` (2026-12-16, MA-8), by source. Device counts and Settings controls retain their positions. The first reading is still and reduced motion skips the digit roll.
 - Compared: `0e7fe7f03` (2026-12-16, TH232). Checked the access and destination change messages. A fresh refusal leaves the draft for review. An uncertain delivery retains the original request.
 
 - Compared: `8dd5ed77a` (2026-12-16, TH232). Reviewed the enrollment opt-out, cancellation and failed revocation states. A failed revocation explains the remaining access risk and offers a retry.
@@ -58,3 +59,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `4bfebce6b` (CVM-T1, 2026-12-23), by source. The change adds one choice to the dialog of "Add device" on the Devices page. This mockup does not draw that dialog.
 - Compared: `5e73f1578` (2026-12-23, M2-17), by source. Only the phone Settings changed: Logs is its first entry and the Extensions section is gone. The layouts that this mockup draws are unchanged.
+- Compared: `bba2f0dbd` (2026-12-24, MA-8), the merge of `dev` and of `bots/th233-draft-card` into `ux/odometer`, by source and by a comparison of WebKit pictures with the branch before the odometer, in dark at 1280 and 390 px, with made-up data. Devices and Settings keep their layout; only the edges of digits differ.
+- Compared: `e0f1e78c0` (2026-12-25). Checked sign-in, Settings and the missing device page in WebKit. Rounded controls and small marks keep the single accent for selection.

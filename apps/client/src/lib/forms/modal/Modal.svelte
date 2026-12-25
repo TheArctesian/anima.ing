@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { usePage } from '$lib/page/workspace/context';
+  const panelPage = usePage();
   import type { Snippet } from 'svelte';
   import type { IconName } from '$lib/icons/icons';
   import { coverWhile } from '$lib/overlay/overlay.svelte';
@@ -37,7 +39,8 @@
     children: Snippet;
   }
 
-  const { open, title, onClose, size = 'content', warning = false, describedBy, closeOnScrim = true, returnTo, width = 8, preset, footer, headerActions, lowered = false, centered = false, icon, dismissible = false, solid = false, children }: Props = $props();
+  const { open: requested, title, onClose, size = 'content', warning = false, describedBy, closeOnScrim = true, returnTo, width = 8, preset, footer, headerActions, lowered = false, centered = false, icon, dismissible = false, solid = false, children }: Props = $props();
+  const open = $derived(requested && panelPage.active);
   const PRESET_WIDTH = { sm: 6, md: 8, lg: 12 } as const;
   const span = $derived(preset === undefined ? width : PRESET_WIDTH[preset]);
   const titleId = $props.id();
@@ -219,7 +222,7 @@
     inline-size: min(100%, calc(var(--space-16) * var(--modal-width)));
     max-block-size: 100%;
     padding: var(--space-5);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-panel);
     box-shadow: var(--elevation-3);
     color: var(--text);
     /* Keeps the glass layer's negative stacking inside the surface. */

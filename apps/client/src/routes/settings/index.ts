@@ -24,7 +24,7 @@ export interface IndexShown {
 
 /** SET-001. */
 export const SECTIONS = {
-  account: { id: 'settings-account', title: 'Account', icon: 'carbon:user-avatar', description: 'Who is signed in to this hub.' },
+  account: { id: 'settings-account', title: 'Account', icon: 'carbon:user-avatar', description: 'Manage your sign-in for this hub.' },
   leave: { id: 'settings-leave', title: 'Leave', icon: 'carbon:logout', description: 'Sign out and forget this hub.' },
   hub: { id: 'settings-hub', title: 'Hub', icon: 'carbon:network-enterprise', description: 'The hub this app talks to.' },
   // The figures come from the Anima.ing account, never from the hub (HMD-073, HM-T68).
@@ -40,12 +40,12 @@ export const SECTIONS = {
   stayAwake: { id: 'settings-stay-awake', title: 'Stay awake', icon: 'carbon:power', description: 'Keeps this computer on for a hub or agent.' },
   localModels: { id: 'settings-local-models', title: 'Local models', icon: 'carbon:chip', description: 'Trusted model servers for Chat and Code on this computer.' },
   runner: { id: 'settings-runner', title: 'Runner capabilities', icon: 'carbon:chip', description: 'Memory, storage, power, and thermal state.' },
-  appearance: { id: 'settings-appearance', title: 'Appearance', icon: 'carbon:color-palette', description: 'How Anima.ing looks on this device.' },
+  appearance: { id: 'settings-appearance', title: 'Appearance', icon: 'carbon:color-palette', description: 'Choose a theme and typeface for this device.' },
   // The settings of Code are a group of this page, not a window of their own (OD-THR61, R-353; task TC6).
   codeAppearance: { id: 'settings-code-appearance', title: 'Code appearance', icon: 'carbon:code', description: 'How the Code page shows chats on this device.' },
   codeNotifications: { id: 'settings-code-notifications', title: 'Code notifications', icon: 'carbon:notification', description: 'Which local Code events notify you and when.' },
   codeShortcuts: { id: 'settings-code-shortcuts', title: 'Code shortcuts', icon: 'carbon:code', description: 'Keyboard shortcuts for Code on this device.' },
-  notifications: { id: 'settings-notifications', title: 'Notifications', icon: 'carbon:notification', description: 'Where the hub sends alerts.' },
+  notifications: { id: 'settings-notifications', title: 'Notifications', icon: 'carbon:notification', description: 'Choose where you’d like to receive alerts.' },
   checkDefaults: { id: 'settings-check-defaults', title: 'Default check settings', icon: 'carbon:settings-adjust', description: 'New checks start with these settings.' },
   retention: { id: 'settings-retention', title: 'Data retention', icon: 'carbon:data-backup', description: 'How long the hub keeps records.' },
   updates: { id: 'settings-updates', title: 'App and tools', icon: 'carbon:update-now', description: "Version, command line tool, log and release builds." },

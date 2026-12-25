@@ -254,6 +254,15 @@ table.tbl th { color: #a4a8b0; font-weight: 500; }
 .v8 .v-btn2, .v8 .v-cta { height: 32px; padding: 0 12px; border-radius: var(--radius); display: inline-flex; gap: 8px; align-items: center; font-size: 13px; }
 .v8 .v-cta { background: var(--accent); color: var(--on-accent); font-weight: 500; }
 .v8 .v-cta kbd { font: 11px var(--mono); padding: 1px 4px; border-radius: 3px; background: var(--surface-sunken); color: var(--text-secondary); }
+.v8 .v-thread { width: 560px; display: grid; gap: 12px; padding: 16px; background: var(--surface-base); font-size: 14px; }
+.v8 .v-you { justify-self: end; max-width: 78%; padding: 8px 12px; border-radius: 12px; background: var(--surface-raised); }
+.v8 .v-fold { display: flex; gap: 6px; align-items: center; color: var(--text-tertiary); font-size: 12px; }
+.v8 .v-card { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; padding: 12px; border: 1px solid var(--border-subtle); border-radius: 8px; background: transparent; }
+.v8 .v-card .v-cta { margin-left: auto; align-self: center; }
+.v8 .v-card .words { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.v8 .v-card .t { font-weight: 500; }
+.v8 .v-card .q { color: var(--text-secondary); font-size: 13px; }
+.v8 .v-card .v-cta { align-self: center; }
 .v8 .v-draft { border: 1px solid var(--border-subtle); border-radius: var(--radius); padding: 12px; display: grid; gap: 6px; font-size: 13px; }
 .v8 .v-draft .h { display: flex; gap: 8px; align-items: center; }
 .v8 .v-draft .h .s { margin-left: auto; color: var(--text-tertiary); font-size: 12px; }
@@ -622,6 +631,31 @@ In a narrow window (720 px and less; TH226) the same parts wrap and never widen 
 the sheet New bot, on a line of their own when the room ends, and a touch screen shows no key under Create; the review puts "Stays
 behind" under "Comes across"; the line of the load of the hub puts "I understand" on a second line; and the composer keeps Runs on and
 Repository beside the paperclip and puts the model and the send on the line under them.</figcaption></figure>
+<figure><p class="label">Desktop · version 9 · a bot draft from the chat, and New bot opened with it (THR-295, TH233)</p><div class="frame-wrap"><div class="app v8">
+<div class="v-pane"><div class="v-thread">
+<div class="v-you">Make a bot that fixes the failing tests each night and opens a PR.</div>
+<div class="v-fold">Worked for 6s<svg class="i"><use href="#right"/></svg></div>
+<div>I drafted the bot. Choose the repository in the form; it runs at 03:00 on weekdays.</div>
+<div class="v-card" role="group" aria-label="Bot draft"><svg class="i"><use href="#bot"/></svg><div class="words"><span class="t">nightly-tests</span><span>Fix the failing tests and open a pull request.</span><span class="q">Claude Code · Runs: Mon, Tue, Wed, Thu, Fri at 03:00 (Europe/Berlin)</span><span class="q">Still to choose: the repository.</span></div><span class="v-cta">Review in New bot</span></div>
+</div></div>
+<div class="v-pane"><div class="v-sheet">
+<h4>New bot</h4>
+<div class="v-id"><div class="v-mark">N</div><div><div class="v-name">nightly-tests</div><div class="v-handle">@anima-nightly-tests on GitHub</div></div></div>
+<div class="v-ta">Fix the failing tests and open a pull request.</div>
+<div class="v-chips"><span class="v-chip"><svg class="prog claude"><use href="#p-claude"/></svg>Claude Code</span><span class="v-chip"><svg class="i"><use href="#server"/></svg><span class="q">on</span>The hub</span><span class="v-chip sel"><svg class="i"><use href="#branch"/></svg>Choose a repository</span></div>
+<div class="v-lbl">Runs when</div>
+<div><span class="v-tog on">@mentioned</span><span class="v-tog">Labelled</span><span class="v-tog">CI fails</span><span class="v-tog">Issue opened</span><span class="v-tog">PR opened</span><span class="v-tog on"><svg class="i"><use href="#clock"/></svg>03:00, Mon to Fri</span></div>
+<div class="v-foot"><span class="end"><span class="v-btn2">Cancel</span><span class="v-cta">Create</span></span></div>
+</div></div>
+</div></div>
+<figcaption><b>A bot draft from the chat (version 9, THR-295, TH233).</b> When the person asks an agent for a bot, the agent calls
+the read tool anima_bot_draft with what the person said. The result shows as a card under the answer, also after the fold: the
+name, what it does, the program and when it runs, and what the form still asks for. The card has the colour of the conversation
+and its hairline: it has no fill of its own, so no second grey. "Review in New bot" opens the sheet New bot with the draft in it;
+the Repository chip lists all repositories. Nothing is made until the person presses Create, and the terms wait for confirmation as
+before. The sheet opens over the page from each view of Code, also while the inbox shows its search. A phone thread and the thread
+of another computer show the same card after the reply, with the button under the words when the row is narrow; the phone opens the
+sheet as its own New bot (the mockup [mobile](../mobile/index.html), Code handoff).</figcaption></figure>
 
 <figure><p class="label">Phone · New bot</p>
 <div class="app phone v8" style="padding:16px;justify-content:flex-end">

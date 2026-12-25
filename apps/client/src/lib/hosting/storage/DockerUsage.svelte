@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import type { ContainerImage, ContainerStorage } from '$lib/containers/api';
   import { imageName } from '$lib/containers/storage/rows';
 
@@ -30,9 +31,9 @@
         {#if usageRow === undefined}
           <dd>Not reported</dd>
         {:else}
-          <dd class="value">{size(usageRow.size)}</dd>
-          <dd>Reclaimable {size(usageRow.reclaimable)}</dd>
-          <dd>{usageRow.totalCount} total, {usageRow.activeCount} active</dd>
+          <dd class="value"><Odometer value={size(usageRow.size)} /></dd>
+          <dd>Reclaimable <Odometer value={size(usageRow.reclaimable)} /></dd>
+          <dd><Odometer value={usageRow.totalCount} /> total, <Odometer value={usageRow.activeCount} /> active</dd>
         {/if}
       </div>
     {/each}
@@ -44,9 +45,9 @@
         {#each images as image (`${image.id}/${image.repository ?? ''}/${image.tag ?? ''}`)}
           <div>
             <dt>{imageName(image)}</dt>
-            <dd>Size {size(image.size)}</dd>
-            <dd>Shared {size(image.sharedSize)}</dd>
-            <dd>Unique {size(image.uniqueSize)}</dd>
+            <dd>Size <Odometer value={size(image.size)} /></dd>
+            <dd>Shared <Odometer value={size(image.sharedSize)} /></dd>
+            <dd>Unique <Odometer value={size(image.uniqueSize)} /></dd>
           </div>
         {/each}
       </dl>

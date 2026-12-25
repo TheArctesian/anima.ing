@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import { onMount } from 'svelte';
   import { accessApi } from '$lib/access/api';
   import CodeBoxes from '$lib/access/code/CodeBoxes.svelte';
@@ -86,7 +87,7 @@
   <ExistingAccount onnext={(chosen) => (signer = chosen)} />
 {:else}
   <p>{made ? 'Wait for the next code: the one that made the account cannot sign in.' : 'Enter your authenticator code.'}</p>
-  <p class="next" aria-live="off">Next code in {secondsToNextCode(clock.current)} s.</p>
+  <p class="next" aria-live="off">Next code in <Odometer value={secondsToNextCode(clock.current)} /> s.</p>
   <!-- The step heading has focus when the step shows; the boxes take it only after a refused code. -->
   <div class="code">
     {#key attempt}

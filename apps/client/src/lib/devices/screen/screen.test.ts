@@ -225,9 +225,9 @@ it('DEV-004: with reduced motion the new order is instant, without reduced motio
   place.mockRestore();
 });
 
-it('DEV-005: no devices and no filter shows "No devices yet" and an Add device button', async () => {
+it('DEV-005: no devices and no filter shows "Let’s connect your first device" and an Add device button', async () => {
   await show([]);
-  expect(document.body.textContent).toContain('No devices yet');
+  expect(document.body.textContent).toContain('Let’s connect your first device');
   const empty = document.querySelector('.empty');
   empty?.querySelector('button')?.click();
   expect(added).toEqual(['add']);
@@ -236,7 +236,7 @@ it('DEV-005: no devices and no filter shows "No devices yet" and an Add device b
 it('DEV-005: a filter with no result shows "No devices match" and Clear filters', async () => {
   await show([], { ...CARDS, name: 'zzz', sort: 'STATUS' });
   expect(document.body.textContent).toContain('No devices match');
-  expect(document.body.textContent).not.toContain('No devices yet');
+  expect(document.body.textContent).not.toContain('Let’s connect your first device');
   button('Clear filters').click();
   await settle();
   expect(url.writes.at(-1)).toEqual({ ...CARDS, sort: 'STATUS' });
@@ -258,10 +258,10 @@ it('DEV-001: the cards are a list, and the table has column headers', async () =
   expect(fake.requests.filter((request) => request.operation === 'Devices')).toHaveLength(1);
 });
 
-it('K7: a failed load shows the error text and Retry loads again', async () => {
+it('K7: a failed load shows the error text and Try again repeats the request', async () => {
   await show([], CARDS, { Devices: { code: 'unreachable', message: 'The hub did not answer. Check the VPN client.' } });
   expect(document.querySelector('[role="alert"]')?.textContent).toContain('Check the VPN client');
-  button('Retry').click();
+  button('Try again').click();
   await settle();
   expect(fake.requests.filter((request) => request.operation === 'Devices')).toHaveLength(2);
 });

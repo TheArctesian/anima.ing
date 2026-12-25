@@ -148,10 +148,10 @@
     max-inline-size: 100%;
     max-block-size: 100%;
     overflow: hidden auto;
-    border: var(--border-thin) solid var(--border-strong);
+    border: var(--border-thin) solid var(--code-line);
     border-radius: var(--radius-lg);
-    background: var(--surface-overlay);
-    box-shadow: var(--elevation-2);
+    /* The colour of the chat canvas under it, with the hairline of the timeline: no second grey and no shadow. */
+    background: var(--surface-base);
     color: var(--text);
   }
 

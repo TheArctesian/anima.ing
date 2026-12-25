@@ -26,6 +26,7 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `da35a26eb` (2026-12-16, TH232). Compared the Code card and update status. The card distinguishes software updates, an unavailable computer, an unsupported platform and a missing project offer.
 
+- Compared: `d85188059` (2026-12-16, MA-8), by source. The device tabs, resource selector and storage readings keep their order. Chromium also verified that the Checks tab survives reopening the device.
 - Compared: `8dd5ed77a` (2026-12-16, TH232). Compared Manage enrollment, the local Unenroll action and confirmation. The computer identity is checked again before revocation.
 - Compared: `d3e3d9917` (2026-12-17, TH232). Code tools is under the local device enrollment controls. Checked the actual panel in WebKit with an isolated package response at 320, 390 and 780 CSS pixels, 150% text. The first opening initially showed an empty panel. The revised toggle reads the native open state and loads the review on the first click. The URL and SHA-256 wrap and the approval button remains inside the panel.
 
@@ -51,3 +52,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `f142974df` (2026-12-20, the merge of `dev` into the branch of connectivity-lessons-plan.md), by source. The comparisons that `dev` added after `1b66c0503` and those of TRL-T3, TRL-T4 and TRL-T5 above hold together: the two sides change different files of the screen. The layout files that changed after `073ba0fc8` are of TRL: `SettingsPanel.svelte` and `DeviceSection.svelte` (the source of the MAC address, TRL-T3). The merge itself changes no layout file.
 
 - Compared: `4bfebce6b` (CVM-T1, 2026-12-23), by source. The change adds one choice to the dialog of "Add device" on the Devices page. This mockup does not draw that dialog.
+- Compared: `bba2f0dbd` (2026-12-24, MA-8), the merge of `dev` and of `bots/th233-draft-card` into `ux/odometer`, by source and by a comparison of WebKit pictures with the branch before the odometer, in dark at 1280 and 390 px, with made-up data. The cards, the chart and the tabs are in the same places. The readings roll when they change.
+- Compared: `e0f1e78c0` (2026-12-25). Checked a missing device in WebKit. The recovery action still returns to Devices. The overview for a known device keeps its layout.

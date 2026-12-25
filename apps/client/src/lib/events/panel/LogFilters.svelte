@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import Menu from '$lib/devices/toolbar/Menu.svelte';
   import Segmented from '$lib/forms/segmented/Segmented.svelte';
   import type { Severity } from '$lib/hub/generated/graphql';
@@ -78,7 +79,7 @@
       onChange(withDevice(filter, value));
     }}
   />
-  {#if shown !== null}<span class="shown">{shown === 1 ? '1 event' : `${String(shown)} events`}</span>{/if}
+  {#if shown !== null}<span class="shown"><Odometer value={shown} /> {shown === 1 ? 'event' : 'events'}</span>{/if}
 </div>
 
 <style>

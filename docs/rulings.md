@@ -9428,6 +9428,17 @@ the device policy and the qualification criteria of Section 12.6 of the
 model files. Preserve explicit choices and active requests. This does not
 authorize replacement weights, deployment or a release.
 
+## R-935 — A bot form card from the chat (TH233)
+
+On 2026-12-16, first-hand in a Code session, the operator found that an agent that was asked
+to make a bot wrote its questions as a numbered list in prose. Three choices were put in chat:
+A, a card that opens the form New bot with the draft in it; B, an MCP form request of the bot
+tool; C, the question cards of the agent program. The operator said: "Use the bot form card".
+This approves THR-295 and task TH233 of [agent-threads.md](proposals/agent-threads.md)
+(Sections 4.25 and 6.17). The MCP tool `anima_bot_draft` reads only and makes nothing. Only
+the person makes the bot, from the form; its terms wait for confirmation as before (THR-273).
+No K1 change, no hub root and no command: a terminal has no form to open, and
+`anima code bot make` stays the way to make a bot there (CMD-030).
 ## R-893 — Finish workspace reports (WS-04, WS-06, WS-07, WS-09)
 
 On 2026-12-16 the operator directed completion of the outstanding list.

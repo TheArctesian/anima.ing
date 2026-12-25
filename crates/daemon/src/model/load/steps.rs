@@ -17,6 +17,8 @@ use super::{At, Loads, OnNode, kept};
 use crate::model::cycle::PRESET;
 use crate::model::folders::write_private;
 
+mod draft;
+
 /// What a `model_load` asks.
 pub struct Ask<'a> {
     pub server: Uuid,
@@ -45,6 +47,7 @@ impl Loads {
                 projector: copy.projector.as_deref(),
                 settings: &copy.settings,
                 fit: copy.fit.as_ref(),
+                draft_head: copy.draft_head,
             })
             .collect();
         let text = preset(&entries).ok_or(Cause::CopyNotReady)?;
@@ -129,14 +132,9 @@ impl Loads {
         let _ = self.save(copy);
     }
 
-    /// Loads `on_node` on its server, which the caller made room for. A failed load keeps its memory
-    /// reservation until the router confirms it no longer holds the copy.
-    pub(super) async fn load_one(
-        &mut self,
-        at: &At<'_>,
-        on_node: OnNode,
-        by: &By<'_>,
-    ) -> Result<(), Cause> {
+    /// One try of a load. A failed load keeps its memory reservation until the router confirms it no longer
+    /// holds the copy.
+    async fn load_as(&mut self, at: &At<'_>, on_node: OnNode, by: &By<'_>) -> Result<(), Cause> {
         let (copy, server) = (on_node.held.copy, on_node.server);
         let router = at.routers.get(&server).ok_or(Cause::CopyUnknown)?;
         #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
@@ -219,6 +217,7 @@ impl Loads {
         super::files::check(&folder, Runtime::LlamaServer)?;
         let files_bytes = crate::model::pull::bytes_of(&self.folders.models, ask.copy);
         let (reserved, parts) = self.placement(ask, (files_bytes, &model), at.usable);
+        let draft_head = draft::with_head(&model, projector.as_deref());
         let now = at.now;
         Ok(OnNode {
             held: Held {
@@ -236,6 +235,7 @@ impl Loads {
             settings: ask.settings.clone(),
             decodes: 0,
             fit: None,
+            draft_head,
         })
     }
 

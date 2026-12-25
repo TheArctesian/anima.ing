@@ -182,7 +182,7 @@ it('HOST-020: the networks have their own read, and a failed read offers a retry
   await settle();
   expect(document.querySelector('[role="alert"]')?.textContent).toContain('docker did not succeed');
   calls.fail = null;
-  button('Retry')?.click();
+  button('Try again')?.click();
   await settle();
   expect(calls.networksAsked).toBe(2);
   expect(calls.storageAsked).toBe(0);

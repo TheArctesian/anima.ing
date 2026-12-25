@@ -65,7 +65,7 @@
 
   /** A reader at the end stays there as the conversation grows; it opens at the end. */
   $effect(() => {
-    void conversation.messages.at(-1)?.text;
+    void conversation.messages.at(-1);
     // The end leaves the page before the thread that left the hub does: then it is null.
     if (latest == null || untrack(() => seen) !== null) return;
     const list = scrollingList(listsOf(latest));

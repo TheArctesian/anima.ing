@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { usePage } from '$lib/page/workspace/context';
+  const panelPage = usePage();
   import Files from './files/Files.svelte';
   import { Conversations } from './files/conversations';
   import { transfer } from './files/transfer';
@@ -23,7 +25,7 @@
   import CodeIcon from '../icons/CodeIcon.svelte';
   import ProgramMark from '../icons/ProgramMark.svelte';
   import { nodeCodeApi } from './api';
-  import { NodeSession } from './session.svelte';
+  import { commandStorage, NodeSession } from './session.svelte';
   import { continuationIntent, words, workspaces, type Workspace } from './receipts';
   import '../kit/code.css';
   import './nodes.css';
@@ -34,9 +36,7 @@
   const hub = useHub();
   const api = nodeCodeApi(hub);
   const transcriptApi = mobileCodeApi(hub);
-  const storage: Storage | null = (() => {
-    try { return globalThis.localStorage ?? null; } catch { return null; }
-  })();
+  const storage = commandStorage();
   const session = new NodeSession(api, storage, `anima-code-node:${hub.address.origin}`);
   let preview = $state<{ id: string; device: string; workspace: string; generation: number; endpoint: string; handoff: Handoff } | null>(null);
   let machines = $state.raw<readonly Machine[]>([]);
@@ -196,7 +196,7 @@
     device = projectNode?.device ?? recovering?.id ?? machines.find(({ id }) => id === startOn)?.id ?? firstMachine(machines)?.id ?? '';
   }
   async function reconnect() {
-    if (document.hidden || stop.signal.aborted || loading) return;
+    if (!panelPage.active || document.hidden || stop.signal.aborted || loading) return;
     if (!device) {
       loading = true;
       const result = await readMachines(hub);

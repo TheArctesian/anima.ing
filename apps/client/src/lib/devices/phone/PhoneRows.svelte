@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import { resolve } from '$app/paths';
   import { uptimeText, type Beat } from '$lib/checks/heartbeats';
   import type { CardDevice } from '$lib/devices/api';
@@ -46,7 +47,7 @@
     <!-- One wrapper per entry, the loop's direct child: it moves to a new place and fades in and out (Reorder, 5.7.3). -->
     <div class="entry" role="none" transition:listRow={{ index }} {@attach track(item.key)}>
       {#if item.kind === 'group'}
-        <h2 class="group">{item.title}<span class="count">{item.count}</span></h2>
+        <h2 class="group">{item.title}<span class="count"><Odometer value={item.count} /></span></h2>
       {:else}
         {@const device = item.device}
         {@const count = counts?.get(device.id)}
@@ -64,7 +65,7 @@
                 {:else}
                   <span class="badge {shown.toLowerCase()}">{shownLabel(shown)}</span>
                 {/if}
-                {#if device.uptime !== null}<span class="uptime"><span class="period">24 h uptime</span> {uptimeText(device.uptime)}</span>{/if}
+                {#if device.uptime !== null}<span class="uptime"><span class="period">24 h uptime</span> <Odometer value={uptimeText(device.uptime)} /></span>{/if}
               </span>
               {#if count}<span class="why">Needs you · {count}</span>{/if}
               {#if reason !== null}<span class="why">{reason.text}</span>{/if}

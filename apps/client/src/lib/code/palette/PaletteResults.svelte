@@ -93,7 +93,7 @@
     gap: var(--space-2);
     min-block-size: var(--code-palette-row-narrow);
     padding: var(--code-palette-row-pad);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-control);
     color: var(--text);
     font-size: var(--code-text-body);
     cursor: default;
@@ -113,6 +113,8 @@
     padding-block-start: var(--code-palette-icon-inset);
     color: var(--code-quiet-text);
   }
+
+  .active .icon { color: var(--accent); }
 
   .words {
     display: flex;
