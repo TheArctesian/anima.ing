@@ -24,7 +24,7 @@ it('MOB-010, MOB-013: a phone opens the Logs page from the top of the index, and
 
 it('R-224, OD-THR61: the index is in four groups, and each entry names its group', () => {
   const entries = indexOf({ ...DESKTOP, vpn: true });
-  expect(entries.map((entry) => entry.title)).toEqual(['Account', 'Hub', 'Routes in Hosting', 'Notifications', 'Default check settings', 'Data retention', 'Machine updates', 'Stay awake', 'Appearance', 'Local models', 'App and tools', 'MCP', 'Code appearance', 'Code shortcuts', 'Code notifications', 'Integrations', 'API keys', 'VPN']);
+  expect(entries.map((entry) => entry.title)).toEqual(['Account', 'Hub', 'Routes in Hosting', 'Notifications', 'Default check settings', 'Data retention', 'Machine updates', 'Stay awake', 'Appearance', 'Local models', 'App and tools', 'MCP', 'Code appearance', 'Code shortcuts', 'Code notifications', 'Integrations', 'API keys', 'VPN', 'Outside connections']);
   expect([...new Set(entries.map((entry) => entry.group))]).toEqual(['Hub and account', 'This computer', 'Code', 'Connections']);
   expect(entries.find((entry) => entry.title === 'Appearance')?.group).toBe('This computer');
 });
@@ -63,4 +63,10 @@ it('ROL-022, SET-006: Machine updates is in Hub and account on every platform, b
   expect(browser.find((entry) => entry.id === 'settings-machine-updates')?.group).toBe('Hub and account');
   const desktop = indexOf({ ...DESKTOP, vpn: true });
   expect(desktop.find((entry) => entry.title === 'Machine updates')?.group).toBe('Hub and account');
+});
+
+it.each(['map', 'privacy', 'OpenFreeMap', 'outside'])('SET-004: "%s" finds Outside connections on every platform', (query) => {
+  for (const shown of [{ ...DESKTOP, vpn: true }, { keyStore: false, stayAwake: false, desktopRows: false, mcpPermissions: false, vpn: false }]) {
+    expect(matchingSections(indexOf(shown), query).map((entry) => entry.title)).toContain('Outside connections');
+  }
 });

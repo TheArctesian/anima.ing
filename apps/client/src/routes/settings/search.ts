@@ -19,6 +19,7 @@ const TERMS: Readonly<Record<string, string>> = {
   'settings-notifications': 'alerts email quiet hours days channels',
   'settings-check-defaults': 'check interval timeout retry defaults',
   'settings-retention': 'history storage retention records logs',
+  'settings-outside-connections': 'map privacy worldwide streets buildings tiles openfreemap openstreetmap third party external internet ip address',
   'settings-api-keys': 'api keys tokens graphql programs',
 };
 

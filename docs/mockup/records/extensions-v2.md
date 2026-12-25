@@ -12,3 +12,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `d85188059` (2026-12-16, MA-8), by source. The retained page keeps the list and grid switch beside the title and the selected view below it.
 - Compared: `bba2f0dbd` (2026-12-24, MA-8), the merge of `dev` and of `bots/th233-draft-card` into `ux/odometer`, by source and by a comparison of WebKit pictures with the branch before the odometer, in dark at 1280 and 390 px, with made-up data. The pictures are the same in each pixel.
+- Compared: `a0d3a75ab` (2026-12-25), the merge of `dev` into `fix/persona-findings`, by source and in WebKit in dark at 1280 and 390 px, with made-up data. The card of the unbuilt extension reads Personal map, as the board does.
