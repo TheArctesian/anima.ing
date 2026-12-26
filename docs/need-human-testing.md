@@ -2106,6 +2106,14 @@ commands on a device: the form of the list (`docker ps --format`) ran only again
 container, and `docker logs` did not run. No person saw the tab or compared it with its mockup
 (`docs/mockup/containers/index.html`).
 
+**H349 and H350, open on released builds.** Start with the signed 20261223015109 image.
+Verify installation from the older Storage page, upgrade and rollback in a disposable guest.
+On the upgraded hub and two nodes, sample `anima containers apply-targets` across model and
+runner claims. Both targets should stay present while their hosting claims continue. Queue
+a short-lived Compose health check with the app-linked CLI on each machine. Confirm healthy
+receipts, remove only those two applications and check the removal receipts. On the earlier
+hub, desktop submissions on both Intel and AMD nodes reached healthy but the linked CLI was refused.
+
 **H348, open on a released Anima OS image and hub.** With an existing Compose project, connect
 as the appliance admin. Check that plain `docker ps` remains denied. Compare `anima containers list`,
 `storage`, `networks` and `updates` for the device with the inventory from the local operator.
