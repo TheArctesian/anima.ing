@@ -299,11 +299,18 @@
       padding-block-start: var(--space-6);
     }
 
+    /* The browser scrolls keyboard focus into the visible part of the page.
+       Toast clearance already includes the bottom bar when it is present. */
+    :global(html:has(#main-nav)),
+    :global(html:has(.toasts .toast)) {
+      scroll-padding-block-end: calc(var(--toast-clearance, var(--phone-bar-block-size)) + var(--space-2));
+    }
+
     /* The gutter of 20 px and the 6 px over the title are those of the approved mockups. */
     .shell > main {
       --page-gutter: var(--space-5);
       padding-block-start: calc(var(--space-1) + var(--border-focus));
-      padding-block-end: calc(var(--space-8) + var(--phone-bar-block-size));
+      padding-block-end: calc(var(--space-8) + var(--toast-clearance, var(--phone-bar-block-size)));
     }
   }
 
