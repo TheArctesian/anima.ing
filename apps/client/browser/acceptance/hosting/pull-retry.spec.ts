@@ -20,7 +20,7 @@ async function synthetic(page: Page) {
   await onOperations(page, ['ModelPullChoices'], route => {
     reads += 1;
     const devicePolicies = reads === 1 ? [blocked] : [eligible, blocked];
-    const variants = reads === 3 ? [{ ...variant, address: 'another:v1' }] : [variant];
+    const variants = reads === 3 ? [{ ...variant, address: 'another:v1' }] : [{ ...variant, address: '' }, { ...variant, address: '  ' }, variant];
     return route.fulfill({ json: { data: { devicePolicies, libraryModels: [{ variants }] } } });
   });
   await onOperations(page, ['HostingPullModel'], route => {
@@ -50,6 +50,11 @@ for (const width of [320, 390, 1280]) {
       await dialog.getByRole('button', { name: 'Cancel' }).click();
       await open.click();
       await machine.selectOption(model.place.id);
+      await expect(variant.locator('option')).toHaveCount(2);
+      await expect(variant).toHaveValue('');
+      await expect(pull).toBeDisabled();
+      await pull.press('Enter');
+      expect(writes).toEqual([]);
       await expect(machine.locator('option[value="nas"]')).toHaveCount(0);
       await variant.selectOption(model.address);
       await expect(pull).toBeEnabled();

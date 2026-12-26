@@ -23,7 +23,8 @@
 
   const machines = $derived(store.choices.machines.filter((each) => each.stop !== 'NO_SWITCH'));
   const offered = $derived(machines.some((each) => each.id === machine));
-  const selected = $derived(store.choices.variants.find((each) => each.address === variant));
+  const variants = $derived(store.choices.variants.filter((each) => each.address.trim() !== ''));
+  const selected = $derived(variant === '' ? undefined : variants.find((each) => each.address === variant));
   const ready = $derived(store.choicesStatus === 'ready' && offered && selected !== undefined && !busy);
 
   function show(): void {
@@ -55,7 +56,7 @@
     <p class="failure" role="alert">{store.choicesProblem}</p>
   {:else if store.choicesStatus === 'ready' && machines.length === 0}
     <p class="note">No machine has asked this hub for model work. Turn on "takes work" in the daemon of a machine first.</p>
-  {:else if store.choicesStatus === 'ready' && store.choices.variants.length === 0}
+  {:else if store.choicesStatus === 'ready' && variants.length === 0}
     <p class="note">The library has no model. Add one with anima model add.</p>
   {:else}
     <div class="fields">
@@ -67,7 +68,7 @@
       <label for="{id}-variant">Model</label>
       <Select id="{id}-variant" mono bind:value={variant} disabled={busy || store.choicesStatus !== 'ready'}>
         <option value="">Choose a variant</option>
-        {#each store.choices.variants as each (each.address)}<option value={each.address}>{each.address} · {formatBytes(each.sizeBytes)}{#if each.referenceSpeed} · {formatSpeed(each.referenceSpeed)}{/if}</option>{/each}
+        {#each variants as each (each.address)}<option value={each.address}>{each.address} · {formatBytes(each.sizeBytes)}{#if each.referenceSpeed} · {formatSpeed(each.referenceSpeed)}{/if}</option>{/each}
       </Select>
     </div>
     {#if selected && store.choicesStatus === 'ready'}
