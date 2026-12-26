@@ -7,7 +7,7 @@ import { expect, test as base } from '../../test-hub';
 const test = base.extend<{ remote: { hub: SyntheticHub; keys: string[] } }>({
   remote: async ({ context }, use) => {
     const keys: string[] = [];
-    const hub = await installSyntheticHub(context, { onRemoteKey: frame => keys.push(frame) });
+    const hub = await installSyntheticHub(context, { monitors: ['10', '21'], onRemoteKey: frame => keys.push(frame) });
     await hub.signIn();
     await use({ hub, keys });
   },
