@@ -60,3 +60,5 @@
 - Compared: `ab6d57c5a5` (2026-12-25, VC4), by source and by pictures at 1280 px in dark and light: the device header has one more button, the microphone left of the button that connects, only in the Mac application and only on the page of that Mac. The [voice control mockup](../voice-control/index.html) draws both. No other layout file of these screens changed since the comparison before.
 
 - Compared: `d968be871779c1441289ff000beddb090346c80c` (2026-12-26, MOB-015, DEV-022). The phone Connect SSH action uses a terminal glyph with an accessible label. Setup and test actions remain explicit. Escape restores focus to the menu trigger.
+
+- Compared: `8317fd65ef2ad60bccf8c1de6a29e0b84ca22cf3` (2026-12-26, UI-013, MOB-015). The selected Overview, Checks and Containers labels stay clear of the phone scroll arrows at 320 px with doubled text and at 390 px with standard text.

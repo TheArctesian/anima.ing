@@ -64,3 +64,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `ab6d57c5a5` (2026-12-25, VC4), by source and by pictures at 1280 px in dark and light: the device header has one more button, the microphone left of the button that connects, only in the Mac application and only on the page of that Mac. The [voice control mockup](../voice-control/index.html) draws both. No other layout file of these screens changed since the comparison before.
 
 - Compared: `d968be871779c1441289ff000beddb090346c80c` (2026-12-26, MOB-015, DEV-022). The phone overview keeps one leading action and a second button for the connection list. At 320px and double text the primary icon and menu remain inside the header.
+
+- Compared: `8317fd65ef2ad60bccf8c1de6a29e0b84ca22cf3` (2026-12-26, UI-013, MOB-015). Overview remains selected when a tap at the edge of either arrow scrolls the phone tabs. The desktop device tabs keep their original dimensions.
