@@ -33,6 +33,7 @@
 
 <style>
   a {
+    box-sizing: border-box;
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);

@@ -17,6 +17,8 @@
     /** The pills with their counts and their name for a screen reader; none when the list has no choice. */
     pills?: readonly Pill<P>[];
     pillsLabel?: string;
+    /** Keep the same filter buttons mounted when their group folds on a phone. */
+    filterGroup?: Snippet<[Snippet]>;
     pill?: P;
     /** The machines of the choice Machine; the choice is left out when the list has none. */
     machines?: readonly MachineChoice[];
@@ -40,6 +42,7 @@
     onsearchkeydown,
     pills,
     pillsLabel = 'Show',
+    filterGroup,
     pill = $bindable(),
     machines,
     machine = $bindable(''),
@@ -84,9 +87,12 @@
 
 <!-- HSE-021: one toolbar in one order for each list of Hosting: pills, search, Machine, Sort, main action, last read. -->
 <div class="toolbar" class:inventory class:fleet role="toolbar" aria-label="{find}, choices and Refresh">
-  {#if pills !== undefined && pill !== undefined}
-    <Segmented label={pillsLabel} size="sm" options={pills} bind:value={pill} />
-  {/if}
+  {#snippet counted()}
+    {#if pills !== undefined && pill !== undefined}
+      <Segmented label={pillsLabel} size="sm" options={pills} bind:value={pill} />
+    {/if}
+  {/snippet}
+  {#if filterGroup}{@render filterGroup(counted)}{:else}{@render counted()}{/if}
   {@render switcher?.()}
   <span class="search">
     <label class="hidden" for="{id}-search">{find}</label>

@@ -1,4 +1,7 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
+  import Disclosure from '$lib/forms/disclosure/Disclosure.svelte';
+  import { phoneLayout } from '$lib/nav/phone/layout.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import Notice from '$lib/states/Notice.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
@@ -30,28 +33,42 @@
     { value: 'redirects', label: 'Redirects' },
     { value: 'certificates', label: 'Certificates' },
   ];
+  const unproven = $derived(counts.ALL - counts.PROVEN);
+  const dns = $derived(String(unproven) + (unproven === 1 ? ' needs DNS' : ' need DNS'));
+  const filterLabel = $derived([
+    'Filters and view',
+    store.view === 'routes' ? '' : views.find(view => view.value === store.view)?.label,
+    unproven > 0 && store.filter === 'ALL' ? dns : '',
+    store.filter === 'ALL' ? '' : options.find(option => option.value === store.filter)?.label,
+  ].filter(Boolean).join(' · '));
   const certificates = $derived(certificateGroups(store.visible, now()));
 </script>
 
-<div class="totals">
-  <span><b>{counts.PROVEN} / {counts.ALL}</b> DNS proven</span>
-  <span><b>{counts.PRIVATE}</b> private</span>
-  <span><b>{counts.PUBLIC}</b> public</span>
-  <span class:attention={counts.PROVEN !== counts.ALL}><b>{counts.ALL - counts.PROVEN}</b> {counts.ALL - counts.PROVEN === 1 ? 'needs' : 'need'} DNS</span>
-</div>
-<div class="views">
-  <Segmented label="Route view" size="sm" options={views} bind:value={store.view} />
-  <div class="actions">
-    {#if store.visible.length < store.routes.length}
-      <span id="{id}-scope" class="note">Check all includes hidden routes</span>
-    {/if}
-    <FormButton size="sm" tone="ghost" aria-describedby={store.visible.length < store.routes.length ? id + '-scope' : undefined} {busy} onclick={() => void store.checkAll()}>Check all</FormButton>
-    <AddRoute onadd={() => { store.adding = true; }} />
-  </div>
-</div>
+{#snippet filterGroup(counted: Snippet)}
+  <Disclosure inline={!phoneLayout()} icon="carbon:filter" label={filterLabel}>
+    <div class="totals">
+      <span><b>{counts.PROVEN} / {counts.ALL}</b> DNS proven</span>
+      <span><b>{counts.PRIVATE}</b> private</span>
+      <span><b>{counts.PUBLIC}</b> public</span>
+      <span class:attention={counts.PROVEN !== counts.ALL}><b>{counts.ALL - counts.PROVEN}</b> {counts.ALL - counts.PROVEN === 1 ? 'needs' : 'need'} DNS</span>
+    </div>
+    <div class="views">
+      <Segmented label="Route view" size="sm" options={views} bind:value={store.view} />
+      <div class="actions">
+        {#if store.visible.length < store.routes.length}
+          <span id="{id}-scope" class="note">Check all includes hidden routes</span>
+        {/if}
+        <FormButton size="sm" tone="ghost" aria-describedby={store.visible.length < store.routes.length ? id + '-scope' : undefined} {busy} onclick={() => void store.checkAll()}>Check all</FormButton>
+      </div>
+    </div>
+    {@render counted()}
+  </Disclosure>
+{/snippet}
 
 <div class="filters">
-  <HostingToolbar find="Find a route" machines={store.machines} bind:machine={store.machine} bind:search={store.search} pills={options} bind:pill={store.filter} readAt={store.readAt} busy={store.status === 'loading'} onrefresh={() => void store.load()} />
+  <HostingToolbar {filterGroup} find="Find a route" machines={store.machines} bind:machine={store.machine} bind:search={store.search} pills={options} bind:pill={store.filter} readAt={store.readAt} busy={store.status === 'loading'} onrefresh={() => void store.load()}>
+    {#snippet action()}<AddRoute onadd={() => { store.adding = true; }} />{/snippet}
+  </HostingToolbar>
 </div>
 <p class="note">{summary(store.viewRoutes)}</p>
 {#if firstFailure && !busy}
@@ -103,6 +120,12 @@
 {/if}
 
 <style>
+  .totals, .views { flex-basis: 100%; }
+  .filters :global(.disclosure:not(.inline)) { flex: 1 0 100%; min-inline-size: 0; }
+  .filters :global(.disclosure > button) { min-block-size: var(--target-min-touch); overflow-wrap: anywhere; }
+  .filters :global(.region .segmented) { max-inline-size: 100%; flex-wrap: wrap; block-size: auto; }
+  .filters :global(.region .segmented button) { min-block-size: var(--control-sm); white-space: normal; overflow-wrap: anywhere; }
+
   .totals {
     display: flex;
     flex-wrap: wrap;
@@ -127,8 +150,8 @@
   }
 
   @container (max-width: 46rem) {
-    .filters :global(.toolbar > .segmented) { flex-basis: 100%; }
-    .filters :global(.toolbar .search) { flex: 1 0 10rem; }
+    .filters :global(.inline .region > .segmented) { flex-basis: 100%; }
+    .filters :global(.toolbar .search) { flex: 1 1 10rem; min-inline-size: 0; }
   }
 
   .chevron {

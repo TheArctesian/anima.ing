@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick, untrack, type Snippet } from 'svelte';
+  import { focusableIn } from '../modal/focus';
   import Icon from '$lib/icons/Icon.svelte';
   import type { IconName } from '$lib/icons/icons';
   import { animate, type Animatable } from '$lib/motion/animate';
@@ -10,6 +11,8 @@
 
   interface Props {
     label: string;
+    /** Always show the same controls on wider screens without remounting them. */
+    inline?: boolean;
     /** Set from outside, it shows the content at once; only the operator's click animates. */
     open?: boolean;
     preference?: MotionPreference;
@@ -18,14 +21,28 @@
     children: Snippet;
   }
 
-  let { label, open = $bindable(false), preference = motionPreference(), level, icon, children }: Props = $props();
+  let { label, inline = false, open = $bindable(false), preference = motionPreference(), level, icon, children }: Props = $props();
   const id = $props.id();
 
+  let button: HTMLButtonElement | undefined = $state();
   let root: HTMLElement | undefined = $state();
   let region: HTMLElement | undefined = $state();
   /** The content is in the document while it is open and while it fades out. */
   let present = $state(untrack(() => open));
   let leaving = $state(false);
+
+  $effect.pre(() => {
+    // The phone trigger disappears when the controls move inline. Keep the keyboard at those controls.
+    if (inline && button === document.activeElement) {
+      void tick().then(() => {
+        if (inline && region && document.activeElement === document.body) focusableIn(region)[0]?.focus();
+      });
+    }
+    if (!inline && region?.contains(document.activeElement)) {
+      open = true;
+      present = true;
+    }
+  });
 
   $effect(() => {
     if (open && !present) present = true;
@@ -120,6 +137,7 @@
 {#snippet trigger()}
   <button
     type="button"
+    bind:this={button}
     aria-expanded={open}
     aria-controls={id}
     onclick={toggle}
@@ -133,13 +151,15 @@
   </button>
 {/snippet}
 
-<div class="disclosure" bind:this={root}>
-  {#if level === undefined}
-    {@render trigger()}
-  {:else}
-    <svelte:element this={`h${String(level)}`} class="heading">{@render trigger()}</svelte:element>
+<div class="disclosure" class:inline bind:this={root}>
+  {#if !inline}
+    {#if level === undefined}
+      {@render trigger()}
+    {:else}
+      <svelte:element this={`h${String(level)}`} class="heading">{@render trigger()}</svelte:element>
+    {/if}
   {/if}
-  <div {id} class="region" class:leaving hidden={!present} inert={leaving} bind:this={region}>
+  <div {id} class="region" class:leaving={leaving && !inline} hidden={!inline && !present} inert={leaving && !inline} bind:this={region}>
     {@render children()}
   </div>
 </div>
@@ -150,6 +170,8 @@
     position: relative;
     contain: layout;
   }
+
+  .inline, .inline .region { display: contents; }
 
   .heading {
     margin: 0;
