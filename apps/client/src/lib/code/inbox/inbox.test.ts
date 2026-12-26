@@ -227,6 +227,7 @@ describe('a custom snooze (08 inbox 6)', () => {
   it('refuses a time that has passed, a bad date and a duration that is not positive', () => {
     expect(customWake({ mode: 'date', date: '2026-11-18', time: '09:00' }, now)).toBeNull();
     expect(customWake({ mode: 'date', date: 'tomorrow', time: '09:00' }, now)).toBeNull();
+    expect(customWake({ mode: 'duration', amount: '999999999', unit: 'days' }, now)).toBeNull();
     expect(customWake({ mode: 'duration', amount: '0', unit: 'days' }, now)).toBeNull();
   });
 });

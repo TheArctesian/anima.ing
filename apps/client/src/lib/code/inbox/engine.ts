@@ -125,7 +125,8 @@ export function customWake(input: CustomSnooze, now: Date): Date | null {
   if (input.mode === 'duration') {
     const amount = Number(input.amount);
     if (!Number.isFinite(amount) || amount <= 0) return null;
-    return new Date(now.getTime() + amount * UNIT_MS[input.unit]);
+    const until = new Date(now.getTime() + amount * UNIT_MS[input.unit]);
+    return until > now ? until : null;
   }
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(input.date);
   const clock = /^(\d{2}):(\d{2})$/.exec(input.time);

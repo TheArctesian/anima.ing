@@ -18,6 +18,7 @@
 
   const { open, phone = false, onPick, onClose }: Props = $props();
   let mode = $state<CustomSnooze['mode']>('date');
+  const formId = $props.id();
   const start = localFields(new Date(Date.now() + 3_600_000));
   let date = $state(start.date);
   let time = $state(start.time);
@@ -29,7 +30,7 @@
   const preview = $derived.by(() => {
     if (!phone || !open || invalid) return '';
     const wake = customWake(mode === 'date' ? { mode, date, time } : { mode, amount, unit }, new Date());
-    if (!wake || !Number.isFinite(wake.getTime())) return '';
+    if (!wake) return '';
     if (mode === 'duration') {
       const format = new Intl.NumberFormat(undefined, { style: 'unit', unit: unit.slice(0, -1) });
       return 'in ' + format.format(Number(amount));
@@ -55,8 +56,13 @@
 </script>
 
 <!-- T3 Code's Custom snooze dialog: a date and a time, or a duration from now. -->
-<Modal reflow={phone} solid={phone} {open} title="Custom snooze" {onClose} preset="sm">
-  <form class="custom" class:phone oninput={() => (invalid = null)} onsubmit={submit}>
+{#snippet actions()}
+  <FormButton reflow={phone} onclick={onClose}>Cancel</FormButton>
+  <FormButton reflow={phone} form={formId} tone="primary" type="submit">Snooze</FormButton>
+{/snippet}
+
+<Modal footer={phone ? actions : undefined} reflow={phone} solid={phone} {open} title="Custom snooze" {onClose} preset="sm">
+  <form id={formId} class="custom" class:phone oninput={() => (invalid = null)} onsubmit={submit}>
     {#if !phone}<p class="lead">Choose when snoozed threads return to your inbox.</p>{/if}
     <Segmented
       reflow={phone}
@@ -93,10 +99,7 @@
     {#if phone && preview}
       <p class="return"><Icon name="carbon:time" size="sm" />Returns {preview}</p>
     {/if}
-    <div class="acts">
-      <FormButton reflow={phone} onclick={onClose}>Cancel</FormButton>
-      <FormButton reflow={phone} tone="primary" type="submit">Snooze</FormButton>
-    </div>
+    {#if !phone}<div class="acts">{@render actions()}</div>{/if}
   </form>
 </Modal>
 
@@ -172,12 +175,9 @@
     border-color: transparent;
   }
 
-  .phone .acts > :global(button) { flex: 1; }
-
   @container wake (inline-size < 19rem) {
     .phone .pair { padding-inline: var(--space-1); }
     .phone .pair :global(.field) { grid-template-columns: minmax(0, 1fr); }
     .phone .pair :global(input) { padding-inline: 0; }
-    .acts { flex-wrap: wrap; }
   }
 </style>

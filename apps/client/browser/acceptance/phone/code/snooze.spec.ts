@@ -99,6 +99,15 @@ for (const width of [390, 320]) {
     await expect(schedule).toHaveCSS('opacity', '1');
     await page.screenshot({ path: info.outputPath('reopened.png'), animations: 'disabled', scale: 'css' });
     await checkNewSchedule(schedule, later);
+    for (const name of ['Cancel', 'Snooze']) {
+      const action = schedule.getByRole('button', { name });
+      await expect(action).toBeInViewport({ ratio: 0.99 });
+      expect(await action.evaluate(button => {
+        const range = document.createRange();
+        range.selectNodeContents(button);
+        return new Set(Array.from(range.getClientRects(), rect => Math.round(rect.top))).size;
+      })).toBe(1);
+    }
     await schedule.getByRole('button', { name: 'Cancel' }).tap();
     await expect(schedule).toHaveCount(0);
     await expect(trigger(audit)).toBeFocused();
