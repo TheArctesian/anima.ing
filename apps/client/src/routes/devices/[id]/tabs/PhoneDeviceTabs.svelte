@@ -21,7 +21,10 @@
 <div class="strip">
   <Tabs items={visible} {selected} label="Device" idPrefix="device" {onSelect} />
   <details bind:this={menu}>
-    <summary>More<Icon name="carbon:chevron-down" size="sm" /></summary>
+    <summary aria-label="More">
+      <span class="words">More<Icon name="carbon:chevron-down" size="sm" /></span>
+      <span class="compact"><Icon name="carbon:overflow-menu-vertical" /></span>
+    </summary>
     <ul>
       {#each other as tab (tab.id)}
         <li><button type="button" aria-current={tab.id === selected ? 'page' : undefined} onclick={() => void choose(tab.id)}>{tab.label}</button></li>
@@ -32,12 +35,18 @@
 
 <style>
   .strip {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    /* Keep More at its intrinsic width as text scales and the tab strip scrolls. */
+    display: flex;
+    container-type: inline-size;
     align-items: start;
   }
 
+  .strip :global(.tab-strip) {
+    flex: 1;
+  }
+
   details {
+    flex: none;
     position: relative;
     z-index: var(--layer-sticky);
     border-block-end: var(--border-thin) solid var(--border-subtle);
@@ -46,7 +55,8 @@
   summary {
     display: flex;
     align-items: center;
-    gap: var(--space-1);
+    justify-content: center;
+    min-inline-size: var(--target-min-touch);
     min-block-size: var(--target-min-touch);
     padding-inline: var(--space-2);
     color: var(--text-secondary);
@@ -54,12 +64,25 @@
     list-style: none;
   }
 
+  .words { display: inline-flex; align-items: center; gap: var(--space-1); }
+  .compact { display: none; }
+
+  /* At large text sizes keep the selected tab clear of the strip arrows. */
+  @container (width < 18rem) {
+    .words { display: none; }
+    .compact { display: inline-flex; }
+    summary { padding-inline: 0; }
+    .strip :global(.tabs) { scroll-padding-inline: var(--target-min-touch); }
+  }
+
   summary::-webkit-details-marker { display: none; }
 
   ul {
     position: absolute;
     inset-inline-end: var(--space-2);
-    min-inline-size: 9rem;
+    min-inline-size: min(9rem, 90vw);
+    max-inline-size: 90vw;
+    overflow-wrap: anywhere;
     margin: 0;
     padding: var(--space-1);
     border: var(--border-thin) solid var(--border-strong);

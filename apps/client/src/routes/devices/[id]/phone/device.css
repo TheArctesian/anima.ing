@@ -1,6 +1,7 @@
 /* Device detail controls and gutters in the phone shell (MOB-015). */
 :root .phone-device-head {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 :root .phone-device-head .navrow {

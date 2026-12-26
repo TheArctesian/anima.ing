@@ -5,7 +5,7 @@
   import WarningBadge from '$lib/devices/actions/WarningBadge.svelte';
   import WebMenu from '$lib/devices/actions/WebMenu.svelte';
   import CopyAddress from '$lib/devices/address/CopyAddress.svelte';
-  import { webInterfacesOf } from '$lib/devices/actions/actions';
+  import { PROTOCOL_ICONS, webInterfacesOf } from '$lib/devices/actions/actions';
   import type { DeviceDetail } from '$lib/devices/api';
   import ScreenSharingButton from '$lib/devices/screen-sharing/ScreenSharingButton.svelte';
   import type { ScreenSharingCalls } from '$lib/devices/screen-sharing/setup';
@@ -45,12 +45,6 @@
   const line = $derived(device === null ? null : headerLine(device));
   const connect = $derived(device === null || line === null ? null : connectActions(line, device.name));
   const reason = $derived(device === null ? null : statusReason(device, checks, statusNow()));
-
-  const PROTOCOL_ICONS: Record<SessionProtocol, IconName> = {
-    SSH: 'carbon:terminal',
-    RDP: 'carbon:remote-connection',
-    VNC: 'carbon:screen',
-  };
 
   /** Not set up shows a "+" in place of the protocol's icon (DEV-022). */
   const iconOf = (action: ProtocolAction): IconName => (action.mode === 'set-up' ? 'carbon:add' : PROTOCOL_ICONS[action.protocol]);

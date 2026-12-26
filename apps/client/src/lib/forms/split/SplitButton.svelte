@@ -29,6 +29,13 @@
   let items: HTMLButtonElement[] = [];
   const place = placeNear(() => chevron);
 
+  function anchorMenu(panel: HTMLElement): () => void {
+    const position = () => place(panel);
+    position();
+    window.addEventListener('resize', position);
+    return () => window.removeEventListener('resize', position);
+  }
+
   async function show(focus: 'first' | 'last'): Promise<void> {
     open = true;
     await tick();
@@ -84,7 +91,7 @@
     aria-label={menuLabel}
     aria-haspopup="menu"
     aria-expanded={open}
-    aria-controls="{id}-menu"
+    aria-controls={open ? id + '-menu' : undefined}
     bind:this={chevron}
     onclick={() => {
       if (open) open = false;
@@ -96,7 +103,7 @@
     {menuText ?? ''}<Icon name="carbon:chevron-down" size="sm" />
   </button>
   {#if open}
-    <div class="menu" id="{id}-menu" role="menu" aria-label={menuLabel} tabindex="-1" onkeydown={onMenuKey} transition:popover={{ from: chevron }} {@attach place}>
+    <div class="menu" id="{id}-menu" role="menu" aria-label={menuLabel} tabindex="-1" onkeydown={onMenuKey} transition:popover={{ from: chevron }} {@attach anchorMenu}>
       {#each choices as choice, index (choice.id)}
         <button type="button" role="menuitem" tabindex="-1" aria-label={choice.spoken} bind:this={items[index]} onclick={() => { choose(choice); }}>
           {#if choice.icon !== undefined}<Icon name={choice.icon} size="sm" />{/if}

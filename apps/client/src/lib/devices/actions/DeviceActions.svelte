@@ -7,11 +7,10 @@
   import ScreenSharingButton from '$lib/devices/screen-sharing/ScreenSharingButton.svelte';
   import { offersScreenSharing, type CardScreenSharing } from '$lib/devices/screen-sharing/setup';
   import type { WebInterface } from '$lib/web-interfaces/api';
-  import { canWake, connectLabel, connectProtocols, hasWaysIn, webInterfacesOf } from './actions';
+  import { canWake, connectLabel, connectProtocols, hasWaysIn, PROTOCOL_ICONS, webInterfacesOf } from './actions';
   import './actions.css';
   import WebMenu from './WebMenu.svelte';
   import Icon from '$lib/icons/Icon.svelte';
-  import type { IconName } from '$lib/icons/icons';
 
   interface Props {
     device: CardDevice;
@@ -30,7 +29,6 @@
   }
 
   const { device, onConnect, onOpenWeb, wake, screenSharing, compact = false, row = false }: Props = $props();
-  const ICONS: Record<SessionProtocol, IconName> = { SSH: 'carbon:terminal', RDP: 'carbon:remote-connection', VNC: 'carbon:screen' };
   const web = $derived(webInterfacesOf(device));
   // The hub's own device offers no protocol and no set-up of one: no session reaches its container (HMD-046).
   const waysIn = $derived(hasWaysIn(device));
@@ -59,7 +57,7 @@
       onclick={(event) => {
         onConnect(device, protocol, event.currentTarget);
       }}
-      {@attach press()}>{#if compact || row}<Icon name={ICONS[protocol]} size="sm" />{/if}{#if !row}{protocol}{/if}</button
+      {@attach press()}>{#if compact || row}<Icon name={PROTOCOL_ICONS[protocol]} size="sm" />{/if}{#if !row}{protocol}{/if}</button
     >
   {/each}
   {#if screenSharing !== undefined && offersSetup}

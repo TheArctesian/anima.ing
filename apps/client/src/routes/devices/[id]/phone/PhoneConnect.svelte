@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { PROTOCOL_ICONS } from '$lib/devices/actions/actions';
   import SplitButton from '$lib/forms/split/SplitButton.svelte';
   import type { SessionProtocol } from '$lib/sessions/tabs';
   import { actionWords, connectActions, headerLine, type HeaderDevice, type ProtocolAction } from '../header/header';
@@ -23,10 +24,10 @@
   <div class="connect">
     <SplitButton
       tone="primary"
-      label={actions.main.mode === 'connect' ? `Connect ${actions.main.protocol}` : actionWords(actions.main)}
+      label={actions.main.mode === 'connect' ? '' : actionWords(actions.main)}
+      icon={actions.main.mode === 'connect' ? PROTOCOL_ICONS[actions.main.protocol] : undefined}
       mainLabel={actions.main.label}
       menuLabel="More ways to connect to {device.name}"
-      menuText="Ways in"
       choices={actions.others.map((action) => ({ id: action.protocol, label: actionWords(action), spoken: action.label }))}
       onMain={(button) => run(actions.main, button)}
       onChoose={(choice, button) => {
@@ -38,20 +39,37 @@
 {/if}
 
 <style>
-  .connect { font-size: var(--text-sm); }
+  .connect {
+    max-inline-size: 100%;
+    font-size: var(--text-sm);
+  }
+
+  .connect :global(.split) { max-inline-size: 100%; }
   .connect :global(button) { min-block-size: var(--target-min-touch); }
 
-  /* "Ways in" stays attached to the filled Connect but quiet: an outline, not a second filled block (operator, 2026-12-04). */
-  .connect :global(.chevron.labelled) {
+  .connect :global(.main) {
+    justify-content: center;
+    min-inline-size: var(--target-min-touch);
+    block-size: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .connect :global(.chevron) {
+    flex: none;
+    inline-size: var(--target-min-touch);
+    block-size: auto;
     border: var(--border-thin) solid var(--border-strong);
     border-inline-start: 0;
     background: none;
     color: var(--text-secondary);
-    font-weight: var(--weight-regular);
   }
 
-  .connect :global(.chevron.labelled:hover) {
-    background: var(--surface-hover);
-    color: var(--text);
+  .connect :global(.chevron:hover) { background: var(--surface-hover); }
+
+  .connect :global(.menu) {
+    min-inline-size: min(12rem, 90vw);
+    max-inline-size: 90vw;
+    overflow-wrap: anywhere;
   }
 </style>

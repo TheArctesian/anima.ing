@@ -1,7 +1,14 @@
 import type { AccessWarning, CardDevice } from '$lib/devices/api';
 import { offersSsh } from '$lib/devices/card/card';
+import type { IconName } from '$lib/icons/icons';
 import type { SessionProtocol } from '$lib/sessions/tabs';
 import type { WebInterface } from '$lib/web-interfaces/api';
+
+export const PROTOCOL_ICONS: Readonly<Record<SessionProtocol, IconName>> = {
+  SSH: 'carbon:terminal',
+  RDP: 'carbon:remote-connection',
+  VNC: 'carbon:screen',
+};
 
 /** The kind of the hub's own device in a hosted hub (HMD-045). */
 const HUB_KIND = 'hub';
