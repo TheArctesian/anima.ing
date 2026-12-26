@@ -155,7 +155,6 @@
         load={(beforeAppend) => void reader.loadEarlier(beforeAppend)} />
       {#if conversation.messages.length === 0}
         <div class:quiet-thread={!embedded && !conversation.pending.length && displayedState !== 'needs_you'}>
-          <span class="empty-mark"><CodeIcon name="message-square-dashed" size="lg" /></span>
           <EmptyState title="No shared messages" line={displayedState === 'stopped' ? 'This session has stopped. Check the conversation on the computer that ran it.' : 'Messages appear here when the computer shares this conversation.'}>
             {#snippet action()}
               {#if !embedded && onhistory && displayedState === 'stopped'}<button type="button" onclick={onhistory}>Browse history</button>{/if}
@@ -213,6 +212,8 @@
     border: 0;
     border-radius: var(--space-6);
     background: var(--surface-base);
+    font: inherit;
+    overflow-wrap: anywhere;
   }
 
   nav :global(.icon-button) { padding: 0; border: 0; min-inline-size: var(--target-min-touch); }
@@ -274,10 +275,16 @@
 
   .pending p { margin: var(--space-2) 0 0; }
 
-  .empty-mark { display: none; }
-  .quiet-thread { display: grid; justify-items: center; align-content: center; min-block-size: 60dvh; }
-  .quiet-thread .empty-mark { display: grid; place-items: center; inline-size: var(--space-16); block-size: var(--space-16); border-radius: var(--space-5); background: var(--accent-tint); color: var(--accent); }
-  .quiet-thread button { background: var(--surface-raised); font: inherit; padding-inline: var(--space-5); }
+  .quiet-thread {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    min-block-size: 60dvh;
+    overflow-wrap: anywhere;
+  }
+
+  .quiet-thread :global(.empty) { padding: var(--space-3) 0; }
+  .quiet-thread button { background: var(--surface-raised); }
   .latest { block-size: var(--border-thin); scroll-margin-block-end: var(--space-3); }
   .conversation-heading {
     text-align: center;

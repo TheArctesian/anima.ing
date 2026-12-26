@@ -190,9 +190,8 @@ pre.diff { margin: 12px 0 0; font-family: var(--mono); font-size: 12px; line-hei
 .phone .row .lead .prog, .phone .row .lead .i { width: 20px; height: 20px; }
 .phone .row .t { font-size: 16px; }
 .phone .row .d, .phone .row .st { font-size: 14px; }
-.row .act { grid-column: 2 / 4; display: flex; gap: 8px; margin-top: 12px; }
-.row .act .btn { height: 32px; font-size: 14px; position: relative; }
-.row .act .btn::after { content: ""; position: absolute; inset: -6px 0; }
+.row .act { grid-column: 2 / 4; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.row .act .btn { height: auto; min-height: 44px; padding: 4px 8px; max-width: 100%; font-size: 14px; white-space: normal; overflow-wrap: anywhere; }
 .phone .dockp { border-top: 1px solid var(--border-subtle); }
 .phone .lowh { padding: 12px 20px; font-size: 14px; }
 .tabbar { flex: none; height: 49px; display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--border-subtle); background: var(--surface-sunken); }
@@ -708,7 +707,7 @@ sheet as its own New bot (the mockup [mobile](../mobile/index.html), Code handof
 <div style="max-width:440px"><figcaption style="margin-top:0"><b>Phone.</b> The Code tab of the hub's tab bar, with the same order as
 the desktop. On the phone the + opens New bot, including Template. Each bot has its initial in a square with rounded corners.
 Home opens at the bottom with Edit bot and Pause or Resume below the activity. The editor stacks Program, Runs on and Repository,
-puts triggers in two columns and keeps Cancel and Save together at the foot. A question opens in its row: two buttons 32 px high with a 44 px touch target. Dividers start at the text. A thread
+puts triggers in two columns and keeps Cancel and Save together at the foot. A question opens in its row. Each answer has a separate button at least 44 px high, with room to wrap. Dividers start at the text. A thread
 opens over the tab bar, with a back button; the right panel opens as a sheet. A push carries only opaque ids (MOB-070).</figcaption>
 <table class="tbl">
 <tr><th>Part</th><th>From</th><th>Code today</th><th>Change</th></tr>
