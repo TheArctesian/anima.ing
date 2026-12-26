@@ -118,3 +118,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `1bfbe4fe519d066f13094a8465c0f01bb4b92cc1` (2026-12-26, MOB-015, M2-18). The [390 px phone](../mobile/devices-search-390.png) starts with search and Add. Requests and history follow the list. The [320 px device row](../mobile/devices-connections-320.png) uses the desktop connection icons with individual touch targets. The desktop layout is unchanged.
 
 - Compared: `273c02da1429a524649c3b73c4d219cee87c354b` (2026-12-26, MOB-010). Phone Settings shows the hub address above the status at [390 px](../mobile/hub-390.png). At [320 px and 200% text](../mobile/hub-320.png), the address wraps at a domain boundary below the Hub label. The status fits on one line in WebKit, Firefox and Chromium. Desktop screens are unchanged.
+
+- Compared: `fef451a99a7807244fcea7afd14f266965e74c17` (2026-12-26, MOB-010). Phone Settings now uses the existing neutral dot and Unknown label when the check is inconclusive. The reachable row at 320 px with double text and 390 px still matches both reviewed WebKit captures byte for byte. All eight state checks passed.
