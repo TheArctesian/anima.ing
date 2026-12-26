@@ -46,16 +46,18 @@ async function capture(target: Locator, name: string) {
   await target.page().screenshot({ path: test.info().outputPath(name + '.png'), animations: 'disabled', scale: 'css' });
 }
 
-for (const width of [320, 390, 1280]) {
+for (const width of [320, 390, 1024, 1280, 1440]) {
   const phone = width < 768;
   const activate = (control: Locator) => phone ? control.tap() : control.press('Enter');
   test.describe('H56 recipe inspection at ' + String(width) + 'px', () => {
     test.use({ viewport: { width, height: 844 }, hasTouch: phone });
 
     test('inspect ports, storage and pinned image then switch to an unreadable recipe', async ({ page, watch }) => {
-      await page.addInitScript(theme => localStorage.setItem('anima.theme', theme), phone ? 'light' : 'dark');
+      const theme = phone || width === 1440 ? 'light' : 'dark';
+      await page.addInitScript(value => localStorage.setItem('anima.theme', value), theme);
       const writes = await serve(page);
       await page.goto('/hosting/catalogue');
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       const entries = page.getByRole('region', { name: 'Entries' });
       const row = entries.getByRole('button', { name: /jellyfin/ });
       await activate(row);
@@ -74,6 +76,8 @@ for (const width of [320, 390, 1280]) {
         }));
         expect(stacked).toEqual([true, true, true]);
       }
+      await expect(overview.locator('dt')).toHaveText(['Published ports', 'Named volumes', 'Bind mounts']);
+      await expect(overview.locator('dd')).toHaveText(['9096/tcp, 17359/udp', 'library', '1']);
       await capture(overview, 'overview');
       const details = about.getByText('Recipe details and image digests', { exact: true });
       await activate(details);
