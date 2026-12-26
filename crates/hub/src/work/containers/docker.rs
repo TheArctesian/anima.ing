@@ -42,6 +42,30 @@ pub(super) fn cli(os: crate::fleet::devices::OperatingSystem) -> FixedCommand {
     }
 }
 
+/// H348. Only the system engine of Anima OS has the fixed inventory readers.
+/// A selected context, an older image or direct socket access keeps the usual CLI.
+pub(super) fn inventory(
+    device: &crate::fleet::devices::Device,
+    query: &'static str,
+) -> FixedCommand {
+    if device
+        .distribution
+        .as_ref()
+        .is_some_and(|d| d.as_str() == "anima")
+    {
+        FixedCommand::new(concat!(
+            "if test -x /run/current-system/sw/bin/anima-inventory && ",
+            "test -S /var/run/docker.sock && test ! -w /var/run/docker.sock && ",
+            r#"test -z "$DOCKER_HOST$DOCKER_CONTEXT$DOCKER_CONFIG" && "#,
+            r#"test "$(docker context show)" = default; then exec /run/current-system/sw/bin/anima-inventory"#,
+        ))
+        .arg(query)
+        .arg("; fi; docker")
+    } else {
+        cli(device.os)
+    }
+}
+
 pub(super) fn list_command(cli: FixedCommand) -> FixedCommand {
     cli.arg("ps")
         .arg("-a")
