@@ -67,7 +67,7 @@ test.describe('signed in, more to read of Docker', () => {
     await expect(lines).toHaveCount(12);
     await page.getByRole('radio', { name: 'Warning' }).click();
     await expect(lines).toHaveCount(3);
-    await page.getByRole('searchbox', { name: 'Search the log' }).fill('request 8 ');
+    await page.getByRole('searchbox', { name: 'Find in log' }).fill('request 8 ');
     await expect(lines).toHaveCount(1);
     await expect(page.getByText('1 of 12 lines')).toBeVisible();
     const download = page.waitForEvent('download');

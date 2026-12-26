@@ -138,11 +138,10 @@
 
 <section class="follow" aria-label="Live container follow">
   <div class="controls">
-    {#if busy}
-      <FormButton size="sm" tone="secondary" onclick={() => { finish('Stopped following.'); }}>Stop follow</FormButton>
-    {:else}
-      <FormButton size="sm" tone="secondary" onclick={() => { void begin(); }}>Follow live</FormButton>
-    {/if}
+    <FormButton size="sm" tone="secondary" onclick={() => {
+      if (busy) finish('Stopped following.');
+      else void begin();
+    }}>{busy ? 'Stop follow' : 'Follow live'}</FormButton>
     <span role="status">{phase === 'starting' || phase === 'pending' ? 'Waiting for the machine' : phase === 'following' ? 'Following live' : phase === 'reconnecting' ? 'Reconnecting' : notice}</span>
   </div>
   {#if notice !== '' && busy}<p role="status">{notice}</p>{/if}
@@ -157,8 +156,8 @@
 </section>
 
 <style>
-  .follow { display: grid; gap: var(--space-2); }
-  .controls { display: flex; align-items: center; gap: var(--space-3); }
+  .follow { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
   .controls span, p, small { margin: 0; color: var(--text-secondary); font-size: var(--text-sm); }
   ol {
     max-block-size: 42vh;
@@ -171,6 +170,7 @@
     list-style: none;
     font: var(--text-sm) var(--font-mono);
   }
+  ol:focus-visible { outline: var(--border-focus) solid var(--focus-ring); outline-offset: var(--border-focus); }
   li { white-space: pre-wrap; overflow-wrap: anywhere; }
-  small { margin-inline-start: var(--space-2); }
+  small { display: inline-block; margin-inline-start: var(--space-2); }
 </style>

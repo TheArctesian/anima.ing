@@ -34,8 +34,8 @@
   <p class="none">{log.cut ? 'This snapshot contains no complete lines.' : 'The container returned no lines.'}</p>
 {:else}
   <div class="tools">
-    <div class="search"><Input type="search" icon="carbon:search" aria-label="Search the log" placeholder="Search this snapshot" bind:value={search} /></div>
-    <Segmented label="Level" size="sm" options={levelOptions} bind:value={level} />
+    <div class="search"><Input type="search" icon="carbon:search" aria-label="Find in log" placeholder="Find" bind:value={search} /></div>
+    <Segmented reflow label="Level" size="sm" options={levelOptions} bind:value={level} />
     <label class="switch"><Switch label="Wrap lines" bind:checked={wrap} /><span aria-hidden="true">Wrap</span></label>
     <label class="switch"><Switch label="Show timestamps" bind:checked={timestamps} /><span aria-hidden="true">Timestamps</span></label>
     <!-- The count is in the bar of the tools, so the lines start one row higher (R-224). -->
@@ -72,13 +72,13 @@
   }
 
   .shown {
-    white-space: nowrap;
+    overflow-wrap: anywhere;
     font-variant-numeric: tabular-nums;
   }
 
   .search {
     flex: 1;
-    min-inline-size: 12rem;
+    min-inline-size: min(12rem, 100%);
   }
 
   .switch {
@@ -130,5 +130,11 @@
   .nowrap span {
     white-space: pre;
     overflow-wrap: normal;
+  }
+
+  @container (max-width: 20rem) {
+    .switch { flex-wrap: wrap; }
+    .lines { padding-inline: var(--space-1); }
+    li { flex-direction: column; gap: var(--space-1); }
   }
 </style>

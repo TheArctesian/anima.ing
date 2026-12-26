@@ -40,7 +40,7 @@ const control = (label: string) => document.querySelector<HTMLElement>(`[aria-la
 const button = (label: string) => [...document.querySelectorAll<HTMLButtonElement>('button')].find((each) => each.textContent.trim() === label);
 
 function type(text: string): void {
-  const input = control('Search the log') as HTMLInputElement;
+  const input = control('Find in log') as HTMLInputElement;
   input.value = text;
   input.dispatchEvent(new Event('input', { bubbles: true }));
   flushSync();

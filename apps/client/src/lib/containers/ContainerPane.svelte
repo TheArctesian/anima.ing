@@ -39,9 +39,9 @@
       </div>
       <FormButton size="sm" tone="ghost" icon="carbon:close" label="Close the log" onclick={() => { store.close(); }} />
       <div class="log-actions">
-        <Segmented label="What to show of {name}" size="sm" arrowsChoose={false} options={[...SHOWN]} value={store.shown} onchange={showOther} />
+        <Segmented reflow label="What to show of {name}" size="sm" arrowsChoose={false} options={[...SHOWN]} value={store.shown} onchange={showOther} />
         {#if !liveOpen}
-          <Segmented label="Lines" size="sm" arrowsChoose={false} options={lineOptions} value={store.lines} onchange={(lines) => void store.setLines(lines)} />
+          <Segmented reflow paired label="Lines" size="sm" arrowsChoose={false} options={lineOptions} value={store.lines} onchange={(lines) => void store.setLines(lines)} />
           <FormButton size="sm" icon="carbon:renew" busy={store.logStatus === 'loading'} onclick={() => void store.readLog()}>Refresh</FormButton>
         {/if}
       </div>
@@ -148,5 +148,28 @@
     margin: 0;
     color: var(--text-secondary);
     font-size: var(--text-sm);
+  }
+
+  .log { overflow-wrap: anywhere; }
+
+  /* The side sheet's two gutters can leave less than six em for the log. */
+  @media (max-width: 390px) {
+    :global(.surface[role="dialog"]:has([data-hosting-sheet] .below.log)) { max-inline-size: 100%; }
+    :global(.body:has(> [data-hosting-sheet] .below.log)) { padding-inline: var(--space-2); }
+  }
+
+  @container (max-width: 18rem) {
+    .below.log { padding-inline: 0; }
+    .log h3 { white-space: normal; }
+    .log-actions :global(.paired button) { min-inline-size: max-content; white-space: nowrap; }
+  }
+
+  @media (max-width: 767.98px), (pointer: coarse) {
+    .log :global(button:not([role])) {
+      min-block-size: var(--target-min-touch);
+      max-inline-size: 100%;
+      block-size: auto;
+      white-space: normal;
+    }
   }
 </style>
