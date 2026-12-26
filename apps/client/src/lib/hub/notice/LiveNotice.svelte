@@ -70,7 +70,7 @@
 
 <div class="slot" bind:this={root}>
   {#if present}
-    <p class="notice" class:leaving class:end={gap === 'end'} class:padded={gap === 'padded'} role="status" bind:this={region}>Live {subject} stopped: {text}</p>
+    <p class="notice" class:leaving class:end={gap === 'end'} class:logs={subject === 'logs'} class:padded={gap === 'padded'} role="status" bind:this={region}>Live {subject} stopped: {text}</p>
   {/if}
 </div>
 
@@ -85,6 +85,7 @@
     gap: var(--space-3);
     margin: var(--space-4) 0 0;
     color: var(--text);
+    overflow-wrap: anywhere;
   }
 
   .end {
@@ -94,6 +95,11 @@
   .padded {
     margin: 0;
     padding: var(--space-2) var(--space-3);
+  }
+
+  .padded:where(.logs) {
+    border-inline-start: var(--border-focus) solid var(--status-degraded);
+    margin-block: var(--space-2);
   }
 
   /* Out of the layout while it fades, so what is below moves at once and the FLIP has no end snap. */

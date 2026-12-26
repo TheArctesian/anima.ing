@@ -14,6 +14,8 @@
   import { useHub } from '$lib/hub/context';
   import { phoneLayout } from '$lib/nav/phone/layout.svelte';
   import LogChips from './phone/LogChips.svelte';
+  import PhoneMessage from './phone/PhoneMessage.svelte';
+  import { NAME_DEBOUNCE_MS } from '$lib/devices/toolbar/toolbar';
   import LogsHead from './phone/LogsHead.svelte';
   import './phone/logs.css';
 
@@ -63,7 +65,7 @@
   }
   $effect(() => {
     const text = query;
-    const timer = setTimeout(() => { if (!phone && text !== feed.filter.text) feed.setFilter({...feed.filter,text}); },250);
+    const timer = setTimeout(() => { if (text !== feed.filter.text) feed.setFilter({...feed.filter,text}); }, phone ? NAME_DEBOUNCE_MS : 250);
     return () => clearTimeout(timer);
   });
   $effect(() => {
@@ -108,7 +110,10 @@
     <h1 class="unseen">Logs</h1>
     <div class="phone-logs-top">
       <LogChips filter={feed.filter} onChange={(next) => { feed.setFilter(next); }} />
-      <LogsHead text={feed.filter.text} onTextChange={(text) => { feed.setFilter({ ...feed.filter, text }); }} />
+      <LogsHead text={query} onTextChange={(text) => {
+        query = text;
+        if (!text && feed.filter.text) feed.setFilter({ ...feed.filter, text });
+      }} />
     </div>
   {:else}
     <div class="pagehead">
@@ -149,7 +154,11 @@
       {/if}
     </div>
   {/if}
-  {#if phone}<LogList {feed} {now} />{/if}
+  {#if phone}
+    <LogList {feed} {now}>
+      {#snippet message(text)}<PhoneMessage {text} />{/snippet}
+    </LogList>
+  {/if}
 </div>
 
 <style>

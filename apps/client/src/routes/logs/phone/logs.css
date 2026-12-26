@@ -19,6 +19,7 @@
 
 :root [data-logs-page] .phone-logs-top .phone-log-chips {
   grid-area: chips;
+  container: phone-chips / inline-size;
   margin-inline-end: 0;
   padding-inline-end: 0;
 }
@@ -41,8 +42,8 @@
   flex: none;
   align-items: center;
   gap: var(--space-2);
-  block-size: var(--target-min-touch);
-  padding: 0 calc(var(--space-3) + var(--border-focus));
+  min-block-size: var(--target-min-touch);
+  padding: var(--space-1) calc(var(--space-3) + var(--border-focus));
   border: 0;
   border-radius: var(--radius-md);
   background: var(--surface-raised);
@@ -72,9 +73,18 @@
   background: var(--status-degraded);
 }
 
+@container phone-chips (width < 10rem) {
+  :root .phone-log-chips button {
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+    padding-inline: var(--space-1);
+  }
+  :root .phone-log-chips .dot { display: none; }
+}
+
 :root [data-logs-page] .rows .row {
   display: grid;
-  grid-template-columns: calc(var(--space-16) - var(--border-focus)) auto minmax(0, 1fr);
+  grid-template-columns: max-content max-content minmax(0, 1fr);
   gap: var(--border-focus) var(--space-2);
   align-items: center;
   padding: calc(var(--space-3) - var(--border-thin)) 0;
@@ -128,20 +138,72 @@
   font-size: var(--text-sm);
 }
 
-:root [data-logs-page] .rows .message {
-  display: -webkit-box;
-  grid-column: 2 / -1;
+:root [data-logs-page] .rows .device a {
+  display: block;
   overflow: hidden;
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  line-height: var(--leading-normal);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  text-overflow: ellipsis;
+}
+
+:root [data-logs-page] .rows .device:focus-within {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  overflow: visible;
+}
+
+:root [data-logs-page] .rows {
+  container: phone-events / inline-size;
+}
+
+@container phone-events (width < 19rem) {
+  :root [data-logs-page] .rows .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :root [data-logs-page] .rows .device,
+  :root [data-logs-page] .rows .severity {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+:root .phone-log-chips button:focus-visible {
+  outline: var(--border-focus) solid var(--focus-ring);
+  outline-offset: calc(-1 * var(--border-focus));
+}
+
+:root [data-logs-page] .reconnect,
+:root [data-logs-page] .more button,
+:root [data-logs-page] .notice button {
+  min-block-size: var(--target-min-touch);
+  font-size: var(--text-md);
 }
 
 :root [data-logs-page] .rows .day {
   margin-inline: calc(var(--page-gutter) * -1);
   padding-inline: var(--page-gutter);
   background: var(--surface-base);
+}
+
+/* Let the first two filters fit beside Search, even with larger type. */
+:root [data-logs-page] {
+  container: phone-logs / inline-size;
+}
+
+@container phone-logs (width < 10rem) {
+  :root .phone-log-chips { gap: var(--space-1); }
+  :root .phone-log-chips button { font-size: var(--text-md); }
+
+  /* Use the page gutter for the warning edge instead of indenting long names twice. */
+  :root [data-logs-page] .log-recovery {
+    margin-inline: calc(-1 * var(--space-2));
+    padding: var(--space-1) var(--space-2);
+    font-size: var(--text-sm);
+  }
+
+  :root [data-logs-page] .log-recovery button {
+    inline-size: 100%;
+    padding-inline: var(--space-1);
+    font-size: var(--text-sm);
+    text-wrap: balance;
+  }
 }

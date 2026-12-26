@@ -1,6 +1,5 @@
 <script lang="ts">
   import { tick } from 'svelte';
-  import { NAME_DEBOUNCE_MS, debounced } from '$lib/devices/toolbar/toolbar';
   import Icon from '$lib/icons/Icon.svelte';
   import { press } from '$lib/motion/roles/press';
   import '$lib/nav/phone/head.css';
@@ -13,17 +12,11 @@
 
   const { text, onTextChange }: Props = $props();
   let open = $state(false);
-  let typed = $state('');
+  let button: HTMLButtonElement | undefined = $state();
   let field: HTMLInputElement | undefined = $state();
-  const send = debounced(() => {
-    onTextChange(typed);
-  }, NAME_DEBOUNCE_MS);
-
   $effect(() => {
-    typed = text;
     if (text !== '') open = true;
   });
-  $effect(() => send.cancel);
 
   /** The button opens the field and puts the focus in it; a second press closes it and clears the search. */
   async function toggle(): Promise<void> {
@@ -33,15 +26,15 @@
       field?.focus();
       return;
     }
-    send.cancel();
-    if (text !== '') onTextChange('');
+    onTextChange('');
+    button?.focus();
   }
 </script>
 
 <!-- The search of the Logs page in the phone layout (mockup 6): a button that opens a search field (LOG-011). -->
 <div class="pagehead">
   <!-- tabindex="0": WebKit skips plain buttons when Tab is pressed unless they are focusable (NAV-005). -->
-  <button type="button" class="phone-head-button" tabindex="0" aria-label="Search logs" aria-expanded={open} onclick={() => void toggle()} {@attach press()}><Icon name={open ? 'carbon:close' : 'carbon:search'} size="lg" /></button>
+  <button bind:this={button} type="button" class="phone-head-button" tabindex="0" aria-label="Search logs" aria-expanded={open} onclick={() => void toggle()} {@attach press()}><Icon name={open ? 'carbon:close' : 'carbon:search'} size="lg" /></button>
 </div>
 {#if open}
   <label class="phone-search" role="search">
@@ -52,10 +45,13 @@
       type="search"
       placeholder="Search"
       maxlength="200"
-      value={typed}
-      oninput={(event) => {
-        typed = event.currentTarget.value;
-        send();
+      value={text}
+      oninput={(event) => onTextChange(event.currentTarget.value)}
+      onkeydown={(event) => {
+        if (event.key !== 'Escape' || event.isComposing) return;
+        event.preventDefault();
+        event.stopPropagation();
+        void toggle();
       }}
     />
   </label>

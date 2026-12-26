@@ -1,0 +1,24 @@
+/* Keep load errors and their retry action together in the panel and on the full Logs page. */
+.log-recovery {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  margin-block: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.log-recovery:has(p) {
+  border-inline-start: var(--border-focus) solid var(--status-degraded);
+}
+
+.log-recovery p {
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.log-recovery.more:not(:has(p)) {
+  justify-content: center;
+}

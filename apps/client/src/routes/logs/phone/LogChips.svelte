@@ -10,6 +10,11 @@
 
   const { filter, onChange }: Props = $props();
   const on = $derived(chipOf(filter));
+
+  // The browser may consider a sliver of a focused filter sufficiently visible.
+  function reveal(button: HTMLButtonElement) {
+    button.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  }
 </script>
 
 <!-- The log filter in the phone layout (mockup 6): one row of chips that scrolls, one chip on at a time (LOG-009). -->
@@ -17,8 +22,11 @@
   {#each CHIPS as chip (chip.id)}
     <button
       type="button"
+      tabindex="0"
       aria-pressed={chip.id === on}
-      onclick={() => {
+      onfocus={(event) => { if (event.currentTarget.matches(':focus-visible')) reveal(event.currentTarget); }}
+      onclick={(event) => {
+        reveal(event.currentTarget);
         onChange(chipFilter(chip.id, filter));
       }}
       {@attach press()}>{#if chip.dot !== null}<span class="dot {chip.dot}" aria-hidden="true"></span>{/if}{chip.label}</button

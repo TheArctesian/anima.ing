@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tick } from 'svelte';
+  import '../recovery.css';
   import { resolve } from '$app/paths';
   import Icon from '$lib/icons/Icon.svelte';
   import LiveNotice from '$lib/hub/notice/LiveNotice.svelte';
@@ -13,6 +15,7 @@
   interface Props {
     feed: LogFeed;
     selection?: readonly import('../api').LogEvent[];
+    message?: import('svelte').Snippet<[string]>;
     inspect?: (id: string) => void;
     active?: string | undefined;
     now: () => Date;
@@ -20,7 +23,7 @@
     clock?: LoadingClock;
   }
 
-  const { feed, now, clock, selection, inspect, active }: Props = $props();
+  const { feed, now, clock, selection, inspect, active, message }: Props = $props();
   function navigate(event: KeyboardEvent, index: number) {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     const button = event.currentTarget as HTMLButtonElement;
@@ -31,6 +34,17 @@
     button.closest('ol')?.querySelectorAll('button.message')[next]?.scrollIntoView({block:'nearest'});
     button.closest('ol')?.querySelectorAll<HTMLButtonElement>('button.message')[next]?.focus();
     inspect?.(row.id);
+  }
+  const id = $props.id();
+  let list = $state<HTMLOListElement>();
+  async function older(button: HTMLButtonElement) {
+    if (feed.loadingOlder) return;
+    const before = feed.log;
+    await feed.loadOlder();
+    await tick();
+    if (before?.rows[0] && !button.isConnected && document.activeElement === document.body && feed.log?.rows.includes(before.rows[0])) {
+      list?.focus({ preventScroll: true });
+    }
   }
   const rows = $derived(selection ?? feed.log?.rows ?? []);
   const loading = $derived(feed.log === null && feed.error === null);
@@ -50,23 +64,25 @@
 </script>
 
 {#if feed.error !== null}
-  <div class="notice" role="alert">
-    <p>{feed.error.message}</p>
-    <button
-      type="button"
-      tabindex="0"
-      onclick={() => {
-        void feed.retry();
-      }}
-      {@attach press()}>Retry</button
-    >
+  <div class="log-recovery notice" role="alert">
+    <p id="{id}-load">{feed.error.message}</p>
+    <button type="button" tabindex="0" aria-describedby="{id}-load" onclick={() => {
+      list?.focus({ preventScroll: true });
+      void feed.retry();
+    }} {@attach press()}>Retry</button>
   </div>
 {/if}
 <LiveNotice message={feed.liveError?.message ?? null} subject="logs" gap="padded" />
+{#if feed.liveError}
+  <button class="reconnect" type="button" tabindex="0" onclick={() => {
+    list?.focus({ preventScroll: true });
+    feed.retryLive();
+  }} {@attach press()}>Reconnect live logs</button>
+{/if}
 
 <!-- The skeleton lies over the rows in one cell and fades off them, so the swap moves nothing (MOT-007). -->
 <div class="stack">
-  <ol class="rows" aria-label="Log events" aria-busy={loading}>
+  <ol class="rows" bind:this={list} tabindex="-1" aria-label="Log events" aria-busy={loading}>
     {#each rows as row, index (row.id)}
       {@const day = days[index]}
       {#if day !== null && day !== undefined && day !== ''}<li class="day" aria-hidden="true">{day}</li>{/if}
@@ -82,10 +98,11 @@
         >
         {#if inspect}
           <button tabindex="0" type="button" class="message" onkeydown={(event) => navigate(event,index)} aria-pressed={active === row.id} onclick={() => inspect?.(row.id)}>{row.message}</button>
+        {:else if message}{@render message(row.message)}
         {:else}<span class="message">{row.message}</span>{/if}
       </li>
     {:else}
-      {#if feed.log !== null}<li class="none">No events</li>{/if}
+      {#if feed.log !== null}<li class="none"><span role="status">{feed.filter.text.trim() ? 'No matching events' : 'No events'}</span></li>{/if}
     {/each}
   </ol>
   {#if skeleton.visible}
@@ -98,17 +115,13 @@
 </div>
 
 {#if feed.log?.hasNextPage === true}
-  <div class="more">
-    {#if feed.olderError !== null}<p role="alert">{feed.olderError.message}</p>{/if}
-    <button
-      type="button"
-      tabindex="0"
-      disabled={feed.loadingOlder}
-      onclick={() => {
-        void feed.loadOlder();
-      }}
-      {@attach press()}>Load older</button
-    >
+  <div class="log-recovery more">
+    {#if feed.olderError !== null}<p id="{id}-older" role="alert">{feed.olderError.message}</p>{/if}
+    <button type="button" tabindex="0" aria-disabled={feed.loadingOlder || undefined}
+      aria-describedby={feed.olderError ? id + '-older' : undefined}
+      onclick={event => void older(event.currentTarget)} {@attach press()}>
+      {feed.loadingOlder ? 'Loading older events…' : feed.olderError ? 'Retry older events' : 'Load older'}
+    </button>
   </div>
 {/if}
 
@@ -285,27 +298,11 @@
     font-size: var(--text-sm);
   }
 
-  .notice,
-  .more {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-2) var(--space-3);
-    color: var(--text);
-  }
-
-  .notice p,
-  .more p {
-    margin: 0;
-  }
-
-  .more {
-    justify-content: center;
-  }
-
   button {
     box-sizing: border-box;
     min-block-size: var(--target-min-desktop);
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
     padding: 0 var(--space-3);
     border: var(--border-thin) solid var(--border-strong);
     border-radius: var(--radius-md);
@@ -315,7 +312,11 @@
     transition: background-color var(--duration-fast) var(--ease-enter);
   }
 
-  button:hover:not(:disabled) {
+  button[aria-disabled] { cursor: progress; }
+  .reconnect { margin: 0 0 var(--space-3) var(--space-3); max-inline-size: calc(100% - var(--space-3)); }
+  .rows:focus-visible { outline: var(--border-focus) solid var(--focus-ring); outline-offset: calc(-1 * var(--border-focus)); }
+
+  button:hover:not([aria-disabled]) {
     background: var(--surface-hover);
   }
 

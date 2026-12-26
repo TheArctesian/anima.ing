@@ -48,6 +48,7 @@ export class LogFeed {
     this.#stopListening?.();
     this.#stopListening = undefined;
     this.#generation += 1;
+    this.loadingOlder = false;
   }
 
   /** Rows of the old filter do not stay under the new controls: they go until the new page arrives (LOG-009). */
@@ -72,14 +73,18 @@ export class LogFeed {
     return this.#reload();
   }
 
+  retryLive(): void {
+    if (this.liveError) this.#listen();
+  }
+
   async loadOlder(): Promise<void> {
     const current = this.log;
     if (current === null || !current.hasNextPage || this.loadingOlder) return;
     this.loadingOlder = true;
     const mine = this.#generation;
     const result = await this.#api.list(eventVariables(this.filter, this.#now(), current.endCursor));
-    this.loadingOlder = false;
     if (mine !== this.#generation || this.log === null) return;
+    this.loadingOlder = false;
     if (result.ok) {
       this.olderError = null;
       this.log = appendOlder(this.log, result.value);
@@ -91,6 +96,9 @@ export class LogFeed {
   async #reload(): Promise<void> {
     this.#generation += 1;
     const mine = this.#generation;
+    this.loadingOlder = false;
+    this.olderError = null;
+    this.error = null;
     this.#held = [];
     this.waiting = [];
     this.#loading = true;
@@ -98,8 +106,6 @@ export class LogFeed {
     if (mine !== this.#generation) return;
     this.#loading = false;
     if (result.ok) {
-      this.error = null;
-      this.olderError = null;
       this.fresh = null;
       this.log = this.#held.reduce((log, held) => addLive(log, held, this.filter, this.#now()), fromPage(result.value));
     } else {
@@ -109,6 +115,7 @@ export class LogFeed {
 
   #listen(): void {
     this.#stopListening?.();
+    this.liveError = null;
     this.#stopListening = this.#api.watch(minSeverity(this.filter), {
       next: (event) => {
         this.#add(event);
@@ -116,7 +123,9 @@ export class LogFeed {
       error: (failure) => {
         this.liveError = failure;
       },
-      complete: () => undefined,
+      complete: () => {
+        this.liveError = { code: 'UNAVAILABLE', message: 'The hub ended the event stream.' };
+      },
     });
   }
 

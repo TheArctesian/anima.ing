@@ -127,3 +127,56 @@ it('LOG-011: a row the filter leaves out is not counted as waiting, and a reload
   void feed.retry();
   expect(feed.waiting).toEqual([]);
 });
+
+it('LOG-009: a late response cannot block or unlock pagination for another filter', async () => {
+  feed.start();
+  hub.pending[0]?.answer(page([event('old', 2)], 'a'));
+  await later();
+  const obsolete = feed.loadOlder();
+  feed.setFilter({ ...DEFAULT_LOG_FILTER, since: '1h' });
+  hub.pending[2]?.answer(page([event('new', 1)], 'b'));
+  await later();
+  expect(feed.loadingOlder).toBe(false);
+  const current = feed.loadOlder();
+  expect(hub.pending[3]?.variables['after']).toBe('b');
+  hub.pending[1]?.answer({ ok: false, error: { code: 'unreachable', message: 'Old error' } });
+  await obsolete;
+  expect(feed.loadingOlder).toBe(true);
+  expect(feed.olderError).toBeNull();
+  await feed.loadOlder();
+  expect(hub.pending).toHaveLength(4);
+  hub.pending[3]?.answer(page([event('second', 3)]));
+  await current;
+  expect(ids()).toEqual(['new', 'second']);
+  expect(feed.loadingOlder).toBe(false);
+});
+
+it('LOG-010: a new filter replaces the failed listener and its warning', async () => {
+  feed.start();
+  hub.fail('EventAdded', { code: 'unreachable', message: 'Subscription stopped.' });
+  expect(feed.liveError).not.toBeNull();
+  feed.setFilter({ ...DEFAULT_LOG_FILTER, since: '1h' });
+  expect(feed.liveError).toBeNull();
+  expect(hub.listeners('EventAdded')).toBe(1);
+});
+
+it('LOG-010: reconnecting once keeps the cursor and paused queue without reading the page again', async () => {
+  feed.start();
+  hub.pending[0]?.answer(page([event('first', 5)], 'remaining'));
+  await later();
+  feed.follow(false);
+  push(event('before', 2));
+  hub.fail('EventAdded', { code: 'unreachable', message: 'Lost connection.' });
+  feed.retryLive();
+  feed.retryLive();
+  expect(hub.listeners('EventAdded')).toBe(1);
+  expect(hub.subscriptions).toHaveLength(2);
+  expect(feed.liveError).toBeNull();
+  push(event('after', 1));
+  expect(feed.waiting.map(row => row.id)).toEqual(['after', 'before']);
+  expect(ids()).toEqual(['first']);
+  expect(feed.log?.endCursor).toBe('remaining');
+  expect(hub.pending).toHaveLength(1);
+  feed.follow(true);
+  expect(ids()).toEqual(['after', 'before', 'first']);
+});
