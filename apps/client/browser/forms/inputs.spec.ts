@@ -1,3 +1,5 @@
+import { contrastRatio } from '../../../../design/src/contrast';
+import { PALETTES } from '../../src/lib/palette/palette';
 import { expect, test } from '../test-hub';
 
 test.use({ signedIn: true });
@@ -53,3 +55,39 @@ test('DS-04: disabled state includes the leading icon and trailing chevron', asy
     expect(above).toBe(true);
   }
 });
+
+for (const { id: palette } of PALETTES) {
+  for (const theme of ['dark', 'light'] as const) {
+    test(`UI-002: search placeholder contrast in ${palette} ${theme}`, async ({ page }, info) => {
+      await page.addInitScript(({ palette, theme }) => {
+        localStorage.setItem('anima.palette', palette);
+        localStorage.setItem('anima.theme', theme);
+      }, { palette, theme });
+      await page.goto('/hosting');
+      const row = page.getByRole('toolbar', { name: /Find an application/ });
+      const search = row.getByRole('searchbox');
+      await expect(search).toBeVisible();
+      await expect(page.locator('html')).toHaveAttribute('data-palette', palette);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      await expect(search).toHaveAttribute('placeholder', /\S/);
+      await expect(search).toHaveValue('');
+      const colours = await search.evaluate(node => {
+        const ink = getComputedStyle(node, '::placeholder');
+        const context = document.createElement('canvas').getContext('2d');
+        if (!context) throw new Error('Cannot read search colours');
+        // Nord mixes colours in sRGB. Read the painted channels across CSS serializations.
+        const paint = (colour: string) => {
+          context.fillStyle = colour;
+          context.fillRect(0, 0, 1, 1);
+          const rgb = context.getImageData(0, 0, 1, 1).data.slice(0, 3);
+          return '#' + Array.from(rgb, value => value.toString(16).padStart(2, '0')).join('');
+        };
+        const background = paint(getComputedStyle(node).backgroundColor);
+        return { background, foreground: paint(ink.color), opacity: ink.opacity };
+      });
+      expect(colours.opacity).toBe('1');
+      expect(contrastRatio(colours.foreground, colours.background)).toBeGreaterThanOrEqual(4.5);
+      await row.screenshot({ path: info.outputPath('toolbar.png'), animations: 'disabled' });
+    });
+  }
+}
