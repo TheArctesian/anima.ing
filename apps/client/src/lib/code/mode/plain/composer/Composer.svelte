@@ -42,7 +42,7 @@
   <Files files={chat.files} problem={chat.draftTooLong ? '' : chat.attachmentProblem} disabled={held} />
   <div class="body">
     <!-- A drop goes on to the card's own drop zone, which takes it one time. -->
-    <Editor bind:this={editor} bind:value={chat.draft} label="Message" placeholder="Message the model" disabled={chat.pending !== null}
+    <Editor bind:this={editor} bind:value={chat.draft} label="Message" placeholder="Message…" disabled={chat.pending !== null}
       {onKey} onFiles={(files, how) => how === 'drop' || take(files)} />
   </div>
   <div class="footer">
@@ -111,10 +111,6 @@
   .actions :global(.root > .anchor > .chip::after) {
     min-inline-size: var(--target-min-touch);
     min-block-size: var(--target-min-touch);
-  }
-
-  @container conversation (width < 12rem) {
-    .actions :global(.root > .anchor > .chip > svg) { display: none; }
   }
 
   @container conversation (height < 32rem) {

@@ -11,6 +11,14 @@ async function checkChatLayout(page: Page, width: number): Promise<void> {
   const form = panel.getByRole('form', { name: 'Chat composer' });
   await expect(heading).toBeVisible();
   await expect(form.getByRole('textbox')).toBeVisible();
+  const picker = form.getByRole('button', { name: /^Model, / });
+  await expect(picker).toBeVisible();
+  if (width === 320 && await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize) >= 32)) {
+    await expect(picker.locator('.compact')).toBeVisible();
+    await expect(picker.locator('.name')).toBeHidden();
+  } else if (width === 1280) {
+    await expect(picker.locator('.name')).toBeVisible();
+  }
   const headingBottom = await heading.evaluate(node => node.getBoundingClientRect().bottom);
   const firstLine = form.locator('h2:visible, [role="textbox"]').first();
   expect(await firstLine.evaluate(node => node.getBoundingClientRect().top)).toBeGreaterThanOrEqual(headingBottom);
