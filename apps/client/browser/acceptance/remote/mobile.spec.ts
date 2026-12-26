@@ -49,8 +49,14 @@ test('MOB-021: keep typing and both displays reachable at double text size', asy
       await expect(icon).toBeInViewport({ ratio: 0.99 });
       expect(await cell.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
     }
+    const keyboard = bar.locator('.typing svg');
+    await expect(keyboard).toBeInViewport({ ratio: 0.99 });
     await field.tap();
     await expect(field).toBeFocused();
+    await expect(keyboard).toBeInViewport({ ratio: 0.99 });
+    await page.keyboard.insertText('a');
+    await expect(field).toHaveValue('');
+    await expect(keyboard).toBeVisible();
   }
   expect(hub.recording.where({ operation: 'StartSession' })).toHaveLength(1);
   expect(watch.pageErrors).toEqual([]);

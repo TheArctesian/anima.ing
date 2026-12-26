@@ -140,7 +140,7 @@
     {#if phone}
       <Icon name="carbon:overflow-menu-vertical" />
     {:else}
-      <Icon name={keyboard ? 'carbon:keyboard' : 'carbon:password'} />
+      <Icon name={keyboard && !docked ? 'carbon:keyboard' : 'carbon:password'} />
       {#if !docked}<span>Keys{#if keyboard}<Icon name="carbon:chevron-down" />{/if}</span>{/if}
     {/if}
   </button>

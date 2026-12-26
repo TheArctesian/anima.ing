@@ -69,30 +69,48 @@
     min-inline-size: var(--target-min-touch);
   }
 
-  span { display: none; }
-
-  @container (inline-size < 5rem) {
-    input::placeholder { color: transparent; }
-
-    input:placeholder-shown:not(:focus) + span {
-      display: grid;
-      place-items: center;
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-    }
+  span {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: var(--space-3);
+    display: grid;
+    place-items: center;
+    color: var(--accent);
+    pointer-events: none;
   }
 
   input {
     box-sizing: border-box;
     inline-size: 100%;
     block-size: var(--target-min-touch);
-    padding-inline: var(--space-2);
+    padding-inline: calc(var(--space-5) + var(--icon-md)) var(--space-2);
     font: inherit;
     font-size: var(--text-lg);
     color: var(--text);
-    border: var(--border-thin) solid var(--border-strong);
-    border-radius: var(--radius-md);
+    caret-color: var(--accent);
+    border: var(--border-thin) solid var(--border-subtle);
+    border-radius: var(--radius-pill);
     background: var(--surface-base);
+  }
+
+  input::placeholder { color: var(--text-secondary); }
+
+  input:focus {
+    background: var(--accent-tint);
+    outline: var(--border-focus) solid var(--accent);
+    outline-offset: calc(-1 * var(--border-focus));
+  }
+
+  /* Keep the keyboard visible after tapping. Give composition text the whole field. */
+  @container (inline-size < 7rem) {
+    input {
+      padding-inline: var(--space-1);
+      text-align: center;
+    }
+
+    input::placeholder, input:placeholder-shown { color: transparent; }
+    input:placeholder-shown { caret-color: transparent; }
+    span { inset-inline: 0; }
+    input:not(:placeholder-shown) + span { display: none; }
   }
 </style>

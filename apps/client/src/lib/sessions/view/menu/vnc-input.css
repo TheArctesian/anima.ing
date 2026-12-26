@@ -120,3 +120,21 @@
   display: grid;
   place-items: center;
 }
+
+[data-vnc-tools].toolbar.docked {
+  block-size: calc(var(--target-min-touch) + var(--space-2));
+}
+
+[data-vnc-tools].toolbar.docked > button,
+[data-vnc-tools].toolbar.docked .keys > button.trigger,
+[data-vnc-tools].toolbar.docked .picker select {
+  border-color: transparent;
+  background-color: transparent;
+  border-radius: var(--radius-control);
+}
+
+[data-vnc-tools].toolbar.docked > button:enabled:active,
+[data-vnc-tools].toolbar.docked .keys > button[aria-expanded='true'] {
+  color: var(--accent);
+  background-color: var(--surface-selected);
+}
