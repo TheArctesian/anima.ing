@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import Field from '$lib/forms/field/Field.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Input from '$lib/forms/input/Input.svelte';
@@ -21,23 +22,29 @@
   let time = $state(start.time);
   let amount = $state('2');
   let unit = $state<'minutes' | 'hours' | 'days'>('hours');
-  let error = $state('');
+  let invalid = $state<'date' | 'time' | 'amount' | null>(null);
+  const scheduleError = 'Choose a valid date and time in the future.';
 
   function submit(event: SubmitEvent): void {
     event.preventDefault();
-    const wake = customWake(mode === 'date' ? { mode, date, time } : { mode, amount, unit }, new Date());
+    const now = new Date();
+    const wake = customWake(mode === 'date' ? { mode, date, time } : { mode, amount, unit }, now);
     if (wake === null) {
-      error = mode === 'date' ? 'Choose a valid date and time in the future.' : 'Enter a positive duration.';
+      invalid = mode === 'duration' ? 'amount' : !date || date < localFields(now).date ? 'date' : 'time';
+      const form = event.currentTarget;
+      if (form instanceof HTMLFormElement) {
+        void tick().then(() => form.querySelector<HTMLInputElement>('input[aria-invalid="true"]')?.focus());
+      }
       return;
     }
-    error = '';
+    invalid = null;
     onPick(wake);
   }
 </script>
 
 <!-- T3 Code's Custom snooze dialog: a date and a time, or a duration from now. -->
 <Modal reflow={phone} solid={phone} {open} title="Custom snooze" {onClose} preset="sm">
-  <form class="custom" class:phone onsubmit={submit}>
+  <form class="custom" class:phone oninput={() => (invalid = null)} onsubmit={submit}>
     <p class="lead">Choose when snoozed threads return to your inbox.</p>
     <Segmented
       reflow={phone}
@@ -49,17 +56,17 @@
       value={mode}
       onchange={(next) => {
         mode = next;
-        error = '';
+        invalid = null;
       }}
     />
     {#if mode === 'date'}
       <div class="pair">
-        <Field label="Date" error={error}>{#snippet children(link)}<Input type="date" min={localFields(new Date()).date} bind:value={date} {...link} />{/snippet}</Field>
-        <Field label="Time">{#snippet children(link)}<Input type="time" bind:value={time} {...link} />{/snippet}</Field>
+        <Field label="Date" error={invalid === 'date' ? scheduleError : ''}>{#snippet children(link)}<Input type="date" min={localFields(new Date()).date} bind:value={date} {...link} />{/snippet}</Field>
+        <Field label="Time" error={invalid === 'time' ? scheduleError : ''}>{#snippet children(link)}<Input type="time" bind:value={time} {...link} />{/snippet}</Field>
       </div>
     {:else}
       <div class="pair">
-        <Field label="Amount" error={error}>{#snippet children(link)}<Input type="number" min="1" bind:value={amount} {...link} />{/snippet}</Field>
+        <Field label="Amount" error={invalid === 'amount' ? 'Enter a positive duration.' : ''}>{#snippet children(link)}<Input type="number" min="1" bind:value={amount} {...link} />{/snippet}</Field>
         <Field label="Unit">
           {#snippet children(link)}
             <Select wrap={phone} bind:value={unit} {...link}>
