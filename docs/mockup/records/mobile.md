@@ -127,6 +127,8 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `01541e4b706e9ec37b9aee70198dce1ccaa2ffa3` (2026-12-26, DEV-011). At 320 px the masked password field and refusal fit above both rows of navigation. Inspected the WebKit refusal and certificate messages after the dev sync.
 
+- Compared: `61218c8ab685c5bb79a8b6f370102ff9a03112d6` (2026-12-26, MOB-033). In frame 2, Joining, Retry stays below the failure. I checked WebKit at 320 × 480, 390 × 760, 375 × 812 with double text and 600 × 320. The key wraps and the message remains readable. All eight Retry and Sign in captures matched the programme captures. The simulated iOS link accepted the invite only once.
+
 - Compared: `273c02da1429a524649c3b73c4d219cee87c354b` (2026-12-26, MOB-010). Phone Settings shows the hub address above the status at [390 px](../mobile/hub-390.png). At [320 px and 200% text](../mobile/hub-320.png), the address wraps at a domain boundary below the Hub label. The status fits on one line in WebKit, Firefox and Chromium. Desktop screens are unchanged.
 
 - Compared: `fef451a99a7807244fcea7afd14f266965e74c17` (2026-12-26, MOB-010). Phone Settings now uses the existing neutral dot and Unknown label when the check is inconclusive. The reachable row at 320 px with double text and 390 px still matches both reviewed WebKit captures byte for byte. All eight state checks passed.
