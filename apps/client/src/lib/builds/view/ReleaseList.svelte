@@ -32,7 +32,7 @@
     <li>
       <ReleaseCard release={group.latest} prominent={index === 0} {...shared} />
       {#if group.earlier.length > 0}
-        <div class="earlier">
+        <div class="earlier" data-attempts data-release={group.latest.jobs.length ? group.latest.id : group.earlier.find(row => row.jobs.length)?.id}>
           <Disclosure label={earlierLabel(group.earlier.length, group.latest.version)} open={untrack(() => !settled(group.earlier))}>
             {#each group.earlier as release, place (release.id)}
               <ReleaseCard {release} attempt={group.earlier.length - place} {...shared} />
