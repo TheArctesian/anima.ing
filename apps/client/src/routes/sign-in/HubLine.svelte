@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { tick } from 'svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import { press } from '$lib/motion/roles/press';
   import TextField from './TextField.svelte';
@@ -19,19 +18,16 @@
 
   let { host, fixed = false, editing = $bindable(), text = $bindable(), problem, onsave, oncancel }: Props = $props();
   let field: HTMLInputElement | undefined = $state();
-  let change: HTMLButtonElement | undefined = $state();
 
   // The field exists only while editing, so focus moves into it the moment it appears.
   $effect(() => {
     field?.focus();
   });
 
-  async function keyed(event: KeyboardEvent): Promise<void> {
+  function keyed(event: KeyboardEvent): void {
     if (event.key !== 'Escape') return;
     event.preventDefault();
     oncancel();
-    await tick();
-    change?.focus();
   }
 </script>
 
@@ -53,7 +49,7 @@
       <p class="line">
         <Icon name="carbon:network-3" size="sm" />Hub: <code>{host}</code>
         <!-- tabindex="0": WebKit skips plain buttons when Tab is pressed unless they are focusable (NAV-005). -->
-        <button type="button" tabindex="0" bind:this={change} onclick={() => { editing = true; }} {@attach press()}>Change hub address</button>
+        <button type="button" tabindex="0" data-change-hub-address onclick={() => { editing = true; }} {@attach press()}>Change hub address</button>
       </p>
     {/if}
   </form>

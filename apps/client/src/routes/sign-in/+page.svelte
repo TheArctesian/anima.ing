@@ -173,10 +173,13 @@
     addressProblem = saveHubAddress(localStorage, addressText, reloadClient) ?? undefined;
   }
 
-  function cancelAddress(): void {
+  async function cancelAddress(): Promise<void> {
     editingAddress = false;
     addressText = hub.address.origin;
     addressProblem = undefined;
+    // Compact mode remounts HubSlot in place of HubLine when editing ends.
+    await tick();
+    doorway?.querySelector<HTMLButtonElement>('[data-change-hub-address]')?.focus();
   }
 </script>
 
