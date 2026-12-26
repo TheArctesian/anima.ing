@@ -56,16 +56,18 @@
             <OsIcon {device} os={device.os} distribution={device.distribution} />
             <div class="identity">
               <span class="name" {@attach sharedItem(`device-name:${device.id}`)}>{device.name}</span>
-              <span class="line">
-                {#if shown === 'UP'}
-                  <span class="dot up" role="img" aria-label={shownLabel(shown)}></span>
-                {:else}
-                  <span class="badge {shown.toLowerCase()}">{shownLabel(shown)}</span>
-                {/if}
-                {#if device.uptime !== null}<span class="uptime"><span class="period">24 h uptime</span> <Odometer value={uptimeText(device.uptime)} /></span>{/if}
-              </span>
-              {#if count}<span class="why">Needs you · {count}</span>{/if}
-              {#if reason !== null}<span class="why">{reason.text}</span>{/if}
+              <div class="condition">
+                <span class="line">
+                  {#if shown === 'UP'}
+                    <span class="dot up" role="img" aria-label={shownLabel(shown)}></span>
+                  {:else}
+                    <span class="badge {shown.toLowerCase()}">{shownLabel(shown)}</span>
+                  {/if}
+                  {#if device.uptime !== null}<span class="uptime"><span class="period">24 h uptime</span> <Odometer value={uptimeText(device.uptime)} /></span>{/if}
+                </span>
+                {#if count}<span class="why">Needs you · {count}</span>{/if}
+                {#if reason !== null}<span class="why">{reason.text}</span>{/if}
+              </div>
               {#if (device.metricsSource !== 'NONE' && device.metricsSource != null) || device.batteries?.length}
                 <Meters appCpu={device.os === 'ANDROID' && device.metricsSource === 'DAEMON'} phone readings={device.readings ?? null} source={device.metricsSource} battery={batteryBar(device.batteries, charges?.of(device.id))} container={isHubDevice(device)} memoryBytes={memory?.of(device.id) ?? null} />
               {/if}

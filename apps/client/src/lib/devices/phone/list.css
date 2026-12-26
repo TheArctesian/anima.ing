@@ -199,7 +199,8 @@
   text-decoration: none;
 }
 
-.phone-devices .identity {
+.phone-devices .identity,
+.phone-devices .condition {
   display: grid;
   gap: var(--space-1);
 }
@@ -316,8 +317,33 @@
   }
 
   .phone-devices .identity > .name,
-  .phone-devices .identity > .why {
+  .phone-devices .condition > .why {
     overflow-wrap: anywhere;
     white-space: normal;
+  }
+}
+
+/* At large text sizes, put the shortcuts after the device status, before the meter rows. */
+@container (width < 16rem) {
+  .phone-devices .dev:has(.meters):has(.actions:not(:empty)) {
+    row-gap: var(--space-1);
+  }
+
+  .phone-devices .dev:has(.meters):has(.actions:not(:empty)) .what {
+    grid-column: 1;
+    grid-row: 1 / span 4;
+    grid-template-rows: subgrid;
+    row-gap: inherit;
+  }
+
+  .phone-devices .dev:has(.actions:not(:empty)) .identity > .meters {
+    grid-row: 4;
+  }
+
+  .phone-devices .dev:has(.meters) .actions.row {
+    grid-column: 1;
+    grid-row: 3;
+    justify-content: space-evenly;
+    margin-inline-start: 0;
   }
 }
