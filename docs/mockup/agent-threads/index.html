@@ -432,6 +432,24 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .btn.ghost.danger { color: var(--danger); }
 .later { outline: 2px dashed #7E838C; outline-offset: 6px; }
 
+/* A local question and its retained selections after a refusal (THR-030). */
+.v2 .question-card {
+  display: grid;
+  flex: 1;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--border-thin) solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.v2 .question-card fieldset { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+.v2 .question-card label { display: inline-flex; gap: var(--space-1); align-items: center; min-height: var(--control-sm); }
+.v2 .question-card input { accent-color: var(--accent); }
+.v2 .question-card [role="alert"] { color: var(--status-down-text); font-size: var(--t-sm); }
+@media (any-pointer: coarse), (width < 40rem) {
+  .v2 .question-card { --control-sm: var(--target-min-touch); }
+}
+
 /* Inline approval context (THR-216). */
 .v2.approval-detail { box-sizing: border-box; width: min(100%, calc(var(--space-16) * 10)); padding: var(--space-4); }
 .v2 .approval-fragment { display: grid; flex: 1; min-width: 0; gap: var(--space-2); padding-inline-start: var(--space-6); }
@@ -439,6 +457,10 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .approval-fragment dd { margin: 0; overflow-wrap: anywhere; }
 .v2 .approval-fragment pre { margin: 0; max-block-size: 10rem; overflow-y: auto; font: inherit; font-family: var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .v2 .approval-fragment .btn.ghost { justify-self: start; }
+@media (any-pointer: coarse), (width < 40rem) {
+  .v2 .approval-fragment .btn { min-height: 44px; min-width: 44px; }
+  .v2 .approval-fragment .answers .waiting { flex-basis: 100%; }
+}
 .v2 .approval-fragment .answers { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .v2 .approval-fragment .waiting { color: var(--status-degraded-text); font-size: var(--t-sm); }
 
@@ -934,6 +956,33 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   </section>
 </div>
 <figcaption>Frame 7. An expanded file approval (TC3, THR-216, R-553). The patch scrolls inside its detail area. A hidden mark is rendered as its Unicode code point. Approve and Decline sit below it. When a command, input or patch exceeds 12 lines or 600 characters, the row first shows a preview with Show more.</figcaption>
+</figure>
+
+<figure id="question-retry">
+<div class="v2 approval-detail" data-theme="dark">
+  <section class="question-card" aria-label="Request">
+    <b>Codex asks a question</b>
+    <code class="mono">Release notes</code>
+    <fieldset>
+      <legend>Who will read the notes?</legend>
+      <label><input type="radio" name="audience">Developers</label>
+      <label><input type="radio" name="audience" checked>Everyone</label>
+    </fieldset>
+    <fieldset>
+      <legend>Which sections should I include?</legend>
+      <label><input type="checkbox" checked>Features</label>
+      <label><input type="checkbox" checked>Fixes</label>
+      <label><input type="checkbox">Migration</label>
+    </fieldset>
+    <span class="note">In release, on this computer. The answer goes to the program on this computer only.</span>
+    <span role="alert">The program did not answer.</span>
+    <div>
+      <button class="btn sm primary" type="button">Send the answers</button>
+      <button class="btn sm" type="button">Decline</button>
+    </div>
+  </section>
+</div>
+<figcaption>When a program does not answer, the question keeps the selected options for another attempt. While the request is pending, the selections remain visible and locked.</figcaption>
 </figure>
 
 <figure id="worktree-terminal">
