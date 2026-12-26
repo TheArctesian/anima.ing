@@ -20,6 +20,21 @@ async function preparePhone(page: Page, width: number) {
   await serveThreads(page);
 }
 
+async function closeSheet(dialog: Locator) {
+  await expect(dialog).toHaveCSS('opacity', '1');
+  const events = await dialog.evaluateHandle(node => {
+    const trace: string[] = [];
+    for (const type of ['outrostart', 'outroend']) {
+      node.addEventListener(type, () => { if (node.isConnected) trace.push(type); }, { once: true });
+    }
+    return trace;
+  });
+  await dialog.getByRole('button', { name: 'Close', exact: true }).tap();
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(() => events.jsonValue()).toEqual(['outrostart', 'outroend']);
+  await events.dispose();
+}
+
 async function checkNewSchedule(schedule: Locator, later: number) {
   await expect(schedule.getByRole('radio', { name: 'Date and time' })).toBeChecked();
   const wake = await schedule.evaluate(form => {
@@ -54,7 +69,7 @@ for (const width of [390, 320]) {
       await expect(dialog).toBeVisible();
       await expect.poll(() => dialog.evaluate(el => el.contains(document.activeElement))).toBe(true);
       if (action === 'close') {
-        await dialog.getByRole('button', { name: 'Close', exact: true }).tap();
+        await closeSheet(dialog);
       } else if (action === 'backdrop') {
         const outside = await dialog.evaluate(el => el.getBoundingClientRect().left / 2);
         expect(outside).toBeGreaterThan(0);
