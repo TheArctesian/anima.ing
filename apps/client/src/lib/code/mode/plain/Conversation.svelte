@@ -41,6 +41,8 @@
       untrack(() => { void chat.loadModels(); });
     }
   });
+  let greetingRoom = $state(0);
+  let greetingHeight = $state(0);
   let scroller = $state<HTMLElement>();
   let form = $state<HTMLElement>();
   const follow = new Follow(() => chat.pending !== null);
@@ -175,13 +177,13 @@
 
 <section class="chat" class:empty aria-label="Conversation" data-switch-room={inset ? '' : undefined}>
   <Header {title} cloud={cloud ? cloudLabel(cloud) : ''} {entries} onChoose={choose} />
-  <div class="scroller" role="region" aria-label="Messages" tabindex="-1" bind:this={scroller} onscroll={follow.scrolled} {@attach follow.attach}>
+  <div class="scroller" role="region" aria-label="Messages" tabindex="-1" bind:this={scroller} bind:clientHeight={greetingRoom} onscroll={follow.scrolled} {@attach follow.attach}>
     <div class="lane">
       {#each rows as turn (turn.id)}<Exchange {turn} stats={chat.stats.get(turn.id)} streaming={turn.id === running} waiting={turn.id === running ? chat.progress : ''} />{/each}
     </div>
   </div>
   <form class="composer" bind:this={form} aria-label="Chat composer" onsubmit={(event) => { event.preventDefault(); ask(); }}>
-    {#if empty}<h2 transition:headingFade>What can I help with?</h2>{/if}
+    {#if empty}<h2 bind:offsetHeight={greetingHeight} class:crowded={greetingHeight >= greetingRoom} transition:headingFade>What can I help with?</h2>{/if}
     <ToEnd shown={!follow.following && !empty} onclick={jump} />
     {#if !empty}{@render notices()}{/if}
     <Composer bind:this={composer} {chat} onask={ask} />
@@ -294,13 +296,17 @@
   /* Out of the layout and tied to the composer, so it can fade while the composer moves. */
   h2 {
     position: absolute;
-    inset-block-end: calc(100% + var(--space-6));
+    inset-block-end: 100%;
+    padding-block-end: var(--space-6);
     inset-inline: var(--space-4);
     margin: 0;
     font-size: var(--text-2xl);
     font-weight: var(--weight-medium);
     text-align: center;
   }
+
+  /* Keep measuring the greeting and its gap while the draft fills the available space. */
+  h2.crowded { visibility: hidden; }
 
   /* Reserve space for the editor and its actions when the greeting would cover the header. */
   @container conversation (height < 32rem) {
