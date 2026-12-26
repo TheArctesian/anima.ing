@@ -84,3 +84,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `1e8c99993a363ee3d4e1eddd239c4a6a7f22e551` (2026-12-26, DEV-003). Restoring the covered map after enlarged SSH and VNC no longer raises invalid coordinates. The enlarged inventory itself still clips at 800 px on this isolated branch. Map layout review stays open.
 
 - Compared: `ed9389672a8cd28322fa965fb556820594ff5f31` (2026-12-26). WebKit restored the map alongside the device list after phone resizing and kept the enlarged notices clear of the tab bar. The terminal shows No match above the session with previous and next controls, and the light toolbar keeps Keys, Find and Files together. All 39 focused browser checks passed across Chromium, Firefox and WebKit.
+
+- Compared: `d92ee0586e83272d8b30636e79138983ec9277ad` (2026-12-27). WebKit. The pending Control VNC selection remains visible beside the other session choices. SSH opens with the terminal toolbar clear of the prompt. After a phone resize the desktop atlas recovers its device panel and map. 69 browser checks passed across three engines.
