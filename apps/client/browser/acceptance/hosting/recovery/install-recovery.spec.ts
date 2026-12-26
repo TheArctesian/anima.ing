@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from '../../test-hub';
-import { HUB_ORIGIN } from '../../synthetic/access';
-import { DEVICE_IDS } from '../screens';
+import { expect, test } from '../../../test-hub';
+import { HUB_ORIGIN } from '../../../synthetic/access';
+import { DEVICE_IDS } from '../../screens';
 
 const deviceId = DEVICE_IDS.gpuBox;
 const running = { deviceId, applicationId: 'a1234567', id: 'pull', state: 'running', reason: null, health: null };
