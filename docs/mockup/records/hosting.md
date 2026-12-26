@@ -267,8 +267,14 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `30cbe24240c02269d8172951176cecbeeb6808a6` (2026-12-26). HSE-015. The narrow expired request wraps its identifier above the phone bar. The new modal uses the shared dev rules. All 15 route checks passed.
 
+- Compared: `7e556cab2d116571e94540e6100a8741055cd174` (2026-12-26). Frame 9a shows the model library in WebKit. With doubled text at 320 px, the address and retry button fit inside the sheet. At 390 px, the selected file hash wraps across lines. Human approval remains open.
+
+- Compared: `5b6c9b67d54f1ba55422272aac553572ecd59715` (2026-12-26). WebKit. At 320px with doubled text Read again fits beneath the model error. At 390px the hash wraps within the sheet under the file name. 15 browser checks passed across three engines.
+
 - Compared: `f40ff1d433abff1143a5cbcd6247e521a204ec0c` (2026-12-26, AOS-051). Reviewed Intel facts in both themes at 320px with OpenDyslexic at double size. Including the phone navigation clearance keeps Review above the bottom bar. All 18 browser checks passed with the original hit tests.
 
 - Compared: `9f7a483bfbd2a84ea6ef1baf25473ae83f273f50` (2026-12-26). WebKit kept the GPU facts aligned under hardware profile names, retry visible under unavailable profiles, the enlarged network stack above phone navigation and both notices at the bottom of the light Devices view. All 57 focused browser checks passed across Chromium, Firefox and WebKit.
 
 - Compared: `8e4b08513c2fda4e7640139492bcfc3c206a8f3d` (2026-12-26, AOS-051, HSE-015). Reviewed the combined WebKit build at 320px after integrating dev 8ef4348c89. GPU facts remain paired with their labels and Try again stays above navigation. The network name, source commit, expired route and registered receipt wrap at phone width. All 93 Hosting checks passed.
+
+- Compared: `1b479dfd76e0ce36ff6fc694704f1766bed8a0fa` (2026-12-26). WebKit. Read again wraps beneath the 320px error. The 390px inspector shows the complete file hash inside the sheet. 15 browser checks passed across three engines.
