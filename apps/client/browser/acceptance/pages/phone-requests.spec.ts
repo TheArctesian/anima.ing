@@ -22,6 +22,7 @@ for (const width of [320, 390]) {
     if (width === 320) await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     expect(await summary.evaluate(el => el.clientHeight <= Math.ceil(parseFloat(getComputedStyle(el).lineHeight)))).toBe(true);
+    expect(await summary.evaluate(el => el.scrollWidth <= el.clientWidth && el.clientHeight >= 44)).toBe(true);
     const end = await last.boundingBox();
     expect(end).not.toBeNull();
     expect((await summary.boundingBox())?.y).toBeGreaterThanOrEqual((end?.y ?? 0) + (end?.height ?? 0));

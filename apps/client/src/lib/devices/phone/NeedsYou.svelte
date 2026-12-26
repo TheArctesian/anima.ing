@@ -70,7 +70,8 @@
   summary {
     cursor: pointer;
     line-height: var(--target-min-touch);
-    padding-inline: min(var(--space-3), 4vw);
+    font-size: var(--text-sm);
+    padding-inline: min(var(--space-2), 2vw);
     text-wrap: balance;
     color: var(--status-degraded-text);
     font-weight: var(--weight-medium);
