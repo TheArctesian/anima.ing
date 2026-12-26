@@ -210,6 +210,8 @@
   .destination { overflow-wrap: anywhere; }
 
   .chat {
+    container: conversation / size;
+    max-block-size: calc(100dvh - var(--phone-bar-block-size, 0px));
     display: flex;
     flex: 1;
     flex-direction: column;
@@ -275,6 +277,13 @@
     font-size: var(--text-2xl);
     font-weight: var(--weight-medium);
     text-align: center;
+  }
+
+  /* Reserve space for the editor and its actions when the greeting would cover the header. */
+  @container conversation (height < 32rem) {
+    h2 { display: none; }
+    .lane { padding: var(--space-2); }
+    .composer { padding: 0 var(--space-2) var(--space-2); }
   }
 
   p { margin: 0; }

@@ -91,6 +91,36 @@
     padding: 0 var(--code-composer-footer-pad) var(--code-composer-footer-pad);
   }
 
+  @media (any-pointer: coarse), (width < 40rem) {
+    .footer {
+      --code-control-dense: var(--target-min-touch);
+      --code-composer-send: var(--target-min-touch);
+      --code-composer-chip: var(--target-min-touch);
+      --code-composer-chip-pad: var(--space-1);
+      --code-composer-actions-gap: var(--space-1);
+    }
+  }
+
+  /* Let the picker name ellipsize inside its tooltip wrapper. Send and Stop keep their own space. */
+  .actions :global(.root > .anchor),
+  .actions :global(.root > .anchor > .chip) {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  .actions :global(.root > .anchor > .chip::after) {
+    min-inline-size: var(--target-min-touch);
+    min-block-size: var(--target-min-touch);
+  }
+
+  @container conversation (width < 12rem) {
+    .actions :global(.root > .anchor > .chip > svg) { display: none; }
+  }
+
+  @container conversation (height < 32rem) {
+    .body { --code-composer-editor-max: min(13rem, 28cqh); }
+  }
+
   .actions {
     display: flex;
     flex: 1;
