@@ -10746,3 +10746,15 @@ node should be the default rather than node to hub to node node being any device
   (CON-001), or the filing of an issue at Tailcat, which is public.
 - The session chose, under R-919: the encoder is in `anima-gateway` (OD-DRS2); the shown device enforces the rules of the session after a security review
   (OD-DRS3); terminal sessions follow the same rule after the remote display (DRS-012).
+
+## R-NEW-sessionvideo — The text of the tunnel contract for video
+
+2026-12-26. The operator asked for video in place of pictures (R-NEW-directsessions: "changing it to video instead of photo the response can by
+lossy"). The session wrote the text of the contract, and used the working rule of R-919, item 3, for it: the session chooses the small details of a
+contract, records them and lists them in its report. R-919 says this for a different plan. The operator has not read this text, and can refuse each part of it.
+
+- [The tunnel contract](../contracts/tunnel.md) (K4, CON-001) gets the pair `video=h264` in Section 2, the type `video/h264` in the handshake of Section 3, and the part
+  "The picture as video" in Section 4: `video` and `areas` from the gateway, and `video` with `off` from the client.
+- Nothing changes for a client, a hub or a gateway that does not know the pair. Each gets the pictures of before.
+- The session chose the codec: H.264 with OpenH264, built from its source (OD-DRS5 of [direct-sessions-plan.md](plans/direct-sessions-plan.md)). The licence of the
+  patents is open (OD-DRS6).

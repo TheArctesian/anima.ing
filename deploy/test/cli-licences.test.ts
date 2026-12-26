@@ -22,6 +22,9 @@ const LICENCES = readFileSync(join(ROOT, "deploy", "release", "licences.txt"), "
     return { source, name };
   });
 
+/** The desktop bundles also carry `anima-gateway`, whose encoder is under BSD-2-Clause (DRS-004). */
+const BUNDLED = [...LICENCES, { source: "crates/session-video/LICENSE-OpenH264", name: "LICENSE-OpenH264" }];
+
 function run(program: string[], env: Record<string, string> = {}): { exitCode: number; printed: string } {
   const done = Bun.spawnSync(program, { cwd: ROOM, stdout: "pipe", stderr: "pipe", env: { ...process.env, ...env } });
   return { exitCode: done.exitCode, printed: done.stdout.toString() };
@@ -82,7 +85,7 @@ describe("the licence files of a copy of anima", () => {
     const carried = readFileSync(join(ROOT, "apps", "desktop", "src-tauri", "src", "builder", "carried.rs"), "utf8");
     const list = /const LICENCES: \[\(&str, &str\); \d+\] = \[([\s\S]*?)\];/.exec(carried)?.[1] ?? "";
     const pairs = [...list.matchAll(/\(\s*"([^"]+)",\s*"([^"]+)",?\s*\)/g)].map(([, source, target]) => [source, target]);
-    expect(pairs).toEqual(LICENCES.map(({ source, name }) => [`../../../${source}`, `licences/${name}`]));
+    expect(pairs).toEqual(BUNDLED.map(({ source, name }) => [`../../../${source}`, `licences/${name}`]));
   });
 
   // Windows: in the file that only the bundle step reads (windows-bundle.ps1), beside the tree of the database.
@@ -92,7 +95,8 @@ describe("the licence files of a copy of anima", () => {
     ["windows", "tauri.windows-carried.json", { "database/": "database/" }],
   ])("the desktop bundle for %s carries each licence file under licences/ (%s)", (_platform, file, others) => {
     const config = JSON.parse(readFileSync(join(ROOT, "apps", "desktop", "src-tauri", file), "utf8")) as { bundle?: { resources?: Record<string, string> } };
-    const licences = Object.fromEntries(LICENCES.map(({ source, name }) => [`../../../${source}`, `licences/${name}`]));
+    const licences = Object.fromEntries(BUNDLED.map(({ source, name }) => [`../../../${source}`, `licences/${name}`]));
     expect(config.bundle?.resources).toEqual({ ...others, ...licences });
+    for (const { source } of BUNDLED) expect(existsSync(join(ROOT, source)), source).toBe(true);
   });
 });

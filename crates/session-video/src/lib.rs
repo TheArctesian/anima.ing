@@ -2,8 +2,8 @@
 //!
 //! The stream is Baseline with no picture that waits for a later one, so a decoder gives each frame at once.
 
+mod options;
 mod planes;
-mod rate;
 
 use openh264::encoder::{
     BitRate, ColorPrimaries, Complexity, EncoderConfig, FrameRate, FrameType, IntraFramePeriod,
@@ -132,9 +132,10 @@ impl Encoder {
             .scene_change_detect(false)
             .num_threads(1)
             .vui(colours());
-        let stream =
+        let mut stream =
             openh264::encoder::Encoder::with_api_config(OpenH264API::from_source(), config)
                 .map_err(|_| Error::Encoder)?;
+        options::silence(&mut stream)?;
         Ok(Self {
             stream,
             size: (width, height),
@@ -198,7 +199,7 @@ impl Encoder {
     /// The encoder starts with its first frame, at the rate of [`Encoder::new`]; later it takes a new rate.
     fn apply_rate(&mut self) -> Result<(), Error> {
         if self.frames > 0 && self.applied != Some(self.rate) {
-            rate::apply(&mut self.stream, self.rate)?;
+            options::set_rate(&mut self.stream, self.rate)?;
             self.applied = Some(self.rate);
         }
         Ok(())

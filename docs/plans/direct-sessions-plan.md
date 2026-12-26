@@ -11,7 +11,7 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 From: a coding session of 2026-12-26. The operator reported remote display sessions with a round trip of 400
 to 1,000 ms, asked for sessions that go from node to node, and said that their computer must not be on the
 shared relay.
-Version: 2. Date: 2026-12-26 (version 1 was the proposal).
+Version: 3. Date: 2026-12-26 (version 1 was the proposal; version 3 adds what DRS-T5 measured).
 Status: the header of this document holds the state (PLN-020).
 Map: [work-plan.md](../work-plan.md). It serves Section 4, row 4.1 (finish the device manager: the
 remote-access functions), and row 4.16 (one-click install: the link).
@@ -89,6 +89,9 @@ is: a hub that is always reachable, then a smaller picture, then device to devic
 | OD-DRS3 | A direct session does not pass the hub, so the hub cannot stop input, copying or an open session by itself (RA-033, RA-061). A: the device that is shown enforces those rules from the ticket. B: a session with a restriction always uses the hub. | Decided by the session (R-919): A, with the same relay code as the hub, because node to node is the default. B holds until the security review of DRS-T6 passes. |
 | OD-DRS4 | Do you approve the requirements and the tasks? | Decided (R-NEW-directsessions): yes, all three parts. The port on the pool host (DRS-T3) keeps its separate yes (VPS-005). |
 
+| OD-DRS5 | Which codec and which encoder? A: H.264 with OpenH264, built from its source. B: VP9 with libvpx. C: the encoder of the system (VideoToolbox, VA-API, Media Foundation). | Decided by the session (R-NEW-sessionvideo): A. WebKitGTK decoded no VP9 here, and it decoded each frame of H.264. H.264 is also what the encoder of a Mac gives, so C can come later with no change of the contract. |
+| OD-DRS6 | The patents of H.264. The gateway has an encoder that Anima.ing builds. The licence that Cisco pays covers only the file that Cisco itself gives out. The patent pool publishes its price: nothing for the first 100,000 units in a year, then 0.20 dollar for each, and 0.10 dollar above 5 million ([Via LA, AVC](https://via-la.com/licensing-programs/avc-h-264/), read on 2026-12-26). A: sign the licence of the pool before a stable release has the encoder. B: release now, and sign before 100,000 copies in a year. C: give out the file of Cisco in place of our own build. | Open. The session proposes a question to a lawyer first, as this row is no legal advice. |
+
 ## 4. Tasks
 
 The order in each task is hub API, `anima` command, MCP tool, client (CMD-030).
@@ -99,11 +102,43 @@ The order in each task is hub API, `anima` command, MCP tool, client (CMD-030).
 | DRS-T2 | The fixed UDP port in the hub link and in `anima-local-hub`; a test with a hard NAT in the test bed | DRS-001, DRS-002 | None | Built, not Done (2026-12-26, branch `claude/direct-sessions`): `anima-link hub -udp-port`, `anima-local-hub run --link-udp-port`, the patch of Tailcat in `link/third_party/`, and `TestDRS001…` with real NATs in network namespaces. It has no command of `anima` and no MCP tool, because it is an option of the program that starts the hub, as `-relay` is. |
 | DRS-T3 | The port of each hosted hub on the pool host, in the private pool service; first the operator's hub | DRS-001 | DRS-T2; a yes to the change of the server | Not started |
 | DRS-T4 | The reason of a relayed path on the device page and in the session: build LNK-018 | DRS-003 | None | Not started |
-| DRS-T5 | The video picture, with the control of the rate. First a measurement: which codec each web view decodes, and the cost of the encoder. Then the contract ruling for K4 (CON-001), the encoder in `anima-gateway`, and the decoder in the client | DRS-004 to DRS-007 | None | Not started |
+| DRS-T5 | The video picture, with the control of the rate. First a measurement: which codec each web view decodes, and the cost of the encoder. Then the contract ruling for K4 (CON-001), the encoder in `anima-gateway`, and the decoder in the client | DRS-004 to DRS-007 | None | Built, not Done (2026-12-26, branch `claude/direct-sessions-video`): Section 5. It waits for HT-NEW-sessionvideo. It has no command of `anima` and no MCP tool, because the program that shows the screen asks for the video, and those two show no screen. `anima sessions` gives the round trip of a session with video as before. |
 | DRS-T6 | The session from device to device, as the default: the contract, the security review, then the build. `link/exit/pair.go` has the pattern: the hub asks a device to admit one key for one lease | DRS-008 to DRS-011 | The contract ruling (CON-001) | Not started |
 | DRS-T7 | Terminal sessions from device to device | DRS-012 | DRS-T6 | Not started |
+| DRS-T8 | What the video still lacks: the decoder in the AppImage, which carries no plugins of GStreamer; the assembly of the encoder in the Windows program and in the Intel part of the macOS program | DRS-004 | DRS-T5 | Not started |
 
-## 5. How we know that it works
+## 5. The video: what was measured
+
+On one computer (Intel i9-9940X), 2026-12-26. The tests are in `crates/anima-gateway/tests/it/lab/dragging.rs`: a device of 1920 by 1080, a
+window that follows the pointer, and a path with a limit.
+
+| Path | View | Round trip in the session, most | From input to picture, half and 95 % | Pictures in each second |
+| --- | --- | --- | --- | --- |
+| 160 ms, 2 Mbit/s | 1920 by 1080 | 218 ms | 258 and 291 ms | 23 |
+| 160 ms, 2 Mbit/s | 1360 by 765 | 243 ms | 284 and 337 ms | 21 |
+| 160 ms, 8 Mbit/s | 1920 by 1080 | 210 ms | 232 and 273 ms | 24 |
+| 40 ms, 4 Mbit/s | 1920 by 1080 | 86 ms | 135 and 156 ms | 26 |
+
+- The numbers are the higher of two runs. Before the parts that move were copied, the first row was 897 ms.
+- The time from input to picture includes the round trip of the path, which is 160 ms in the first three rows.
+- The second row is near the target of 250 ms. A slower computer can miss it.
+
+**What the measurements changed.**
+
+- The fast mode of the encoder looks for motion only 64 pixels away, and its mode for screens takes three to four times as long. A window that
+  moves more in one frame cost 40 KB. So the gateway finds what moved, and tells the client to copy it. In a view
+  that is smaller than the screen, it copies to the nearest pixel and sends the exact picture when the part is still.
+- A picture (PNG or JPEG) is smaller than video for a small change, so each frame has the two together.
+- WebKit (2.52, GTK) draws a whole `VideoFrame` in the place of a part of it. The client draws through a clip, and does not ask for video when
+  a known picture has wrong colours.
+- The client, in WebKitGTK with the recorded stream of the gateway: a frame with video takes 25 ms (half of them), and one of pictures 12 to 15 ms. The
+  last picture is the same as that of the device in each pixel. During the move, no pixel is more than 5 levels of 255 beside that of
+  the decoder of the tests.
+- With no `nasm` at the build, the encoder is up to three times slower and the build says nothing. The Linux release builds install it, and `trial-bundle.sh` stops
+  a release without it.
+- The gateway now needs `libstdc++` on Linux. Each desktop and each Debian has it.
+
+## 6. How we know that it works
 
 - DRS-T2: in the test bed, a device behind a hard NAT gets a direct path to a hub with the fixed port, and a
   relayed path to a hub without it.
@@ -113,8 +148,11 @@ The order in each task is hub API, `anima` command, MCP tool, client (CMD-030).
 - DRS-T6: a session between two devices shows "Direct" with no setting changed, ends when the device is removed, and is
   in the audit log. With the direct path blocked, the same session opens through the hub.
 
-## 6. Not verified
+## 7. Not verified
 
 - That "Moderate NAT" gives the operator's computer a direct path.
 - That the pool host and its provider pass the UDP port to a hub with no loss of the address of the sender.
 - That a hosted hub on the pool can carry video for more than one session.
+- That WebKit on macOS and WebView2 on Windows show the video. Their sources and documents say that they decode H.264. The client asks for video only when
+  its own check passes, so a window that fails gets pictures.
+- The time to the first picture on a slow path: a key frame of a full screen of 1920 by 1080 has 115 to 334 KB, so about 1.5 seconds at 2 Mbit/s.
