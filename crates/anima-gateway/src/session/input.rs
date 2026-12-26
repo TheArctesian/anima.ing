@@ -27,6 +27,8 @@ pub(super) enum Input {
     View(usize, usize),
     /// The client switched the quality preset (RA-069).
     Preset(Preset),
+    /// The client cannot decode the video that it asked for (DRS-004).
+    NoVideo,
     Disconnect,
     Nothing,
 }
@@ -67,6 +69,7 @@ impl Clipboard {
                 }
                 _ => Input::Nothing,
             },
+            "video" if args.len() == 1 && args[0] == "off" => Input::NoVideo,
             "disconnect" => Input::Disconnect,
             "clipboard" => {
                 let text = args.get(1).is_some_and(|mimetype| mimetype == "text/plain");
