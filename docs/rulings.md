@@ -10746,3 +10746,16 @@ node should be the default rather than node to hub to node node being any device
   (CON-001), or the filing of an issue at Tailcat, which is public.
 - The session chose, under R-919: the encoder is in `anima-gateway` (OD-DRS2); the shown device enforces the rules of the session after a security review
   (OD-DRS3); terminal sessions follow the same rule after the remote display (DRS-012).
+
+## R-NEW-integrationspage — One Integrations page for each account that the hub uses
+
+Operator, 2026-12-26, in chat: "we need a unified panel for all of these integrations go in, so beyond just the CC and codecs, you also need for the bring your
+own cloud, so for all the clouds that we support, and then for future integrations as well as the GitHub page, all of these come in together or should be
+displayed as one integrations page." The session made a clickable sketch and asked on 2026-12-27: "Is this the right layout to build?" The answer: "Yes, build
+the integrations page".
+
+- It approves the layout of [integrations/index.html](mockup/integrations/index.html) and changes Section 4.5 of
+  [extensions-plan.md](plans/extensions-plan.md): ITG-001 groups the rows by the kind of service, and the tabs Sources and Outputs go. It names tasks IT-1 and IT-2
+  (PLN-007).
+- The accounts of clouds move out of the dialog of Devices, and the copies of agent sign-ins out of the page of a bot. Both link to the page.
+- It does not approve a sign-in of the hub itself for a coding agent (IT-3): that needs a contract text with its own yes (CON-001).
