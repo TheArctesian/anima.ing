@@ -53,7 +53,7 @@
     <div class="controls">
       {#if fixed === null}
         <label>Machine
-          <Select bind:value={review.choice}>
+          <Select wrap bind:value={review.choice}>
             <option value="">Choose a machine</option>
             {#each machines as machine (machine.id)}<option value={machine.id}>{machine.name}</option>{/each}
           </Select>
@@ -61,7 +61,7 @@
       {:else}
         <span class="machine">{fixed.name}</span>
       {/if}
-      <FormButton size="sm" tone="secondary" aria-disabled={target === ''} busy={current?.result === null} onclick={() => void review.refresh(target, load)}>
+      <FormButton reflow size="sm" tone="secondary" aria-disabled={target === ''} busy={current?.result === null} onclick={() => void review.refresh(target, load)}>
         {current?.result === null ? 'Reading…' : result === null ? 'Read plan' : 'Read again'}
       </FormButton>
     </div>

@@ -24,11 +24,13 @@
   {#each shown.values as value (value.variable)}
     <CopyText label={value.label} text={value.value} />
   {/each}
-  <div><FormButton size="sm" tone="secondary" onclick={onhide}>Hide</FormButton></div>
+  <div><FormButton reflow size="sm" tone="secondary" onclick={onhide}>Hide</FormButton></div>
 </section>
 
 <style>
   .shown {
+    container: shown-once / inline-size;
+    grid-template-columns: minmax(0, 1fr);
     display: grid;
     flex: 1 1 100%;
     gap: var(--space-3);
@@ -64,5 +66,22 @@
   .address a {
     color: var(--accent);
     text-underline-offset: var(--space-1);
+  }
+
+  @container shown-once (max-width: 20rem) {
+    .shown :global(.copy .row) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .shown :global(.copy button) { justify-self: start; }
+  }
+
+  @media (max-width: 767.98px) {
+    .shown :global(.copy button), .address a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--target-min-touch);
+    }
   }
 </style>

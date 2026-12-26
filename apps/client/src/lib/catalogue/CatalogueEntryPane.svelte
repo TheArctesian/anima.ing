@@ -109,7 +109,7 @@
             <dt>{progress.canRetryRead ? 'Last observed health' : 'Observed health'}</dt><dd>{progress.apply.health?.replaceAll('_', ' ') ?? 'Unavailable'}</dd>
           </dl>
           {#if progress.canRetryRead}
-            <div><FormButton size="sm" tone="secondary" onclick={() => void installs?.retryRead(entry.id)}>Retry status read</FormButton></div>
+            <div><FormButton reflow size="sm" tone="secondary" onclick={() => void installs?.retryRead(entry.id)}>Retry status read</FormButton></div>
           {/if}
         {/if}
         {#if shown !== null}<ShownOnce {shown} onhide={() => installs?.hide(entry.id)} />{/if}
