@@ -96,6 +96,8 @@
     display: flex;
     align-items: center;
     inline-size: max-content;
+    /* Pass the covered part of the row through while the individual actions are hidden. */
+    pointer-events: none;
   }
 
   /* Hidden at rest but Woke, which stays in sight and can be pressed, as in T3 Code. */
@@ -152,6 +154,7 @@
 
   /* Woke: the 16 px alarm clock and the word in the degraded status colour; underlined on hover. */
   button.woke {
+    pointer-events: auto;
     color: var(--status-degraded-text);
     font-weight: var(--weight-medium);
   }
