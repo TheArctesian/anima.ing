@@ -56,3 +56,5 @@
 - Compared: `78dbf8a09b6d4e3599cf1412719db09aeb61a1e4` (2026-12-26, PRO-073). The only client changes are keyboard handlers and an import. The thread title and project group controls retain their existing markup, labels and styling. Focused component tests check that cancelling input method composition leaves the editor open.
 
 - Compared: `6fc28827b3246d9b47e16357e0227320c75410a0` (2026-12-26, BLD-080). After the rename keyboard changes landed, both WebKit captures of the release navigator still match the dark and light references byte for byte. All six keyboard cases passed in WebKit, Chromium and Firefox.
+
+- Compared: `c11d91ae200099ec586b8ccf64fdaacebd2180a1` (2026-12-26, NAV-010). Reviewed both phone heads by source. Only the active document title changes. No visible title row, layout or style changes. All 12 Chromium, Firefox and WebKit checks passed across Devices, Settings, device details and Back in both themes.

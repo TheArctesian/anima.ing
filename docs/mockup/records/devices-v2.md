@@ -68,3 +68,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `abd7803c6f417a84f85ca95065ff00cb0bb2e270` (2026-12-26, MOB-015). The native disclosure uses a separate chevron beside its label in the [collapsed list](../mobile/devices-search-390.png) and [expanded request](../mobile/device-request-firefox.png). The label and its container each fit one line in the local three-engine check.
 - Compared: `027d125d0` (2026-12-26, CVM-T4), the merge of `dev` with the new request summary and phone bar into `cloud/own-install-code`, by source. The one layout file of `lib/devices`, `lib/events` and `lib/nav` that differs from `abd7803c6` is `own-cloud/ServerRow.svelte`, as at `4c604aeee`. The mockup does not draw this dialog. The lists and the bars are as at `abd7803c6`.
+
+- Compared: `c11d91ae200099ec586b8ccf64fdaacebd2180a1` (2026-12-26, NAV-010). Reviewed both phone heads by source. Only the active document title changes. No visible title row, layout or style changes. All 12 Chromium, Firefox and WebKit checks passed across Devices, Settings, device details and Back in both themes.
