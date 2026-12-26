@@ -1,0 +1,126 @@
+import { expect, test, type Page, type Locator } from '@playwright/test';
+import { installDesktopShell } from '../../gallery/threads/desktop-shell';
+import { EVERY_STATE, IDS } from '../../gallery/threads/scenario';
+import { HUB_ORIGIN } from '../../synthetic/access';
+import { installSyntheticHub } from '../../synthetic/synthetic-hub';
+
+const longLine = 'segment/'.repeat(70);
+const patch = '@@ -1 +1 @@\n-old marker\n+new code\n@@ -50 +50 @@\n-old\n+' + longLine + 'marker\n';
+const file = { path: 'settings.ts', kind: 'modified', additions: 2, deletions: 2, patch, binary: false };
+const changes = { files: [file], additions: 2, deletions: 2, truncated: false };
+
+async function openChanges(page: Page, theme: string): Promise<Locator> {
+  const workspace = { kind: 'worktree', top: '/Users/you/anima', branch: 'code/gates-limits' };
+  const running = EVERY_STATE.running.map(row => row['id'] === IDS.talked ? { ...row, preview_files: true, workspace } : row);
+  await installDesktopShell(page.context(), { ...EVERY_STATE, running });
+  await (await installSyntheticHub(page.context())).signIn();
+  await page.addInitScript(choice => localStorage.setItem('anima.theme', choice), theme);
+  await page.emulateMedia({ reducedMotion: theme === 'light' ? 'reduce' : 'no-preference' });
+  await page.goto(`${HUB_ORIGIN}/code`);
+  const toggle = page.getByRole('button', { name: /^Toggle the thread list/u });
+  if (await toggle.getAttribute('aria-pressed') === 'false') await toggle.click();
+  await page.getByRole('button', { name: /Why does the gates run stop at limits/u }).first().click({ position: { x: 24, y: 12 } });
+  await page.evaluate(({ changes, thread }) => {
+    interface Args { action?: { call: string; thread: string; scope: { scope: string; turn?: number } } }
+    const shell = Reflect.get(window, '__TAURI_INTERNALS__') as { invoke: (name: string, args?: Args) => Promise<unknown> };
+    const invoke = shell.invoke;
+    let attempts = 0;
+    shell.invoke = (name, args) => {
+      const action = args?.action;
+      if (name !== 'agent_runner_call' || action?.call !== 'workspace_changes' || action.thread !== thread) return invoke(name, args);
+      const ready = { result: 'ready', turns: [1, 2], changes };
+      const outcome = 'workspace_changes';
+      if (action.scope.turn === 1) return Promise.resolve({ outcome, result: { ...ready, changes: { ...changes, truncated: true } } });
+      if (action.scope.turn !== 2) return Promise.resolve({ outcome, result: ready });
+      Reflect.set(window, '__turnRequests', ++attempts);
+      if (attempts === 1) return Promise.resolve({ outcome, result: { result: 'refused', why: 'unknown_checkpoint' } });
+      return new Promise(resolve => {
+        window.addEventListener('release-changes', () => resolve({ outcome, result: {
+          ...ready, changes: { files: [], additions: 0, deletions: 0, truncated: false },
+        } }), { once: true });
+      });
+    };
+  }, { changes, thread: IDS.talked });
+  await page.getByRole('button', { name: 'Add to message', exact: true }).press('Enter');
+  const menu = page.getByRole('dialog', { name: 'Add to message' });
+  await menu.getByRole('button', { name: 'Diff hunk', exact: true }).press('Enter');
+  const panel = page.getByRole('region', { name: 'Changes', exact: true });
+  await expect(panel.getByRole('button', { name: /settings.ts/u })).toBeVisible();
+  return panel;
+}
+
+async function recover(panel: Locator): Promise<void> {
+  const scope = panel.getByRole('combobox', { name: 'Show changes of' });
+  await scope.selectOption('turn-1');
+  await expect(panel.getByText(/Changes shown are incomplete/u)).toBeVisible();
+  await panel.getByRole('button', { name: /settings.ts/u }).press('Enter');
+  await expect(panel.getByRole('region', { name: 'Diff of settings.ts' })).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Add hunk to draft' })).toHaveCount(0);
+  await scope.selectOption('turn-2');
+  await expect(panel.getByRole('alert')).toContainText('An exact checkpoint for this turn is unavailable.');
+  await expect(panel.getByText(/Changes shown are incomplete/u)).toHaveCount(0);
+  await expect(panel.getByRole('region', { name: 'Diff of settings.ts' })).toHaveCount(0);
+  await panel.page().screenshot({ path: test.info().outputPath('refused.png'), animations: 'disabled' });
+  const refresh = panel.getByRole('button', { name: 'Refresh diff' });
+  await refresh.press('Enter');
+  await expect(panel.getByText('Loading changes...')).toBeVisible();
+  await expect(scope).toBeDisabled();
+  await expect(panel.getByRole('button', { name: 'Refreshing diff…' })).toBeDisabled();
+  await expect(panel.getByRole('button', { name: 'Refreshing diff…' })).toBeFocused();
+  await panel.page().keyboard.press('Enter');
+  await panel.page().evaluate(() => window.dispatchEvent(new Event('release-changes')));
+  await expect(panel.getByText('No net changes in this selection.')).toBeVisible();
+  await expect(refresh).toBeFocused();
+  expect(await panel.page().evaluate(() => Reflect.get(window, '__turnRequests'))).toBe(2);
+  await expect(scope).toHaveValue('turn-2');
+  await scope.selectOption('thread');
+  await expect(panel.getByRole('button', { name: /settings.ts/u })).toBeVisible();
+}
+
+async function expectVisibleMatch(mark: Locator): Promise<void> {
+  await expect(mark).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => mark.evaluate(node => {
+    const bounds = node.getBoundingClientRect();
+    return document.elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2) === node;
+  })).toBe(true);
+}
+
+async function search(panel: Locator): Promise<void> {
+  const button = panel.getByRole('button', { name: 'Find in changes' });
+  await button.press('Enter');
+  const field = panel.getByRole('searchbox', { name: 'Find in changes' });
+  await expect(field).toBeFocused();
+  await field.fill('marker');
+  const mark = panel.locator('mark[data-patch-match]');
+  await expect(mark).toBeInViewport({ ratio: 1 });
+  await field.press('Enter');
+  await expect(panel.getByRole('search')).toContainText('2/2');
+  await expectVisibleMatch(mark);
+  const diff = panel.getByRole('region', { name: 'Diff of settings.ts' });
+  expect(await diff.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+  await panel.getByRole('button', { name: 'Enable line wrapping' }).press('Enter');
+  await panel.page().screenshot({ path: test.info().outputPath('wrapped.png'), animations: 'disabled' });
+  await expectVisibleMatch(mark);
+  await panel.getByRole('button', { name: 'Disable line wrapping' }).press('Enter');
+  await expectVisibleMatch(mark);
+  await panel.page().screenshot({ path: test.info().outputPath('unwrapped.png'), animations: 'disabled' });
+  await field.press('Shift+Enter');
+  await expect(panel.getByRole('search')).toContainText('1/2');
+  await expect(mark).toBeInViewport({ ratio: 1 });
+  await field.press('Escape');
+  await expect(button).toBeFocused();
+  await expect(mark).toHaveCount(0);
+}
+
+for (const width of [1280, 900]) {
+  test.describe(`Code changes at ${String(width)}px`, () => {
+    test.use({ viewport: { width, height: width === 900 ? 600 : 800 } });
+    for (const theme of ['dark', 'light']) {
+      test(`recover an unavailable turn and keep the selected match visible in ${theme}`, async ({ page }) => {
+        const panel = await openChanges(page, theme);
+        await recover(panel);
+        await search(panel);
+      });
+    }
+  });
+}

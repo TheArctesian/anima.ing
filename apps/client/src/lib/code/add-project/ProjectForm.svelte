@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, untrack } from 'svelte';
+  import { onDestroy, tick, untrack } from 'svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
   import Field from '$lib/forms/field/Field.svelte';
   import Input from '$lib/forms/input/Input.svelte';
@@ -36,7 +36,12 @@
     if (busy) return;
     submitted = true;
     problem = null;
-    if (urlError !== undefined || errors.name !== undefined || errors.location !== undefined) return;
+    if (urlError !== undefined || errors.name !== undefined || errors.location !== undefined) {
+      const form = event.currentTarget;
+      await tick();
+      if (form instanceof HTMLFormElement) form.querySelector<HTMLInputElement>('input[aria-invalid="true"]')?.focus();
+      return;
+    }
     busy = true;
     try {
       const result = await createProject(call, name, location, cloning ? url.trim() : undefined);
@@ -49,7 +54,7 @@
   }
 </script>
 
-<Modal open title={cloning ? 'Clone Git repository' : 'New project'} onClose={() => { if (!busy) onClose(); }}>
+<Modal open solid title={cloning ? 'Clone Git repository' : 'New project'} onClose={() => { if (!busy) onClose(); }}>
   <form id={id} onsubmit={submit} novalidate aria-busy={busy}>
     {#if cloning}
       <Field label="Git URL" constraint="Use an HTTPS URL that works without signing in." error={submitted ? urlError : undefined}>
@@ -76,9 +81,10 @@
 
 <style>
   form { display: grid; gap: var(--space-4); }
+  form :global(input) { inline-size: 100%; }
   p { margin: 0; color: var(--text-secondary); }
   .destination { overflow-wrap: anywhere; font-size: var(--text-sm); }
   .destination span { color: var(--text); }
-  [role='alert'] { color: var(--status-down); }
+  [role='alert'] { color: var(--status-down-text); }
   [role='status']:empty { display: none; }
 </style>
