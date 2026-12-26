@@ -158,7 +158,7 @@
   }
 
   .toolbar.docked[data-vnc-tools] {
-    block-size: calc(var(--target-min-touch) + 12px);
+    block-size: calc(var(--target-min-touch) + 4px);
     gap: 0;
     padding: 0 8px;
     border-block-start: 0;

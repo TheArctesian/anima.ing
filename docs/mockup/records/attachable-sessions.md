@@ -22,3 +22,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `93e9120f211ad514d66bef52579e6e4c36b56889` (2026-12-26, MOB-021). Reviewed the [VNC dock](../mobile/index.html#remote-dock) at 390px and with double text at 320px and 568px in WebKit. The arrows now mark the active wheel and the tap target stays distinct. Six checks passed. RDP retains its field style. Native keyboard and insets remain unverified.
 
 - Compared: `6b4c0301b51daccd86e141c85761e93f2e0064c0` (2026-12-26, MOB-021). Enter and Backspace stay local during composition. All 28 focused touch checks passed. The same remote source on 91db379ed0 matched the three reviewed [VNC controls](../mobile/index.html#remote-dock) captures in WebKit at 320, 390 and 568px byte for byte. Native IME remains unverified.
+
+- Compared: `2db9c46ccd5a1b4940f04138d2ed0f48347c7516` (2026-12-26, MOB-021). The [phone dock](../mobile/index.html#remote-dock) stays within 48px and keeps 44px targets. Reviewed WebKit 320px and 568px at double text and 390px at default. All 27 session and VNC browser checks passed, including iPhone emulation in both orientations. Native IME remains open.
