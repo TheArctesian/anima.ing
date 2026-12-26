@@ -592,6 +592,19 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   background: #252a30;
 }
 .find-sample mark { background: #d2917c; color: #1b1d21; }
+@media (any-pointer: coarse), (width < 40rem) {
+  #plain-chat-conversation .chat-header button.btn {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+}
+#workspace-files-preview details { padding-inline: var(--space-3); }
+#workspace-files-preview details label { display: grid; gap: var(--space-1); }
+#workspace-files-preview details .change-bar { padding-inline: 0; align-items: end; }
+@media (any-pointer: coarse), (width < 40rem) {
+  #workspace-files-preview summary { line-height: var(--target-min-touch); }
+  #workspace-files-preview .btn { min-height: var(--target-min-touch); min-width: var(--target-min-touch); }
+}
 </style>
 </head>
 <body>
@@ -1195,6 +1208,15 @@ $ </pre>
       </div>
       <section class="changes" aria-label="Workspace files">
         <div class="change-bar"><button class="btn sm" type="button" aria-label="Back to files">←</button><button class="btn sm" type="button" aria-pressed="false">Follow Claude Code</button><button class="btn sm" type="button">Jump to live</button></div>
+        <details open>
+          <summary>Add file lines to draft</summary>
+          <div class="change-bar">
+            <label>First line <input class="btn sm" type="number" min="1" max="2" value="2"></label>
+            <label>Last line <input class="btn sm" type="number" min="1" max="2" value="1"></label>
+            <button class="btn sm" type="button">Add lines</button>
+          </div>
+          <p role="status">Enter a valid range of lines.</p>
+        </details>
         <div class="change-bar"><code>example / src / sign-in.test.ts</code><span class="sec">Read-only file preview</span></div>
         <pre class="out"><code>await expect(continueButton).toBeEnabled();
 await continueButton.click();</code></pre>
@@ -1202,7 +1224,7 @@ await continueButton.click();</code></pre>
     </div>
   </section>
 </div>
-<figcaption>Frame 9. Desktop workspace Files (TH67). The Files toggle opens a searchable list in the dock beside the conversation at wide sizes. Go to file in the command palette and its shortcut open Files with the search field focused. Selecting a file shows bounded source text and pauses Follow. Claude Code supplies successful file operations. Codex supplies completed file edits. The frame shows the Claude Code button. Jump to live opens the latest observed file in that worktree and resumes following. The narrow dock stacks below the composer.</figcaption>
+<figcaption>Frame 9. Desktop workspace Files (TH67). The Files toggle opens a searchable list in the dock beside the conversation at wide sizes. Go to file in the command palette and its shortcut open Files with the search field focused. Selecting a file shows bounded source text and pauses Follow. Claude Code supplies successful file operations. Codex supplies completed file edits. The frame shows the Claude Code button. Jump to live opens the latest observed file in that worktree and resumes following. The narrow dock stacks below the composer. On touch screens, file rows, search, retry and range controls have at least 44px of height. The stacked preview reserves extra room for source lines while range controls are available. Editing either line clears the previous status. Try again retries the same path after a failed read.</figcaption>
 </figure>
 
 <figure id="side-chat-workspace">
@@ -1507,7 +1529,11 @@ await continueButton.click();</code></pre>
       <p><button class="btn sm ghost">Computer specifications</button> <button class="btn sm ghost" aria-label="Options for Computer specifications">⋯</button></p>
     </aside>
     <div>
-      <header class="fork-band"><h2>Computer specifications</h2> <button class="btn sm ghost" aria-label="Chat options">⋯</button></header>
+      <header class="fork-band chat-header">
+        <h2>Computer specifications</h2>
+        <span class="note">Cloud · Anthropic</span>
+        <button class="btn sm ghost" aria-label="Chat options">⋯</button>
+      </header>
       <div class="fork-conversation" style="padding:var(--space-4)">
         <p style="margin-inline-start:auto; inline-size:fit-content; padding:var(--space-3); border-radius:var(--space-4); background:var(--surface-raised)">What is in this computer?</p>
         <div class="reply" style="background:var(--surface-raised);border:var(--border-thin) solid var(--border-subtle);border-radius:var(--radius-lg)">
