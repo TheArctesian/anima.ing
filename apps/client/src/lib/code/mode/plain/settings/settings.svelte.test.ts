@@ -19,9 +19,16 @@ const key = chatKey(origin, 'operator');
 afterEach(() => {
   localStorage.clear();
   vi.clearAllMocks();
+  vi.unstubAllGlobals();
 });
 
-it('keeps settings with one chat and clears them with its history', async () => {
+it.each([false, true])('keeps settings with one chat and clears them with its history (narrow: %s)', async narrow => {
+  vi.stubGlobal('matchMedia', (media: string) => ({
+    media,
+    matches: narrow && media.includes('width'),
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
   Element.prototype.animate ??= () => ({ cancel: () => undefined, finished: Promise.resolve() }) as unknown as Animation;
   const app = mount(Conversation, { target: document.body, props: { origin, key } });
   flushSync();
