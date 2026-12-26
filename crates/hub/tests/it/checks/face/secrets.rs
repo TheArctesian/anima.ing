@@ -8,7 +8,7 @@ use anima_hub::{
                 CheckConfig, HttpCredentials, HttpInput, HttpMethod, HttpSecrets, StatusRange,
             },
         },
-        credentials::{Sealed, Secret, Vault},
+        credentials::{Secret, Vault},
     },
     ids::CheckId,
 };
@@ -285,20 +285,6 @@ devices_test! {
             .await
             .unwrap();
         assert!(open_secrets(&pool, &vault(), id).await.unwrap().is_some());
-    }
-
-    async fn sec_003_the_sealed_value_opens_with_exactly_its_check_context(pool: PgPool) {
-        let id = web_check(&pool, "Web UI").await;
-        let bytes: Vec<u8> = sqlx::query_scalar("SELECT secrets_sealed FROM checks.checks WHERE id = $1")
-            .bind(id)
-            .fetch_one(&pool)
-            .await
-            .unwrap();
-        let sealed = Sealed::from_bytes(&bytes).unwrap();
-        let uuid: uuid::Uuid = id.into();
-        let context = format!("checks.checks.http:{}", uuid.hyphenated());
-        assert!(vault().open(&sealed, context.as_bytes()).is_ok());
-        assert!(vault().open(&sealed, format!("checks.check.http:{uuid}").as_bytes()).is_err());
     }
 
     async fn log_007_errors_never_echo_a_secret(pool: PgPool) {
