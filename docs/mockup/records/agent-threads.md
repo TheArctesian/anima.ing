@@ -100,3 +100,5 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 - Compared: `d9c5c27101e438e775dfb3116b073d093b957a14` (2026-12-27). At 320 px WebKit shows the disconnect reason under Read-only. A failed message keeps the draft and Retry, while an uncertain result warns to check the thread. The shared timeline and agent threads match dev. All 69 discovery, read-only and send cases passed across three engines.
 
 - Compared: `5ddc6987defce5215851a3caff2f5da87d946f91` (2026-12-27). TH49. At 390 px in WebKit the first match in the question and the last in the reply stay visible between the search controls and composer. The counter reads 1/3 then 3/3. Both light and dark views retain the match highlight. All 12 thread search checks passed.
+
+- Compared: `745f2fb108a9e83171631a4d257c03c2ea3ce62c` (2026-12-27). At 320, 390 and 1280 px WebKit keeps the uncertain delivery warning inside the composer with the draft intact and no automatic Retry. Compared with the queue recovery figure. Holding Enter sends once until keyup. A fresh keypress still works. All 72 browser cases passed.
