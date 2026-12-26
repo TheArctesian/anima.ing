@@ -1,4 +1,6 @@
 <script lang="ts">
+  import FormButton from '$lib/forms/FormButton.svelte';
+  import CodeIcon from '../../icons/CodeIcon.svelte';
   import { onDestroy } from 'svelte';
   import { removePrompt, savePrompt, savedPrompts, type SavedPrompt, type StashScope } from './store';
 
@@ -76,11 +78,11 @@
 </script>
 
 <details bind:this={box} ontoggle={(event) => { open = event.currentTarget.open; void read(); }}>
-  <summary>Saved prompts</summary>
+  <summary><CodeIcon name={open ? 'chevron-down' : 'chevron-right'} />Saved prompts</summary>
   {#if open}
     <div class="saved">
-      <button type="button" disabled={key === null || draft.trim() === ''} aria-disabled={busy}
-        onclick={() => { const chosen = draft; void act((owner) => savePrompt(owner, chosen), 'Draft text saved.'); }}>Save draft text</button>
+      <FormButton size="sm" fill disabled={key === null || draft.trim() === ''} aria-disabled={busy}
+        onclick={() => { const chosen = draft; void act((owner) => savePrompt(owner, chosen), 'Draft text saved.'); }}>Save draft text</FormButton>
       {#if busy}<p role="status">Checking saved prompts…</p>{/if}
       {#if notice !== ''}<p role="alert">{notice}</p>{/if}
       {#if status !== ''}<p role="status">{status}</p>{/if}
@@ -89,8 +91,10 @@
         {#each saved as row, index (row.id)}
           <li>
             <p class="prompt">{row.text}</p>
-            <button type="button" aria-label={'Insert saved prompt ' + (index + 1)} aria-disabled={busy} onclick={() => load(row)}>Insert</button>
-            <button type="button" aria-label={'Remove saved prompt ' + (index + 1)} aria-disabled={busy} onclick={() => prune(row)}>Remove</button>
+            <div class="actions">
+              <FormButton size="sm" aria-label={'Insert saved prompt ' + (index + 1)} aria-disabled={busy} onclick={() => load(row)}>Insert</FormButton>
+              <FormButton size="sm" tone="ghost" aria-label={'Remove saved prompt ' + (index + 1)} aria-disabled={busy} onclick={() => prune(row)}>Remove</FormButton>
+            </div>
           </li>
         {/each}
       </ul>
@@ -99,12 +103,24 @@
 </details>
 
 <style>
-  details { font-size: var(--code-text-meta); min-inline-size: 0; }
-  summary { cursor: pointer; }
-  .saved, ul { display: grid; gap: var(--space-1); }
-  .saved { margin-block-start: var(--space-1); max-block-size: 15rem; overflow: auto; }
+  details { font-size: var(--code-text-body); min-inline-size: 0; }
+  summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding-inline: var(--space-2);
+    min-block-size: var(--control-sm);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary:hover { background: var(--surface-hover); }
+  summary:focus-visible { outline: var(--border-focus) solid var(--focus-ring); }
+  .saved, ul { display: grid; gap: var(--space-2); }
+  .saved { padding: var(--space-2); max-block-size: 15rem; overflow: auto; }
   ul { margin: 0; padding: 0; list-style: none; }
-  li { padding-block-start: var(--space-1); border-block-start: var(--border-thin) solid var(--border-subtle); }
-  p { margin: 0; overflow-wrap: anywhere; }
-  .prompt { max-block-size: 5rem; overflow: auto; white-space: pre-wrap; }
+  li { padding-block-start: var(--space-2); border-block-start: var(--border-thin) solid var(--border-subtle); }
+  p { margin: 0; overflow-wrap: anywhere; font-size: var(--text-sm); color: var(--code-quiet-text); }
+  .prompt { max-block-size: 5rem; overflow: auto; white-space: pre-wrap; color: var(--text); }
+  .actions { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-block-start: var(--space-2); }
 </style>
