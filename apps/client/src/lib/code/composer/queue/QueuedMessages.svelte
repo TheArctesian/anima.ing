@@ -41,7 +41,7 @@
       {#each rows as message, index (message.id)}
         <QueuedMessage
           {message}
-          name="Queued message {String(index + 1)} of {String(queue.length)}, not sent"
+          name="Queued message {String(index + 1)} of {String(queue.length)}, {message.maybeSent ? 'may have been sent' : 'not sent'}"
           editing={editing === message.id}
           {running}
           {busy}
@@ -61,7 +61,7 @@
         />
       {/each}
     </ol>
-    {#if foldable(queue)}
+    {#if foldable(queue) && editing === null}
       <button
         type="button"
         class="fold"

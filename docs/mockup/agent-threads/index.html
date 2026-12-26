@@ -901,11 +901,17 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 <figure>
   <div class="v2" data-theme="dark">
     <div class="composer">
-      <p class="sec">Check the message that may have been sent before resuming.</p>
-      <ol>
-        <li><strong>May have been sent</strong><p>Check the changed paths.</p></li>
+      <ol aria-label="4 queued messages">
+        <li aria-label="Queued message 1 of 4, may have been sent" aria-current="true">
+          <p>Check the changed paths.</p>
+          <strong>May have been sent</strong> · Editing in the composer
+          <button type="button" aria-label="Cancel editing queued message">Cancel</button>
+        </li>
         <li>Summarize the result.</li>
+        <li>List the affected files.</li>
+        <li>Review the tests.</li>
       </ol>
+      <p class="sec">Check the message that may have been sent before resuming.</p>
     </div>
     <div class="composer">
       <details>
@@ -918,7 +924,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
       <p class="sec">The program was closed.</p>
     </div>
   </div>
-  <figcaption>Queue recovery (TH109, THR-196). The live composer shows an uncertain prompt in order with the remaining queue. A stopped thread keeps the messages in a disclosure above the closed-program status.</figcaption>
+  <figcaption>Queue recovery (TH109, THR-196). The live composer shows an uncertain prompt in order with the remaining queue. During an edit, all rows stay visible and the fold control is hidden. Cancel restores the draft. A stopped thread keeps the messages in a disclosure above the closed-program status.</figcaption>
 </figure>
 <figure>
 <div class="v2 inbox-detail" data-theme="dark">
