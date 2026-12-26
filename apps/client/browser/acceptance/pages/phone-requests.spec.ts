@@ -21,7 +21,12 @@ for (const width of [320, 390]) {
     await expect(summary).toHaveText('Needs you · 1');
     if (width === 320) await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
-    expect(await summary.evaluate(el => el.clientHeight <= Math.ceil(parseFloat(getComputedStyle(el).lineHeight)))).toBe(true);
+    const size = await summary.evaluate(el => ({
+      width: el.clientWidth, height: el.clientHeight, line: parseFloat(getComputedStyle(el).lineHeight),
+      label: el.querySelector('span')?.getBoundingClientRect().height,
+    }));
+    expect(size.height, JSON.stringify(size)).toBeLessThanOrEqual(Math.ceil(size.line));
+    expect(size.label, JSON.stringify(size)).toBeLessThanOrEqual(Math.ceil(size.line));
     expect(await summary.evaluate(el => el.scrollWidth <= el.clientWidth && el.clientHeight >= 44)).toBe(true);
     const end = await last.boundingBox();
     expect(end).not.toBeNull();

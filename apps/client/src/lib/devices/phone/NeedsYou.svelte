@@ -21,7 +21,7 @@
 {#if items.total > 0}
   <!-- NAV-005: include the disclosure and its links in WebKit keyboard navigation. -->
   <details onfocusin={revealRequest}>
-    <summary tabindex="0">Needs you · {items.total}</summary>
+    <summary tabindex="0"><span>Needs you · {items.total}</span></summary>
     {#each items.threads as thread (thread.id)}
       <a tabindex="0" href={resolve(`/code?thread=${encodeURIComponent(thread.id)}`)} {@attach press()}>
         <span>{thread.name} · {isProgram(thread.program) ? programName(thread.program) : thread.program}</span>
@@ -47,7 +47,7 @@
 
 <!-- Keep active requests available immediately. History waits for the first filter row or list error. -->
 <details class="history" hidden={!historyReady} bind:open={history}>
-  <summary tabindex="0">Failed job history</summary>
+  <summary tabindex="0"><span>Failed job history</span></summary>
   {#if history}<FailedJobs names={items.fleetNames} />{/if}
 </details>
 
@@ -67,7 +67,26 @@
     background: var(--status-degraded-wash);
   }
 
+  /* Align the indicator separately from the text line box across WebKit ports. */
+  summary::-webkit-details-marker { display: none; }
+
+  summary::before {
+    content: '';
+    flex: none;
+    inline-size: 0.38em;
+    block-size: 0.38em;
+    border-block-start: var(--border-focus) solid;
+    border-inline-end: var(--border-focus) solid;
+    transform: rotate(45deg);
+  }
+
+  details[open] > summary::before { transform: rotate(135deg); }
+
   summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    list-style: none;
     cursor: pointer;
     line-height: var(--target-min-touch);
     font-size: var(--text-sm);
