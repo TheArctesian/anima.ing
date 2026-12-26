@@ -1,8 +1,9 @@
 <script lang="ts">
-  import type { Block } from '../markdown';
+  import type { Block, Inline } from '../markdown';
   import InlineText from './InlineText.svelte';
 
   const { table }: { table: Extract<Block, { kind: 'table' }> } = $props();
+  const linkOnly = (cell: readonly Inline[]) => cell.length === 1 && cell[0]?.kind === 'link';
   const PAN_STEP = 40;
 
   function onkeydown(event: KeyboardEvent & { currentTarget: HTMLDivElement }): void {
@@ -20,7 +21,7 @@
     <thead>
       <tr>
         {#each table.head as cell, index (index)}
-          <th scope="col" class={table.align[index]}><InlineText parts={cell} /></th>
+          <th scope="col" class={table.align[index]} class:action={linkOnly(cell)}><InlineText parts={cell} /></th>
         {/each}
       </tr>
     </thead>
@@ -29,7 +30,7 @@
         {#each table.rows as row, index (index)}
           <tr>
             {#each row as cell, column (column)}
-              <td class={table.align[column]}><InlineText parts={cell} /></td>
+              <td class={table.align[column]} class:action={linkOnly(cell)}><InlineText parts={cell} /></td>
             {/each}
           </tr>
         {/each}
@@ -67,6 +68,22 @@
 
   th {
     background: var(--surface-sunken);
+  }
+
+  /* A standalone link can use the cell as its touch target. Links in prose keep their natural line height. */
+  @media (any-pointer: coarse) {
+    /* Keep the last link above WebKit's overlay scrollbar while it is still visible. */
+    .table-scroll:has(tbody tr:last-child .action) { padding-block-end: var(--space-4); }
+    .action { padding: 0; }
+
+    .action :global(a) {
+      display: grid;
+      align-items: center;
+      min-inline-size: var(--target-min-touch);
+      min-block-size: var(--target-min-touch);
+      padding-inline: var(--space-3);
+      outline-offset: calc(-1 * var(--border-focus));
+    }
   }
 
   .center {

@@ -23,7 +23,6 @@
 
 <style>
   a {
-    color: inherit;
     overflow-wrap: anywhere;
     text-decoration: underline;
     text-underline-offset: 0.15em;
@@ -37,5 +36,10 @@
 
   a:focus-visible {
     outline: var(--border-focus) solid var(--focus-ring);
+  }
+
+  /* Inheriting the paragraph color also overrides the system link color in Firefox. */
+  @media not (forced-colors: active) {
+    a { color: inherit; }
   }
 </style>
