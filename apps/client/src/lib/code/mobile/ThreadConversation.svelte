@@ -181,7 +181,7 @@
 </section>
 
 <style>
-  .conversation { position: relative; display: flex; flex-direction: column; min-inline-size: 0; block-size: calc(100dvh - var(--safe-block-start, 0px) - var(--phone-bar-block-size, 0px) - var(--space-8)); }
+  .conversation { position: relative; display: flex; flex-direction: column; min-inline-size: 0; block-size: calc(100dvh - var(--safe-block-start, 0px) - var(--phone-bar-block-size, 0px) - var(--thread-clearance, var(--space-8))); }
   .conversation:not(.embedded) { container: phone-thread / inline-size; }
   .conversation.embedded { block-size: auto; }
   .transcript { min-inline-size: 0; font-size: var(--text-lg); }
@@ -300,5 +300,17 @@
       --heading-side: 0px;
       --heading-end: 0px;
     }
+  }
+  /* Give a narrow transcript the space left after the measured navigation bar. */
+  @media (width <= 24rem) {
+    .conversation:not(.embedded) {
+      --thread-clearance: var(--space-3);
+      /* Account for the room used from the shell's bottom padding so the toolbar stays in view. */
+      margin-block-end: calc(var(--thread-clearance) - var(--space-8));
+    }
+  }
+  @container phone-thread (inline-size < 12rem) {
+    nav.with-heading { margin-block-end: var(--space-1); }
+    .conversation-heading { padding-block-end: var(--space-1); }
   }
 </style>

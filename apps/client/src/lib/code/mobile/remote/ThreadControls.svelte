@@ -253,7 +253,7 @@
     {#if (!hasComposer || answers.length > 0) && endTargets.length > 0}
       <FormButton onclick={() => { sessionOpen = true; }}>Session controls</FormButton>
     {/if}
-    <CommandStatus action={prompt} label="Follow-up" offered={canPrompt} />
+    <CommandStatus action={prompt} label="Follow-up" offered={canPrompt} hasDraft={hasComposer && answers.length === 0 && draft.trim() !== ''} />
     <CommandStatus action={answer} label="Answer" offered={answers.length > 0} />
     <CommandStatus action={stop} label="Stop" offered={stopTargets.length > 0} />
   </section>
@@ -284,5 +284,8 @@
     .suggestions :global(button) { flex: 1; min-inline-size: var(--target-min-touch); padding-inline: 0; }
   }
   .conversation-actions { grid-template-columns: minmax(0, 1fr); display: grid; gap: var(--space-2); flex-shrink: 0; padding-block-start: var(--space-2); min-inline-size: 0; }
+  @container phone-thread (inline-size < 12rem) {
+    .conversation-actions { gap: var(--space-1); padding-block-start: var(--space-1); }
+  }
   .session-menu { min-inline-size: var(--target-min-touch); min-block-size: var(--target-min-touch); padding: 0; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--text-secondary); font: inherit; font-size: var(--text-xl); cursor: pointer; }
 </style>

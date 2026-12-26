@@ -85,6 +85,7 @@ for (const width of [320, 390]) {
     await touchTarget(send);
     await send.tap();
     await expect(status).toContainText('refused the action');
+    await expect(status).toContainText('Edit and resend');
     await expect(input).toHaveValue('Run tests');
     await expect(input).toBeEditable();
     await page.screenshot({ path: info.outputPath('refused.png'), animations: 'disabled', scale: 'css' });
@@ -93,6 +94,7 @@ for (const width of [320, 390]) {
     await input.fill(corrected);
     await send.tap();
     await expect(status).toContainText('Waiting for its result');
+    await expect(status).not.toContainText('Edit and resend');
     await expect(input).toHaveValue(corrected);
     await expect(input).toBeDisabled();
     await expect(send).toBeDisabled();
@@ -135,6 +137,7 @@ test('DS-14: retry a missing phone receipt using the original follow-up ID', asy
   await expect(input).toHaveValue(message);
   await expect(input).toBeDisabled();
   const retry = actions.getByRole('button', { name: 'Retry same follow-up' });
+  await expect(actions).not.toContainText('Edit and resend');
   await touchTarget(retry);
   await page.screenshot({ path: info.outputPath('retry.png'), animations: 'disabled', scale: 'css' });
   await retry.tap();
@@ -220,6 +223,10 @@ test('DS-14: all phone suggestions fit before a swipe and lead to the draft by k
   const suggestion = (name: string) => actions.getByRole('button', { name, exact: true });
   const buttons = [suggestion('Continue'), suggestion('Run tests'), suggestion('Explain')] as const;
   await page.screenshot({ path: info.outputPath('shortcuts.png'), animations: 'disabled', scale: 'css' });
+  await expect(page.locator('.conversation nav.with-heading')).toBeInViewport({ ratio: 0.99 });
+  const history = page.locator('.conversation-history');
+  await expect(history).toBeInViewport({ ratio: 0.99 });
+  expect(await history.evaluate(node => node.clientHeight)).toBeGreaterThanOrEqual(144);
   const row = actions.locator('.suggestions');
   expect(await row.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
   expect(await row.evaluate(node => node.getBoundingClientRect().height)).toBeLessThanOrEqual(64);
@@ -236,5 +243,38 @@ test('DS-14: all phone suggestions fit before a swipe and lead to the draft by k
   await page.keyboard.press('Enter');
   await expect(input).toHaveValue('Explain changes');
   await expect(input).toBeFocused();
+  expect(watch.pageErrors).toEqual([]);
+});
+
+test('DS-14: a refused phone draft still has a readable way back at double text size', async ({ page, context, watch }, info) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await installDesktopShell(context, EVERY_STATE);
+  await installCodeAnswers(context);
+  const state = await followUps(page);
+  await page.goto('/code?thread=attention');
+  const actions = page.getByRole('region', { name: 'Thread actions' });
+  const input = actions.getByRole('textbox', { name: 'Follow-up' });
+  const send = actions.getByRole('button', { name: 'Send follow-up' });
+  await input.fill('Run tests');
+  await page.evaluate(async () => {
+    document.documentElement.style.fontSize = '200%';
+    await document.fonts.ready;
+  });
+  await send.tap();
+  const status = actions.getByRole('status');
+  await expect(status).toContainText('refused the action');
+  await page.screenshot({ path: info.outputPath('recovery.png'), scale: 'css', animations: 'disabled' });
+  await expect(status).toContainText('Edit and resend');
+  await expect(input).toHaveValue('Run tests');
+  await expect(input).toBeEditable();
+  await expect(send).toBeEnabled();
+  await expect(actions.getByRole('button', { name: /Retry same|Check follow-up status/ })).toHaveCount(0);
+  const bar = page.getByRole('navigation', { name: 'Main' });
+  expect(await status.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(
+    await bar.evaluate(el => el.getBoundingClientRect().top),
+  );
+  await expect(page.locator('.conversation-history')).toBeInViewport({ ratio: 0.99 });
+  await input.fill('Check tests');
+  expect(state.sent).toHaveLength(1);
   expect(watch.pageErrors).toEqual([]);
 });
