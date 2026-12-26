@@ -1568,6 +1568,20 @@ await continueButton.click();</code></pre>
 </div>
 <figcaption>The permanent desktop top band places Chat on the left and Code on the right in one group. The filled segment marks the current mode. Chat automatically registers an enrolled computer on first use. The connection details explain how to recover when setup fails. See Section 6.0.5 of the Code proposal.</figcaption>
 </figure>
+<figure id="clear-chat-retry">
+<div class="v2" data-theme="light" style="max-inline-size:390px;padding:var(--space-2)">
+  <section aria-label="Clear this chat?" style="background:var(--surface-raised);padding:var(--space-3);border-radius:var(--space-3)">
+    <strong>Clear this chat?</strong>
+    <p>Remove this conversation, its settings and its draft from this computer.</p>
+    <p style="color:var(--status-down-text)">Chat could not clear this conversation. Nothing was removed. Try again or cancel.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:var(--space-1)">
+      <button class="btn" style="flex:auto;min-block-size:44px">Cancel</button>
+      <button class="btn danger" style="flex:auto;min-block-size:44px">Clear chat</button>
+    </div>
+  </section>
+</div>
+<figcaption>Clear chat on a phone. Cancel receives focus first. If another window changes the draft, the dialog asks the person to reload and review the newer version.</figcaption>
+</figure>
 <figure id="composer-context">
 <div class="v2 w4" data-theme="dark">
   <section class="thread" aria-label="Composer context">

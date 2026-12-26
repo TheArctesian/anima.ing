@@ -202,9 +202,15 @@
   {/snippet}
 </Modal>
 
-<Modal open={clearing} title="Clear this chat?" preset="sm" onClose={() => (clearing = false)}>
+<Modal reflow solid open={clearing} title="Clear this chat?" preset="sm" onClose={() => (clearing = false)}>
   <p>Remove this conversation, its settings and its draft from this computer.</p>
-  {#if clearFailed}<p class="error" role="alert">Chat could not clear the saved conversation. Reload and try again.</p>{/if}
+  {#if clearFailed}
+    <p class="error" role="alert">
+      {chat.storageIssue === 'changed'
+        ? 'This chat changed in another window. Reload to review the changes before clearing it.'
+        : 'Chat could not clear this conversation. Nothing was removed. Try again or cancel.'}
+    </p>
+  {/if}
   {#snippet footer()}
     <FormButton data-autofocus onclick={() => (clearing = false)}>Cancel</FormButton>
     <FormButton tone="danger" onclick={clear}>Clear chat</FormButton>
