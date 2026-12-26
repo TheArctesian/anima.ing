@@ -22,22 +22,28 @@
   const FINAL = new Set(['done', 'failed', 'stopped']);
   let observation = $state<InstallObservation | null>(null);
   let readState = $state<'reading' | 'read' | 'unavailable'>('reading');
-  let revision = $state(0);
+  let retry = $state<(() => void) | null>(null);
 
   $effect(() => {
     const check = observe;
-    const attempt = revision;
+    retry = null;
     let active = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     observation = null;
     readState = 'reading';
     async function read(): Promise<void> {
-      const result = await check();
-      if (!active || attempt !== revision) return;
+      const result = await check().catch(() => null);
+      if (!active) return;
       if (result === null) {
         readState = 'unavailable';
+        retry = () => {
+          if (!active || readState !== 'unavailable') return;
+          readState = 'reading';
+          void read();
+        };
         return;
       }
+      retry = null;
       observation = result;
       readState = 'read';
       if (!FINAL.has(result.state)) timer = setTimeout(() => void read(), 2000);
@@ -70,10 +76,10 @@
     <dt>Operation ID</dt><dd><code>{id}</code></dd>
     {#if applicationId !== null}<dt>Application ID</dt><dd><code>{applicationId}</code></dd>{/if}
   </dl>
-  {#if readState === 'unavailable'}
+  {#if retry}
     <div class="retry">
       <p role="status">{observation === null ? 'The latest operation status is unavailable.' : 'The latest read failed. Showing the last confirmed state.'}</p>
-      <FormButton size="sm" tone="secondary" onclick={() => revision++}>Retry status read</FormButton>
+      <FormButton size="sm" tone="secondary" busy={readState === 'reading'} onclick={retry}>Retry status read</FormButton>
     </div>
   {/if}
 </section>

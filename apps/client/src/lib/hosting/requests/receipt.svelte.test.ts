@@ -59,3 +59,53 @@ it('preserves the last confirmed read until retry, without inventing health', as
   expect(document.querySelector('button')).toBeNull();
   expect(observe).toHaveBeenCalledTimes(3);
 });
+
+it('keeps progress explicitly stale through a failed manual retry and resumes polling on recovery', async () => {
+  const observe = vi.fn<() => Promise<InstallObservation | null>>()
+    .mockResolvedValueOnce({ ...operation, state: 'running', health: 'not_waited' })
+    .mockResolvedValueOnce(null)
+    .mockResolvedValueOnce(null)
+    .mockResolvedValueOnce({ ...operation, state: 'finishing', health: null })
+    .mockResolvedValueOnce({ ...operation, state: 'done', health: 'healthy' });
+  await open(observe);
+  await vi.advanceTimersByTimeAsync(2000);
+  flushSync();
+  const retry = document.querySelector('button');
+  if (!retry) throw new Error('Missing retry action');
+  retry.focus();
+  retry.click();
+  flushSync();
+  expect(retry.getAttribute('aria-busy')).toBe('true');
+  retry.click();
+  await vi.advanceTimersByTimeAsync(4000);
+  flushSync();
+  expect(outcomes()).toEqual(['Running', 'Health check was not awaited']);
+  expect(document.querySelector('[role="status"]')?.textContent).toContain('last confirmed state');
+  expect(document.activeElement).toBe(retry);
+  expect(observe).toHaveBeenCalledTimes(3);
+  retry.click();
+  flushSync();
+  await vi.advanceTimersByTimeAsync(0);
+  flushSync();
+  expect(outcomes()).toEqual(['Finishing', 'Unavailable']);
+  expect(document.querySelector('[role="status"]')).toBeNull();
+  await vi.advanceTimersByTimeAsync(4000);
+  flushSync();
+  expect(outcomes()).toEqual(['Completed', 'Healthy']);
+  expect(observe).toHaveBeenCalledTimes(5);
+});
+
+it('offers a safe retry after a rejected first read without exposing transport errors', async () => {
+  const observe = vi.fn<() => Promise<InstallObservation | null>>()
+    .mockRejectedValueOnce(new Error('transport detail'))
+    .mockResolvedValueOnce({ ...operation, state: 'stopped', health: null });
+  await open(observe);
+  expect(outcomes()).toEqual(['Unavailable', 'Unavailable']);
+  expect(document.body.textContent).not.toContain('transport detail');
+  document.querySelector('button')?.click();
+  flushSync();
+  await vi.advanceTimersByTimeAsync(4000);
+  flushSync();
+  expect(outcomes()).toEqual(['Stopped', 'Unavailable']);
+  expect(observe).toHaveBeenCalledTimes(2);
+});
