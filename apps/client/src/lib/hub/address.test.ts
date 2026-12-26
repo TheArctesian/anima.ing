@@ -18,6 +18,9 @@ describe('parseHubAddress', () => {
 
   it.each([
     ['', 'not-a-url'],
+    ['broken address', 'not-a-url'],
+    ['broken%20address', 'not-a-url'],
+    ['hu\nb.example', 'not-a-url'],
     ['https://', 'not-a-url'],
     ['http://hub.anima.ing', 'not-https'],
     ['http://localhost.example.com', 'not-https'],
