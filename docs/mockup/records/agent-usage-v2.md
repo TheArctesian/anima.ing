@@ -12,3 +12,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `d85188059` (2026-12-16, MA-8), by source. The usage dialog keeps the totals and the columns for sessions, prompts, tokens and cost. The values roll in their existing cells.
 - Compared: `e0f1e78c0` (2026-12-25). Compared the dialog styles by source. The desktop surface has softer corners and keeps the 5% inset. Full-screen phone dialogs still have square corners.
+
+- Compared: `2eb7e4d8a1043e8eb62d475a4ddb53dd53660617` (2026-12-26, DEV-011 and DEV-028). Checked the device connection editors with the wrapping phone navigation in `f5b57aef5b`. At 320 px with double text the [save warning](../mobile/index.html#secret-refusal) stays above the bar and [sharing instructions](../mobile/sharing-large.png) scroll between the title and Close. At [800 px](../site-language/rdp-medium.png) Set up fits alongside RDP. Other dialogs keep their existing sizing.
