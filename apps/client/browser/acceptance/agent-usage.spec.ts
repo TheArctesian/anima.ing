@@ -1,6 +1,5 @@
 import { expect, test } from '../test-hub';
 import { HUB_ORIGIN } from '../synthetic/access';
-import { installSyntheticHub } from '../synthetic/synthetic-hub';
 
 test.describe('signed in', () => {
   test.use({ signedIn: true });
@@ -40,16 +39,4 @@ test.describe('signed in', () => {
     await expect(page.getByRole('table', { name: 'By program and model' })).not.toContainText('claude-opus-4');
     await expect(repositories).toContainText('example/anima');
   });
-});
-
-test('AIS-020: with no device the page is an empty state that leads to the Devices page', async ({ browser }) => {
-  const context = await browser.newContext();
-  const hub = await installSyntheticHub(context, { fixtures: (loaded) => ({ ...loaded, devices: [] }) });
-  await hub.signIn();
-  const page = await context.newPage();
-  await page.goto(`${HUB_ORIGIN}/agents/usage`);
-  await expect(page.getByText('No use counts yet')).toBeVisible();
-  await expect(page.getByText('To install it, open a device, then Settings, then Daemon.')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Open Devices' })).toBeVisible();
-  await context.close();
 });

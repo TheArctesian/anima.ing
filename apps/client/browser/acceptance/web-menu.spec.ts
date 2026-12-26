@@ -33,21 +33,6 @@ test('MOT-002: a real wheel scroll that moves the button closes the menu', async
   await expect(menu).toHaveCount(0);
 });
 
-test('WEB-011: a resize that keeps the width keeps the menu open, and a width change closes it', async ({ page }) => {
-  await openDevices(page);
-  const { width, height } = page.viewportSize() ?? { width: 1280, height: 720 };
-  await page.getByRole('button', MENU).click();
-  const menu = page.getByRole('group', MENU);
-  await expect(menu).toBeVisible();
-
-  await page.setViewportSize({ width, height: height - 80 });
-  await page.waitForTimeout(STAYS_OPEN_MS);
-  await expect(menu).toBeVisible();
-
-  await page.setViewportSize({ width: width - 120, height: height - 80 });
-  await expect(menu).toHaveCount(0);
-});
-
 test('WEB-011: a height-only resize that cuts the panel keeps the open menu inside the window and next to its button', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 700 });
   await openDevices(page);

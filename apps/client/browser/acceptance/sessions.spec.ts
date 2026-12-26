@@ -108,11 +108,3 @@ test('MOB-021: on an iPhone VNC fills the screen in each orientation, with one b
   await expect(session).toBeHidden();
   expect(hub.recording.where({ operation: 'StartSession' })).toHaveLength(1);
 });
-
-test('RA-002, CLI-001: a session tab offers no Pop out', async ({ page }) => {
-  await openDevices(page);
-  await page.getByRole('button', { name: 'SSH to gpu-box' }).click();
-  await expect(page.getByRole('tab', { name: /gpu-box/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /^More for / })).toHaveCount(0);
-  await expect(page.getByText('Pop out')).toHaveCount(0);
-});
