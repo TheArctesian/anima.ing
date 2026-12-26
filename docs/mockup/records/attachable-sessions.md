@@ -8,3 +8,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - State: Proposed
 - Compared: Not compared
 - Differences: None known. The mockup is drawn before the screens. Frame 3 is a phone chrome, not a built route. Frame 1 and Frame 2 show the Stop control and the list of sessions that run until stopped (R-432, OD-THR73).
+
+- Compared: `1e8c99993a363ee3d4e1eddd239c4a6a7f22e551` (2026-12-26, RA-003). Search stays in the toolbar with a named field and full no-match message. In the 320 px phone and narrow 800 px desktop with doubled text, match navigation and close stay visible. The terminal retained its bounds and regained focus. The desktop tab clipping remains tracked by the remote tabs batch.

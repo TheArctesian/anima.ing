@@ -71,3 +71,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `7a4df8e97` (2026-12-26, CVM-T5), `cloud/own-azure-google` with `dev` merged, by source. The layout files of `lib/devices` that differ from `027d125d0` are `own-cloud/ConnectAccount.svelte` (a file field for a key that is a file) and `own-cloud/OwnCloud.svelte` (two more provider names in a sentence). The mockup does not draw this dialog. The lists and the bars are as at `027d125d0`.
 
 - Compared: `a0efa9e9aee64bda58b8f00ccf34510d227410f2` (2026-12-26, DEV-003). Reviewed the WebKit map after returning to Devices. The existing 1280 px layout and zoom controls remain. After opening VNC at 800 px and doubling text, the camera recovers without an invalid location. The enlarged device list still clips in the narrow space beside navigation. Track that separately from camera recovery.
+
+- Compared: `1e8c99993a363ee3d4e1eddd239c4a6a7f22e551` (2026-12-26, DEV-003). Restoring the covered map after enlarged SSH and VNC no longer raises invalid coordinates. The enlarged inventory itself still clips at 800 px on this isolated branch. Map layout review stays open.
