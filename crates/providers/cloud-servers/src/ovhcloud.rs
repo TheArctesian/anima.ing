@@ -42,6 +42,7 @@ pub const FIELDS: &[Field] = &[
             },
         ],
         longest: 10,
+        file: false,
     },
     Field::secret(
         "application_key",
@@ -68,6 +69,7 @@ pub const FIELDS: &[Field] = &[
         link: None,
         choices: &[],
         longest: 64,
+        file: false,
     },
 ];
 
