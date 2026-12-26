@@ -85,3 +85,38 @@ test('DS-14: a static Swift binding describes a case without granting design or 
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('DS-14: account-session tests are discoverable without counting their simulated sheet as a surface', () => {
+  const folder = 'apps/desktop/account-session/ios/';
+  const testPath = folder + 'Tests/AccountSessionTests.swift';
+  const plugin = folder + 'Sources/AccountSessionPlugin.swift';
+  const sample = [
+    'private final class TestSession: ASWebAuthenticationSession {}',
+    '@Suite("Phone account sheet", .serialized)',
+    '@MainActor struct AccountSessionTests {',
+    '  @Test func failedStartCanBeRetried() async throws {}',
+    '}',
+  ].join('\n');
+  const files = new Map([
+    [testPath, sample], [plugin, 'class AccountSessionPlugin { var session: ASWebAuthenticationSession? }'],
+    [folder + 'Tests/Helpers.swift', 'class TestPage: UIView {}'],
+    [folder + 'Sources/OtherTests.swift', sample],
+  ]);
+  const root = mkdtempSync(join(tmpdir(), 'swift-account-'));
+  try {
+    for (const [name, text] of files) {
+      mkdirSync(join(root, name, '..'), { recursive: true });
+      writeFileSync(join(root, name), text);
+    }
+    const tree = { sha: 'a'.repeat(40), blobs: new Map([...files.keys()].map(name => [name, 'b'.repeat(40)])),
+      read: (name: string) => files.get(name) ?? '' };
+    const listing = collect(tree, root, { records: [], artifacts: () => undefined, targets: [] });
+    const id = 'swift:' + testPath + ':AccountSessionTests%2FfailedStartCanBeRetried()';
+    expect(scenarios(root).map(row => row.id)).toEqual([id]);
+    expect(listing.scenarios.map(row => row.id)).toEqual([id]);
+    expect(listing.surfaces.map(row => row.path)).toEqual([plugin]);
+    expect(listing.surfaces[0]).toMatchObject({ scenarios: false, design: false, regression: false });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

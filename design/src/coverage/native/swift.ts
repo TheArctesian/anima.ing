@@ -1,6 +1,9 @@
-// Scan the Display package's Swift Testing declarations as text. A test source can
+// Scan supported iOS packages' Swift Testing declarations as text. A test source can
 // contain several suites, including suites compiled only on the iOS simulator.
-export const displayTests = new Bun.Glob('apps/desktop/remote-display/ios/Display/Tests/**/*.swift');
+export const swiftTests = [
+  new Bun.Glob('apps/desktop/remote-display/ios/Display/Tests/**/*.swift'),
+  new Bun.Glob('apps/desktop/account-session/ios/Tests/**/*.swift'),
+];
 
 function tokens(source: string) {
   const code = source.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\/|"""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"/g,

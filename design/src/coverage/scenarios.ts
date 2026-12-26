@@ -1,14 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
-import { displayTests, swiftDeclarations } from './native/swift.ts';
+import { swiftDeclarations, swiftTests } from './native/swift.ts';
 import { screenNames } from './screen-names.ts';
 
 const browser = 'apps/client/browser/';
 const files = new Bun.Glob(browser + '**/*.{spec,gallery}.ts');
 const design = new Bun.Glob(browser + 'design/**/{capture,*.scene}.ts');
 const screens = new Bun.Glob(browser + 'gallery/**/screens{,-*}.ts');
-const sources = [files, screens, design, displayTests];
+const sources = [files, screens, design, ...swiftTests];
 
 /**
  * DS-00 source inventory, never execution or design evidence. A screen is a named gallery or board
@@ -89,7 +89,7 @@ function tests(file: ts.SourceFile): Declaration[] {
 }
 
 function catalogue(path: string, source: string): Scenario[] {
-  if (displayTests.match(path)) return identify(path, [], swiftDeclarations(source));
+  if (swiftTests.some(pattern => pattern.match(path))) return identify(path, [], swiftDeclarations(source));
   const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true);
   const kind: Scenario['kind'] = path.endsWith('.gallery.ts') ? 'gallery' : path.endsWith('.spec.ts') ? 'browser' : 'screen';
   const keys = switches(file);
