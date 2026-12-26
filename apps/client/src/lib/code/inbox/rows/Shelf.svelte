@@ -78,4 +78,8 @@
   .folded {
     transform: rotate(-90deg);
   }
+
+  @media (any-pointer: coarse), (width < 40rem) {
+    .shelf { min-block-size: var(--target-min-touch); }
+  }
 </style>
