@@ -17,6 +17,10 @@ class AccountSessionPlugin: Plugin, ASWebAuthenticationPresentationContextProvid
   /// The call of `open` that waits for the page to go away.
   private var waiting: Invoke?
 
+  func makeSession(url: URL, completion: @escaping ASWebAuthenticationSession.CompletionHandler) -> ASWebAuthenticationSession {
+    ASWebAuthenticationSession(url: url, callbackURLScheme: nil, completionHandler: completion)
+  }
+
   /// Shows the page at `url`. It answers when the page is gone: the person closed it, or `close` took it away.
   @objc public func open(_ invoke: Invoke) throws {
     let args = try invoke.parseArgs(OpenArgs.self)
@@ -30,8 +34,12 @@ class AccountSessionPlugin: Plugin, ASWebAuthenticationPresentationContextProvid
         return
       }
       // No callback scheme: the sign-in ends at a loopback address of the shell, and `close` ends the session.
-      let session = ASWebAuthenticationSession(url: url, callbackURLScheme: nil) { _, _ in
-        self.finish()
+      let session = self.makeSession(url: url) { [weak self, weak invoke] _, _ in
+        // A late completion after cancel or a failed start belongs only to its own open.
+        DispatchQueue.main.async {
+          guard let self = self, let invoke = invoke, self.waiting === invoke else { return }
+          self.finish()
+        }
       }
       session.presentationContextProvider = self
       self.session = session
