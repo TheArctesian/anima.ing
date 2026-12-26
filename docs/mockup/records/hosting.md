@@ -268,3 +268,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `30cbe24240c02269d8172951176cecbeeb6808a6` (2026-12-26). HSE-015. The narrow expired request wraps its identifier above the phone bar. The new modal uses the shared dev rules. All 15 route checks passed.
 
 - Compared: `9c400b5c504a88d827e526fd8157fc3d472bae06` (2026-12-26, H92, H80). From the application runtime, Log opens the shared [container log controls](../device-containers-v2/index.html#log-follow-phone). Reviewed WebKit at 320, 390, 800 and 1280 px. The release build keeps snapshot controls. A separate disposable build exercised interrupted connections, an unrelated response and a reset using synthetic log entries.
+
+- Compared: `e527af8362d5daae79e9d253f419c27230f3c05e` (2026-12-26, H92 and H80). Compared WebKit at 320px with doubled text after integrating dev 8ef4348c89. Snapshot limits and filters wrap within the pane. The disposable build shows Stop follow above the live lines and offers Follow live after a reset. The network name, source commit and route identifiers wrap. All 15 disposable, 27 release and 25 related WebKit checks passed.
