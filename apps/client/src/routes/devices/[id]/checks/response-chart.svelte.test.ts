@@ -44,9 +44,16 @@ function drawn(): number[][][] {
 it('D-10: the newest beat is at the right edge, and a beat without a response time breaks the line', () => {
   chart([beat(4), beat(3), beat(2, null), beat(1)]);
   const lines = drawn();
-  expect(lines).toHaveLength(2);
-  expect(lines[1]?.at(-1)?.[0]).toBe(PLOT.width);
-  expect(lines[0]?.[0]?.[0]).toBeLessThan(lines[1]?.[0]?.[0] ?? 0);
+  const samples = document.querySelectorAll('path.sample');
+  expect(samples).toHaveLength(1);
+  expect(samples[0]?.getAttribute('stroke-linecap')).toBe('round');
+  const step = PLOT.width / (RESPONSE_POINTS - 1);
+  const isolated = /^M([0-9.]+),0h0$/.exec(samples[0]?.getAttribute('d') ?? '');
+  expect(Number(isolated?.[1])).toBeCloseTo(PLOT.width - 3 * step);
+  expect(lines).toHaveLength(1);
+  expect(lines[0]).toHaveLength(2);
+  expect(lines[0]?.[0]?.[0]).toBeCloseTo(PLOT.width - step);
+  expect(lines[0]?.at(-1)?.[0]).toBe(PLOT.width);
 });
 
 it('D-10: the axis scales to the slowest beat, which the label states with the latest one', () => {
