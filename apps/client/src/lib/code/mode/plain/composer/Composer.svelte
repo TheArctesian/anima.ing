@@ -46,8 +46,10 @@
       {onKey} onFiles={(files, how) => how === 'drop' || take(files)} />
   </div>
   <div class="footer">
-    <Attach files={chat.files} disabled={held} />
-    <Settings {chat} />
+    <div class="tools">
+      <Attach files={chat.files} disabled={held} />
+      <Settings {chat} />
+    </div>
     <div class="actions">
       <ModelPicker chatOnly align="end" catalogue={chat.catalogue}
         value={{ provider: chat.cloud ? 'cloud' : 'local', model: chat.model, effort: null, speed: null, toggles: [], mode: '' }}
@@ -83,6 +85,13 @@
 
   .body { padding: var(--code-composer-pad-start) var(--code-composer-pad-inline) var(--code-composer-pad-end); }
 
+  .tools {
+    display: flex;
+    align-items: center;
+    background: var(--surface-base);
+    border-radius: var(--radius-pill);
+  }
+
   .footer {
     display: flex;
     flex-wrap: wrap;
@@ -114,6 +123,11 @@
   }
 
   @container conversation (width < 30rem) {
+    .body {
+      --code-composer-pad-start: var(--space-2);
+      --code-composer-pad-end: var(--space-1);
+    }
+
     .body :global(.code-editor-page) {
       min-block-size: max(var(--target-min-touch), calc(1lh + var(--code-composer-editor-pad) * 2));
     }
