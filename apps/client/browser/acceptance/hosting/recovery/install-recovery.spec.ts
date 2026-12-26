@@ -72,6 +72,9 @@ for (const width of [320, 390, 1280]) {
           expect(bounds?.width).toBeGreaterThanOrEqual(44);
         }
       } else {
+        const state = await page.getByRole('columnheader', { name: 'State', exact: true }).boundingBox();
+        const cell = await stopped.getByRole('status').locator('..').boundingBox();
+        expect(cell?.x).toBe(state?.x);
         await expect(log.locator('..')).toHaveAttribute('colspan', '6');
       }
       const dismiss = stopped.getByRole('button', { name: 'Dismiss' });

@@ -17,10 +17,10 @@
 
 {#each rows as row (row.key)}
   <tr class="install" class:wash={row.step === 'Failed'} aria-busy={row.step !== 'Failed'}>
-    <th scope="row">{row.name} <span class="sub">Install from Anima</span></th>
+    <th scope="row" colspan={fleet ? 2 : 1}>{row.name} <span class="sub">Install from Anima</span></th>
     <td><span class="state {row.tone}" role="status"><span class="dot" aria-hidden="true"></span>{row.step === 'Failed' ? 'Failed' : `${row.step}…`}</span></td>
     <td class="sub" colspan={fleet ? 2 : 1}>{row.reason}</td>
-    <td class="action" colspan={fleet ? 2 : 1}>
+    <td class="action">
       <FormButton size="sm" tone="ghost" aria-expanded={row.applyId in logs} onclick={() => { onlog(row.applyId); }}>Log</FormButton>
       {#if row.step === 'Failed'}<FormButton size="sm" tone="ghost" onclick={() => { ondismiss(row.applyId); }}>Dismiss</FormButton>{/if}
     </td>
