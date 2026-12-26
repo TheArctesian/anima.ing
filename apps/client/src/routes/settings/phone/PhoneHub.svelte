@@ -16,11 +16,13 @@
   });
 </script>
 
-<div class="phone-kv">
+<div class="phone-kv hub-row">
   <span>Hub</span>
-  <span class="v"
-    ><span class="dot" class:up={reached === true} class:down={reached === false} aria-hidden="true"></span><span
-      >{host}</span
-    ></span
-  >
+  <span class="v hub-answer">
+    <span>{#each host.split('.') as label, i (i)}{#if i > 0}.<wbr />{/if}{label}{/each}</span>
+    <span role="status" aria-label="Hub status">
+      <span class="dot" class:up={reached === true} class:down={reached === false} aria-hidden="true"></span>
+      {reached === null ? 'Checking…' : reached ? 'Reachable' : 'Unreachable'}
+    </span>
+  </span>
 </div>
