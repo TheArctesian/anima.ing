@@ -111,8 +111,13 @@ test('reach an attached follow-up and its error with a short Chat viewport', asy
   const alert = form.getByRole('alert');
   await expect(alert).toContainText('Your message is still in the draft');
   await page.screenshot({ path: info.outputPath('short.png'), animations: 'disabled', scale: 'css' });
+  const conversation = page.getByRole('region', { name: 'Conversation', exact: true });
+  const history = conversation.getByRole('region', { name: 'Messages' });
+  await expect(form).toBeInViewport({ ratio: 0.99 });
+  expect(await history.evaluate(node => node.clientHeight)).toBeGreaterThanOrEqual(44);
   for (const item of [alert, remove, send, message]) {
     await item.scrollIntoViewIfNeeded();
+    await expect(conversation.locator('h1')).toBeInViewport({ ratio: 0.99 });
     await expect(item).toBeInViewport({ ratio: 0.99 });
     expect(await item.evaluate(node => {
       const box = node.getBoundingClientRect();
