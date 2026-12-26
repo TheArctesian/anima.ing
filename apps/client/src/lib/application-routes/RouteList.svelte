@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from '$lib/icons/Icon.svelte';
+  import Notice from '$lib/states/Notice.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Segmented from '$lib/forms/segmented/Segmented.svelte';
   import HostingToolbar from '$lib/hosting/toolbar/HostingToolbar.svelte';
@@ -21,6 +22,9 @@
     { value: 'PRIVATE', label: 'Private', count: counts.PRIVATE },
   ]);
   const busy = $derived(store.checking.size > 0);
+  // Check all also visits filtered rows. The inspector already reports its own failure.
+  const failures = $derived(store.routes.filter(route => route.id !== store.selected && store.checkProblems.has(route.id)));
+  const firstFailure = $derived(failures[0]);
   const views: { value: RouteView; label: string }[] = [
     { value: 'routes', label: 'Routes' },
     { value: 'redirects', label: 'Redirects' },
@@ -50,6 +54,13 @@
   <HostingToolbar find="Find a route" machines={store.machines} bind:machine={store.machine} bind:search={store.search} pills={options} bind:pill={store.filter} readAt={store.readAt} busy={store.status === 'loading'} onrefresh={() => void store.load()} />
 </div>
 <p class="note">{summary(store.viewRoutes)}</p>
+{#if firstFailure && !busy}
+  <Notice
+    tone="error"
+    title={failures.length === 1 ? 'Route check failed' : `${String(failures.length)} route checks failed`}
+    line={`${firstFailure.name} — ${store.checkProblems.get(firstFailure.id) ?? ''}`}
+  />
+{/if}
 
 {#snippet rows(list: readonly ApplicationRoute[], label: string)}
   <ul class="table" aria-label={label}>
@@ -63,7 +74,11 @@
         <button type="button" class="row" aria-pressed={store.selected === route.id} onclick={() => { store.select(route.id); }}>
           <span class="cell"><b class="name"><Icon name="carbon:earth" size="sm" />{route.name}</b><span class="sec">{kindAndAccess(route)}</span></span>
           <span class="cell"><span>{to.head}</span><span class="sec target">{to.detail}</span></span>
-          <span class="cell"><StatusWord tone={proof.tone} label={proof.label} /><StatusWord tone={certificate.tone} label={certificate.label} /></span>
+          <span class="cell">
+            {#if store.checkProblems.has(route.id)}<StatusWord tone="degraded" label="Check failed" />{/if}
+            <StatusWord tone={proof.tone} label={proof.label} />
+            <StatusWord tone={certificate.tone} label={certificate.label} />
+          </span>
           <span class="cell end"><span>{passed.head}</span><span class="sec">{passed.detail}</span></span>
           <span class="chevron"><Icon name="carbon:chevron-right" size="sm" /></span>
         </button>

@@ -153,6 +153,23 @@ it('H21: on a hub that a person hosts the record is the name at the address of t
   expect(record).toContain('the public address of this hub');
 });
 
+it('H108: a failed batch keeps previous proof and marks each route until its own check succeeds', async () => {
+  const store = await open();
+  calls.checkFails = NO_SECOND_FACTOR;
+  await store.checkAll();
+  flushSync();
+  expect(document.querySelectorAll('[role="alert"]')).toHaveLength(1);
+  expect(document.querySelector('[role="alert"]')?.textContent).toContain('5 route checks failed');
+  expect(row('wiki.example.com')?.textContent).toContain('Check failed');
+  expect(row('wiki.example.com')?.textContent).toContain('Waits for TXT record');
+  calls.checkFails = undefined;
+  await store.check('route-wiki');
+  flushSync();
+  expect(row('wiki.example.com')?.textContent).not.toContain('Check failed');
+  expect(row('vault.example.com')?.textContent).toContain('Check failed');
+  expect(document.querySelector('[role="alert"]')?.textContent).toContain('4 route checks failed');
+});
+
 it('SF-232: Check now shows the refusal of the hub on the page of the route', async () => {
   await open();
   row('vault.example.com')?.click();
