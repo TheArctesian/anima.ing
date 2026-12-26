@@ -1,7 +1,7 @@
 ---
 kind: Plan
 state: Approved. R-965 approves PRB-001 to PRB-040. No task is started. A change of a contract needs its own ruling (CON-001)
-evidence: Version 2 (2026-12-25): R-965 (operator, 2026-12-25: "Approve and push") approves PRB-001 to PRB-040 and the tasks PB0 to PB8. R-966 (2026-12-25) decides OD-PRB1: a problem is a trigger of a bot. R-964 (2026-12-25) decides OD-PRB2: the hub picks the best machine for the run. R-961 (2026-12-25) decides OD-PRB7: on a machine of the operator, the run has their login. R-960 (2026-12-25) decides OD-PRB3: the agent repairs with no approval, with three protections. R-959 (2026-12-25) adds the option "Ask first for risky changes". R-963 (2026-12-25) decides OD-PRB5: the agent starts and tells the person at once, at each hour. R-967 (2026-12-25) decides OD-PRB6: the hub waits 3 minutes. R-962 (2026-12-25) decides OD-PRB4: a run on the hub can read the last lines of a service log. Version 1 (2026-12-25) is the first form, written at the word of the operator in chat. Nothing is built. It has no open decision.
+evidence: Version 2 (2026-12-25): R-965 (operator, 2026-12-25: "Approve and push") approves PRB-001 to PRB-040 and the tasks PB0 to PB8. R-966 (2026-12-25) decides OD-PRB1: a problem is a trigger of a bot. R-964 (2026-12-25) decides OD-PRB2: the hub picks the best machine for the run. R-961 (2026-12-25) decides OD-PRB7: on a machine of the operator, the run has their login. R-960 (2026-12-25) decides OD-PRB3: the agent repairs with no approval, with three protections. R-959 (2026-12-25) adds the option "Ask first for risky changes". R-963 (2026-12-25) decides OD-PRB5: the agent starts and tells the person at once, at each hour. R-967 (2026-12-25) decides OD-PRB6: the hub waits 3 minutes. R-962 (2026-12-25) decides OD-PRB4: a run on the hub can read the last lines of a service log. Version 1 (2026-12-25) is the first form, written at the word of the operator in chat. Nothing is built. PB2 (2026-12-26): the contract texts are a draft in `contracts/proposed/`, and OD-PRB8 asks for their ruling.
 ---
 
 # Plan: problems that start an agent (a check fails, an agent finds the cause and repairs it)
@@ -13,7 +13,7 @@ From: the operator, 2026-12-25, in the session that compared Anima.ing with Pi R
 Status: the header of this document holds the state (PLN-020). Approved by R-965; it was `proposals/problem-agents.md` before.
 Map: [work-plan.md](../work-plan.md), categories See and Use. It serves row 4.24 of the
 [priority order](../plan/priorities.md), because it adds a trigger to the bots of Code (THR-261).
-Identifiers: PRB-001 to PRB-040, OD-PRB1 to OD-PRB7, tasks PB0 to PB8.
+Identifiers: PRB-001 to PRB-040, OD-PRB1 to OD-PRB8, tasks PB0 to PB8.
 Language: STE (design specification Section 0).
 
 ## 1. The plan in short
@@ -234,3 +234,4 @@ R-965 approves these tasks. A session claims a task before it builds (PLN-022). 
 | OD-PRB5 | Does the agent start at night, or wait for the morning? | (A) At once. (B) Only the message waits, by your quiet hours. (C) Both wait. Recommendation: B | Decided (R-963): A, against the recommendation. The messages do not wait either |
 | OD-PRB6 | How long does the hub wait before it starts an agent? | (A) 3 minutes. (B) 10 minutes. (C) None. Recommendation: A | Decided (R-967): A |
 | OD-PRB7 | When the run works on a machine that is not the hub, what can it reach? | (A) The same as on the hub: a locked container with no login, so it can only look. Until that container exists on nodes, only the hub is a candidate. (B) Your login, as each thread has. Then each node can be picked at once, but the agent can change your machines with no question. Recommendation: A, because the run starts with nobody there and reads text of a broken machine | Decided (R-961): B, against the recommendation |
+| OD-PRB8 | Do you accept the contract texts of the first version ([problem-agents.md](../../contracts/proposed/problem-agents.md) and its K1 file, task PB2)? | (A) Accept them: PB3 can start after its security read. (B) Change them first; say what. (C) Do not accept them. Recommendation: A. The first version only reports: it runs on the runner of the hub, holds no credential of a device, and only a person in the application can turn it on. Only a check that goes Down starts it, because the hub does not send the other two kinds of PRB-002 yet | Open |

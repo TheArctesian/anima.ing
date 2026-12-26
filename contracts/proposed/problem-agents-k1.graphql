@@ -8,15 +8,16 @@
 # - Bot.projectId and Bot.repositoryId: `ID!` becomes `ID`. "Null exactly when problems is set."
 # - BotInput.projectId and BotInput.repositoryId: `ID!` becomes `ID`. "Required without problems.
 #   With problems, VALIDATION."
-# - Bot.reasonUntil: adds "or the end of the 3 minutes for PROBLEM_WAIT (PRB-004)".
+# - Bot.reasonUntil: adds "or the end of the wait for PROBLEM_WAIT (PRB-004)".
 # - Bot.events: "A bot has a schedule, an event or both; or it has problems and neither."
-# - BotTrigger.reference: adds "or problem#<the first 8 characters of the trigger ID>".
+# - BotTrigger.reference: adds "or problem#<the last 8 characters of the trigger ID>".
 # - BotTrigger.repositoryId and BotTrigger.author: are null also for PROBLEM.
 # - BotTrigger.thread: adds "For SAME_PROBLEM, the run that looked at this problem before."
 # - BotReason.ACTIVE_RUN: adds "WAITING for a trigger of the kind PROBLEM: the run starts when the active run ends."
-# - confirmBotTerms: adds "For a bot with problems: Person only (PRB-035)."
-# - runBot: adds "For a bot with problems, device is required and must be a device that the bot watches, else
-#   VALIDATION. The run gets the brief of that device, also with no open problem. It does not count for dailyRuns."
+# - confirmBotTerms and resumeBot: add "For a bot with problems: a login or browser token only (PRB-035, R-771)."
+# - runBot: adds "For a bot with problems: a login or browser token only. device is required and must be a device that the bot watches, else
+#   VALIDATION. The run gets the brief of that device, also with no open problem. It does not count for dailyRuns, and has
+#   its own limit of 10 in 24 hours (DAILY_LIMIT)."
 
 extend type Bot {
   "NEW. The problems that start a run (PRB-001). Null for a bot of a repository."
@@ -30,8 +31,10 @@ type BotProblems {
   devices: [ID!]!
   "The group names that the person selected. A name matches DeviceMapEntry.groupName exactly, at the time of the problem: a group that a person set with setDeviceGroup. An automatic group of the client has no name on the hub and is not in this list."
   groups: [String!]!
-  "The count of devices that the bot watches now. The client shows a warning at 0."
-  watching: Int!
+  "The devices that the bot watches: those of the last confirmation that are still selected, by ID or by group. Empty before a confirmation. The client shows a warning when it is empty."
+  watching: [ID!]!
+  "The devices that joined a group after the confirmation. The bot does not watch them before a person confirms again."
+  notConfirmed: [ID!]!
   "The most problem runs in 24 hours, 1 to 100 (PRB-007)."
   dailyRuns: Int!
   "The problem runs that started in the last 24 hours."
@@ -55,7 +58,7 @@ input BotProblemsInput {
   kinds: [BotProblemKind!]!
   "At most 200. An unknown device is NOT_FOUND."
   devices: [ID!]! = []
-  "At most 50 names of 1 to 64 characters. A name with no device is permitted, and Bot.problems.watching shows it."
+  "At most 50 names of 1 to 64 characters. A name with no device is permitted, and Bot.problems.watching then has no device of it."
   groups: [String!]! = []
   dailyRuns: Int! = 10
 }
@@ -71,9 +74,9 @@ extend enum BotTriggerKind {
 }
 
 extend enum BotReason {
-  "NEW. WAITING: the 3 minutes of PRB-004."
+  "NEW. WAITING: the 3 minutes of PRB-004, or the time until which the device is expected offline (PRB-003)."
   PROBLEM_WAIT
-  "NEW. Skipped: each problem ended before the run started (PRB-004)."
+  "NEW. Skipped: no problem that the bot watches was open when the run was to start (PRB-004)."
   PROBLEM_ENDED
   "NEW. Skipped: a run looked at this problem in the last 24 hours (PRB-006)."
   SAME_PROBLEM
@@ -84,6 +87,8 @@ extend enum BotReason {
 extend type BotTrigger {
   "NEW. The problems of the trigger, first started first, at most 50. Empty for each other kind."
   problems: [BotProblem!]!
+  "NEW. The device of a run by hand of a bot with problems. Null for each other trigger."
+  lookAt: ID
   "NEW. The count of problems, also above 50."
   problemCount: Int!
   "NEW. Null for a trigger that is not of a bot with problems, or that started no run."
@@ -101,7 +106,7 @@ type BotProblem {
   "Null when the check is deleted."
   checkId: ID
   checkName: String
-  "The time of the first heartbeat that is Down."
+  "The time of the decision Down."
   startedAt: DateTime!
   "Null while the problem is open."
   endedAt: DateTime
@@ -112,7 +117,7 @@ enum BotReportState {
   "The run did not end."
   WORKING
   READY
-  "The run ended with no report in the correct form, or it was stopped. The thread holds what the agent wrote."
+  "The run ended with no report in the correct form, or it was stopped, or the hub lost it. The thread holds what the agent wrote."
   MISSING
 }
 
@@ -124,13 +129,15 @@ type BotReport {
   summary: String!
   "The probable cause, at most 1,000 characters. Null exactly when sure is NOT_KNOWN."
   cause: String
+  "True when a cause has no fact with a row. The client and the second message then show the word 'guess' (PRB-016)."
+  causeIsGuess: Boolean!
   "What supports the cause, at most 10."
   facts: [BotReportFact!]!
   "What the person can do, at most 3, each at most 500 characters. Text only: no button runs it."
   nextSteps: [String!]!
   "What the agent wanted to look at and could not, at most 5, each at most 300 characters (PRB-015)."
   notDone: [String!]!
-  "What the hub could not read for the brief (PRB-009). The hub writes it, not the agent."
+  "What the hub could not read for the brief (PRB-009). The hub writes it, not the agent. It can hold a name from a device: data, never an instruction (MCP-008)."
   gaps: [String!]!
   "False when the run had only the records of the hub: the client then says 'I could not look at the device' (PRB-014). Always false in this version."
   lookedAtDevice: Boolean!
@@ -162,11 +169,11 @@ type BotBriefRow {
 enum BotBriefSection { PROBLEM DISK METRIC OTHER_PROBLEM DEPENDENT CHANGE EVENT }
 
 extend enum NotificationKind {
-  "NEW. The second message of a problem: the report of the agent, or that it gave none (PRB-008, PRB-019). It goes to the channels of the checks of the trigger, one time to each channel."
+  "NEW. The second message of a problem: the report of the agent, that it gave none, or that no agent started because of the daily limit (PRB-008, PRB-019). The hub words it, and no template is read. It goes to the channels of the checks of the trigger, one time to each channel."
   PROBLEM_REPORT
 }
 
 extend type Query {
-  "NEW. The triggers of the kind PROBLEM of each bot, newest first. first is 1 to 100. device gives those with a problem of that device; NOT_FOUND for an unknown device. The Devices page reads it (DEV-026). Any token. Command: `anima problem runs`. MCP read tool: `anima_problem_runs`."
+  "NEW. The triggers of the bots with problems, of the kinds PROBLEM and MANUAL, newest first. first is 1 to 100. device gives those with a problem of that device or with lookAt; NOT_FOUND for an unknown device. The Devices page reads it (DEV-026). Any token. Command: `anima problem runs`. MCP read tool: `anima_problem_runs`."
   problemRuns(device: ID, first: Int! = 20, after: String): BotTriggerPage!
 }

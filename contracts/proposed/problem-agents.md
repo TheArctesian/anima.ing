@@ -7,8 +7,16 @@ changes of K2, K3 and K12. Task PB3 moves each part to its contract with the cod
 
 ## 1. What this version is
 
-A check goes Down. The hub waits 3 minutes, makes the brief, and starts a run **on the hub**. The run has no login and
-no way into a device (K12 Section 3). It ends with a report. It changes nothing.
+A check goes Down. The hub waits 3 minutes, makes the brief, and starts a run **on the runner of the hub** (K12). The run holds no credential of
+a device (K12 Section 3), and it starts only while the firewall keeps it away from the devices. It ends with a report.
+
+- **Only the runner of K12.** On a hub of the one-click install, the place "the hub" is the node of the same computer (K12 Section 10, R-782): a run there has
+  the login of the operator. So a bot with `problems` never runs on a node before PB8. When the hub has no runner, `makeBot`, `changeBot`,
+  `confirmBotTerms` and `runBot` give UNAVAILABLE: "This hub cannot run problem agents yet." The start checks it again.
+- **Only behind the firewall.** The run starts only while `egress` is `restricted`. With `unknown`, where other bots run (K12 Section 2.4), it waits with
+  RUNNER_NOT_READY.
+- **The run has the internet.** The program needs its vendor, and the runner does not limit the other addresses. Text of a broken device can make the
+  agent send the brief to a different address. The brief is redacted (RED-001), and the run holds the sign-in of the program. The warning of Section 2 says so.
 
 Not in this text, because each part needs its own text and ruling:
 
@@ -28,42 +36,56 @@ person sets, and each change of a bot clears its confirmation (THR-273).
   place, `anyDevice`, `localModel`, schedule, events, workers. A different value is VALIDATION on its field.
   The reason: a run with a repository holds a token that can push (OD-THR158), and the brief holds text that an attacker can write.
 - `changeBot` cannot change a bot of one sort into the other: VALIDATION on `problems`.
-- `makeBot` and `changeBot` stay Write. `confirmBotTerms` of a bot with `problems` is Person only: FORBIDDEN for an API key
-  and for a request that declares an AI agent. So an agent can prepare such a bot, and only a person can turn it on.
-- The form and the command must say before the confirmation: "The facts about your devices go to <vendor of the program>."
-- `botExport` of such a bot gives the kinds and `dailyRuns`, and never a device or a group. An older hub refuses that file.
+- `makeBot`, `changeBot`, `pauseBot`, `stopBot` and `deleteBot` stay Write. `confirmBotTerms`, `resumeBot` and `runBot` of a bot with `problems` take a login
+  or browser token only (`person::in_app`, R-771). They refuse an API key, a request that declares an AI agent, and the token of the command
+  line, because an agent at the computer of the person can run `anima`. So an agent can prepare or stop such a bot, and cannot turn it on.
+- The confirmation keeps the IDs of the devices that the selection gives at that time. A device that joins a group later is in `notConfirmed`, and the bot does
+  not watch it. A device that leaves the selection is not watched from that moment.
+- The form must say before the confirmation: "The facts about these devices go to <vendor of the program>. Text from a broken device can make the
+  agent send them to someone else." It lists the devices.
+- `botExport` of such a bot gives the kinds and `dailyRuns`, and never a device or a group. Its format is `anima.bot/2`, so a hub that reads only version 1 refuses the file. An import leaves the devices empty.
 
 ## 3. The trigger
 
-### 3.1 The start
+### 3.1 The start and the end of a problem
 
-1. The decision that writes the notification Down (`notifications::decision`) also writes the start of the problem, in the same
-   transaction, and also when the check has no channel. Still Down writes nothing. So a check in maintenance starts nothing (PRB-003).
-2. A bot takes the problem when it watches the device, is not paused and its terms are confirmed. When more than one bot can take it, the
-   oldest bot takes it, and the others write nothing (PRB-006).
-3. The first problem makes a trigger with the outcome WAITING and the reason PROBLEM_WAIT. Each problem that the same bot takes before the end of the 3
-   minutes goes into the same trigger. A later problem does not make the wait longer.
-4. A paused bot counts one skipped trigger for each problem, as THR-279 says. A bot with terms that are not confirmed writes a
-   trigger with TERMS_NOT_CONFIRMED only if it has no waiting trigger.
+1. The decision that writes the notification Down (`notifications::decision`) also opens a row of `problem_starts`, and also when the check has no channel.
+   Still Down opens nothing. A check in maintenance gets no decision, so it opens nothing (PRB-003). The write has its own savepoint and `on conflict do
+   nothing`: a fault of it never drops a heartbeat or a notification (PRB-008).
+2. These end a problem: the decision that the check is back (Up or Degraded), a pause or a deletion of the check, and a deletion of the device. Unknown and
+   maintenance do not end it.
+3. A round of `bots`, not the heartbeat, gives each new row to a bot, at most 5 seconds later. A bot can take it when it watches the device, is not
+   paused and its terms are confirmed. When more than one can, the oldest takes it, and the others write nothing (PRB-006). A row that no bot takes is done:
+   a bot that is confirmed later does not take it.
+4. A paused bot that would take the problem counts one skipped trigger (THR-279).
 
-### 3.2 The end of the wait
+### 3.2 The wait and the start of the run
 
-The hub does these checks in this order, in one transaction. The first that applies decides:
+- Each problem has its own `ready_at`: its start and 3 minutes (R-967). When the device has `expectedOfflineUntil` later than that, it is that time.
+- A bot has at most one waiting trigger of this kind. A problem that the bot takes joins it, with each reason of the wait. With none, it makes one
+  with WAITING and PROBLEM_WAIT.
+- The round looks at a waiting trigger when a `ready_at` passes, when a run of the bot ends, and when a gate opens. It does the checks below in this order in one
+  transaction, with the row of the bot locked. The first that applies decides.
 
 | Check | Result |
 | --- | --- |
-| No problem of the trigger is open, or each open one is in maintenance now | SKIPPED, PROBLEM_ENDED |
-| Each open problem had a run in the last 24 hours, of any bot, for the same check | SKIPPED, SAME_PROBLEM, with the thread of that run |
-| The bot started `dailyRuns` problem runs in the last 24 hours | REFUSED, DAILY_LIMIT |
-| A run of the bot is active | WAITING, ACTIVE_RUN. New problems join this trigger. The checks run again when the run ends |
-| A gate of THR-264, THR-276 or THR-283 is closed | WAITING with its reason, as for each bot. The checks run again when the gate opens |
+| The bot is paused | SKIPPED, PAUSED |
+| No problem is open on a device that the bot watches now, outside maintenance | SKIPPED, PROBLEM_ENDED |
+| No such problem has passed its `ready_at` | WAITING, PROBLEM_WAIT |
+| Each such problem had a run in the last 24 hours, of any bot, for the same check | SKIPPED, SAME_PROBLEM, with the thread of the newest run |
+| The bot started `dailyRuns` runs of this kind in the last 24 hours | REFUSED, DAILY_LIMIT |
+| A run of the bot is active | WAITING, ACTIVE_RUN |
+| A gate of THR-264, THR-276 or THR-283 is closed | WAITING with its reason |
 | None | STARTED |
 
-- A trigger waits at most 24 hours (THR-265). A bot has at most one waiting trigger of this kind.
-- A problem with an older run stays in the list of a trigger that starts for a different problem.
-- After a restart, the hub continues each wait from its stored time. A wait that ended while the hub was off ends at once.
-- With DAILY_LIMIT the hub sends one PROBLEM_REPORT: "No agent started: the limit of today is reached." It sends this one time in 24 hours for each bot.
-- Quiet hours delay no run and no PROBLEM_REPORT of this trigger (PRB-040).
+- "Such problem" in the rows after PROBLEM_WAIT is one that has passed its `ready_at`. A problem that has not goes to a new trigger with
+  PROBLEM_WAIT when the first one starts, is skipped or is refused. So no run starts for a problem of less than 3 minutes.
+- The 24 hours of THR-265 count for each problem. A problem that waited for 24 hours leaves the trigger; when none is left: SKIPPED, WAITED_TOO_LONG.
+- For SAME_PROBLEM, each run that the runner accepted counts, also one that failed, was stopped or was lost. A run by hand does not count.
+- The round that starts the waiting triggers of the other bots must not take a trigger of this kind.
+- All times are in the store. After a restart the hub continues, and a time that passed while it was off counts at once.
+- With DAILY_LIMIT the hub sends one PROBLEM_REPORT: "No agent started: the limit of today is reached.", one time in 24 hours for each bot.
+- Quiet hours delay no run and no PROBLEM_REPORT (PRB-040).
 
 ### 3.3 What the plan says differently
 
@@ -73,17 +95,22 @@ that only its runner writes (K12 Section 7.3), and the run is gone. So the trigg
 PRB-002 names three kinds. This version has one. NOT-010 is approved and not built. A threshold alert is only in
 test builds, and only for the processor and the memory. A full disk starts a run only when a check of the operator goes Down for it.
 
+PRB-003 also names the modes Muted and Retired. The hub does not have them yet. They join these rules with MW-005.
+
 ## 4. The prompt
 
 The hub composes the prompt in this order (THR-263, THR-269):
 
 1. The instructions of the bot.
 2. Fixed text of the hub: what started the run, that the run cannot reach a device, and the form of Section 5.
-3. The brief of each device with an open problem (`problem_brief::for_agent`), in one fence with one random mark. At most 5 devices; the
-   others have one line each. Each row has a label that is unique in the prompt: `P1` a problem, `K1` the disk, `M1` a metric, `O1` another
-   problem, `D1` a device that depends on it, `C1` a change, `E1` an event.
+3. The brief of each device with a problem of the run, at most 5 devices, in one fence with one random mark. Each other device has one line in the fence.
+   Each row has a label that is unique in the prompt: `P1` a problem, `K1` the disk, `M1` a metric, `O1` another problem, `D1` a device that depends on
+   it, `C1` a change, `E1` an event.
 
-The prompt has at most 128 KiB. The hub removes rows from the end of the longest section until it fits, and says so in the gaps. It never cuts the instructions.
+`problem_brief::for_agent` cannot make this: it takes one brief and gives no labels. PB3 adds a function that gives the rows of some briefs and one that puts
+all rows in one fence. The hub removes rows from the end of the longest section until the text in the fence is below the 65,536 characters of
+`text-fence` and the prompt below 128 KiB. Only then does it give the labels, so each label is of a row that the agent got. It says in the gaps what it
+removed, and never cuts the instructions. It stores the labels and rows with the trigger before the start.
 
 ## 5. The report
 
@@ -105,24 +132,41 @@ uses the last such block. Text outside it stays in the thread only.
 - The hub reads at most 32 KiB of the block, refuses an unknown member, and refuses a list or a text over its limit in K1.
 - Then it does this to each text, in this order: remove control characters, make one line, redact (RED-001).
 - A `row` that the prompt did not hold gives a fact with no row. `sure` with no fact that has a row becomes `probable`.
+- A cause with no fact that has a row gives `causeIsGuess`.
 - A block that the hub refuses, or no block, gives `reportState: MISSING`. The hub does not ask the agent again (PRB-018).
 - The client and the command show a text of a report as plain text: no Markdown, no link and no picture.
 
 The report is the word of an agent that read text of a broken device. It can be wrong, or an attacker can shape it. No code may use a report
 to start or to approve an action.
 
+### 5.1 The end of a run
+
+One transaction frees the bot, writes the report and puts the second message in the queue. The settle after a restart of the hub uses the same transaction, so no
+run stays WORKING.
+
+| End | Report | Second message |
+| --- | --- | --- |
+| Succeeded, with a block that the hub accepts | READY | Yes |
+| Succeeded with no such block, failed, lost, or out of time | MISSING | Yes |
+| A person or a key stopped it (`stopBot`) | MISSING | No |
+| The runner refused the start | None: it was no run. The trigger waits again | No |
+
+The hub must keep who ended the run: today its end holds only "refused" and "succeeded".
+
 ## 6. The second message
 
-`PROBLEM_REPORT` goes one time to each channel of the checks of the trigger, after the report is READY or MISSING.
+`PROBLEM_REPORT` goes one time to each channel that the checks of the trigger have at the end of the run. The hub words it (`has_own_words`): the default template
+of Down would announce a second Down. A run by hand sends none.
 
 | State | Text |
 | --- | --- |
-| READY, `sure` or `probable` | "<device>: <summary>" and, for `probable`, "This is probable, not sure." |
+| READY, `sure` or `probable` | "<device>: <summary>", then "This is probable, not sure." for `probable`, or "This is a guess." for `causeIsGuess` |
 | READY, `not_known` | "<device>: the agent did not find the cause." |
 | MISSING | "<device>: the agent gave no report." |
+| The daily limit | The sentence of Section 3.2 |
 
-The placeholders of the templates are those of the kind DOWN, with `message` as the summary. A push follows MOB-070: outside its sealed part it holds
-only the version, the kind, the opaque ID of the trigger, a tag and fixed words. A report that comes after the person stopped the run sends nothing.
+`<device>` is the device of the first problem, and "and 3 more" when there are others. A push follows MOB-070: outside its sealed part it holds only the
+version, the kind, the opaque ID of the thread (of the device, when no run started), a tag and fixed words.
 
 ## 7. K2, range 1100–1119 of `fleet/bots`
 
@@ -131,26 +175,29 @@ The next free migration of the range:
 - `bots.bots`: `project_id` and `repository_id` can be null, and are null exactly when `problem_kinds` is not empty. New: `problem_kinds text[] not null
   default '{}'` of (`check_down`), `problem_groups text[] not null default '{}'`, `problem_daily_runs int null` (1 to 100, set exactly with a kind). A check
   holds the rule of Section 2. `bots_trigger` also permits a kind.
-- `problem_devices` (`bot_id` fk cascade, `device_id` fk `devices.devices` cascade, pk of both).
-- `problem_starts` (`id uuid pk`, `check_id` fk `checks.checks` cascade, `device_id` fk cascade, `started_at`, `ended_at null`). At most one open row for each check.
-  The decision writes it. The hub deletes an ended row after 30 days when no trigger names it.
-- `triggers`: `kind` also takes `problem`. New: `wait_until timestamptz null`.
-- `trigger_problems` (`trigger_id` fk cascade, `kind`, `check_id null` and `device_id null` fk set null, `started_at`, `ended_at null`; index `(check_id, started_at desc)`).
-- `reports` (`trigger_id` pk fk cascade, `at`, `sure null`, `body jsonb null`): both null for MISSING. It holds text of an agent and of devices, so the diagnosis
-  file and each log leave it out (LOG-007).
+- `problem_devices` (`bot_id` fk cascade, `device_id` fk `devices.devices` cascade, `selected boolean`, `confirmed boolean`, pk of both): the devices selected by
+  ID, and those of the last confirmation.
+- `problem_starts` (`id uuid pk`, `check_id null` and `device_id null` fk set null, `started_at`, `ended_at null`, `given_at null`, set when the round is done with
+  it). At most one open row for each check. The deletion of a check or device sets `ended_at` in the same transaction. The hub deletes an ended row after 30
+  days when no `trigger_problems` names it.
+- `triggers`: `kind` also takes `problem`. New: `look_at uuid null` (only for `manual`) and `brief_rows jsonb null` (label, section and text of each row).
+- `trigger_problems` (`trigger_id` fk cascade, `problem_id` fk `problem_starts`, `ready_at`, pk of both). The end of a problem is read from `problem_starts`.
+- `reports` (`trigger_id` pk fk cascade, `at`, `sure null`, `body jsonb null`): both null for MISSING.
+- `brief_rows` and `reports` hold text of devices and of an agent, so the diagnosis file and each log leave them out (LOG-007).
 
 `notifications.outbox` and `notifications.deliveries` also take the kind `problem_report`.
 
 ## 8. K3
 
-- `notifications` gives a port, `Starts`, that the wiring fills with `bots::problems`. `notifications` does not import `bots`.
-- `bots` gets the edges `checks`, `devices`, `metrics` and `events` for the facts of the brief, read only, and the crate `problem-brief`.
-  The brief reads the audit log of one device from the store, so it does not have the limit of 15 pages that `anima problem brief` has.
-- `confirmBotTerms` asks `person_only` when the bot has `problems`.
+- `notifications` owns no table of `bots`. It gives a port, `Problems` (opened, ended), that the wiring fills with `bots::problems`, and does not import `bots`.
+  `checks` and `devices` call the same port for a pause and a deletion.
+- `bots` gets the edges `checks`, `devices`, `metrics` and `events` for the facts of the brief, read only; `maintenance` for "in maintenance now";
+  `notifications` to queue PROBLEM_REPORT; and the crate `problem-brief`. PB3 must check that the graph of K3 has no cycle with the port.
+- The brief reads the audit log of one device from the store, so it does not have the limit of 15 pages that `anima problem brief` has.
 
 ## 9. K12
 
-No message and no member changes. `workspace` and `git` are absent for a bot with no repository, and the run gets an empty workspace
+No message and no member changes. The hub starts a problem run only with `egress` `restricted` (Section 1). `workspace` and `git` are absent for a bot with no repository, and the run gets an empty workspace
 (Section 5.4). `limits.seconds` is 900 for a problem run. Section 5.4 gets this sentence: "Both are absent also for a bot with `problems`."
 
 ## 10. The audit log
@@ -164,16 +211,16 @@ No message and no member changes. `workspace` and `git` are absent for a bot wit
 ## 11. Older applications
 
 `Bot.projectId` and `Bot.repositoryId` can be null. A released `anima` or application expects a value. Its list of bots fails when the hub has one
-bot with `problems`, and works again when that bot is deleted. PB3 must first make each reader accept null, and that
-release must be out before a hub lets a person make such a bot. `anima` must say "Update anima" for it.
+bot with `problems`, and works again when that bot is deleted. PB3 must first make each reader accept null, and also the new values of
+`BotTriggerKind`, `BotReason` and `NotificationKind`. That release must be out before a hub lets a person make such a bot. `anima` must say "Update anima" for it.
 
 ## 12. Commands (CMD-030)
 
 | Function | `anima` | MCP |
 | --- | --- | --- |
 | Make or change | `anima code bot make --problem check-down --watch-device <DEVICE>... --watch-group <NAME>... --daily-runs 10` (`--device` is the place of a run today) | `anima_bot_make`, `anima_bot_change` |
-| Turn on | `anima code bot confirm` | None: a person does it |
-| Try it now | `anima code bot run <BOT> --look-at <DEVICE>` | None, as today: no MCP tool starts a bot |
+| Turn on | None: `anima code bot confirm` says to open the application (Section 2) | None |
+| Try it now | None: `anima code bot run` says to open the application | None, as today |
 | The runs and reports | `anima problem runs [DEVICE]` | `anima_problem_runs` |
 
 ## 13. Tests that PB3 must have
@@ -183,4 +230,8 @@ release must be out before a hub lets a person make such a bot. `anima` must say
 - A check that goes Down and Up for 24 hours starts one run.
 - The report parser gets hostile blocks: two blocks, 1 MiB, an unknown row, a control character, a secret, a link, a Markdown picture.
 - A brief with a report block in a check message: the hub uses only the block of the final message.
-- An API key and a declared agent cannot confirm. No audit entry, log line or error holds a text of a report.
+- A problem that joins 5 seconds before the active run ends does not start a run before its own 3 minutes.
+- A check is deleted, or paused, in the wait; the device leaves the group; the bot is paused; maintenance starts: no run starts.
+- The hub stops in each step of the end of a run: one report and one message.
+- A one-click hub refuses the bot. `egress` `unknown` starts nothing.
+- An API key, a declared agent and the token of the command line cannot confirm, resume or run. No audit entry, log line or error holds a text of a report.
