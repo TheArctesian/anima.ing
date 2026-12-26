@@ -189,6 +189,6 @@
 
   :root [data-settings-page] .phone-leave {
     display: grid;
-    margin-block-start: var(--space-3);
+    padding-block: var(--space-3);
   }
 }

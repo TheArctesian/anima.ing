@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { capabilities } from '$lib/platform/platform';
   import { useHub } from '$lib/hub/context';
   import { provideLocal } from './local.svelte';
   import { tick, untrack } from 'svelte';
@@ -52,7 +53,7 @@
 
 <svelte:window {onkeydown} />
 
-<div class="modes" class:visible>
+<div class="modes" class:visible data-frameless-modes={visible && capabilities().framelessWindow ? '' : undefined}>
   {#if visible}
   <div class="switch" role="group" aria-label="Code and Chat modes" bind:this={control}>
     <Tooltip text="Chat ({shortcut})" side="below">
@@ -94,6 +95,28 @@
 
   .switch :global(button[aria-pressed='true']) {
     box-shadow: inset 0 0 0 var(--border-thin) var(--border-subtle);
+  }
+
+  /* In a narrow frameless window the list, mode switch and three window buttons share one row.
+     The control tokens grow with the text. Use touch targets here so all six still fit at 200%. */
+  @media (width < 30rem) {
+    [data-frameless-modes] :global(.corner) {
+      --control-sm: var(--target-min-touch);
+
+      inset-inline-start: var(--space-1);
+    }
+
+    [data-frameless-modes] .switch {
+      --code-control-dense: var(--target-min-touch);
+
+      inset-block-start: calc((var(--code-band) - var(--target-min-touch)) / 2);
+      inset-inline-start: calc(var(--target-min-touch) + var(--space-1) * 2);
+      padding-inline: 0;
+    }
+
+    [data-frameless-modes] .chat :global([data-switch-room] > [data-code-band]) {
+      padding-inline: 0;
+    }
   }
 
   .inactive {

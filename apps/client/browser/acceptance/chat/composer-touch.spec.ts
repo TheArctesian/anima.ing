@@ -1,0 +1,74 @@
+import { expect, test } from '../../test-hub';
+import { installDesktopShell } from '../../gallery/threads/desktop-shell';
+import { EVERY_STATE } from '../../gallery/threads/scenario';
+
+test.use({ signedIn: true, hasTouch: true });
+
+const plainChat = {
+  model: 'local-model-with-a-long-display-name',
+  prompt: 'Review the latest changes and summarise the risks.',
+  reply: 'The review is ready.',
+};
+
+for (const [width, height, size] of [[320, 680, 200], [390, 844, 200], [320, 680, 100]] as const) {
+  test(`DS-10: send from Chat at ${width}px and ${size}% text without hitting the model picker`, async ({ page, context, watch }, info) => {
+    await page.setViewportSize({ width, height });
+    await installDesktopShell(context, { ...EVERY_STATE, plainChat });
+    const theme = width === 320 ? 'dark' : 'light';
+    await page.addInitScript(value => localStorage.setItem('anima.theme', value), theme);
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: width === 320 ? 'no-preference' : 'reduce' });
+    await page.goto('/code');
+    await page.getByRole('button', { name: 'Chat mode', exact: true }).tap();
+    const form = page.getByRole('form', { name: 'Chat composer' });
+    const picker = form.getByRole('button', { name: 'Model, ' + plainChat.model });
+    const send = form.getByRole('button', { name: 'Send', exact: true });
+    await expect(picker).toBeVisible();
+    await page.evaluate(scale => { document.documentElement.style.fontSize = scale + '%'; }, size);
+    await page.evaluate(() => document.fonts.ready);
+    await form.getByRole('textbox', { name: 'Message' }).fill(plainChat.prompt);
+    await expect(form).toHaveCSS('translate', 'none');
+    await expect(send).toHaveAttribute('aria-disabled', 'false');
+    await page.screenshot({ path: info.outputPath('draft.png'), scale: 'css', animations: 'disabled' });
+    const buttons = form.getByRole('button');
+    await expect(buttons).toHaveCount(4);
+    const bounds = await buttons.evaluateAll(nodes => nodes.map(node => {
+      const { left, right, top, width, height } = node.getBoundingClientRect();
+      const clear = [0.1, 0.5, 0.9].every(part => node.contains(document.elementFromPoint(left + width * part, top + height / 2)));
+      return { left, right, width, height, clear };
+    }));
+    for (const [index, box] of bounds.entries()) {
+      expect(box.left).toBeGreaterThanOrEqual(bounds[index - 1]?.right ?? 0);
+      expect(box.right).toBeLessThanOrEqual(width);
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+      expect(box.clear).toBe(true);
+    }
+    await picker.tap();
+    const dialog = page.getByRole('dialog', { name: 'Model', exact: true });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('combobox', { name: 'Search models' }).press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(form.getByRole('textbox')).toHaveText(plainChat.prompt);
+    await expect(picker).toBeFocused();
+    await picker.press('Escape');
+    await expect(form.locator('[role="tooltip"]')).toHaveCount(0);
+    await send.tap();
+    const article = page.getByRole('article', { name: 'Reply from ' + plainChat.model });
+    await expect(article.getByRole('button', { name: 'Copy reply' })).toBeVisible();
+    await expect(form).toHaveCSS('translate', 'none');
+    await expect(page.locator('.chat .exchange')).toHaveCSS('translate', 'none');
+    await expect(form.locator('h2, [role="tooltip"]')).toHaveCount(0);
+    const reply = article.getByText(plainChat.reply, { exact: true });
+    await expect(reply).toBeInViewport();
+    await expect.poll(() => reply.evaluate(node => {
+      const box = node.getBoundingClientRect();
+      return node.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+    })).toBe(true);
+    await page.screenshot({ path: info.outputPath('reply.png'), scale: 'css' });
+    if (size === 200) {
+      await article.getByText('Reply details').tap();
+      await expect(article.getByText(plainChat.model, { exact: true })).toBeVisible();
+      await expect(article.getByText(/First text in/)).toBeVisible();
+    }
+    expect(watch.pageErrors).toEqual([]);
+  });
+}

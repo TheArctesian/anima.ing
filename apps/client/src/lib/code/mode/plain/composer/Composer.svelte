@@ -42,7 +42,7 @@
   <Files files={chat.files} problem={chat.draftTooLong ? '' : chat.attachmentProblem} disabled={held} />
   <div class="body">
     <!-- A drop goes on to the card's own drop zone, which takes it one time. -->
-    <Editor bind:this={editor} bind:value={chat.draft} label="Message" placeholder="Message the model" disabled={chat.pending !== null}
+    <Editor bind:this={editor} bind:value={chat.draft} label="Message" placeholder="Message…" disabled={chat.pending !== null}
       {onKey} onFiles={(files, how) => how === 'drop' || take(files)} />
   </div>
   <div class="footer">
@@ -89,6 +89,44 @@
     gap: var(--space-1);
     align-items: center;
     padding: 0 var(--code-composer-footer-pad) var(--code-composer-footer-pad);
+  }
+
+  @media (any-pointer: coarse), (width < 40rem) {
+    .footer {
+      --code-control-dense: var(--target-min-touch);
+      --code-composer-send: var(--target-min-touch);
+      --code-composer-chip: var(--target-min-touch);
+      --code-composer-chip-pad: var(--space-1);
+      --code-composer-actions-gap: var(--space-1);
+    }
+  }
+
+  /* Let the picker name ellipsize inside its tooltip wrapper. Send and Stop keep their own space. */
+  .actions :global(.root > .anchor),
+  .actions :global(.root > .anchor > .chip) {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  .actions :global(.root > .anchor > .chip::after) {
+    min-inline-size: var(--target-min-touch);
+    min-block-size: var(--target-min-touch);
+  }
+
+  @container conversation (width < 30rem) {
+    .body :global(.code-editor-page) {
+      min-block-size: max(var(--target-min-touch), calc(1lh + var(--code-composer-editor-pad) * 2));
+    }
+  }
+
+  @container conversation (height < 32rem) {
+    .card:has(:global(.files)) {
+      --code-composer-pad-inline: var(--space-2);
+      --code-composer-pad-start: var(--space-2);
+      --code-composer-pad-end: var(--space-1);
+    }
+
+    .body { --code-composer-editor-max: min(13rem, 28cqh); }
   }
 
   .actions {

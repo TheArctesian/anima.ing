@@ -23,13 +23,13 @@
   let { value = $bindable(), label, action, ready, locked = false, expanded = false, start = false, resume = false, placeholder = 'Message', submit, children, leading, files }: Props = $props();
 </script>
 
-<form class="composer" class:expanded class:compact={!!files && !expanded} class:with-leading={leading !== undefined} onsubmit={submit}>
-  {#if leading}<div class="leading">{@render leading()}</div>{/if}
+<form class="composer" class:expanded class:stacked={!expanded && (!!files || leading !== undefined)} class:with-leading={leading !== undefined} onsubmit={submit}>
   <label>
     <span class="sr-only">{label}</span>
     <textarea onpaste={(event) => files?.paste(event)} bind:value rows="1" disabled={locked} {placeholder} aria-label={label}></textarea>
   </label>
   <div class="composer-footer">
+    {#if leading}<div class="leading">{@render leading()}</div>{/if}
     {#if files}<Files draft={files} {locked} inline={!expanded} />{/if}
     <div class="context">{#if children}{@render children()}{/if}</div>
     <button class:start type="submit" disabled={!ready} aria-label={action}>
@@ -51,22 +51,30 @@
     min-inline-size: 0;
   }
 
-  .with-leading:not(.expanded) { grid-template-columns: var(--target-min-touch) minmax(0, 1fr) var(--target-min-touch); }
-  .composer.with-leading:not(.expanded) label { grid-column: 2; }
-  .composer.with-leading:not(.expanded) button { grid-column: 3; }
-  .leading { grid-column: 1; grid-row: 1; }
-  .expanded { grid-template-columns: minmax(0, 1fr); padding: var(--space-3); }
-  .composer:not(.expanded) label { grid-column: 1; grid-row: 1; }
-  .composer:not(.expanded) .composer-footer { display: contents; }
-  .composer:not(.expanded) .context { grid-column: 1 / -1; grid-row: 2; }
+  .expanded, .stacked { grid-template-columns: minmax(0, 1fr); }
+  .expanded { padding: var(--space-3); }
+  .composer:not(.expanded, .stacked) .composer-footer { display: contents; }
+  .composer:not(.expanded) .context { grid-column: 1 / -1; }
   .context:empty { display: none; }
-  .composer:not(.expanded) button { grid-column: 2; grid-row: 1; }
-  .composer.compact { grid-template-columns: var(--target-min-touch) minmax(0, 1fr) var(--target-min-touch); }
-  .composer.compact.with-leading { grid-template-columns: repeat(2, var(--target-min-touch)) minmax(0, 1fr) var(--target-min-touch); }
-  .composer.compact label { grid-column: -3; }
-  .composer.compact textarea { padding-inline: var(--space-1); }
-  .composer.compact button { grid-column: -2; }
-  .composer.compact .context { grid-row: auto; }
+  .composer:not(.expanded, .stacked) button { grid-column: 2; grid-row: 1; }
+
+  .stacked {
+    gap: var(--space-1);
+    padding: min(var(--space-2), var(--target-min-touch) / 4);
+    border-radius: min(var(--space-6), var(--target-min-touch) / 2);
+    border-color: var(--border-subtle);
+  }
+
+  .stacked textarea { padding: var(--space-1) var(--space-2); }
+  .stacked .composer-footer {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr) var(--target-min-touch);
+    gap: var(--space-1);
+  }
+
+  .stacked.with-leading .composer-footer { grid-template-columns: repeat(2, max-content) minmax(0, 1fr) var(--target-min-touch); }
+  .leading { grid-column: 1; grid-row: 1; }
+  .stacked button { grid-column: -2; grid-row: 1; }
   .composer:focus-within { border-color: var(--focus-ring); }
   label { display: block; min-inline-size: 0; }
   textarea {

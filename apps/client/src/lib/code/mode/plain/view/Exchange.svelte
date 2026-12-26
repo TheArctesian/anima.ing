@@ -38,7 +38,7 @@
           <CopyButton text={turn.answer} label="Copy reply" />
           <span class="model">{cloud ? `${cloud.name} · ${cloudLabel(cloud)}` : turn.model}</span>
           {#if stats}
-            <Fold label={stats.timing}><p>{stats.details}</p></Fold>
+            <Fold label={stats.timing} compact="Reply details"><p>{stats.details}</p></Fold>
           {/if}
         </div>
       {:else if waiting !== ''}
@@ -105,6 +105,19 @@
     flex-wrap: wrap;
     gap: var(--space-1) var(--space-2);
     align-items: flex-start;
+  }
+
+  /* On short screens keep the answer above the editor. Opening the disclosure restores all facts. */
+  @container conversation (height < 32rem) {
+    .foot { margin-block-start: var(--space-1); }
+    .facts:has(:global(details:not([open]))) .model { display: none; }
+    .model {
+      min-inline-size: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .facts:has(:global(details[open])) .model { white-space: normal; }
   }
 
   .facts p { margin: 0; }

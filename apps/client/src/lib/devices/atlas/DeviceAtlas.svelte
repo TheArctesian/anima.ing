@@ -1,6 +1,6 @@
 <script lang="ts">
   import Odometer from '$lib/motion/odometer/Odometer.svelte';
-  import { onMount } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import { capabilities } from '$lib/platform/platform';
   import { useHub } from '$lib/hub/context';
   import { SiteLocations } from './location/sources.svelte';
@@ -83,25 +83,26 @@
     return () => { window.removeEventListener('anima-tile-missing', missing); window.removeEventListener('focus', refresh); };
   });
 
-  onMount(() => {
+  // A retained page can switch back to desktop while hidden. Starting the camera
+  // in that zero-width surface gives it an invalid zoom. Keep an existing map.
+  onDestroy(() => globe?.dispose());
+  $effect(() => {
+    if (!active || globe || unavailable) return;
     if (!('WebGL2RenderingContext' in globalThis)) {
       unavailable = true;
       return;
     }
-    let mounted = true;
+    let pending = true;
     void import('./map/globe').then(({ Globe: Map }) => {
-      if (!mounted) return;
+      if (!pending || !active) return;
       const next = new Map(surface);
       globe = next;
       next.observe((current) => { zoom = current; }, (remote) => {
         if (remote) { tileError = true; streets.fail(); }
         else unavailable = true;
       });
-    }).catch(() => { if (mounted) unavailable = true; });
-    return () => {
-      mounted = false;
-      globe?.dispose();
-    };
+    }).catch(() => { if (pending) unavailable = true; });
+    return () => { pending = false; };
   });
 
   $effect(() => {

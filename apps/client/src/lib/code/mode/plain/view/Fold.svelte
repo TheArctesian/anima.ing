@@ -6,7 +6,7 @@
   import { flip, measure, type Places } from '$lib/motion/roles/flip';
   import CodeIcon from '../../../icons/CodeIcon.svelte';
 
-  const { label, children }: { label: string; children: Snippet } = $props();
+  const { label, compact, children }: { label: string; compact?: string; children: Snippet } = $props();
   const preference = motionPreference();
 
   let root = $state<HTMLElement>();
@@ -77,7 +77,10 @@
 
 <!-- A quiet line that opens more under it: our chevron after the words, in place of the browser's triangle. -->
 <details bind:open bind:this={root} class:leaving>
-  <summary onclick={toggle}>{label}<CodeIcon name="chevron-right" /></summary>
+  <summary onclick={toggle}>
+    {#if compact}<span class="short">{compact}</span><span class="full">{label}</span>{:else}{label}{/if}
+    <CodeIcon name="chevron-right" />
+  </summary>
   <div class="region" inert={leaving !== undefined} bind:this={region}
     style:top={leaving && `${String(leaving.top)}px`} style:left={leaving && `${String(leaving.left)}px`} style:width={leaving && `${String(leaving.width)}px`}>
     {@render children()}
@@ -98,6 +101,13 @@
     border-radius: var(--radius-sm);
     list-style: none;
     cursor: pointer;
+  }
+
+  .short { display: none; }
+
+  @container conversation (height < 32rem) {
+    details:not([open]) .short { display: inline; }
+    details:not([open]) .full { display: none; }
   }
 
   summary::-webkit-details-marker { display: none; }
