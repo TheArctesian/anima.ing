@@ -19,7 +19,7 @@ export type Count = Record<Lane, Tally>;
 
 const LANE_GLOBS: [Lane, string[]][] = [
   ["harness", ["quality/src/bench/**", "quality/tests/bench/**"]],
-  ["hub", ["crates/hub/**", "crates/anima-database/**", "crates/anima-gateway/**", "crates/guac-protocol/**"]],
+  ["hub", ["crates/hub/**", "crates/anima-database/**", "crates/anima-gateway/**", "crates/guac-protocol/**", "crates/session-relay/**", "crates/session-video/**"]],
   ["client", ["apps/client/**", "apps/desktop/**", "design/**"]],
   ["cli", ["crates/anima-cli/**"]],
   ["machine", ["crates/daemon/**", "crates/daemon-core/**", "crates/anima-os-*/**", "link/**"]],
