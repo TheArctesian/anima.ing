@@ -8,8 +8,7 @@
   import { reorderMotion } from '$lib/motion/roles/reorder.svelte';
   import { phoneLayout } from '$lib/nav/phone/layout.svelte';
   import { coverWhile } from '$lib/overlay/overlay.svelte';
-  import { placeBesideBar } from './placement';
-  import { liveLabel, matchingStarts, nextTabStop } from './live';
+  import { liveLabel, matchingStarts, nextTabStop, placeBesideBar } from './live';
   import SessionRow from './row/SessionRow.svelte';
   import { watchLiveSessions } from './live.svelte';
 
