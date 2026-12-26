@@ -10,10 +10,10 @@
   const time = $derived(new Date(now));
 
   function revealRequest(event: FocusEvent): void {
-    const link = event.target;
-    if (!(link instanceof HTMLAnchorElement)) return;
+    const control = event.target;
+    if (!(control instanceof HTMLAnchorElement || control instanceof HTMLButtonElement)) return;
     requestAnimationFrame(() => {
-      if (link.matches(':focus-visible')) link.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      if (control.matches(':focus-visible')) control.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     });
   }
 </script>
@@ -46,7 +46,7 @@
 {/if}
 
 <!-- Keep active requests available immediately. History waits for the first filter row or list error. -->
-<details class="history" hidden={!historyReady} bind:open={history}>
+<details class="history" hidden={!historyReady} bind:open={history} onfocusin={revealRequest}>
   <summary tabindex="0"><span>Failed job history</span></summary>
   {#if history}<FailedJobs names={items.fleetNames} />{/if}
 </details>
