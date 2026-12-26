@@ -282,3 +282,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `91ecc77b40661c0eff0cc769d1e6c160c77c12b1` (2026-12-26). WebKit. At 320px and doubled text the retry action fits below Machine. Long native options are truncated. The result remains readable below the picker, with tight wrapping at this size. 30 browser checks passed across three engines.
 
 - Compared: `508d225be2c358593fcdaec6213c7780e47b64b4` (2026-12-26). WebKit. At 320px with doubled OpenDyslexic the sheet uses the available width. Read machines stays together with again underneath. Unavailable stays intact in the endpoint result. The picker remains native and long selected names may truncate. 30 browser checks passed across three engines.
+
+- Compared: `521c9a4d95a9986ea26130e04e9a09b7b349cd7e` (2026-12-27, H105). Frames 5b and 5c against synthetic phone WebKit. At 320px and double text size the inspector link wraps onto three lines with one continuous touch target. The volume page stacks its navigation and facts. Back to Storage returns to the inspector and closing it restores focus to the original volume.
