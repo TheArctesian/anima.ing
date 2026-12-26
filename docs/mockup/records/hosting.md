@@ -292,3 +292,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `1b479dfd76e0ce36ff6fc694704f1766bed8a0fa` (2026-12-26). WebKit. Read again wraps beneath the 320px error. The 390px inspector shows the complete file hash inside the sheet. 15 browser checks passed across three engines.
 
 - Compared: `6fadc0bfc8a7c4b106a0962db9bb1d543751dd63` (2026-12-27). Compared the Catalogue picker and one-time values at 320px with doubled OpenDyslexic in WebKit. Hide returns focus to the visible operation status. Keyboard traversal from Copy to Hide leaves the status outlined. Repeated status recovery issues only one install request. Browser runs passed 57 Catalogue and Agent usage checks plus 30 shared modal checks.
+
+- Compared: `0e5cea12af9c49e5f8968d52270b59a3aa176a7b` (2026-12-27). Compared operation details after extraction with the same install captures. The status focus ring, operation ID, apply state and health retain their positions. Checked 51 pairs, including 320px at double text. Chromium timestamps changed and small rendering differences remain outside the facts. All 87 checks passed.
