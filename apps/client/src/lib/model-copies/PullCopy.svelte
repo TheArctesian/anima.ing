@@ -23,7 +23,8 @@
 
   const machines = $derived(store.choices.machines.filter((each) => each.stop !== 'NO_SWITCH'));
   const offered = $derived(machines.some((each) => each.id === machine));
-  const ready = $derived(offered && variant !== '' && !busy);
+  const selected = $derived(store.choices.variants.find((each) => each.address === variant));
+  const ready = $derived(store.choicesStatus === 'ready' && offered && selected !== undefined && !busy);
 
   function show(): void {
     open = true;
@@ -49,7 +50,7 @@
 
 <FormButton tone={chosen === '' ? 'primary' : 'secondary'} icon="carbon:download" onclick={show}>{label}</FormButton>
 
-<Modal {open} title="Pull a model" preset="md" icon="carbon:download" onClose={() => { open = false; }}>
+<Modal {open} solid title="Pull a model" preset="md" icon="carbon:download" onClose={() => { open = false; }}>
   {#if store.choicesStatus === 'failed'}
     <p class="failure" role="alert">{store.choicesProblem}</p>
   {:else if store.choicesStatus === 'ready' && machines.length === 0}
@@ -59,16 +60,19 @@
   {:else}
     <div class="fields">
       <label for="{id}-machine">Machine</label>
-      <Select id="{id}-machine" bind:value={machine} disabled={store.choicesStatus !== 'ready'}>
+      <Select id="{id}-machine" bind:value={machine} disabled={busy || store.choicesStatus !== 'ready'}>
         <option value="">Choose a machine</option>
         {#each machines as each (each.id)}<option value={each.id}>{machineChoice(each)}</option>{/each}
       </Select>
       <label for="{id}-variant">Model</label>
-      <Select id="{id}-variant" mono bind:value={variant} disabled={store.choicesStatus !== 'ready'}>
+      <Select id="{id}-variant" mono bind:value={variant} disabled={busy || store.choicesStatus !== 'ready'}>
         <option value="">Choose a variant</option>
         {#each store.choices.variants as each (each.address)}<option value={each.address}>{each.address} · {formatBytes(each.sizeBytes)}{#if each.referenceSpeed} · {formatSpeed(each.referenceSpeed)}{/if}</option>{/each}
       </Select>
     </div>
+    {#if selected && store.choicesStatus === 'ready'}
+      <p class="selection">{selected.address} · {formatBytes(selected.sizeBytes)}</p>
+    {/if}
     {#if chosen !== '' && store.choicesStatus === 'ready' && !machines.some((each) => each.id === chosen)}
       <p class="note">This machine has not asked this hub for model work. Turn on "takes work" in the daemon of the machine first.</p>
     {/if}
@@ -76,8 +80,8 @@
   {/if}
   {#if failure !== ''}<p class="failure" role="alert">{failure}</p>{/if}
   {#snippet footer()}
-    <FormButton onclick={() => { open = false; }}>Cancel</FormButton>
-    <FormButton tone="primary" onclick={() => void pull()} aria-disabled={!ready} aria-busy={busy}>Pull</FormButton>
+    <FormButton style="min-block-size: var(--target-min-touch)" onclick={() => { open = false; }}>Cancel</FormButton>
+    <FormButton style="min-block-size: var(--target-min-touch)" tone="primary" onclick={() => void pull()} aria-disabled={!ready} aria-busy={busy}>Pull</FormButton>
   {/snippet}
 </Modal>
 
@@ -99,6 +103,21 @@
     color: var(--text-secondary);
     font-size: var(--text-sm);
     line-height: var(--leading-normal);
+  }
+
+  .selection {
+    margin: var(--space-2) 0 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 767.98px) {
+    .fields {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2);
+      --control-md: var(--target-min-touch);
+    }
   }
 
   .failure {
