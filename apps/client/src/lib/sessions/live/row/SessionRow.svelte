@@ -13,6 +13,7 @@
     onstop: () => void;
   }
 
+  const id = $props.id();
   const { session, failure, stopping, onstop }: Props = $props();
   /** SSH is a terminal; RDP and VNC are a screen. */
   const icon = $derived(session.protocol === 'SSH' ? 'carbon:terminal' : 'carbon:screen');
@@ -22,12 +23,15 @@
      keeps its own motion. -->
 <span class="kind" aria-hidden="true"><Icon name={icon} /></span>
 <div class="facts">
-  <strong>{session.deviceName}</strong>
+  <div class="identity">
+    <strong>{session.deviceName}</strong>
+    <time id="{id}-start" datetime={session.startedAt}>{startedTime(session)}</time>
+  </div>
   <!-- The failure takes the place of the details line; the sizer holds its size in every row, so a refused Stop moves
        nothing (MOT-007). -->
   <span class="slot">
     <span class="failure sizer" aria-hidden="true"><Icon name="carbon:warning-alt" />{STOP_REFUSED}</span>
-    <span class="meta" class:covered={failure !== null}>{session.protocol} · {session.operatorName} · {session.clientAddr} · {startedTime(session)}</span>
+    <span class="meta" id="{id}-details" class:covered={failure !== null}>{session.protocol} · {session.operatorName} · {session.clientAddr}</span>
     {#if failure !== null}
       <span class="failure" role="alert"><Icon name="carbon:warning-alt" />{failure}</span>
     {/if}
@@ -39,6 +43,7 @@
   class="stop"
   tabindex="0"
   aria-label="Stop session on {session.deviceName}"
+  aria-describedby="{id}-start {id}-details"
   data-stop={session.id}
   aria-busy={stopping}
   aria-disabled={stopping}
@@ -67,6 +72,19 @@
     min-inline-size: 0;
   }
 
+  .identity {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    column-gap: var(--space-2);
+  }
+
+  time {
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
   .facts strong {
     overflow: hidden;
     font-weight: var(--weight-medium);
@@ -75,10 +93,8 @@
   }
 
   .meta {
-    overflow: hidden;
-    color: var(--text-tertiary);
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
   }
 
   .covered {
@@ -109,6 +125,10 @@
     background: transparent;
     color: var(--text-secondary);
     font: inherit;
+  }
+
+  @media (any-pointer: coarse) {
+    .stop { min-block-size: max(var(--control-sm), var(--target-min-touch)); }
   }
 
   .stop:hover:not([aria-disabled='true']) {
