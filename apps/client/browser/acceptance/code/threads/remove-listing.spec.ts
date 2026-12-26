@@ -139,6 +139,9 @@ for (const dark of [true, false]) {
     expect(await rows.evaluateAll(items => items.map(row => row.getAttribute('data-thread')))).toEqual(order.slice(1));
     await page.screenshot({ path: info.outputPath('partial.png'), scale: 'css', animations: 'disabled' });
     await expect(alert).toContainText('Removed 1 of 3 threads from the list.');
+    const tooltip = inbox.getByRole('tooltip', { name: 'Claude Code' });
+    await buttons.last().getByRole('img', { name: 'Claude Code' }).hover();
+    await expect(tooltip).toHaveCSS('opacity', '1');
     await confirmRemoval(page, selected.first(), 2);
     await expect(alert).toBeHidden();
     await expect(rows).toHaveCount(1);
@@ -146,6 +149,8 @@ for (const dark of [true, false]) {
     await expect(buttons.first()).toBeFocused();
     await expect(selected).toHaveCount(0);
     expect(await calls()).toEqual([order[0], order[1], order[1], order[2]]);
+    // The surviving row slides out from under the stationary pointer. Include fading and inert copies.
+    await expect(inbox.locator('[role="tooltip"]')).toHaveCount(0);
     await page.screenshot({ path: info.outputPath('retried.png'), scale: 'css', animations: 'disabled' });
     expect(watch.pageErrors).toEqual([]);
   });
