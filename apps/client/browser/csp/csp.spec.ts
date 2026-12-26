@@ -67,23 +67,6 @@ test.describe('signed in, under K7 with a report channel', () => {
     await expectNoViolations(page, watch, policy);
   });
 
-  test('SEC-001: a VNC session opens its tunnel and draws under K7 with no violation', async ({ page, hub, watch }) => {
-    await openDevices(page);
-    await page.getByRole('button', { name: 'VNC to mac-mini' }).first().click();
-    await expect
-      .poll(
-        () =>
-          hub.recording.where({
-            channel: 'tunnel',
-            operation: 'ticket accepted',
-          }).length,
-      )
-      .toBe(1);
-    await expect(page.getByRole('tab', { name: /mac-mini/ })).toBeVisible();
-    await expect(page.locator('canvas').first()).toBeVisible();
-    await expectNoViolations(page, watch, policy);
-  });
-
   test('SEC-001: settings, with the theme cross-fade, Reduce motion and API keys, run under K7 with no violation', async ({ page, watch }) => {
     await page.goto(`${HUB_ORIGIN}/settings`);
     await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();

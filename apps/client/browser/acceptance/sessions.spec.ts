@@ -57,6 +57,7 @@ test('RA-001, D-5: a VNC session opens over the Guacamole tunnel and draws the r
       ),
     )
     .toBe(true);
+  await expect(page.locator('[data-display] canvas').first()).toBeVisible();
   expect(watch.pageErrors).toEqual([]);
   await expectNoViolations(page, watch, policy);
 });
