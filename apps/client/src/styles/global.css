@@ -115,6 +115,12 @@ select {
 /* The phone layout (MOB-010): the bar is at the bottom of the screen, so nothing starts beside it. The page and a
    pinned panel keep clear of its height, the safe area included. */
 @media (max-width: 767.98px) {
+  /* Toast clearance includes the bottom bar. Keep keyboard focus above both. */
+  html:has(#main-nav),
+  html:has(.toasts .toast) {
+    scroll-padding-block-end: calc(var(--toast-clearance, var(--phone-bar-block-size)) + var(--space-2));
+  }
+
   :root,
   :root[data-nav="icons"] {
     --nav-inline-size: 0px;

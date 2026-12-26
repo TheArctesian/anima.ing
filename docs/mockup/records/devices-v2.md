@@ -94,3 +94,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `30cbe24240c02269d8172951176cecbeeb6808a6` (2026-12-26). HSE-015. The narrow expired request wraps its identifier above the phone bar. The new modal uses the shared dev rules. All 15 route checks passed.
 
 - Compared: `a5550cc2f57ef77f1dbde2af1e563be0cf1537c0` (2026-12-26). WebKit on the 8ef4348c89 integration. The network stack sits above phone navigation on Devices. The event and device directories match 096f9ccf94. The input changes also passed 12 checks on combined b51feac482.
+
+- Compared: `540e20883c9a7dc725ebc19bfa1c85c5cfe3bf24` (2026-12-26, DS-02). At 320 × 480 the warning stays above phone navigation. With 125% OpenDyslexic the full address and age fit below the outage message. Try again scrolls clear of the folded stack. Expanded notices temporarily cover content until Show fewer is pressed. 39 browser checks passed with simulated insets and keyboard.

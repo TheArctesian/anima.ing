@@ -27,6 +27,7 @@
   const searchId = $props.id();
   const key = (choice: Scope): string => (choice.scope === 'turn' ? `turn-${String(choice.turn)}` : choice.scope);
   const choices = $derived<readonly Scope[]>([{ scope: 'thread' }, { scope: 'uncommitted' }, ...turns.map((turn): Scope => ({ scope: 'turn', turn })).reverse()]);
+  const refreshing = $derived(phase === 'loading');
   let trigger = $state<HTMLButtonElement>();
   let field = $state<HTMLInputElement>();
 
@@ -63,7 +64,8 @@
     <button type="button" aria-expanded={finding} aria-controls={finding ? searchId : undefined} bind:this={trigger}
       onclick={() => { void toggleFind(); }}>Find in changes</button>
     <button type="button" aria-pressed={wrap} onclick={onWrap}>{wrap ? 'Disable line wrapping' : 'Enable line wrapping'}</button>
-    <button type="button" disabled={phase === 'loading' || phase === 'unsupported'} onclick={onRefresh}>{phase === 'loading' ? 'Refreshing diff…' : 'Refresh diff'}</button>
+    <button type="button" disabled={phase === 'unsupported'} aria-disabled={refreshing || phase === 'unsupported'}
+      onclick={() => { if (!refreshing) onRefresh(); }}>{refreshing ? 'Refreshing diff…' : 'Refresh diff'}</button>
   </span>
   {#if finding}
     <div class="find" id={searchId}>
@@ -115,7 +117,7 @@
     background: var(--surface-selected);
   }
 
-  button:disabled {
+  button[aria-disabled='true'] {
     opacity: var(--opacity-disabled);
   }
 
