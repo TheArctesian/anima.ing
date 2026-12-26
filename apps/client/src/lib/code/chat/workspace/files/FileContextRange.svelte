@@ -33,9 +33,9 @@
   }
 </script>
 
-<details>
+<details data-file-range>
   <summary>Add file lines to draft</summary>
-  <form onsubmit={add}>
+  <form onsubmit={add} oninput={() => { notice = ''; }}>
     <label>First line <input type="number" min="1" max={rows} required bind:value={first} /></label>
     <label>Last line <input type="number" min="1" max={rows} required bind:value={last} /></label>
     <button type="submit">Add lines</button>
@@ -74,4 +74,16 @@
   }
 
   p { margin: 0; }
+
+  @media (any-pointer: coarse), (width < 40rem) {
+    details { margin-block: 0; }
+    summary { line-height: var(--target-min-touch); }
+    form { padding-block-start: 0; }
+
+    input,
+    button {
+      min-inline-size: var(--target-min-touch);
+      min-block-size: var(--target-min-touch);
+    }
+  }
 </style>
