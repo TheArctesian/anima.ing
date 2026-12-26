@@ -92,7 +92,8 @@ PRB-006 says that a problem that comes back "goes to the thread of the first run
 that only its runner writes (K12 Section 7.3), and the run is gone. So the trigger names that thread, and the hub writes nothing into it.
 
 PRB-002 names three kinds. This text has eight, at the word of the operator (2026-12-26, "Add more triggers"). The ruling of this text changes PRB-002.
-The temperature of PRB-002 is not one of them: the hub has no such reading yet (HWH-006), and it joins with the rule of NOT-009 for it.
+The temperature of PRB-002 is not one of them: the hub reads the temperature of a GPU only, and NOT-009 has a rule for a
+temperature only when the readings of HWH-006 exist. It joins with that rule.
 
 PRB-003 also names the modes Muted and Retired. The hub does not have them yet. They join these rules with MW-005.
 
