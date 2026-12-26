@@ -112,4 +112,11 @@
       align-content: center;
     }
   }
+
+  /* Keep the retry action above the fixed navigation when large text wraps. */
+  @container (width < 17rem) {
+    .inventory { gap: var(--space-3); }
+    .inventory :global([role='alert']) { padding: var(--space-2) 0; }
+    .inventory :global(button) { min-block-size: max(var(--target-min-touch), var(--space-8)); }
+  }
 </style>

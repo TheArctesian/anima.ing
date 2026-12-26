@@ -1,3 +1,4 @@
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../../test-hub';
 import { DEVICE_IDS } from '../screens';
 import { HUB_ORIGIN } from '../../synthetic/access';
@@ -6,6 +7,35 @@ test.use({ signedIn: true, reducedMotion: 'reduce' });
 
 const machine = '/hosting/machines/' + DEVICE_IDS.gpuBox;
 const volume = '/hosting/storage/' + DEVICE_IDS.gpuBox + '/volume?volume=ollama-data';
+
+async function checkPhoneRecovery(page: Page, retry: Locator): Promise<void> {
+  const bar = page.getByRole('navigation', { name: 'Main', exact: true });
+  const checkRetry = async () => {
+    const bounds = await retry.evaluate(el => {
+      const { height, top, bottom, left, right } = el.getBoundingClientRect();
+      const clear = [left + 8, right - 8].every(x =>
+        [top + 8, bottom - 8].every(y => el.contains(document.elementFromPoint(x, y))));
+      return { height, top, bottom, clear };
+    });
+    expect(bounds.height).toBeGreaterThanOrEqual(44);
+    expect(bounds.top).toBeGreaterThanOrEqual(0);
+    expect(bounds.bottom).toBeLessThanOrEqual(await bar.evaluate(el => el.getBoundingClientRect().top));
+    expect(bounds.clear).toBe(true);
+  };
+  await checkRetry();
+  await retry.scrollIntoViewIfNeeded();
+  await checkRetry();
+  const picker = page.getByRole('combobox', { name: 'Hosting section' });
+  expect(await picker.evaluate((el: HTMLSelectElement) => {
+    const style = getComputedStyle(el);
+    const context = document.createElement('canvas').getContext('2d');
+    if (!context) return false;
+    context.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
+    const text = el.selectedOptions[0]?.label ?? '';
+    const room = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    return text === 'Machines' && context.measureText(text).width <= room;
+  })).toBe(true);
+}
 
 for (const [width, scale] of [[320, 200], [390, 100], [1280, 100]] as const) {
   test.describe('H79 container inventory at ' + String(width) + 'px', () => {
@@ -38,8 +68,7 @@ for (const [width, scale] of [[320, 200], [390, 100], [1280, 100]] as const) {
         document.documentElement.style.fontSize = String(size) + '%';
         await document.fonts.ready;
       }, scale);
-      await retry.scrollIntoViewIfNeeded();
-      if (phone) expect(await retry.evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+      if (phone) await checkPhoneRecovery(page, retry);
       await page.screenshot({ path: test.info().outputPath('error.png'), scale: 'css' });
       if (phone) await retry.tap();
       else await retry.press('Enter');
