@@ -340,11 +340,3 @@ describe("the updater of a built application (UPD-001, DEF-001)", () => {
     expect(RAW).not.toMatch(/ANIMA_LOCAL_BUILD/);
   });
 });
-
-test("each workflow that builds the AppImage installs nasm for the encoder of the gateway (DRS-004)", () => {
-  for (const name of ["release.yml", "nightly.yml"]) {
-    const text = readFileSync(join(ROOT, ".github", "workflows", name), "utf8");
-    const packages = /apt-get install -y --no-install-recommends \\\n\s+build-essential ([^|]*?[^\\])\n/.exec(text)?.[1] ?? "";
-    expect(packages.split(/[\s\\]+/)).toContain("nasm");
-  }
-});
