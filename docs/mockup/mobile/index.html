@@ -212,6 +212,8 @@ code { font-family: var(--font-mono); font-size: .92em; }
 .paste .stack .back { justify-self: center; display: flex; align-items: center; gap: 4px; min-block-size: 44px; border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 14px; }
 .grow { flex: 1; }
 .fine { margin: 0; color: var(--text-secondary); font-size: 14px; line-height: 1.45; }
+.body.join { overflow-y: auto; }
+.body.join > :not(.grow) { flex-shrink: 0; }
 .steps { display: grid; margin: 20px 0 0; padding: 0; list-style: none; }
 .steps li { display: flex; gap: 14px; align-items: center; min-block-size: 56px; border-bottom: 1px solid var(--border-subtle); }
 .steps .m { display: grid; place-items: center; inline-size: 24px; block-size: 24px; border-radius: 50%; border: 1.5px solid var(--border-strong); color: var(--on-accent); flex: none; }
@@ -581,7 +583,7 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
         <div class="grow"></div>
         <button class="btn ghost" style="margin-bottom:10px">Cancel</button>
       </div></div></div>
-        <figcaption><b>Joining</b><span class="tag">dark, iOS</span><p>Each mark changes when its step ends. The device key under "Link started" is the one to compare on the hub. A failed step says why and offers "Retry"; when the hub answers, "Sign in" replaces Cancel.</p></figcaption></figure>
+        <figcaption><b>Joining</b><span class="tag">dark, iOS</span><p>Each mark changes when its step ends. The device key under "Link started" is the one to compare on the hub. A failed step says why and offers "Retry"; when the hub answers, "Sign in" replaces Cancel. In a short window the action scrolls below the steps and any error.</p></figcaption></figure>
     </div>
   </section>
 
