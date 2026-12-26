@@ -19,8 +19,6 @@
 
   const { title, shelf, asks, words = false, single = false, onmark }: Props = $props();
   let picking = $state(false);
-  /** The sheet is made at its first use: a list has one of these for each row. */
-  let picked = $state(false);
 
   const main = $derived.by((): { readonly word: string; readonly icon: CodeIconName; readonly change: MarkChange } => {
     if (shelf === 'settled') return { word: 'Un-settle', icon: 'undo-2', change: { change: 'settle', on: false } };
@@ -33,10 +31,11 @@
   <CodeIcon name={main.icon} size="md" />{#if words}{main.word}{/if}
 </button>
 {#if shelf === 'active' && !asks && !single}
-  <button type="button" class="icon-button" aria-label={`Snooze ${title}`} onclick={() => { picked = true; picking = true; }}>
+  <button type="button" class="icon-button" aria-label={`Snooze ${title}`} onclick={() => { picking = true; }}>
     <CodeIcon name="clock" size="md" />{#if words}Snooze{/if}
   </button>
 {/if}
-{#if picked}
-  <SnoozeSheet open={picking} onClose={() => { picking = false; }} onPick={(until) => { picking = false; onmark({ change: 'snooze', until }); }} />
+<!-- New scheduling defaults on each opening, even if the inbox stayed open overnight. -->
+{#if picking}
+  <SnoozeSheet open onClose={() => { picking = false; }} onPick={(until) => { picking = false; onmark({ change: 'snooze', until }); }} />
 {/if}
