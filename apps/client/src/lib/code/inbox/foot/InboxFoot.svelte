@@ -23,7 +23,6 @@
     <IconButton label="Settings" icon="settings" onclick={() => void goto(resolve('/settings'))} />
   </Tooltip>
   {#if archived !== null}<button type="button" class="archived" onclick={onArchived}>{archived}</button>{/if}
-  <span class="space"></span>
   {#if limits !== undefined}<Limits read={limits} along={() => foot} />{/if}
 </div>
 
@@ -31,18 +30,17 @@
   .foot {
     display: flex;
     flex: none;
+    flex-wrap: wrap;
+    justify-content: space-between;
     gap: var(--space-1);
     align-items: center;
     padding: var(--space-2);
     border-block-start: var(--border-thin) solid var(--border-subtle);
   }
 
-  .space {
-    flex: 1;
-  }
-
   .archived {
-    block-size: var(--code-control-dense);
+    min-block-size: var(--code-control-dense);
+    overflow-wrap: anywhere;
     padding: 0 var(--space-2);
     border: 0;
     border-radius: var(--radius-md);
