@@ -19,9 +19,14 @@ function refused(change: string, words: string): string {
 
 /** Pins, archives, renames or removes each of `items`; `removed` hears each thread that left the list. */
 export async function changeListings(live: LiveThreads, items: readonly InboxRow[], change: ListingChange, removed: (id: string) => void): Promise<string | null> {
-  for (const item of items) {
+  for (const [index, item] of items.entries()) {
     const result = await live.changeListing(item.row.id, change);
-    if (!result.ok) return refused(change.change, result.words);
+    if (!result.ok) {
+      if (change.change === 'remove' && items.length > 1) {
+        return `Removed ${String(index)} of ${String(items.length)} threads from the list. ${result.words}`;
+      }
+      return refused(change.change, result.words);
+    }
     if (change.change === 'remove') removed(item.row.id);
   }
   return null;

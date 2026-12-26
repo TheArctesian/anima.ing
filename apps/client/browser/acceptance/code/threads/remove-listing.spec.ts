@@ -7,8 +7,7 @@ import { outsideMarked } from '../../../gallery/code-shell/outside';
 
 test.use({ signedIn: true, viewport: { width: 1024, height: 700 } });
 
-async function openInbox(page: Page, dark: boolean) {
-  const ids = [IDS.yourTurn, IDS.earlier];
+async function openInbox(page: Page, dark: boolean, ids = [IDS.yourTurn, IDS.earlier]) {
   const rows = EVERY_STATE.rows.filter(row => ids.includes(String(row['id']))).map(row => ({ ...row, last: '@-10' }));
   await installDesktopShell(page.context(), outsideMarked({ ...EVERY_STATE, rows, running: [], updates: [], listings: [] }, ids));
   await page.addInitScript(theme => localStorage.setItem('anima.theme', theme), dark ? 'dark' : 'light');
@@ -52,8 +51,8 @@ for (const many of [true, false]) {
   });
 }
 
-async function refuseFirstRemoval(page: Page) {
-  await page.evaluate(() => {
+async function refuseRemoval(page: Page, attempt: number) {
+  await page.evaluate(refuseAt => {
     interface Action { call: string; thread: string; change?: { change: string } }
     const shell = Reflect.get(window, '__TAURI_INTERNALS__') as {
       invoke: (command: string, args?: { action?: Action }) => Promise<unknown>;
@@ -68,18 +67,22 @@ async function refuseFirstRemoval(page: Page) {
       const row = world.listings.find(item => item.thread === action.thread);
       if (!row || action.change?.change !== 'remove') throw new Error('Unexpected listing change');
       removals.push(action.thread);
-      if (removals.length === 1) return Promise.resolve({ outcome: 'refused', why: { refusal: 'program_does_not_answer' } });
+      if (removals.length === refuseAt) return Promise.resolve({ outcome: 'refused', why: { refusal: 'program_does_not_answer' } });
       row.removed = true;
       return Promise.resolve({ outcome: 'listings', listings: world.listings });
     };
-  });
+  }, attempt);
 }
 
-async function confirmRemoval(page: Page, row: Locator) {
+async function confirmRemoval(page: Page, row: Locator, count = 1) {
   await row.press('Shift+F10');
-  await page.getByRole('menuitem', { name: 'Remove from the list', exact: true }).press('Enter');
-  const dialog = page.getByRole('alertdialog', { name: 'Remove from the list' });
-  await expect(dialog.getByRole('button', { name: 'Keep it' })).toBeFocused();
+  const choice = count > 1 ? 'Remove from the list (' + String(count) + ')' : 'Remove from the list';
+  const entry = page.getByRole('menuitem', { name: choice, exact: true });
+  await expect(entry).toBeEnabled();
+  await entry.press('Enter');
+  const title = count > 1 ? 'Remove ' + String(count) + ' threads from the list' : 'Remove from the list';
+  const dialog = page.getByRole('alertdialog', { name: title });
+  await expect(dialog.getByRole('button', { name: count > 1 ? 'Keep them' : 'Keep it' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(dialog.getByRole('button', { name: 'Remove from the list' })).toBeFocused();
   await page.keyboard.press('Enter');
@@ -89,7 +92,7 @@ async function confirmRemoval(page: Page, row: Locator) {
 for (const dark of [true, false]) {
   test('DS-10: retry a refused removal and reach the empty inbox in ' + (dark ? 'dark' : 'light'), async ({ page, watch }, info) => {
     const { inbox, first, second } = await openInbox(page, dark);
-    await refuseFirstRemoval(page);
+    await refuseRemoval(page, 1);
     await second.press('Enter');
     await expect(second).toHaveAttribute('aria-current', 'true');
     await confirmRemoval(page, second);
@@ -109,6 +112,41 @@ for (const dark of [true, false]) {
     await expect(inbox.getByRole('combobox', { name: 'Search threads' })).toBeFocused();
     expect(await page.evaluate(() => Reflect.get(window, '__removals'))).toEqual([IDS.earlier, IDS.earlier, IDS.yourTurn]);
     await page.screenshot({ path: info.outputPath('empty.png'), scale: 'css', animations: 'disabled' });
+    expect(watch.pageErrors).toEqual([]);
+  });
+}
+
+for (const dark of [true, false]) {
+  test('DS-10: partial removal retries only the remaining selection in ' + (dark ? 'dark' : 'light'), async ({ page, watch }, info) => {
+    const { inbox } = await openInbox(page, dark, [IDS.yourTurn, IDS.earlier, IDS.pinnedFile, IDS.archivedA]);
+    await refuseRemoval(page, 2);
+    const rows = inbox.locator('li[data-thread]');
+    await expect(rows).toHaveCount(4);
+    const order = await rows.evaluateAll(items => items.map(row => row.getAttribute('data-thread')));
+    const buttons = rows.locator('> button.main');
+    await buttons.first().click({ ...ON_TITLE, modifiers: ['Shift'] });
+    await buttons.nth(2).click({ ...ON_TITLE, modifiers: ['Shift'] });
+    const selected = inbox.getByRole('button', { pressed: true });
+    await expect(selected).toHaveCount(3);
+    await confirmRemoval(page, buttons.first(), 3);
+    const alert = inbox.getByRole('alert');
+    await expect(alert).toContainText('The program did not answer.');
+    await expect(selected).toHaveCount(2);
+    expect(await selected.evaluateAll(items => items.map(row => row.closest('[data-thread]')?.getAttribute('data-thread')))).toEqual(order.slice(1, 3));
+    await expect(selected.first()).toBeFocused();
+    const calls = () => page.evaluate(() => Reflect.get(window, '__removals'));
+    expect(await calls()).toEqual(order.slice(0, 2));
+    expect(await rows.evaluateAll(items => items.map(row => row.getAttribute('data-thread')))).toEqual(order.slice(1));
+    await page.screenshot({ path: info.outputPath('partial.png'), scale: 'css', animations: 'disabled' });
+    await expect(alert).toContainText('Removed 1 of 3 threads from the list.');
+    await confirmRemoval(page, selected.first(), 2);
+    await expect(alert).toBeHidden();
+    await expect(rows).toHaveCount(1);
+    await expect(rows).toHaveAttribute('data-thread', order[3] ?? '');
+    await expect(buttons.first()).toBeFocused();
+    await expect(selected).toHaveCount(0);
+    expect(await calls()).toEqual([order[0], order[1], order[1], order[2]]);
+    await page.screenshot({ path: info.outputPath('retried.png'), scale: 'css', animations: 'disabled' });
     expect(watch.pageErrors).toEqual([]);
   });
 }
