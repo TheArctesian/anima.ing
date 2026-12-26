@@ -1,5 +1,5 @@
-import { expect, test } from '../../test-hub';
-import { activityFixture } from '../../gallery/hosting/applications/fixtures/activity';
+import { expect, test } from '../../../test-hub';
+import { activityFixture } from '../../../gallery/hosting/applications/fixtures/activity';
 
 test.use({ signedIn: true, hasTouch: true, userAgent: 'Mozilla/5.0 (Linux; Android 14) Mobile', reducedMotion: 'reduce' });
 
