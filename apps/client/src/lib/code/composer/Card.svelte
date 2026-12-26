@@ -268,7 +268,7 @@
         onLongPaste={(text) => pasteLongText(card, editor, engine.attach.can, text)}
       />
     </div>
-    {#if card.problem !== null}<ProblemLine words={card.problem} onRetry={card.unsent ? () => void card.submit(false) : undefined} busy={card.busy} />{/if}
+    {#if card.problem !== null}<ProblemLine words={card.problem} onRetry={card.unsent ? () => pressed(() => card.submit(false)) : undefined} busy={card.busy} />{/if}
     <div class="footer">
       <AttachMenu can={engine.attach} onFiles={(files, source) => card.add(files, 0, source)} {tools} onTool={chooseTool} {sources}
         workspace={engine.sources.search?.can === false ? undefined : referenceWorkspace}
