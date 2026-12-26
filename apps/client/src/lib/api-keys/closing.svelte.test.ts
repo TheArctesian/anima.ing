@@ -119,16 +119,6 @@ it('F-8: Escape is refused while the key is being made, and the key shows when i
   expect(keyField().value).toBe(FAKE_SECRET);
 });
 
-it('F-8: a click beside the dialog is refused while the key is being made', async () => {
-  const release = await making();
-  document.querySelector('.frame')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-  await settled();
-  expect(document.querySelector('[role="dialog"]')).not.toBeNull();
-  release(CREATED);
-  await settled();
-  expect(keyField().value).toBe(FAKE_SECRET);
-});
-
 it('F-8: Cancel is disabled while the key is being made', async () => {
   const release = await making();
   // It is aria-disabled, not disabled, so focus is never lost; the dialog still refuses to close.

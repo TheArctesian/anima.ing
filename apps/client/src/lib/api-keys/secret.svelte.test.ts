@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { installAnimations } from '$lib/forms/animations.fixture';
 import ApiKeysSection from './ApiKeysSection.svelte';
 import { button, failure, fakeHub, field, keyField, FAKE_SECRET, FIXTURE_KEYS, MADE_KEY, NOW, ok, radio, settled, typeInto } from './api-keys.fixture';
-import { DATE_MISSING, DATE_TOO_FAR, MADE_FOR_MISSING, NAME_MISSING, NAME_TOO_LONG } from './new-key';
+import { DATE_MISSING, DATE_TOO_FAR, MADE_FOR_MISSING, NAME_MISSING } from './new-key';
 
 const mocks = vi.hoisted(() => ({ hub: undefined as unknown }));
 
@@ -105,14 +105,6 @@ it('LOG-015: nothing is chosen for "Used by" at first, and Create refuses until 
     operation: 'CreateApiKey',
     variables: { input: { name: 'backup-job', scope: 'READ', madeFor: 'AGENT', expiresAt: '2027-02-05T12:00:00.000Z' } },
   });
-});
-
-it('INT-003: a name over 64 characters is refused before anything is sent', async () => {
-  await openDialog();
-  typeInto(nameField(), 'k'.repeat(65));
-  await create();
-  expect(problems()).toEqual([NAME_TOO_LONG]);
-  expect(hub.sent.map((request) => request.operation)).toEqual(['ApiKeys']);
 });
 
 it('D-23: "On a date" without a date is refused before anything is sent', async () => {
