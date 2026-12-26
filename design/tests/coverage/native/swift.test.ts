@@ -49,7 +49,7 @@ test('DS-14: Swift Testing identities include the suite and survive source line 
     expect(shifted.map(row => row.id)).toEqual(rows.map(row => row.id));
     const tree = { sha: 'a'.repeat(40), blobs: new Map([...files.keys()].map(name => [name, 'b'.repeat(40)])),
       read: (name: string) => files.get(name) ?? '' };
-    const snapshot = collect(tree, root, { records: [], artifacts: () => undefined, targets: [] });
+    const snapshot = collect(tree, root, [], () => undefined);
     expect(snapshot.scenarios.map(row => row.id)).toEqual(rows.map(row => row.id));
     expect(snapshot.surfaces.map(row => row.path)).toEqual([surface]);
     expect(snapshot.surfaces[0]).toMatchObject({ scenarios: false, regression: false, design: false });
@@ -65,8 +65,7 @@ test('DS-14: a static Swift binding describes a case without granting design or 
       sha: 'a'.repeat(40), blobs: new Map([[path, 'b'.repeat(40)], [surface, 'c'.repeat(40)]]),
       read: (name: string) => name === path ? source : 'final class RemoteScreen { let page = UIView() }',
     };
-    const evidence = { artifacts: () => undefined, targets: [] };
-    const listing = collect(tree, root, { ...evidence, records: [] });
+    const listing = collect(tree, root, [], () => undefined);
     const check = (index: number) => {
       const { id, fingerprint } = listing.scenarios[index];
       const review = {
@@ -76,7 +75,7 @@ test('DS-14: a static Swift binding describes a case without granting design or 
         bindings: [{ scenario: id, blob: fingerprint, steps: 'Switch tabs' }],
         cases: [{ scenario: id, state: 'hidden', configuration: 'simulator', expected: 'Tap cancelled' }],
       };
-      return collect(tree, root, { ...evidence, records: [review] }).surfaces[0];
+      return collect(tree, root, [review], () => undefined).surfaces[0];
     };
     expect(listing.scenarios[1].id).toBe('swift:' + path + ':NativeScreenTests%2Fcloses()');
     expect(check(1)).toMatchObject({ discovery: true, scenarios: true, design: false, regression: false });
@@ -110,7 +109,7 @@ test('DS-14: account-session tests are discoverable without counting their simul
     }
     const tree = { sha: 'a'.repeat(40), blobs: new Map([...files.keys()].map(name => [name, 'b'.repeat(40)])),
       read: (name: string) => files.get(name) ?? '' };
-    const listing = collect(tree, root, { records: [], artifacts: () => undefined, targets: [] });
+    const listing = collect(tree, root, [], () => undefined);
     const id = 'swift:' + testPath + ':AccountSessionTests%2FfailedStartCanBeRetried()';
     expect(scenarios(root).map(row => row.id)).toEqual([id]);
     expect(listing.scenarios.map(row => row.id)).toEqual([id]);
