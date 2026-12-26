@@ -17,15 +17,21 @@ final class FakeHub: @unchecked Sendable {
       return NWProtocolWebSocket.Response(status: .accept, subprotocol: protocols.first)
     }
     let parameters = NWParameters.tcp
+    parameters.requiredInterfaceType = .loopback
     parameters.defaultProtocolStack.applicationProtocols.insert(socket, at: 0)
     listener = try NWListener(using: parameters, on: .any)
   }
 
   func start() async -> URL {
     listener.newConnectionHandler = { [self] connection in
+      // A newly accepted TCP socket is not a WebSocket until the upgrade finishes.
+      connection.stateUpdateHandler = { [weak connection, connections] state in
+        guard case .ready = state, let connection else { return }
+        connection.stateUpdateHandler = nil
+        connections.continuation.yield(connection)
+      }
       connection.start(queue: queue)
       receive(on: connection)
-      connections.continuation.yield(connection)
     }
     await withCheckedContinuation { ready in
       listener.stateUpdateHandler = { if case .ready = $0 { ready.resume() } }

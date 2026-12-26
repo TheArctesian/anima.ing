@@ -926,7 +926,14 @@ extension RemoteCanvasView: UIGestureRecognizerDelegate {
         if touchState.scrollIsActive {
             endScroll(cancelled: true)
         }
-        touchState.isDragging = false
+        stopMomentum()
+        stopEdgePan()
+        // End scrolling at its original point before resetting the gestures.
+        // Clearing awaitedTap also cancels the delayed tap after the view leaves its window.
+        touchState = TouchState()
+        lastDragViewPoint = nil
+        trackpadPinchUnderWay = false
+        isHoveringWithPointer = false
     }
 }
 

@@ -10712,3 +10712,11 @@ session filled in, for example 10 runs in a day and one more try after a repair 
 It approves PRB-001 to PRB-040 and the tasks PB0 to PB8 of [problem-agents-plan.md](plans/problem-agents-plan.md). No repair ships before
 the protections (PRB-035 to PRB-039) and a security read. It does not approve: a text of a contract (CON-001), the text that MCP-046 needs, ROU-017 of
 [jobs.md](proposals/jobs.md), a read of the old problems on the hub of the operator (PB0), or the nine other proposals of that day.
+
+## R-970 — Private reports of a vulnerability on GitHub are on
+
+Operator, 2026-12-26 (UTC), first-hand in the session that records it. They were asked OD-TRL4 of
+[connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md): turn on the private vulnerability reporting of GitHub for
+`TheArctesian/anima.ing`, so that the link in `SECURITY.md` (TRL-042) works. The answer: "Yes".
+
+The session turned it on and read it back: GitHub answers `{"enabled":true}`. It names no task (PLN-007).
