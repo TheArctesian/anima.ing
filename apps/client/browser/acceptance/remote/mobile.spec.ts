@@ -21,7 +21,8 @@ async function checkPhone(keys: Locator, field: Locator, path: string) {
   await field.tap();
   await expect(field).toHaveAttribute('placeholder', 'Typing');
   await expect(field).toBeFocused();
-  expect(await field.evaluate(el => getComputedStyle(el).caretColor)).not.toBe('rgba(0, 0, 0, 0)');
+  const accent = await page.locator('.typing span').evaluate(el => getComputedStyle(el).color);
+  await expect(field).toHaveCSS('caret-color', accent);
   const cue = page.locator('.typing strong');
   await expect(cue).toBeInViewport({ ratio: 1 });
   const icon = await page.locator('.typing svg').boundingBox();
