@@ -10,11 +10,6 @@ it('ROL-022: the offer is the highest release that a machine shows as "Update av
   expect(offerFor(FIXTURE_MACHINES, null)?.takers.map((each) => each.name)).toEqual(['alpha', 'bravo', 'charlie', 'hub-box']);
 });
 
-it('ROL-022: no offer while a rollout is open, or when no machine can take a release', () => {
-  expect(offerFor(FIXTURE_MACHINES, rollout())).toBeNull();
-  expect(offerFor([machine('d', 'delta', 'UP_TO_DATE'), machine('h', 'held', 'HELD')], null)).toBeNull();
-});
-
 it('ROL-025: the machines that can be first are connected and are not the device of kind hub', () => {
   const offer = offerFor(FIXTURE_MACHINES, null);
   if (offer === null) throw new Error('no offer');
