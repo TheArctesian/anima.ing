@@ -20,6 +20,14 @@ async function checkPhone(keys: Locator, field: Locator, path: string) {
   await page.screenshot({ path: path.replace('phone.png', 'idle.png'), scale: 'css', animations: 'disabled' });
   await field.tap();
   await expect(field).toHaveAttribute('placeholder', 'Typing');
+  await expect(field).toBeFocused();
+  expect(await field.evaluate(el => getComputedStyle(el).caretColor)).not.toBe('rgba(0, 0, 0, 0)');
+  const cue = page.locator('.typing strong');
+  await expect(cue).toBeInViewport({ ratio: 1 });
+  const icon = await page.locator('.typing svg').boundingBox();
+  const label = await cue.boundingBox();
+  if (!icon || !label) throw new Error('Missing keyboard cue');
+  expect(label.x).toBeGreaterThan(icon.x + icon.width);
   await expect(page.locator('[data-trackpad] .hint:visible')).toHaveCount(0);
   const wheel = page.locator('[data-wheel]');
   const track = await wheel.boundingBox();

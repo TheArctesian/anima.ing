@@ -99,12 +99,12 @@
   }
 
   :global([data-vnc-tools].docked) input:where(:not(:focus)) {
-    background: transparent;
-    border-color: transparent;
+    background: var(--surface-raised);
+    border-color: var(--border-subtle);
   }
 
   :global([data-vnc-tools].docked) input {
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-panel);
   }
 
   input::placeholder { color: transparent; }
@@ -131,6 +131,26 @@
     background: var(--surface-selected);
     outline: var(--border-focus) solid var(--accent);
     outline-offset: calc(-1 * var(--border-focus));
+  }
+
+  /* Align the live caret and the first composing character with the cue. */
+  @container (inline-size >= 7rem) {
+    :global([data-vnc-tools].docked) input:placeholder-shown + span {
+      inset-inline-start: var(--space-3);
+      justify-content: flex-start;
+      gap: var(--space-2);
+    }
+
+    :global([data-vnc-tools].docked) input:placeholder-shown + span strong {
+      padding-inline-start: var(--space-1);
+      color: var(--text-secondary);
+    }
+
+    :global([data-vnc-tools].docked) input:focus:placeholder-shown {
+      caret-color: var(--accent);
+    }
+
+    :global([data-vnc-tools].docked) input:focus + span strong { color: var(--text); }
   }
 
   /* Keep the keyboard visible after tapping. Give composition text the whole field. */
