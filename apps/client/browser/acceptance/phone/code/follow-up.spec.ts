@@ -283,3 +283,36 @@ test('DS-14: session and draft controls reflow without collisions at double text
   await expect(page.getByRole('dialog', { name: 'Session controls' })).toBeVisible();
   expect(watch.pageErrors).toEqual([]);
 });
+
+test('DS-14: a refused phone draft still has a readable way back at double text size', async ({ page, context, watch }, info) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await installDesktopShell(context, EVERY_STATE);
+  await installCodeAnswers(context);
+  const state = await followUps(page);
+  await page.goto('/code?thread=attention');
+  const actions = page.getByRole('region', { name: 'Thread actions' });
+  const input = actions.getByRole('textbox', { name: 'Follow-up' });
+  const send = actions.getByRole('button', { name: 'Send follow-up' });
+  await input.fill('Run tests');
+  await page.evaluate(async () => {
+    document.documentElement.style.fontSize = '200%';
+    await document.fonts.ready;
+  });
+  await send.tap();
+  const status = actions.getByRole('status');
+  await expect(status).toContainText('refused the action');
+  await page.screenshot({ path: info.outputPath('recovery.png'), scale: 'css', animations: 'disabled' });
+  await expect(status).toContainText('Edit and resend');
+  await expect(input).toHaveValue('Run tests');
+  await expect(input).toBeEditable();
+  await expect(send).toBeEnabled();
+  await expect(actions.getByRole('button', { name: /Retry same|Check follow-up status/ })).toHaveCount(0);
+  const bar = page.getByRole('navigation', { name: 'Main' });
+  expect(await status.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(
+    await bar.evaluate(el => el.getBoundingClientRect().top),
+  );
+  await expect(page.locator('.conversation-history')).toBeInViewport({ ratio: 0.99 });
+  await input.fill('Check tests');
+  expect(state.sent).toHaveLength(1);
+  expect(watch.pageErrors).toEqual([]);
+});
