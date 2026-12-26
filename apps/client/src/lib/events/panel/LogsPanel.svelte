@@ -212,6 +212,7 @@
   }
 
   header {
+    container: logs-header / inline-size;
     flex: none;
   }
 
