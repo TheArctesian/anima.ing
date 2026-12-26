@@ -50,3 +50,22 @@ test('DEV-003: a retained device map waits for visible space after a phone resiz
   expect(hub.recording.where({ operation: 'Devices' })).toHaveLength(1);
   expect(watch.pageErrors).toEqual([]);
 });
+
+test('DEV-003: opening VNC and enlarging text keeps the covered map camera valid', async ({ page, watch }) => {
+  await page.setViewportSize({ width: 800, height: 600 });
+  await page.goto('/devices');
+  const surface = page.locator('.atlas-surface');
+  await expect(surface).toBeVisible();
+  await expect(surface.locator('canvas').or(page.locator('.atlas-unavailable'))).toBeVisible();
+  await page.getByRole('button', { name: 'VNC to mac-mini' }).click();
+  await expect(page.locator('[data-display] canvas').first()).toBeVisible();
+  await page.evaluate(async () => {
+    document.documentElement.style.fontSize = '200%';
+    await document.fonts.ready;
+  });
+  await page.screenshot({ path: test.info().outputPath('covered.png'), animations: 'disabled' });
+  await page.locator('[role="tablist"]').getByTitle('Close mac-mini VNC session').click();
+  await expect(surface).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('returned.png'), animations: 'disabled' });
+  expect(watch.pageErrors).toEqual([]);
+});
