@@ -45,12 +45,14 @@ for (const width of [320, 1280]) {
         await expect(page).toHaveTitle('Devices – Anima.ing');
         await expect(page.locator('head title')).toHaveCount(1);
         await expect(nav.getByRole('link', { name: 'Devices', exact: true })).toHaveAttribute('aria-current', 'page');
-        const device = page.getByRole('link', { name: /^mac-mini/u });
+        const device = page.getByRole('link', { name: phone ? /^macOS mac-mini\b/u : 'mac-mini' });
+        await expect(device).toBeVisible();
         if (phone) await device.tap();
         else await device.press('Enter');
         await expect(page).toHaveTitle('mac-mini – Anima.ing');
         await page.goBack();
         await expect(page).toHaveTitle('Devices – Anima.ing');
+        await expect(page.locator('head title')).toHaveCount(1);
         expect(watch.pageErrors).toEqual([]);
       });
     }
