@@ -43,7 +43,10 @@ fn facts() -> Facts {
             os: "Linux".to_owned(),
             state: State::Down,
             silence: None,
-            disk: None,
+            disk: Some(Disk {
+                mount: "/".to_owned(),
+                percent: 97.0,
+            }),
             expected_offline_until: None,
         },
         checks: vec![Check {
