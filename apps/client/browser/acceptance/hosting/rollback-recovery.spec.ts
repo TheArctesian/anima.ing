@@ -1,3 +1,4 @@
+import { checkAlertContrast } from './recovery/alert-contrast';
 import type { Locator, Page } from '@playwright/test';
 import { onOperations } from '../../gallery/steps';
 import { expect, test } from '../../test-hub';
@@ -84,6 +85,7 @@ for (const [width, theme] of [[320, 'dark'], [390, 'light'], [800, 'light'], [12
       await activate(queue);
       const alert = panel.getByRole('alert');
       await expect(alert).toHaveText(refusal);
+      await checkAlertContrast(alert);
       await capture(panel, queue, 'refused', phone);
       await activate(queue);
       await expect(panel).toContainText(receipt.id);

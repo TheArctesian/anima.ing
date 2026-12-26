@@ -123,6 +123,6 @@
 
   .failure {
     margin: var(--space-3) 0 0;
-    color: var(--status-down);
+    color: var(--status-down-text);
   }
 </style>

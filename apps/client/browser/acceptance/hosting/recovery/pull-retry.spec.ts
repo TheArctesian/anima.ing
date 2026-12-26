@@ -1,3 +1,4 @@
+import { checkAlertContrast } from './alert-contrast';
 import type { Page } from '@playwright/test';
 import { copy } from '../../../../src/lib/model-copies/fixtures/copies';
 import { onOperations } from '../../../gallery/steps';
@@ -69,6 +70,7 @@ for (const width of [320, 390, 1280]) {
       await variant.selectOption(model.address);
       await pull.press('Enter');
       await expect(dialog.getByRole('alert')).toHaveText(refusal);
+      await checkAlertContrast(dialog.getByRole('alert'));
       await expect(machine).toHaveValue(model.place.id);
       await expect(variant).toHaveValue(model.address);
       await expect(dialog).toHaveCSS('opacity', '1');

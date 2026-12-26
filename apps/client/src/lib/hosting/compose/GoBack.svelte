@@ -186,6 +186,6 @@
   }
 
   .error {
-    color: var(--status-down);
+    color: var(--status-down-text);
   }
 </style>
