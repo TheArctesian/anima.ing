@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { composes } from '../composer/picker/keys';
   import CodeIcon from '../icons/CodeIcon.svelte';
   import ChipPicker from './ChipPicker.svelte';
   import { chosenRepository, repositoryGroups, shortName, type PickerProject, type RepositoryChoice } from './repositories';
@@ -29,6 +30,7 @@
 
   /** Enter in the search takes the first repository that it shows; ArrowDown goes into the list. */
   function onsearchkey(event: KeyboardEvent, close: (back: boolean) => void): void {
+    if (composes(event)) return;
     if (event.key !== 'Enter') return;
     event.preventDefault();
     const first = groups[0]?.repositories[0];

@@ -459,6 +459,8 @@ only the CLI tool's own context on the person's computer (see "Conflicts that ne
   from the price list of AWS (CVM-T2) and need the permission `pricing:GetProducts`; without it the hub shows no price. The disk of 30 GB is
   not in the price. The account needs a default network with public IPv4 addresses.
 - **Not built.** Resize, power, snapshots, load balancers, setup profiles, and the import of an ARM server.
+- **In progress.** Task CVM-T5 adds Microsoft Azure and Google Cloud as providers of an own cloud account (operator,
+  2026-12-26, in chat: "I want support for azure and google cloud").
 
 | Task | What | State |
 | --- | --- | --- |

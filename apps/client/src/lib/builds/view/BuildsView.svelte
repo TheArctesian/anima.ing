@@ -10,10 +10,17 @@
   import ReleaseList from './ReleaseList.svelte';
   import { ReleaseBoard, REFRESH_MS } from './board.svelte';
 
+  import { restoreReleaseFocus } from './release-focus';
+
   let wide = $state(false);
   function measure(node: HTMLElement) {
     if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(entries => { wide = (entries[0]?.contentRect.width ?? 0) >= 960; });
+    const observer = new ResizeObserver(entries => {
+      const next = (entries[0]?.contentRect.width ?? 0) >= 960;
+      if (wide === next) return;
+      wide = next;
+      void restoreReleaseFocus(node, next);
+    });
     observer.observe(node);
     return () => observer.disconnect();
   }
