@@ -1532,6 +1532,7 @@ The order is hub API, `anima` command, MCP tool, client (CMD-030). A task is bui
 | H347 | Offer hosting to existing Linux nodes where the desktop user already has Docker access. Run the daemon under a separate identity without that access (R-226). Preserve enrolment, user workloads and explicit opt-outs. Test upgrade and rollback on both Arch and Ubuntu derivatives. | H32, H62 | Built, installed checks open (HT-527) | `071ec4489` |
 | H348 | Read containers and storage through fixed, read-only Anima OS inventory commands for the admin account (HOST-001, HOST-020). Keep the Docker socket private. | H345 | Built, installed image check open (HT-032) | `22b6345d3` |
 | H349 | Preserve independent Compose availability across claims and accept the linked operator CLI for managed Compose apply and removal (HOST-003, HOST-014, R-383). | H348 | In progress | — |
+| H350 | Qualify the Anima OS hosting upgrade from the signed December 23 installer that predates the storage rescan controls (HOST-027, OS3-R28). Retain the current installer checks. | H348 | In progress | — |
 
 
 ## Draft of K1 for HOST-025: lists of recipes at an address (task H7)
