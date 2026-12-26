@@ -1,6 +1,6 @@
 # Problem agents: the trigger, the bot with no repository and the report
 
-Status: **draft**, version 1, 2026-12-26 (task PB2). No ruling accepts it (CON-001). Do not build from it.
+Status: accepted by R-NEW-problemtexts (operator, 2026-12-26, CON-001), version 1 (task PB2). The hub does not serve it before task PB3, which needs a security read first.
 Plan: [problem-agents-plan.md](../../docs/plans/problem-agents-plan.md), PRB-001 to PRB-019.
 The K1 definitions are in [problem-agents-k1.graphql](problem-agents-k1.graphql). This text holds the rules that they cannot hold, and the
 changes of K2, K3 and K12. Task PB3 moves each part to its contract with the code, and deletes both files.
@@ -91,7 +91,7 @@ person sets, and each change of a bot clears its confirmation (THR-273).
 PRB-006 says that a problem that comes back "goes to the thread of the first run as a new entry". The entries of a thread are a sequence
 that only its runner writes (K12 Section 7.3), and the run is gone. So the trigger names that thread, and the hub writes nothing into it.
 
-PRB-002 names three kinds. This text has eight, at the word of the operator (2026-12-26, "Add more triggers"). The ruling of this text changes PRB-002.
+PRB-002 names three kinds. This text has eight, at the word of the operator (2026-12-26, "Add more triggers"). R-NEW-problemtexts changes PRB-002.
 The temperature of PRB-002 is not one of them: the hub reads the temperature of a GPU only, and NOT-009 has a rule for a
 temperature only when the readings of HWH-006 exist. It joins with that rule.
 

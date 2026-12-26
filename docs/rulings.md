@@ -10712,3 +10712,17 @@ session filled in, for example 10 runs in a day and one more try after a repair 
 It approves PRB-001 to PRB-040 and the tasks PB0 to PB8 of [problem-agents-plan.md](plans/problem-agents-plan.md). No repair ships before
 the protections (PRB-035 to PRB-039) and a security read. It does not approve: a text of a contract (CON-001), the text that MCP-046 needs, ROU-017 of
 [jobs.md](proposals/jobs.md), a read of the old problems on the hub of the operator (PB0), or the nine other proposals of that day.
+
+## R-NEW-problemtexts — The contract texts of problem agents are accepted, with eight kinds of problem
+
+Operator, 2026-12-26, first-hand in the session that records it. They were asked OD-PRB8 of [problem-agents-plan.md](plans/problem-agents-plan.md): do
+you approve the contract texts of the first version? The first answer: "Change them first", and then "Add more triggers". The session added seven kinds to
+the one of the draft and asked: "Do you approve the contract texts with these eight triggers?" The answer: "Approve the texts".
+
+It accepts, under CON-001, [problem-agents-k1.graphql](../contracts/proposed/problem-agents-k1.graphql) and
+[problem-agents.md](../contracts/proposed/problem-agents.md): the trigger, the bot with no repository, the report, and the changes of K1, K2, K3 and K12. A reviewer
+separate from the writer read the version with one kind. No separate reviewer read the seven kinds that came after it, and the question said so. It changes PRB-002 (eight kinds; the
+temperature waits for HWH-006) and PRB-006 (the trigger names the thread of the first run, and the hub writes nothing into it).
+
+It approves the tasks PB9 (NOT-010) and PB10 (NOT-009) as rows of the plan. Each needs its own contract text and ruling. PB3 also needs its security read first. It
+does not approve a repair, a run on a machine of the operator, or a text of PB5 to PB8.

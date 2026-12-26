@@ -1,5 +1,5 @@
 # K1 text for problem agents (task PB2 of docs/plans/problem-agents-plan.md; PRB-001 to PRB-019).
-# DRAFT. No ruling accepts it (CON-001). Do not build from it.
+# Accepted by R-NEW-problemtexts (operator, 2026-12-26, CON-001). The hub does not serve it before task PB3.
 # Read it with contracts/proposed/problem-agents.md, which holds the rules that SDL cannot hold.
 # It composes with contracts/schema.graphql. Task PB3 moves it there with the code and deletes this file.
 #

@@ -1,7 +1,7 @@
 ---
 kind: Plan
-state: Approved. R-965 approves PRB-001 to PRB-040. No task is started. A change of a contract needs its own ruling (CON-001)
-evidence: Version 2 (2026-12-25): R-965 (operator, 2026-12-25: "Approve and push") approves PRB-001 to PRB-040 and the tasks PB0 to PB8. R-966 (2026-12-25) decides OD-PRB1: a problem is a trigger of a bot. R-964 (2026-12-25) decides OD-PRB2: the hub picks the best machine for the run. R-961 (2026-12-25) decides OD-PRB7: on a machine of the operator, the run has their login. R-960 (2026-12-25) decides OD-PRB3: the agent repairs with no approval, with three protections. R-959 (2026-12-25) adds the option "Ask first for risky changes". R-963 (2026-12-25) decides OD-PRB5: the agent starts and tells the person at once, at each hour. R-967 (2026-12-25) decides OD-PRB6: the hub waits 3 minutes. R-962 (2026-12-25) decides OD-PRB4: a run on the hub can read the last lines of a service log. Version 1 (2026-12-25) is the first form, written at the word of the operator in chat. Nothing is built. PB2 (2026-12-26): the contract texts are a draft in `contracts/proposed/`, and OD-PRB8 asks for their ruling.
+state: Approved. R-965 approves PRB-001 to PRB-040. PB1 and PB2 are done; PB3 is next, after its security read. A change of a contract needs its own ruling (CON-001)
+evidence: Version 2 (2026-12-25): R-965 (operator, 2026-12-25: "Approve and push") approves PRB-001 to PRB-040 and the tasks PB0 to PB8. R-966 (2026-12-25) decides OD-PRB1: a problem is a trigger of a bot. R-964 (2026-12-25) decides OD-PRB2: the hub picks the best machine for the run. R-961 (2026-12-25) decides OD-PRB7: on a machine of the operator, the run has their login. R-960 (2026-12-25) decides OD-PRB3: the agent repairs with no approval, with three protections. R-959 (2026-12-25) adds the option "Ask first for risky changes". R-963 (2026-12-25) decides OD-PRB5: the agent starts and tells the person at once, at each hour. R-967 (2026-12-25) decides OD-PRB6: the hub waits 3 minutes. R-962 (2026-12-25) decides OD-PRB4: a run on the hub can read the last lines of a service log. Version 1 (2026-12-25) is the first form, written at the word of the operator in chat. Nothing is built. PB2 (2026-12-26): R-NEW-problemtexts accepts the contract texts (OD-PRB8), changes PRB-002 and PRB-006, and adds the tasks PB9 and PB10. It has no open decision.
 ---
 
 # Plan: problems that start an agent (a check fails, an agent finds the cause and repairs it)
@@ -61,15 +61,16 @@ Read on `origin/dev` at `c200c40a37` (2026-12-25). "Built" means that the code i
 - **PRB-001.** A bot can have the trigger **Problem**. The person selects the devices or the groups, and the kinds of
   problem. The default is off, and no device is selected.
 - **PRB-002.** The kinds of the first version are: a check that is Down, a device that is offline (NOT-010), and a
-  threshold that is crossed (disk, memory, temperature). A security warning is not a kind.
+  threshold that is crossed (disk, memory, CPU). R-NEW-problemtexts adds: a certificate or a domain of a check that ends soon, and a
+  failed install or update of an application. The temperature waits for HWH-006. A security warning is not a kind.
 - **PRB-003.** The trigger must use the decision that sends the notification. A problem in a maintenance window, or on a
   device that is Muted, Retired or Expected offline (MW-005), starts nothing.
 - **PRB-004.** The hub must wait 3 minutes after the notification before it starts a run. If the problem ends in this
   time, no run starts, and the Home of the bot says so.
 - **PRB-005.** Problems that start in the same 3 minutes must go to **one** run, with a list. If more than half of the
   devices are down, the brief must say first that the network or the hub can be the cause.
-- **PRB-006.** One problem starts at most one run. A problem that comes back in 24 hours goes to the thread of the
-  first run as a new entry, and not to a new run.
+- **PRB-006.** One problem starts at most one run. A problem that comes back in 24 hours starts no new run: the
+  trigger names the thread of the first run (R-NEW-problemtexts).
 - **PRB-007.** A bot starts at most 10 problem runs in 24 hours. The person can change the number. After that the
   notification says "No agent started: the limit of today is reached".
 - **PRB-008.** The notification of the problem must never wait for the agent. The result comes as a second message.
@@ -193,15 +194,15 @@ R-965 approves these tasks. A session claims a task before it builds (PLN-022). 
 | --- | --- | --- | --- |
 | PB0 | A record in `research/`: 20 old problems of the hub of the operator, the brief that the hub could make for each, and what is missing in it | Permission to read those records | Not started |
 | PB1 | The brief as a pure function, with the fence and the redaction, and `anima` prints it for one problem. It helps a person with no agent too | Nothing | In progress. Built in `b3367ee7af` and `e5e42648e4` on the branch `fleet/problem-brief`; not in `dev` |
-| PB2 | The contract texts: the trigger, the bot with no repository, the report | A ruling for the texts (CON-001) | Not started |
+| PB2 | The contract texts: the trigger, the bot with no repository, the report | A ruling for the texts (CON-001) | Done: R-NEW-problemtexts accepts the texts in `contracts/proposed/` |
 | PB3 | The trigger with its wait, its grouping and its limits, and a report from the brief alone | PB1, PB2, a security read | Not started |
 | PB4 | The mockup, then the report on the phone and on the Devices page | PB3 | Not started |
 | PB5 | The look list in the daemon, for a run on the hub | PB3 | Not started |
 | PB6 | The three protections and the option to ask first (PRB-035 to PRB-039), with the text of MCP-046 | PB4, a security read | Not started |
 | PB7 | The watch after a repair (PRB-025) | PB6; GOA-008 | Not started |
 | PB8 | The choice of the machine and the run on it (PRB-031 to PRB-040) | PB6, a security read. RT9 makes the choice better, and is not necessary for the first version | Not started |
-| PB9 | The notifications Device offline and Device online (NOT-010) with their contract text, and the kind DEVICE_OFFLINE of the trigger | PB3; OD-PRB8; a ruling for its text (CON-001) | Not started |
-| PB10 | The alert rules for disk, memory and CPU (NOT-009) with their contract text, and their three kinds of the trigger. The other readings of NOT-009 are not in this task | PB3; OD-PRB8; a ruling for its text (CON-001) | Not started |
+| PB9 | The notifications Device offline and Device online (NOT-010) with their contract text, and the kind DEVICE_OFFLINE of the trigger | PB3; a ruling for its text (CON-001) | Not started |
+| PB10 | The alert rules for disk, memory and CPU (NOT-009) with their contract text, and their three kinds of the trigger. The other readings of NOT-009 are not in this task | PB3; a ruling for its text (CON-001) | Not started |
 
 **The smallest useful version is PB1 to PB4:** a cause on the phone. The repairs come with PB8, and never before the protections of PB6.
 
@@ -236,4 +237,4 @@ R-965 approves these tasks. A session claims a task before it builds (PLN-022). 
 | OD-PRB5 | Does the agent start at night, or wait for the morning? | (A) At once. (B) Only the message waits, by your quiet hours. (C) Both wait. Recommendation: B | Decided (R-963): A, against the recommendation. The messages do not wait either |
 | OD-PRB6 | How long does the hub wait before it starts an agent? | (A) 3 minutes. (B) 10 minutes. (C) None. Recommendation: A | Decided (R-967): A |
 | OD-PRB7 | When the run works on a machine that is not the hub, what can it reach? | (A) The same as on the hub: a locked container with no login, so it can only look. Until that container exists on nodes, only the hub is a candidate. (B) Your login, as each thread has. Then each node can be picked at once, but the agent can change your machines with no question. Recommendation: A, because the run starts with nobody there and reads text of a broken machine | Decided (R-961): B, against the recommendation |
-| OD-PRB8 | Do you accept the contract texts of the first version ([problem-agents.md](../../contracts/proposed/problem-agents.md) and its K1 file, task PB2)? | (A) Accept them: PB3 can start after its security read. (B) Change them first; say what. (C) Do not accept them. Recommendation: A. The first version only reports: it runs on the runner of the hub, holds no credential of a device, and only a person in the application can turn it on. It changes PRB-002: eight kinds start it. Four work with PB3 (a check Down, a certificate or a domain that ends soon, a failed install or update of an application). A device that is offline (PB9) and the alerts for disk, memory and CPU (PB10) come when the hub sends those notifications | Open |
+| OD-PRB8 | Do you accept the contract texts of the first version ([problem-agents.md](../../contracts/proposed/problem-agents.md) and its K1 file, task PB2)? | (A) Accept them: PB3 can start after its security read. (B) Change them first; say what. (C) Do not accept them. Recommendation: A. The first version only reports: it runs on the runner of the hub, holds no credential of a device, and only a person in the application can turn it on. It changes PRB-002: eight kinds start it. Four work with PB3 (a check Down, a certificate or a domain that ends soon, a failed install or update of an application). A device that is offline (PB9) and the alerts for disk, memory and CPU (PB10) come when the hub sends those notifications | Decided (R-NEW-problemtexts): A, after the operator asked for more kinds |
