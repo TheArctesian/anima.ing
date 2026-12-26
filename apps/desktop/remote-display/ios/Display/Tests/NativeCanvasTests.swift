@@ -99,6 +99,8 @@ import UIKit
       #expect(canvas.accessibilityTraits.contains(.allowsDirectInteraction))
       #expect(canvas.point(inside: CGPoint(x: 16, y: 400), with: nil))
     }
+    canvas.place(at: frame, holes: [frame])
+    #expect(!canvas.isAccessibilityElement)
     canvas.place(at: frame, holes: [])
     #expect(canvas.isAccessibilityElement)
     #expect(canvas.point(inside: CGPoint(x: 16, y: 16), with: nil))

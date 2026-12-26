@@ -73,6 +73,7 @@ public final class RemoteCanvasView: UIView {
 
   private func applyHoles() {
     guard !holes.isEmpty else {
+      isAccessibilityElement = true
       layer.mask = nil
       return
     }
@@ -80,6 +81,8 @@ public final class RemoteCanvasView: UIView {
     // Two holes that overlap would fill each other again under the even-odd rule, so each cuts by itself.
     var shown = path.cgPath
     for hole in holes { shown = shown.subtracting(CGPath(rect: hole, transform: nil)) }
+    // A web dialog may cover every pixel, including through overlapping panels.
+    isAccessibilityElement = !shown.isEmpty
     let mask = CAShapeLayer()
     mask.path = shown
     layer.mask = mask
