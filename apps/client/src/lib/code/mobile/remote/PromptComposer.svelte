@@ -70,6 +70,7 @@
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr) var(--target-min-touch);
     gap: var(--space-1);
+    --icon-lg: min(1.25rem, 24px);
     container: composer-actions / inline-size;
   }
 
