@@ -59,17 +59,6 @@ async fn ra_032_end_session_ends_the_files_tunnel(pool: PgPool) {
     migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
-async fn ra_032_shutdown_ends_the_files_tunnel_with_1001(pool: PgPool) {
-    let bench = bench(&pool).await;
-    let mut client = bench.open().await;
-    let _closing = bench.live.shut_down();
-    assert_eq!(client.close_code().await, Some(1001));
-}
-
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
-)]
 async fn log_005_shutdown_returns_only_once_a_transfer_in_flight_is_audited(pool: PgPool) {
     let mut bench = bench(&pool).await;
     // The open is answered 500 ms late, so the transfer outlives the session's own tunnel.

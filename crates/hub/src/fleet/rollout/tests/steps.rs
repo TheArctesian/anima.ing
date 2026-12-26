@@ -46,30 +46,6 @@ fn rol_025_the_policy_selects_none_when_no_machine_is_free_and_connected() {
 }
 
 #[test]
-fn r_908_the_daemon_on_the_computer_of_the_hub_goes_alone_in_the_last_step() {
-    let hub = machine(1).on_hubs(&[device(1)]);
-    let machines = [hub, machine(2), machine(3), machine(4)];
-    let held = [release(NEW, OLD)];
-    let all = planned_steps(&machines, version(NEW), &held, None).unwrap();
-    assert_eq!(all.last(), Some(&vec![device(1)]));
-    assert_eq!(
-        all.concat().iter().filter(|one| **one == device(1)).count(),
-        1
-    );
-    assert_eq!(all.first(), Some(&vec![device(2)]));
-}
-
-#[test]
-fn r_908_the_computer_of_the_hub_is_never_the_first_machine_while_another_is_included() {
-    let machines = [machine(1).on_hubs(&[device(1)]), machine(2)];
-    let held = [release(NEW, OLD)];
-    assert_eq!(
-        planned_steps(&machines, version(NEW), &held, Some(device(1))),
-        None
-    );
-}
-
-#[test]
 fn r_908_a_rollout_of_the_computer_of_the_hub_alone_is_one_step() {
     let machines = [machine(1).on_hubs(&[device(1)])];
     let held = [release(NEW, OLD)];

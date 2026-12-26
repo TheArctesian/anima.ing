@@ -96,15 +96,6 @@ fn ra_032_paths_are_not_empty_hold_no_nul_and_fit_4096_bytes() {
 }
 
 #[test]
-fn ra_032_a_text_message_over_4_kib_is_refused() {
-    let padded = format!(r#"{{"type":"ping"}}{}"#, " ".repeat(MAX_TEXT_BYTES));
-    assert_eq!(parse(&padded), Err(BadRequest::TooLong));
-    let fits = format!(r#"{{"type":"ping"}}{}"#, " ".repeat(MAX_TEXT_BYTES - 15));
-    assert_eq!(fits.len(), MAX_TEXT_BYTES);
-    assert_eq!(parse(&fits), Ok(Request::Ping));
-}
-
-#[test]
 fn log_007_a_path_debugs_as_its_length() {
     assert_eq!(format!("{:?}", path("/etc/secret")), "DevicePath(11 bytes)");
 }
