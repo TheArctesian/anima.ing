@@ -96,3 +96,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `a5550cc2f57ef77f1dbde2af1e563be0cf1537c0` (2026-12-26). WebKit on the 8ef4348c89 integration. The network stack sits above phone navigation on Devices. The event and device directories match 096f9ccf94. The input changes also passed 12 checks on combined b51feac482.
 
 - Compared: `540e20883c9a7dc725ebc19bfa1c85c5cfe3bf24` (2026-12-26, DS-02). At 320 × 480 the warning stays above phone navigation. With 125% OpenDyslexic the full address and age fit below the outage message. Try again scrolls clear of the folded stack. Expanded notices temporarily cover content until Show fewer is pressed. 39 browser checks passed with simulated insets and keyboard.
+
+- Compared: `bd1bede6f35b9e6ae9ea0233343f025af51d43b5` (2026-12-26). WebKit shows the map controls above the collapsed Logs strip. The device inventory and sidebar stay separate and the full log opens with the time range above its results. 18 checks passed.
