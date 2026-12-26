@@ -1,4 +1,4 @@
-import { expect, test } from '../test-hub';
+import { expect, test } from '../../test-hub';
 
 test.use({ signedIn: true });
 
