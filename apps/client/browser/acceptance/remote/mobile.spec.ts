@@ -25,6 +25,13 @@ test('MOB-021: keep typing and both displays reachable at double text size', asy
   const picker = bar.getByRole('combobox', { name: 'Displays' });
   await expect(field).toBeVisible();
   await expect(picker.locator('option')).toHaveCount(3);
+  const keys = bar.getByRole('button', { name: 'Keys', exact: true });
+  await expect(keys).toBeVisible();
+  await keys.focus();
+  await page.keyboard.press('Tab');
+  await expect(field).toBeFocused();
+  await field.blur();
+  await page.screenshot({ path: info.outputPath('dock-normal.png'), scale: 'css', animations: 'disabled' });
   await page.evaluate(async () => {
     document.documentElement.style.fontSize = '200%';
     await document.fonts.ready;
@@ -51,9 +58,16 @@ test('MOB-021: keep typing and both displays reachable at double text size', asy
     }
     const keyboard = bar.locator('.typing svg');
     await expect(keyboard).toBeInViewport({ ratio: 0.99 });
+    await keys.tap();
+    const menu = bar.getByRole('menu', { name: 'Keys' });
+    await expect(menu).toBeInViewport({ ratio: 0.99 });
+    await expect(menu.getByRole('menuitem').first()).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(keys).toBeFocused();
     await field.tap();
     await expect(field).toBeFocused();
     await expect(keyboard).toBeInViewport({ ratio: 0.99 });
+    await page.screenshot({ path: info.outputPath('typing-' + String(width) + '.png'), scale: 'css', animations: 'disabled' });
     await page.keyboard.insertText('a');
     await expect(field).toHaveValue('');
     await expect(keyboard).toBeVisible();

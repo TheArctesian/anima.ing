@@ -89,14 +89,14 @@
     color: var(--text);
     caret-color: var(--accent);
     border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-pill);
-    background: var(--surface-base);
+    border-radius: var(--radius-panel);
+    background: var(--accent-tint);
   }
 
   input::placeholder { color: var(--text-secondary); }
 
   input:focus {
-    background: var(--accent-tint);
+    background: var(--surface-selected);
     outline: var(--border-focus) solid var(--accent);
     outline-offset: calc(-1 * var(--border-focus));
   }
@@ -110,6 +110,15 @@
 
     input::placeholder, input:placeholder-shown { color: transparent; }
     input:placeholder-shown { caret-color: transparent; }
+    input:focus:placeholder-shown + span::after {
+      content: '';
+      position: absolute;
+      inset-block-end: var(--space-1);
+      inline-size: var(--space-3);
+      block-size: var(--border-focus);
+      background: currentColor;
+      border-radius: var(--radius-pill);
+    }
     span { inset-inline: 0; }
     input:not(:placeholder-shown) + span { display: none; }
   }

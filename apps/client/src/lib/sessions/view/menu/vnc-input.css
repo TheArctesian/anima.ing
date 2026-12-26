@@ -123,6 +123,34 @@
 
 [data-vnc-tools].toolbar.docked {
   block-size: calc(var(--target-min-touch) + var(--space-2));
+  --icon-md: min(1.25rem, 24px);
+
+  gap: 0;
+  padding-inline: min(8px, var(--space-2));
+  background: var(--surface-base);
+}
+
+[data-vnc-tools].toolbar.docked > button:first-child {
+  margin-inline-end: min(8px, var(--space-2));
+  color: var(--text-secondary);
+}
+
+[data-vnc-tools].toolbar.docked .keys {
+  margin-inline-start: min(12px, var(--space-3));
+  background: var(--surface-raised);
+  border-start-start-radius: var(--radius-panel);
+  border-end-start-radius: var(--radius-panel);
+}
+
+[data-vnc-tools].toolbar.docked .keys > button.trigger:not([aria-expanded="true"]) {
+  color: var(--text-secondary);
+}
+
+[data-vnc-tools].toolbar.docked .keys + .typing {
+  background: var(--surface-raised);
+  border-start-end-radius: var(--radius-panel);
+  border-end-end-radius: var(--radius-panel);
+  padding-inline-start: var(--border-thin);
 }
 
 [data-vnc-tools].toolbar.docked > button,

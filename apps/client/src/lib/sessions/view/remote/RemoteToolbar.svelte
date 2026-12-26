@@ -58,11 +58,15 @@
   $effect(() => (sessionId === undefined ? undefined : quality.follow({ sessionId, tunnel: { quality: feed } }, port)));
 </script>
 
+{#snippet shortcuts()}
+  {#if onkeys !== undefined}<KeysMenu keyboard={vnc} {docked} disabled={!ready} entries={KEY_COMBINATIONS} {onkeys} {onpaste} {pasteOff} />{/if}
+{/snippet}
+
 <div class="toolbar" class:docked data-vnc-tools={vnc || undefined}>
   {#if onback !== undefined}
     <button type="button" aria-label="Back to app" onclick={onback}><Icon name="carbon:chevron-left" /></button>
   {/if}
-  {#if onkeys !== undefined}<KeysMenu keyboard={vnc} {docked} disabled={!ready} entries={KEY_COMBINATIONS} {onkeys} {onpaste} {pasteOff} />{/if}
+  {#if !docked}{@render shortcuts()}{/if}
   {#if onopenviewer !== undefined}
     <button type="button" aria-label="Open view-only session" title="Open view-only session" onclick={(event) => onopenviewer?.(event.currentTarget)}>
       <Icon name="carbon:screen" />
@@ -104,6 +108,7 @@
   {:else if ready && vnc && !docked && !displays?.monitors.length}
     <span class="display-status" title="The remote session did not report its monitor layout.">Display layout unavailable</span>
   {/if}
+  {#if docked}{@render shortcuts()}{/if}
   {#if typing !== undefined}<TouchText client={typing} />{/if}
   {#if !docked && session !== undefined}<QualityButton {quality} />{/if}
   {#if !docked}<span class="device">{deviceName}</span>{/if}
