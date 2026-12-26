@@ -101,8 +101,6 @@ public final class RemoteCanvasView: UIView {
     } else {
       isTracking = false
       releaseAllInput()
-      stopMomentum()
-      stopEdgePan()
     }
   }
 
