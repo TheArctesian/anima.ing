@@ -5,8 +5,27 @@ export function liveLabel(count: number): string {
   return `Live sessions, ${String(count)}`;
 }
 
-export function startedTime(session: LiveSession): string {
-  return new Date(session.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+/** Only add seconds when the device, details and start minute would look the same. */
+export function matchingStarts(sessions: readonly LiveSession[]): ReadonlySet<LiveSession> {
+  const first = new Map<string, LiveSession>();
+  const matching = new Set<LiveSession>();
+  for (const session of sessions) {
+    const minute = Math.floor(Date.parse(session.startedAt) / 60_000);
+    const key = JSON.stringify([session.deviceName, session.protocol, session.operatorName, session.clientAddr, minute]);
+    const other = first.get(key);
+    if (other === undefined) first.set(key, session);
+    else {
+      matching.add(other);
+      matching.add(session);
+    }
+  }
+  return matching;
+}
+
+export function startedTime(session: LiveSession, seconds: boolean): string {
+  return new Date(session.startedAt).toLocaleTimeString([], {
+    hour: '2-digit', minute: '2-digit', ...(seconds ? { second: '2-digit' } : {}),
+  });
 }
 
 /** The Stop buttons form a ring, and the control is before the first (C-3). */

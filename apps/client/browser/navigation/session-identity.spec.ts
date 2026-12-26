@@ -1,3 +1,4 @@
+import { installSyntheticHub } from '../synthetic/synthetic-hub';
 import { expect, test } from '../test-hub';
 
 for (const touch of [false, true]) {
@@ -44,3 +45,40 @@ for (const touch of [false, true]) {
     });
   });
 }
+
+test.describe('Matching session starts', () => {
+  test.use({
+    viewport: { width: 800, height: 600 }, locale: 'en-GB', timezoneId: 'UTC', reducedMotion: 'reduce',
+    hub: async ({ context }, use) => {
+      const hub = await installSyntheticHub(context, {
+        fixtures: loaded => {
+          const live = loaded.sessions.filter(row => row.endedAt === null);
+          const duplicate = live.filter(row => row.deviceName === 'mac-mini');
+          return { ...loaded, sessions: [
+            { ...duplicate[0], startedAt: '2026-11-06T10:01:03Z' },
+            { ...duplicate[1], startedAt: '2026-11-06T10:01:27Z' },
+            { ...live.find(row => row.deviceName === 'build-box'), startedAt: '2026-11-06T10:01:03Z' },
+          ] };
+        },
+      });
+      await hub.signIn();
+      await use(hub);
+    },
+  });
+
+  test('DS-03: only matching sessions within a minute show seconds', async ({ page, watch }, info) => {
+    await page.goto('/devices');
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    await page.getByRole('button', { name: 'Live sessions, 3', exact: true }).press('Space');
+    const panel = page.getByRole('group', { name: 'Live sessions' });
+    const stop = panel.getByRole('button', { name: 'Stop session on mac-mini' });
+    await expect(stop).toHaveCount(2);
+    for (const [index, time] of ['10:01:27', '10:01:03'].entries()) {
+      await expect(stop.nth(index)).toHaveAccessibleDescription(new RegExp(time));
+      await expect(panel.getByText(time, { exact: true })).toBeInViewport({ ratio: 1 });
+    }
+    await expect(panel.getByText('10:01', { exact: true })).toHaveCount(1);
+    await page.screenshot({ path: info.outputPath('seconds.png'), scale: 'css', animations: 'disabled' });
+    expect(watch.pageErrors).toEqual([]);
+  });
+});

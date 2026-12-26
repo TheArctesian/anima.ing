@@ -8,7 +8,7 @@
   import { reorderMotion } from '$lib/motion/roles/reorder.svelte';
   import { phoneLayout } from '$lib/nav/phone/layout.svelte';
   import { coverWhile } from '$lib/overlay/overlay.svelte';
-  import { liveLabel, nextTabStop } from './live';
+  import { liveLabel, matchingStarts, nextTabStop } from './live';
   import SessionRow from './row/SessionRow.svelte';
   import { watchLiveSessions } from './live.svelte';
 
@@ -22,6 +22,7 @@
   // The hub is one for the window's life (the root layout provides it once).
   // svelte-ignore state_referenced_locally
   const live = watchLiveSessions(hub);
+  const precise = $derived(matchingStarts(live.sessions));
   const id = $props.id();
   let open = $state(false);
   coverWhile(() => open);
@@ -174,7 +175,7 @@
       {#each live.sessions as session, index (session.id)}
         {@const failure = live.stopFailure(session.id)}
         <div class="row" transition:listRow={{ index }} {@attach track(session.id)}>
-          <SessionRow {session} {failure} stopping={live.isStopping(session.id)} onstop={() => void stop(session.id)} />
+          <SessionRow {session} seconds={precise.has(session)} {failure} stopping={live.isStopping(session.id)} onstop={() => void stop(session.id)} />
         </div>
       {:else}
         {#if live.loadFailure === null}

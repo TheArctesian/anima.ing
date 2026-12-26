@@ -7,6 +7,7 @@
 
   interface Props {
     session: LiveSession;
+    seconds: boolean;
     /** Why the hub refused to stop it, or `null`. */
     failure: string | null;
     stopping: boolean;
@@ -14,7 +15,7 @@
   }
 
   const id = $props.id();
-  const { session, failure, stopping, onstop }: Props = $props();
+  const { session, seconds, failure, stopping, onstop }: Props = $props();
   /** SSH is a terminal; RDP and VNC are a screen. */
   const icon = $derived(session.protocol === 'SSH' ? 'carbon:terminal' : 'carbon:screen');
 </script>
@@ -25,7 +26,7 @@
 <div class="facts">
   <div class="identity">
     <strong>{session.deviceName}</strong>
-    <time id="{id}-start" datetime={session.startedAt}>{startedTime(session)}</time>
+    <time id="{id}-start" datetime={session.startedAt}>{startedTime(session, seconds)}</time>
   </div>
   <!-- The failure takes the place of the details line; the sizer holds its size in every row, so a refused Stop moves
        nothing (MOT-007). -->
