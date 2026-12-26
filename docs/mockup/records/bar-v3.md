@@ -36,3 +36,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `540e20883c9a7dc725ebc19bfa1c85c5cfe3bf24` (2026-12-26, DS-02). At 320 × 480 the warning stays above phone navigation. With 125% OpenDyslexic the full address and age fit below the outage message. Try again scrolls clear of the folded stack. Expanded notices temporarily cover content until Show fewer is pressed. 39 browser checks passed with simulated insets and keyboard.
 
 - Compared: `4a41c8c1914b11379c31347c1866598fb363a446` (2026-12-26). WebKit. The enlarged rail keeps the selected destination and session count visible. The sessions panel retains separate Stop buttons in landscape. The paused log strip keeps its counts at double text size. 27 browser checks passed across three engines.
+
+- Compared: `9bca8711b49e203adc9663fbaf4f822d5a98a9a0` (2026-12-27). WebKit. At double text size the matching mac-mini sessions now show 10:01:27 and 10:01:03 beside the device name while the other session retains the short time. The last Stop button receives visible focus and landscape touch targets measure at least 44px. 24 browser checks passed across three engines.

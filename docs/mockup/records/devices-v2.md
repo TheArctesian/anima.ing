@@ -89,3 +89,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `9f7a483bfbd2a84ea6ef1baf25473ae83f273f50` (2026-12-26). WebKit kept the GPU facts aligned under hardware profile names, retry visible under unavailable profiles, the enlarged network stack above phone navigation and both notices at the bottom of the light Devices view. All 57 focused browser checks passed across Chromium, Firefox and WebKit.
 
 - Compared: `4a41c8c1914b11379c31347c1866598fb363a446` (2026-12-26). WebKit. The enlarged rail keeps the selected destination and session count visible. The sessions panel retains separate Stop buttons in landscape. The paused log strip keeps its counts at double text size. 27 browser checks passed across three engines.
+
+- Compared: `9bca8711b49e203adc9663fbaf4f822d5a98a9a0` (2026-12-27). WebKit. At double text size the matching mac-mini sessions now show 10:01:27 and 10:01:03 beside the device name while the other session retains the short time. The last Stop button receives visible focus and landscape touch targets measure at least 44px. 24 browser checks passed across three engines.
