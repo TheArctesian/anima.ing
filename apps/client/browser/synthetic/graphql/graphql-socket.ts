@@ -54,9 +54,11 @@ async function factsOf(parts: SocketParts, message: ClientMessage): Promise<Sock
 export function serveGraphqlSocket(parts: SocketParts, socket: WebSocketRoute): void {
   let facts: SocketFacts | undefined;
   const subscriptions = new Map<string, () => void>();
-  socket.onClose(() => {
+  socket.onClose((code, reason) => {
     for (const leave of subscriptions.values()) leave();
     subscriptions.clear();
+    // Registering a handler disables Playwright's default close acknowledgement.
+    return socket.close({ code, reason });
   });
   socket.onMessage((raw) => {
     const message = JSON.parse(String(raw)) as ClientMessage;
