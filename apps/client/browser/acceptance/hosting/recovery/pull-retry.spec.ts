@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
-import { copy } from '../../../src/lib/model-copies/fixtures/copies';
-import { onOperations } from '../../gallery/steps';
-import { expect, test } from '../../test-hub';
+import { copy } from '../../../../src/lib/model-copies/fixtures/copies';
+import { onOperations } from '../../../gallery/steps';
+import { expect, test } from '../../../test-hub';
 
 test.use({ signedIn: true, reducedMotion: 'reduce' });
 
