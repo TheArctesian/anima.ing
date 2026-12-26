@@ -86,6 +86,11 @@
       grid-template: "canvas" minmax(0, 1fr) "changes" minmax(0, 44%) / minmax(0, 1fr);
     }
 
+    /* Leave space for source lines below the touch-sized range controls. */
+    .with-changes:has(:global([data-file-range])) {
+      grid-template-rows: minmax(0, 1fr) minmax(0, clamp(44%, 26rem, 60%));
+    }
+
     .changes {
       border-inline-start: 0;
       border-block-start: var(--border-thin) solid var(--border-subtle);
