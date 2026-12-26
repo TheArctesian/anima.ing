@@ -1,7 +1,16 @@
+import type { Locator } from '@playwright/test';
 import { expect, test } from '../../../test-hub';
 import { HUB_ORIGIN } from '../../../synthetic/access';
 
 test.use({ signedIn: true, reducedMotion: 'reduce', hasTouch: true });
+
+async function tryBusySignOut(leave: Locator) {
+  await leave.tap();
+  await expect(leave).toHaveAttribute('aria-busy', 'true');
+  await leave.focus();
+  await expect(leave).toBeFocused();
+  await leave.press('Enter');
+}
 
 const username = 'operations-west-night-shift-supervisors@example.test';
 for (const [width, theme] of [[320, 'dark'], [390, 'light'], [600, 'dark']] as const) {
@@ -48,11 +57,7 @@ for (const [width, theme] of [[320, 'dark'], [390, 'light'], [600, 'dark']] as c
       expect(await field.evaluate(el => el.parentElement && el.parentElement.scrollWidth <= el.parentElement.clientWidth)).toBe(true);
     }
     expect(await leave.evaluate(node => node.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
-    await leave.tap();
-    await expect(leave).toHaveAttribute('aria-busy', 'true');
-    await leave.focus();
-    await expect(leave).toBeFocused();
-    await leave.press('Enter');
+    await tryBusySignOut(leave);
     await expect.poll(() => logouts).toBe(1);
     refuse();
     const error = page.getByRole('alert').filter({ hasText: 'this browser may still be signed in' });
