@@ -120,3 +120,11 @@ test('DS-14: account-session tests are discoverable without counting their simul
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('DS-14: only test files contribute native clipboard conversion scenarios', () => {
+  const engine = 'apps/desktop/remote-display/ios/Engine/';
+  const file = engine + 'Tests/ClipboardConversionTests.swift';
+  const sample = 'struct ClipboardConversionTests { @Test func textMayPrecedeTheFirstTag() {} }';
+  const rows = namedScenarios([file, engine + 'Sources/ExampleTests.swift'], () => sample);
+  expect(rows.map(row => row.id)).toEqual(['swift:' + file + ':ClipboardConversionTests%2FtextMayPrecedeTheFirstTag()']);
+});
