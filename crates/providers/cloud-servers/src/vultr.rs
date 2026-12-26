@@ -150,7 +150,7 @@ impl<'a> Vultr<'a> {
 
     async fn all<T: DeserializeOwned>(&self, path: &str) -> Result<Vec<T>, ProviderError> {
         let pages = (self.rest)
-            .cursor_pages(self.key(), path, Page::<T>::next)
+            .cursor_pages(self.key(), (path, "cursor"), Page::<T>::next)
             .await?;
         Ok(pages.into_iter().flat_map(|page| page.rows).collect())
     }

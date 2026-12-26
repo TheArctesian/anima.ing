@@ -1,7 +1,9 @@
 use serde_json::json;
 
 use super::{ACCOUNT, TOKEN, account, answers};
+use crate::kit::Anima;
 use crate::kit::fake_hub::{FakeHub, data};
+use crate::kit::terminal::Terminal;
 
 const SECRET: &str = "fake-token-of-a-test-account";
 
@@ -34,6 +36,50 @@ async fn cvm_030_connect_sends_the_credentials_from_standard_input_and_prints_no
     let run = hub.operator(TOKEN).run_with_input(line, &broken).await;
     assert_eq!(run.code, 2, "{}", run.stderr);
     assert!(!run.stderr.contains(SECRET), "{}", run.stderr);
+}
+
+#[tokio::test]
+async fn cvm_030_connect_asks_for_the_path_of_a_key_file_and_shows_none_of_it() {
+    let hub = FakeHub::start().await;
+    hub.answer(
+        "CloudProviders",
+        data(
+            json!({ "cloudProviders": [{ "key": "google", "name": "Google Cloud",
+            "sizedByHand": false, "fields": [{ "key": "key", "label": "Service account key",
+            "secret": true, "file": true, "required": true, "help": "A JSON key.", "link": null,
+            "choices": [] }] }] }),
+        ),
+    );
+    hub.answer(
+        "CloudConnect",
+        data(json!({ "connectCloudAccount": account() })),
+    );
+    let folder = tempfile::tempdir().expect("a folder");
+    let path = folder.path().join("key.json");
+    let text = format!("{{\n  \"private_key\": \"{SECRET}\"\n}}\n");
+    std::fs::write(&path, &text).expect("a key file");
+    let anima = Anima::new().with("ANIMA_TOKEN", TOKEN);
+    let line = [
+        "cloud",
+        "account",
+        "connect",
+        "google",
+        "--hub",
+        &hub.origin,
+    ];
+    let mut terminal = Terminal::start(&anima, &line);
+    terminal
+        .expect("Service account key, path of the file")
+        .await;
+    terminal.type_line(path.to_str().expect("a path")).await;
+    let (code, screen) = terminal.finish().await;
+    assert_eq!(code, 0, "{screen}");
+    assert!(!screen.contains(SECRET), "{screen}");
+    let sent = hub.sent("CloudConnect");
+    assert_eq!(
+        sent["input"]["credentials"],
+        json!([{ "key": "key", "value": text }])
+    );
 }
 
 #[tokio::test]
