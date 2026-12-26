@@ -298,3 +298,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `91ecc77b40661c0eff0cc769d1e6c160c77c12b1` (2026-12-26). WebKit. At 320px and doubled text the retry action fits below Machine. Long native options are truncated. The result remains readable below the picker, with tight wrapping at this size. 30 browser checks passed across three engines.
 
 - Compared: `508d225be2c358593fcdaec6213c7780e47b64b4` (2026-12-26). WebKit. At 320px with doubled OpenDyslexic the sheet uses the available width. Read machines stays together with again underneath. Unavailable stays intact in the endpoint result. The picker remains native and long selected names may truncate. 30 browser checks passed across three engines.
+
+- Compared: `c0953545623a5eb4db63501c16fca3f6f4463388` (2026-12-27). Rechecked Catalogue beside the incoming model endpoint work. The filtered install picker retains its single Shells result. At 320px with doubled text the model sheet keeps the machine retry readable below the selector. All 117 checks passed across three engines.
