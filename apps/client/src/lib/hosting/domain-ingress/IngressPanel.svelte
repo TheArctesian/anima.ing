@@ -17,6 +17,7 @@
   let proposal = $state<IngressProposal | null>(null);
   let failure = $state('');
   let busy = $state(false);
+  let uncertain = $state(false);
   let loading = $state(true);
   const review = $derived(proposal === null ? null : ingressAddress(hub.address.origin, proposal));
 
@@ -26,7 +27,11 @@
     loading = false;
     if (answer.ok) {
       found = answer.value.hostingDomainIngress;
-      proposal = found?.proposal ?? null;
+      const candidate = found?.proposal;
+      if (found && (found.connectionId !== connectionId || (candidate && (candidate.id !== requestId || candidate.connectionId !== connectionId)))) {
+        found = null;
+        failure = 'The Hub returned guidance for a different review.';
+      } else proposal = candidate ?? null;
     } else {
       failure = answer.error.message;
     }
@@ -38,6 +43,7 @@
     proposal = null;
     failure = '';
     loading = true;
+    uncertain = false;
     busy = false;
     void load(connection, request, abort.signal);
     return () => abort.abort();
@@ -65,16 +71,35 @@
     }
   }
 
+  function matches(reviewed: IngressProposal, result: IngressProposal): boolean {
+    return result.connectionId === reviewed.connectionId && result.id === reviewed.id
+      && result.digest === reviewed.digest && result.expectedRevision === reviewed.expectedRevision
+      && result.zone === reviewed.zone && result.record?.kind === reviewed.record?.kind && result.record?.value === reviewed.record?.value;
+  }
+
   async function select(): Promise<void> {
     if (busy || proposal === null || inApp) return;
-    const id = proposal.id;
+    const reviewed = proposal;
     busy = true;
     failure = '';
-    const answer = await api.select(proposal);
-    if (request !== id) return;
+    const answer = uncertain ? await api.inspect(connection, request) : await api.select(reviewed);
+    if (proposal !== reviewed) return;
     busy = false;
-    if (answer.ok) proposal = answer.value.selectHostingDomainIngress;
-    else failure = answer.error.message;
+    if (!answer.ok) {
+      failure = answer.error.message;
+      return;
+    }
+    const value = answer.value;
+    const result = 'hostingDomainIngress' in value
+      ? value.hostingDomainIngress?.connectionId === connection ? value.hostingDomainIngress.proposal : null
+      : value.selectHostingDomainIngress;
+    if (!result || !matches(reviewed, result) || (!uncertain && result.state !== 'SELECTED')) {
+      uncertain = true;
+      failure = 'The Hub could not confirm this selection. Read the proposal again to check its status.';
+      return;
+    }
+    uncertain = false;
+    proposal = result;
   }
 </script>
 
@@ -132,8 +157,11 @@
       {:else if inApp}
         {#if review !== null}<MarkdownLink text="Review in browser" href={review} />{/if}
       {:else}
-        <p>Confirm this exact zone and target for manual DNS guidance.</p>
-        <FormButton tone="primary" {busy} onclick={() => void select()}>Confirm manual ingress</FormButton>
+        {#if failure}<p role="alert">{failure}</p>
+        {:else if !uncertain}<p>Confirm this exact zone and target for manual DNS guidance.</p>{/if}
+        <FormButton reflow tone="primary" {busy} onclick={() => void select()}>
+          {uncertain ? 'Read proposal again' : 'Confirm manual ingress'}
+        </FormButton>
       {/if}
     {/if}
     <h3>Verification</h3>
@@ -144,7 +172,7 @@
       <div><dt>Serving</dt><dd>{found.serving === 'PENDING' ? 'Pending' : 'Unknown'}</dd></div>
     </dl>
   {/if}
-  {#if failure !== ''}<p role="alert">{failure}</p>{/if}
+  {#if failure && (!proposal || request === null)}<p role="alert">{failure}</p>{/if}
 </section>
 
 <style>
@@ -153,6 +181,7 @@
   h2 { font-size: var(--text-lg); }
   h3 { margin-block-start: var(--space-3); font-size: var(--text-md); }
   p, dl { font-size: var(--text-sm); }
+  .ingress [role='alert'] { color: var(--status-down-text); overflow-wrap: anywhere; }
   .zone { font-size: var(--text-md); }
   a { color: var(--accent); text-underline-offset: 0.15em; }
   p, dd { color: var(--text-secondary); }
