@@ -23,7 +23,7 @@ fn account() -> Value {
 fn server(state: &str, fault: Option<&str>) -> Value {
     json!({ "id": SERVER, "name": "web-1", "providerName": "web-1",
             "providerId": "40", "imported": false, "type": "cx23", "location": "fsn1", "state": state,
-            "fault": fault, "createdAt": "2026-12-23T09:00:00Z", "monthly": 4.0,
+            "fault": fault, "takesInstall": state == "FAILED", "createdAt": "2026-12-23T09:00:00Z", "monthly": 4.0,
             "deleteAt": "2026-12-24T09:00:00Z", "idleMinutes": null, "endFault": null,
             "device": (state == "JOINED").then(|| json!({ "id": "device-1", "name": "web-1" })),
             "account": account() })
