@@ -262,3 +262,9 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `8987fc7101484f744e668d39199da43e17a675e1` (2026-12-26, H79). Frame 2b at 320 px in WebKit shows the complete Machines label and the full retry control above navigation with text doubled. This combined delivery build passed 33 policy, cleanup, history and container summary checks.
 
 - Compared: `6cb14ef3bce55c02cce7a72ac7c68e40436ec64e` (2026-12-26). MOB-010. The enlarged phone add dialog wraps QR and cloud actions. Shared forms keep the compact dev styling while guides keep keyboard scrolling. 51 scanner, Agent usage and approval checks passed.
+
+- Compared: `3558dfe35b401572013a347d92e3715d6b4a51bf` (2026-12-26, H111). Reviewed WebKit at 320 px with doubled OpenDyslexic, 390 px light and 1280 px dark. The phone gutter keeps ownership and certificate labels intact, the warning clears the network notice and the desktop receipt preserves visible keyboard focus. All 54 synthetic checks passed, including retry and both unresolved outcomes. No external requests.
+
+- Compared: `0ddf152e4b9ea7592b5034c2ed804a26d561e4a2` (2026-12-26, H109). Reviewed the private route at 320px doubled text before and after combining H109 with route receipts and navigation clearance. The receipt fits above the bar and certificate status wraps by word. All 48 route checks passed. Hosting connections retain the reviewed B45 source.
+
+- Compared: `30cbe24240c02269d8172951176cecbeeb6808a6` (2026-12-26). HSE-015. The narrow expired request wraps its identifier above the phone bar. The new modal uses the shared dev rules. All 15 route checks passed.

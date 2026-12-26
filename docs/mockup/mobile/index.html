@@ -212,6 +212,8 @@ code { font-family: var(--font-mono); font-size: .92em; }
 .paste .stack .back { justify-self: center; display: flex; align-items: center; gap: 4px; min-block-size: 44px; border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 14px; }
 .grow { flex: 1; }
 .fine { margin: 0; color: var(--text-secondary); font-size: 14px; line-height: 1.45; }
+.body.join { overflow-y: auto; }
+.body.join > :not(.grow) { flex-shrink: 0; }
 .steps { display: grid; margin: 20px 0 0; padding: 0; list-style: none; }
 .steps li { display: flex; gap: 14px; align-items: center; min-block-size: 56px; border-bottom: 1px solid var(--border-subtle); }
 .steps .m { display: grid; place-items: center; inline-size: 24px; block-size: 24px; border-radius: 50%; border: 1.5px solid var(--border-strong); color: var(--on-accent); flex: none; }
@@ -339,6 +341,7 @@ code { font-family: var(--font-mono); font-size: .92em; }
 .kv.hub-row .v span { white-space: normal; overflow-wrap: anywhere; max-inline-size: 100%; }
 .kv.hub-row [role="status"] { display: flex; align-items: center; gap: 4px; font-size: 13px; }
 @container (inline-size < 12rem) {
+  .kv.hub-row > span:first-child { display: none; }
   .kv.hub-row .v { inline-size: 100%; align-items: flex-start; text-align: start; }
 }
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 2px; border-radius: 4px; background: var(--surface-sunken); margin: 8px 0; }
@@ -410,9 +413,10 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
   .code-chat .btn, .code-chat input, .code-chat select { border-radius: 24px; }
 [data-tabs="settings"] .set[hidden], .settings-menu [hidden] { display: none; }
 .settings-menu { max-height: 34vh; overflow: auto; }
-.settings-menu label { display: grid; gap: 8px; }
-.settings-menu input { padding: 8px; background: var(--surface-base); color: inherit; border: 1px solid var(--border-subtle); }
-.settings-menu summary { padding: 8px 0; }
+.settings-menu input { width: 100%; min-height: 44px; padding: 8px; background: var(--surface-base); color: inherit; border: 1px solid var(--border-subtle); }
+.settings-strip { display: flex; gap: 8px; align-items: center; overflow-x: auto; padding-block: 12px; border-bottom: 1px solid var(--border-subtle); scrollbar-width: none; }
+.settings-strip .btn { flex: none; min-height: 44px; border-radius: 24px; padding-inline: 10px; }
+.settings-strip .btn[aria-current] { color: var(--accent); background: var(--accent-tint); border-color: var(--accent); max-width: 100%; white-space: normal; }
 /* Review round (operator, 2026-12-04): the add button is a quiet icon, the search field has an edge and no fill, the
    row's connect button and the dock's second button are outlined; the device page title is one compact line. */
 .pagehead .iconbtn.fill { background: none; color: var(--text-secondary); }
@@ -581,7 +585,7 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
         <div class="grow"></div>
         <button class="btn ghost" style="margin-bottom:10px">Cancel</button>
       </div></div></div>
-        <figcaption><b>Joining</b><span class="tag">dark, iOS</span><p>Each mark changes when its step ends. The device key under "Link started" is the one to compare on the hub. A failed step says why and offers "Retry"; when the hub answers, "Sign in" replaces Cancel.</p></figcaption></figure>
+        <figcaption><b>Joining</b><span class="tag">dark, iOS</span><p>Each mark changes when its step ends. The device key under "Link started" is the one to compare on the hub. A failed step says why and offers "Retry"; when the hub answers, "Sign in" replaces Cancel. In a short window the action scrolls below the steps and any error.</p></figcaption></figure>
     </div>
   </section>
 
@@ -685,10 +689,15 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
 
       <figure class="shot"><div class="phone gd ios"><div class="screen" data-tabs="settings"><div class="body tabsroom">
         <div class="pagehead"><h3 class="display">Settings</h3></div>
-        <nav class="settings-menu" aria-label="Settings sections"><label>Search settings<input type="search" placeholder="Search settings…"></label>
-        <details><summary>Hub and account</summary><button class="btn">Logs</button><button class="btn" data-choice="Account">Account</button><button class="btn" data-choice="Plan and billing">Plan and billing</button><button class="btn" data-choice="Hub">Hub</button></details>
-        <details><summary>This computer</summary><button class="btn" data-choice="Appearance">Appearance</button><button class="btn" data-choice="Runner capabilities">Runner capabilities</button></details>
-        <details><summary>Connections</summary><button class="btn" data-choice="Integrations">Integrations</button><button class="btn" data-choice="Leave">Leave</button></details></nav>
+        <nav class="settings-menu" aria-label="Settings sections">
+          <input type="search" aria-label="Search settings" placeholder="Search">
+          <div class="settings-strip">
+            <button class="btn">Logs</button><button class="btn" data-choice="Account" aria-current="page">Account</button>
+            <button class="btn" data-choice="Plan and billing">Plan and billing</button><button class="btn" data-choice="Hub">Hub</button>
+            <button class="btn" data-choice="Appearance">Appearance</button><button class="btn" data-choice="Runner capabilities">Runner capabilities</button>
+            <button class="btn" data-choice="Integrations">Integrations</button><button class="btn" data-choice="Leave">Leave</button>
+          </div>
+        </nav>
         <div class="scroll">
           <div class="set" style="margin-top:4px"><span class="cap">Account</span>
             <div class="kv"><span>User name</span><span class="v"><span>okita</span></span></div>
@@ -738,7 +747,7 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
           </div>
         </div>
       </div></div></div>
-        <figcaption><b>7 · Settings</b><span class="tag">dark, Android</span><p>Search and collapsible category groups select one panel at a time. Account is selected. Runner capabilities and Leave each have their own menu entry.</p></figcaption></figure>
+        <figcaption><b>7 · Settings</b><span class="tag">dark, Android</span><p>Search or scroll the row of sections to select a panel. The <a href="settings-320.png">Hub at double text size</a> keeps the address and status above the bottom bar. See the <a href="settings-390.png">standard size</a>.</p></figcaption></figure>
     </div>
   </section>
 
@@ -991,12 +1000,16 @@ workloads.querySelectorAll('button').forEach(button => button.addEventListener('
   });
 }));
 settingsFrame.querySelectorAll('[data-choice]').forEach(button => button.addEventListener('click', () => {
-  settingsFrame.querySelectorAll('.set').forEach(panel => panel.hidden = panel.querySelector('.cap').textContent !== button.dataset.choice);
+  const panel = [...settingsFrame.querySelectorAll('.set')].find(node => node.querySelector('.cap').textContent === button.dataset.choice);
+  if (!panel) return;
+  settingsFrame.querySelectorAll('.set').forEach(node => node.hidden = node !== panel);
+  settingsFrame.querySelector('[aria-current="page"][data-choice]')?.removeAttribute('aria-current');
+  button.setAttribute('aria-current', 'page');
+  button.scrollIntoView({ block: 'nearest', inline: 'center' });
 }));
 settingsFrame.querySelector('input[type="search"]').addEventListener('input', event => {
   const query = event.target.value.toLowerCase();
-  settingsFrame.querySelectorAll('[data-choice]').forEach(button => { button.hidden = !button.textContent.toLowerCase().includes(query); });
-  settingsFrame.querySelectorAll('.settings-menu details').forEach(group => { if (query) group.open = true; });
+  settingsFrame.querySelectorAll('.settings-strip button').forEach(button => { button.hidden = !button.textContent.toLowerCase().includes(query); });
 });
 </script>
 <figure id="secret-refusal">

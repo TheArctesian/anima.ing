@@ -88,3 +88,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `6cb14ef3bce55c02cce7a72ac7c68e40436ec64e` (2026-12-26). MOB-010. The enlarged phone add dialog wraps QR and cloud actions. Shared forms keep the compact dev styling while guides keep keyboard scrolling. 51 scanner, Agent usage and approval checks passed.
 
 - Compared: `a5403ba52fe2e795918a711d0b696f728ecebfd8` (2026-12-26). CVM-030. The cloud form opts into a solid dialog. The provider and selected filename wrap at enlarged text, with a native file control inside a visible focus ring. The shared Devices route leaves other panels unchanged.
+
+- Compared: `30cbe24240c02269d8172951176cecbeeb6808a6` (2026-12-26). HSE-015. The narrow expired request wraps its identifier above the phone bar. The new modal uses the shared dev rules. All 15 route checks passed.
