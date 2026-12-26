@@ -49,6 +49,14 @@
     return () => { current = false; generation += 1; busy = false; };
   });
 
+  function reveal(node: HTMLElement): void {
+    // A late answer must not pull someone back from another control.
+    const active = document.activeElement;
+    if (active !== document.body && !(active instanceof HTMLButtonElement && node.closest('.card')?.contains(active))) return;
+    if (node instanceof HTMLAnchorElement) node.focus({ preventScroll: true });
+    node.scrollIntoView({ block: 'nearest' });
+  }
+
   function reset(): void {
     generation += 1;
     reviewed = null;
@@ -164,11 +172,11 @@
           <FormButton tone="primary" {busy} onclick={() => void prepare()}>Prepare review request</FormButton>
         {:else}
           <p role="status">Request prepared. Open the review in a separate browser session signed in to the same operator.</p>
-          <a href={resolve('/hosting/catalogue/overrides/[request]', { request: prepared.id })}>Review request</a>
+          <a href={resolve('/hosting/catalogue/overrides/[request]', { request: prepared.id })} {@attach reveal}>Review request</a>
         {/if}
       </section>
     {/if}
-    {#if error !== ''}<p role="alert">{error}</p>{/if}
+    {#if error !== ''}<p role="alert" {@attach reveal}>{error}</p>{/if}
   </section>
 {/if}
 
@@ -192,6 +200,30 @@
   form, section, label { display: grid; gap: var(--space-2); }
   form :global(button), section :global(button) { justify-self: start; }
   a { color: var(--accent); }
+
+  [role='alert'], section a {
+    scroll-margin-block-end: calc(var(--phone-bar-block-size, 0px) + var(--space-3));
+  }
+
+  [role='alert'] { color: var(--status-down-text); }
+
+  section a {
+    justify-self: start;
+    border-radius: var(--radius-control);
+  }
+
+  section a:focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: var(--border-focus);
+  }
+
+  @media (pointer: coarse), (max-width: 767.98px) {
+    section a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--target-min-touch);
+    }
+  }
 
   fieldset {
     min-inline-size: 0;

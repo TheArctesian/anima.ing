@@ -130,4 +130,16 @@
       grid-column: 1 / -1;
     }
   }
+
+  @media (pointer: coarse), (max-width: 767.98px) {
+    summary {
+      box-sizing: border-box;
+      min-block-size: var(--target-min-touch);
+      padding-block: var(--space-3);
+    }
+  }
+
+  @container (max-width: 18rem) {
+    li { grid-template-columns: minmax(0, 1fr); }
+  }
 </style>
