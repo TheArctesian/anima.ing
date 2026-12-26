@@ -72,3 +72,5 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 - Compared: `ffd82dad9ea7a8b9b664cf954c27783da17585e2` (2026-12-26, DS-10). Compared the combined search and Chat captures in WebKit at 390 and 1280 px, light and dark. The first search match stays below the Find panel. Scroll to end now sits below the readable transcript in both views. Keyboard focus returns to the transcript.
 
 - Compared: `6e9124d180a822d11efa02e103d2518f160bac9f` (2026-12-26, TC3). Reviewed the desktop inbox action row and the 390px wrapped code block after a copy failure. Actions fit and the failure stays beside the retry control. The delivery branch passed 27 browser checks including pointer, keyboard and touch.
+
+- Compared: `98a16a3ef5d52341890de4a4f724de58632e814c` (2026-12-26, DS-10). The 320px WebKit Woke capture matched the reviewed 169ab373b3 image. A long thread title leaves the dismissal target clear. All 45 browser checks passed, including keyboard focus after dismissal, persistence after retry and independent Snoozed rows.

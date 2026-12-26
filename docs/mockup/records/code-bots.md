@@ -29,3 +29,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `78dbf8a09b6d4e3599cf1412719db09aeb61a1e4` (2026-12-26, PRO-073). The only client changes are keyboard handlers and an import. The thread title and project group controls retain their existing markup, labels and styling. Focused component tests check that cancelling input method composition leaves the editor open.
 
 - Compared: `6e9124d180a822d11efa02e103d2518f160bac9f` (2026-12-26, TC3). Reviewed the desktop inbox action row and the 390px wrapped code block after a copy failure. Actions fit and the failure stays beside the retry control. The delivery branch passed 27 browser checks including pointer, keyboard and touch.
+
+- Compared: `98a16a3ef5d52341890de4a4f724de58632e814c` (2026-12-26, DS-10). The 320px WebKit Woke capture matched the reviewed 169ab373b3 image. A long thread title leaves the dismissal target clear. All 45 browser checks passed, including keyboard focus after dismissal, persistence after retry and independent Snoozed rows.
