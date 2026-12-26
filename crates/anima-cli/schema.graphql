@@ -8645,6 +8645,8 @@ type CloudProviderField {
   label: String!
   """The hub never shows it again."""
   secret: Boolean!
+  """Whether the value is the text of a whole file."""
+  file: Boolean!
   required: Boolean!
   """Where to get it."""
   help: String!

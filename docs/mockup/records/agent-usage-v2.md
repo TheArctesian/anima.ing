@@ -15,3 +15,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `2eadc0db2e02310f4b25b40920cf0fd7c61e8515` (2026-12-26, DS-05). By source. Agent usage still uses the large dialog and scrim. The confirmation and host key descriptions belong to separate dialogs. Neither changes the Agent usage layout.
 - Compared: `c985777730e7400fe4f326df84244050cc5f2070` (2026-12-26, MAT-003, AIS-020). Checked the shared modal by source and exercised Agent usage in WebKit. The screen dialog retains its full layout because it omits the new reflow option. Its totals, daily usage, filters and empty state passed the existing browser checks.
+
+- Compared: `977b82fa997d7d48220feb1abd2d2de9ac19fb8b` (2026-12-26, AU-14). Checked the screen-size dialog against the mockup. Its phone and desktop sizing rules remain intact. Only Chat opts into reflow. All 12 Agent usage browser checks passed. No new visual sign-off.
