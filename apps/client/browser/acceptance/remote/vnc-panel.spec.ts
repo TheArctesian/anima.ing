@@ -24,6 +24,14 @@ test('VNC uses the entire desktop beside navigation and leaves the tab controls 
   const display = page.locator('[data-display]');
   await expect(display.locator(':scope > div')).toBeVisible();
   for (const [mode, width] of [['overlay', 1440], ['frameless', 1024], ['overlay', 1024]] as const) {
+    if (mode === 'frameless') {
+      // Model the titlebar marker left by Code when its page stays mounted behind the session.
+      await main.locator('.pages[inert]').evaluate((pages) => {
+        const band = document.createElement('div');
+        band.dataset.codeBand = '';
+        pages.append(band);
+      });
+    }
     await page.setViewportSize({ width, height: 900 });
     await page.evaluate((value) => { document.documentElement.dataset.titlebar = value; }, mode);
     const left = await page.locator('#main-nav').evaluate((nav) => nav.getBoundingClientRect().right);
