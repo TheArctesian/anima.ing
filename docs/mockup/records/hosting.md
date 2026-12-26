@@ -278,3 +278,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `8e4b08513c2fda4e7640139492bcfc3c206a8f3d` (2026-12-26, AOS-051, HSE-015). Reviewed the combined WebKit build at 320px after integrating dev 8ef4348c89. GPU facts remain paired with their labels and Try again stays above navigation. The network name, source commit, expired route and registered receipt wrap at phone width. All 93 Hosting checks passed.
 
 - Compared: `1b479dfd76e0ce36ff6fc694704f1766bed8a0fa` (2026-12-26). WebKit. Read again wraps beneath the 320px error. The 390px inspector shows the complete file hash inside the sheet. 15 browser checks passed across three engines.
+
+- Compared: `fcd3f337c4eb4ba42c857cc4225f6078629dcd9c` (2026-12-27). H77 Recover installs. Compared the progress card and identifiers with the history figure. After two interrupted reads the card retains Running, shows unavailable health and identifies the last confirmed state. WebKit at 320 px wraps both identifiers above Retry status read. At 1280 px the keyboard focus ring stays on Retry. Six browser checks passed.
