@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { BEARER_TOKEN, HUB_ORIGIN } from '../../../synthetic/access';
 import { expect, test } from '../../../test-hub';
 
@@ -6,31 +7,35 @@ test.use({
   hasTouch: true,
 });
 
+async function installAndroidSignOut(page: Page, theme: string): Promise<void> {
+  await page.addInitScript(({ origin, token, theme }) => {
+    if (location.pathname === '/settings') localStorage.setItem('anima.hubAddress', origin);
+    localStorage.setItem('anima.theme', theme);
+    Reflect.set(window, 'isTauri', true);
+    Reflect.set(window, '__TAURI_EVENT_PLUGIN_INTERNALS__', { unregisterListener: () => undefined });
+    Reflect.set(window, '__TAURI_INTERNALS__', {
+      metadata: { currentWindow: { label: 'main' }, currentWebview: { windowLabel: 'main' } },
+      transformCallback: () => 1,
+      unregisterCallback: () => undefined,
+      invoke: async (name: string) => {
+        if (name === 'access_token_read') return token;
+        if (name === 'link_status') return { joined: false };
+        if (name === 'access_token_clear' || name === 'cloud_sign_out') {
+          const count = Number(sessionStorage.getItem(name)) + 1;
+          sessionStorage.setItem(name, String(count));
+          if (name === 'cloud_sign_out' && count === 1) throw new Error('Key store unavailable');
+        }
+        return null;
+      },
+    });
+  }, { origin: HUB_ORIGIN, token: BEARER_TOKEN, theme });
+}
+
 for (const [width, theme] of [[320, 'dark'], [390, 'light'], [600, 'dark']] as const) {
   test(`DS-14 MOB-010: Phone Leave hub preserves the address through cancellation and a failed cleanup at ${width}px`, async ({ page, watch }) => {
     await page.setViewportSize({ width, height: width === 600 ? 844 : 640 });
     await page.emulateMedia({ reducedMotion: theme === 'dark' ? 'reduce' : 'no-preference' });
-    await page.addInitScript(({ origin, token, theme }) => {
-      if (location.pathname === '/settings') localStorage.setItem('anima.hubAddress', origin);
-      localStorage.setItem('anima.theme', theme);
-      Reflect.set(window, 'isTauri', true);
-      Reflect.set(window, '__TAURI_EVENT_PLUGIN_INTERNALS__', { unregisterListener: () => undefined });
-      Reflect.set(window, '__TAURI_INTERNALS__', {
-        metadata: { currentWindow: { label: 'main' }, currentWebview: { windowLabel: 'main' } },
-        transformCallback: () => 1,
-        unregisterCallback: () => undefined,
-        invoke: async (name: string) => {
-          if (name === 'access_token_read') return token;
-          if (name === 'link_status') return { joined: false };
-          if (name === 'access_token_clear' || name === 'cloud_sign_out') {
-            const count = Number(sessionStorage.getItem(name)) + 1;
-            sessionStorage.setItem(name, String(count));
-            if (name === 'cloud_sign_out' && count === 1) throw new Error('Key store unavailable');
-          }
-          return null;
-        },
-      });
-    }, { origin: HUB_ORIGIN, token: BEARER_TOKEN, theme });
+    await installAndroidSignOut(page, theme);
 
     const state = () => page.evaluate(() => [
       localStorage.getItem('anima.hubAddress'),
