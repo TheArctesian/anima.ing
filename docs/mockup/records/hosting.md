@@ -266,3 +266,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `8987fc7101484f744e668d39199da43e17a675e1` (2026-12-26, H79). Frame 2b at 320 px in WebKit shows the complete Machines label and the full retry control above navigation with text doubled. This combined delivery build passed 33 policy, cleanup, history and container summary checks.
 
 - Compared: `30cbe24240c02269d8172951176cecbeeb6808a6` (2026-12-26). HSE-015. The narrow expired request wraps its identifier above the phone bar. The new modal uses the shared dev rules. All 15 route checks passed.
+
+- Compared: `8ba2cdad70ac1194ef140bb35f176505a729999c` (2026-12-26, H91). Reviewed the synthetic image rollback in WebKit at 320px with doubled text, 390px light, 800px light and 1280px dark. Close and New apply stack on the enlarged phone. Cancel restores focus, the volume warning wraps and the foreign status response leaves the original receipt available to read again. All 18 browser checks and eight deployment and rollback gallery cases passed.
