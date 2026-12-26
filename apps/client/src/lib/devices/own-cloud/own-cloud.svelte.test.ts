@@ -9,7 +9,7 @@ const LIMITS = { currency: 'EUR', monthlyLimit: 20, mostServers: 10, monthlyCost
 const KEPT = { deleteAfterHours: null, idleMinutes: null };
 const HETZNER: Account = { id: 'a1', label: 'Work', state: 'CONNECTED', fault: null, ...LIMITS, provider: { key: 'hetzner', name: 'Hetzner Cloud', sizedByHand: false } };
 const HOME: Account = { id: 'a2', label: 'Home', state: 'CONNECTED', fault: null, ...LIMITS, provider: { key: 'proxmox', name: 'Proxmox VE', sizedByHand: true } };
-const WEB: Server = { id: 's1', name: 'web-1', providerId: '40', imported: false, location: 'fsn1', type: 'cx23', state: 'JOINED', fault: null, deleteAt: null, idleMinutes: null, endFault: null, device: { id: 'd1' }, account: { id: 'a1', label: 'Work', provider: { name: 'Hetzner Cloud' } } };
+const WEB: Server = { id: 's1', name: 'web-1', providerId: '40', imported: false, location: 'fsn1', type: 'cx23', state: 'JOINED', fault: null, takesInstall: false, deleteAt: null, idleMinutes: null, endFault: null, device: { id: 'd1' }, account: { id: 'a1', label: 'Work', provider: { name: 'Hetzner Cloud' } } };
 const PROVIDERS: Provider[] = [{
   key: 'hetzner', name: 'Hetzner Cloud',
   fields: [{ key: 'token', label: 'API token', secret: true, required: true, help: 'A Read & Write token.', link: 'https://console.hetzner.com/', choices: [] }],
@@ -230,7 +230,7 @@ describe('the import of a server that is there already (CVM-033)', () => {
   });
 
   it('gives a new command for a server that waits, and removes it from the list only', async () => {
-    const waits: Server = { ...WEB, imported: true, state: 'FAILED', fault: 'Get a new install command', device: null };
+    const waits: Server = { ...WEB, imported: true, state: 'FAILED', fault: 'Get a new install command', takesInstall: true, device: null };
     const api = fakeApi([HETZNER], [[waits]]);
     const target = await open(api);
     await press(target, 'Install command');
@@ -244,9 +244,9 @@ describe('the import of a server that is there already (CVM-033)', () => {
   });
 });
 
-describe('the servers in the list (CVM-030)', () => {
+describe('a new install command for a server in the list (CVM-030, CVM-033)', () => {
   it('shows a server that became a device by another way, with no install command', async () => {
-    const waits: Server = { ...WEB, imported: true, state: 'FAILED', fault: 'Get a new install command', device: null };
+    const waits: Server = { ...WEB, imported: true, state: 'FAILED', fault: 'Get a new install command', takesInstall: true, device: null };
     const api = fakeApi([HETZNER], [[waits], [{ ...WEB, imported: true }]]);
     api.import.mockResolvedValue({ ok: true, value: null });
     const target = await open(api);
@@ -256,6 +256,20 @@ describe('the servers in the list (CVM-030)', () => {
     expect(changed).toHaveBeenCalledOnce();
   });
 
+  it('gives an install command for a server of Anima only when the hub says so', async () => {
+    const failed: Server = { ...WEB, state: 'FAILED', fault: 'It did not join', takesInstall: true, device: null };
+    const installs: Server = { ...WEB, id: 's2', name: 'web-2', providerId: '41', state: 'JOINING', device: null };
+    const api = fakeApi([HETZNER], [[installs, failed]]);
+    const target = await open(api);
+    expect(target.querySelector('[aria-label="Install command for web-2"]')).toBeNull();
+    expect(target.textContent).not.toContain('Remove from list');
+    await press(target, 'Install command');
+    expect(api.import).toHaveBeenCalledWith({ account: 'a1', server: '40', name: null });
+    expect(target.textContent).toContain('Install code');
+  });
+});
+
+describe('the servers in the list (CVM-030)', () => {
   it('follows a new server until it is a device, and then refreshes Devices one time', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     const api = fakeApi([HETZNER], [[{ ...WEB, state: 'CREATING', device: null }], [{ ...WEB, state: 'JOINING', device: null }], [WEB]]);
