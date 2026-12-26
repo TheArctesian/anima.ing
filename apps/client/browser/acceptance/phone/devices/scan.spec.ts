@@ -83,6 +83,9 @@ for (const width of [320, 390]) {
       await expect(scan).toBeVisible({ timeout: 4000 });
       await page.screenshot({ path: test.info().outputPath('add.png'), scale: 'css', animations: 'disabled' });
       await checkActions(dialog);
+      // Keep chooser interception active across all three selections, including keyboard retry.
+      let selections = 0;
+      page.on('filechooser', () => { selections++; });
       await mockCamera(page, 'denied');
       await scan.tap();
       expect(await page.evaluate(() => sessionStorage.getItem('camera-request'))).toBe('denied');
@@ -97,6 +100,7 @@ for (const width of [320, 390]) {
       await expect(note).toContainText('No QR code was found');
       await selectImage(page, choose, await picture(page, false));
       await expect(note).toContainText('That QR code is for a different purpose');
+      expect(selections).toBe(3);
       await expect(note).toBeInViewport({ ratio: 0.99 });
       await page.screenshot({ path: test.info().outputPath('wrong-code.png'), scale: 'css', animations: 'disabled' });
       await dialog.getByRole('button', { name: 'Close scanner' }).tap();
