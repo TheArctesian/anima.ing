@@ -12,23 +12,30 @@
   let result: 'copied' | 'failed' | undefined = $state();
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  function copy() {
+  const label = $derived(result === 'copied' ? 'Copied' : result === 'failed' ? 'Could not copy' : 'Copy details');
+  let attempt = 0;
+
+  async function copy() {
+    const current = ++attempt;
     clearTimeout(timer);
-    navigator.clipboard.writeText(text()).then(
-      () => (result = 'copied'),
-      () => (result = 'failed'),
-    );
-    timer = setTimeout(() => (result = undefined), SHOWN_MS);
+    try {
+      await navigator.clipboard.writeText(text());
+      if (current === attempt) result = 'copied';
+    } catch {
+      if (current === attempt) result = 'failed';
+    }
+    if (current === attempt) timer = setTimeout(() => (result = undefined), SHOWN_MS);
   }
 
   $effect(() => () => {
+    attempt++;
     clearTimeout(timer);
   });
 </script>
 
-<button type="button" class="copy" onclick={copy} {@attach press()}>
+<button type="button" class="copy" aria-label={label} onclick={copy} {@attach press()}>
   <Icon name={result === 'copied' ? 'carbon:checkmark' : 'carbon:copy'} />
-  <span role="status">{result === 'copied' ? 'Copied' : result === 'failed' ? 'Could not copy' : 'Copy details'}</span>
+  <span role="status">{label}</span>
 </button>
 
 <style>
@@ -36,10 +43,13 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
+    justify-content: center;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
     min-block-size: var(--target-min-desktop);
-    padding: 0 var(--space-4);
+    padding: var(--space-1) min(3cqi, var(--space-4));
     border: var(--border-thin) solid var(--border-strong);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-control);
     background: var(--surface-overlay);
     color: var(--text);
     font: inherit;

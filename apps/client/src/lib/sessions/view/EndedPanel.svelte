@@ -35,7 +35,7 @@
 <!-- The reason is the plain text `ending` gives, never text from the hub or the gateway (RA-007, R-035). -->
 <div class="ended" class:under-steps={underSteps} class:over role="status">
   <p class="reason">
-    <StateMark icon="carbon:unlink" tone="warning" compact />
+    {#if !underSteps}<StateMark icon="carbon:unlink" tone="warning" compact />{/if}
     <span data-reason={ending.reason ?? 'unknown'}>{ending.text}</span>
   </p>
   <div class="actions">
@@ -49,6 +49,8 @@
 
 <style>
   .ended {
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -83,6 +85,7 @@
   }
 
   .actions {
+    max-inline-size: 100%;
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
@@ -91,6 +94,24 @@
   .under-steps .actions,
   .over .actions {
     justify-content: center;
+  }
+
+  @container (max-width: 30rem) {
+    .under-steps .actions {
+      display: grid;
+      inline-size: 100%;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .under-steps .actions > button:only-child {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @container (max-width: 20rem) {
+    .under-steps .actions {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
   .reason {
@@ -106,8 +127,11 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
+    justify-content: center;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
     min-block-size: var(--target-min-desktop);
-    padding: 0 var(--space-4);
+    padding: var(--space-1) min(3cqi, var(--space-4));
     border: var(--border-thin) solid var(--accent);
     border-radius: var(--radius-control);
     background: var(--accent);
