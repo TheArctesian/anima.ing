@@ -115,6 +115,11 @@
     if (!chat.storageIssue && !chat.draftTooLong) untrack(() => onsaved?.(savedDraft, chat.turns));
   });
 
+  // A failed follow-up inserts its notice above the draft. Keep it in view without moving focus.
+  $effect(() => {
+    if (!empty && chat.messageProblem && form) form.scrollTop = 0;
+  });
+
   export function canLeave(): boolean {
     return draftReady && !chat.files.reading && !chat.files.items.length && !chat.pending && !chat.cancelling && !chat.draftTooLong
       && (!chat.storageIssue || (chat.storageIssue === 'unreadable' && !chat.draft));

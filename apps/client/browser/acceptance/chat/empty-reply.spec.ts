@@ -110,6 +110,7 @@ test('reach an attached follow-up and its error with a short Chat viewport', asy
   await message.press('Enter');
   const alert = form.getByRole('alert');
   await expect(alert).toContainText('Your message is still in the draft');
+  await expect(alert).toBeInViewport({ ratio: 0.99 });
   await page.screenshot({ path: info.outputPath('short.png'), animations: 'disabled', scale: 'css' });
   const conversation = page.getByRole('region', { name: 'Conversation', exact: true });
   const history = conversation.getByRole('region', { name: 'Messages' });
