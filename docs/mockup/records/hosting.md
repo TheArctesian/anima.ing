@@ -278,3 +278,7 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `8e4b08513c2fda4e7640139492bcfc3c206a8f3d` (2026-12-26, AOS-051, HSE-015). Reviewed the combined WebKit build at 320px after integrating dev 8ef4348c89. GPU facts remain paired with their labels and Try again stays above navigation. The network name, source commit, expired route and registered receipt wrap at phone width. All 93 Hosting checks passed.
 
 - Compared: `1b479dfd76e0ce36ff6fc694704f1766bed8a0fa` (2026-12-26). WebKit. Read again wraps beneath the 320px error. The 390px inspector shows the complete file hash inside the sheet. 15 browser checks passed across three engines.
+
+- Compared: `91ecc77b40661c0eff0cc769d1e6c160c77c12b1` (2026-12-26). WebKit. At 320px and doubled text the retry action fits below Machine. Long native options are truncated. The result remains readable below the picker, with tight wrapping at this size. 30 browser checks passed across three engines.
+
+- Compared: `508d225be2c358593fcdaec6213c7780e47b64b4` (2026-12-26). WebKit. At 320px with doubled OpenDyslexic the sheet uses the available width. Read machines stays together with again underneath. Unavailable stays intact in the endpoint result. The picker remains native and long selected names may truncate. 30 browser checks passed across three engines.
