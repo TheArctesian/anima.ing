@@ -48,6 +48,7 @@ fn drs_006_soft_pixels_that_move_are_soft_in_their_new_place() {
         from: area(0, 0, 32, 32),
         x: 128,
         y: 0,
+        near: false,
     };
     let mut soft = Soft::none(256, 32);
     soft.moved(&moved, ms(5));

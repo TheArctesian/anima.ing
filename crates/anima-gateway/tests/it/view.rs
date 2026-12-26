@@ -1,6 +1,8 @@
+mod moves;
+
 use anima_gateway::frames::{Formats, frame};
 use anima_gateway::screen::{Area, BYTES_PER_PIXEL, Screen};
-use anima_gateway::view::View;
+use anima_gateway::view::{Moves, View};
 use proptest::prelude::*;
 
 use crate::drawn::Drawn;
@@ -42,7 +44,7 @@ fn two_halves() -> Screen {
 
 fn send(view: &mut View, device: &mut Screen, client: &mut Drawn) -> usize {
     let before = client.wire_bytes;
-    let (shown, changes) = view.take_changes(device);
+    let (shown, changes) = view.take_changes(device, Moves::Exact);
     client.receive(&frame(shown, &changes, Formats::default()).expect("a frame"));
     client.wire_bytes - before
 }
@@ -131,28 +133,6 @@ fn only_the_part_that_changed_is_sent_again() {
         (pixel(155, 55), pixel(140, 55), pixel(155, 70)),
         (&[0, 200, 0][..], &BLUE[..], &BLUE[..])
     );
-}
-
-#[test]
-fn moved_pixels_reach_a_smaller_picture_too() {
-    let mut device = two_halves();
-    let mut view = View::new(&device, (200, 100));
-    let mut client = Drawn::default();
-    send(&mut view, &mut device, &mut client);
-    device
-        .move_area(
-            Area {
-                x: 0,
-                y: 0,
-                width: 200,
-                height: 200,
-            },
-            200,
-            0,
-        )
-        .expect("inside");
-    send(&mut view, &mut device, &mut client);
-    assert_eq!(client.rgb, RED.repeat(200 * 100));
 }
 
 #[test]

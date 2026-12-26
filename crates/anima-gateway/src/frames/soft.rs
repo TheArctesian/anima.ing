@@ -1,5 +1,5 @@
-//! Where the client shows pixels of video. They are not sharp, so a part that stays still for a moment is sent
-//! again as a picture (DRS-006).
+//! Where the client shows pixels of video, or pixels that are only near the right ones. They are not sharp, so a part
+//! that stays still for a moment is sent again as a picture (DRS-006).
 //!
 //! The caller gives the time, counted from the start of the session.
 
@@ -39,19 +39,11 @@ impl Soft {
         }
     }
 
-    /// The client moved pixels it shows: soft ones are soft in their new place too.
+    /// The client moved pixels it shows: soft ones are soft in their new place too, and so are those that are only near.
     pub fn moved(&mut self, moved: &Moved, now: Duration) {
-        let soft = self
-            .tiles(moved.from)
-            .into_iter()
-            .any(|tile| self.since[tile].is_some());
-        if soft {
-            let to = Area {
-                x: moved.x,
-                y: moved.y,
-                ..moved.from
-            };
-            self.drew(to, now);
+        let mut from = self.tiles(moved.from).into_iter();
+        if moved.near || from.any(|tile| self.since[tile].is_some()) {
+            self.drew(moved.to(), now);
         }
     }
 

@@ -118,7 +118,7 @@ pub fn lag(lag: Lag) -> Instruction {
 
 /// `copy`: the client moves pixels it already shows.
 fn copy(moved: &Moved) -> Instruction {
-    let Moved { from, x, y } = *moved;
+    let Moved { from, x, y, .. } = *moved;
     let source = [from.x, from.y, from.width, from.height].map(|value| value.to_string());
     let target = [
         OVER.to_owned(),

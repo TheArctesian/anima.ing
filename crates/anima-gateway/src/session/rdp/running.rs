@@ -109,7 +109,7 @@ where
         let or_now = |due: Option<Instant>| due.unwrap_or_else(Instant::now);
         tokio::select! {
             heard = self.hub.turn() => match heard {
-                Heard::Instruction(instruction) => self.on_client(&instruction).await?,
+                Heard::Instruction(instruction, at) => self.on_client(&instruction, at).await?,
                 Heard::FrameSent => {}
                 Heard::Gone => return Err(Ended::ByHub),
             },
@@ -182,7 +182,12 @@ where
         }
     }
 
-    async fn on_client(&mut self, instruction: &guac_protocol::Instruction) -> Result<(), Ended> {
+    /// `at` is when the instruction came.
+    async fn on_client(
+        &mut self,
+        instruction: &guac_protocol::Instruction,
+        at: Instant,
+    ) -> Result<(), Ended> {
         let screen = &mut self.picture.screen;
         match self.clipboard.read(instruction) {
             Input::Key { keysym, pressed } => {
@@ -209,7 +214,7 @@ where
                 self.on_clipboard(Said::WhatIsThere).await
             }
             Input::Drawn(timestamp) => {
-                self.picture.drawn(&timestamp);
+                self.picture.drawn(&timestamp, at);
                 Ok(())
             }
             // The device's effects were set when it signed in; the pictures change now.

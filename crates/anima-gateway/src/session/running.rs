@@ -104,7 +104,7 @@ where
         let due = self.picture.due().filter(|_| !self.hub.sends_frame());
         tokio::select! {
             heard = self.hub.turn() => match heard {
-                Heard::Instruction(instruction) => self.on_client(&instruction).await?,
+                Heard::Instruction(instruction, at) => self.on_client(&instruction, at).await?,
                 Heard::FrameSent => {}
                 Heard::Gone => return Err(Ended::ByHub),
             },
@@ -233,7 +233,12 @@ where
             .show_display(monitor.map(|screen| screen.area), layout);
     }
 
-    async fn on_client(&mut self, instruction: &guac_protocol::Instruction) -> Result<(), Ended> {
+    /// `at` is when the instruction came.
+    async fn on_client(
+        &mut self,
+        instruction: &guac_protocol::Instruction,
+        at: Instant,
+    ) -> Result<(), Ended> {
         match self.clipboard.read(instruction) {
             Input::Key { keysym, pressed } => self.write(&requests::key(keysym, pressed)).await,
             Input::Pointer { x, y, buttons } => {
@@ -257,7 +262,7 @@ where
                 self.write(&requests::cut_text(&text)).await
             }
             Input::Drawn(timestamp) => {
-                self.picture.drawn(&timestamp);
+                self.picture.drawn(&timestamp, at);
                 Ok(())
             }
             Input::Preset(preset) => {

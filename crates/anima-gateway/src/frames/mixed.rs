@@ -114,7 +114,9 @@ impl Mixed {
         let areas = joining::joined(&changes.areas);
         if let Some(pictures) = self.fitting(&areas, showing, share)? {
             frame.extend(pictures);
-            let left = share.saturating_sub(bytes(&frame));
+            // What moves goes first: a frame full of pictures of still parts holds the next change back.
+            let most = if areas.is_empty() { share } else { share / 4 };
+            let left = share.saturating_sub(bytes(&frame)).min(most);
             frame.extend(self.sharpened(showing, left)?);
             return Ok(Made::Frame(frame));
         }

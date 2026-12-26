@@ -13,7 +13,7 @@ use super::{Ended, status};
 use crate::frames::mixed::{Encoded, Made, Mixed, Showing};
 use crate::frames::{self, Formats, FrameError, Next, Pace, Pacing, Preset, Rate};
 use crate::screen::{Area, BadSize, Screen};
-use crate::view::View;
+use crate::view::{Moves, View};
 
 pub(super) struct Picture {
     pub(super) screen: Screen,
@@ -103,8 +103,9 @@ impl Picture {
         self.pacing.next(now).and(self.rate.next(now))
     }
 
-    pub(super) fn drawn(&mut self, timestamp: &str) {
-        let now = self.started.elapsed();
+    /// The client's answer to the frame of `timestamp`, which came at `at`.
+    pub(super) fn drawn(&mut self, timestamp: &str, at: Instant) {
+        let now = at.saturating_duration_since(self.started);
         self.rate.answered(timestamp, now);
         if let Some(shortest) = self.rate.shortest() {
             self.pacing.set_shortest(shortest);
@@ -185,7 +186,12 @@ impl Picture {
     }
 
     fn make(&mut self, now: Duration) -> Result<Made, FrameError> {
-        let (shown, changes) = self.view.take_changes(&mut self.screen);
+        let moves = if self.formats.video {
+            Moves::Near
+        } else {
+            Moves::Exact
+        };
+        let (shown, changes) = self.view.take_changes(&mut self.screen, moves);
         let showing = Showing {
             screen: shown,
             formats: self.formats,

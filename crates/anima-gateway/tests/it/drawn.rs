@@ -128,10 +128,10 @@ impl Drawn {
             video.receive(&bytes.expect("base64"));
             return;
         }
-        let shown = video.shown(args[0] == "1");
-        for area in args[1..].chunks(4) {
-            let area = numbers(area);
-            self.paint(area, &shown.part(area));
+        let areas: Vec<_> = args[1..].chunks(4).map(numbers).collect();
+        let shown = video.shown(args[0] == "1", &areas);
+        for (area, pixels) in areas.into_iter().zip(shown) {
+            self.paint(area, &pixels);
         }
     }
 

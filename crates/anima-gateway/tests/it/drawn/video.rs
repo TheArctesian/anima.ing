@@ -10,11 +10,6 @@ pub(super) struct Decoding {
     begun: bool,
 }
 
-pub(super) struct Shown {
-    width: usize,
-    rgb: Vec<u8>,
-}
-
 impl Decoding {
     pub(super) fn new() -> Self {
         Self {
@@ -28,8 +23,8 @@ impl Decoding {
         self.unit.extend(bytes);
     }
 
-    /// The picture of the access unit that came, which is a key frame when `key` says so.
-    pub(super) fn shown(&mut self, key: bool) -> Shown {
+    /// The pixels of each area in the picture of the access unit that came, which is a key frame when `key` says so.
+    pub(super) fn shown(&mut self, key: bool, areas: &[[usize; 4]]) -> Vec<Vec<u8>> {
         assert!(key || self.begun, "a stream starts with a key frame");
         self.begun = true;
         let unit = std::mem::take(&mut self.unit);
@@ -38,27 +33,19 @@ impl Decoding {
             .decode(&unit)
             .expect("a stream that decodes")
             .expect("each access unit gives its picture at once");
-        let (width, height) = yuv.dimensions();
         let (wide, narrow, _) = yuv.strides();
-        let rgb = (0..height)
-            .flat_map(|y| (0..width).map(move |x| (x, y)))
-            .flat_map(|(x, y)| {
-                let colour = y / 2 * narrow + x / 2;
-                bt709([yuv.y()[y * wide + x], yuv.u()[colour], yuv.v()[colour]])
-            })
-            .collect();
-        Shown { width, rgb }
-    }
-}
-
-impl Shown {
-    pub(super) fn part(&self, [x, y, width, height]: [usize; 4]) -> Vec<u8> {
-        (y..y + height)
-            .flat_map(|row| {
-                let start = (row * self.width + x) * 3;
-                self.rgb[start..start + width * 3].iter().copied()
-            })
-            .collect()
+        let part = |[left, top, width, height]: [usize; 4]| {
+            let mut rgb = Vec::with_capacity(width * height * 3);
+            for y in top..top + height {
+                let bright = &yuv.y()[y * wide..][..wide];
+                let colours = [yuv.u(), yuv.v()].map(|plane| &plane[y / 2 * narrow..][..narrow]);
+                for x in left..left + width {
+                    rgb.extend(bt709([bright[x], colours[0][x / 2], colours[1][x / 2]]));
+                }
+            }
+            rgb
+        };
+        areas.iter().copied().map(part).collect()
     }
 }
 
