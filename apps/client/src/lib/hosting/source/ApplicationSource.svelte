@@ -61,9 +61,7 @@
 <section class="source" aria-label="Repository source">
   <div class="heading">
     <span>Repository source</span>
-    {#if !loading}
-      <FormButton size="sm" tone="ghost" onclick={() => { refresh += 1; }}>Read source again</FormButton>
-    {/if}
+    <FormButton reflow size="sm" tone="ghost" busy={loading} onclick={() => { refresh += 1; }}>Read source again</FormButton>
   </div>
   {#if calls.readApplied !== undefined}
     {#key `${applicationId}:${deviceId}:${refresh}`}
@@ -97,6 +95,8 @@
 <style>
   .source {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
     gap: var(--space-2);
   }
 
