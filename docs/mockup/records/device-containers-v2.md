@@ -50,3 +50,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `c37edc46e9bb8e2d58089c058afcf6eca98c49bb` (2026-12-26, H55). At 320px with doubled OpenDyslexic the entire recipe fits above navigation after tightening the gap between facts. All 24 catalogue checks passed on three engines.
 
 - Compared: `f19a6b84a7cbc7aa68d7ccd130e30a1c88210e48` (2026-12-26, H55). Shared secondary text colour leaves the machine and recipe hierarchy unchanged. All 24 checks passed again.
+
+- Compared: `3b2c9bfabef8ef18ae554e05bfec30c0dff5206d` (2026-12-26, H288). Checked the original Catalogue choice in Frame 3 against the current callers. The target plan, status retry and one-time values belong to CatalogueEntryPane, reached through Hosting Catalogue and the Hosting machine picker. The device Containers tab is unchanged. The [Hosting captures](../hosting/index.html#catalogue-shown-once) show the revised phone controls.
