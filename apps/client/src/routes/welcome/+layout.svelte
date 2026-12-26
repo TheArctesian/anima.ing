@@ -69,4 +69,27 @@
       padding: var(--space-6) var(--space-5);
     }
   }
+
+  /* Keep Joining actions in the flow below any error, even at large text sizes. */
+  @media (max-width: 767.98px) {
+    .panel:has(:global([data-join] .joining)) {
+      align-self: stretch;
+      grid-template-rows: auto 1fr;
+    }
+  }
+
+  /* Give the invite correction and Back space between the system bars. */
+  @media (max-width: 767.98px) and (max-height: 42rem) {
+    .screen:has(:global([data-join])) {
+      padding-block: var(--space-3);
+    }
+
+    .panel:has(:global([data-join] .joining)) {
+      grid-template-rows: 1fr;
+    }
+
+    .panel:has(:global([data-join])) .mark {
+      display: none;
+    }
+  }
 </style>
