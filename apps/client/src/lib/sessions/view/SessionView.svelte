@@ -202,7 +202,11 @@
 
 <section class="session" class:phone-session={phone} hidden={!visible} aria-label="SSH session on {device.name}">
   <div class="toolbar">
-    {#if phone}
+    {#if finding && ready}
+      <div class="cover search-cover">
+        <FindBar onfind={(text, backwards, incremental) => screen?.find(text, backwards, incremental) ?? false} onclose={closeFind} />
+      </div>
+    {:else if phone}
       <PhoneSessionBar name={device.name} {ready} onback={() => onback?.()} onhidekeyboard={() => screen?.blur()}>
         {#snippet menu()}
           <KeysMenu phone disabled={!ready} entries={KEY_SEQUENCES} onkeys={sendKeys} onpaste={pasteFromClipboard} pasteOff={rules.pasteOff} />
@@ -212,22 +216,17 @@
       <SessionTools
         name={device.name}
         {ready}
-        {finding}
         {filing}
         policy={rules.notice}
         onkeys={sendKeys}
         onpaste={pasteFromClipboard}
         pasteOff={rules.pasteOff}
-        onfind={() => (finding ? closeFind() : (finding = true))}
+        onfind={() => (finding = true)}
         onfiles={() => (filing = !filing)}
       />
     {/if}
     <!-- Find and notices lie over the toolbar row, which has a fixed height, so the terminal never moves or resizes for them (MOT-007, UI-009). -->
-    {#if finding && ready}
-      <div class="cover">
-        <FindBar onfind={(text, backwards, incremental) => screen?.find(text, backwards, incremental) ?? false} onclose={closeFind} />
-      </div>
-    {:else if notice !== undefined}
+    {#if !(finding && ready) && notice !== undefined}
       <div class="cover">
         <Notice text={notice} ondismiss={() => (notice = undefined)} />
       </div>
@@ -273,6 +272,7 @@
 
 <style>
   .session {
+    container-type: inline-size;
     display: flex;
     font-family: var(--font-ui);
     flex-direction: column;
@@ -316,6 +316,19 @@
     min-inline-size: 0;
     padding: var(--space-2) var(--space-3);
     background: var(--surface-raised);
+  }
+
+  .toolbar .search-cover {
+    padding: 0 var(--space-1);
+  }
+
+  /* Reserve both rows before opening Find so the terminal keeps its dimensions. */
+  @container (max-width: 17rem) {
+    .toolbar {
+      block-size: max(var(--space-12), calc(2 * var(--target-min-touch) + var(--space-1) + var(--border-thin)));
+      padding-inline: var(--space-1);
+      gap: var(--space-1);
+    }
   }
 
   .stage {

@@ -105,7 +105,7 @@
     aria-controls={menuId}
     class:phone
     title={phone ? undefined : 'Send keys'}
-    aria-label={phone ? 'Session menu' : undefined}
+    aria-label={phone ? 'Session menu' : 'Keys'}
     onclick={() => (open ? hide(false) : show('first'))}
     onkeydown={triggerKey}
     {@attach press()}
@@ -259,5 +259,15 @@
     margin: var(--space-1) 0;
     border: 0;
     border-top: var(--border-thin) solid var(--border-strong);
+  }
+  @container (max-width: 24rem) {
+    .trigger:not(.phone) {
+      justify-content: center;
+      min-inline-size: var(--target-min-touch);
+      min-block-size: var(--target-min-touch);
+      padding: 0;
+    }
+
+    .trigger:not(.phone) span { display: none; }
   }
 </style>

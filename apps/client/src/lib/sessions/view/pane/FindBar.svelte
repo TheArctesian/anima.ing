@@ -71,10 +71,10 @@
   input {
     flex: 1 1 calc(var(--space-16) * 2);
     box-sizing: border-box;
-    min-inline-size: 8ch;
+    min-inline-size: 0;
     max-inline-size: calc(var(--space-16) * 4);
     min-block-size: var(--target-min-desktop);
-    padding: 0 var(--space-2);
+    padding: 0 var(--space-1);
     border: var(--border-thin) solid var(--border-strong);
     border-radius: var(--radius-md);
     background: var(--surface-base);
@@ -90,7 +90,7 @@
     justify-content: center;
     min-inline-size: var(--target-min-desktop);
     min-block-size: var(--target-min-desktop);
-    padding: 0 var(--space-2);
+    padding: 0 var(--space-1);
     border: var(--border-thin) solid var(--border-strong);
     border-radius: var(--radius-md);
     background: var(--surface-overlay);
@@ -111,12 +111,57 @@
   }
 
   .status {
-    flex: 0 1 auto;
+    flex: none;
     min-inline-size: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     color: var(--text-secondary);
     font-size: var(--text-sm);
     white-space: nowrap;
+  }
+  @media (pointer: fine) {
+    .find {
+      --match-target: max(var(--target-min-desktop), var(--icon-md));
+    }
+  }
+
+  @media (pointer: coarse) {
+    input, button {
+      min-block-size: var(--target-min-touch);
+    }
+
+    button {
+      min-inline-size: var(--target-min-touch);
+    }
+  }
+
+  @container (max-width: 17rem) {
+    .find {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) repeat(2, var(--match-target, var(--target-min-touch)));
+      gap: 0;
+    }
+
+    input {
+      grid-column: 1 / 3;
+      inline-size: 100%;
+      max-inline-size: none;
+    }
+
+    button {
+      min-block-size: var(--target-min-touch);
+      padding: 0;
+      border-color: transparent;
+      background: transparent;
+    }
+
+    button:last-of-type {
+      grid-area: 1 / 3;
+    }
+
+    .status {
+      grid-area: 2 / 1;
+      font-size: var(--text-xs);
+    }
   }
 </style>
