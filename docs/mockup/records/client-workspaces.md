@@ -60,3 +60,5 @@
 - Compared: `d968be871779c1441289ff000beddb090346c80c` (2026-12-26, MOB-015, DEV-022). The device header and selected tab fit the narrow WebKit view. The workspace switcher and session ownership are unchanged by the phone controls.
 
 - Compared: `8317fd65ef2ad60bccf8c1de6a29e0b84ca22cf3` (2026-12-26, UI-013, MOB-015). Compared by source. The device tab strip reserves room for its scroll arrows. The workspace switcher and session tabs are unchanged.
+
+- Compared: `f0eb485e2dac1c165e3e8a2bd7fc0e977d7dde8e` (2026-12-26, UI-013, MOB-015). Compared by source. The clipping applies only inside PhoneDeviceTabs while a scroll arrow is present. Workspace navigation and the Storage panel use their existing styles.

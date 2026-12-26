@@ -62,3 +62,5 @@
 - Compared: `d968be871779c1441289ff000beddb090346c80c` (2026-12-26, MOB-015, DEV-022). The phone Connect SSH action uses a terminal glyph with an accessible label. Setup and test actions remain explicit. Escape restores focus to the menu trigger.
 
 - Compared: `8317fd65ef2ad60bccf8c1de6a29e0b84ca22cf3` (2026-12-26, UI-013, MOB-015). The selected Overview, Checks and Containers labels stay clear of the phone scroll arrows at 320 px with doubled text and at 390 px with standard text.
+
+- Compared: `f0eb485e2dac1c165e3e8a2bd7fc0e977d7dde8e` (2026-12-26, UI-013, MOB-015). At 320 px with doubled text, WebKit kept the Overview underline beneath its label and cleared stray lettering behind the scroll arrow. The change is confined to the phone strip.

@@ -79,3 +79,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `d968be871779c1441289ff000beddb090346c80c` (2026-12-26, MOB-015, DEV-022). The device name and status stay grouped with the connection controls. More uses an overflow icon when text grows, keeping the selected Containers label clear of the arrows.
 
 - Compared: `8317fd65ef2ad60bccf8c1de6a29e0b84ca22cf3` (2026-12-26, UI-013, MOB-015). The arrow beside More has a separate touch target. Selecting Containers from More still returns focus to More.
+
+- Compared: `f0eb485e2dac1c165e3e8a2bd7fc0e977d7dde8e` (2026-12-26, UI-013, MOB-015). Reviewed the compact More control in WebKit. At 320 px the overflow icon sits outside the scrolling list, and selecting Containers returns focus to More.

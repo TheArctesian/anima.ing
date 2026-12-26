@@ -18,3 +18,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `d968be871779c1441289ff000beddb090346c80c` (2026-12-26, MOB-015, DEV-022). Compared the changed device route by source. Only header layout and tab controls change here. The extension entries and their navigation remain unchanged.
 
 - Compared: `8317fd65ef2ad60bccf8c1de6a29e0b84ca22cf3` (2026-12-26, UI-013, MOB-015). Compared by source. The larger touch targets apply only to phone device tabs. Extension entries keep their existing controls.
+
+- Compared: `f0eb485e2dac1c165e3e8a2bd7fc0e977d7dde8e` (2026-12-26, UI-013, MOB-015). Compared by source. PhoneDeviceTabs clips labels underneath its scroll arrows. The Agents panel and extension dialogs are outside that tab list.

@@ -18,3 +18,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `d968be871779c1441289ff000beddb090346c80c` (2026-12-26, MOB-015, DEV-022). The phone connection icon follows the desktop row mapping. Setup keeps its text. At 320px the controls and Settings remained in view.
 
 - Compared: `8317fd65ef2ad60bccf8c1de6a29e0b84ca22cf3` (2026-12-26, UI-013, MOB-015). The phone device arrows keep their compact shape. Each responds to a 44 × 44 px touch area including its transparent border.
+
+- Compared: `f0eb485e2dac1c165e3e8a2bd7fc0e977d7dde8e` (2026-12-26, UI-013, MOB-015). Reviewed the phone device header in WebKit. The scroll buttons and More have separate targets. Only the phone device strip clips the scrolling labels, leaving the shared tab component unchanged.

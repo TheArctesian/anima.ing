@@ -66,3 +66,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `d968be871779c1441289ff000beddb090346c80c` (2026-12-26, MOB-015, DEV-022). The phone overview keeps one leading action and a second button for the connection list. At 320px and double text the primary icon and menu remain inside the header.
 
 - Compared: `8317fd65ef2ad60bccf8c1de6a29e0b84ca22cf3` (2026-12-26, UI-013, MOB-015). Overview remains selected when a tap at the edge of either arrow scrolls the phone tabs. The desktop device tabs keep their original dimensions.
+
+- Compared: `f0eb485e2dac1c165e3e8a2bd7fc0e977d7dde8e` (2026-12-26, UI-013, MOB-015). The [phone tab strip](../mobile/phone-tab-clearance-320.png) reserves the full touch area beside Overview. WebKit kept the selected tab readable after switching to Checks and then Containers.
