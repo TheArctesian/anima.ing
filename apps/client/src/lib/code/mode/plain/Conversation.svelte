@@ -157,9 +157,12 @@
     follow.glide();
   }
 
-  function clear(): void {
+  function clear(event: MouseEvent & { currentTarget: HTMLButtonElement }): void {
     if (!chat.clear()) {
       clearFailed = true;
+      if (chat.storageIssue === 'changed') {
+        event.currentTarget.parentElement?.querySelector<HTMLButtonElement>('[data-autofocus]')?.focus();
+      }
       return;
     }
     clearing = false;
@@ -207,13 +210,15 @@
   {#if clearFailed}
     <p class="error" role="alert">
       {chat.storageIssue === 'changed'
-        ? 'This chat changed in another window. Reload to review the changes before clearing it.'
+        ? 'This chat changed in another window. Cancel, then reload to review the newer draft.'
         : 'Chat could not clear this conversation. Nothing was removed. Try again or cancel.'}
     </p>
   {/if}
   {#snippet footer()}
     <FormButton data-clear-action data-autofocus onclick={() => (clearing = false)}>Cancel</FormButton>
-    <FormButton data-clear-action tone="danger" onclick={clear}>Clear chat</FormButton>
+    {#if !clearFailed || chat.storageIssue !== 'changed'}
+      <FormButton data-clear-action tone="danger" onclick={clear}>Clear chat</FormButton>
+    {/if}
   {/snippet}
 </Modal>
 

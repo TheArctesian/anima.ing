@@ -67,8 +67,9 @@ for (const [width, height, theme] of [[320, 680, 'dark'], [390, 844, 'light'], [
   });
 }
 
-test.describe('Clear chat conflict', () => {
-  test.use({ signedIn: true, viewport: { width: 1024, height: 720 } });
+for (const width of [320, 1024]) test.describe('Clear chat conflict at ' + width, () => {
+  const phone = width === 320;
+  test.use({ signedIn: true, hasTouch: phone, viewport: { width, height: 720 } });
   test('review a newer draft before clearing a conversation', async ({ page, context, watch }, info) => {
     const prompt = 'Review the backup schedule';
     const updated = 'Move the backup to Sunday';
@@ -88,10 +89,20 @@ test.describe('Clear chat conflict', () => {
     const dialog = page.getByRole('dialog', { name: 'Clear this chat?' });
     await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
     await draft.fill(updated);
-    await dialog.getByRole('button', { name: 'Clear chat' }).press('Enter');
+    const clear = dialog.getByRole('button', { name: 'Clear chat' });
+    if (phone) {
+      await page.evaluate(() => { document.documentElement.style.fontSize = '150%'; });
+      await clear.tap();
+    } else await clear.press('Enter');
     await expect(dialog.getByRole('alert')).toContainText('changed in another window');
+    await expect(clear).toHaveCount(0);
+    const cancel = dialog.getByRole('button', { name: 'Cancel' });
+    await expect(cancel).toBeFocused();
+    await expect(cancel).toBeInViewport({ ratio: 1 });
+    await expect(dialog.getByRole('alert')).toBeInViewport({ ratio: 1 });
     await page.screenshot({ path: info.outputPath('conflict.png'), animations: 'disabled', scale: 'css' });
-    await page.keyboard.press('Escape');
+    if (phone) await cancel.tap();
+    else await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await other.close();
     await page.reload();
