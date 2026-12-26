@@ -1,0 +1,21 @@
+/* Opt-in form rules. Guides and forms share their compact spacing in Modal. */
+[data-form-reflow] > .surface > h2 { overflow-wrap: anywhere; }
+
+@media (max-width: 36rem), (max-height: 28rem) {
+  .frame[role="presentation"][data-form-reflow] {
+    padding-block: var(--safe-block-start) var(--safe-block-end);
+    padding-inline: max(var(--safe-inline-start), 2vw) max(var(--safe-inline-end), 2vw);
+  }
+
+  [data-form-reflow] > .surface > .mark:not(.caution) {
+    display: none;
+  }
+
+  [data-form-reflow] > .surface > h2.marked:has(+ .mark:not(.caution)) {
+    padding-inline-start: 0;
+  }
+
+  [data-form-reflow] > .surface > .actions > button {
+    flex: 1 1 auto;
+  }
+}
