@@ -83,7 +83,7 @@
   };
 </script>
 
-<svelte:window onkeydown={(event) => panelPage.active && event.key === 'Escape' && openId !== null && drag.dragging === null && close()} />
+<svelte:window onkeydown={(event) => panelPage.active && !event.isComposing && event.keyCode !== 229 && event.key === 'Escape' && openId !== null && drag.dragging === null && close()} />
 
 <!-- The view by group as a desk (PRO-072): each group is a glass folder, each project in no group a loose box. Drag a box
      onto a box, a folder or the desk to group it (PRO-073); the select mode stays for the keyboard. -->
