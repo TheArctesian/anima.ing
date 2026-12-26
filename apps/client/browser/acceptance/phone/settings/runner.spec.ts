@@ -49,7 +49,7 @@ for (const [width, theme] of [[320, 'dark'], [390, 'light'], [600, 'dark']] as c
       await document.fonts.ready;
     }, width === 600);
     await expect(panel.getByText('Server workloads')).toHaveCount(0);
-    expect.soft(await read.evaluate(node => node.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+    await expect.poll(() => read.evaluate(node => node.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
     await read.tap();
     await expect(panel.getByRole('alert')).toContainText('Could not read this device’s capabilities');
     await expect(technical).toHaveCount(0);
@@ -58,7 +58,7 @@ for (const [width, theme] of [[320, 'dark'], [390, 'light'], [600, 'dark']] as c
     await expect(panel.getByRole('status')).toHaveText('Capability report ready.');
     await expect(panel.getByText('512 MiB')).toBeVisible();
     await expect(panel.getByText('Unavailable', { exact: true })).toBeVisible();
-    expect.soft(await refresh.evaluate(node => node.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+    await expect.poll(() => refresh.evaluate(node => node.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
     await refresh.tap();
     await expect(panel.getByRole('alert')).toHaveText('Could not refresh. Showing the last report.');
     await expect(panel.locator('time')).toHaveAttribute('datetime', '2026-04-02T10:45:00Z');
