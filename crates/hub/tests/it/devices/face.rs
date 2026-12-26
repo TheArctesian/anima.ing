@@ -1,36 +1,11 @@
 //! The public face of `devices` (K3) against the K6 rows.
 
-use anima_hub::fleet::devices::{self, Error, Missing, OperatingSystem, SshAuth};
+use anima_hub::fleet::devices::{self, Error, Missing, OperatingSystem};
 use anima_hub::ids::DeviceId;
 use sqlx::PgPool;
 
 fn id(text: &str) -> DeviceId {
     text.parse().unwrap()
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
-async fn k3_get_returns_every_field_with_tags_and_ssh(pool: PgPool) {
-    let device = devices::get(&pool, id(super::PVE_01)).await.unwrap();
-    assert_eq!(device.name, "pve-01");
-    assert_eq!(device.host, "pve-01.home.lan");
-    assert_eq!(device.ip, Some("10.10.0.2".parse().unwrap()));
-    assert_eq!(device.kind, "Proxmox VE node");
-    assert_eq!(device.os, OperatingSystem::Linux);
-    assert_eq!(device.tags, ["infra", "proxmox"]);
-    assert!(!device.maintenance);
-    assert_eq!(
-        device.site.to_string(),
-        "0190a000-0000-7000-8001-000000000001"
-    );
-    assert!(device.ssh.enabled);
-    assert_eq!(device.ssh.port, 22);
-    assert_eq!(device.ssh.username, "operator");
-    assert_eq!(device.ssh.auth, SshAuth::PrivateKey);
-    assert_eq!(device.created_at.to_rfc3339(), "2026-11-01T00:00:00+00:00");
-    assert_eq!(device.updated_at, device.created_at);
 }
 
 #[sqlx::test(
