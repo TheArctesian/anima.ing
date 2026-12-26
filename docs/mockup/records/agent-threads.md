@@ -88,3 +88,5 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 - Compared: `54ed2fb9ea4c081e22fc6a706c97be5dfdf6a90a` (2026-12-26, DS-10). Reviewed folded prompts and failed link opening in light and dark WebKit. Tab reaches the first visible link and Show full message without revealing hidden lines. Expanded code and the final link are reachable. The failure text sits below the link focus outline. The system browser was stubbed.
 
 - Compared: `d763a2b8fec23e4e8b740c5cf9552e3df447b1d2` (2026-12-27). WebKit. In dark mode Insert has a visible focus outline and Remove remains distinct. The light draft shows the selected prompt below the existing text, with focus returned to the editor. 6 browser checks passed across three engines.
+
+- Compared: `7a7acd179942a11611402b9f283b942740c56621` (2026-12-27). WebKit. In dark mode unreadable local prompts leave Save draft text disabled with a visible focus ring around Try again. In light mode recovery restores the list and focus to Saved prompts. The draft stays in the editor. 12 browser checks passed across three engines.
