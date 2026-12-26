@@ -325,19 +325,8 @@
   /* Reserve both rows before opening Find so the terminal keeps its dimensions. */
   @container ssh-session (max-width: 17rem) {
     .session:not(.phone-session) .toolbar {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      grid-template-rows: var(--target-min-touch) minmax(0, 1fr);
-      justify-items: center;
-      padding-block: var(--border-thin);
-      row-gap: 0;
       block-size: max(var(--space-12), calc(2 * var(--target-min-touch) + var(--space-1) + var(--border-thin)));
-      padding-inline: var(--space-1);
-      column-gap: var(--space-1);
-    }
-
-    .session:not(.phone-session) .toolbar:has(.cover) {
-      display: flex;
+      padding: var(--border-thin) var(--space-1);
     }
   }
 
