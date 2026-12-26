@@ -30,6 +30,16 @@ test('DS-14: phone Hub shows reachability beside the address without clipping at
       return text.getClientRects().length;
     });
     expect(lines).toBe(1);
+    // The bar grows after text scaling. Check the visible label before centering the entire row.
+    const bar = page.locator('#main-nav');
+    await expect.poll(() => status.evaluate(node => {
+      const rect = node.getBoundingClientRect();
+      return node.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.bottom - 1));
+    })).toBe(true);
+    await row.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await expect(row).toBeInViewport({ ratio: 1 });
+    const top = await bar.evaluate(node => node.getBoundingClientRect().top);
+    expect(await row.evaluate(node => node.getBoundingClientRect().bottom)).toBeLessThanOrEqual(top);
     await row.screenshot({ path: test.info().outputPath('hub-' + String(width) + '.png'), animations: 'disabled', scale: 'css' });
   }
   expect(watch.pageErrors).toEqual([]);
