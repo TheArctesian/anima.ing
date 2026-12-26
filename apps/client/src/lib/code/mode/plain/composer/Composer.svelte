@@ -42,7 +42,7 @@
   <Files files={chat.files} problem={chat.draftTooLong ? '' : chat.attachmentProblem} disabled={held} />
   <div class="body">
     <!-- A drop goes on to the card's own drop zone, which takes it one time. -->
-    <Editor bind:this={editor} bind:value={chat.draft} label="Message" placeholder="Message…" disabled={chat.pending !== null}
+    <Editor bind:this={editor} bind:value={chat.draft} label="Message" placeholder="Write a message…" disabled={chat.pending !== null}
       {onKey} onFiles={(files, how) => how === 'drop' || take(files)} />
   </div>
   <div class="footer">
@@ -68,7 +68,7 @@
 <style>
   .card {
     border: var(--border-thin) solid var(--code-composer-line);
-    border-radius: var(--space-4);
+    border-radius: var(--space-5);
     background: var(--code-composer-surface);
     box-shadow: var(--elevation-1);
   }
@@ -88,8 +88,14 @@
   .tools {
     display: flex;
     align-items: center;
-    background: var(--surface-base);
-    border-radius: var(--radius-pill);
+  }
+
+  .tools::after {
+    content: '';
+    inline-size: var(--border-thin);
+    block-size: var(--space-4);
+    background: var(--border-strong);
+    margin-inline-start: var(--space-1);
   }
 
   .footer {
@@ -97,7 +103,10 @@
     flex-wrap: wrap;
     gap: var(--space-1);
     align-items: center;
-    padding: 0 var(--code-composer-footer-pad) var(--code-composer-footer-pad);
+    margin: var(--space-1);
+    padding: var(--space-1);
+    border-radius: var(--space-4);
+    background: var(--surface-base);
   }
 
   @media (any-pointer: coarse), (width < 40rem) {
@@ -143,12 +152,16 @@
     .body { --code-composer-editor-max: min(13rem, 28cqh); }
   }
 
+  .actions :global(.send[aria-disabled='true']) {
+    background: var(--surface-raised);
+  }
+
   .actions {
     display: flex;
     flex: 1;
     gap: var(--code-composer-actions-gap);
     align-items: center;
-    justify-content: flex-end;
+    justify-content: space-between;
     min-inline-size: 0;
   }
 </style>

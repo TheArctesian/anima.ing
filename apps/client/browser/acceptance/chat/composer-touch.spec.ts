@@ -72,3 +72,31 @@ for (const [width, height, size] of [[320, 680, 200], [390, 844, 200], [320, 680
     expect(watch.pageErrors).toEqual([]);
   });
 }
+
+for (const width of [390, 1280]) {
+  test(`DS-10: Chat keeps the toolbar reachable as a draft grows at ${width}px`, async ({ page, context, watch }, info) => {
+    await page.setViewportSize({ width, height: 800 });
+    await installDesktopShell(context, { ...EVERY_STATE, plainChat });
+    await page.addInitScript(value => localStorage.setItem('anima.theme', value), width === 390 ? 'light' : 'dark');
+    await page.goto('/code');
+    await page.getByRole('button', { name: 'Chat mode', exact: true }).tap();
+    const form = page.getByRole('form', { name: 'Chat composer' });
+    const field = form.getByRole('textbox', { name: 'Message' });
+    const send = form.getByRole('button', { name: 'Send', exact: true });
+    await expect(form.getByRole('button', { name: 'Model, ' + plainChat.model })).toBeVisible();
+    await expect(send).toBeDisabled();
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: info.outputPath('welcome.png'), animations: 'disabled', scale: 'css' });
+    await field.fill('Help me plan the next release. Include a short summary for the team and flag any changes that need a closer look.');
+    await expect(send).toBeEnabled();
+    await page.screenshot({ path: info.outputPath('writing.png'), animations: 'disabled', scale: 'css' });
+    await field.fill(plainChat.prompt.repeat(60));
+    await expect(field).toBeFocused();
+    await expect.poll(() => field.evaluate(node => node.scrollHeight > node.clientHeight)).toBe(true);
+    const controls = form.getByRole('button');
+    await expect(controls).toHaveCount(4);
+    for (const button of await controls.all()) await expect(button).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => form.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+    expect(watch.pageErrors).toEqual([]);
+  });
+}
