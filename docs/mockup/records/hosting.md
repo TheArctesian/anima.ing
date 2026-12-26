@@ -260,3 +260,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `8987fc7101484f744e668d39199da43e17a675e1` (2026-12-26, H79). Frame 2b at 320 px in WebKit shows the complete Machines label and the full retry control above navigation with text doubled. This combined delivery build passed 33 policy, cleanup, history and container summary checks.
 
 - Compared: `f5548db75ec9e7c1409aed785a3376d21dec4424` (2026-12-26, PULL-001). WebKit at 320px dark and 390px light shows the full selected address and size beneath the picker, including the variant suffix. At 1280px the compact sheet keeps the machine and retry error visible. The synthetic retry preserved the chosen model and excluded the unavailable machine.
+
+- Compared: `40fe34fe61937571fcac38c6d516878c491476f9` (2026-12-26, PULL-001). WebKit at 320px dark, 390px light and 1280px dark keeps the complete selected address and retry message readable when the library also returns blank addresses. All nine browser cases confirmed that Enter on the empty selection sends no request.
