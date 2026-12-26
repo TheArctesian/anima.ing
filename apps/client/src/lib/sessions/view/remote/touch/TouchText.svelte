@@ -3,6 +3,7 @@
   import type { SessionTunnel } from '../../../tunnel/guacamole/tunnel';
 
   const { client }: { client: Pick<SessionTunnel['client'], 'sendKeyEvent'> } = $props();
+  let active = $state(false);
   const BACKSPACE = 0xff08;
   const ENTER = 0xff0d;
   const UNICODE = 0x01000000;
@@ -48,7 +49,9 @@
   <input
     type="text"
     aria-label="Type on remote computer"
-    placeholder="Type"
+    placeholder={active ? 'Typing' : 'Type'}
+    onfocus={() => { active = true; }}
+    onblur={() => { active = false; }}
     autocomplete="off"
     autocapitalize="none"
     spellcheck="false"
@@ -103,7 +106,21 @@
     border-radius: var(--radius-pill);
   }
 
-  input::placeholder { color: var(--text-secondary); }
+  input::placeholder { color: var(--text); }
+
+  input:focus:placeholder-shown {
+    caret-color: transparent;
+  }
+
+  input:focus:placeholder-shown + span::after {
+    content: '';
+    position: absolute;
+    inset-block-end: var(--space-1);
+    inline-size: var(--space-3);
+    block-size: var(--border-focus);
+    background: currentColor;
+    border-radius: var(--radius-pill);
+  }
 
   input:focus {
     background: var(--surface-selected);
@@ -120,15 +137,6 @@
 
     input::placeholder, input:placeholder-shown { color: transparent; }
     input:placeholder-shown { caret-color: transparent; }
-    input:focus:placeholder-shown + span::after {
-      content: '';
-      position: absolute;
-      inset-block-end: var(--space-1);
-      inline-size: var(--space-3);
-      block-size: var(--border-focus);
-      background: currentColor;
-      border-radius: var(--radius-pill);
-    }
     span { inset-inline: 0; }
     input:not(:placeholder-shown) + span { display: none; }
   }

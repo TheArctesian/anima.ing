@@ -66,7 +66,6 @@
   .trackpad {
     position: absolute;
     box-sizing: border-box;
-    padding: min(var(--space-3), 8px);
     pointer-events: none;
   }
 
@@ -79,17 +78,25 @@
     align-items: center;
     block-size: 100%;
     padding: min(var(--space-3), 8px);
-    border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-panel);
-    background-color: var(--surface-raised);
-    background-image: radial-gradient(circle, var(--border-subtle) 1px, transparent 1px);
-    background-size: 12px 12px;
-    background-position: center;
+    background: var(--surface-base);
+    position: relative;
+    isolation: isolate;
     /* The hints teach the gestures, so they are text-secondary: text-tertiary is for placeholders only (5.1, UI-002). */
     color: var(--text-secondary);
     font-size: var(--text-sm);
     text-align: center;
     user-select: none;
+  }
+
+  /* Fade the grid into the controls without drawing a second panel. */
+  .surface::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(circle, var(--border-strong) 0.75px, transparent 1px) center / 12px 12px;
+    mask-image: linear-gradient(to bottom, transparent, black 32%, black 68%, transparent);
+    opacity: 0.45;
   }
 
   .tall .surface {
@@ -144,7 +151,7 @@
       inline-size: var(--target-min-touch);
       block-size: var(--target-min-touch);
       border-radius: var(--radius-pill);
-      background: var(--surface-raised);
+      background: var(--surface-base);
       color: var(--text-secondary);
     }
 
@@ -193,7 +200,7 @@
     place-items: center;
     block-size: 36px;
     background: var(--surface-sunken);
-    color: var(--text-secondary);
+    color: var(--accent);
     --icon-md: 18px;
   }
 

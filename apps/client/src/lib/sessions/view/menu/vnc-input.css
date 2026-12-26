@@ -132,9 +132,7 @@
 
 [data-vnc-tools].toolbar.docked .keys {
   margin-inline-start: auto;
-  background: var(--surface-raised);
-  border-start-start-radius: var(--radius-pill);
-  border-end-start-radius: var(--radius-pill);
+  position: relative;
 }
 
 [data-vnc-tools].toolbar.docked .keys > button.trigger:not([aria-expanded="true"]) {
@@ -142,9 +140,8 @@
 }
 
 [data-vnc-tools].toolbar.docked .keys + .typing {
-  background: var(--surface-raised);
-  border-start-end-radius: var(--radius-pill);
-  border-end-end-radius: var(--radius-pill);
+  background: var(--surface-selected);
+  border-radius: var(--radius-pill);
   flex: 0 1 10rem;
 }
 
