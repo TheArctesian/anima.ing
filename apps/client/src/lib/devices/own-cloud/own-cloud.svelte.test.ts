@@ -12,7 +12,7 @@ const HOME: Account = { id: 'a2', label: 'Home', state: 'CONNECTED', fault: null
 const WEB: Server = { id: 's1', name: 'web-1', providerId: '40', imported: false, location: 'fsn1', type: 'cx23', state: 'JOINED', fault: null, takesInstall: false, deleteAt: null, idleMinutes: null, endFault: null, device: { id: 'd1' }, account: { id: 'a1', label: 'Work', provider: { name: 'Hetzner Cloud' } } };
 const PROVIDERS: Provider[] = [{
   key: 'hetzner', name: 'Hetzner Cloud',
-  fields: [{ key: 'token', label: 'API token', secret: true, required: true, help: 'A Read & Write token.', link: 'https://console.hetzner.com/', choices: [] }],
+  fields: [{ key: 'token', label: 'API token', secret: true, file: false, required: true, help: 'A Read & Write token.', link: 'https://console.hetzner.com/', choices: [] }],
 }];
 const OLD: FoundServer = { id: '7', name: 'Web 1', suggestedName: 'web-1', location: 'fsn1', type: 'cx23', state: 'RUNNING', device: null };
 const INSTALL: Install = { line: `(cd / && ${'x'.repeat(200)})`, code: 'anima-install.1.secret', expiresAt: '2026-12-23T09:15:00Z' };

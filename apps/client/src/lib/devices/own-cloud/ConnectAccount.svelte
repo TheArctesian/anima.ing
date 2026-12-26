@@ -30,6 +30,17 @@
     else problem = answer.error;
   }
 
+  async function read(key: string, file: File | undefined): Promise<void> {
+    problem = null;
+    values[key] = '';
+    if (file === undefined) return;
+    try {
+      values[key] = await file.text();
+    } catch {
+      problem = { code: 'INTERNAL', message: 'This file cannot be read.' };
+    }
+  }
+
   async function connect(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     if (busy || provider === undefined || !complete) return;
@@ -68,6 +79,8 @@
               <Select {...link} value={valueOf(field)} onchange={(event) => { values[field.key] = event.currentTarget.value; }}>
                 {#each field.choices as choice (choice.value)}<option value={choice.value}>{choice.label}</option>{/each}
               </Select>
+            {:else if field.file}
+              <input {...link} type="file" onchange={(event) => void read(field.key, event.currentTarget.files?.[0])} />
             {:else}
               <Input {...link} type={field.secret ? 'password' : 'text'} autocomplete="off" autocapitalize="off" spellcheck="false" value={valueOf(field)} oninput={(event) => { values[field.key] = event.currentTarget.value; }} />
             {/if}
