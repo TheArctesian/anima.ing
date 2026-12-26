@@ -38,13 +38,12 @@ final class WorkspacePreviewPlugin: Plugin, UIAdaptivePresentationControllerDele
 }
 
 private final class PreviewPage: UIViewController, WKNavigationDelegate {
-  private let destination: URL
+  private var preview: PreviewNavigation
   private var token: String?
   private var browser: WKWebView?
   private var failure: UIScrollView?
-  private var committedPreview = false
   var dismissPreview: (() -> Void)?
-  init(url: URL, token: String) { destination = url; self.token = token; super.init(nibName: nil, bundle: nil) }
+  init(url: URL, token: String) { preview = PreviewNavigation(destination: url); self.token = token; super.init(nibName: nil, bundle: nil) }
   required init?(coder: NSCoder) { fatalError("not supported") }
   override func viewDidLoad() {
     super.viewDidLoad(); title = "Workspace preview"
@@ -61,35 +60,28 @@ private final class PreviewPage: UIViewController, WKNavigationDelegate {
     view.addSubview(web)
     NSLayoutConstraint.activate([web.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor), web.bottomAnchor.constraint(equalTo: view.bottomAnchor), web.leadingAnchor.constraint(equalTo: view.leadingAnchor), web.trailingAnchor.constraint(equalTo: view.trailingAnchor)])
     browser = web
-    var request = URLRequest(url: destination); request.httpMethod = "POST"
+    var request = URLRequest(url: preview.destination); request.httpMethod = "POST"
     request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
-    request.setValue(origin(destination), forHTTPHeaderField: "Origin")
+    request.setValue(preview.requestOrigin, forHTTPHeaderField: "Origin")
     request.httpBody = ("token=" + (token ?? "")).data(using: .utf8); token = nil
     web.load(request)
   }
   @objc private func done() { dismissPreview?() }
-  // The first request spends a one-use grant. Never reload it, even after a connection error.
-  private var canReload: Bool {
-    guard committedPreview, let url = browser?.url else { return false }
-    return url.scheme == "https" && origin(url) == origin(destination) && url.path != destination.path
-  }
   @objc private func refresh() {
-    guard canReload else { return }
+    guard preview.canReload(browser?.url) else { return }
     browser?.reload()
   }
 
   func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
-    committedPreview = webView.url.map { $0.path != destination.path } ?? false
-    navigationItem.rightBarButtonItem?.isEnabled = canReload
+    preview.commit(webView.url)
+    navigationItem.rightBarButtonItem?.isEnabled = preview.canReload(browser?.url)
     failure?.removeFromSuperview()
     failure = nil
     webView.isHidden = false
   }
 
   func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse, decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
-    if response.isForMainFrame, let http = response.response as? HTTPURLResponse,
-       http.url?.path == destination.path, !(200..<300).contains(http.statusCode) {
-      committedPreview = false
+    if preview.shouldCancel(response.response, isMainFrame: response.isForMainFrame) {
       decisionHandler(.cancel)
       showFailure()
       return
@@ -108,8 +100,8 @@ private final class PreviewPage: UIViewController, WKNavigationDelegate {
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { showFailure() }
 
   private func showFailure(_ error: Error? = nil) {
-    if let error = error as? URLError, error.code == .cancelled { return }
-    guard let web = browser else { return }
+    guard let web = browser, let recovery = preview.recovery(at: web.url, error: error) else { return }
+    let canReload = recovery == .reload
     navigationItem.rightBarButtonItem?.isEnabled = canReload
     failure?.removeFromSuperview()
     web.isHidden = true
@@ -120,10 +112,9 @@ private final class PreviewPage: UIViewController, WKNavigationDelegate {
 
   func stop() { browser?.stopLoading(); browser?.navigationDelegate = nil; browser?.removeFromSuperview(); browser = nil; token = nil }
   func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-    guard let url = action.request.url, url.scheme == "https", origin(url) == origin(destination) else { decisionHandler(.cancel); return }
+    guard let url = action.request.url, preview.allows(url) else { decisionHandler(.cancel); return }
     decisionHandler(.allow)
   }
-  private func origin(_ url: URL) -> String { "https://" + (url.host ?? "") + (url.port.map { ":\($0)" } ?? "") }
 }
 
 @MainActor
