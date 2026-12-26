@@ -12,3 +12,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `604615033005c35b07b1ad058daedba0366c678d` (2026-12-26, RA-006, RA-067, MOB-021). Compared the shared strip with the [compact tabs](../mobile/index.html#remote-controls). At 800 px and double text size the selected SSH tab keeps a separate close control beside the scroll arrow. The proposed stop control and session list are outside this comparison.
 
 - Compared: `90de6e93229051e193ece48987191f557ac3acff` (2026-12-26, RA-006 and DEV-003). Combined the VNC controls with map recovery. The phone and desktop shortcuts retain their reviewed layout. The 800 px camera recovers on return but the enlarged list still clips. The map guard leaves terminal and remote file controls unchanged.
+
+- Compared: `e9aaad05870ecc1e18510b51e4e706f4ba99a9dc` (2026-12-26, MOB-021). Reviewed the [VNC dock](../mobile/index.html#remote-dock) at 320 × 568 and 568 × 320 in WebKit with doubled text. The key opens shortcuts and the keyboard identifies typing. The field stays focused after rotation. Browser emulation leaves the native keyboard and home indicator unverified.
