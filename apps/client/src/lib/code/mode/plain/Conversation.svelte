@@ -115,6 +115,11 @@
     if (!chat.storageIssue && !chat.draftTooLong) untrack(() => onsaved?.(savedDraft, chat.turns));
   });
 
+  // A failed follow-up inserts its notice above the draft. Keep it in view without moving focus.
+  $effect(() => {
+    if (!empty && chat.messageProblem && form) form.scrollTop = 0;
+  });
+
   export function canLeave(): boolean {
     return draftReady && !chat.files.reading && !chat.files.items.length && !chat.pending && !chat.cancelling && !chat.draftTooLong
       && (!chat.storageIssue || (chat.storageIssue === 'unreadable' && !chat.draft));
@@ -283,13 +288,20 @@
   @container conversation (height < 32rem) {
     h2 { display: none; }
     .lane { padding: var(--space-2); }
-    .empty .composer {
+    .chat:not(.empty) .scroller { min-block-size: var(--target-min-touch); }
+    .chat:not(.empty) .composer { gap: var(--space-1); }
+    .composer {
       flex-shrink: 1;
       gap: var(--space-2);
-      padding-block-start: var(--border-focus);
+      padding: var(--border-focus) var(--space-2) var(--space-2);
       overflow: auto;
+      overscroll-behavior: contain;
     }
-    .composer { padding: 0 var(--space-2) var(--space-2); }
+  }
+
+  /* At keyboard height allow room for the last reply and its actions. */
+  @container conversation (height < 16rem) {
+    .chat:not(.empty) .scroller { min-block-size: clamp(var(--target-min-touch), 35cqh, 4rem); }
   }
 
   p { margin: 0; }

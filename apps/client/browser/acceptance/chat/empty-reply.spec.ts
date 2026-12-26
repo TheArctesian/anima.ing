@@ -78,3 +78,56 @@ for (const [width, height, scale, theme] of [[390, 844, 200, 'light'], [960, 820
     await expect(page.getByRole('region', { name: 'Conversation', exact: true })).not.toContainText(note);
   });
 }
+
+test('reach an attached follow-up and its error with a short Chat viewport', async ({ context, page }, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installDesktopShell(context, { ...EVERY_STATE, plainChat });
+  await (await installSyntheticHub(context)).signIn();
+  await page.route(url => url.protocol === 'blob:' && url.origin === HUB_ORIGIN, route => route.continue());
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(HUB_ORIGIN + '/code');
+  await page.getByRole('button', { name: 'Chat mode', exact: true }).press('Enter');
+  const form = page.getByRole('form', { name: 'Chat composer' });
+  const message = form.getByRole('textbox', { name: 'Message' });
+  const send = form.getByRole('button', { name: 'Send', exact: true });
+  const remove = form.getByRole('button', { name: 'Remove report.txt' });
+  await expect(form.getByRole('button', { name: 'Model, local-model' })).toBeVisible();
+  async function attach() {
+    await message.fill(draft);
+    const next = page.waitForEvent('filechooser');
+    await form.getByRole('button', { name: 'Attach files', exact: true }).press('Enter');
+    await (await next).setFiles({ name: 'report.txt', mimeType: 'text/plain', buffer: Buffer.from(note) });
+    await expect(remove).toBeVisible();
+  }
+  await attach();
+  await message.press('Enter');
+  await expect(page.getByRole('article', { name: 'Reply from local-model' })).toContainText(plainChat.reply);
+  await expect(remove).toBeHidden();
+  await attach();
+  await page.evaluate(emptyFirstReply);
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await page.setViewportSize({ width: 390, height: 480 });
+  await message.press('Enter');
+  const alert = form.getByRole('alert');
+  await expect(alert).toContainText('Your message is still in the draft');
+  await expect(alert).toBeInViewport({ ratio: 0.99 });
+  await page.screenshot({ path: info.outputPath('short.png'), animations: 'disabled', scale: 'css' });
+  const conversation = page.getByRole('region', { name: 'Conversation', exact: true });
+  const history = conversation.getByRole('region', { name: 'Messages' });
+  await expect(form).toBeInViewport({ ratio: 0.99 });
+  expect(await history.evaluate(node => node.clientHeight)).toBeGreaterThanOrEqual(44);
+  for (const item of [alert, remove, send, message]) {
+    await item.scrollIntoViewIfNeeded();
+    await expect(conversation.locator('h1')).toBeInViewport({ ratio: 0.99 });
+    await expect(item).toBeInViewport({ ratio: 0.99 });
+    expect(await item.evaluate(node => {
+      const box = node.getBoundingClientRect();
+      return node.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+    })).toBe(true);
+  }
+  await expect(message).toHaveText(draft);
+  await expect(send).toBeEnabled();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(remove).toBeInViewport({ ratio: 1 });
+  await expect(send).toBeInViewport({ ratio: 1 });
+});
