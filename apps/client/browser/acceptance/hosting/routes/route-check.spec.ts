@@ -47,6 +47,14 @@ async function serveReview(page: Page) {
 
 async function readAgain(button: Locator, phone: boolean) {
   if (phone) {
+    // A text resize can add a navigation row. Wait for its ResizeObserver to reserve
+    // that space before scrolling to the last control in the document.
+    await button.evaluate(() => document.fonts.ready);
+    await expect.poll(() => button.evaluate(() => {
+      const bar = document.getElementById('main-nav');
+      const reserved = document.documentElement.style.getPropertyValue('--measured-phone-bar');
+      return bar !== null && Number.parseFloat(reserved) === Math.ceil(bar.getBoundingClientRect().height);
+    })).toBe(true);
     await button.evaluate(node => node.scrollIntoView({ block: 'center' }));
     const size = await button.evaluate(node => {
       const box = node.getBoundingClientRect();
