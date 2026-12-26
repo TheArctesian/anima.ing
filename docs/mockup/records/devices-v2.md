@@ -90,3 +90,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `a5403ba52fe2e795918a711d0b696f728ecebfd8` (2026-12-26). CVM-030. The cloud form opts into a solid dialog. The provider and selected filename wrap at enlarged text, with a native file control inside a visible focus ring. The shared Devices route leaves other panels unchanged.
 
 - Compared: `30cbe24240c02269d8172951176cecbeeb6808a6` (2026-12-26). HSE-015. The narrow expired request wraps its identifier above the phone bar. The new modal uses the shared dev rules. All 15 route checks passed.
+
+- Compared: `f38a86a42c647fecda2e9061fcc6d0d4a3954df1` (2026-12-26). WebKit kept the provider and filename readable in the narrow cloud dialog, the certificate subject wrapped above Test connection, and the rejected username next to Not saved. Reviewed the renewed device invitation at 320px and the network notice above phone navigation. All 111 focused browser checks passed across Chromium, Firefox and WebKit.
