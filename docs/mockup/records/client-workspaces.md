@@ -54,3 +54,5 @@
 - Compared: `91b12f8bc390b791b88bcfeb89a533d835d2900f` (2026-12-26, BLD-080). Selected status labels use the primary text colour in [dark](../client-workspaces/release-navigation-dark.png) and [light](../client-workspaces/release-navigation-light.png). Checked visible label contrast for building, published and failed selections across Chromium, Firefox and WebKit.
 
 - Compared: `78dbf8a09b6d4e3599cf1412719db09aeb61a1e4` (2026-12-26, PRO-073). The only client changes are keyboard handlers and an import. The thread title and project group controls retain their existing markup, labels and styling. Focused component tests check that cancelling input method composition leaves the editor open.
+
+- Compared: `6fc28827b3246d9b47e16357e0227320c75410a0` (2026-12-26, BLD-080). After the rename keyboard changes landed, both WebKit captures of the release navigator still match the dark and light references byte for byte. All six keyboard cases passed in WebKit, Chromium and Firefox.
