@@ -106,3 +106,7 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 - Compared: `2be4608e919bcb2671b269b3cf49d8fc0c9cba17` (2026-12-27). Compared Chat with the thread mockup. The message sits above one inset toolbar. Attach and Settings sit beside the model picker. Send stays at the right. Reviewed the 390 px phone and 1280 px desktop drafts. All 45 browser checks passed across three engines, including scrolling a long draft. Native verification remains open.
 
 - Compared: `6dfcfd1568525f1053640ee67654c339806aab33` (2026-12-27). Compared the Chat draft with the thread mockup. Attach and Settings sit at the left of one writing surface. The model menu and Send align at the right. Checked 320, 390 and 1280 px in WebKit. All 45 browser checks passed, including enlarged text and attachment recovery. Native review remains open.
+
+- Compared: `1b808e9f2b6a5247d9031b4a70d23ed18d4ae47f` (2026-12-27). Compared Plain Chat at 1280 by 528 with six attached notes and twenty lines. The greeting previously crossed into the header in all three engines. It now hides while the editor occupies the available area and returns when cleared. Removing files preserves every line. Send stays visible. All 57 isolated checks passed.
+
+- Compared: `d401082bea1ee73eab8e0d875cd264945ddc9e57` (2026-12-27). Rechecked the crowded greeting with a guarded observer mounted only while the heading is present. With six notes and a deep draft the greeting stays clear of the band and returns after clearing. All 60 Plain Chat unit tests and 57 browser cases passed.
