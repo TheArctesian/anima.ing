@@ -269,7 +269,10 @@
   onRemove={() => {
     const items = removing ?? [];
     removing = null;
-    void listing(items, { change: 'remove' });
+    const first = items[0];
+    if (first === undefined) return;
+    const place = view.order.findIndex(item => item.row.id === first.row.id);
+    void listing(items, { change: 'remove' }).then(() => refocus(first.row.id, place, field));
   }}
 />
 

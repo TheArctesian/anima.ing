@@ -63,13 +63,13 @@ export function localSnoozes(): readonly MenuEntry[] {
  * After a row action, focus goes back to the row, or to the row now in its place when it left the list; a focus that
  * is still on the page is left alone (09 finding 12).
  */
-export async function refocus(id: string, place: number): Promise<void> {
+export async function refocus(id: string, place: number, fallback?: HTMLElement): Promise<void> {
   await tick();
   const now = document.activeElement;
   if (now !== null && now !== document.body && now.isConnected) return;
   const rows = [...document.querySelectorAll<HTMLElement>('.inbox [data-thread] > .main')];
   const own = rows.find((each) => each.parentElement?.dataset['thread'] === id);
-  (own ?? rows[Math.min(place, rows.length - 1)])?.focus();
+  (own ?? rows[Math.min(place, rows.length - 1)] ?? fallback)?.focus();
 }
 
 /** Where the snooze menu of the thread `id` opens, its clock button, and where focus goes back: its row (09 finding 12). */
