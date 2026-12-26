@@ -44,6 +44,13 @@
     overflow-wrap: anywhere;
   }
 
+  @container conversation (height < 32rem) {
+    .files {
+      gap: var(--space-1);
+      padding-block-start: var(--space-2);
+    }
+  }
+
   ul {
     display: flex;
     flex-wrap: wrap;
