@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
 import { flushSync, mount, unmount } from 'svelte';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import type { CardDevice } from '../api';
 import { device } from '../screen/screen.fixture.svelte';
 import { endTransitionsAtOnce } from '../transitions.fixture';
+import PhoneHead from './PhoneHead.svelte';
+import { DEFAULT_QUERY } from '../query';
+import { NAME_DEBOUNCE_MS } from '../toolbar/toolbar';
+import { tallyOf } from '../list/look';
 import PhoneRows from './PhoneRows.svelte';
 
 endTransitionsAtOnce();
@@ -67,4 +71,44 @@ it('MOB-056: identifies handheld devices and respects a reported Linux distribut
     device('e', { name: 'bazzite-lab', os: 'LINUX' }),
   ]);
   expect([...page.querySelectorAll('.os')].map((mark) => mark.getAttribute('aria-label'))).toEqual(['Phone', 'Tablet', 'Bazzite', 'Ubuntu', 'Linux']);
+});
+
+it('keeps all available session actions icon-only with a distinct name and destination', () => {
+  const connected: string[] = [];
+  const page = show([device('a', {
+    name: 'lab', ssh: KEYED, rdp: { enabled: true }, vnc: { enabled: true, username: null },
+  })], connected);
+  const actions = [...page.querySelectorAll('button')];
+  expect(actions.map(button => button.getAttribute('aria-label'))).toEqual(['SSH to lab', 'RDP to lab', 'VNC to lab']);
+  for (const button of actions) {
+    expect(button.textContent?.trim()).toBe('');
+    expect(button.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+    button.click();
+  }
+  expect(connected).toEqual(['lab SSH', 'lab RDP', 'lab VNC']);
+});
+
+it('MOB-015: an immediate status tap submits the pending search once', () => {
+  vi.useFakeTimers();
+  try {
+    const onQueryChange = vi.fn();
+    const tally = tallyOf([{ status: 'DOWN' }, { status: 'UP' }]);
+    app = mount(PhoneHead, {
+      target: document.body,
+      props: { query: DEFAULT_QUERY, tally, onQueryChange, onAddDevice: vi.fn() },
+    });
+    flushSync();
+    const search = document.querySelector<HTMLInputElement>('input[type=search]');
+    const down = document.querySelector<HTMLButtonElement>('.tally button');
+    if (!search || !down) throw new Error('Missing phone filters');
+    search.value = 'win';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    vi.advanceTimersByTime(NAME_DEBOUNCE_MS - 1);
+    down.click();
+    expect(onQueryChange).toHaveBeenCalledWith({ ...DEFAULT_QUERY, name: 'win', statuses: ['DOWN'] });
+    vi.advanceTimersByTime(NAME_DEBOUNCE_MS * 2);
+    expect(onQueryChange).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.useRealTimers();
+  }
 });
