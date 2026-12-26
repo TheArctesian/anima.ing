@@ -86,3 +86,5 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 - Compared: `d13ad31b5fe6b5fc9d291470a71a79633b16459e` (2026-12-26, TH67). Reviewed file preview and selection at 390px in light and dark WebKit and 1280px dark. The failed read shows its path and retry button. Correcting lines clears the old warning and leaves the source visible. All 30 combined Chat and file checks passed.
 
 - Compared: `54ed2fb9ea4c081e22fc6a706c97be5dfdf6a90a` (2026-12-26, DS-10). Reviewed folded prompts and failed link opening in light and dark WebKit. Tab reaches the first visible link and Show full message without revealing hidden lines. Expanded code and the final link are reachable. The failure text sits below the link focus outline. The system browser was stubbed.
+
+- Compared: `d763a2b8fec23e4e8b740c5cf9552e3df447b1d2` (2026-12-27). WebKit. In dark mode Insert has a visible focus outline and Remove remains distinct. The light draft shows the selected prompt below the existing text, with focus returned to the editor. 6 browser checks passed across three engines.
