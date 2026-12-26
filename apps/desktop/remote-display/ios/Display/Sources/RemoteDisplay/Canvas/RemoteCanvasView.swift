@@ -89,6 +89,24 @@ public final class RemoteCanvasView: UIView {
     super.point(inside: point, with: event) && !holes.contains { $0.contains(point) }
   }
 
+  // The direct-interaction highlight must leave the same openings as the picture.
+  // Convert on demand because the page can move without changing the local mask.
+  public override var accessibilityPath: UIBezierPath? {
+    get {
+      guard let window, let mask = (layer.mask as? CAShapeLayer)?.path else { return super.accessibilityPath }
+      let screen = window.screen.coordinateSpace
+      let origin = convert(CGPoint.zero, to: screen)
+      let x = convert(CGPoint(x: 1, y: 0), to: screen)
+      let y = convert(CGPoint(x: 0, y: 1), to: screen)
+      let path = UIBezierPath(cgPath: mask)
+      path.apply(CGAffineTransform(a: x.x - origin.x, b: x.y - origin.y,
+                                   c: y.x - origin.x, d: y.y - origin.y,
+                                   tx: origin.x, ty: origin.y))
+      return path
+    }
+    set { super.accessibilityPath = newValue }
+  }
+
   // MARK: Life cycle
 
   public override func didMoveToWindow() {
