@@ -569,6 +569,9 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   background: #252a30;
 }
 .find-sample mark { background: #d2917c; color: #1b1d21; }
+@media (any-pointer: coarse), (width < 40rem) {
+  #code-block-copy .btn { min-height: var(--target-min-touch); min-width: var(--target-min-touch); }
+}
 </style>
 </head>
 <body>
@@ -1301,6 +1304,24 @@ await continueButton.click();</code></pre>
   </section>
 </div>
 <figcaption>Frame 10. The local Code source turn and the opened read-only Side Chat (TH80, TH81). The child is indented under its parent in the inbox. The parent breadcrumb opens the source conversation. Source turn shows an excerpt from the selected parent prompt while it is loaded. The child starts Ready, accepts a message, and keeps the source model with read-only permissions.</figcaption>
+</figure>
+
+<figure id="code-block-copy">
+<div class="v2 w4" data-theme="dark">
+  <section class="thread" aria-label="Thread">
+    <div class="timeline">
+      <h3>Configuration</h3>
+      <div class="change-bar">
+        <code>ts</code>
+        <span role="status" style="margin-inline-start:auto;color:var(--status-down-text)">Could not copy</span>
+        <button class="btn sm ghost" aria-label="Wrap lines" aria-pressed="true" type="button">↩</button>
+        <button class="btn sm ghost" aria-label="Copy code" type="button">⧉</button>
+      </div>
+      <pre class="out"><code>const region = "east";</code></pre>
+    </div>
+  </section>
+</div>
+<figcaption>Markdown code blocks. Focus the code and use Left and Right to scroll long lines, or choose Wrap lines. Copy appears after streaming finishes. If clipboard access fails, the error appears beside the controls and Copy stays available for another attempt. On touch screens both controls have targets of at least 44 px.</figcaption>
 </figure>
 
 <figure id="find-in-thread">

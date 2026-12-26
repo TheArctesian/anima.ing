@@ -15,6 +15,17 @@
   const { language, text, streaming = false }: Props = $props();
   let wrap = $state(false);
   const wrapWords = $derived(wrap ? 'Disable line wrap' : 'Wrap lines');
+
+  // Like the Markdown table, pan explicitly because WebKit can leave focused code stationary.
+  const PAN_STEP = 40;
+
+  function onkeydown(event: KeyboardEvent & { currentTarget: HTMLPreElement }): void {
+    const code = event.currentTarget;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || code.scrollWidth <= code.clientWidth) return;
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    code.scrollBy({ left: event.key === 'ArrowLeft' ? -PAN_STEP : PAN_STEP, behavior: 'instant' });
+  }
 </script>
 
 <!-- A fenced code block (03 section A.4.1): the language on the left, Wrap and Copy on the right, then the code. -->
@@ -26,11 +37,11 @@
       <Tooltip text={wrapWords}>
         <button type="button" class="wrap-button" aria-label="Wrap lines" aria-pressed={wrap} onclick={() => (wrap = !wrap)}><CodeIcon name="wrap-text" /></button>
       </Tooltip>
-      {#if !streaming}<CopyButton {text} label="Copy code" tint={false} />{/if}
+      {#if !streaming}<CopyButton {text} label="Copy code" tint={false} inlineFailure />{/if}
     </div>
   </div>
-  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-  <pre class:wrap tabindex="0" role="group" aria-label="Code" data-own-keys><code>{text}</code></pre>
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (the focused code area accepts arrow keys to pan long lines) -->
+  <pre class:wrap tabindex="0" role="group" aria-label="Code" data-own-keys {onkeydown}><code>{text}</code></pre>
 </div>
 
 <style>
@@ -38,8 +49,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    inline-size: var(--space-6);
-    block-size: var(--space-6);
+    inline-size: var(--code-timeline-icon-slot, var(--space-6));
+    block-size: var(--code-timeline-icon-slot, var(--space-6));
     padding: 0;
     border: none;
     border-radius: var(--radius-md);
@@ -85,6 +96,10 @@
   }
 
   .language {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-family: var(--font-mono);
     font-size: var(--code-text-meta);
   }
@@ -93,6 +108,10 @@
     display: flex;
     gap: 2px;
     margin-inline-start: auto;
+  }
+
+  @media (any-pointer: coarse), (width < 40rem) {
+    .actions { --code-timeline-icon-slot: var(--target-min-touch); }
   }
 
   pre {

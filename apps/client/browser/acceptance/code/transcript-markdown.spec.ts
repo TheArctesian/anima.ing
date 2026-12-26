@@ -12,6 +12,8 @@ const row = (items: readonly string[]) => '| ' + items.join(' | ') + ' |';
 const LINK_MARKDOWN = `[Open build notes](${LINK})`;
 const TABLE_MARKDOWN = [row(columns), row(columns.map(() => '---')), row(cells)].join('\n');
 const REPLY = LINK_MARKDOWN + '\n\n' + TABLE_MARKDOWN;
+const threadRow = { id: THREAD, title: 'Markdown acceptance', program: 'codex', folder: '/work/transcript-fixture',
+  mode: 'ask', started: '@-1', open: [] };
 const prompt = { thread: THREAD, seq: 1, change: 'prompt', text: PROMPT, source: 'person' };
 const complete = { thread: THREAD, seq: 2, change: 'said', event: { kind: 'message', text: REPLY, parent: null } };
 const end = { thread: THREAD, seq: 3, change: 'said', event: { kind: 'turn_ended', outcome: 'completed', source_turn: 'markdown-complete' } };
@@ -19,8 +21,7 @@ const end = { thread: THREAD, seq: 3, change: 'said', event: { kind: 'turn_ended
 async function install(context: BrowserContext, replay: boolean): Promise<void> {
   await installDesktopShell(context, {
     rows: [], threads: {},
-    running: [{ id: THREAD, title: 'Markdown acceptance', program: 'codex', folder: '/work/transcript-fixture',
-      state: replay ? 'idle' : 'working', mode: 'ask', started: '@-1', open: [] }],
+    running: [{ ...threadRow, state: replay ? 'idle' : 'working' }],
     listings: [{ thread: THREAD, title: 'Markdown acceptance', started_by_anima: true, pinned: true }],
     updates: replay ? [prompt, complete, end] : [prompt],
   });
@@ -38,11 +39,14 @@ async function install(context: BrowserContext, replay: boolean): Promise<void> 
   await (await installSyntheticHub(context)).signIn();
 }
 
-async function openThread(page: Page): Promise<void> {
+async function openThread(page: Page, action: 'click' | 'tap' | 'keyboard' = 'click'): Promise<void> {
   await page.goto(`${HUB_ORIGIN}/code`);
   const menu = page.getByRole('button', { name: /Toggle the thread list/u });
   if (await menu.getAttribute('aria-pressed') !== 'true') await menu.click();
-  await page.getByRole('button', { name: /^Codex Pinned\. Markdown acceptance/u }).click();
+  const thread = page.getByRole('button', { name: /^Codex Pinned\. Markdown acceptance /u });
+  if (action === 'keyboard') await thread.press('Enter');
+  else if (action === 'tap') await thread.tap();
+  else await thread.click();
   await expect(page.getByText(PROMPT, { exact: true })).toBeVisible();
 }
 
@@ -106,3 +110,113 @@ test('hidden thread actions pass clicks to the row and revealed actions remain a
   await expect(page.getByText(PROMPT, { exact: true })).toBeVisible();
   await page.screenshot({ path: info.outputPath('row.png'), animations: 'disabled' });
 });
+
+const opening = '## Configuration\n\n```ts\n';
+const firstLine = 'const name = "<button>Not a control</button>";';
+const snippet = firstLine + '\n  const locations = "' + 'region/'.repeat(23) + '";';
+const markdown = opening + snippet + '\n```\n\n```\nplain output\n```';
+
+function syntheticClipboard(): void {
+  const attempts: string[] = [];
+  Reflect.set(window, '__snippetCopies', attempts);
+  Object.defineProperty(navigator, 'clipboard', { value: {
+    writeText: async (text: string): Promise<void> => {
+      attempts.push(text);
+      if (attempts.length === 1) throw new DOMException('Clipboard unavailable', 'NotAllowedError');
+    },
+  } });
+}
+
+async function streamBlocks(page: Page): Promise<void> {
+  const source = page.getByRole('group', { name: 'Code', exact: true });
+  await delta(page, 2, opening + firstLine);
+  await expect(source).toHaveText(firstLine);
+  await expect(page.getByRole('button', { name: 'Copy code' })).toHaveCount(0);
+  await delta(page, 3, markdown.slice(opening.length + firstLine.length));
+  await expect(source).toHaveText([snippet, 'plain output']);
+  await expect(page.getByRole('button', { name: 'Copy code' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Not a control' })).toHaveCount(0);
+  await page.evaluate(events => {
+    for (const detail of events) window.dispatchEvent(new CustomEvent('gallery-runner-update', { detail }));
+  }, [
+    { ...complete, seq: 4, event: { ...complete.event, text: markdown } }, { ...end, seq: 5 },
+    { thread: THREAD, seq: 6, change: 'state', state: 'idle', row: { ...threadRow, state: 'idle', started: new Date().toISOString() } },
+  ]);
+  await expect(page.getByRole('button', { name: 'Copy code' })).toHaveCount(2);
+  await expect(page.getByText('ts', { exact: true })).toBeVisible();
+  await expect(source).toHaveText([snippet, 'plain output']);
+}
+
+async function exerciseWrap(page: Page, touch: boolean): Promise<void> {
+  const code = page.getByRole('group', { name: 'Code', exact: true }).first();
+  const overflow = () => code.evaluate(el => el.scrollWidth - el.clientWidth);
+  await expect.poll(overflow).toBeGreaterThan(0);
+  if (!touch) {
+    // The final answer replaces the live reply. Wait for its position to settle before focusing it.
+    await code.click({ trial: true });
+    await code.focus();
+    await expect(code).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => code.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+    await page.keyboard.press('ArrowLeft');
+    await expect.poll(() => code.evaluate(el => el.scrollLeft)).toBe(0);
+  }
+  const wrap = page.getByRole('button', { name: 'Wrap lines', exact: true }).first();
+  if (touch) await wrap.tap();
+  else await wrap.press('Enter');
+  await expect(wrap).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(overflow).toBe(0);
+  await expect(page.getByRole('button', { name: 'Wrap lines', exact: true }).last()).toHaveAttribute('aria-pressed', 'false');
+  expect(await code.textContent()).toBe(snippet);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+}
+
+async function retryCopy(page: Page, touch: boolean): Promise<void> {
+  const actions = page.getByRole('group', { name: 'Code block actions' }).first();
+  const copy = actions.getByRole('button', { name: 'Copy code' });
+  if (touch) {
+    const targets = await actions.getByRole('button').evaluateAll(nodes => nodes.map(node => {
+      const box = node.getBoundingClientRect();
+      return Math.min(box.width, box.height);
+    }));
+    expect(targets).toHaveLength(2);
+    expect(Math.min(...targets)).toBeGreaterThanOrEqual(44);
+    await copy.tap();
+  } else await copy.press('Enter');
+  const status = actions.getByRole('status');
+  await expect(status).toHaveText('Could not copy');
+  await expect(status).toBeInViewport({ ratio: 1 });
+  expect((await status.boundingBox())?.height).toBeGreaterThan(10);
+  await page.screenshot({ path: test.info().outputPath('retry.png'), animations: 'disabled' });
+  const retry = actions.getByRole('button', { name: 'Could not copy' });
+  if (touch) await retry.tap();
+  else {
+    await expect(retry).toBeFocused();
+    await page.keyboard.press('Enter');
+  }
+  await expect(actions.getByRole('button', { name: 'Copied' })).toHaveAttribute('aria-disabled', 'true');
+  await expect(status).toHaveText('Copied');
+  expect(await page.evaluate(() => Reflect.get(window, '__snippetCopies'))).toEqual([snippet, snippet]);
+  await expect(copy).toBeEnabled();
+  await expect(status).toBeEmpty();
+}
+
+for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }, { width: 320, height: 680 }]) {
+  const touch = viewport.width < 640;
+  test.describe(`Markdown snippets at ${String(viewport.width)}px`, () => {
+    test.use({ viewport, hasTouch: touch });
+    for (const theme of ['dark', 'light']) {
+      test(`stream fenced code, wrap long lines and retry clipboard access in ${theme}`, async ({ context, page }, info) => {
+        await install(context, false);
+        await page.addInitScript(syntheticClipboard);
+        await page.addInitScript(choice => localStorage.setItem('anima.theme', choice), theme);
+        await page.emulateMedia({ reducedMotion: theme === 'light' ? 'reduce' : 'no-preference' });
+        await openThread(page, touch ? 'tap' : 'keyboard');
+        await streamBlocks(page);
+        await exerciseWrap(page, touch);
+        await retryCopy(page, touch);
+        await page.screenshot({ path: info.outputPath('wrapped.png'), animations: 'disabled' });
+      });
+    }
+  });
+}
