@@ -1,0 +1,2 @@
+2026-12-26T20:06:30.235Z
+`bun run quality:documents` failed on the merge commit: docs/mockup/records/devices-v2.md: screen-changed-after-mockup apps/client/src/lib/devices has 2 layout file(s) that changed after d92ee0586e83272d8b30636e79138983ec9277ad; compare [devices-v2/index.html](devices-v2/index.html) again
