@@ -6,6 +6,7 @@
   import { coverWhile } from '$lib/overlay/overlay.svelte';
   import { fade, modal } from '$lib/motion/roles/transitions';
   import { edgeFade } from '$lib/scroll/edges';
+  import './reflow.css';
   import { offerFooter } from './footer';
   import { initialFocusIn, trapTab } from './focus';
   import { takeOpener, watchClicks } from './opener';
@@ -14,6 +15,7 @@
 
   interface Props {
     open: boolean;
+    reflow?: boolean;
     title: string;
     /** Called for Escape and for a click on the scrim; the owner sets `open` to false. */
     onClose: () => void;
@@ -39,7 +41,7 @@
     children: Snippet;
   }
 
-  const { open: requested, title, onClose, size = 'content', warning = false, describedBy, closeOnScrim = true, returnTo, width = 8, preset, footer, headerActions, lowered = false, centered = false, icon, dismissible = false, solid = false, children }: Props = $props();
+  const { open: requested, reflow = false, title, onClose, size = 'content', warning = false, describedBy, closeOnScrim = true, returnTo, width = 8, preset, footer, headerActions, lowered = false, centered = false, icon, dismissible = false, solid = false, children }: Props = $props();
   const open = $derived(requested && panelPage.active);
   const PRESET_WIDTH = { sm: 6, md: 8, lg: 12 } as const;
   const span = $derived(preset === undefined ? width : PRESET_WIDTH[preset]);
@@ -134,6 +136,7 @@
     <div
       class="frame"
       role="presentation"
+      data-form-reflow={reflow || undefined}
       class:lowered
       class:centered
       class:screened={size === 'screen'}

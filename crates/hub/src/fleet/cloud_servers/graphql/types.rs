@@ -48,6 +48,8 @@ pub struct CloudProviderField {
     label: &'static str,
     /// The hub never shows it again.
     secret: bool,
+    /// Whether the value is the text of a whole file.
+    file: bool,
     required: bool,
     /// Where to get it.
     help: &'static str,
@@ -73,6 +75,7 @@ impl CloudProviderField {
             key: field.key,
             label: field.label,
             secret: field.secret,
+            file: field.file,
             required: field.required,
             help: field.help,
             link: field.link,
@@ -201,6 +204,12 @@ impl CloudServer {
     /// Why it is `FAILED`.
     async fn fault(&self) -> Option<&str> {
         self.server.fault.as_deref()
+    }
+
+    /// Whether `importCloudServer` gives a new install code for it: it is not a device, and Anima
+    /// does not install it now.
+    async fn takes_install(&self) -> bool {
+        self.server.takes_install()
     }
 
     /// The device that it became.

@@ -48,6 +48,7 @@
   const width = $derived(Math.min(max, Math.max(min, preferred)));
   let full = $state(false);
   let tab = $state('Overview');
+  let drawerHeight = $state(0);
   let expanded = $state(false);
   const drawer = $derived(open && !!logs && (!full || tab !== 'Logs') && (!narrow || full));
   let region = $state<HTMLElement>();
@@ -124,7 +125,7 @@
   {@render inspector(false, drawer && expanded)}
 {/snippet}
 
-<div class="workspace" class:withLogs={open && Boolean(logs)} {@attach measure}>
+<div class="workspace" class:withLogs={open && Boolean(logs)} style:--drawer-height={(drawer ? drawerHeight : 0) + 'px'} {@attach measure}>
   <div class="split" class:paired={open && !narrow && !full} style:--inspector-width={width + 'px'}>
     <div class="inventory" bind:this={region} {@attach remember} tabindex="-1" hidden={open && full}>
       {@render children()}
@@ -169,7 +170,7 @@
     {/if}
   </div>
   {#if drawer && logs}
-    {#key identity}<LogDrawer {title} bind:expanded>{@render logs()}</LogDrawer>{/key}
+    {#key identity}<LogDrawer {title} bind:height={drawerHeight} bind:expanded>{@render logs()}</LogDrawer>{/key}
   {/if}
 </div>
 

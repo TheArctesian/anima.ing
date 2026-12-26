@@ -75,7 +75,8 @@ def run(args):
     results=[];machine=Machine(output,disk,boot_iso=None if args.resume else iso)
     try:
         if not args.resume:
-            graphical_install(machine,output,password)
+            graphical_install(machine, output, password,
+                              baseline_digest=iso_sha256 if baseline and baseline.get('isoSha256') == iso_sha256 else None)
             tap(machine,output,'Restart')
             machine.expect('reboot: Restarting system', timeout=90)
             eject_install_media(output)

@@ -326,9 +326,9 @@
 
   /* A.19: our skin has no glass, so the pill is the raised surface with a line. */
   .to-end {
-    position: absolute;
-    inset-block-end: var(--code-timeline-end-offset);
-    inset-inline-start: 50%;
+    flex: none;
+    align-self: center;
+    margin-block: var(--code-timeline-end-offset);
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
@@ -342,7 +342,10 @@
     font: inherit;
     font-size: var(--code-text-meta);
     cursor: pointer;
-    translate: -50% 0;
+  }
+
+  @media (any-pointer: coarse), (width < 40rem) {
+    .to-end { min-block-size: var(--target-min-touch); }
   }
 
   .scroller:focus-visible {

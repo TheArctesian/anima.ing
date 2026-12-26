@@ -833,7 +833,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
             </section>
           </li>
           <li class="tr dense" style="display: block; padding-inline-start: var(--space-6)">
-            <section aria-label="Application history">
+            <section aria-label="Application history" tabindex="-1" style="scroll-margin-block-end: calc(var(--control-lg) + var(--space-2))">
               <strong>History</strong>
               <ol style="margin: 0; padding: 0; list-style: none; font-size: var(--text-sm)">
                 <li style="display: grid; grid-template-columns: 1fr 1.2fr 1.45fr; gap: var(--space-3); padding-block: var(--space-2)">
@@ -1063,7 +1063,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
             </section>
           </li>
           <li class="tr dense" style="display: block; padding-inline-start: var(--space-6)">
-            <section aria-label="Application history">
+            <section aria-label="Application history" tabindex="-1" style="scroll-margin-block-end: calc(var(--control-lg) + var(--space-2))">
               <strong>History</strong>
               <ol style="margin: 0; padding: 0; list-style: none; font-size: var(--text-sm)">
                 <li style="display: grid; grid-template-columns: 1fr 1.2fr 1.45fr; gap: var(--space-3); padding-block: var(--space-2)">
@@ -1261,6 +1261,11 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 </main>
 </div>
 <figcaption>Frame 2b, dark, 1280 px: a container name opens the ordinary inventory summary in Hosting (H79). The view separates Docker state from observed health and provides the exact container identity and published or exposed ports.</figcaption>
+</figure>
+<figure>
+  <img src="container-retry-320.png" width="320" alt="A temporary inventory failure with a Try again button above the phone navigation bar">
+  <img src="container-summary-390.png" width="390" alt="Recovered inventory showing the health, port and identifiers for ollama">
+  <figcaption>Frame 2b on a phone (H79). At 320 px with text doubled, Try again reads the same container inventory. At 390 px, the recovered summary shows the exact consumer selected in Storage.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="light" style="width: 1280px; height: 640px;">
@@ -2482,6 +2487,8 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 </div>
 <figcaption>Frame 14a, light, 390 px, H125. The independently signed-in operator compares one device and request, the current and proposed threshold, the disposable destinations and the proposal expiry before confirming. After an unresolved submission, the same screen offers a read of the saved receipt. It displays the confirmed operation and updated rule revision when the Hub has recorded them.</figcaption>
 </figure>
+<figure><img src="compute-policy-error-320.png" width="320" alt="Local inference stays checked after a save error. The policy explanation is grey, with the error in rose above the actions.">
+<figcaption>Frame 14b, dark, 320 px, OpenDyslexic (H71). A response for another machine leaves the policy draft intact. Each checkbox label has a touch target at least 44 px tall.</figcaption></figure>
 <figure>
 <div class="v2" data-theme="dark" style="position: relative; width: 1280px; height: 760px; background: var(--surface-base)">
 <div class="scrim" style="position: absolute; inset: 0; display: grid; place-items: center; background: var(--scrim)">
@@ -2574,6 +2581,8 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 </div>
 <figcaption>Frame 17, dark, 1280 px: the review on a machine in Storage (Frame 5) or Machines (Frame 7) opens this dialog (HOST-023, task H11, OD-HOST-69). It offers stopped containers, unused networks and unused images, all chosen; there is no choice of volumes. The class list labels engine-wide estimates and unavailable estimates. Only an operator session can queue it. The result gives the cleanup ID, selected classes and reported counts. When reading status fails, the last observation remains visible and can be read again. The names and sizes are examples.</figcaption>
 </figure>
+<figure><img src="cleanup-receipt-320.png" width="320" alt="The cleanup dialog displays the receipt warning above Close. The selected classes are locked.">
+<figcaption>Frame 17a, dark, 320 px, OpenDyslexic (H106). If the receipt identifies different cleanup classes, the dialog brings the warning into view and disables further submissions.</figcaption></figure>
 <figure>
 <div class="v2" data-theme="dark" style="width: 640px; padding: var(--space-6); background: var(--scrim)">
 <div class="rm" role="dialog" aria-modal="true" aria-labelledby="dc-title">
@@ -3125,6 +3134,35 @@ All　 In memory　 Needs you　　 Find a model
 </aside>
 </div>
 <figcaption>Keep the selected recipe, its target and the observed plan across views. Clear prior observations on target or recipe change. Use a sheet on phones. An image match cannot establish who installed the program.</figcaption>
+</figure>
+</section>
+<section id="hardware-profiles-phone">
+<h2>Hardware profiles on phones</h2>
+<figure><img src="profiles-390.png" width="390" alt="AMD and Intel profiles with their own labeled firmware, drivers and review details.">
+<figcaption>Frame 19a. At 390 px in WebKit, each profile lists its own facts. The synthetic Intel entry shows the unreviewed state.</figcaption></figure>
+<figure><img src="profiles-320.png" width="320" alt="Intel profile with each label above its value and the package name wrapped at a hyphen.">
+<figcaption>Frame 19b. At 320 px in WebKit with OpenDyslexic at 200%, the full profile fits above the phone navigation.</figcaption></figure>
+</section>
+<section id="container-connections"><h2>Ports and networks</h2>
+<figure><img src="connections-retry.png" width="320" alt="Read again remains visible above Close when the network inventory is unavailable.">
+<img src="connections-recovered.png" width="320" alt="The recovered tracks_default network and its bridge driver.">
+<figcaption>WebKit at 320 px with OpenDyslexic at 200%. The title wraps above the scrolling details. Read again checks the same machine and shows only this container’s networks.</figcaption></figure>
+<figure><img src="connections-empty.png" width="390" alt="Recorder has a published port and no reported network membership.">
+<figcaption>WebKit at 390 px. Switching to recorder clears the previous membership and explains why image availability is unknown.</figcaption></figure>
+</section>
+<section id="source-retry"><h2>Repository source and recorded configuration</h2>
+<figure><img src="source-320-failed.png" width="320" alt="The applied commit has a Retry button. The saved source has its own verification error.">
+<img src="source-320-settled.png" width="320" alt="The full applied commit wraps above its settlement time.">
+<figcaption>WebKit at 320 px with OpenDyslexic at 200%. Retry reads the applied commit independently. The saved source still needs verification.</figcaption></figure>
+<figure><img src="source-390-recorded.png" width="390" alt="A verified service policy, separate health guidance and Compare a restart policy.">
+<figcaption>WebKit at 390 px. The comparison action appears after the Hub returns a verified configuration for this installation.</figcaption></figure>
+</section>
+<section id="variant-files">
+<h2>Model files on a phone</h2>
+<figure>
+<img src="variant-failed-320.png" width="320" alt="Read again sits below the message about the missing model.">
+<img src="variant-hash-390.png" width="390" alt="The selected file shows its size and full SHA-256 hash below the repository and revision.">
+<figcaption>Frame 9a, WebKit with synthetic data. At 320 px with 200% OpenDyslexic, Read again wraps onto two lines inside the sheet. At 390 px, changing the variant replaces the empty list with a file and its hash.</figcaption>
 </figure>
 </section>
 </body>

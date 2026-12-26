@@ -188,6 +188,7 @@ fn planned(
         end_tried_at: None,
         imported_as: None,
         install_claims: Vec::new(),
+        waits_since: None,
     }
 }
 

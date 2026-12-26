@@ -65,6 +65,12 @@
     }
   }
 
+  function showQueueError(alert: HTMLElement): void {
+    // A mismatched receipt replaces the submit button, leaving no focused action.
+    if (receiptUnavailable) alert.focus({ preventScroll: true });
+    alert.scrollIntoView?.({ block: 'center' });
+  }
+
   async function queue(): Promise<void> {
     if (busy || receiptUnavailable || chosen.length === 0) return;
     busy = true;
@@ -124,7 +130,7 @@
       <FormButton size="sm" tone="ghost" busy={statusBusy} onclick={() => void readStatus(current)}>Retry status</FormButton>
     {/if}
   {/if}
-  {#if problem !== ''}<p class="error" role="alert">{problem}</p>{/if}
+  {#if problem !== ''}<p class="error" role="alert" tabindex="-1" {@attach showQueueError}>{problem}</p>{/if}
   {#snippet footer()}
     {#if prune === null && !receiptUnavailable}
       <FormButton data-autofocus onclick={onClose}>Cancel</FormButton>
@@ -189,6 +195,6 @@
   }
 
   .error {
-    color: var(--status-down);
+    color: var(--status-down-text);
   }
 </style>

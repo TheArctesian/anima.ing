@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { watchSessionReset } from '$lib/access/session';
   import type { HistoryCalls, WorkEntry } from './api';
   import { shortTime, workLine } from './words';
@@ -15,6 +15,19 @@
   let problem = $state('');
 
   let limited = $state(false);
+  let history: HTMLElement;
+
+  async function retry(mode?: 'withoutRollbacks'): Promise<void> {
+    history.focus({ preventScroll: true });
+    const pending = load(mode);
+    const request = generation;
+    await pending;
+    await tick();
+    // Keep the retry result clear of the phone bar and the sticky desktop log drawer.
+    if (request === generation && history && document.activeElement === history) {
+      history.scrollIntoView?.({ block: 'nearest' });
+    }
+  }
   let generation = 0;
 
   function reset(): void {
@@ -53,18 +66,18 @@
   const lines = $derived(items.map((item) => workLine(item, shortTime)));
 </script>
 
-<section class="history" aria-label="Application history">
+<section class="history" aria-label="Application history" tabindex="-1" bind:this={history}>
   <h3>History</h3>
   {#if limited}<span class="sub">History excludes rollbacks on this Hub.</span>{/if}
   {#if status === 'loading'}
-    <span class="sub">Reading…</span>
+    <span class="sub" role="status">Reading…</span>
   {:else if status === 'legacy'}
     <span class="sub">{problem}</span>
-    <button type="button" class="again" onclick={() => void load('withoutRollbacks')}>Read history without rollbacks</button>
+    <button type="button" class="again" tabindex="0" onclick={() => retry('withoutRollbacks')}>Read history without rollbacks</button>
   {:else if status === 'failed'}
-    <span class="sub problem" role="alert">{problem}</span> <button type="button" class="again" onclick={() => void load()}>Read again</button>
+    <span class="sub problem" role="alert">{problem}</span> <button type="button" class="again" tabindex="0" onclick={() => retry()}>Read again</button>
   {:else if lines.length === 0}
-    <span class="sub">No history returned.</span>
+    <span class="sub" role="status">No history returned.</span>
   {:else}
     <ol>
       {#each lines as line (line.id)}
@@ -83,6 +96,7 @@
 
 <style>
   .history {
+    scroll-margin-block-end: calc(var(--drawer-height, 0px) + var(--space-2));
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);

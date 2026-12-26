@@ -86,6 +86,11 @@
       grid-template: "canvas" minmax(0, 1fr) "changes" minmax(0, 44%) / minmax(0, 1fr);
     }
 
+    /* Leave space for source lines below the touch-sized range controls. */
+    .with-changes:has(:global([data-file-range])) {
+      grid-template-rows: minmax(0, 1fr) minmax(0, clamp(44%, 26rem, 60%));
+    }
+
     .changes {
       border-inline-start: 0;
       border-block-start: var(--border-thin) solid var(--border-subtle);
@@ -122,5 +127,9 @@
     flex: none;
     padding-inline-end: var(--aside-room);
     transition: padding-inline-end var(--spring-default);
+  }
+  /* At large text sizes the draft can crowd out every match. Keep it mounted while finding. */
+  @container code-workspace (width < 22rem) {
+    .composer:has(+ :global([data-thread-find])) { display: none; }
   }
 </style>

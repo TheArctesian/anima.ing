@@ -19,9 +19,10 @@
 
 <Toast tone="warning" title={dismissed || !banner ? null : online ? banner.title : 'You’re offline'} dismiss={() => (dismissed = true)}>
   {#if banner}
+    {@const scheme = banner.origin.indexOf('://')}
     <span>{#if online}{banner.advice}.{:else}We’ll try to reconnect automatically.{/if}</span>
     <span class="source">
-      <span>{banner.origin}</span>
+      <span>{#if scheme >= 0}{banner.origin.slice(0, scheme + 3)}<wbr />{banner.origin.slice(scheme + 3)}{:else}{banner.origin}{/if}</span>
       <span class="age">{banner.age}</span>
     </span>
   {/if}
@@ -39,6 +40,7 @@
 
   /* When the age wraps, the separator falls outside the line. */
   .age {
+    scroll-margin-block: var(--space-1);
     position: relative;
   }
 
@@ -48,5 +50,22 @@
     inset-inline-end: 100%;
     inline-size: var(--space-4);
     text-align: center;
+  }
+
+  /* Keep the address and its age together on enlarged phone layouts. */
+  @container notice (width < 11rem) {
+    :global(.toasts .toast):has(.source) {
+      padding: var(--space-1) var(--space-2);
+      line-height: var(--leading-tight);
+      text-wrap: balance;
+    }
+
+    :global(.toasts .body):has(.source) :global(p:first-child) {
+      line-height: var(--leading-tight);
+    }
+
+    :global(.toasts .toast):has(.source) :global(.close) {
+      margin-block-start: calc(-1 * var(--space-1));
+    }
   }
 </style>

@@ -10712,3 +10712,37 @@ session filled in, for example 10 runs in a day and one more try after a repair 
 It approves PRB-001 to PRB-040 and the tasks PB0 to PB8 of [problem-agents-plan.md](plans/problem-agents-plan.md). No repair ships before
 the protections (PRB-035 to PRB-039) and a security read. It does not approve: a text of a contract (CON-001), the text that MCP-046 needs, ROU-017 of
 [jobs.md](proposals/jobs.md), a read of the old problems on the hub of the operator (PB0), or the nine other proposals of that day.
+
+## R-970 — Private reports of a vulnerability on GitHub are on
+
+Operator, 2026-12-26 (UTC), first-hand in the session that records it. They were asked OD-TRL4 of
+[connectivity-lessons-plan.md](plans/connectivity-lessons-plan.md): turn on the private vulnerability reporting of GitHub for
+`TheArctesian/anima.ing`, so that the link in `SECURITY.md` (TRL-042) works. The answer: "Yes".
+
+The session turned it on and read it back: GitHub answers `{"enabled":true}`. It names no task (PLN-007).
+## R-971 — Microsoft Azure and Google Cloud for the person's own cloud accounts
+
+Operator, 2026-12-26, in chat, after the session listed the six providers of CVM-030: "I want support for azure and google cloud".
+
+- It adds Microsoft Azure and Google Cloud to the providers of CVM-030 of [cloud-machines.md](proposals/cloud-machines.md) and names task
+  CVM-T5 for the build (PLN-007). It widens R-928. It does not change R-910: Anima.ing itself still rents nothing from them.
+- The session chose the details: one account is one region, only Ubuntu, a resource group for each server at Azure, SSH closed at
+  Azure when the person selects no key, and no service account on a server at Google Cloud. The operator can change each one.
+- The K1 member `CloudProviderField.file` comes in under this ruling (CON-001, CON-004): the key of Google Cloud is a whole file.
+
+## R-972 — Direct sessions: a fixed port, video, and node to node as the default
+
+Operator, 2026-12-26, first-hand in the session that records it. Their remote display sessions had a round trip of 400 to 1,000 ms, on a shared
+relay. The session wrote [direct-sessions-plan.md](plans/direct-sessions-plan.md) as a proposal, and asked: "Want me to build the fixed-port change for the
+Anima hub, including that small Tailcat patch?" The answer: "yes and changing it to video instead of photo the response can by lossy, connecting node to
+node should be the default rather than node to hub to node node being any device on the network".
+
+- It approves the proposal as a plan, with DRS-001 to DRS-012 and the tasks DRS-T1 to DRS-T7 (PLN-007). DRS-008 is stronger than the text that was proposed:
+  the direct path is the default, and the hub is the way back.
+- OD-DRS1 is A: Anima carries a patch of Tailcat for the UDP port, until Tailcat has the setting. This is an exception to "no fork" of R-585 and R-629, for the
+  port only. LNK-027 and LNK-029 still wait for upstream. The link still has no port mapper (D-11).
+- The picture may be lossy (DRS-004, DRS-005). Text becomes sharp when the picture stops changing (DRS-006).
+- It does not approve the port on the pool host (DRS-T3): that change of a server gets its own yes (VPS-005). It does not approve the text of a contract
+  (CON-001), or the filing of an issue at Tailcat, which is public.
+- The session chose, under R-919: the encoder is in `anima-gateway` (OD-DRS2); the shown device enforces the rules of the session after a security review
+  (OD-DRS3); terminal sessions follow the same rule after the remote display (DRS-012).

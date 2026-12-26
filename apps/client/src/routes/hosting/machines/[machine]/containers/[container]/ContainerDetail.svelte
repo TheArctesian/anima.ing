@@ -3,12 +3,15 @@
   import { usePage } from '$lib/page/workspace/context';
   const page = usePage();
   import { inventoryApi, inventoryIdentity, type InventorySummary } from '$lib/containers/summary/api';
+  import ErrorState from '$lib/states/ErrorState.svelte';
   import { useHub } from '$lib/hub/context';
 
   const inventory = inventoryApi(useHub());
   const machine = $derived(page.params.machine ?? '');
   const container = $derived(page.params.container ?? '');
   let summary = $state<InventorySummary | null>(null);
+  let back: HTMLAnchorElement;
+  let request = $state(0);
   let busy = $state(true);
   let problem = $state('');
   const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -34,7 +37,13 @@
     busy = false;
   }
 
+  function retry(event?: MouseEvent): void {
+    if (event?.detail === 0) back.focus();
+    request += 1;
+  }
+
   $effect(() => {
+    void request;
     const abort = new AbortController();
     summary = null;
     problem = '';
@@ -45,7 +54,7 @@
 </script>
 
 <section class="inventory" aria-label="Container inventory summary">
-  <a href={resolve('/hosting/machines/[machine]', { machine })}>Back to machine</a>
+  <a bind:this={back} href={resolve('/hosting/machines/[machine]', { machine })}>Back to machine</a>
   {#if summary !== null}
     <header>
       <p>Container inventory</p>
@@ -74,18 +83,19 @@
   {:else}
     <h2>Container inventory</h2>
     {#if busy}<p role="status">Reading the container inventory…</p>
+    {:else if problem !== '' && inventoryIdentity(machine, container)}
+      <ErrorState message={problem} onRetry={retry} />
     {:else if problem !== ''}<p role="alert">{problem}</p>
     {:else}<p>No matching container on this device.</p>{/if}
   {/if}
 </section>
 
 <style>
-  .inventory { display: grid; gap: var(--space-5); max-inline-size: 52rem; }
+  .inventory { display: grid; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; gap: var(--space-5); max-inline-size: 52rem; }
   .inventory > a { justify-self: start; color: var(--accent); text-underline-offset: 0.15em; }
   header { display: grid; gap: var(--space-2); }
   h2, h3, p, dl, dd, ul { margin: 0; }
   h3, header > p { font-size: var(--text-sm); }
-  code, h2 { overflow-wrap: anywhere; }
   p, dd { color: var(--text-secondary); }
   .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); gap: var(--space-4); padding: var(--space-4); background: var(--surface-base); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); }
   dt { font-weight: var(--weight-medium); }
@@ -95,4 +105,18 @@
   details { border-block-start: var(--border-thin) solid var(--border-subtle); padding-block-start: var(--space-3); }
   details dl { display: grid; gap: var(--space-3); margin-block-start: var(--space-3); }
   summary { cursor: pointer; }
+
+  @media (max-width: 767.98px), (pointer: coarse) {
+    .inventory > a, summary, .inventory :global(button) {
+      min-block-size: var(--target-min-touch);
+      align-content: center;
+    }
+  }
+
+  /* Keep the retry action above the fixed navigation when large text wraps. */
+  @container (width < 17rem) {
+    .inventory { gap: var(--space-3); }
+    .inventory :global([role='alert']) { padding: var(--space-2) 0; }
+    .inventory :global(button) { min-block-size: max(var(--target-min-touch), var(--space-8)); }
+  }
 </style>

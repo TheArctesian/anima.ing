@@ -11,6 +11,11 @@
   let hidden = $state(0);
   let expanded = $state(false);
   const id = $props.id();
+  let viewport: HTMLDivElement | undefined = $state();
+
+  $effect(() => {
+    if (!expanded && viewport) viewport.scrollTop = 0;
+  });
 
   function observe(node: HTMLElement) {
     const limit = node.querySelector<HTMLElement>('.limit');
@@ -38,7 +43,7 @@
       <span><Icon name="carbon:chevron-down" size="sm" /></span>
     </button>
   {/if}
-  <div class="window" class:expanded {id}>
+  <div class="window" class:expanded {id} bind:this={viewport}>
     <div class="cards">
       <UpdateNotices />
       <InstalledLine />
@@ -53,10 +58,12 @@
     --gutter: var(--space-6);
     position: fixed;
     z-index: var(--layer-toast);
-    inset-inline-start: calc(var(--nav-inline-size) + var(--gutter));
-    inset-block-end: var(--gutter);
-    inline-size: min(calc(var(--space-16) * 6 + var(--space-6)), calc(100vw - var(--nav-inline-size) - var(--gutter) * 2));
+    inset-inline-start: calc(var(--safe-inline-start) + var(--nav-inline-size) + var(--gutter));
+    inset-block-end: calc(var(--safe-block-end) + var(--gutter));
+    inline-size: min(calc(var(--space-16) * 6 + var(--space-6)), calc(100vw - var(--safe-inline-start) - var(--safe-inline-end) - var(--nav-inline-size) - var(--gutter) * 2));
     pointer-events: none;
+    display: flex;
+    flex-direction: column;
     --room: 45dvh;
     opacity: 0;
     transition: opacity var(--duration-fast) var(--ease-exit);
@@ -87,6 +94,7 @@
   }
 
   button {
+    flex: none;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -117,6 +125,7 @@
   }
 
   .window {
+    min-block-size: 0;
     display: flex;
     flex-direction: column;
     max-block-size: var(--room);
@@ -132,7 +141,7 @@
   }
 
   .window.expanded {
-    max-block-size: calc(var(--visual-block-size, 100dvh) - var(--phone-bar-block-size, 0px) - var(--space-16) * 2);
+    max-block-size: calc(var(--visual-block-size, 100dvh) - var(--safe-block-start) - var(--safe-block-end) - var(--space-16) * 2);
   }
 
   .window:not(.expanded) :global([data-folded]) {
@@ -165,11 +174,15 @@
   }
 
   @media (max-width: 767.98px) {
+    .window.expanded { max-block-size: none; }
     .toasts {
-      --gutter: var(--space-4);
+      --gutter: min(var(--space-4), 6.25vw);
       inset-inline: calc(var(--safe-inline-start) + var(--gutter)) calc(var(--safe-inline-end) + var(--gutter));
       inline-size: auto;
-      inset-block-end: calc(var(--phone-bar-block-size) + var(--gutter));
+      --visible: var(--visual-block-size, 100dvh);
+      --below: max(0px, 100dvh - var(--visible) - var(--visual-block-start, 0px));
+      inset-block-end: calc(var(--below) + var(--phone-bar-block-size) + var(--gutter));
+      max-block-size: calc(var(--visible) - var(--phone-bar-block-size) - var(--safe-block-start) - 2 * var(--gutter));
       --room: calc((var(--visual-block-size, 100dvh) - var(--phone-bar-block-size)) * 0.45);
     }
   }

@@ -36,6 +36,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-528 | A computer stays awake by its device setting, with no desktop application (R-939) | A MacBook, a Linux desktop and a Linux server with the system unit, each with the daemon of this change, a hub of this change | Open |
 | HT-519 | The import of a server that an own cloud account has already (CVM-T3) | An account at one provider with a server that Anima did not make (some cents), a hub with this change and a link | Open |
 | HT-518 | The limits of an own cloud account, the automatic delete and the prices of Amazon Web Services (CVM-T2) | An account at Hetzner Cloud and one at Amazon Web Services (some cents each), a hub with this change and a link | Open |
+| HT-531 | A server in your own account at Microsoft Azure and at Google Cloud joins and is deleted (CVM-T5) | An account at each of the two (some cents each), a hub with this change and a link | Open |
 | HT-517 | A server in your own account at each cloud provider joins and is deleted (CVM-T1) | An account at each provider that you want to check (some cents each), a hub with this change and a link | Open |
 | HT-500 | After a real sleep the device link probes the hub at once and stays connected (LNK-017, TRL-T2) | A laptop with `anima-link device` joined to a test hub, a lid or a sleep command | Open |
 | HT-483 | A remote display session wakes the display and keeps it on until the session ends, on macOS and on Linux (TRL-003) | A Mac with Screen Sharing on, a Linux computer with VNC or RDP and with Hyprland, both on the link of a test hub | Open |
@@ -2105,6 +2106,14 @@ that answers with fixed text, a scripted hub and a fake of the hub calls. No tes
 commands on a device: the form of the list (`docker ps --format`) ran only against a Docker with no
 container, and `docker logs` did not run. No person saw the tab or compared it with its mockup
 (`docs/mockup/containers/index.html`).
+
+**H349 and H350, open on released builds.** Start with the signed 20261223015109 image.
+Verify installation from the older Storage page, upgrade and rollback in a disposable guest.
+On the upgraded hub and two nodes, sample `anima containers apply-targets` across model and
+runner claims. Both targets should stay present while their hosting claims continue. Queue
+a short-lived Compose health check with the app-linked CLI on each machine. Confirm healthy
+receipts, remove only those two applications and check the removal receipts. On the earlier
+hub, desktop submissions on both Intel and AMD nodes reached healthy but the linked CLI was refused.
 
 **H348, open on a released Anima OS image and hub.** With an existing Compose project, connect
 as the appliance admin. Check that plain `docker ps` remains denied. Compare `anima containers list`,
@@ -14796,6 +14805,31 @@ read the real price list of Amazon Web Services. The names of the filters of tha
 6. Ask a coding agent with the permission `cloud-servers` for a server that passes the limit, then ask it to raise the limit. Expected: it
    can do neither, and it says so.
 
+## HT-531 — A server at Microsoft Azure and at Google Cloud (CVM-T5)
+
+Status: Open. Task CVM-T5 of [cloud-machines.md](proposals/cloud-machines.md), CVM-030.
+
+The tests use copies of the two APIs that the session wrote from the public documents. Only the price list of Azure was read for real. No
+test signed in, made a server or deleted one. Not known from the documents: if Azure takes an Ed25519 key for Ubuntu, if Google has
+the image family of Ubuntu 26.04, and the exact words of the price list of Google. Use a subscription and a project for tests.
+
+1. In Azure, make an app registration with a client secret, and give it the role Contributor on the subscription. In Anima open Devices,
+   "Add device", "Server in your own cloud", "Connect account", Microsoft Azure. First give a wrong secret. Expected: a refusal that
+   says that the provider refused the credentials. Then give the correct one. Expected: the account is in the list.
+2. Select "New server". Expected: sizes with prices that agree with the price page of Azure for Linux, and Ubuntu images.
+3. Make the smallest server with at least 1 GB of memory and with no SSH key. Expected: "In Devices" in less than 10 minutes. In
+   the portal, one new resource group holds the server, its disk, its address and its network. Its port 22 is closed.
+4. Add an empty storage account or a second disk to that resource group, then delete the server in Anima. Expected: a refusal that names it.
+   Remove it and delete again. Expected: the resource group is gone at Azure and the device is gone in Devices.
+5. Order a size for which the subscription has no quota. Expected: the reason of Azure, and no resource group stays.
+6. In Google Cloud, turn on the Compute Engine API and the Cloud Billing API. Make a service account with the role Compute Instance Admin
+   (v1) and a JSON key. Connect it: the form asks for the file. Expected: the account is in the list.
+7. Do steps 2 and 3 there. Look at the prices of an `e2-small` and of an `n2` size. Expected: they agree with the price page of Google.
+   Then delete the server. Expected: the server and its disk are gone.
+8. Run `anima cloud account connect google`. Expected: it asks for the path of the key file and connects.
+9. At each provider make a server by hand, import it (HT-519) and delete it in Anima. Expected: the server and its first disk are gone.
+10. Delete the key of the service account and the client secret, then open "New server". Expected: the account shows the fault.
+
 ## HT-517 — A server in your own cloud accounts (CVM-T1)
 
 Status: Open. Task CVM-T1 of [cloud-machines.md](proposals/cloud-machines.md), CVM-030.
@@ -14821,6 +14855,10 @@ Hetzner Cloud. Do steps 2 to 7 again for each other provider that you use. Each 
    delete the server. Expected: it asks first, and the server is gone.
 9. Remove the token at the provider and open "New server". Expected: a refusal, and the account shows the fault.
    Select "New credentials". Expected: the account works again.
+10. Make one more server. When the row says "Installing Anima and joining this hub", restart the hub at once. When the server
+   joins all the same, delete it and try again. Expected: after 30 minutes the row says that the server did not join. Select
+   "Install command", sign in to the server as root, run the command and give it the code. Expected: "In Devices" in less
+   than 5 minutes, and the price of the account did not change.
 
 ## HT-516 — A Mac on the native screen of the iPhone app (M4-6)
 

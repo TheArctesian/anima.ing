@@ -259,7 +259,7 @@
         {chips}
         {onCaret}
         {onKey}
-        controls={trigger === null ? undefined : menuId}
+        controls={trigger === null || activeOption === undefined ? undefined : menuId}
         activeDescendant={trigger === null ? undefined : activeOption}
         onFiles={(files, how, folders) => {
           // A drop goes on to the card's own drop zone, which takes it one time.

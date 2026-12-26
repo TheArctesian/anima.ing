@@ -159,6 +159,23 @@
     border-inline-start-color: var(--status-down);
   }
 
+  @media (pointer: coarse), (max-width: 767.98px) {
+    /* Reserve room for the touch target without enlarging the switch track. */
+    .control:has(> :global(button[role="switch"])) {
+      min-block-size: var(--target-min-touch);
+      min-inline-size: var(--target-min-touch);
+    }
+
+    .control > :global(button[role="switch"]::before) {
+      content: '';
+      position: absolute;
+      inset: 50% auto auto 50%;
+      translate: -50% -50%;
+      min-inline-size: max(100%, var(--target-min-touch));
+      min-block-size: max(100%, var(--target-min-touch));
+    }
+  }
+
   @media (max-width: 767.98px) {
     .line,
     .wide .line {

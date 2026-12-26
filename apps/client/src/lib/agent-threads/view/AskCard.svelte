@@ -42,12 +42,12 @@
 
 <!-- A request of the program (THR-030, THR-032): its text is drawn as text. The answer goes to the program on this
      computer only; the request closes when the runner says that the program took it. -->
-<div class="ask" role="group" aria-label="Request" data-request={open.request}>
+<div class="ask" class:question={ask.kind === 'question'} aria-busy={busy} role="group" aria-label="Request" data-request={open.request}>
   <b>{askTitle(program, ask)}</b>
   {#if ask.subject !== ''}<code class="subject">{ask.subject}</code>{/if}
   {#if ask.diff !== null}<pre class="diff">{ask.diff}</pre>{/if}
   {#each ask.questions as question (question.key)}
-    <fieldset>
+    <fieldset disabled={busy}>
       <legend>{question.header ?? question.text}</legend>
       {#if question.header !== null}<p>{question.text}</p>{/if}
       <div class="choices">
@@ -87,6 +87,11 @@
     background: var(--status-degraded-tint);
   }
 
+  .question {
+    border-color: var(--border-subtle);
+    background: var(--surface-raised);
+  }
+
   .subject,
   .diff {
     font-family: var(--font-mono);
@@ -102,6 +107,7 @@
   }
 
   fieldset {
+    min-inline-size: 0;
     margin: 0;
     padding: 0;
     border: 0;
@@ -114,7 +120,25 @@
   .choices {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-3);
+    gap: var(--space-1) var(--space-3);
+  }
+
+  label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-block-size: var(--control-sm);
+    overflow-wrap: anywhere;
+  }
+
+  input {
+    flex: none;
+    margin: 0;
+    accent-color: var(--accent);
+  }
+
+  @media (any-pointer: coarse), (width < 40rem) {
+    .question { --control-sm: var(--target-min-touch); }
   }
 
   .where {
@@ -130,7 +154,7 @@
 
   .problem {
     margin: 0;
-    color: var(--status-down);
+    color: var(--status-down-text);
     font-size: var(--text-sm);
   }
 </style>

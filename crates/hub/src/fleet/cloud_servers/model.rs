@@ -76,12 +76,31 @@ pub struct CloudServer {
     pub imported_as: Option<String>,
     /// The SHA-256 of the claim in each of its install codes: the device that used one is this server.
     pub install_claims: Vec<Vec<u8>>,
+    /// When it began to wait for a person to use a second install code.
+    pub waits_since: Option<DateTime<Utc>>,
 }
 
 impl CloudServer {
     /// Whether a person imported it, so that Anima did not make it.
     pub const fn is_imported(&self) -> bool {
         self.imported_as.is_some()
+    }
+
+    /// Whether a person can get a new install code for it. A new code ends the one before, so a
+    /// server that Anima installs takes none until that failed.
+    pub(super) const fn takes_install(&self) -> bool {
+        self.device_id.is_none()
+            && self.provider_id.is_some()
+            && match self.state {
+                Stage::Creating => false,
+                Stage::Joining => self.is_imported() || self.waits_since.is_some(),
+                Stage::Joined | Stage::Failed => true,
+            }
+    }
+
+    /// Whether it had its time to join.
+    pub(super) fn is_late(&self, now: DateTime<Utc>) -> bool {
+        now - self.waits_since.unwrap_or(self.created_at) > LONGEST_MAKING
     }
 
     pub(super) fn name_at_provider(&self) -> &str {

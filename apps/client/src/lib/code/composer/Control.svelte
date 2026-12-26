@@ -16,7 +16,7 @@
   let { children, size = 'sm', open = false, element = $bindable(), ...rest }: Props = $props();
 </script>
 
-<button type="button" class="chip {size}" class:open bind:this={element} {...rest}>{@render children()}</button>
+<button type="button" tabindex="0" class="chip {size}" class:open bind:this={element} {...rest}>{@render children()}</button>
 
 <style>
   .chip {

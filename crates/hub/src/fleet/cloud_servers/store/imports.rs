@@ -33,7 +33,7 @@ pub(in crate::fleet::cloud_servers) async fn servers_with_device(
     .await
 }
 
-/// The server waits for its install from `now`.
+/// The server waits from `now` for a person to install Anima on it.
 pub(in crate::fleet::cloud_servers) async fn wait_again(
     db: &PgPool,
     id: CloudServerId,
@@ -41,7 +41,7 @@ pub(in crate::fleet::cloud_servers) async fn wait_again(
 ) -> Result<CloudServer, sqlx::Error> {
     sqlx::query_as(
         "update cloud_servers.servers set state = 'joining', fault = null, device_id = null, \
-         created_at = $2 where id = $1 returning *",
+         waits_since = $2 where id = $1 returning *",
     )
     .bind(id)
     .bind(now)

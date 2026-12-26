@@ -7,7 +7,7 @@ use tokio::{task::JoinHandle, time::MissedTickBehavior};
 
 use super::{
     CloudServers, Error, first_boot,
-    model::{Account, CloudServer, LONGEST_MAKING, Stage, longest_unseen},
+    model::{Account, CloudServer, Stage, longest_unseen},
     providers::Followed,
     releases, store,
 };
@@ -23,7 +23,8 @@ use crate::{
 const EVERY: Duration = Duration::from_secs(5);
 
 const TOO_LATE: &str = "The server did not join this hub in 30 minutes. It can still run, and the \
-                        provider bills it: delete it here, or look at it at the provider.";
+                        provider bills it. Get a new install command and run it on the server, or \
+                        delete the server here.";
 const NOT_INSTALLED: &str = "The server did not join this hub in 30 minutes. Get a new install \
                              command and run it on the server.";
 const NEVER_MADE: &str = "The provider did not answer the order and does not list the server. \
@@ -79,7 +80,7 @@ impl CloudServers {
                 continue;
             };
             let done = self.step(account, &server, &desk).await;
-            let late = self.clock.now() - server.created_at > LONGEST_MAKING;
+            let late = server.is_late(self.clock.now());
             let failed = match done {
                 Ok(true) => None,
                 Err(error) if !error.passes() => Some(error.words()),

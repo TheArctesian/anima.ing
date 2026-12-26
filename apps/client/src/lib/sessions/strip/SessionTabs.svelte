@@ -134,6 +134,7 @@
 
 <div class="strip-frame">
 <div class="strip" role="tablist" aria-label="Sessions" hidden={!reserved && sessions.tabs.length === 0} class:leaving bind:this={strip}
+  data-tauri-drag-region={sessions.active?.protocol === 'VNC' ? '' : undefined}
   {@attach stripEdges((next) => { edges = next; })}>
   {#each sessions.tabs as tab, index (tab.id)}
     {@const selected = sessions.active?.id === tab.id}

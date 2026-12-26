@@ -1,4 +1,5 @@
-//! A JSON API with a token in `Authorization: Bearer`: Hetzner, `DigitalOcean` and Vultr.
+//! A JSON API with a token in `Authorization: Bearer`: each provider but AWS, `OVHcloud` and
+//! Proxmox.
 
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -43,6 +44,23 @@ impl Rest<'_> {
         decoded(&self.send(token, Method::Post, (path, Some(body))).await?)
     }
 
+    /// Makes or changes what has the address, so the same call again does no harm.
+    pub async fn put<T: DeserializeOwned>(
+        &self,
+        token: &str,
+        (path, body): (&str, &Value),
+    ) -> Result<T, ProviderError> {
+        decoded(&self.send(token, Method::Put, (path, Some(body))).await?)
+    }
+
+    pub async fn patch(
+        &self,
+        token: &str,
+        (path, body): (&str, &Value),
+    ) -> Result<(), ProviderError> {
+        (self.send(token, Method::Patch, (path, Some(body))).await).map(|_| ())
+    }
+
     pub async fn delete(&self, token: &str, path: &str) -> Result<(), ProviderError> {
         match self.send(token, Method::Delete, (path, None)).await {
             Ok(_) | Err(ProviderError::NotFound) => Ok(()),
@@ -73,10 +91,11 @@ impl Rest<'_> {
     }
 
     /// Each page of a list whose pages have no numbers, from the first until `next` names none.
+    /// `name` is the name of the value that asks for a page.
     pub async fn cursor_pages<T: DeserializeOwned>(
         &self,
         token: &str,
-        path: &str,
+        (path, name): (&str, &str),
         next: fn(&T) -> Option<&str>,
     ) -> Result<Vec<T>, ProviderError> {
         let joint = if path.contains('?') { '&' } else { '?' };
@@ -87,7 +106,7 @@ impl Rest<'_> {
             let cursor = next(&page).filter(|cursor| !cursor.is_empty()).map(escaped);
             pages.push(page);
             let Some(cursor) = cursor else { break };
-            address = format!("{path}{joint}cursor={cursor}");
+            address = format!("{path}{joint}{name}={cursor}");
         }
         Ok(pages)
     }
@@ -110,7 +129,7 @@ impl Rest<'_> {
 }
 
 /// A text from outside as one value of a query.
-fn escaped(text: &str) -> String {
+pub fn escaped(text: &str) -> String {
     text.bytes()
         .map(|byte| {
             if byte.is_ascii_alphanumeric() || b"-_.~".contains(&byte) {

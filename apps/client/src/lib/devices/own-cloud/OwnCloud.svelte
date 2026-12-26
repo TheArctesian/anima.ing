@@ -78,7 +78,7 @@
       <p role="status">Reading your cloud accounts…</p>
     {/if}
     {#if accounts?.length === 0}
-      <p>Connect your own account at Hetzner, DigitalOcean, Vultr, AWS, OVHcloud or Proxmox. Anima then makes servers in it that join this hub, and can add the servers that it has already. Your provider bills you.</p>
+      <p>Connect your own account at Hetzner, DigitalOcean, Vultr, AWS, Azure, Google Cloud, OVHcloud or Proxmox. Anima then makes servers in it that join this hub, and can add the servers that it has already. Your provider bills you.</p>
     {/if}
     {#if servers.length > 0}
       <h3>Servers</h3>

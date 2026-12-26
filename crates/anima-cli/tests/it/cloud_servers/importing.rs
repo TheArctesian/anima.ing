@@ -48,13 +48,20 @@ async fn cvm_033_import_shows_the_line_apart_from_the_code() {
 }
 
 #[tokio::test]
-async fn cvm_033_a_server_that_waits_for_its_install_gets_a_new_code() {
+async fn cvm_030_only_a_server_that_takes_an_install_gets_a_new_code() {
+    let mut waits = server("JOINING", None);
+    waits["providerId"] = json!("7");
+    let hub = FakeHub::start().await;
+    finds(&hub, &json!([]));
+    follows(&hub, &waits);
+    let run = hub.operator(TOKEN).run("cloud server import web-1").await;
+    assert_eq!(run.code, 3, "{}", run.stderr);
+    assert!(!hub.operations().contains(&"CloudServerImport".to_owned()));
+
     let hub = FakeHub::start().await;
     finds(&hub, &json!([]));
     imports(&hub, &install());
-    let mut waits = server("JOINING", None);
-    waits["imported"] = json!(true);
-    waits["providerId"] = json!("7");
+    waits["takesInstall"] = json!(true);
     follows(&hub, &waits);
     let run = hub.operator(TOKEN).run("cloud server import web-1").await;
     run.succeeds();

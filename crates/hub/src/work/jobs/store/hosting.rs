@@ -223,7 +223,7 @@ pub(in crate::work::jobs) async fn apply_targets(
     Ok(sqlx::query_as(
         "SELECT device.id, device.name FROM jobs.machines machine
          JOIN devices.devices device ON device.id = machine.device_id
-         WHERE machine.last_claim_at >= $1 AND 'application_apply' = ANY(machine.types)
+         WHERE machine.applications_on_at >= $1 AND 'application_apply' = ANY(machine.types)
            AND NOT machine.off_by_operator
          ORDER BY device.name, device.id",
     )

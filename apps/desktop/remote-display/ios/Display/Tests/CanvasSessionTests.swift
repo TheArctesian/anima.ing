@@ -44,3 +44,78 @@ private let macStream: Data = {
     session.stop()
   }
 }
+
+#if os(iOS)
+import UIKit
+
+@Suite("iOS remote screen", .serialized, .timeLimit(.minutes(1)))
+@MainActor struct NativeScreenTests {
+  @Test func hidingTheScreenCancelsInputWithoutEndingTheSession() async throws {
+    let hub = try FakeHub()
+    let events = AsyncStream.makeStream(of: ScreenEvent.self)
+    let screen = RemoteScreen(url: await hub.start()) { event in
+      events.continuation.yield(event)
+      if case .tunnel(.closed) = event { events.continuation.finish() }
+    }
+    defer { screen.close() }
+    let connection = await hub.connection()
+    FakeHub.send(macStream, as: .binary, on: connection)
+    var passed = false
+    var size: CGSize?
+    for await event in events.stream {
+      if case .tunnel(.passed) = event { passed = true }
+      if case .size(let width, let height) = event {
+        size = CGSize(width: width, height: height)
+        break
+      }
+    }
+    try #require(passed && size == CGSize(width: 64, height: 48))
+
+    let parent = UIView(frame: CGRect(x: 0, y: 0, width: 360, height: 280))
+    let page = UIView(frame: CGRect(x: 12, y: 24, width: 320, height: 240))
+    parent.backgroundColor = .systemBackground
+    page.backgroundColor = .systemTeal
+    parent.addSubview(page)
+    let controls = CGRect(x: 240, y: 12, width: 68, height: 44)
+    screen.place(over: page, at: page.bounds, holes: [controls])
+    let canvas = try #require(parent.subviews.last as? RemoteCanvasView)
+    canvas.layoutIfNeeded()
+    #expect(canvas.frame == page.frame)
+    #expect(parent.hitTest(CGPoint(x: 260, y: 44), with: nil) === page)
+    #expect(parent.hitTest(CGPoint(x: 64, y: 92), with: nil) === canvas)
+    let image = UIGraphicsImageRenderer(bounds: parent.bounds).image { parent.layer.render(in: $0.cgContext) }
+    Attachment.record(try #require(image.pngData()), named: "remote-screen-overlay.png")
+
+    // UIKit can defer a tap until after the user switches tabs. It must not reach the hidden Mac.
+    let tap = try #require(canvas.gestureRecognizers?.compactMap { $0 as? UITapGestureRecognizer }.first)
+    try #require(canvas.gestureRecognizerShouldBegin(tap))
+    try #require(canvas.touchState.awaitedTap != nil)
+    screen.place(over: page, at: nil, holes: [])
+    #expect(canvas.isHidden && canvas.session.isHidden)
+    #expect(canvas.touchState.awaitedTap == nil)
+    #expect(parent.hitTest(CGPoint(x: 64, y: 92), with: nil) === page)
+    screen.place(over: page, at: page.bounds, holes: [])
+    #expect(!canvas.isHidden && !canvas.session.isHidden)
+    #expect(canvas.session.isConnected)
+    #expect(parent.hitTest(CGPoint(x: 260, y: 44), with: nil) === canvas)
+    screen.key(keysym: 0x61, isDown: true)
+    screen.key(keysym: 0x61, isDown: false)
+    let down = ClientMessage.keyEvent(downFlag: true, key: 0x61).serialize()
+    let up = ClientMessage.keyEvent(downFlag: false, key: 0x61).serialize()
+    var heard = Data()
+    while heard.range(of: up) == nil { heard += await hub.bytes(1) }
+    let downAt = try #require(heard.range(of: down)?.lowerBound)
+    let upAt = try #require(heard.range(of: up)?.lowerBound)
+    #expect(downAt < upAt)
+
+    page.removeFromSuperview()
+    screen.place(over: page, at: page.bounds, holes: [])
+    #expect(canvas.isHidden && canvas.session.isHidden)
+    screen.close()
+    parent.addSubview(page)
+    screen.place(over: page, at: page.bounds, holes: [])
+    #expect(canvas.isHidden)
+    #expect(parent.subviews == [page])
+  }
+}
+#endif

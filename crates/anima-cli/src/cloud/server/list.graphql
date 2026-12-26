@@ -9,6 +9,7 @@ query CloudServers {
     location
     state
     fault
+    takesInstall
     createdAt
     monthly
     deleteAt

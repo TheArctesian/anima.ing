@@ -130,7 +130,7 @@
     </div>
   </div>
   {#if finding && terminal.screen !== null}
-    <div class="find"><FindBar onfind={(text, backwards, incremental) => terminal.screen?.find(text, backwards, incremental) ?? false} onclose={closeFind} /></div>
+    <div class="find"><FindBar onclear={() => terminal.screen?.clearFind()} onfind={(text, backwards, incremental) => terminal.screen?.find(text, backwards, incremental) ?? false} onclose={closeFind} /></div>
   {/if}
   {#if terminal.problem !== null}<p role="alert">{terminal.problem}</p>{/if}
   {#if terminal.notice !== null || actionWords !== null}<p role="status">{actionWords ?? terminal.notice}</p>{/if}

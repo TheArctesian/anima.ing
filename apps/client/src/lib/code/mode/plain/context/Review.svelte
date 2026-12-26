@@ -5,13 +5,22 @@
 
   const { chat }: { chat: PlainConversation } = $props();
   const summary = $derived(chat.summary);
+
+  function exchanges(count: number): string {
+    return count === 1 ? 'the first exchange' : 'the first ' + count + ' exchanges';
+  }
+
+  function cancel(): void {
+    // Restore the draft while the review is still open. There is no running model request to cancel.
+    if (summary.review) void chat.stop();
+  }
 </script>
 
 {#if !chat.pending && chat.model && !chat.historyBlocked}
   {#if chat.plan.problem}
     <p role="alert">{chat.plan.problem}</p>
   {:else if chat.plan.count}
-    <p>The estimated context is full. {chat.model} will use a summary of the first {chat.plan.count} exchanges.
+    <p>The estimated context is full. {chat.model} will use a summary of {exchanges(chat.plan.count)}.
       {#if summary.reusable(chat, chat.plan)?.count === chat.plan.count}
         You already approved this summary.
       {:else}
@@ -21,11 +30,11 @@
   {/if}
 {/if}
 
-<Modal open={summary.review !== null} title="Review conversation summary" preset="sm" onClose={() => summary.decide(false)}>
-  <p>This summary will replace the first {summary.review?.count} exchanges in the model’s context. The full chat stays here.</p>
+<Modal reflow solid open={summary.review !== null} title="Review conversation summary" preset="sm" onClose={cancel}>
+  <p>This summary will replace {exchanges(summary.review?.count ?? 0)} in the model’s context. The full chat stays here.</p>
   <pre>{summary.review?.text}</pre>
   {#snippet footer()}
-    <FormButton data-autofocus onclick={() => summary.decide(false)}>Cancel</FormButton>
+    <FormButton data-autofocus onclick={cancel}>Cancel</FormButton>
     <FormButton tone="primary" onclick={() => summary.decide(true)}>Use summary and send</FormButton>
   {/snippet}
 </Modal>

@@ -19,6 +19,8 @@ pub struct Field {
     /// The only values, for a field that is a choice.
     pub choices: &'static [Choice],
     pub longest: usize,
+    /// A whole file, whose value has spaces and lines.
+    pub file: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -38,6 +40,7 @@ impl Field {
             link: None,
             choices: &[],
             longest: 300,
+            file: false,
         }
     }
 
@@ -106,7 +109,9 @@ impl Credentials {
             if value.len() > field.longest {
                 return Err(fault("is too long"));
             }
-            if !value.bytes().all(|byte| byte.is_ascii_graphic()) {
+            let fits =
+                |byte: u8| byte.is_ascii_graphic() || (field.file && byte.is_ascii_whitespace());
+            if !value.bytes().all(fits) {
                 return Err(fault("must be one word of letters, digits and signs"));
             }
             if !field.choices.is_empty() && !field.choices.iter().any(|one| one.value == value) {

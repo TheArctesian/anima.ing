@@ -122,7 +122,8 @@
 
       grid-template-columns: minmax(0, 1fr);
       gap: var(--space-3);
-      margin-inline: 0;
+      /* Keep room for labels when text grows faster than the viewport. */
+      margin-inline: min(0px, calc(var(--target-min-touch) / 2 - var(--page-gutter)));
     }
 
     /* The frame of a choice is as high as a finger; its options take the whole of it. */
