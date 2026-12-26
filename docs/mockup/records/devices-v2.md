@@ -91,3 +91,7 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `4a41c8c1914b11379c31347c1866598fb363a446` (2026-12-26). WebKit. The enlarged rail keeps the selected destination and session count visible. The sessions panel retains separate Stop buttons in landscape. The paused log strip keeps its counts at double text size. 27 browser checks passed across three engines.
 
 - Compared: `9bca8711b49e203adc9663fbaf4f822d5a98a9a0` (2026-12-27). WebKit. At double text size the matching mac-mini sessions now show 10:01:27 and 10:01:03 beside the device name while the other session retains the short time. The last Stop button receives visible focus and landscape touch targets measure at least 44px. 24 browser checks passed across three engines.
+
+- Compared: `1e8c99993a363ee3d4e1eddd239c4a6a7f22e551` (2026-12-26, DEV-003). Restoring the covered map after enlarged SSH and VNC no longer raises invalid coordinates. The enlarged inventory itself still clips at 800 px on this isolated branch. Map layout review stays open.
+
+- Compared: `ed9389672a8cd28322fa965fb556820594ff5f31` (2026-12-26). WebKit restored the map alongside the device list after phone resizing and kept the enlarged notices clear of the tab bar. The terminal shows No match above the session with previous and next controls, and the light toolbar keeps Keys, Find and Files together. All 39 focused browser checks passed across Chromium, Firefox and WebKit.

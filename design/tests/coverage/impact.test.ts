@@ -77,3 +77,24 @@ test('native fallback covers platform descriptors and resources without unrelate
   expect(affected(view, docs)).toBe(false);
   expect(affected(slide, config)).toBe(false);
 });
+
+test('standalone Vite windows depend on their host document, startup code, styles and build configuration', () => {
+  const window = 'apps/client/src/voice-bar/';
+  const bar = window + 'Bar.svelte';
+  const nested = window + 'parts/Meter.svelte';
+  const unrelated = 'apps/client/src/lib/voice/VoiceButton.svelte';
+  const config = 'apps/client/vite.voice-bar.config.ts';
+  const { affected } = fixture({
+    [window + 'index.html']: '<script type="module" src="./main.ts"></script>',
+    [window + 'main.ts']: "import './bar.css'; import Bar from './Bar.svelte';",
+    [window + 'bar.css']: "@import './fonts.css';",
+    [window + 'fonts.css']: '',
+    [bar]: "import Meter from './parts/Meter.svelte';",
+    [nested]: '', [unrelated]: '', [config]: '',
+  });
+  for (const edit of [window + 'index.html', window + 'main.ts', window + 'bar.css', window + 'fonts.css', config]) {
+    expect(affected(bar, edit)).toBe(true);
+    expect(affected(nested, edit)).toBe(true);
+    expect(affected(unrelated, edit)).toBe(false);
+  }
+});
