@@ -73,4 +73,6 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `7a4df8e97` (2026-12-26, CVM-T5), `cloud/own-azure-google` with `dev` merged, by source. The layout files of `lib/devices` that differ from `027d125d0` are `own-cloud/ConnectAccount.svelte` (a file field for a key that is a file) and `own-cloud/OwnCloud.svelte` (two more provider names in a sentence). The mockup does not draw this dialog. The lists and the bars are as at `027d125d0`.
 
+- Compared: `30cbe24240c02269d8172951176cecbeeb6808a6` (2026-12-26). HSE-015. The narrow expired request wraps its identifier above the phone bar. The new modal uses the shared dev rules. All 15 route checks passed.
+
 - Compared: `9f7a483bfbd2a84ea6ef1baf25473ae83f273f50` (2026-12-26). WebKit kept the GPU facts aligned under hardware profile names, retry visible under unavailable profiles, the enlarged network stack above phone navigation and both notices at the bottom of the light Devices view. All 57 focused browser checks passed across Chromium, Firefox and WebKit.

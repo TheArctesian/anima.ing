@@ -123,7 +123,7 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `abd7803c6f417a84f85ca95065ff00cb0bb2e270` (2026-12-26, MOB-015). The native disclosure uses a separate chevron beside its label in the [collapsed list](../mobile/devices-search-390.png) and [expanded request](../mobile/device-request-firefox.png). The label and its container each fit one line in the local three-engine check.
 
-- Compared: `beab1cf818ab0e6a618cceb18d4c140418c7861e` (2026-12-26, NET-004). Compared the folded and expanded warnings in WebKit at 320 px. At 200% OpenDyslexic the address and age fit above the bar at 844 px tall and remain readable at the end of the scroll area at 480 px tall. The retry control clears the folded stack at 125%. All 39 synthetic browser checks passed. Native system bars still require device verification.
+- Compared: `61218c8ab685c5bb79a8b6f370102ff9a03112d6` (2026-12-26, MOB-033). In frame 2, Joining, Retry stays below the failure. I checked WebKit at 320 × 480, 390 × 760, 375 × 812 with double text and 600 × 320. The key wraps and the message remains readable. All eight Retry and Sign in captures matched the programme captures. The simulated iOS link accepted the invite only once.
 
 - Compared: `273c02da1429a524649c3b73c4d219cee87c354b` (2026-12-26, MOB-010). Phone Settings shows the hub address above the status at [390 px](../mobile/hub-390.png). At [320 px and 200% text](../mobile/hub-320.png), the address wraps at a domain boundary below the Hub label. The status fits on one line in WebKit, Firefox and Chromium. Desktop screens are unchanged.
 
