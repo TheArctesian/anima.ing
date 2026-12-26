@@ -10720,3 +10720,12 @@ Operator, 2026-12-26 (UTC), first-hand in the session that records it. They were
 `TheArctesian/anima.ing`, so that the link in `SECURITY.md` (TRL-042) works. The answer: "Yes".
 
 The session turned it on and read it back: GitHub answers `{"enabled":true}`. It names no task (PLN-007).
+## R-971 — Microsoft Azure and Google Cloud for the person's own cloud accounts
+
+Operator, 2026-12-26, in chat, after the session listed the six providers of CVM-030: "I want support for azure and google cloud".
+
+- It adds Microsoft Azure and Google Cloud to the providers of CVM-030 of [cloud-machines.md](proposals/cloud-machines.md) and names task
+  CVM-T5 for the build (PLN-007). It widens R-928. It does not change R-910: Anima.ing itself still rents nothing from them.
+- The session chose the details: one account is one region, only Ubuntu, a resource group for each server at Azure, SSH closed at
+  Azure when the person selects no key, and no service account on a server at Google Cloud. The operator can change each one.
+- The K1 member `CloudProviderField.file` comes in under this ruling (CON-001, CON-004): the key of Google Cloud is a whole file.
