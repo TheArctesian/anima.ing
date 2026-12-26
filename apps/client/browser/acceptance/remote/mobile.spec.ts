@@ -18,6 +18,12 @@ async function checkPhone(keys: Locator, field: Locator, path: string) {
   await page.setViewportSize({ width: 390, height: 844 });
   await field.tap();
   await expect(page.locator('[data-trackpad] .hint:visible')).toHaveCount(0);
+  const wheel = page.locator('[data-wheel]');
+  const track = await wheel.boundingBox();
+  const arrows = await wheel.locator('svg').boundingBox();
+  if (!track || !arrows) throw new Error('Missing wheel cue');
+  expect(arrows.x + arrows.width / 2).toBeCloseTo(track.x + track.width / 2);
+  expect(arrows.y + arrows.height / 2).toBeCloseTo(track.y + track.height / 2);
   const shortcut = await keys.boundingBox();
   const input = await field.boundingBox();
   if (!shortcut || !input) throw new Error('Missing typing controls');

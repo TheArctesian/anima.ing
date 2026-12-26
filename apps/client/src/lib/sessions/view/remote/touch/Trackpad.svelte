@@ -46,7 +46,7 @@
     </span>
     <span class="part roll">
       <span class="name"><span>Wheel</span></span>
-      <span class="scroll"><Icon name="carbon:arrows-vertical" /></span>
+      <span class="tap"><Icon name="carbon:circle-dash" size="lg" /></span>
       <span class="hint"><span>Roll to scroll</span></span>
     </span>
   </div>
@@ -58,6 +58,7 @@
     style:inset-inline-start="{wheel.x - region.x}px"
   >
     <span class="ridges" style:translate="0 {turned}px"></span>
+    <span class="direction"><Icon name="carbon:arrows-vertical" /></span>
   </div>
 </div>
 
@@ -134,10 +135,10 @@
     gap: var(--space-1) var(--space-4);
   }
 
-  .scroll { display: none; }
+  .tap { display: none; }
 
   @container (inline-size < 13rem) {
-    .name, .scroll {
+    .name, .tap {
       place-items: center;
       justify-content: center;
       inline-size: var(--target-min-touch);
@@ -148,12 +149,20 @@
     }
 
     .roll .name, .name span, .hint { display: none; }
-    .scroll { display: flex; }
+    .tap { display: grid; }
+    .tap::after {
+      position: absolute;
+      inline-size: 6px;
+      block-size: 6px;
+      border-radius: var(--radius-pill);
+      background: currentColor;
+      content: '';
+    }
   }
 
   /* Leave the wheel alone if its adjacent cells cannot fit even the gesture icons. */
   @container (inline-size < 1.25rem) or (block-size < 1.25rem) {
-    .name, .scroll, .hint { display: none; }
+    .name, .tap, .hint { display: none; }
   }
 
   /* A short side keeps its name: in the least pad, and above and below the wheel beside a landscape display. */
@@ -173,6 +182,20 @@
     background: var(--surface-sunken);
     transition: scale var(--spring-snappy), border-color var(--duration-fast) var(--ease-enter);
   }
+
+  .direction {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    display: grid;
+    place-items: center;
+    block-size: 36px;
+    background: var(--surface-sunken);
+    color: var(--text-secondary);
+    --icon-md: 18px;
+  }
+
+  .wheel[data-held='true'] .direction { display: none; }
 
   .wheel[data-held='true'] {
     border-color: var(--accent);

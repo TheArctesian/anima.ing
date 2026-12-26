@@ -88,9 +88,18 @@
     font-size: var(--text-lg);
     color: var(--text);
     caret-color: var(--accent);
-    border: var(--border-thin) solid transparent;
-    border-radius: var(--radius-pill);
+    border: var(--border-thin) solid var(--border-subtle);
+    border-radius: var(--radius-panel);
+    background: var(--accent-tint);
+  }
+
+  :global([data-vnc-tools].docked) input:where(:not(:focus)) {
     background: transparent;
+    border-color: transparent;
+  }
+
+  :global([data-vnc-tools].docked) input {
+    border-radius: var(--radius-pill);
   }
 
   input::placeholder { color: var(--text-secondary); }
@@ -113,7 +122,7 @@
     input:focus:placeholder-shown + span::after {
       content: '';
       position: absolute;
-      inset-block-end: 6px;
+      inset-block-end: var(--space-1);
       inline-size: var(--space-3);
       block-size: var(--border-focus);
       background: currentColor;
