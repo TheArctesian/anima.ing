@@ -87,3 +87,38 @@ for (const touch of [false, true]) {
     }
   });
 }
+
+test('DS-10: keep a deep desktop draft clear of the Chat header', async ({ page, context }, info) => {
+  await page.setViewportSize({ width: 1280, height: 528 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await installDesktopShell(context, { ...EVERY_STATE, plainChat: { model: 'local-model', prompt: draft, reply: 'Done.' } });
+  await (await installSyntheticHub(context)).signIn();
+  await page.route(url => url.protocol === 'blob:' && url.origin === HUB_ORIGIN, route => route.continue());
+  await page.goto(HUB_ORIGIN + '/code');
+  await page.getByRole('button', { name: 'Chat mode', exact: true }).click();
+  const composer = page.getByRole('form', { name: 'Chat composer' });
+  const message = composer.getByRole('textbox', { name: 'Message' });
+  const heading = composer.getByRole('heading', { name: 'What can I help with?' });
+  const remove = composer.getByRole('button', { name: /^Remove / });
+  await expect(heading).toBeVisible();
+  await attachmentPicker(page, false)(Array.from({ length: 6 }, (_, i) => ({ ...notes, name: String(i) + name })));
+  await expect(remove).toHaveCount(6);
+  const body = Array.from({ length: 20 }, (_, i) => 'Check service ' + String(i)).join('\n');
+  await message.fill(body);
+  const send = composer.getByRole('button', { name: 'Send', exact: true });
+  await expect(send).toBeEnabled();
+  await page.screenshot({ path: info.outputPath('full.png'), animations: 'disabled', scale: 'css' });
+  const messages = page.getByRole('region', { name: 'Messages', exact: true });
+  if (await heading.isVisible()) {
+    expect(await heading.evaluate(el => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(
+      await messages.evaluate(el => el.getBoundingClientRect().top),
+    );
+    await expect(heading).toBeInViewport({ ratio: 1 });
+  }
+  await expect(send).toBeInViewport({ ratio: 1 });
+  for (let i = 0; i < 6; i++) await remove.first().click();
+  await expect(message).toHaveValue(body);
+  await message.fill('');
+  await expect(heading).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: info.outputPath('clear.png'), animations: 'disabled', scale: 'css' });
+});
