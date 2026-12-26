@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
-import { test, expect } from '../../test-hub';
-import { installDesktopShell } from '../../gallery/threads/desktop-shell';
-import { HUB_ORIGIN } from '../../synthetic/access';
+import { test, expect } from '../../../test-hub';
+import { installDesktopShell } from '../../../gallery/threads/desktop-shell';
+import { HUB_ORIGIN } from '../../../synthetic/access';
 
 const thread = '0190b000-0000-7000-8000-000000000045';
 const title = 'Review the release';
