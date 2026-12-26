@@ -8,11 +8,19 @@
   const { items, now, historyReady }: { items: ReturnType<typeof inbox>; now: number; historyReady: boolean } = $props();
   let history = $state(false);
   const time = $derived(new Date(now));
+
+  function revealRequest(event: FocusEvent): void {
+    const link = event.target;
+    if (!(link instanceof HTMLAnchorElement)) return;
+    requestAnimationFrame(() => {
+      if (link.matches(':focus-visible')) link.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    });
+  }
 </script>
 
 {#if items.total > 0}
   <!-- NAV-005: include the disclosure and its links in WebKit keyboard navigation. -->
-  <details>
+  <details onfocusin={revealRequest}>
     <summary tabindex="0">Needs you · {items.total}</summary>
     {#each items.threads as thread (thread.id)}
       <a tabindex="0" href={resolve(`/code?thread=${encodeURIComponent(thread.id)}`)} {@attach press()}>
@@ -75,6 +83,8 @@
     padding: var(--space-3) min(var(--space-3), 4vw);
     color: inherit;
     text-decoration: none;
+    /* Firefox can scroll a focused request behind the fixed phone bar. */
+    scroll-margin-block-end: calc(var(--phone-bar-block-size) + var(--space-2));
     min-block-size: var(--target-min-touch);
   }
 

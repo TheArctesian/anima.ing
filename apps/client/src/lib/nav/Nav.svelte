@@ -12,6 +12,7 @@
   import { press } from '$lib/motion/roles/press';
   import { capabilities } from '$lib/platform/platform';
   import { phoneLayout } from './phone/layout.svelte';
+  import { measureBar } from './phone/measure';
   import './phone/bar.css';
   import { DEVICES, HOSTING, THREADS, EXTENSIONS, SETTINGS, PHONE_DESTINATIONS, isActive, isActiveOnPhone, optionalDestinations, type NavDestination } from './nav';
 
@@ -63,7 +64,7 @@
   </a>
 {/snippet}
 
-<nav id="main-nav" aria-label="Main" data-shell-shift>
+<nav id="main-nav" aria-label="Main" data-shell-shift {@attach phoneLayout() ? measureBar : undefined}>
   <!-- The top row holds the window buttons on a Mac, and moves the window there (data-tauri-drag-region). -->
   <!-- Collapsed, the bar is one rail on every page, the rail of the page Code: the top row holds the window buttons
        alone, and the mark below it opens the bar (operator, 2026-11-22). -->
