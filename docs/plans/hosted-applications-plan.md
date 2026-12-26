@@ -1523,6 +1523,7 @@ The order is hub API, `anima` command, MCP tool, client (CMD-030). A task is bui
 | H345 | Find Docker Desktop for fixed SSH reads on a Mac and distinguish restricted socket access on Anima OS from missing Docker (HOST-001, HOST-027). Preserve the selected engine and existing owner permissions. | H32 | Built, live hub check open (HT-032) | `0d1a3d6af` |
 | H346 | Extend HOST-027 setup to image-based Bazzite. Provision Docker and Compose through the supported system installer after local approval. Handle a pending deployment, restart and retry without enabling a second engine by mistake. Keep Podman workloads intact. Verify on a disposable Bazzite image before a machine in use. | H32 | Built, boot check open (HT-527) | `071ec4489` |
 | H347 | Offer hosting to existing Linux nodes where the desktop user already has Docker access. Run the daemon under a separate identity without that access (R-226). Preserve enrolment, user workloads and explicit opt-outs. Test upgrade and rollback on both Arch and Ubuntu derivatives. | H32, H62 | Built, installed checks open (HT-527) | `071ec4489` |
+| H348 | Read containers and storage through fixed, read-only Anima OS inventory commands for the admin account (HOST-001, HOST-020). Keep the Docker socket private. | H345 | In progress | — |
 
 
 ## Draft of K1 for HOST-025: lists of recipes at an address (task H7)
