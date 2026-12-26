@@ -55,6 +55,9 @@ for (const [width, scale] of [[320, 100], [320, 200], [390, 100]] as const) {
     await expect(detail).toContainText('232.9MB');
     await expect(detail).toContainText('Attached');
     const back = detail.getByRole('link', { name: 'Back to Storage' });
+    await reachable(detail.getByRole('link', { name: 'View machine' }));
+    await reachable(detail.getByRole('button', { name: 'Refresh' }));
+    expect(await detail.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
     await reachable(back);
     await page.screenshot({ path: info.outputPath('detail.png'), scale: 'css' });
     await back.press('Enter');

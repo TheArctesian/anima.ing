@@ -100,7 +100,7 @@
 </section>
 
 <style>
-  .volume { display: grid; grid-template-columns: minmax(0, 1fr); container-type: inline-size; gap: var(--space-5); }
+  .volume { overflow-wrap: anywhere; display: grid; grid-template-columns: minmax(0, 1fr); container-type: inline-size; gap: var(--space-5); }
   nav, header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
   nav a { color: var(--accent); text-underline-offset: 0.15em; }
   header { justify-content: space-between; }
@@ -122,7 +122,23 @@
     padding-inline-start: var(--space-4);
   }
 
+  @media (pointer: coarse), (max-width: 767.98px) {
+    nav { row-gap: var(--space-1); }
+    nav a, li :global(a) {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--target-min-touch);
+      min-inline-size: min(100%, var(--target-min-touch));
+      max-inline-size: 100%;
+    }
+    li { padding-block: var(--space-1); }
+    header :global(button) { min-block-size: var(--target-min-touch); }
+  }
+
   @container (max-width: 44rem) {
     .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: var(--space-4); }
+  }
+  @container (width < 21rem) {
+    .facts { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding: var(--space-3); }
   }
 </style>
