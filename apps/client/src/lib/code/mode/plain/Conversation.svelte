@@ -212,12 +212,19 @@
     </p>
   {/if}
   {#snippet footer()}
-    <FormButton data-autofocus onclick={() => (clearing = false)}>Cancel</FormButton>
-    <FormButton tone="danger" onclick={clear}>Clear chat</FormButton>
+    <FormButton data-clear-action data-autofocus onclick={() => (clearing = false)}>Cancel</FormButton>
+    <FormButton data-clear-action tone="danger" onclick={clear}>Clear chat</FormButton>
   {/snippet}
 </Modal>
 
 <style>
+  @media (max-width: 36rem), (max-height: 28rem) {
+    /* Keep the touch area inside the two borders even on fractional dialog coordinates. */
+    :global([data-form-reflow] .actions button[data-clear-action]) {
+      min-block-size: calc(var(--target-min-touch) + 2 * var(--border-thin));
+    }
+  }
+
   .destination { overflow-wrap: anywhere; }
 
   .chat {
