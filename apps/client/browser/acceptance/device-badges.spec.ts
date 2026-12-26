@@ -107,12 +107,15 @@ test('R-224: on a wide window the name column takes the free width, so a name an
 
 /** The top of `target` once the entrance of the page has ended: the head rises 4 px as it enters (MOT-053). */
 async function settledTop(target: Locator): Promise<number> {
+  const started = Date.now();
+  const samples: { ms: number; top: number | null }[] = [];
   let last = Number.NaN;
   await expect(async () => {
     const top = (await target.boundingBox())?.y ?? Number.NaN;
-    const still = top === last;
+    const still = Number.isFinite(top) && top === last;
+    samples.push({ ms: Date.now() - started, top: Number.isFinite(top) ? top : null });
     last = top;
-    expect(still).toBe(true);
+    expect(still, 'Top samples: ' + JSON.stringify(samples)).toBe(true);
   }).toPass({ intervals: [150], timeout: 5000 });
   return last;
 }
@@ -171,12 +174,17 @@ test('the count line does not say "0 devices" while the list loads, and keeps it
     if (body?.query?.startsWith('query Devices') === true) await held;
     await route.fallback();
   });
-  await page.goto('/devices', { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('status').filter({ hasText: 'Loading the devices' })).toBeAttached();
-  await expect(page.getByText('0 devices')).toHaveCount(0);
   const head = page.getByRole('search', { name: 'Filter devices' });
-  const top = await settledTop(head);
-  release();
+  let top: number;
+  try {
+    await page.goto('/devices', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('status').filter({ hasText: 'Loading the devices' })).toBeAttached();
+    await expect(page.getByText('0 devices')).toHaveCount(0);
+    await expect(head).toBeVisible();
+    top = await settledTop(head);
+  } finally {
+    release();
+  }
   await expect(page.getByRole('group', { name: 'Show devices by status' }).getByRole('button', { name: /8\s*devices/ })).toBeVisible();
   expect(await settledTop(head)).toBe(top);
 });
