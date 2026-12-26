@@ -80,3 +80,5 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 - Compared: `e127f3de2e56e738563b53b7e545a3c9fd989061` (2026-12-26, DS-10). Compared WebKit Chat options at 320px dark and 1280px dark and failed pin at 390px light. The narrow title has its own row, the provider fits, and the draft stays visible after failure. Thirty header and summary checks passed across three engines.
 
 - Compared: `d13ad31b5fe6b5fc9d291470a71a79633b16459e` (2026-12-26, TH67). Reviewed file preview and selection at 390px in light and dark WebKit and 1280px dark. The failed read shows its path and retry button. Correcting lines clears the old warning and leaves the source visible. All 30 combined Chat and file checks passed.
+
+- Compared: `54ed2fb9ea4c081e22fc6a706c97be5dfdf6a90a` (2026-12-26, DS-10). Reviewed folded prompts and failed link opening in light and dark WebKit. Tab reaches the first visible link and Show full message without revealing hidden lines. Expanded code and the final link are reachable. The failure text sits below the link focus outline. The system browser was stubbed.
