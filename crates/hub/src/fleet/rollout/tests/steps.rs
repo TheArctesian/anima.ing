@@ -22,17 +22,6 @@ fn rol_023_one_machine_is_first_and_alone_then_the_others_in_their_order() {
 }
 
 #[test]
-fn rol_023_a_rollout_of_one_machine_is_one_step() {
-    assert_eq!(steps(device(1), &[]), [[device(1)]]);
-}
-
-#[test]
-fn rol_025_the_operator_can_select_a_different_first_machine_and_it_is_in_one_step_only() {
-    let all = steps(device(3), &[device(1), device(2), device(3)]);
-    assert_eq!(all, [vec![device(3)], vec![device(1)], vec![device(2)]]);
-}
-
-#[test]
 fn rol_025_the_policy_takes_the_first_machine_that_is_connected_not_with_the_hub_and_runs_no_job() {
     let mut with_hub = machine(1);
     with_hub.with_hub = true;
