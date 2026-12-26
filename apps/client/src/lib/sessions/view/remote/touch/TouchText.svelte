@@ -143,14 +143,18 @@
 
   /* Anchor the keyboard key while the cue gives way to composing text. */
   @container (inline-size >= 7rem) {
+    :global([data-vnc-tools].docked) :is(input, input + span) {
+      --cue-gap: clamp(var(--space-1), 100cqi - 7rem, var(--space-2));
+    }
+
     :global([data-vnc-tools].docked) input {
-      padding-inline-start: calc(var(--key-inset) + var(--key-size) + var(--space-2) - var(--border-thin));
+      padding-inline-start: calc(var(--key-inset) + var(--key-size) + var(--cue-gap) - var(--border-thin));
     }
 
     :global([data-vnc-tools].docked) input + span {
       inset-inline-start: var(--key-inset);
       justify-content: flex-start;
-      gap: var(--space-2);
+      gap: var(--cue-gap);
     }
 
     :global([data-vnc-tools].docked) i {
