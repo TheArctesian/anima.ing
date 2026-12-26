@@ -27,3 +27,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `bba2f0dbd` (2026-12-24, MA-8), the merge of `dev` and of `bots/th233-draft-card` into `ux/odometer`, by source and by the WebKit pictures of the desktop Code page at 1280 px, dark and light. The sections Bots and Sessions are in the same places. The one form of a bot is now in the Code page that stays mounted.
 
 - Compared: `78dbf8a09b6d4e3599cf1412719db09aeb61a1e4` (2026-12-26, PRO-073). The only client changes are keyboard handlers and an import. The thread title and project group controls retain their existing markup, labels and styling. Focused component tests check that cancelling input method composition leaves the editor open.
+
+- Compared: `6bc155abf28d6475927e54e518e422bc6a40b86c` (2026-12-26, TH185). Compared the Code phone inbox with the question in version 6. The long choices wrap onto distinct rows at 320 px with enlarged text and keep a minimum height of 44 px without overlapping touch areas. At 390 px the shorter choices can share a row. The inline answer status remains readable. A withdrawn offer does not submit an answer.
