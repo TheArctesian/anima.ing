@@ -83,7 +83,17 @@ for (const mode of CASES) {
     const { approvals, reads } = await installReview(page, phone);
     await page.goto(`${HUB_ORIGIN}${REVIEW}`);
     const review = page.getByRole('region', { name: 'Review route removal' });
-    await expect(page.getByRole('navigation', { name: 'Hosting sections' }).getByRole('link', { name: 'Routes' })).toHaveAttribute('aria-current', 'page');
+    const sections = page.getByRole('navigation', { name: 'Hosting sections' });
+    if (phone) {
+      // A nested review names the current section but leaves the parent available to open.
+      const picker = sections.getByRole('combobox', { name: 'Hosting section' });
+      await expect(picker).toBeVisible();
+      await expect(picker.locator('option:checked')).toHaveText('Routes');
+      await expect(picker).toHaveValue('');
+      await expect(picker.locator('option[value="/hosting/routes"]')).toBeEnabled();
+    } else {
+      await expect(sections.getByRole('link', { name: 'Routes', exact: true })).toHaveAttribute('aria-current', 'page');
+    }
     for (const fact of [ROUTE, APPLICATION, DEVICE, target.redirectHost, 'Local certificate and its sealed private key', 'Local traffic counters']) {
       await expect(review.getByText(fact, { exact: true })).toBeVisible();
     }

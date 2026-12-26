@@ -57,6 +57,13 @@ for (const theme of ['dark', 'light'] as const) {
       await rows.first().click();
       await expect(page.getByText('Artifact evidence')).toBeVisible();
       if (width > 1000) {
+        // Hosting starts with the main rail folded for this visit, independently of its section list.
+        const rail = page.getByRole('navigation', { name: 'Main', exact: true });
+        const expand = rail.getByRole('button', { name: 'Expand sidebar', exact: true });
+        await expect(expand).toHaveAttribute('aria-expanded', 'false');
+        await aligned(page);
+        await expand.click();
+        await expect(rail.getByRole('button', { name: 'Collapse sidebar', exact: true })).toHaveAttribute('aria-expanded', 'true');
         await aligned(page);
         await page.getByRole('button', { name: 'Collapse Hosting sidebar' }).click();
         await aligned(page);

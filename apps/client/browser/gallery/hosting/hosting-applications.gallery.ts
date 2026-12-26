@@ -158,8 +158,10 @@ for (const mode of [
     await expect(managed).toBeVisible();
     await expect(page.locator('tr.summary[data-selection-id="project:mosaic"]')).toContainText('Paused');
     await expect(page.getByRole('table').getByText(refusal, { exact: true })).toBeVisible();
-    await page.locator('summary').filter({ hasText: /issues? needs? your attention/ }).click();
-    const concerns = page.getByRole('list', { name: 'What needs you' });
+    const overview = page.getByRole('region', { name: 'Overview', exact: true });
+    await overview.getByText('5 things to check', { exact: true }).click();
+    const concerns = overview.getByRole('list', { name: 'What needs you' });
+    await expect(concerns.getByRole('listitem')).toHaveCount(5);
     await checkAttentionLayout(concerns, mode);
     const show = (label: string) => concerns.getByRole('listitem').filter({ hasText: label }).getByRole('button', { name: 'Show' });
     const row = (id: string) => page.locator(`tr.summary[data-selection-id="${id}"]`);
