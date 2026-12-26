@@ -79,8 +79,11 @@
     block-size: 100%;
     padding: min(var(--space-3), 8px);
     border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-lg);
-    background: var(--surface-raised);
+    border-radius: var(--radius-panel);
+    background-color: var(--surface-raised);
+    background-image: radial-gradient(circle, var(--border-subtle) 1px, transparent 1px);
+    background-size: 12px 12px;
+    background-position: center;
     /* The hints teach the gestures, so they are text-secondary: text-tertiary is for placeholders only (5.1, UI-002). */
     color: var(--text-secondary);
     font-size: var(--text-sm);
@@ -133,8 +136,18 @@
 
   .scroll { display: none; }
 
-  @container (inline-size < 8rem) {
-    .name span, .hint { display: none; }
+  @container (inline-size < 13rem) {
+    .name, .scroll {
+      place-items: center;
+      justify-content: center;
+      inline-size: var(--target-min-touch);
+      block-size: var(--target-min-touch);
+      border-radius: var(--radius-pill);
+      background: var(--surface-raised);
+      color: var(--text-secondary);
+    }
+
+    .roll .name, .name span, .hint { display: none; }
     .scroll { display: flex; }
   }
 
@@ -155,7 +168,7 @@
     inline-size: var(--wheel-inline);
     block-size: var(--wheel-block);
     overflow: hidden;
-    border: var(--border-thin) solid var(--border-strong);
+    border: var(--border-thin) solid var(--border-subtle);
     border-radius: var(--radius-pill);
     background: var(--surface-sunken);
     transition: scale var(--spring-snappy), border-color var(--duration-fast) var(--ease-enter);
@@ -168,7 +181,7 @@
 
   .ridges {
     position: absolute;
-    inset: calc(var(--ridge) * -1) var(--space-2);
+    inset: calc(var(--ridge) * -1) 10px;
     background: repeating-linear-gradient(to bottom, var(--border-strong) 0 var(--border-thin), transparent var(--border-thin) var(--ridge));
   }
 

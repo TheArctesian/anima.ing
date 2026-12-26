@@ -88,9 +88,9 @@
     font-size: var(--text-lg);
     color: var(--text);
     caret-color: var(--accent);
-    border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-panel);
-    background: var(--accent-tint);
+    border: var(--border-thin) solid transparent;
+    border-radius: var(--radius-pill);
+    background: transparent;
   }
 
   input::placeholder { color: var(--text-secondary); }
@@ -113,7 +113,7 @@
     input:focus:placeholder-shown + span::after {
       content: '';
       position: absolute;
-      inset-block-end: var(--space-1);
+      inset-block-end: 6px;
       inline-size: var(--space-3);
       block-size: var(--border-focus);
       background: currentColor;

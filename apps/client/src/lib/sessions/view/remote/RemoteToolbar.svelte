@@ -150,10 +150,11 @@
   }
 
   .toolbar.docked {
-    block-size: var(--space-12);
-    gap: min(4px, var(--space-1));
-    padding: 0 min(4px, var(--space-1));
-    border-block-start: var(--border-thin) solid var(--border-subtle);
+    block-size: calc(var(--target-min-touch) + 12px);
+    gap: 0;
+    padding: 0 8px;
+    border-block-start: 0;
+    background: var(--surface-base);
     border-block-end: 0;
   }
 

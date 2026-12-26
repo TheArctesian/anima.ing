@@ -13,6 +13,20 @@ async function checkShortcuts(bar: Locator, keys: Locator) {
   await expect(keys).toBeFocused();
 }
 
+async function checkPhone(keys: Locator, field: Locator, path: string) {
+  const page = field.page();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await field.tap();
+  await expect(page.locator('[data-trackpad] .hint:visible')).toHaveCount(0);
+  const shortcut = await keys.boundingBox();
+  const input = await field.boundingBox();
+  if (!shortcut || !input) throw new Error('Missing typing controls');
+  expect(Math.abs(input.x - shortcut.x - shortcut.width)).toBeLessThan(1);
+  expect(input.y).toBeCloseTo(shortcut.y);
+  expect(input.height).toBeCloseTo(shortcut.height);
+  await page.screenshot({ path, scale: 'css', animations: 'disabled' });
+}
+
 test.use({
   hasTouch: true, reducedMotion: 'reduce', viewport: { width: 320, height: 568 },
   userAgent: 'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Mobile',
@@ -42,6 +56,7 @@ test('MOB-021: keep typing and both displays reachable at double text size', asy
   await expect(field).toBeFocused();
   await field.blur();
   await page.screenshot({ path: info.outputPath('dock-normal.png'), scale: 'css', animations: 'disabled' });
+  await checkPhone(keys, field, info.outputPath('phone.png'));
   await page.evaluate(async () => {
     document.documentElement.style.fontSize = '200%';
     await document.fonts.ready;
