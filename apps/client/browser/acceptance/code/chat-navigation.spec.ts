@@ -35,6 +35,9 @@ for (const theme of ['dark', 'light']) {
 
         await expect(scroller.locator('.bubble')).toHaveCSS('translate', 'none');
         await expect(answer.locator('.facts')).toHaveCSS('opacity', '1');
+        // The prompt has finished rising. Its animation must not have scrolled the reply away.
+        expect(await remaining()).toBeLessThanOrEqual(1);
+        await expect(end).toBeHidden();
         await message.focus();
         await scroller.evaluate((node) => node.scrollTo(0, 0));
         await expect(end).toBeInViewport({ ratio: 1 });

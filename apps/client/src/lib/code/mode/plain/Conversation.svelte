@@ -218,6 +218,8 @@
     flex: 1;
     min-block-size: 0;
     overflow: auto;
+    /* Follow owns the scroll position. Anchoring to the rising prompt pulls a fast reply out of view. */
+    overflow-anchor: none;
   }
 
   .lane,
