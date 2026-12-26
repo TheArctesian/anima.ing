@@ -1,8 +1,27 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from '../../../test-hub';
 import { installDesktopShell } from '../../../gallery/threads/desktop-shell';
 import { EVERY_STATE } from '../../../gallery/threads/scenario';
 
 test.use({ signedIn: true, userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/145.0.0.0 Safari/537.36' });
+
+async function checkChatLayout(page: Page, width: number): Promise<void> {
+  const panel = page.getByRole('region', { name: 'Conversation', exact: true });
+  const heading = panel.locator('h1');
+  const form = panel.getByRole('form', { name: 'Chat composer' });
+  await expect(heading).toBeVisible();
+  await expect(form.getByRole('textbox')).toBeVisible();
+  const headingBottom = await heading.evaluate(node => node.getBoundingClientRect().bottom);
+  const firstLine = form.locator('h2:visible, [role="textbox"]').first();
+  expect(await firstLine.evaluate(node => node.getBoundingClientRect().top)).toBeGreaterThanOrEqual(headingBottom);
+  const actions = form.getByRole('button');
+  await expect(actions).toHaveCount(4);
+  for (const action of await actions.all()) {
+    const box = await action.boundingBox();
+    if (!box) throw new Error('Chat action is missing');
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+  }
+}
 
 for (const width of [320, 390, 1280]) {
   for (const scale of [100, 200]) {
@@ -34,6 +53,7 @@ for (const width of [320, 390, 1280]) {
         const toggle = page.getByRole('button', { name: mode === 'Code' ? /^Toggle the thread list/ : 'Toggle the chat list' });
         await expect(toggle).toBeVisible();
         await page.screenshot({ path: info.outputPath(mode + '.png'), animations: 'disabled', scale: 'css' });
+        if (mode === 'Chat') await checkChatLayout(page, width);
         const buttons = toggle.or(modes.getByRole('button')).or(frame.getByRole('button'));
         await expect(buttons).toHaveCount(6);
         const boxes = await buttons.evaluateAll(nodes => nodes.map(node => {
