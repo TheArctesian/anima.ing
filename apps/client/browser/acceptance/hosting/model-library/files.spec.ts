@@ -1,0 +1,94 @@
+import type { Locator, Page } from '@playwright/test';
+import { FITS, LIBRARY, MANIFESTS, QWEN } from '../../../../src/lib/model-library/fixtures/library';
+import { onOperations } from '../../../gallery/steps';
+import { expect, test } from '../../../test-hub';
+
+test.use({ signedIn: true, reducedMotion: 'reduce' });
+
+const address = 'qwen3:8b-q4_k_m';
+
+async function library(page: Page) {
+  let reads = 0;
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  await onOperations(page, ['HostingLibrary'], route => route.fulfill({ json: { data: { libraryModels: LIBRARY } } }));
+  await onOperations(page, ['HostingModelFits'], route => {
+    const { variables } = route.request().postDataJSON() as { variables: { model: string } };
+    return route.fulfill({ json: { data: { modelFits: FITS[variables.model] ?? [] } } });
+  });
+  await onOperations(page, ['HostingLibraryModel'], async route => {
+    const { variables } = route.request().postDataJSON() as { variables: { name: string } };
+    const model = MANIFESTS[variables.name];
+    if (variables.name !== QWEN.name || !model) return route.fulfill({ json: { data: { libraryModel: model } } });
+    reads++;
+    if (reads === 1) await pending;
+    const variants = reads === 2 ? model.variants.filter(item => item.address !== address)
+      : model.variants.map(item => item.address === address ? { ...item, files: [] } : item);
+    const libraryModel = reads === 1 ? null : { ...model, variants };
+    return route.fulfill({ json: { data: { libraryModel } } });
+  });
+  return { release, count: () => reads };
+}
+
+async function capture(page: Page, section: Locator, target: Locator, name: string) {
+  await target.evaluate(node => node.scrollIntoView({ block: 'center' }));
+  await page.screenshot({ path: test.info().outputPath(name + '.png'), animations: 'disabled', scale: 'css' });
+  await expect(target).toBeInViewport({ ratio: 1 });
+  expect(await section.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+}
+
+for (const [width, theme] of [[320, 'dark'], [390, 'light'], [800, 'light'], [1280, 'dark'], [1280, 'light']] as const) {
+  test.describe('Variant files at ' + String(width) + ' ' + theme, () => {
+    const phone = width < 768;
+    const activate = (target: Locator) => phone ? target.tap() : target.press('Enter');
+    test.use({ viewport: { width, height: 844 }, hasTouch: phone });
+    test('recover a missing manifest and switch from empty files to a file hash', async ({ page, watch }) => {
+      const manifest = await library(page);
+      await page.addInitScript(settings => {
+        localStorage.setItem('anima.theme', settings.theme);
+        if (settings.width === 320) localStorage.setItem('anima.typeface.ui', 'opendyslexic');
+      }, { width, theme });
+      await page.goto('/hosting/library');
+      const list = page.getByRole('region', { name: 'The models of the library' });
+      await activate(list.getByRole('button', { name: /qwen3/u }));
+      const detail = page.getByRole('group', { name: 'qwen3 details' });
+      const files = detail.getByRole('region', { name: 'Files for ' + address });
+      const loading = files.getByRole('status', { name: 'Reading variant files' });
+      try {
+        await expect(loading).toHaveAttribute('aria-busy', 'true');
+        await page.evaluate(async large => {
+          if (large) document.documentElement.style.fontSize = '200%';
+          await document.fonts.ready;
+        }, width === 320);
+        await capture(page, files, loading, 'reading');
+      } finally {
+        manifest.release();
+      }
+      const retry = files.getByRole('button', { name: 'Read again' });
+      await expect(files.getByRole('status')).toHaveText('The hub did not return this model.');
+      await capture(page, files, retry, 'failed');
+      expect(await retry.evaluate(node => node.scrollWidth <= node.clientWidth && node.scrollHeight <= node.clientHeight)).toBe(true);
+      if (phone) expect(await retry.evaluate(node => node.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+      await activate(retry);
+      await expect(files.getByRole('status')).toHaveText('The hub did not return files for this variant.');
+      await activate(retry);
+      const empty = files.getByText('The hub lists no files for this variant.');
+      await expect(empty).toBeVisible();
+      await expect(retry).toHaveCount(0);
+      await capture(page, files, empty, 'empty');
+      const larger = detail.getByRole('radio', { name: /^8b-q8_0/u });
+      if (phone) await larger.tap();
+      else await detail.getByRole('radio', { name: /^8b-q4_k_m/u }).press('ArrowLeft');
+      await expect(larger).toHaveAttribute('aria-checked', 'true');
+      await expect(files).toHaveCount(0);
+      const next = detail.getByRole('region', { name: 'Files for qwen3:8b-q8_0' });
+      for (const value of ['qwen3:8b-q8_0', 'unsloth/Qwen3-8B-GGUF', 'a'.repeat(40), '8b-q8_0.gguf']) {
+        await expect(next.getByText(value, { exact: true })).toBeVisible();
+      }
+      await capture(page, next, next.getByText('1'.repeat(64), { exact: true }), 'hash');
+      await expect(detail.getByText('Model endpoint', { exact: true })).toBeVisible();
+      expect(manifest.count()).toBe(3);
+      expect(watch.pageErrors).toEqual([]);
+    });
+  });
+}
