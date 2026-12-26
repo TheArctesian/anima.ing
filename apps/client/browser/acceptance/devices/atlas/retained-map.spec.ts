@@ -66,6 +66,31 @@ test('DEV-003: opening VNC and enlarging text keeps the covered map camera valid
   await page.screenshot({ path: test.info().outputPath('covered.png'), animations: 'disabled' });
   await page.locator('[role="tablist"]').getByTitle('Close mac-mini VNC session').click();
   await expect(surface).toBeVisible();
-  await page.screenshot({ path: test.info().outputPath('returned.png'), animations: 'disabled' });
+  const inventory = page.locator('.devices-workspace .inventory');
+  const atlas = page.locator('.devices-workspace .atlas');
+  for (const pane of [inventory, atlas]) {
+    await expect(pane).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => pane.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  }
+  const logs = page.getByRole('region', { name: 'Logs' });
+  await expect(logs.getByRole('button', { name: 'Expand' })).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: test.info().outputPath('returned.png'), animations: 'disabled', scale: 'css' });
+  const vnc = inventory.getByRole('button', { name: 'VNC to mac-mini' });
+  const location = atlas.getByRole('button', { name: 'Set location', exact: true });
+  const world = atlas.getByRole('button', { name: 'World', exact: true });
+  for (const control of [location, vnc, world]) {
+    await control.click({ trial: true });
+    await expect(control).toBeInViewport({ ratio: 1 });
+  }
+  await expect(inventory.getByRole('link', { name: 'mac-mini', exact: true }).first()).toBeInViewport({ ratio: 1 });
+  await expect(surface).toBeInViewport();
+  await page.screenshot({ path: test.info().outputPath('rows.png'), animations: 'disabled', scale: 'css' });
+  await atlas.getByRole('link', { name: /OpenStreetMap/ }).click({ trial: true });
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Settings' }).click({ trial: true });
+  await page.evaluate(() => { document.documentElement.style.removeProperty('font-size'); });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await expect(surface).toBeInViewport({ ratio: 1 });
+  await location.click({ trial: true });
+  await vnc.click({ trial: true });
   expect(watch.pageErrors).toEqual([]);
 });

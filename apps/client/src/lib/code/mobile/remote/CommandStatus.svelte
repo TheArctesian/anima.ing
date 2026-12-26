@@ -22,11 +22,11 @@
   <p role="status">{label} · {remoteError(action.error)}</p>
 {/if}
 {#if action.canRetry}
-  <FormButton size="lg" onclick={() => { void action.retry(); }}>Retry same {label.toLowerCase()}</FormButton>
+  <FormButton size="lg" reflow onclick={() => { void action.retry(); }}>Retry same {label.toLowerCase()}</FormButton>
 {/if}
 
 {#if action.pending}
-  <FormButton size="lg" disabled={action.busy} onclick={() => { void action.refresh(); }}>Check {label.toLowerCase()} status</FormButton>
+  <FormButton size="lg" reflow disabled={action.busy} onclick={() => { void action.refresh(); }}>Check {label.toLowerCase()} status</FormButton>
 {/if}
 
 {#if action.canReenter && offered}
