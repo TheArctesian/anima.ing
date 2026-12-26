@@ -80,7 +80,6 @@
     padding: min(var(--space-3), 8px);
     background: var(--surface-base);
     position: relative;
-    isolation: isolate;
     /* The hints teach the gestures, so they are text-secondary: text-tertiary is for placeholders only (5.1, UI-002). */
     color: var(--text-secondary);
     font-size: var(--text-sm);
@@ -93,10 +92,9 @@
     content: '';
     position: absolute;
     inset: 0;
-    z-index: -1;
-    background: radial-gradient(circle, var(--border-strong) 0.75px, transparent 1px) center / 12px 12px;
-    mask-image: linear-gradient(to bottom, transparent, black 32%, black 68%, transparent);
-    opacity: 0.45;
+    color: var(--border-subtle);
+    background: radial-gradient(circle, currentColor 0.75px, transparent 1px) center / 12px 12px;
+    mask-image: linear-gradient(to bottom, transparent, var(--text) 32%, var(--text) 68%, transparent);
   }
 
   .tall .surface {
@@ -107,6 +105,7 @@
 
   /* Each side of the wheel is as large as its cell, so it can drop its hints when they do not fit. */
   .part {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
