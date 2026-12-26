@@ -136,6 +136,43 @@ describe('the composer of a chat that the runner drives', () => {
 
 });
 
+describe('a held Enter key', () => {
+  it('never retries uncertain delivery just because Enter is still held', async () => {
+    const words = 'Check the thread before sending again.';
+    const { sent } = composer({ ...ROW, id: 'c-held', state: 'idle' }, { ok: false, words, delivery: 'unknown' });
+    type('Check the service');
+    press('Enter');
+    await settled();
+    expect(document.body.textContent).toContain(words);
+    press('Enter', { repeat: true });
+    await settled();
+    expect(sent).toEqual(['c-held: Check the service']);
+    expect(box().textContent).toBe('Check the service');
+    expect(document.body.textContent).toContain(words);
+  });
+
+  it('sends one queued prompt per distinct shortcut press even if the key repeats after delivery', async () => {
+    const { sent } = composer({ ...ROW, id: 'c-held-queue' });
+    for (const words of ['first', 'second']) {
+      type(words);
+      press('Enter', { ctrlKey: true });
+      await settled();
+    }
+    const shortcut = { ctrlKey: true, shiftKey: true };
+    press('Enter', shortcut);
+    await settled();
+    press('Enter', { ...shortcut, repeat: true });
+    await settled();
+    expect(sent).toEqual(['c-held-queue: first']);
+    expect(bubbles()).toEqual(['second']);
+    expect(box().textContent).toBe('');
+    press('Enter', shortcut);
+    await settled();
+    expect(sent).toEqual(['c-held-queue: first', 'c-held-queue: second']);
+    expect(bubbles()).toEqual([]);
+  });
+});
+
 describe('the keys of the queue in the composer', () => {
   it('sends the first queued message with ⌘⇧Enter, and opens the last with ⌥↑ over a prompt that has text', async () => {
     const { sent } = composer({ ...ROW, id: 'c-keys' });

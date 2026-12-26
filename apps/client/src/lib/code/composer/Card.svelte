@@ -155,6 +155,8 @@
   function queueKey(event: KeyboardEvent): boolean {
     if (card.busy || event.isComposing) return false;
     if (sendsFirst({ key: event.key, shift: event.shiftKey, alt: event.altKey, command: event.metaKey || event.ctrlKey })) {
+      // A held shortcut must not drain the queue when a send settles between key repeats.
+      if (event.repeat) return true;
       const first = engine.queued[0];
       if (first !== undefined && !first.saving) void card.queued(first.id, 'send');
       return true;
@@ -177,7 +179,8 @@
       return true;
     }
     if (!enterSends({ key: event.key, shift: event.shiftKey, alt: event.altKey, composing: event.isComposing })) return false;
-    void card.submit(event.metaKey || event.ctrlKey);
+    // A failed or uncertain send can restore the draft before Enter is released.
+    if (!event.repeat) void card.submit(event.metaKey || event.ctrlKey);
     return true;
   }
 
