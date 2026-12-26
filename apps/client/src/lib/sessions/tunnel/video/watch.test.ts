@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FAKE_DECODER, FakeChunk, FakeDecoder } from '../fake/decoder.fixture';
-import { encodeInstruction, FAKE_TUNNEL_SOCKET, FakeTunnelSocket } from '../fake/socket.fixture';
-import { openTunnel, type GuacamoleState, type SessionTunnel } from '../guacamole/tunnel';
+import { closeOpenedTunnels, openedTunnel } from '../fake/open.fixture';
+import { encodeInstruction, FakeTunnelSocket } from '../fake/socket.fixture';
+import type { GuacamoleState } from '../guacamole/tunnel';
 import type { DecoderConstructor } from './decoding';
 import { PICTURE_LIMIT_MS } from './order';
 
@@ -32,10 +33,8 @@ beforeEach(() => {
   Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', { configurable: true, value: () => context });
 });
 
-const tunnels: SessionTunnel[] = [];
-
 afterEach(() => {
-  for (const tunnel of tunnels.splice(0)) tunnel.close();
+  closeOpenedTunnels();
   if (getContext !== undefined) Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', getContext);
   vi.unstubAllGlobals();
   vi.useRealTimers();
@@ -43,19 +42,7 @@ afterEach(() => {
 
 function open(videoDecoder: DecoderConstructor | undefined = FAKE_DECODER) {
   const ends: GuacamoleState[] = [];
-  const opening = openTunnel({
-    waking: false,
-    origin: 'https://hub.anima.ing',
-    ticket: { tunnelPath: '/tunnel', token: 'token' },
-    WebSocket: FAKE_TUNNEL_SOCKET,
-    onend: (state) => ends.push(state),
-    videoDecoder,
-  });
-  if (!opening.ok) throw new Error(opening.error.message);
-  tunnels.push(opening.value);
-  const socket = FakeTunnelSocket.latest();
-  socket.open();
-  return { tunnel: opening.value, socket, ends };
+  return { ...openedTunnel({ onend: (state) => ends.push(state), videoDecoder }), ends };
 }
 
 function startVideo(socket: FakeTunnelSocket): void {
@@ -78,9 +65,7 @@ const answers = (socket: FakeTunnelSocket) => socket.sentInstructions().filter((
 describe('the video of a remote display (DRS-004, K4 Section 4)', () => {
   it('K4 §2: the client asks for video only when its window decodes it', () => {
     expect(open().socket.url).toBe('wss://hub.anima.ing/tunnel?token=token&video=h264');
-    const opening = openTunnel({ waking: false, origin: 'https://hub.anima.ing', ticket: { tunnelPath: '/tunnel', token: 'token' }, WebSocket: FAKE_TUNNEL_SOCKET });
-    if (opening.ok) tunnels.push(opening.value);
-    expect(FakeTunnelSocket.latest().url).toBe('wss://hub.anima.ing/tunnel?token=token');
+    expect(openedTunnel().socket.url).toBe('wss://hub.anima.ing/tunnel?token=token');
   });
 
   it('DRS-004: decodes each access unit and draws only the areas that are new', () => {
