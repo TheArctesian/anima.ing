@@ -241,7 +241,7 @@
 <FormButton size="sm" tone="primary" icon="carbon:add" onclick={(event) => void openFrom(event.currentTarget)}>Deploy Compose</FormButton>
 
 {#if open}
-  <Modal open solid title="Deploy Compose" preset="lg" onClose={close} returnTo={() => returnFocus}>
+  <Modal open solid reflow={status !== null} title="Deploy Compose" preset="lg" onClose={close} returnTo={() => returnFocus}>
     {#if status !== null}
       <ApplyReceipt {status} machine={targets?.find((option) => option.id === status?.deviceId)?.name}
         back={nothingKept ? undefined : calls.back} focusOnOpen={directReceipt} {onApplied} />
