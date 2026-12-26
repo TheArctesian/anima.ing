@@ -62,6 +62,13 @@
   let problem = $state<string | null>(null);
   let opener: HTMLButtonElement | undefined;
   let pane = $state<HTMLElement>();
+  // Move focus before an invalidated child removes the active control.
+  $effect.pre(() => {
+    if (child === undefined && pane?.contains(document.activeElement)) {
+      pane.querySelector<HTMLButtonElement>('header button')?.focus();
+    }
+  });
+
   const entries = $derived(onParentContext === undefined ? undefined : child?.entries);
   const replies = $derived(entries === undefined ? undefined : residentReplies(entries));
   const current = $derived(pending !== undefined && isCurrent(pending));
