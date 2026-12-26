@@ -8,13 +8,29 @@
     size?: 'md' | 'lg';
     invalid?: boolean;
     mono?: boolean;
+    /** Allow the selected option to span lines inside a narrow container. */
+    wrap?: boolean;
   }
 
-  let { value = $bindable(), children, size = 'md', invalid = false, mono = false, ...rest }: Props = $props();
+  let { value = $bindable(), children, size = 'md', invalid = false, mono = false, wrap = false, ...rest }: Props = $props();
+
+  let selected = $state('');
+  function mirror(control: HTMLSelectElement) {
+    const sync = () => { selected = control.selectedOptions[0]?.label ?? ''; };
+    // Options can arrive after the bound value, for example when the machine list loads.
+    const observer = new MutationObserver(sync);
+    observer.observe(control, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['label'] });
+    $effect(() => {
+      void value;
+      sync();
+    });
+    return () => observer.disconnect();
+  }
 </script>
 
-<span class="select {size}">
-  <select class={[mono && 'mono']} aria-invalid={invalid || undefined} bind:value {...rest}>{@render children()}</select>
+<span class="select {size}" class:wrap={wrap && selected !== ''}>
+  <select class={[mono && 'mono']} aria-invalid={invalid || undefined} bind:value {...rest} {@attach wrap ? mirror : undefined}>{@render children()}</select>
+  {#if wrap}<span class="selected" aria-hidden="true">{selected}</span>{/if}
   <span class="chevron"><Icon name="carbon:chevron-down" size="sm" /></span>
 </span>
 
@@ -64,7 +80,7 @@
   }
 
   select:disabled,
-  select:disabled + .chevron {
+  select:disabled ~ .chevron {
     opacity: var(--opacity-disabled);
   }
 
@@ -80,5 +96,40 @@
     align-items: center;
     color: var(--text-secondary);
     pointer-events: none;
+  }
+
+  .selected { display: none; }
+  @container (max-width: 24rem) {
+    .wrap {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      block-size: auto;
+      min-block-size: max(var(--control-md), var(--target-min-touch));
+    }
+    .wrap select {
+      position: absolute;
+      inset: 0;
+      /* Preserve the native picker and its hit area, but paint just one label in forced colors too. */
+      opacity: 0;
+    }
+    .wrap .selected {
+      display: flex;
+      align-items: center;
+      background: var(--surface-base);
+      border: var(--border-thin) solid var(--border-strong);
+      border-radius: var(--radius-md);
+      position: relative;
+      pointer-events: none;
+      color: var(--text);
+      padding: var(--space-1) calc(var(--space-3) + var(--icon-sm) + var(--space-2)) var(--space-1) var(--space-3);
+      overflow-wrap: anywhere;
+    }
+    .wrap select:focus ~ .selected { border-color: var(--accent); }
+    .wrap select:focus-visible ~ .selected {
+      outline: var(--border-focus) solid var(--focus-ring);
+      outline-offset: var(--border-thin);
+    }
+    .wrap select[aria-invalid='true'] ~ .selected { border-color: var(--danger); }
+    .wrap select:disabled ~ .selected { opacity: var(--opacity-disabled); }
   }
 </style>
