@@ -1,7 +1,17 @@
+import type { Locator } from '@playwright/test';
 import { BEARER_TOKEN } from '../../synthetic/access';
 import { expect, test } from '../../test-hub';
 import { standInShell } from '../../design/shell';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
+
+async function checkShortcuts(bar: Locator, keys: Locator) {
+  await keys.tap();
+  const menu = bar.getByRole('menu', { name: 'Keys' });
+  await expect(menu).toBeInViewport({ ratio: 0.99 });
+  await expect(menu.getByRole('menuitem').first()).toBeFocused();
+  await bar.page().keyboard.press('Escape');
+  await expect(keys).toBeFocused();
+}
 
 test.use({
   hasTouch: true, reducedMotion: 'reduce', viewport: { width: 320, height: 568 },
@@ -58,12 +68,7 @@ test('MOB-021: keep typing and both displays reachable at double text size', asy
     }
     const keyboard = bar.locator('.typing svg');
     await expect(keyboard).toBeInViewport({ ratio: 0.99 });
-    await keys.tap();
-    const menu = bar.getByRole('menu', { name: 'Keys' });
-    await expect(menu).toBeInViewport({ ratio: 0.99 });
-    await expect(menu.getByRole('menuitem').first()).toBeFocused();
-    await page.keyboard.press('Escape');
-    await expect(keys).toBeFocused();
+    await checkShortcuts(bar, keys);
     await field.tap();
     await expect(field).toBeFocused();
     await expect(keyboard).toBeInViewport({ ratio: 0.99 });
