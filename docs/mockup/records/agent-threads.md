@@ -90,3 +90,5 @@ TH43 comments (2026-12-26, DS-10). Compared the [review controls](../agent-threa
 - Compared: `54ed2fb9ea4c081e22fc6a706c97be5dfdf6a90a` (2026-12-26, DS-10). Reviewed folded prompts and failed link opening in light and dark WebKit. Tab reaches the first visible link and Show full message without revealing hidden lines. Expanded code and the final link are reachable. The failure text sits below the link focus outline. The system browser was stubbed.
 
 - Compared: `309c02ebd87a8bb203e50edd59b534752db8e6cb` (2026-12-26). WebKit. The selected image fits below thumbnails at 720px. At 1440px the gallery sits next to the conversation. 12 browser checks passed across three engines.
+
+- Compared: `ba858bb9c2b3eccb673bff0af2c84c9444a940d9` (2026-12-26). WebKit. A failed 720px preview shows Image preview unavailable with its caption. At 1440px the next working image restores the preview and zoom. 18 browser checks passed across three engines.
