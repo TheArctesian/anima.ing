@@ -282,3 +282,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `91ecc77b40661c0eff0cc769d1e6c160c77c12b1` (2026-12-26). WebKit. At 320px and doubled text the retry action fits below Machine. Long native options are truncated. The result remains readable below the picker, with tight wrapping at this size. 30 browser checks passed across three engines.
 
 - Compared: `508d225be2c358593fcdaec6213c7780e47b64b4` (2026-12-26). WebKit. At 320px with doubled OpenDyslexic the sheet uses the available width. Read machines stays together with again underneath. Unavailable stays intact in the endpoint result. The picker remains native and long selected names may truncate. 30 browser checks passed across three engines.
+
+- Compared: `e2d57b01961b613bc1b16689a59a6d0a22b78698` (2026-12-27). Compared the Routes handoff in Frame 3 and [manual ingress review](../routes/index.html#manual-ingress-review) at 320px and desktop. After an unrelated receipt the panel retains the reviewed zone and target. Read proposal again replaces confirmation until a matching read. Six synthetic browser checks passed with keyboard and touch. No DNS changes.
