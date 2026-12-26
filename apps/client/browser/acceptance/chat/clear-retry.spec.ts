@@ -93,6 +93,7 @@ for (const width of [320, 1024]) test.describe('Clear chat conflict at ' + width
     if (phone) {
       await page.evaluate(() => { document.documentElement.style.fontSize = '150%'; });
       await clear.tap();
+      await expect(page.getByText('What can I help with?', { exact: true })).toBeHidden();
     } else await clear.press('Enter');
     await expect(dialog.getByRole('alert')).toContainText('changed in another window');
     await expect(clear).toHaveCount(0);
