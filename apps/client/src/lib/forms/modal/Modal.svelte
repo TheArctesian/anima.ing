@@ -6,6 +6,7 @@
   import { coverWhile } from '$lib/overlay/overlay.svelte';
   import { fade, modal } from '$lib/motion/roles/transitions';
   import { edgeFade } from '$lib/scroll/edges';
+  import './reflow.css';
   import { offerFooter } from './footer';
   import { initialFocusIn, trapTab } from './focus';
   import { takeOpener, watchClicks } from './opener';
@@ -14,7 +15,6 @@
 
   interface Props {
     open: boolean;
-    /** Let a long title and footer fit narrow screens without shrinking the touch controls. */
     reflow?: boolean;
     title: string;
     /** Called for Escape and for a click on the scrim; the owner sets `open` to false. */
@@ -286,30 +286,6 @@
 
   .body:global([data-more-above][data-more-below]) {
     mask-image: linear-gradient(to bottom, transparent, var(--text) var(--space-6), var(--text) calc(100% - var(--space-6)), transparent);
-  }
-
-  [data-form-reflow] > .surface > :global(h2) { overflow-wrap: anywhere; }
-
-  @media (max-width: 36rem), (max-height: 28rem) {
-    .frame[data-form-reflow] {
-      padding-block: var(--safe-block-start) var(--safe-block-end);
-      padding-inline: max(var(--safe-inline-start), 2vw) max(var(--safe-inline-end), 2vw);
-    }
-
-    [data-form-reflow] > .surface {
-      padding: var(--space-3);
-      gap: var(--space-2);
-    }
-
-    [data-form-reflow] > .surface > .body {
-      margin-inline: calc(-1 * var(--space-3));
-      padding-inline: var(--space-3);
-    }
-
-    [data-form-reflow] > .surface > :global(.mark:not(.caution)) { display: none; }
-    [data-form-reflow] > .surface > :global(h2.marked:has(+ .mark:not(.caution))) { padding-inline-start: 0; }
-    [data-form-reflow] > .surface > .actions { flex-wrap: wrap; }
-    [data-form-reflow] > .surface > .actions > :global(button) { flex: 1 1 auto; }
   }
 
   /* Below the body and outside it, so the actions never scroll, never move and never cover a field. */

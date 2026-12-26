@@ -143,4 +143,14 @@
     color: var(--status-degraded-text);
     font-size: var(--code-text-meta);
   }
+
+  @media (any-pointer: coarse), (width < 40rem) {
+    .approval {
+      --control-sm: var(--target-min-touch);
+      --code-control-dense: var(--target-min-touch);
+      --code-menu-item: var(--target-min-touch);
+    }
+
+    .waiting { flex-basis: 100%; }
+  }
 </style>
