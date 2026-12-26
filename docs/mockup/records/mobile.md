@@ -144,3 +144,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `786d4b7f2aee5a958e44703c45b51694b23064d2` (2026-12-26). Reviewed the shared phone Settings and confirmation controls on the merged WebKit build. At 320px the cleanup warning wraps above Cancel and Leave hub. The retained runner report remains readable after a failed refresh. The 390px light Leave action fits above navigation. All 18 focused browser checks passed across Chromium, Firefox and WebKit.
 
 - Compared: `abc1a8b7bc18f4db44ba1ca75e41beb29c31352b` (2026-12-26). WebKit. At 320px with doubled text the placeholder fits one line. After choosing Explain and closing attachments the transcript remains visible and Send clears navigation. At 390px the actions sit below the full text field. 33 browser checks passed across three engines.
+
+- Compared: `1d729d34486893b598149e08be98b21d1a5634a3` (2026-12-26). WebKit. At 390px the message field sits above the attachment and send controls. At 320px with doubled text the three suggestions fit before interaction. A refusal preserves the draft and leaves the action visible. 39 browser checks passed across three engines.
