@@ -130,6 +130,7 @@
 
   .phone {
     container: wake / inline-size;
+    gap: var(--space-2);
   }
 
   .phone :global(input),
@@ -177,7 +178,7 @@
 
   @container wake (inline-size < 19rem) {
     .phone .pair { padding-inline: var(--space-1); }
-    .phone .pair :global(.field) { grid-template-columns: minmax(0, 1fr); }
+    .phone .pair :global(.field) { grid-template-columns: minmax(0, 1fr); gap: 0; }
     .phone .pair :global(input) { padding-inline: 0; }
   }
 </style>
