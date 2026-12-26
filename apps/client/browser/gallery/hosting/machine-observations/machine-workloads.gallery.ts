@@ -182,6 +182,7 @@ for (const mode of modes) {
 
     await workloads.getByRole('link', { name: 'Check model fit here' }).press('Enter');
     await expect(page).toHaveURL(new RegExp(`/hosting/library\\?device=${target.id}$`));
+    await openLibraryModel(page);
     await expect(page.getByRole('button', { name: `Pull to ${target.name}` })).toBeVisible();
     await expect(page.getByRole('button', { name: `Pull to ${peer.name}` })).toHaveCount(0);
     const compare = page.locator('details').filter({ hasText: 'Compare fit on this machine' });
@@ -194,7 +195,20 @@ for (const mode of modes) {
     else await expect(compare.getByText('The hub has no hardware estimate for this machine.')).toBeVisible();
     await compare.scrollIntoViewIfNeeded();
     await page.screenshot({ animations: 'disabled', path: `${FOLDER}${mode.folder}-fit.png` });
+    if (mode.width === 390) {
+      const sheet = page.getByRole('dialog', { name: model.name, exact: true });
+      await expect(sheet).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(sheet).toBeHidden();
+    }
     await page.getByRole('link', { name: 'Back to machine' }).press('Enter');
     await expect(page.getByRole('heading', { name: target.name, exact: true })).toBeVisible();
   });
+}
+
+async function openLibraryModel(page: Page): Promise<void> {
+  const library = page.getByRole('region', { name: 'The models of the library' });
+  await expect(library.getByText('1 model', { exact: true })).toBeVisible();
+  await library.getByRole('button', { name: /^fern / }).press('Enter');
+  await expect(page.getByRole('group', { name: 'fern details' })).toBeVisible();
 }
