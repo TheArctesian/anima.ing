@@ -24,6 +24,8 @@
 
 <style>
   .choices {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
     display: flex;
     flex-direction: column;
     margin: 0;
@@ -54,6 +56,7 @@
   }
 
   .choice span {
+    min-inline-size: 0;
     display: flex;
     flex-direction: column;
   }
@@ -63,6 +66,7 @@
   }
 
   .sec {
+    overflow-wrap: anywhere;
     margin: 0;
     color: var(--text-secondary);
     font-size: var(--text-sm);

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import Field from '$lib/forms/field/Field.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Input from '$lib/forms/input/Input.svelte';
@@ -28,6 +29,14 @@
     void adding.load();
   });
 
+  let form = $state<HTMLFormElement>();
+
+  async function edit(): Promise<void> {
+    adding.edit();
+    await tick();
+    form?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')?.focus();
+  }
+
   function submit(event: SubmitEvent): void {
     event.preventDefault();
     void adding.submit();
@@ -36,7 +45,7 @@
 
 <div class="toolbar">
   <nav class="crumb" aria-label="Breadcrumb">
-    <button type="button" class="back" onclick={oncancel}>Routes</button>
+    <button type="button" class="back" disabled={adding.sending} onclick={oncancel}>Routes</button>
     <span aria-hidden="true">/</span>
     <h3>Add a route</h3>
   </nav>
@@ -47,7 +56,7 @@
 {:else if adding.status === 'loading'}
   <LoadingState label="Reading the applications of your machines" />
 {:else}
-  <form class="form" onsubmit={submit} novalidate>
+  <form bind:this={form} class="form" onsubmit={submit} novalidate>
     {#if adding.review !== null}
       <RouteReview review={adding.review} />
     {:else}
@@ -91,7 +100,7 @@
     <div class="toolbar">
       {#if adding.review !== null}
         <div class="grow"></div>
-        <FormButton onclick={() => { adding.edit(); }} disabled={adding.sending}>Back to edit</FormButton>
+        <FormButton onclick={() => void edit()} disabled={adding.sending}>Back to edit</FormButton>
         <FormButton type="submit" tone="primary" busy={adding.sending}>Add route</FormButton>
       {:else}
         <p class="sec grow" role="status">{lacks === '' ? (adding.hosted ? 'Then the hub gives the DNS records to add.' : 'The hub refuses the add when your account has no second factor.') : lacks}</p>
@@ -168,5 +177,33 @@
     margin: 0;
     color: var(--text-secondary);
     font-size: var(--text-sm);
+  }
+
+  .form :global([role="radiogroup"]) {
+    flex-wrap: wrap;
+    max-inline-size: 100%;
+    block-size: auto;
+  }
+
+  .form :global([role="radio"]) {
+    min-block-size: calc(var(--control-md) - var(--space-2));
+  }
+
+  .crumb, .col {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 767.98px) {
+    .form :global(button), .back {
+      min-block-size: var(--target-min-touch);
+      max-inline-size: 100%;
+      block-size: auto;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .form :global([role="radio"]) { min-block-size: var(--target-min-touch); }
+    .form { --control-md: var(--target-min-touch); }
+    .toolbar > .grow { flex-basis: 100%; }
   }
 </style>

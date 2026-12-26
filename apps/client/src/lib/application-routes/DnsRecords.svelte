@@ -32,7 +32,9 @@
         <CopyText label={record.valueLabel} text={record.value} />
       {:else}
         <p class="missing">
-          {record.type === 'A'
+          {record.type === 'TXT'
+            ? 'Value: the Hub did not provide the ownership token.'
+            : record.type === 'A'
             ? 'Address: the public address of this hub. The hub does not give it to this screen yet.'
             : 'Target: the address of the front door of Anima.ing. The hub does not give it to this screen yet.'}
         </p>
@@ -65,5 +67,11 @@
     grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
     align-items: center;
     gap: var(--space-3);
+  }
+
+  @media (max-width: 767.98px) {
+    .record :global(button) { min-block-size: var(--target-min-touch); }
+    .record :global(.row) { flex-wrap: wrap; }
+    .record :global(code) { flex-basis: min(10rem, 100%); }
   }
 </style>

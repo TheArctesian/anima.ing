@@ -47,6 +47,7 @@
   }
 
   .review {
+    overflow-wrap: anywhere;
     padding: var(--space-4);
     border: var(--border-thin) solid var(--border-subtle);
     border-radius: var(--radius-md);
