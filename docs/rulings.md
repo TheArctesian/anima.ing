@@ -10712,3 +10712,13 @@ session filled in, for example 10 runs in a day and one more try after a repair 
 It approves PRB-001 to PRB-040 and the tasks PB0 to PB8 of [problem-agents-plan.md](plans/problem-agents-plan.md). No repair ships before
 the protections (PRB-035 to PRB-039) and a security read. It does not approve: a text of a contract (CON-001), the text that MCP-046 needs, ROU-017 of
 [jobs.md](proposals/jobs.md), a read of the old problems on the hub of the operator (PB0), or the nine other proposals of that day.
+
+## R-NEW-azuregoogle — Microsoft Azure and Google Cloud for the person's own cloud accounts
+
+Operator, 2026-12-26, in chat, after the session listed the six providers of CVM-030: "I want support for azure and google cloud".
+
+- It adds Microsoft Azure and Google Cloud to the providers of CVM-030 of [cloud-machines.md](proposals/cloud-machines.md) and names task
+  CVM-T5 for the build (PLN-007). It widens R-928. It does not change R-910: Anima.ing itself still rents nothing from them.
+- The session chose the details: one account is one region, only Ubuntu, a resource group for each server at Azure, SSH closed at
+  Azure when the person selects no key, and no service account on a server at Google Cloud. The operator can change each one.
+- The K1 member `CloudProviderField.file` comes in under this ruling (CON-001, CON-004): the key of Google Cloud is a whole file.
