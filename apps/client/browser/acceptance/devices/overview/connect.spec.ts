@@ -104,6 +104,23 @@ test('UI-013: phone tab arrows scroll from the edges of their touch targets', as
     expect(rect.width).toBeGreaterThanOrEqual(44);
     expect(rect.height).toBeGreaterThanOrEqual(44);
     const before = await left();
+    // Check the text behind the transparent margin too. At 200% the first
+    // letter of Checks used to show through the right arrow beside Overview.
+    const more = strip.locator('summary');
+    const menu = await more.boundingBox();
+    if (!menu) throw new Error('Missing More menu');
+    expect(rect.x + rect.width).toBeLessThanOrEqual(menu.x);
+    for (const control of [arrow, more]) {
+      const covered = await control.evaluate(node => {
+        const { left, right, top, height } = node.getBoundingClientRect();
+        for (let x = left + 1; x < right; x += 1) {
+          const word = document.elementsFromPoint(x, top + height / 2).find(el => el.matches('[role=tab] .word'));
+          if (word) return word.textContent;
+        }
+        return null;
+      });
+      expect(covered, title).toBeNull();
+    }
     // Tap inside the added padding, outside the visible 24px arrow.
     await page.touchscreen.tap(rect.x + x, rect.y + 22);
     if (title === 'More tabs') await expect.poll(left).toBeGreaterThan(before);

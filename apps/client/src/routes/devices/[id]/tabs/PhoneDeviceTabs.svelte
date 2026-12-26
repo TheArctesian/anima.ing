@@ -45,7 +45,14 @@
     flex: 1;
   }
 
-  .strip :global(.tabs) { scroll-padding-inline: var(--target-min-touch); }
+  /* Keep scrolling labels out of the transparent part of each arrow target. */
+  .strip :global(.tabs) {
+    scroll-padding-inline: var(--target-min-touch);
+    clip-path: inset(0 var(--tab-arrow-end, 0px) 0 var(--tab-arrow-start, 0px));
+  }
+
+  .strip :global(.tabs[data-more-before]) { --tab-arrow-start: var(--target-min-touch); }
+  .strip :global(.tabs[data-more-after]) { --tab-arrow-end: var(--target-min-touch); }
 
   /* Keep the compact arrow face while enlarging its hit area on phones. */
   .strip :global(.arrow) {
