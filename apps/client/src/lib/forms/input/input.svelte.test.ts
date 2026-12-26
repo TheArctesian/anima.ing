@@ -40,3 +40,22 @@ it('UI-013: a select keeps its options, is invalid on request, and its chevron i
   expect(select?.getAttribute('aria-invalid')).toBe('true');
   expect(document.querySelector('.chevron [aria-hidden="true"]')).not.toBeNull();
 });
+
+it('UI-013: a wrapped selection follows the native value and options arriving later', async () => {
+  const options = createRawSnippet(() => ({ render: () => '<optgroup label="Machines"><option value="gpu">GPU</option><option value="nas">NAS</option></optgroup>' }));
+  app = mount(Select, { target: document.body, props: { children: options, wrap: true, 'aria-label': 'Machine' } });
+  flushSync();
+  const control = document.querySelector('select');
+  if (!control) throw new Error('Missing machine selector');
+  const label = document.querySelector('.selected');
+  expect(label?.getAttribute('aria-hidden')).toBe('true');
+  expect(label?.textContent).toBe('GPU');
+  control.value = 'nas';
+  control.dispatchEvent(new Event('change', { bubbles: true }));
+  flushSync();
+  expect(label?.textContent).toBe('NAS');
+  control.selectedOptions[0]?.setAttribute('label', 'Storage server');
+  await Promise.resolve();
+  flushSync();
+  expect(label?.textContent).toBe('Storage server');
+});

@@ -78,8 +78,9 @@ export class Installs {
   /** Read the existing operation again without issuing a replacement install. */
   async retryRead(entryId: string): Promise<void> {
     const current = this.of(entryId);
-    if (current?.canRetryRead !== true || current.apply === undefined) return;
-    this.#record(entryId, current.apply);
+    if (current?.canRetryRead !== true || current.running || current.apply === undefined) return;
+    // Keep the last confirmed values and the focused retry button while the read is pending.
+    this.#progress.set(entryId, { ...current, running: true, line: 'Reading the latest status.' });
     await this.#follow(entryId, current.apply, false);
     await this.#locate(entryId);
   }
