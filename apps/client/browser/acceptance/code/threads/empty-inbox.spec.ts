@@ -14,7 +14,7 @@ test('DS-10: a new inbox distinguishes an empty history from a project filter', 
 });
 
 for (const large of [false, true]) {
-  const project = large ? 'checkout-service-availability-and-maintenance-history' : 'spikes';
+  const project = large ? 'CheckoutServiceAvailabilityAndMaintenanceHistory' : 'spikes';
   test('DS-10: reset a settled project filter by keyboard for ' + project, async ({ page, context }, info) => {
     const rows = EVERY_STATE.rows.map(row => row['id'] === IDS.earlier
       ? { ...row, folder: '/Users/you/' + project } : row);
@@ -32,6 +32,7 @@ for (const large of [false, true]) {
     await expect(page.getByRole('option', { name: project, exact: true })).toBeVisible();
     await search.press('ArrowDown');
     await search.press('Enter');
+    await expect(search).toHaveCount(0);
     if (large) await page.evaluate(() => { document.documentElement.style.fontSize = '150%'; });
     const reset = page.getByRole('button', { name: 'Show all projects' });
     const label = page.getByText('No active threads in ' + project, { exact: true });

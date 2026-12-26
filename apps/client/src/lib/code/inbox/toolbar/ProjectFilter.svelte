@@ -13,11 +13,11 @@
     onChoose: (next: ReadonlySet<string | null>) => void;
     /** Open from the start, for the specimen and the gallery. */
     open?: boolean;
+    trigger?: HTMLButtonElement | undefined;
   }
 
-  let { projects, chosen, onChoose, open = $bindable(false) }: Props = $props();
+  let { projects, chosen, onChoose, open = $bindable(false), trigger = $bindable() }: Props = $props();
   const id = $props.id();
-  let trigger = $state<HTMLButtonElement>();
   let panel = $state<HTMLElement>();
   let query = $state('');
   /** The highlighted row: 0 is "All projects", then the shown projects. */

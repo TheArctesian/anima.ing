@@ -28,18 +28,25 @@
   }
 
   .empty p {
+    max-inline-size: 100%;
     margin: 0;
+    overflow-wrap: anywhere;
+    text-align: center;
+    text-wrap: balance;
   }
 
   button {
     display: inline-flex;
+    min-block-size: var(--control-md);
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
     gap: calc(var(--space-1) * 1.5);
     align-items: center;
     padding: var(--space-1) var(--code-row-pad-inline);
     border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-md);
-    background: none;
-    color: var(--code-quiet-text);
+    border-radius: var(--radius-control);
+    background: var(--surface-raised);
+    color: var(--text);
     font: inherit;
     font-size: var(--code-text-meta);
     font-weight: var(--weight-medium);

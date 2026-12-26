@@ -33,6 +33,7 @@
     field?: HTMLInputElement | undefined;
   }
 
+  let filter = $state<HTMLButtonElement>();
   let { view, store, onOpen, newOff, onNew, onShow, field = $bindable() }: Props = $props();
   const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
   const live = $derived(store.live);
@@ -168,6 +169,7 @@
   <Toolbar
     bind:search={view.search}
     bind:field
+    bind:filter
     projects={view.allProjects}
     chosen={view.projects}
     onProjects={(next) => (view.projects = next)}
@@ -186,7 +188,10 @@
       {#if searching}
         <SearchResults {hits} now={view.moment} chosen={store.chosen} at={hit} onOpen={openHit} settled={(id) => view.shelfOf(id) === 'settled'} />
       {:else}
-        <EmptyInbox {view} onShowAll={() => (view.projects = new Set())} />
+        <EmptyInbox {view} onShowAll={() => {
+          view.projects = new Set();
+          filter?.focus();
+        }} />
         <InboxList
           parts={view.branches}
           onToggleBranch={(id) => view.toggleBranch(id)}
