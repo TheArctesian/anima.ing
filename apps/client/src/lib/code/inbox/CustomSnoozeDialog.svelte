@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
+  import Icon from '$lib/icons/Icon.svelte';
   import Field from '$lib/forms/field/Field.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Input from '$lib/forms/input/Input.svelte';
@@ -25,6 +26,17 @@
   let invalid = $state<'date' | 'time' | 'amount' | null>(null);
   const scheduleError = 'Choose a valid date and time in the future.';
 
+  const preview = $derived.by(() => {
+    if (!phone || !open || invalid) return '';
+    const wake = customWake(mode === 'date' ? { mode, date, time } : { mode, amount, unit }, new Date());
+    if (!wake || !Number.isFinite(wake.getTime())) return '';
+    if (mode === 'duration') {
+      const format = new Intl.NumberFormat(undefined, { style: 'unit', unit: unit.slice(0, -1) });
+      return 'in ' + format.format(Number(amount));
+    }
+    return wake.toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  });
+
   function submit(event: SubmitEvent): void {
     event.preventDefault();
     const now = new Date();
@@ -45,7 +57,7 @@
 <!-- T3 Code's Custom snooze dialog: a date and a time, or a duration from now. -->
 <Modal reflow={phone} solid={phone} {open} title="Custom snooze" {onClose} preset="sm">
   <form class="custom" class:phone oninput={() => (invalid = null)} onsubmit={submit}>
-    <p class="lead">Choose when snoozed threads return to your inbox.</p>
+    {#if !phone}<p class="lead">Choose when snoozed threads return to your inbox.</p>{/if}
     <Segmented
       reflow={phone}
       label="Schedule type"
@@ -77,6 +89,9 @@
           {/snippet}
         </Field>
       </div>
+    {/if}
+    {#if phone && preview}
+      <p class="return"><Icon name="carbon:time" size="sm" />Returns {preview}</p>
     {/if}
     <div class="acts">
       <FormButton reflow={phone} onclick={onClose}>Cancel</FormButton>
@@ -124,8 +139,45 @@
     min-block-size: var(--target-min-touch);
   }
 
-  @container wake (inline-size < 22rem) {
-    .pair { grid-template-columns: minmax(0, 1fr); }
+  .return {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    color: var(--code-quiet-text);
+    font-size: var(--text-sm);
+  }
+
+  .phone .pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    background: var(--surface-base);
+    border: var(--border-thin) solid var(--border-subtle);
+    border-radius: var(--radius-panel);
+    padding-inline: var(--space-3);
+  }
+
+  .phone .pair :global(.field) {
+    align-items: center;
+    padding-block: var(--space-1);
+    grid-template-columns: 36% minmax(0, 1fr);
+  }
+
+  .phone .pair :global(.field + .field) {
+    border-block-start: var(--border-thin) solid var(--border-subtle);
+  }
+
+  .phone .pair :global(input:not(:focus):not([aria-invalid='true'])) {
+    color: var(--accent);
+    border-color: transparent;
+  }
+
+  .phone .acts > :global(button) { flex: 1; }
+
+  @container wake (inline-size < 19rem) {
+    .phone .pair { padding-inline: var(--space-1); }
+    .phone .pair :global(.field) { grid-template-columns: minmax(0, 1fr); }
+    .phone .pair :global(input) { padding-inline: 0; }
     .acts { flex-wrap: wrap; }
   }
 </style>

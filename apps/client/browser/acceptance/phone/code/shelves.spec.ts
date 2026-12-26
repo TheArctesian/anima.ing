@@ -156,7 +156,10 @@ test('DS-14: correct a past time without losing the selected phone date', async 
   await expect(time).toHaveAccessibleDescription(/in the future/);
   await expect(time).toBeFocused();
   expect(writes).toEqual([]);
+  const preview = custom.getByText(/^Returns /);
+  await expect(preview).toHaveCount(0);
   await time.fill('13:45');
+  await expect(preview).toContainText(/1:45|13:45/);
   await expect(alert).toBeHidden();
   await expect(time).not.toHaveAttribute('aria-invalid', 'true');
   await submit.tap();
