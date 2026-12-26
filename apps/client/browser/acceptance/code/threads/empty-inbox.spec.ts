@@ -1,0 +1,43 @@
+import { expect, test } from '../../../test-hub';
+import { outsideMarked } from '../../../gallery/code-shell/outside';
+import { installDesktopShell } from '../../../gallery/threads/desktop-shell';
+import { EVERY_STATE } from '../../../gallery/threads/scenario';
+
+test.use({ signedIn: true, reducedMotion: 'reduce', viewport: { width: 1280, height: 800 } });
+
+test('DS-10: a new inbox distinguishes an empty history from a project filter', async ({ page, context }, info) => {
+  await installDesktopShell(context, { ...EVERY_STATE, rows: [], listings: [], running: [], updates: [] });
+  await page.goto('/code');
+  await expect(page.getByText('No threads yet', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Show all projects' })).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath('empty.png'), scale: 'css' });
+});
+
+for (const large of [false, true]) {
+  const project = large ? 'checkout-service-availability-and-maintenance-history' : 'spikes';
+  test('DS-10: reset a settled project filter by keyboard for ' + project, async ({ page, context }, info) => {
+    const rows = EVERY_STATE.rows.map(row => row['folder'] === '/Users/you/spikes'
+      ? { ...row, folder: '/Users/you/' + project } : row);
+    await installDesktopShell(context, outsideMarked({ ...EVERY_STATE, rows }));
+    await page.addInitScript(theme => localStorage.setItem('anima.theme', theme), large ? 'light' : 'dark');
+    await page.goto('/code');
+    const active = page.getByText('Review the sign-in flow', { exact: true }).first();
+    await expect(active).toBeVisible();
+    const filter = page.getByRole('button', { name: /^Filter threads by project/ });
+    await filter.press('Enter');
+    await page.getByRole('option', { name: project, exact: true }).click();
+    if (large) await page.evaluate(() => { document.documentElement.style.fontSize = '150%'; });
+    const reset = page.getByRole('button', { name: 'Show all projects' });
+    const label = page.getByText('No active threads in ' + project, { exact: true });
+    await expect(label).toBeVisible();
+    await reset.focus();
+    await page.screenshot({ path: info.outputPath('filtered.png'), scale: 'css' });
+    expect(await label.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    await reset.press('Enter');
+    await expect(reset).toHaveCount(0);
+    await expect(active).toBeVisible();
+    await expect(filter).toHaveAccessibleName('Filter threads by project');
+    await expect(filter).toBeFocused();
+    await page.screenshot({ path: info.outputPath('restored.png'), scale: 'css' });
+  });
+}
