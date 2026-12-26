@@ -133,3 +133,50 @@ test('DS-14: retry a missing phone receipt using the original follow-up ID', asy
   expect(state.sent[1]).toEqual(state.sent[0]);
   expect(watch.pageErrors).toEqual([]);
 });
+
+for (const width of [320, 390]) {
+  test('DS-14: keep the phone follow-up readable and reach the last suggestion at ' + String(width) + 'px', async ({ page, context, watch }, info) => {
+    await page.setViewportSize({ width, height: width === 320 ? 700 : 844 });
+    await installDesktopShell(context, EVERY_STATE);
+    await installCodeAnswers(context);
+    await page.addInitScript(theme => localStorage.setItem('anima.theme', theme), width === 320 ? 'dark' : 'light');
+    await page.goto('/code?thread=attention');
+    const actions = page.getByRole('region', { name: 'Thread actions' });
+    const input = actions.getByRole('textbox', { name: 'Follow-up' });
+    const attach = actions.getByRole('button', { name: 'Add attachment' });
+    const send = actions.getByRole('button', { name: 'Send follow-up' });
+    await expect(input).toBeEditable();
+    await page.evaluate(async size => {
+      document.documentElement.style.fontSize = size;
+      await document.fonts.ready;
+    }, width === 320 ? '200%' : '100%');
+    await page.screenshot({ path: info.outputPath('message.png'), animations: 'disabled' });
+    const field = await input.evaluate(el => {
+      const style = getComputedStyle(el);
+      const room = el.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+      return { lines: room / parseFloat(style.lineHeight), width: el.clientWidth };
+    });
+    expect(field.lines).toBeLessThan(1.5);
+    expect(field.width).toBeGreaterThan(width * 0.6);
+    await expect(input).toBeInViewport({ ratio: 0.99 });
+    for (const button of [attach, send]) {
+      await expect(button).toBeInViewport({ ratio: 0.99 });
+      await touchTarget(button);
+      expect(await button.evaluate(el => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(
+        await input.evaluate(el => el.getBoundingClientRect().bottom),
+      );
+    }
+    const explain = actions.getByRole('button', { name: 'Explain', exact: true });
+    await touchTarget(explain);
+    await explain.tap();
+    await expect(input).toHaveValue('Explain changes');
+    await expect(send).toBeEnabled();
+    await attach.tap();
+    for (const name of ['Photos', 'Camera', 'Files']) await touchTarget(actions.getByRole('button', { name, exact: true }));
+    await attach.tap();
+    await expect(input).toHaveValue('Explain changes');
+    await expect(send).toBeEnabled();
+    await page.screenshot({ path: info.outputPath('suggested.png'), animations: 'disabled' });
+    expect(watch.pageErrors).toEqual([]);
+  });
+}
