@@ -192,9 +192,10 @@ describe('Web menu closing on resize or press (WEB-003)', () => {
   });
 
   it('WEB-003: a resize that keeps the width keeps the menu open', () => {
-    openMenu();
+    const button = openMenu();
     window.dispatchEvent(new Event('resize'));
     flushSync();
+    expect(button.getAttribute('aria-expanded')).toBe('true');
     expect(document.querySelector('.panel')).not.toBeNull();
   });
 
