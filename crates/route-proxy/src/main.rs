@@ -4,17 +4,15 @@
 #[cfg(unix)]
 mod running {
 
-    use std::{net::SocketAddr, process::ExitCode, sync::Arc, time::Duration};
+    use std::{net::SocketAddr, process::ExitCode, sync::Arc};
 
     use anima_route_proxy::{
         hub::HubSocket,
-        serve::{Proxy, http, https},
+        serve::{Proxy, follow::follow, http, https},
         settings,
         wire::Reach,
     };
     use tokio::net::TcpListener;
-
-    const REFRESH: Duration = Duration::from_secs(60);
 
     #[tokio::main]
     pub async fn main() -> ExitCode {
@@ -63,14 +61,7 @@ mod running {
             tokio::spawn(https::serve(Arc::clone(&proxy), private, Reach::Private));
         }
         tokio::spawn(https::serve(Arc::clone(&proxy), listener, Reach::Public));
-        loop {
-            if let Err(error) = proxy.refresh().await {
-                tracing::warn!(error = %error, "the table of the hub was not read");
-            }
-            proxy.keep_streams().await;
-            proxy.report().await;
-            tokio::time::sleep(REFRESH).await;
-        }
+        follow(proxy).await
     }
 
     async fn bind(address: SocketAddr) -> Option<TcpListener> {

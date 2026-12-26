@@ -64,7 +64,7 @@ pub struct Counts {
 }
 
 /// The table of names. No `Debug`: it holds private keys (LOG-007).
-#[derive(Default, Serialize, Deserialize)]
+#[derive(Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Table {
     pub names: Vec<Named>,
@@ -96,7 +96,7 @@ pub struct Challenge {
 }
 
 /// One name that serves, with its certificate. No `Debug`: it holds the private key.
-#[derive(Serialize, Deserialize)]
+#[derive(PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Named {
     pub name: String,

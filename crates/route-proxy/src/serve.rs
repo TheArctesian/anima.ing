@@ -3,6 +3,7 @@
 //! answers only nodes of the network of Anima (SF-245). The log holds no path, query, header
 //! or cookie (LOG-007, SF-229).
 
+pub mod follow;
 pub mod http;
 pub mod https;
 
@@ -23,7 +24,7 @@ use crate::{
     limits::{Gate, Limiter, Timeouts},
     settings::{Private, Settings},
     streams::listeners::{Listeners, Places},
-    wire::{Counts, Reach, StreamRoute},
+    wire::{self, Counts, Reach, StreamRoute},
 };
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -34,6 +35,23 @@ pub struct Entry {
     pub redirect_to: Option<String>,
 }
 
+/// What one read of the table of the hub gave.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Refreshed {
+    /// How many names serve.
+    pub serving: usize,
+    /// The names whose certificate is not valid for them.
+    pub left_out: Vec<String>,
+    /// Whether the table is a different one than at the read before.
+    pub changed: bool,
+}
+
+/// The table that serves now, and what its read gave.
+struct Read {
+    table: wire::Table,
+    refreshed: Refreshed,
+}
+
 pub struct Proxy<H: Hub> {
     hub: H,
     /// Whether each connection comes from the door with a PROXY header.
@@ -41,6 +59,8 @@ pub struct Proxy<H: Hub> {
     door_addresses: Vec<IpAddr>,
     private: Option<Private>,
     places: Places,
+    /// `None` before the first read.
+    read: Mutex<Option<Read>>,
     tls: RwLock<Arc<ServerConfig>>,
     names: RwLock<HashMap<String, Entry>>,
     challenges: RwLock<HashMap<String, String>>,
@@ -67,7 +87,7 @@ impl<H: Hub> Proxy<H> {
     /// # Errors
     /// When the TLS library has no safe default.
     pub fn new(hub: H, settings: &Settings) -> Result<Self, rustls::Error> {
-        let (config, _) = crate::tls::server_config(&crate::wire::Table::default())?;
+        let (config, _) = crate::tls::server_config(&wire::Table::default())?;
         Ok(Self {
             hub,
             door: settings.door,
@@ -78,6 +98,7 @@ impl<H: Hub> Proxy<H> {
                 private: settings.private.as_ref().map(|private| private.address),
                 door: settings.door,
             },
+            read: Mutex::default(),
             tls: RwLock::new(config),
             names: RwLock::default(),
             challenges: RwLock::default(),
@@ -99,12 +120,21 @@ impl<H: Hub> Proxy<H> {
         })
     }
 
-    /// Reads the table of the hub again; returns the names that serve and those left out.
+    /// Reads the table of the hub again. A table that did not change leaves everything as it is:
+    /// no certificate is read again, and no open connection wakes.
     ///
     /// # Errors
     /// When the hub does not answer, or the TLS library refuses.
-    pub async fn refresh(&self) -> Result<(usize, Vec<String>), Box<dyn std::error::Error>> {
+    pub async fn refresh(&self) -> Result<Refreshed, Box<dyn std::error::Error + Send + Sync>> {
         let table = self.hub.table().await?;
+        if let Some(read) = &*self.read.lock().unwrap_or_else(PoisonError::into_inner)
+            && read.table == table
+        {
+            return Ok(Refreshed {
+                changed: false,
+                ..read.refreshed.clone()
+            });
+        }
         let (config, left_out) = crate::tls::server_config(&table)?;
         let names: HashMap<String, Entry> = table
             .names
@@ -121,22 +151,30 @@ impl<H: Hub> Proxy<H> {
             .collect();
         let challenges = table
             .challenges
-            .into_iter()
-            .map(|challenge| (challenge.token, challenge.key_authorization))
+            .iter()
+            .map(|challenge| (challenge.token.clone(), challenge.key_authorization.clone()))
             .collect();
-        let serving = names.len();
+        let refreshed = Refreshed {
+            serving: names.len(),
+            left_out,
+            changed: true,
+        };
         *self.tls.write().unwrap_or_else(PoisonError::into_inner) = config;
         *self.names.write().unwrap_or_else(PoisonError::into_inner) = names;
         *self
             .challenges
             .write()
             .unwrap_or_else(PoisonError::into_inner) = challenges;
-        *self
-            .wanted_streams
+        self.wanted_streams
             .lock()
-            .unwrap_or_else(PoisonError::into_inner) = table.streams;
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone_from(&table.streams);
+        *self.read.lock().unwrap_or_else(PoisonError::into_inner) = Some(Read {
+            table,
+            refreshed: refreshed.clone(),
+        });
         self.table.read_again();
-        Ok((serving, left_out))
+        Ok(refreshed)
     }
 
     /// Opens and stops the listeners of the streams as the last [`Proxy::refresh`] read them.

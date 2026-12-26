@@ -4460,7 +4460,7 @@ State: Open, narrowed. R-371 (2026-11-22) withdraws the exception, so this is no
 
 Requirements: HOST-046, HOST-050; Section 12 of hosted-applications-stage-2.md.
 
-What it is: A removal refuses each new connection at once, because the door reads the route again for each connection. A TCP stream or a WebSocket that is already open is a task of its own. The proxy stops only the listener, not the connections that it started, and the door never checks the route of an open relay again. A UDP flow ends when its listener stops, within the refresh of 60 s.
+What it is: A removal refuses each new connection at once, because the door reads the route again for each connection. A TCP stream or a WebSocket that is already open is a task of its own. The proxy stops only the listener, not the connections that it started, and the door never checks the route of an open relay again. A UDP flow ends when its listener stops, at the next read of the table (each second, less often for a long table).
 
 Where: `crates/route-proxy/src/streams/tcp.rs` (`copy_bidirectional`), `streams/listeners.rs` (`keep`), `serve/https.rs` (the upgrade relay), `crates/hub/src/work/routes/door.rs` (`connect`).
 
@@ -4474,11 +4474,11 @@ State: Open. It existed before Remove came back. Found on 2026-11-22 by the secu
 
 Requirements: HOST-050.
 
-What it is: The proxy answers a redirect from its own table and does not ask the hub. It reads the table every 60 s. When a read fails, it keeps the old table, and with it the certificate of the removed name.
+What it is: The proxy answers a redirect from its own table and does not ask the hub. It reads the table each second, less often when the table is long, and 10 s after a read that failed. When a read fails, it keeps the old table, and with it the certificate of the removed name.
 
 Where: `crates/route-proxy/src/serve/https.rs` (`redirect`), `crates/route-proxy/src/main.rs` and `serve.rs` (`refresh`).
 
-Effect, and who can cause it: Nobody causes it. A removed redirect answers for up to 60 s, or for as long as the hub cannot be read.
+Effect, and who can cause it: Nobody causes it. A removed redirect answers until the next read, or for as long as the hub cannot be read.
 
 Mitigation now: a redirect goes only to the one fixed address that the person gave (SF-248).
 
