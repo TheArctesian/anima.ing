@@ -18,11 +18,15 @@ async function checkPhone(keys: Locator, field: Locator, path: string) {
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(field).toHaveAttribute('placeholder', 'Type');
   await page.screenshot({ path: path.replace('phone.png', 'idle.png'), scale: 'css', animations: 'disabled' });
+  const key = page.locator('.typing i');
+  const idle = await key.boundingBox();
   await field.tap();
   await expect(field).toHaveAttribute('placeholder', 'Typing');
   await expect(field).toBeFocused();
   const accent = await page.locator('.typing span').evaluate(el => getComputedStyle(el).color);
   await expect(field).toHaveCSS('caret-color', accent);
+  await expect(key).toHaveCSS('background-color', accent);
+  expect(await key.boundingBox()).toEqual(idle);
   const cue = page.locator('.typing strong');
   await expect(cue).toBeInViewport({ ratio: 1 });
   const icon = await page.locator('.typing svg').boundingBox();

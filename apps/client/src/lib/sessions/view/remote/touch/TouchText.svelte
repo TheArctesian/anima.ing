@@ -62,12 +62,15 @@
     onpaste={(event) => event.preventDefault()}
     ondrop={(event) => event.preventDefault()}
   />
-  <span aria-hidden="true"><Icon name="carbon:keyboard" /><strong>{cue}</strong></span>
+  <span aria-hidden="true"><i><Icon name="carbon:keyboard" /></i><strong>{cue}</strong></span>
 </div>
 
 <style>
   /* A field of the bar, not a row of its own. iOS enlarges the page on focus when a field's text is under 16 px. */
   .typing {
+    --key-inset: 6px;
+    --key-size: calc(var(--target-min-touch) - 2 * var(--key-inset));
+
     position: relative;
     container-type: inline-size;
     flex: 1;
@@ -98,13 +101,18 @@
     background: var(--accent-tint);
   }
 
-  :global([data-vnc-tools].docked) input:where(:not(:focus)) {
-    background: var(--surface-raised);
-    border-color: var(--border-subtle);
+  i {
+    display: grid;
+    place-items: center;
   }
 
   :global([data-vnc-tools].docked) input {
-    border-radius: var(--radius-panel);
+    border-radius: var(--radius-pill);
+    background: var(--surface-raised);
+  }
+
+  :global([data-vnc-tools].docked) input:focus {
+    background: var(--surface-selected);
   }
 
   input::placeholder { color: transparent; }
@@ -133,24 +141,37 @@
     outline-offset: calc(-1 * var(--border-focus));
   }
 
-  /* Align the live caret and the first composing character with the cue. */
+  /* Anchor the keyboard key while the cue gives way to composing text. */
   @container (inline-size >= 7rem) {
-    :global([data-vnc-tools].docked) input:placeholder-shown + span {
-      inset-inline-start: var(--space-3);
+    :global([data-vnc-tools].docked) input {
+      padding-inline-start: calc(var(--key-inset) + var(--key-size) + var(--space-2) - var(--border-thin));
+    }
+
+    :global([data-vnc-tools].docked) input + span {
+      inset-inline-start: var(--key-inset);
       justify-content: flex-start;
       gap: var(--space-2);
     }
 
-    :global([data-vnc-tools].docked) input:placeholder-shown + span strong {
+    :global([data-vnc-tools].docked) i {
+      inline-size: var(--key-size);
+      block-size: var(--key-size);
+      border-radius: var(--radius-pill);
+      background: var(--surface-selected);
+    }
+
+    :global([data-vnc-tools].docked) input:focus + span i {
+      background: var(--accent);
+      color: var(--on-accent);
+    }
+
+    :global([data-vnc-tools].docked) strong {
       padding-inline-start: var(--space-1);
-      color: var(--text-secondary);
     }
 
     :global([data-vnc-tools].docked) input:focus:placeholder-shown {
       caret-color: var(--accent);
     }
-
-    :global([data-vnc-tools].docked) input:focus + span strong { color: var(--text); }
   }
 
   /* Keep the keyboard visible after tapping. Give composition text the whole field. */
