@@ -104,7 +104,10 @@ for (const width of [390, 320]) {
       await expect(action).toBeInViewport({ ratio: 0.99 });
       expect(await action.evaluate(button => {
         const range = document.createRange();
-        range.selectNodeContents(button);
+        // Firefox also reports empty fragment boxes for the template around the label.
+        const text = Array.from(button.childNodes).find(node => node.nodeType === Node.TEXT_NODE && node.textContent?.trim());
+        if (!text) throw new Error('Missing action label');
+        range.selectNodeContents(text);
         return new Set(Array.from(range.getClientRects(), rect => Math.round(rect.top))).size;
       })).toBe(1);
     }
