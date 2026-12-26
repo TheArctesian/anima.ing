@@ -43,6 +43,7 @@ pub fn run() {
         .manage(local_hub::Replacements::default())
         .manage(link::exit::Exit::default())
         .manage(link::Changing::default())
+        .manage(link::session::Viewers::default())
         .manage(Arc::new(link::DeviceLink::default()))
         .manage(update::Downloaded::default())
         .setup(|app| {
@@ -141,6 +142,8 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         local_hub::account::local_hub_account_create,
         local_hub::account::local_hub_key_save,
         link::exit::link_exit,
+        link::session::link_session_key,
+        link::session::link_session_open,
         link::exit::exit_cloud,
         link::link_join,
         link::link_status,

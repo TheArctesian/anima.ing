@@ -1,11 +1,11 @@
 //! The running link keeps its file across an update, so the check of the daemon finds its code on disk (HMD-054, HMD-058).
 
 use std::fs;
-use std::os::unix::fs::MetadataExt as _;
+use std::os::unix::fs::{DirBuilderExt as _, MetadataExt as _};
 #[cfg(target_os = "macos")]
 use std::path::Path;
 
-use super::super::copy::{keep_running_copy, previous};
+use super::super::copy::{gateway, keep_running_copy, previous};
 
 const STAND_IN: &str = "ANIMA_TEST_STAND_IN_LINK";
 
@@ -39,6 +39,37 @@ fn hmd_054_an_update_moves_the_running_copy_aside_once_and_keeps_its_file() {
     assert!(!keep_running_copy(&copy), "the copy aside stays");
     assert_eq!(fs::read(&aside).unwrap(), b"before");
     assert_eq!(fs::read(&copy).unwrap(), b"new");
+}
+
+#[test]
+fn k4_15_3_the_gateway_is_beside_the_copy_of_the_link_and_an_update_replaces_it() {
+    // Not below /tmp: no program is placed below a folder that each user can write.
+    let scratch = concat!(env!("CARGO_MANIFEST_DIR"), "/target/link-copies");
+    fs::create_dir_all(scratch).unwrap();
+    let root = tempfile::tempdir_in(scratch).unwrap();
+    let folder = |name: &str| {
+        let folder = root.path().join(name);
+        fs::DirBuilder::new().mode(0o700).create(&folder).unwrap();
+        folder
+    };
+    let (carried, copy) = (
+        folder("app").join("anima-link"),
+        folder("copy").join("anima-link"),
+    );
+
+    gateway::place(&carried, &copy).unwrap();
+    assert!(
+        !gateway::beside(&copy).exists(),
+        "a development run carries none"
+    );
+
+    for version in [b"one".as_slice(), b"two"] {
+        fs::write(gateway::beside(&carried), version).unwrap();
+        gateway::place(&carried, &copy).unwrap();
+        assert_eq!(fs::read(gateway::beside(&copy)).unwrap(), version);
+    }
+    let mode = fs::metadata(gateway::beside(&copy)).unwrap().mode();
+    assert_eq!(mode & 0o111, 0o111, "the link can start it: {mode:o}");
 }
 
 #[cfg(target_os = "macos")]

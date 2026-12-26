@@ -17,6 +17,8 @@
     "allow-process-log-folder-open",
     "allow-this-machine-read",
     "allow-link-exit",
+    "allow-link-session-key",
+    "allow-link-session-open",
     "allow-exit-cloud",
     "allow-daemon-location",
     "allow-link-join",

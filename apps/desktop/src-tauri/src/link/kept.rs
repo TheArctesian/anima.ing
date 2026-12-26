@@ -97,6 +97,14 @@ impl Kept {
     /// Restarts the unit when the program changed or the unit predates the daemon socket (HMD-054).
     /// A copy that cannot be written stays, and the unit runs on.
     pub fn refresh(self, carried: &Path, application: &Path) -> Self {
+        let link = self.refresh_link(carried, application);
+        if link.program == destination(application) {
+            place_gateway(carried, &link.program);
+        }
+        link
+    }
+
+    fn refresh_link(self, carried: &Path, application: &Path) -> Self {
         let copy = destination(application);
         let changed = self.program != copy || !same(carried, &self.program);
         if !changed {
@@ -137,7 +145,11 @@ impl Kept {
         }
         carried
             .zip(application)
-            .and_then(|(carried, application)| place(carried, application).ok())
+            .and_then(|(carried, application)| {
+                let placed = place(carried, application).ok()?;
+                place_gateway(carried, &placed);
+                Some(placed)
+            })
             .is_some_and(|placed| self.with_program(placed).install().is_ok())
     }
 
@@ -227,6 +239,13 @@ pub fn serves_daemon(socket: &Path) -> bool {
     socket_present(socket)
 }
 
+/// Without the gateway the link still serves this device, and its sessions go through the hub.
+fn place_gateway(carried_link: &Path, link: &Path) {
+    if copies::gateway::place(carried_link, link).is_err() {
+        log::warn!("the program for direct sessions was not copied to the folder of the link");
+    }
+}
+
 fn answers(link: &Kept, limit: Duration) -> bool {
     let end = Instant::now() + limit;
     loop {
@@ -246,6 +265,7 @@ fn keep(device: &DeviceLink, program: &Path, folder: &Path, port: u16) -> Result
     let application = crate::user_folders::of_this_user().ok_or("no home folder")?;
     let placed = place(program, &application)
         .map_err(|_| "the link program was not copied to the folder of the link")?;
+    place_gateway(program, &placed);
     let link = Kept {
         program: placed,
         ..at(folder, port).map_err(|_| "no home folder")?
