@@ -80,3 +80,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `4c604aeee` (2026-12-25, CVM-T4), the merge of `dev` with the new phone list into `cloud/own-install-code`, by source. The one layout file of `lib/devices` that differs from `1bfbe4fe5` is `own-cloud/ServerRow.svelte`, as at `45e8ad3d7`. The mockup does not draw this dialog. The Devices list and the phone list are as at `1bfbe4fe5`.
 
 - Compared: `027d125d0` (2026-12-26, CVM-T4), the merge of `dev` with the new request summary and phone bar into `cloud/own-install-code`, by source. The one layout file of `lib/devices`, `lib/events` and `lib/nav` that differs from `abd7803c6` is `own-cloud/ServerRow.svelte`, as at `4c604aeee`. The mockup does not draw this dialog. The lists and the bars are as at `abd7803c6`.
+
+- Compared: `e0cc3c767e901b8d03b40719083fa0a46f83c2a0` (2026-12-26, DEV-003). The WebKit view at 800 × 600 with text at 200% matches the new figure after closing VNC and scrolling to mac-mini and World. The list and globe scroll separately above the Logs header. At 1280 × 720 the restored globe is beside the list.

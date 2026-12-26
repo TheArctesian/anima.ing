@@ -68,10 +68,16 @@
     };
   });
 
-  /** The header has a fixed block size from tokens, so it is measured when the page changes size, not watched. */
+  /** The header token depends on text size, which can change without a window resize. */
   $effect(() => {
-    void pageHeight;
-    headerHeight = header?.offsetHeight ?? 0;
+    const node = header;
+    if (!node) return;
+    const measure = () => { headerHeight = node.offsetHeight; };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(node, { box: 'border-box' });
+    return () => observer.disconnect();
   });
 
   /** The panel sits at its stop on first paint and when the page changes size. */
