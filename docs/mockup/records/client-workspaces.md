@@ -56,3 +56,5 @@
 - Compared: `78dbf8a09b6d4e3599cf1412719db09aeb61a1e4` (2026-12-26, PRO-073). The only client changes are keyboard handlers and an import. The thread title and project group controls retain their existing markup, labels and styling. Focused component tests check that cancelling input method composition leaves the editor open.
 
 - Compared: `6fc28827b3246d9b47e16357e0227320c75410a0` (2026-12-26, BLD-080). After the rename keyboard changes landed, both WebKit captures of the release navigator still match the dark and light references byte for byte. All six keyboard cases passed in WebKit, Chromium and Firefox.
+
+- Compared: `da77e53e1e88110db5a839d77e05687b2d1e1ed2` (2026-12-27). Reviewed the shared device route against client workspaces. The changes affect Overview counts and phone readings only. No controls in this feature changed. Reviewed the shared Overview at 320 and 390 px in WebKit. Physical device review remains open.
