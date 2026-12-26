@@ -9,7 +9,7 @@
 
   interface Props {
     device: OverviewDevice & { readonly status: DeviceStatus };
-    checks: readonly { readonly status: DeviceStatus }[];
+    checks: readonly { readonly status: DeviceStatus; readonly paused?: boolean }[];
     /** False where the host key card is drawn beside the Overview, with the ways in (R-224). */
     hostKey?: boolean;
     checksKnown?: boolean;

@@ -2,14 +2,14 @@
   import { statusLabel, type DeviceStatus } from '$lib/devices/card/card';
 
   interface Props {
-    status: DeviceStatus;
+    status: DeviceStatus | 'PAUSED';
   }
 
   const { status }: Props = $props();
 </script>
 
 <!-- A dot in the status colour beside the status word: never the colour alone (UI-003). Not the header's pill, which is the one that moves from the card (D-12). -->
-<span class="status {status.toLowerCase()}"><span class="dot" aria-hidden="true"></span>{statusLabel(status)}</span>
+<span class="status {status.toLowerCase()}"><span class="dot" aria-hidden="true"></span>{status === 'PAUSED' ? 'Paused' : statusLabel(status)}</span>
 
 <style>
   .status {
@@ -42,6 +42,7 @@
     --tone: var(--status-maintenance);
   }
 
+  .paused,
   .unknown {
     --tone: var(--status-unknown);
   }

@@ -45,6 +45,13 @@ it('D-10: checks are counted by status, worst first, without empty statuses', ()
   expect(checkCounts([])).toEqual([]);
 });
 
+it('D-10: paused checks keep their own count, even when all are paused', () => {
+  const paused = [{ status: 'DOWN', paused: true }, { status: 'UP', paused: true }] as const;
+  const total = { status: 'PAUSED', label: 'Paused', count: 2 };
+  expect(checkCounts(paused)).toEqual([total]);
+  expect(checkCounts([...paused, { status: 'DOWN' }])).toEqual([{ status: 'DOWN', label: 'Down', count: 1 }, total]);
+});
+
 it.each([
   [{ enabled: true, hostKey: device().ssh.hostKey }, 'ssh-ed25519 SHA256:abc'],
   [{ enabled: true, hostKey: null }, 'No host key accepted yet'],

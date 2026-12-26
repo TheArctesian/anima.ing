@@ -191,32 +191,45 @@
 }
 
 :root .phone-device-checks li {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--space-3);
-  block-size: calc(var(--space-12) - var(--border-focus));
+  gap: var(--space-1) var(--space-3);
+  min-block-size: calc(var(--space-12) - var(--border-focus));
+  padding-block: var(--space-2);
   border-block-end: var(--border-thin) solid var(--border-subtle);
   font-size: var(--text-phone-row);
 }
 
 :root .phone-device-checks .name {
-  flex: 1;
-  min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
-:root .phone-device-checks .value {
+@container (width < 18rem) {
+  :root .phone-device-checks li { grid-template-columns: auto minmax(0, 1fr); }
+  :root .phone-device-checks .reading { grid-column: 2; }
+}
+
+:root .phone-device-checks .reading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  overflow-wrap: anywhere;
   color: var(--text-secondary);
   font-size: var(--text-md);
   font-variant-numeric: tabular-nums;
 }
 
-:root .phone-device-checks .value.warn {
+/* Reserve space below the baseline for the taller OpenDyslexic glyphs. */
+:root[data-font-ui='opendyslexic'] .phone-device-checks :is(.name, .reading > span) {
+  padding-block-end: var(--space-1);
+}
+
+:root .phone-device-checks .reading.warn {
   color: var(--status-degraded-text);
 }
 
-:root .phone-device-checks .value.bad {
+:root .phone-device-checks .reading.bad {
   color: var(--status-down-text);
 }

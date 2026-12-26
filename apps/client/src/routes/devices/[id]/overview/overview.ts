@@ -15,7 +15,7 @@ export interface Reading {
 }
 
 export interface StatusCount {
-  readonly status: DeviceStatus;
+  readonly status: DeviceStatus | 'PAUSED';
   readonly label: string;
   readonly count: number;
 }
@@ -31,10 +31,15 @@ export function uptimeReadings(device: OverviewDevice): readonly Reading[] {
   ];
 }
 
-export function checkCounts(checks: readonly { readonly status: DeviceStatus }[]): readonly StatusCount[] {
-  return ORDER.map((status) => ({ status, label: statusLabel(status), count: checks.filter((check) => check.status === status).length })).filter(
-    (entry) => entry.count > 0,
-  );
+export function checkCounts(checks: readonly { readonly status: DeviceStatus; readonly paused?: boolean }[]): readonly StatusCount[] {
+  // A paused check retains its last status. Keep it out of the active totals in HealthBrief.
+  const active = checks.filter((check) => !check.paused);
+  const counts: StatusCount[] = ORDER.map((status) => ({
+    status, label: statusLabel(status), count: active.filter((check) => check.status === status).length,
+  })).filter((entry) => entry.count > 0);
+  const paused = checks.length - active.length;
+  if (paused) counts.push({ status: 'PAUSED', label: 'Paused', count: paused });
+  return counts;
 }
 
 export function hostKeyText(ssh: OverviewDevice['ssh']): string {
