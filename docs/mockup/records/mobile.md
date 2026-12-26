@@ -142,3 +142,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `786d4b7f2aee5a958e44703c45b51694b23064d2` (2026-12-26). Reviewed the shared phone Settings and confirmation controls on the merged WebKit build. At 320px the cleanup warning wraps above Cancel and Leave hub. The retained runner report remains readable after a failed refresh. The 390px light Leave action fits above navigation. All 18 focused browser checks passed across Chromium, Firefox and WebKit.
 
 - Compared: `36df848403a5ace09bf039368a7e38455df787a2` (2026-12-26). WebKit. At 320px and doubled text the full thread title expands above the protocol actions. The disclosure stays separate from the title. The pre-existing wrapped Message placeholder is corrected in the companion composer change. 18 browser checks passed across three engines.
+
+- Compared: `43793e75eece1053a879597f82552b427386a0f7` (2026-12-26). WebKit. At 320px and double text, Control VNC stays highlighted just above navigation as the other four choices dim. At 390px the synthetic desktop and trackpad appear after verification. No hardware sign-off. 63 browser checks passed across three engines.
