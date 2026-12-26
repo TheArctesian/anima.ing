@@ -268,3 +268,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `30cbe24240c02269d8172951176cecbeeb6808a6` (2026-12-26). HSE-015. The narrow expired request wraps its identifier above the phone bar. The new modal uses the shared dev rules. All 15 route checks passed.
 
 - Compared: `7e556cab2d116571e94540e6100a8741055cd174` (2026-12-26). Frame 9a shows the model library in WebKit. With doubled text at 320 px, the address and retry button fit inside the sheet. At 390 px, the selected file hash wraps across lines. Human approval remains open.
+
+- Compared: `5b6c9b67d54f1ba55422272aac553572ecd59715` (2026-12-26). WebKit. At 320px with doubled text Read again fits beneath the model error. At 390px the hash wraps within the sheet under the file name. 15 browser checks passed across three engines.
