@@ -55,6 +55,19 @@ async function touchTarget(button: Locator) {
   expect(fits.height).toBeGreaterThanOrEqual(44);
 }
 
+async function checkToolbar(actions: Locator, width: number) {
+  const tools = ['Add attachment', 'Continue', 'Run tests', 'Explain', 'Send follow-up'];
+  let previous = 0;
+  for (const name of tools) {
+    const tool = actions.getByRole('button', { name, exact: true });
+    await touchTarget(tool);
+    const rect = await tool.evaluate(el => el.getBoundingClientRect().toJSON());
+    expect(rect.left).toBeGreaterThanOrEqual(previous);
+    expect(rect.right).toBeLessThanOrEqual(width);
+    previous = rect.right;
+  }
+}
+
 for (const width of [320, 390]) {
   test('DS-14: retain a refused follow-up until the corrected message is confirmed at ' + String(width) + 'px', async ({ page, context, watch }, info) => {
     await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
@@ -68,6 +81,8 @@ for (const width of [320, 390]) {
     const send = actions.getByRole('button', { name: 'Send follow-up' });
     const status = actions.getByRole('status');
     await expect(send).toBeDisabled();
+    await checkToolbar(actions, width);
+    await page.screenshot({ path: info.outputPath('composer.png'), animations: 'disabled', scale: 'css' });
     await actions.getByRole('button', { name: 'Run tests' }).tap();
     await expect(input).toHaveValue('Run tests');
     await touchTarget(send);
