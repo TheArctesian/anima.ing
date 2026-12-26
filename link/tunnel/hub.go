@@ -50,6 +50,9 @@ type HubConfig struct {
 	Relay Relay
 	// RelayMapURL is empty for Tailcat's default map of shared relays.
 	RelayMapURL string
+	// UDPPort is the UDP port of the direct paths, so that a router or a host can open it (DRS-001). Zero, or a
+	// port that is not free, gives a random one; UDPPort of the running hub tells which.
+	UDPPort uint16
 	// Admit decides if a device key can connect; it is not asked again while the device stays connected (LNK-002).
 	Admit func(DeviceKey) bool
 	// DebugLogf, if set, gets the library's log.
@@ -89,6 +92,7 @@ func startServer(ctx context.Context, cfg HubConfig, server *tailcat.Server) (*H
 	server.PresharedKey = cfg.PresharedKey.psk
 	server.Region = cfg.Relay.region
 	server.DERPMapURL = cfg.RelayMapURL
+	server.ListenPort = cfg.UDPPort
 	server.Logf = cfg.DebugLogf.orDiscard()
 	server.AllowClient = func(k key.NodePublic) bool {
 		if probe := hub.probe.Load(); probe != nil && *probe == k {
@@ -171,6 +175,9 @@ func (h *Hub) Address() Address { return Address{text: h.server.TailcatAddr()} }
 
 // Relay is the relay in use. Give it back at the next start, or the address changes (LNK-001).
 func (h *Hub) Relay() Relay { return h.relay }
+
+// UDPPort is the UDP port of the direct paths over IPv4.
+func (h *Hub) UDPPort() uint16 { return h.server.LocalPort() }
 
 // Listen accepts streams that devices open to one port of the hub.
 func (h *Hub) Listen(port uint16) (net.Listener, error) {
