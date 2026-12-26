@@ -154,6 +154,18 @@
     .filters :global(.toolbar .search) { flex: 1 1 10rem; min-inline-size: 0; }
   }
 
+  /* At large text sizes leave room for the native search clear button and the machine name. */
+  @container (max-width: 12rem) {
+    .filters :global(.toolbar .search .lead) { inset-inline-start: var(--space-1); }
+    .filters :global(.toolbar .search input) {
+      padding-inline: calc(var(--icon-sm) + var(--space-2)) var(--space-1);
+    }
+    .filters :global(.toolbar .choice select) {
+      padding-inline: var(--space-1) calc(var(--icon-sm) + var(--space-2));
+    }
+    .filters :global(.toolbar .choice .chevron) { inset-inline-end: var(--space-1); }
+  }
+
   .chevron {
     align-self: center;
     color: var(--text-tertiary);

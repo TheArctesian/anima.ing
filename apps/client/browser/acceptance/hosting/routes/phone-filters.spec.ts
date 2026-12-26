@@ -18,6 +18,31 @@ for (const [width, height, theme] of [[320, 568, 'dark'], [390, 844, 'light']] a
   });
 }
 
+async function checkFieldLabels(page: Page) {
+  const search = page.getByRole('searchbox', { name: 'Find a route', exact: true });
+  const machine = page.getByRole('combobox', { name: 'Machine', exact: true });
+  await expect(search).toHaveAttribute('placeholder', 'Find a route');
+  await expect(machine.locator('option:checked')).toHaveText('All machines');
+  for (const field of [search, machine]) {
+    const box = await field.evaluate(node => {
+      const style = getComputedStyle(node);
+      const input = node instanceof HTMLInputElement;
+      const text = input ? node.placeholder : (node as HTMLSelectElement).selectedOptions[0]?.text;
+      const context = document.createElement('canvas').getContext('2d');
+      if (!text || !context) throw new Error('Missing route field or text metrics');
+      context.font = [input ? 'italic' : style.fontStyle, style.fontWeight, style.fontSize, style.fontFamily].join(' ');
+      const rect = node.getBoundingClientRect();
+      const room = rect.width - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight)
+        - Number.parseFloat(style.borderLeftWidth) - Number.parseFloat(style.borderRightWidth);
+      // WebKit reserves the cancel affordance even while displaying the search placeholder.
+      const reserve = input ? Number.parseFloat(style.fontSize) : 0;
+      return { text, room, reserve, width: context.measureText(text).width, height: rect.height };
+    });
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect.soft(box.width + box.reserve, JSON.stringify(box)).toBeLessThanOrEqual(box.room);
+  }
+}
+
 async function exerciseRoutes(page: Page) {
   const first = page.getByText('go.example.test', { exact: true });
   await expect(first).toBeInViewport({ ratio: 1 });
@@ -32,6 +57,7 @@ async function exerciseRoutes(page: Page) {
     await expect(control).toBeVisible();
     expect(await control.evaluate(node => node.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
   }
+  await checkFieldLabels(page);
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await expect(toggle).toContainText('1 needs DNS');
   await page.keyboard.press('/');
@@ -59,11 +85,14 @@ async function exerciseRoutes(page: Page) {
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(choice).toBeFocused();
   await expect(choice).toBeChecked();
+  await page.evaluate(() => { document.documentElement.style.fontSize = '150%'; });
+  await checkFieldLabels(page);
   await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
   await page.evaluate(async () => { await document.fonts.ready; });
   await choice.evaluate(node => node.scrollIntoView({ block: 'center' }));
   await expect(choice).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: test.info().outputPath('large.png'), animations: 'disabled', scale: 'css' });
+  await checkFieldLabels(page);
   for (const radio of await page.getByRole('toolbar').getByRole('radio').all()) {
     const box = await radio.boundingBox();
     if (!box) throw new Error('Missing enlarged route choice');
