@@ -57,5 +57,6 @@ test('Side Chat can retry a rejected quote after making room in the parent draft
   await expect(parentDraft).toHaveText('Unsent parent draft');
   await expect(childDraft).toHaveText('Keep my question');
   await expect(page.getByText('This excerpt does not fit in the draft.')).toHaveCount(0);
+  await expect(page.getByText('The thread runner could not load earlier turns.')).toHaveCount(0);
   await page.screenshot({ path: test.info().outputPath('recovered.png') });
 });

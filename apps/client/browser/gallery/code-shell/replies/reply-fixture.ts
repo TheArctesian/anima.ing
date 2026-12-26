@@ -73,7 +73,11 @@ export async function connectFixture(page: Page, id: string, docking = false): P
     };
     const invoke = shell.invoke;
     let opened = false;
-    function workspace(action: Action): Promise<unknown> | undefined {
+    function readEvidence(action: Action): Promise<unknown> | undefined {
+      // These synthetic turns start above sequence one but have no earlier transcript.
+      if (action.call === 'earlier' && (action.thread === parent.id || action.thread === child.id)) {
+        return Promise.resolve({ outcome: 'earlier', updates: [] });
+      }
       if (action.call !== 'workspace_file' && action.call !== 'workspace_changes') return undefined;
       if (action.thread !== parent.id) throw new Error('Workspace reads must use the parent thread');
       if (action.call === 'workspace_file') return Promise.resolve({
@@ -96,7 +100,7 @@ export async function connectFixture(page: Page, id: string, docking = false): P
         const started = new Date().toISOString();
         return Promise.resolve({ outcome: 'threads', threads: [{ ...parent, state: 'working', started }, { ...child, started }] });
       }
-      const evidence = workspace(action);
+      const evidence = readEvidence(action);
       if (evidence !== undefined) return evidence;
       if (action.call === 'attach') return Promise.resolve({ outcome: 'attached', id: 'fixture-crop', received: action.size });
       return invoke(command, args);
