@@ -276,3 +276,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `9f7a483bfbd2a84ea6ef1baf25473ae83f273f50` (2026-12-26). WebKit kept the GPU facts aligned under hardware profile names, retry visible under unavailable profiles, the enlarged network stack above phone navigation and both notices at the bottom of the light Devices view. All 57 focused browser checks passed across Chromium, Firefox and WebKit.
 
 - Compared: `8e4b08513c2fda4e7640139492bcfc3c206a8f3d` (2026-12-26, AOS-051, HSE-015). Reviewed the combined WebKit build at 320px after integrating dev 8ef4348c89. GPU facts remain paired with their labels and Try again stays above navigation. The network name, source commit, expired route and registered receipt wrap at phone width. All 93 Hosting checks passed.
+
+- Compared: `1b479dfd76e0ce36ff6fc694704f1766bed8a0fa` (2026-12-26). WebKit. Read again wraps beneath the 320px error. The 390px inspector shows the complete file hash inside the sheet. 15 browser checks passed across three engines.
