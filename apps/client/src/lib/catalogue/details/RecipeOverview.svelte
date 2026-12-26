@@ -36,4 +36,10 @@
   }
   dt, p { color: var(--text-secondary); }
   dd { margin: 0; text-align: end; font-variant-numeric: tabular-nums; }
+
+  @container (width < 19rem) {
+    dl { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+    dd { text-align: start; }
+    dd + dt { margin-block-start: var(--space-2); }
+  }
 </style>
