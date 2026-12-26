@@ -86,11 +86,6 @@
     });
   });
 
-  /** On Code the fold is for the visit (OD-THR60). */
-  function setCollapsed(next: boolean) {
-    folding.toggle(next);
-  }
-
   // Decided once from the loaded page (E-2). Every route but sign-in needs sign-in, so the start guard runs on all of
   // them (API-003, R-111).
   const start = startAt(page.url);
@@ -186,7 +181,7 @@
   }
 </script>
 
-<svelte:window ondragover={keepFileDropInApp} ondrop={keepFileDropInApp} />
+<svelte:window bind:innerWidth={folding.viewport} ondragover={keepFileDropInApp} ondrop={keepFileDropInApp} />
 
 {#if shell !== null && showsSignedOutPage(page.url)}
   <!-- Before sign-in the window shows the page alone: no bar, no sessions, no hub status (NAV-009). -->
@@ -199,6 +194,8 @@
   {@const { hub, api, clock, sessions, navigate, extensions, publishing } = shell}
   <CommandLineSync />
   <div class="shell" class:vnc={sessions.active?.protocol === 'VNC'}>
+    <!-- A rem probe follows text-size changes even when the viewport stays fixed. -->
+    <span class="nav-unit" aria-hidden="true" bind:clientWidth={folding.unit}></span>
     <Nav
       pathname={page.url.pathname}
       now={clock.current}
@@ -208,8 +205,8 @@
       iconOnly={nav.iconOnly}
       {collapsed}
       canCollapse={!nav.compact}
-      ontogglecollapse={() => setCollapsed(!collapsed)}
-      oncollapse={setCollapsed}
+      ontogglecollapse={() => folding.toggle(!collapsed)}
+      oncollapse={(next) => folding.toggle(next)}
     />
     <!-- On a Mac the strip above the page moves the window. -->
     <div class="drag" data-tauri-drag-region></div>
@@ -257,6 +254,13 @@
     background: var(--surface-sunken);
     color: var(--text);
     font-family: var(--font-ui);
+  }
+
+  .nav-unit {
+    position: fixed;
+    visibility: hidden;
+    inline-size: 1rem;
+    block-size: 1px;
   }
 
   .shell {
