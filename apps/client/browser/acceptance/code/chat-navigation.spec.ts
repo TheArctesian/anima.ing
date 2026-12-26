@@ -3,6 +3,7 @@ import { installDesktopShell } from '../../gallery/threads/desktop-shell';
 import { EVERY_STATE } from '../../gallery/threads/scenario';
 import { HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
+import { expectClearReturn, expectRestoredEnd } from './scroll-return';
 
 const reply = Array.from({ length: 28 }, (_, index) => `Step ${String(index + 1)}. Check the latest reading before changing the alert threshold.`).join('\n\n');
 const plainChat = { model: 'local-model', prompt: 'How should I review my alerts?', reply };
@@ -43,6 +44,7 @@ for (const theme of ['dark', 'light']) {
         await expect(end).toBeInViewport({ ratio: 1 });
         await expect(summary).not.toBeInViewport();
         await expect(end).toHaveCSS('opacity', '1');
+        await expectClearReturn(scroller, end, touch);
         if (!touch) {
           // macOS WebKit uses Option+Tab to include buttons in the keyboard sequence.
           const allControls = browserName === 'webkit' && process.platform === 'darwin';
@@ -54,6 +56,7 @@ for (const theme of ['dark', 'light']) {
         if (touch) await end.tap();
         else await page.keyboard.press('Enter');
         await expect(end).toBeHidden();
+        await expectRestoredEnd(scroller, touch);
         await expect.poll(remaining).toBeLessThanOrEqual(1);
         await expect(summary).toBeInViewport({ ratio: 1 });
 

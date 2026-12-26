@@ -2,6 +2,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { installDesktopShell } from '../../gallery/threads/desktop-shell';
 import { HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
+import { expectClearReturn, expectRestoredEnd } from './scroll-return';
 
 const thread = '0190f000-0000-7000-8000-000000000072';
 const title = 'Review release checks';
@@ -22,6 +23,17 @@ async function install(context: BrowserContext): Promise<void> {
     ],
   });
   await (await installSyntheticHub(context)).signIn();
+}
+
+async function openThread(page: Page, touch: boolean): Promise<void> {
+  await page.goto(`${HUB_ORIGIN}/code`);
+  if (touch) await page.getByRole('button', { name: /Toggle the thread list/ }).tap();
+  const row = page.getByRole('button', { name: /^Codex Pinned\. Review release checks/ });
+  if (touch) {
+    await row.tap();
+    await expect(row).not.toBeInViewport();
+  } else await row.press('Enter');
+  await expect(page.getByText(prompt, { exact: true })).toBeVisible();
 }
 
 async function visibleHighlight(page: Page): Promise<string> {
@@ -51,14 +63,7 @@ for (const touch of [false, true]) {
           localStorage.setItem('anima.palette', palette);
         }, { theme, palette: touch ? 'nord' : 'graphite' });
         await page.emulateMedia({ reducedMotion: theme === 'light' ? 'reduce' : 'no-preference' });
-        await page.goto(`${HUB_ORIGIN}/code`);
-        if (touch) await page.getByRole('button', { name: /Toggle the thread list/ }).tap();
-        const row = page.getByRole('button', { name: /^Codex Pinned\. Review release checks/ });
-        if (touch) {
-          await row.tap();
-          await expect(row).not.toBeInViewport();
-        } else await row.press('Enter');
-        await expect(page.getByText(prompt, { exact: true })).toBeVisible();
+        await openThread(page, touch);
         const open = page.getByRole('button', { name: 'Find in thread', exact: true });
         if (touch) await open.tap();
         else await open.press('Enter');
@@ -80,6 +85,9 @@ for (const touch of [false, true]) {
           await expect.poll(() => visibleHighlight(page)).toBe('API version');
         };
         await match(1);
+        const lane = page.getByRole('region', { name: 'Conversation', exact: true });
+        const end = page.getByRole('button', { name: 'Scroll to end' });
+        await expectClearReturn(lane, end, touch);
         await page.screenshot({ path: info.outputPath('first.png'), animations: 'disabled' });
         if (touch) await previous.tap();
         else await field.press('Shift+Enter');
@@ -96,6 +104,11 @@ for (const touch of [false, true]) {
         await expect(panel).toBeHidden();
         await expect.poll(() => visibleHighlight(page)).toBe('');
         if (!touch) await expect(open).toBeFocused();
+        await expectClearReturn(lane, end, touch);
+        if (touch) await end.tap();
+        else await end.press('Enter');
+        await expect(end).toBeHidden();
+        await expectRestoredEnd(lane, touch);
       });
     }
   });
