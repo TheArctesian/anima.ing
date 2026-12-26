@@ -86,3 +86,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `5bccd1f9186a284639fb3cc910856d946f6dc61e` (2026-12-26, DEV-003). At 800 × 600 and double text size, the WebKit view after VNC now keeps the device row above the map and the Logs header in view. The list and map scroll independently. The phone History, keyboard and retained map checks passed across three engines.
 
 - Compared: `7a4df8e97` (2026-12-26, CVM-T5), `cloud/own-azure-google` with `dev` merged, by source. The layout files of `lib/devices` that differ from `027d125d0` are `own-cloud/ConnectAccount.svelte` (a file field for a key that is a file) and `own-cloud/OwnCloud.svelte` (two more provider names in a sentence). The mockup does not draw this dialog. The lists and the bars are as at `027d125d0`.
+
+- Compared: `b8ab271997cc98e9d1d4be555bc74928fc43fe49` (2026-12-26). MOB-021. The phone keeps the five navigation actions and logs reachable. VNC uses the full session pane with a dedicated trackpad and keyboard dock. All 72 checks passed in the serial rerun.
