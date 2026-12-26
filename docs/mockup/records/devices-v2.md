@@ -99,3 +99,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `144e5c5af951df425af1374f26479f2d883e2802` (2026-12-27). WebKit. The 800px rail keeps Live sessions accessible at double text size. Duplicate VNC sessions show seconds only when needed. Landscape Stop targets are at least 44px high. The map and device list restore after resizing. 30 browser checks passed across three engines.
 
 - Compared: `2840ec9ad1db72aa22e5ae8388add73f9d506871` (2026-12-27). Compared the Devices list and mobile request controls. Device names still lead each row. The search field and Add share one row with a bell only when requests exist. The 320 px WebKit dialog shows a paused device even after filtering that device out of the list. All 18 browser checks passed.
+
+- Compared: `746e403807601143962a297545ec43ba668c7861` (2026-12-27). Checked the phone Devices request bell in the 320 px WebKit layout at double text. An incomplete refresh keeps the available device alert visible with a warning. A confirmed empty inbox has a different message. All 21 browser and 18 component checks passed. Native checks remain open.
