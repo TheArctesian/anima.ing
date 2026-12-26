@@ -266,3 +266,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `8987fc7101484f744e668d39199da43e17a675e1` (2026-12-26, H79). Frame 2b at 320 px in WebKit shows the complete Machines label and the full retry control above navigation with text doubled. This combined delivery build passed 33 policy, cleanup, history and container summary checks.
 
 - Compared: `30cbe24240c02269d8172951176cecbeeb6808a6` (2026-12-26). HSE-015. The narrow expired request wraps its identifier above the phone bar. The new modal uses the shared dev rules. All 15 route checks passed.
+
+- Compared: `7e556cab2d116571e94540e6100a8741055cd174` (2026-12-26). Frame 9a shows the model library in WebKit. With doubled text at 320 px, the address and retry button fit inside the sheet. At 390 px, the selected file hash wraps across lines. Human approval remains open.

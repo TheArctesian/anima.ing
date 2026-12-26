@@ -27,7 +27,7 @@
   {:else if manifest.status === 'failed' || selected === undefined}
     <div class="problem">
       <p role="status">{manifest.status === 'failed' ? manifest.reason : 'The hub did not return files for this variant.'}</p>
-      <FormButton size="sm" onclick={() => void store.readManifest()}>Read again</FormButton>
+      <FormButton size="sm" reflow onclick={() => void store.readManifest()}>Read again</FormButton>
     </div>
   {:else if selected.files.length === 0}
     <p>The hub lists no files for this variant.</p>
@@ -106,6 +106,23 @@
   .hash {
     grid-column: 1 / -1;
     color: var(--text-secondary);
+  }
+
+  @container (max-width: 20rem) {
+    .files {
+      grid-template-columns: minmax(0, 1fr);
+      padding-inline: var(--space-2);
+      overflow-wrap: anywhere;
+    }
+
+    dl,
+    li {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    dt:not(:first-child) {
+      margin-block-start: var(--space-2);
+    }
   }
 
   .problem {
