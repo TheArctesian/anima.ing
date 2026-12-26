@@ -45,6 +45,17 @@
     flex: 1;
   }
 
+  .strip :global(.tabs) { scroll-padding-inline: var(--target-min-touch); }
+
+  /* Keep the compact arrow face while enlarging its hit area on phones. */
+  .strip :global(.arrow) {
+    inline-size: var(--target-min-touch);
+    block-size: var(--target-min-touch);
+    border: calc((var(--target-min-touch) - var(--target-min-desktop)) / 2) solid transparent;
+    background-clip: padding-box;
+    box-shadow: none;
+  }
+
   details {
     flex: none;
     position: relative;
@@ -72,7 +83,6 @@
     .words { display: none; }
     .compact { display: inline-flex; }
     summary { padding-inline: 0; }
-    .strip :global(.tabs) { scroll-padding-inline: var(--target-min-touch); }
   }
 
   summary::-webkit-details-marker { display: none; }

@@ -89,3 +89,29 @@ for (const width of [600, 1280]) {
     expect(watch.pageErrors).toEqual([]);
   });
 }
+
+test('UI-013: phone tab arrows scroll from the edges of their touch targets', async ({ page, watch }) => {
+  await prepare(page, 320);
+  await openOverview(page, 320);
+  const strip = page.locator('.phone-device-tabs');
+  const list = strip.getByRole('tablist');
+  const left = () => list.evaluate(node => node.scrollLeft);
+  for (const [title, x] of [['More tabs', 5], ['Earlier tabs', 39]] as const) {
+    const arrow = strip.getByTitle(title);
+    await expect(arrow).toBeInViewport({ ratio: 0.99 });
+    const rect = await arrow.boundingBox();
+    if (!rect) throw new Error('Missing scroll arrow: ' + title);
+    expect(rect.width).toBeGreaterThanOrEqual(44);
+    expect(rect.height).toBeGreaterThanOrEqual(44);
+    const before = await left();
+    // Tap inside the added padding, outside the visible 24px arrow.
+    await page.touchscreen.tap(rect.x + x, rect.y + 22);
+    if (title === 'More tabs') await expect.poll(left).toBeGreaterThan(before);
+    else await expect.poll(left).toBeLessThan(before);
+    await expect(strip.getByRole('tab', { selected: true })).toHaveAccessibleName('Overview');
+    await expect(strip.locator('details')).not.toHaveAttribute('open');
+  }
+  await expect.poll(left).toBe(0);
+  await page.screenshot({ path: test.info().outputPath('arrows.png'), animations: 'disabled', scale: 'css' });
+  expect(watch.pageErrors).toEqual([]);
+});
