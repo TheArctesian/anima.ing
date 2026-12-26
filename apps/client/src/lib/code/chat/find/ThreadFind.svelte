@@ -6,7 +6,6 @@
   const { root, onClose }: { root: HTMLElement | undefined; onClose: () => void } = $props();
   const highlight = 'code-find-current';
   let field = $state<HTMLInputElement>();
-  let panel = $state<HTMLDivElement>();
   let query = $state('');
   let current = $state(0);
   let limited = $state(false);
@@ -53,7 +52,7 @@
     if (clue === undefined) return;
     const frame = list.getBoundingClientRect();
     list.dispatchEvent(new Event('code-find-match'));
-    if (clue.top < frame.top + (panel?.offsetHeight ?? 0) || clue.bottom > frame.bottom) {
+    if (clue.top < frame.top || clue.bottom > frame.bottom) {
       list.scrollTop += clue.top - frame.top - list.clientHeight * 0.35;
     }
   }
@@ -89,17 +88,19 @@
   });
 </script>
 
-<div class="search" bind:this={panel}>
+<div class="search">
   <FindBar {query} {find} onQuery={setQuery} onNext={() => step(1)} onPrevious={() => step(-1)} onRetry={() => rescan(true)} {onClose} bind:input={field} />
   <p>Searches visible text in loaded turns.</p>
 </div>
 
 <style>
   .search {
-    position: absolute;
-    inset-block-start: var(--space-3);
-    inset-inline-end: var(--space-3);
-    z-index: var(--layer-popover);
+    /* Reserve room for Find so the first match stays visible at the top of the thread. */
+    flex: none;
+    order: -1;
+    align-self: flex-end;
+    margin-block-start: var(--space-3);
+    margin-inline-end: var(--space-3);
     inline-size: min(var(--details-card), calc(100% - var(--space-3) * 2));
   }
 
@@ -114,6 +115,6 @@
 
   :global(::highlight(code-find-current)) {
     color: var(--surface-base);
-    background-color: var(--status-warning);
+    background-color: var(--status-warning-text);
   }
 </style>
