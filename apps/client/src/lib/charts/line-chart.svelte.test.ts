@@ -51,6 +51,25 @@ function moveOn(props: ReturnType<typeof chart>, minutes: number): void {
 
 const lines = () => document.querySelector<SVGGElement>('.lines > g');
 
+describe('LineChart: gaps between readings', () => {
+  it.each(['straight', 'smooth'] as const)('MET-025: %s shows isolated readings without joining gaps', (curve) => {
+    const span = { start: 0, end: 100 };
+    const points = [
+      { at: 0, value: 10 }, { at: 10, value: 20 }, { at: 40, value: 95 },
+      { at: 45, value: null }, { at: 50, value: 40 }, { at: 90, value: 20 }, { at: 100, value: 30 },
+    ];
+    const series = [{ label: 'CPU', colour: 2 as const, points }];
+    const props = { title: 'CPU', series, span, axis: 'percent' as const, format: percent, gap: 15, curve };
+    apps.push(mount(LineChart, { target: document.body, props }));
+    flushSync();
+    const samples = [...document.querySelectorAll('.lines .dash .sample')];
+    expect(samples.map(sample => sample.getAttribute('d'))).toEqual(['M240,6h0', 'M300,72h0']);
+    expect(samples.every(sample => sample.getAttribute('stroke-linecap') === 'round')).toBe(true);
+    expect(document.querySelectorAll('.lines .dash polyline, .lines .dash .line')).toHaveLength(2);
+    expect(document.querySelector('[role="img"]')?.getAttribute('aria-label')).toContain('latest 30 %');
+  });
+});
+
 describe('LineChart: Chart update (5.7.3, D-2)', () => {
   it('MOT-002: the lines start right by the distance the axis moved, in viewBox units, and spring to rest', () => {
     const props = chart();
