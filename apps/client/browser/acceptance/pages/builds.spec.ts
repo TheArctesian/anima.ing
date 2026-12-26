@@ -74,16 +74,18 @@ async function checkJobFocus(page: Page) {
 
 async function checkContrast(nav: Locator) {
   const failures = await nav.locator('button:enabled').evaluateAll(buttons => {
-    const ctx = document.createElement('canvas').getContext('2d')!;
-    function paint(color: string) {
+    const ctx = document.createElement('canvas').getContext('2d');
+    if (!ctx) throw new Error('Canvas unavailable for release contrast check');
+    const paint = (color: string) => {
       ctx.fillStyle = color;
       ctx.fillRect(0, 0, 1, 1);
       const [r, g, b] = Array.from(ctx.getImageData(0, 0, 1, 1).data, byte => {
         const c = byte / 255;
         return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
       });
+      if (r === undefined || g === undefined || b === undefined) throw new Error('Missing RGB sample');
       return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05;
-    }
+    };
     const issues: string[] = [];
     for (const button of buttons) {
       for (const label of button.querySelectorAll('strong, code, .summary > span, .target > span')) {

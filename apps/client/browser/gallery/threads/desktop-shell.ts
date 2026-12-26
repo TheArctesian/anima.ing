@@ -35,6 +35,7 @@ interface ChatInvocation {
 }
 
 interface Gallery {
+  readonly listeners: Map<string, number>;
   readonly world: Scenario;
   readonly runner: (action: Record<string, unknown>) => unknown;
 }
@@ -93,15 +94,18 @@ function seedRunner(made: Scenario): void {
     },
     start: () => world.startAnswer ?? { outcome: 'started', thread: String(world.running[0]?.['id'] ?? '') },
   };
-  const gallery: Gallery = { world, runner: (action) => answers[String(action['call'])]?.(action) ?? { outcome: 'ok' } };
+  const listeners = new Map<string, number>();
+  Reflect.set(window, '__TAURI_EVENT_PLUGIN_INTERNALS__', {
+    unregisterListener: (event: string, id: number) => listeners.get(event) === id && listeners.delete(event),
+  });
+  const gallery: Gallery = { world, listeners, runner: (action) => answers[String(action['call'])]?.(action) ?? { outcome: 'ok' } };
   Reflect.set(window, '__gallery', gallery);
 }
 
 /** Runs in the page. */
 function standIn({ origin, token }: { origin: string; token: string }): void {
-  const { world, runner } = Reflect.get(window, '__gallery') as Gallery;
+  const { world, runner, listeners } = Reflect.get(window, '__gallery') as Gallery;
   const handlers = new Map<number, (message: unknown) => void>();
-  const listeners = new Map<string, number>();
   let next = 1;
   const emit = (event: string, payload: unknown): void => {
     const id = listeners.get(event);
@@ -145,11 +149,6 @@ function standIn({ origin, token }: { origin: string; token: string }): void {
   const quiet = new Set(['plugin:event|unlisten', 'plugin:updater|check', 'plugin:log|log']);
   localStorage.setItem('anima.hubAddress', origin);
   Reflect.set(window, 'isTauri', true);
-  Reflect.set(window, '__TAURI_EVENT_PLUGIN_INTERNALS__', {
-    unregisterListener: (event: string, id: number) => {
-      if (listeners.get(event) === id) listeners.delete(event);
-    },
-  });
   Reflect.set(window, '__TAURI_INTERNALS__', {
     metadata: { currentWindow: { label: 'main' }, currentWebview: { windowLabel: 'main', label: 'main' } },
     transformCallback: (handler: (message: unknown) => void) => {
