@@ -182,6 +182,7 @@
 
 <style>
   .conversation { position: relative; display: flex; flex-direction: column; min-inline-size: 0; block-size: calc(100dvh - var(--safe-block-start, 0px) - var(--phone-bar-block-size, 0px) - var(--space-8)); }
+  .conversation:not(.embedded) { container: phone-thread / inline-size; }
   .conversation.embedded { block-size: auto; }
   .transcript { min-inline-size: 0; font-size: var(--text-lg); }
 
@@ -291,4 +292,13 @@
   .conversation-heading h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; font-weight: var(--weight-medium); }
   .conversation-heading:has(:global(details[open])) h1 { white-space: normal; }
   .embedded .conversation-heading { --heading-side: 0px; }
+
+  /* Stack the toolbar when its controls would squeeze the title into a few letters. */
+  @container phone-thread (inline-size < 20rem) {
+    nav.with-heading { position: static; margin-block-end: var(--space-2); }
+    nav.with-heading + .conversation-heading:has(h1) {
+      --heading-side: 0px;
+      --heading-end: 0px;
+    }
+  }
 </style>
