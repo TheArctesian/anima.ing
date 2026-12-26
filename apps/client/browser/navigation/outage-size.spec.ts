@@ -41,6 +41,17 @@ async function checkNavigation(page: Page) {
   }
 }
 
+async function checkSource(page: Page) {
+  const warning = page.getByRole('status').filter({ hasText: 'We can’t reach your hub' });
+  await expect(warning.getByText('https://hub.anima.ing', { exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(warning.getByText(/Data from/)).toBeInViewport({ ratio: 1 });
+  await checkNavigation(page);
+  const nav = page.getByRole('navigation', { name: 'Main', exact: true });
+  const top = await nav.evaluate(node => node.getBoundingClientRect().top);
+  const bottom = await page.locator('.toasts').evaluate(node => node.getBoundingClientRect().bottom);
+  expect(bottom).toBeLessThanOrEqual(top);
+}
+
 for (const path of ['/devices', '/hosting/machines', '/hosting/storage', '/hosting']) {
   test('DS-02: OpenDyslexic at 125% keeps retry reachable on ' + path, async ({ page }) => {
     const more = await outage(page, path, 125);
@@ -101,6 +112,7 @@ test('DS-02: enlarged stack scrolls inside the visible area above a simulated ke
   await close.focus();
   await expect(close).toBeFocused();
   await expect(close).toBeInViewport({ ratio: 1 });
+  await expect(fewer).toBeInViewport({ ratio: 1 });
   await fewer.tap();
   await expect(more).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByRole('button', { name: 'Reload' })).toBeHidden();
@@ -128,6 +140,12 @@ test('DS-02: enlarged notices scroll vertically without losing the close or relo
   const age = warning.getByText(/Data from/);
   await age.evaluate(node => node.scrollIntoView({ block: 'nearest' }));
   await expect(age).toBeInViewport({ ratio: 1 });
+  const viewport = panel.locator('.window');
+  await viewport.evaluate(node => { node.scrollTop = node.scrollHeight; });
+  await expect.poll(() => viewport.evaluate(node =>
+    node.scrollTop > 0 && Math.abs(node.scrollHeight - node.clientHeight - node.scrollTop) <= 1)).toBe(true);
+  await checkSource(page);
+  await page.screenshot({ path: test.info().outputPath('network-end.png'), scale: 'css', animations: 'disabled' });
   await more.tap();
   const reload = panel.getByRole('button', { name: 'Reload' });
   await reload.focus();
@@ -141,4 +159,30 @@ test('DS-02: enlarged notices scroll vertically without losing the close or relo
   await close.tap();
   await expect(warning).toBeHidden();
   await expect(reload).toBeVisible();
+});
+
+test('DS-02: the full network address and age remain reachable above phone navigation', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  const more = await outage(page, '/devices', 200);
+  const banner = page.getByRole('status').filter({ hasText: 'We can’t reach your hub' });
+  const viewport = page.locator('.toasts .window');
+  const close = banner.getByRole('button', { name: 'Close' });
+  await expect(close).toBeInViewport({ ratio: 1 });
+  const box = await close.boundingBox();
+  expect(box?.width).toBeGreaterThanOrEqual(44);
+  expect(box?.height).toBeGreaterThanOrEqual(44);
+  await checkSource(page);
+  await page.screenshot({ path: test.info().outputPath('network-large.png'), scale: 'css', animations: 'disabled' });
+  await more.tap();
+  const fewer = page.getByRole('button', { name: 'Show fewer' });
+  await expect(fewer).toHaveAttribute('aria-expanded', 'true');
+  await viewport.evaluate(node => { node.scrollTop = node.scrollHeight; });
+  await checkSource(page);
+  await page.screenshot({ path: test.info().outputPath('network-expanded.png'), scale: 'css', animations: 'disabled' });
+  await expect(fewer).toBeInViewport({ ratio: 1 });
+  await fewer.tap();
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  await close.tap();
+  await expect(banner).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Reload' })).toBeInViewport({ ratio: 1 });
 });
