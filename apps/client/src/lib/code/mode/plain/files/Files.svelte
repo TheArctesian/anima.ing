@@ -57,11 +57,14 @@
     gap: var(--space-2);
     margin: 0;
     padding: 0;
+    overflow: auto;
     list-style: none;
   }
 
   li {
     display: flex;
+    box-sizing: border-box;
+    min-inline-size: 0;
     gap: var(--space-2);
     align-items: center;
     max-inline-size: 100%;
@@ -96,6 +99,15 @@
     cursor: pointer;
   }
 
+  @media (any-pointer: coarse), (width < 40rem) {
+    .files { max-block-size: 14rem; }
+
+    button {
+      inline-size: var(--target-min-touch);
+      block-size: var(--target-min-touch);
+    }
+  }
+
   button:hover:not(:disabled) {
     background: var(--surface-hover);
     color: var(--text);
@@ -106,7 +118,7 @@
   .problem {
     display: flex;
     gap: var(--space-2);
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
   }
 
