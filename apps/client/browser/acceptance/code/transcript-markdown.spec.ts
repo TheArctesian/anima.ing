@@ -81,3 +81,18 @@ for (const replay of [false, true]) {
     await checkTranscript(page);
   });
 }
+
+test('the program tooltip leaves the pinned thread name unchanged', async ({ context, page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await install(context, false);
+  await page.goto(`${HUB_ORIGIN}/code`);
+  const row = page.getByRole('button', { name: /Pinned\. Markdown acceptance /u });
+  const mark = row.getByRole('img', { name: 'Codex', exact: true });
+  await expect(row).toHaveAccessibleName(/^Codex Pinned\. Markdown acceptance /u);
+  await mark.hover();
+  const tip = row.locator('[role="tooltip"]');
+  await expect(tip).toBeVisible();
+  await expect(tip).toHaveText('Codex');
+  await expect(row).toHaveAccessibleName(/^Codex Pinned\. Markdown acceptance /u);
+  await page.screenshot({ path: test.info().outputPath('tip.png'), animations: 'disabled' });
+});
