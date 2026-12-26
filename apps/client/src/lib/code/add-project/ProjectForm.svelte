@@ -54,7 +54,7 @@
   }
 </script>
 
-<Modal open title={cloning ? 'Clone Git repository' : 'New project'} onClose={() => { if (!busy) onClose(); }}>
+<Modal open solid title={cloning ? 'Clone Git repository' : 'New project'} onClose={() => { if (!busy) onClose(); }}>
   <form id={id} onsubmit={submit} novalidate aria-busy={busy}>
     {#if cloning}
       <Field label="Git URL" constraint="Use an HTTPS URL that works without signing in." error={submitted ? urlError : undefined}>
