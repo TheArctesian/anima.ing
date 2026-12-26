@@ -14,3 +14,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `e0f1e78c0` (2026-12-25). Compared the dialog styles by source. The desktop surface has softer corners and keeps the 5% inset. Full-screen phone dialogs still have square corners.
 
 - Compared: `2eadc0db2e02310f4b25b40920cf0fd7c61e8515` (2026-12-26, DS-05). By source. Agent usage still uses the large dialog and scrim. The confirmation and host key descriptions belong to separate dialogs. Neither changes the Agent usage layout.
+
+- Compared: `737e399ee83ead86e29b91bc938c47434c42c1e4` (2026-12-26, MOB-010), by source. Only the [phone Leave confirmation](../mobile/index.html) requests the new button sizing in ConfirmModal. Agent usage keeps the previous layout.

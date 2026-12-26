@@ -50,3 +50,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `e0f1e78c0` (2026-12-25). Compared the Settings navigation and route destination by source. The active category gains a tinted background. Routes still opens in Hosting.
 - Compared: `a0d3a75ab` (2026-12-25), the merge of `dev` into `fix/persona-findings`, by source. Settings has a new entry, Outside connections. The entry Routes still opens Hosting, and no route screen changed.
 - Compared: `ab6d57c5a5` (2026-12-25, VC4), by source and by pictures at 1280 px in dark and light: the settings have one more section, Voice control, only in the Mac application. The [voice control mockup](../voice-control/index.html) draws both. No other layout file of these screens changed since the comparison before.
+
+- Compared: `737e399ee83ead86e29b91bc938c47434c42c1e4` (2026-12-26, MOB-010), by source. The Routes mockup does not show the [phone Leave or Runner panels](../mobile/index.html). The larger touch targets apply only to those panels. This layout stays the same.
