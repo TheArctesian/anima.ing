@@ -70,6 +70,7 @@ test('MOB-021: keep typing and both displays reachable at double text size', asy
   for (const [width, height] of [[320, 568], [568, 320]] as const) {
     await page.setViewportSize({ width, height });
     await expect(bar).toBeInViewport({ ratio: 0.99 });
+    expect((await bar.boundingBox())?.height).toBeLessThanOrEqual(48);
     await page.screenshot({ path: info.outputPath('dock-' + String(width) + '.png'), scale: 'css', animations: 'disabled' });
     expect(await bar.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
     const controls = bar.locator('button, select, input');
