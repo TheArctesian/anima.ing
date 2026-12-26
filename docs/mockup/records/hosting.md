@@ -290,3 +290,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `8e4b08513c2fda4e7640139492bcfc3c206a8f3d` (2026-12-26, AOS-051, HSE-015). Reviewed the combined WebKit build at 320px after integrating dev 8ef4348c89. GPU facts remain paired with their labels and Try again stays above navigation. The network name, source commit, expired route and registered receipt wrap at phone width. All 93 Hosting checks passed.
 
 - Compared: `1b479dfd76e0ce36ff6fc694704f1766bed8a0fa` (2026-12-26). WebKit. Read again wraps beneath the 320px error. The 390px inspector shows the complete file hash inside the sheet. 15 browser checks passed across three engines.
+
+- Compared: `6fadc0bfc8a7c4b106a0962db9bb1d543751dd63` (2026-12-27). Compared the Catalogue picker and one-time values at 320px with doubled OpenDyslexic in WebKit. Hide returns focus to the visible operation status. Keyboard traversal from Copy to Hide leaves the status outlined. Repeated status recovery issues only one install request. Browser runs passed 57 Catalogue and Agent usage checks plus 30 shared modal checks.
