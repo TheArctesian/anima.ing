@@ -42,7 +42,7 @@
     {#if report && checkedLabel !== null}
       <span>Last checked <time datetime={report.observedAt}>{checkedLabel}</time></span>
     {/if}
-    <FormButton onclick={refresh} busy={loading}>
+    <FormButton reflow onclick={refresh} busy={loading}>
       {loading ? 'Reading…' : report ? 'Refresh' : 'Read capabilities'}
     </FormButton>
   </div>
