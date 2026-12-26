@@ -203,6 +203,12 @@ impl CloudServer {
         self.server.fault.as_deref()
     }
 
+    /// Whether `importCloudServer` gives a new install code for it: it is not a device, and Anima
+    /// does not install it now.
+    async fn takes_install(&self) -> bool {
+        self.server.takes_install()
+    }
+
     /// The device that it became.
     async fn device(&self, ctx: &Context<'_>) -> Result<Option<Device>> {
         let Some(id) = self.server.device_id else {
