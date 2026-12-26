@@ -1,4 +1,5 @@
 import { admit, draftAttachmentOf, releasePreviews, REFUSAL, type Attachment, type AttachmentSource, type AttachmentState } from './attachments/attach';
+import { draftFor, keepDraft, restoredFiles, waitingFiles } from './run/window-drafts';
 import { PENDING_FULL, roomFor } from './run/pending';
 import type { ComposerEngine, Message, Outcome } from './engine';
 import { boundedExcerpt, contextFits, contextSendBlock, promptWithContext, type ContextCard, type DraftContext } from './context/context';
@@ -8,14 +9,9 @@ import { sendFace, stopAfter, STOP_LANDED_MS, STOP_PENDING_MS, type FollowUp, ty
 
 const CONTEXT_FULL = 'This excerpt does not fit in the draft.';
 
-/** The unsent text of each chat, by the key its page gives: it outlives the composer while the window is open. */
-// eslint-disable-next-line svelte/prefer-svelte-reactivity -- read once when a composer is made, never by an effect
-const kept = new Map<string, Message & { readonly deliveryProblem: string | null }>();
-
 /** One count for every composer: a draft that is opened again keeps its files, and a new file must not take the id of one of them. */
 let serial = 0;
 
-const HELD_FOR_MS = 60 * 60 * 1000;
 const STILL_READING = 'An attachment is still being read.';
 const FAILED_FILE = 'Remove the attachment that failed, then send.';
 
@@ -66,15 +62,13 @@ export class CardState {
     this.#now = now;
     this.#key = key;
     this.modifier = modifier;
-    const draft = key === undefined ? undefined : kept.get(key);
+    const draft = draftFor(key);
     if (draft !== undefined) {
       this.prompt = draft.prompt;
-      this.context = draft.context ?? [];
+      this.context = draft.context;
       this.#deliveryProblem = draft.deliveryProblem;
       this.problem = draft.deliveryProblem;
-      // A file that was on its way when the composer went stopped there.
-      releasePreviews(draft.attachments.filter((attachment) => attachment.state.state === 'reading'));
-      this.attachments = draft.attachments.filter((attachment) => attachment.state.state !== 'reading');
+      this.attachments = restoredFiles(draft.attachments);
     }
   }
 
@@ -111,8 +105,7 @@ export class CardState {
   /** Keeps the unsent text for the next time this chat is opened; the text of a queued message is not the chat's. */
   keep(): void {
     if (this.#key === undefined || this.editing !== null) return;
-    if (this.prompt === '' && this.attachments.length === 0 && this.context.length === 0) kept.delete(this.#key);
-    else kept.set(this.#key, { prompt: this.prompt, attachments: this.attachments, context: this.context, deliveryProblem: this.#deliveryProblem });
+    keepDraft(this.#key, { prompt: this.prompt, attachments: this.attachments, context: this.context, deliveryProblem: this.#deliveryProblem });
   }
 
   /**
@@ -214,7 +207,7 @@ export class CardState {
     const engine = this.#engine();
     const sends = engine.upload !== undefined;
     // The unsent files of the other chats wait at the runner too: what it has no room for is refused here, with words.
-    const room = sends ? roomFor(this.#waiting(), admitted.taken, (entry) => entry.file.size) : { fits: admitted.taken, over: 0 };
+    const room = sends ? roomFor(waitingFiles(this.#key, this.attachments, this.#aside, this.#now), admitted.taken, (entry) => entry.file.size) : { fits: admitted.taken, over: 0 };
     const taken = room.fits;
     const refused = room.over > 0 ? [...admitted.refused, { words: PENDING_FULL }] : admitted.refused;
     const made = taken.map((entry) => {
@@ -231,15 +224,6 @@ export class CardState {
       if (file !== undefined) this.#line = this.#line.then(() => this.#upload(attachment, file, engine)).catch(() => undefined);
     });
     return made.length > 0;
-  }
-
-  /** The files of this window that the runner holds or is taking: of this composer, of the unsent text that is set aside, and of the other chats. */
-  #waiting(): readonly Attachment[] {
-    const others = [...kept].flatMap(([key, draft]) => (key === this.#key ? [] : draft.attachments));
-    const mine = [...this.attachments, ...(this.#aside?.attachments ?? [])];
-    // The runner drops a file that is not sent in one hour: such a file takes no room there.
-    const held = (attachment: Attachment): boolean => attachment.held !== undefined && this.#now() - attachment.held < HELD_FOR_MS;
-    return [...others.filter(held), ...mine.filter((attachment) => held(attachment) || attachment.state.state === 'reading')];
   }
 
   canAddContext(target: string): boolean {
@@ -360,10 +344,7 @@ export class CardState {
   #fill(message: Message | null): void {
     this.prompt = message?.prompt ?? '';
     this.context = message?.context ?? [];
-    // A file that was on its way when it was set aside stopped there: it does not come back as one that is read for ever.
-    const stopped = (message?.attachments ?? []).filter((attachment) => attachment.state.state === 'reading');
-    releasePreviews(stopped);
-    this.attachments = (message?.attachments ?? []).filter((attachment) => !stopped.includes(attachment));
+    this.attachments = restoredFiles(message?.attachments ?? []);
     // Also when the composer is gone while a message went: the sent text must not come back as the unsent text.
     this.keep();
   }
