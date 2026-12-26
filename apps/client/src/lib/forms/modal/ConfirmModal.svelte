@@ -6,6 +6,7 @@
   interface Props {
     open: boolean;
     solid?: boolean;
+    reflow?: boolean;
     title: string;
     body: string;
     lines?: readonly string[];
@@ -15,7 +16,7 @@
     onCancel: () => void;
   }
 
-  const { open, solid = false, title, body, lines = [], confirmLabel, onConfirm, onCancel }: Props = $props();
+  const { open, solid = false, reflow = false, title, body, lines = [], confirmLabel, onConfirm, onCancel }: Props = $props();
   const descriptionId = $props.id();
   let busy = $state(false);
   let done = $state(false);
@@ -54,9 +55,9 @@
     <p class="failure" role="alert">{failure.message}</p>
   {/if}
   {#snippet footer()}
-    <FormButton data-autofocus onclick={onCancel}>Cancel</FormButton>
+    <FormButton {reflow} data-autofocus onclick={onCancel}>Cancel</FormButton>
     <!-- The label stays while busy, so the button keeps its width and Cancel does not move (MOT-007); aria-busy says it works. -->
-    <FormButton tone="danger" onclick={confirm} aria-disabled={busy || done} aria-busy={busy}>
+    <FormButton {reflow} tone="danger" onclick={confirm} aria-disabled={busy || done} aria-busy={busy}>
       {confirmLabel}
     </FormButton>
   {/snippet}
