@@ -16,6 +16,7 @@
   import type { CatalogueMachine, Fit } from './runs';
   import { TIER_LABELS, UNREVIEWED_NOTE, entryMark, signInLine, unreviewed } from './entry';
   import type { Installs } from './install/installs.svelte';
+  import OperationFacts from './install/OperationFacts.svelte';
   import ShownOnce from './install/ShownOnce.svelte';
 
   /**
@@ -113,11 +114,7 @@
         <p class="reason" id="install-reason" role="status" tabindex="-1" bind:this={status}><Icon name="carbon:information" size="sm" />{line}</p>
         {#if progress?.incompatible}<Versions />{/if}
         {#if progress?.apply !== undefined}
-          <dl class="facts" aria-label="Install operation">
-            <dt>Operation ID</dt><dd class="mono">{progress.apply.id}</dd>
-            <dt>{progress.canRetryRead ? 'Last observed apply state' : 'Apply state'}</dt><dd>{progress.apply.state}</dd>
-            <dt>{progress.canRetryRead ? 'Last observed health' : 'Observed health'}</dt><dd>{progress.apply.health?.replaceAll('_', ' ') ?? 'Unavailable'}</dd>
-          </dl>
+          <OperationFacts apply={progress.apply} lastObserved={progress.canRetryRead} />
           {#if progress.canRetryRead}
             <div><FormButton reflow size="sm" tone="secondary" busy={progress.running} onclick={() => void installs?.retryRead(entry.id)}>Retry status read</FormButton></div>
           {/if}
@@ -278,7 +275,6 @@
   }
 
   .word.quiet,
-  dt,
   .why {
     color: var(--text-secondary);
   }
@@ -294,24 +290,6 @@
 
   .word.down {
     color: var(--status-down);
-  }
-
-  .facts {
-    display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    gap: var(--space-1) var(--space-4);
-    inline-size: 100%;
-    margin: 0;
-    font-size: var(--text-sm);
-  }
-
-  dd {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    margin: 0;
-    overflow-wrap: anywhere;
-    color: var(--text);
   }
 
   .mono {
@@ -338,10 +316,6 @@
     .why {
       grid-column: 1 / -1;
       grid-row: 2;
-    }
-
-    .facts {
-      grid-template-columns: minmax(0, 1fr);
     }
   }
 
