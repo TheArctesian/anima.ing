@@ -16,7 +16,7 @@ const OUTPUT_LIMIT: u64 = 1024 * 1024;
 
 /// The only search path a command gets: the daemon's own environment is not passed on.
 #[cfg(unix)]
-const PATH: &str = "/run/current-system/sw/bin:/usr/sbin:/usr/bin:/sbin:/bin";
+pub(crate) const PATH: &str = "/run/current-system/sw/bin:/usr/sbin:/usr/bin:/sbin:/bin";
 
 const EXIT_GRACE: Duration = Duration::from_secs(1);
 
@@ -42,7 +42,11 @@ pub enum CommandError {
     #[error("{program} did not finish in time")]
     Timeout { program: &'static str },
     #[error("{program} failed")]
-    Failed { program: &'static str },
+    Failed {
+        program: &'static str,
+        /// What it printed before it failed; never in the message of the error (LOG-007).
+        output: Vec<u8>,
+    },
 }
 
 impl FixedCommand {
@@ -63,6 +67,18 @@ impl FixedCommand {
             output_limit: OUTPUT_LIMIT,
         };
         capture(&mut command, self.program, bounds).await
+    }
+
+    /// As [`Self::run`], for `df`: it fails when it cannot read one mount, such as the FUSE
+    /// folder of a different user, and still prints each mount that it can read.
+    ///
+    /// # Errors
+    /// As [`Self::run`]; a failure only when the command printed nothing.
+    pub async fn run_in_part(&self) -> Result<Vec<u8>, CommandError> {
+        match self.run().await {
+            Err(CommandError::Failed { output, .. }) if !output.is_empty() => Ok(output),
+            answer => answer,
+        }
     }
 }
 
@@ -123,7 +139,10 @@ pub async fn capture(
     #[cfg(windows)]
     let mut group = Group::of(&child).map_err(|source| CommandError::Start { program, source })?;
     let Some(stdout) = child.stdout.take() else {
-        return Err(CommandError::Failed { program });
+        return Err(CommandError::Failed {
+            program,
+            output: Vec::new(),
+        });
     };
     let mut output = Vec::new();
     let mut reader = stdout.take(bounds.output_limit);
@@ -145,7 +164,7 @@ pub async fn capture(
     };
     match exited {
         Ok(status) if status.success() => Ok(output),
-        _ => Err(CommandError::Failed { program }),
+        _ => Err(CommandError::Failed { program, output }),
     }
 }
 
@@ -245,6 +264,19 @@ mod tests {
             command("sleep", &["5"]).run().await,
             Err(CommandError::Timeout { .. })
         ));
+    }
+
+    #[tokio::test]
+    async fn met_002_a_command_that_fails_in_part_can_give_what_it_printed() {
+        let in_part = command("sh", &["-c", "echo row; exit 1"]);
+        assert!(matches!(
+            in_part.run().await,
+            Err(CommandError::Failed { .. })
+        ));
+        let out = in_part.run_in_part().await.expect("the row is the answer");
+        assert_eq!(out, b"row\n");
+        assert!(command("false", &[]).run_in_part().await.is_err());
+        assert!(command("sleep", &["5"]).run_in_part().await.is_err());
     }
 
     #[tokio::test]

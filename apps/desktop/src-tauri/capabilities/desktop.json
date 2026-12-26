@@ -17,6 +17,7 @@
     "allow-agent-runner-watch",
     "allow-agent-thread-notify",
     "allow-model-chat-models",
+    "allow-model-chat-accounts",
     "allow-model-chat-send",
     "allow-model-chat-cancel",
     "allow-model-chat-endpoints",

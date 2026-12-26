@@ -8,7 +8,6 @@
   import IconButton from '../kit/IconButton.svelte';
   import Tooltip from '../kit/Tooltip.svelte';
   import { chordText, MODE_SHORTCUT, parseChord, pressedIs } from '../palette/keys/keymap';
-  import TopBand from '../shell/TopBand.svelte';
   import PlainChat from './plain/PlainChat.svelte';
   import { saveWindowMode, windowMode, type CodeMode } from './preference';
 
@@ -65,13 +64,10 @@
   </div>
   {/if}
   <div class:inactive={mode === 'chat'} inert={mode === 'chat'} aria-hidden={mode === 'chat'}>
-    <CodePage {localProject} {store} {onnodes} active={active && mode === 'code'} onModeSwitch={visible ? toggle : undefined} />
+    <CodePage {localProject} {store} {onnodes} active={active && mode === 'code'} onScreen={active} onModeSwitch={visible ? toggle : undefined} />
   </div>
   {#if chatOpened}
     <section class="chat" aria-label="Chat" hidden={mode !== 'chat'}>
-      <TopBand clearsWindowControls>
-        <h1>Chat</h1>
-      </TopBand>
       <PlainChat {selection} />
     </section>
   {/if}
@@ -104,27 +100,26 @@
     opacity: 0;
   }
 
+  /* The menus and popups of Chat stand on the surface of its message box, with the same quiet line. */
   .chat {
+    --surface-overlay: var(--surface-raised);
+    --border-strong: var(--border-subtle);
+    --code-composer-popup: var(--surface-raised);
+    --code-composer-picker-surface: var(--surface-raised);
+
     position: absolute;
     inset: 0;
-    inset-block-end: var(--phone-bar-block-size, 0px);
     display: flex;
     flex-direction: column;
     background: var(--surface-base);
   }
 
-  .chat :global([data-code-band]),
+  .chat :global([data-switch-room] > [data-code-band]),
   .modes.visible :global([data-code-page] .inbox [data-code-band]) {
     padding-inline-start: calc(var(--space-3) * 2 + var(--control-sm) + var(--code-mode-space));
   }
 
   .chat[hidden] {
     display: none;
-  }
-
-  h1 {
-    margin: 0;
-    font-size: var(--text-md);
-    font-weight: var(--weight-medium);
   }
 </style>

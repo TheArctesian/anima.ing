@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import './git.css';
   import GitIcon, { type GitIconName } from './GitIcon.svelte';
   import { elapsed } from './git';
@@ -42,7 +43,7 @@
   <header>
     <GitIcon name="folder-git-2" />
     <span class="title" role="status">{TITLES[outcome]}</span>
-    <span class="time">{elapsed(seconds)}</span>
+    <span class="time"><Odometer value={elapsed(seconds)} /></span>
   </header>
   <ol>
     {#each stages as stage (stage.name)}

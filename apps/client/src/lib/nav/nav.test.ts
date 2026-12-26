@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HubStatus } from '$lib/hub/hub';
-import { DEVICES, HOSTING, hubName, isActive, SETTINGS, statusLabel, unreachableBanner } from './nav';
+import { DEVICES, HOSTING, hubName, isActive, isActiveOnPhone, PHONE_DESTINATIONS, SETTINGS, statusLabel, unreachableBanner } from './nav';
 
 const NOW = new Date('2026-11-04T10:00:00Z');
 const status = (connection: HubStatus['connection'], lastContactAt: Date | null = null): HubStatus => ({
@@ -30,10 +30,17 @@ describe('navigation view logic', () => {
     expect(isActive(SETTINGS, '/hosting/routes')).toBe(false);
   });
 
+  it('MOB-010: on a phone a page with no place in the bar marks the item that opens it, and each page marks one item', () => {
+    const marked = (pathname: string) => PHONE_DESTINATIONS.filter((item) => isActiveOnPhone(item, pathname)).map((item) => item.label);
+    for (const page of ['/projects/p1', '/library', '/builds', '/vpn', '/extensions']) expect(marked(page)).toEqual(['Extensions']);
+    for (const page of ['/logs', '/settings']) expect(marked(page)).toEqual(['Settings']);
+    expect(marked('/hosting/routes')).toEqual(['Hosting']);
+  });
+
   it('NET-004: the banner names the problem, the hub, the advice and the data age', () => {
     const lastContactAt = new Date(NOW.getTime() - 2 * 3_600_000);
     expect(unreachableBanner(status('unreachable', lastContactAt), 'https://hub.anima.ing', NOW, false)).toEqual({
-      title: 'Not on the network',
+      title: 'We can’t reach your hub',
       origin: 'https://hub.anima.ing',
       advice: 'Check the VPN client',
       age: 'Data from 2 hours ago',

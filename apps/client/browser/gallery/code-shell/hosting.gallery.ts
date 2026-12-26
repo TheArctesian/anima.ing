@@ -132,7 +132,7 @@ for (const chosen of MODES.filter((mode) => !mode.dyslexic && mode.width === 128
       for (const width of [1440, 1920, 2560]) await expectHostingEdges(page, width);
       await sections.getByRole('button', { name: 'Collapse Hosting sidebar' }).click();
       await expectHostingEdges(page, 2560);
-      await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click();
+      await page.getByRole('button', { name: 'Expand sidebar', exact: true }).click();
       await expectHostingEdges(page, 1920);
       await sections.getByRole('button', { name: 'Expand Hosting sidebar' }).click();
       await expectHostingEdges(page, 1920);
@@ -158,13 +158,7 @@ test('H148 keeps the current model destination when a phone menu closes after re
   const nav = page.getByRole('navigation', { name: 'Hosting sections' });
   await nav.getByRole('button', { name: 'Collapse Hosting sidebar' }).click();
   await page.setViewportSize({ width: 320, height: HEIGHT });
-  const menu = nav.getByRole('button', { name: 'Hosting menu' });
-  await menu.press('Enter');
-  await expect(nav.getByRole('link')).toHaveCount(8);
-  await nav.getByRole('button', { name: 'Model sections' }).press('Enter');
-  await menu.press('Space');
-  await expect(nav.getByRole('link')).toHaveCount(1);
-  await expect(nav.getByRole('link', { name: 'Library' })).toHaveAttribute('aria-current', 'page');
+  await expect(nav.getByRole('combobox', { name: 'Hosting section' })).toHaveValue('/hosting/library');
   await page.setViewportSize({ width: mode.width, height: HEIGHT });
   await expect(nav.getByRole('button', { name: 'Expand Hosting sidebar' })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Library' })).toBeVisible();

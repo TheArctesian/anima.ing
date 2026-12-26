@@ -186,14 +186,18 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .title { font-size: var(--t-xl); font-weight: 500; line-height: 1.2; }
 
 /* ---------- Navigation bar ---------- */
-.v2 .side { width: 224px; flex: none; display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4) var(--space-2); background: var(--surface-base); }
+.v2 .side { width: 232px; flex: none; display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4) var(--space-3); background: var(--surface-base); }
 .v2 .brand { display: flex; align-items: center; gap: var(--space-2); height: var(--control-md); padding: 0 var(--space-2); font-size: var(--t-lg); }
 .v2 .brand i { width: var(--icon-lg); height: var(--icon-lg); border: var(--border-focus) solid var(--accent); border-radius: var(--radius-sm); }
 .v2 .jump { display: flex; align-items: center; gap: var(--space-2); height: var(--control-md); padding: 0 var(--space-2); border: var(--border-thin) solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface-sunken); color: var(--text-secondary); font-size: var(--t-sm); }
 .v2 .kbd { margin-left: auto; font-family: var(--font-mono); font-size: var(--t-xs); color: var(--text-secondary); padding: 0 var(--space-1); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-sm); }
 .v2 .nav { display: flex; flex-direction: column; gap: var(--space-1); }
-.v2 .nav a { display: flex; align-items: center; gap: var(--space-3); height: var(--control-md); padding: 0 var(--space-2); border-radius: var(--radius-md); color: var(--text-secondary); }
-.v2 .nav a.on { background: var(--surface-selected); color: var(--text); font-weight: 500; }
+.v2 .nav a { display: flex; align-items: center; gap: var(--space-3); height: var(--control-lg); padding: 0 var(--space-3); border-radius: 12px; color: var(--text-secondary); }
+.v2 .nav a.on { background: var(--surface-selected); color: var(--accent); font-weight: 500; position: relative; }
+.v2 .nav a.on::before { content: ""; position: absolute; inset: 12px auto 12px 4px; width: 2px; border-radius: 2px; background: var(--accent); }
+.v2 .nav[aria-label="Live sessions"] { background: var(--surface-raised); border-radius: 12px 12px 0 0; margin-bottom: calc(-1 * var(--space-3)); }
+.v2 .nav[aria-label="Live sessions"] + .hubcard { border: 0; background: var(--surface-raised); border-radius: 0 0 12px 12px; }
+.v2 .nav .n { padding: 0 6px; border-radius: 12px; background: var(--surface-sunken); }
 .v2 .nav a.on .ic { color: var(--accent); }
 .v2 .nav .n { margin-left: auto; font-size: var(--t-xs); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .v2 .nav .n.bad { color: var(--status-down-text); }
@@ -449,7 +453,11 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .fig { display: grid; padding: var(--space-3) var(--space-4); background: var(--surface-raised); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); color: var(--text); text-decoration: none; font-size: var(--t-sm); }
 .v2 .fig b { font-size: var(--t-2xl); font-weight: 500; font-variant-numeric: tabular-nums; }
 .v2 .fig span + span { color: var(--text-secondary); }
-.v2 .fig .w { color: var(--status-warning-text); }
+.v2 .figs:has(a.fig) { display: flex; flex-wrap: wrap; padding: var(--space-1); gap: var(--space-1); border-radius: 12px; border: 1px solid var(--border-subtle); background: var(--surface-raised); }
+.v2 a.fig { display: flex; align-items: baseline; gap: var(--space-1); padding: var(--space-2) var(--space-3); border: none; font-size: var(--t-sm); color: var(--text-secondary); }
+.v2 a.fig span:first-of-type { order: -1; }
+.v2 a.fig b { color: var(--text); font-size: var(--t-lg); }
+.v2 a.fig:hover { background: var(--surface-hover); }
 .v2 .concerns { container-type: inline-size; list-style: none; margin: 0; padding: 0; border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); font-size: var(--t-sm); }
 .v2 .concerns li { display: grid; grid-template-columns: minmax(0, max-content) minmax(35%, 1fr) max-content; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); }
 .v2 .concerns li + li { border-top: var(--border-thin) solid var(--border-subtle); }
@@ -711,14 +719,13 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 </figure>
 <figure>
 <div class="v2 host-phone" data-theme="light">
-<nav aria-label="Hosting sections" style="display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2)">
-  <button class="btn" aria-expanded="false" type="button">Hosting ▾</button>
-  <a href="#hosting-section-1" aria-current="page" class="btn" style="background:var(--accent-tint)">Applications</a>
-</nav>
-<h2 class="title">Applications</h2>
-<p class="sec">Applications and containers across your machines.</p>
+<label><span hidden>Hosting section</span><select aria-label="Hosting section" style="width:100%;height:44px"><optgroup label="Run"><option>Machines</option><option selected>Applications</option><option>Catalogue</option></optgroup><optgroup label="Models"><option>Models</option><option>Library</option><option>Hugging Face</option></optgroup><optgroup label="Data and addresses"><option>Storage</option><option>Routes</option></optgroup><optgroup label="Development"><option>Projects</option><option>Builds</option></optgroup></select></label>
+<div style="display:flex;gap:8px;margin:12px 0"><div class="seg" role="group" aria-label="List" style="flex:1;height:44px"><button class="on" type="button" style="flex:1">Applications</button><button type="button" style="flex:1">Containers</button></div><button class="btn primary" type="button" style="height:44px">+ Deploy Compose</button></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 0;border-block:1px solid var(--border-subtle)"><span><b>6</b> Machines online<br><span class="sec">1 needs you</span></span><span><b>9</b> Applications running</span><span><b>5</b> Routes verified</span><span class="sec">▸ 3 issues need your attention</span></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0"><div class="seg" role="group" aria-label="Show" style="flex:1 0 100%;height:44px"><button class="on" type="button" style="flex:1">All 10</button><button type="button" style="flex:1">Needs you 2</button><button type="button" style="flex:1">Unmanaged 1</button></div><label class="field" style="flex:1 0 100%;height:44px"><input placeholder="Find an application" aria-label="Find an application"></label><button class="btn" style="flex:1 1 45%;flex-basis:38%;height:44px" type="button">All machines ▾</button><button class="btn" style="flex:1;height:44px" type="button">Name ▾</button><button class="btn" style="width:44px;height:44px" type="button" aria-label="Refresh">↻</button><span class="sec" style="flex:1 0 100%">Read 12 s ago</span><button class="btn" style="flex:1 1 45%;height:44px" type="button">Recover installs</button><button class="btn" style="flex:1 1 45%;height:44px" type="button">Install from catalogue</button><button class="btn" style="flex:1 1 45%;height:44px" type="button">Resource use</button><button class="btn" style="flex:1 1 45%;height:44px" type="button">Look for newer images</button></div>
+<ul style="list-style:none;margin:0;padding:0;font-size:var(--t-sm)"><li style="display:grid;grid-template-columns:32px minmax(0,1fr) auto auto;gap:0 8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border-subtle)"><span class="tag" aria-hidden="true" style="width:32px;height:32px;display:grid;place-items:center">i</span><b>immich</b><span class="st up">Running</span><span aria-hidden="true">›</span><span class="sec" style="grid-column:2/-1">pop-os</span><span class="sec" style="grid-column:2/-1">CPU 5.1 % &nbsp; Memory 257 MiB</span><a class="link" style="grid-column:2/-1;line-height:44px" href="#hosting-section-7">photos.example.net</a></li><li style="display:grid;grid-template-columns:32px minmax(0,1fr) auto auto;gap:0 8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border-subtle)"><span class="tag" aria-hidden="true" style="width:32px;height:32px;display:grid;place-items:center">s</span><b>samba</b><span class="st unk">Exited</span><span aria-hidden="true">›</span><span class="sec" style="grid-column:2/-1">nas</span></li></ul>
 </div>
-<figcaption>Frame 27a, light, 390 px. Open the Hosting menu for the destinations. The current section stays visible when closed.</figcaption>
+<figcaption>Frame 27a, light, 390 px (HSE-012). One choice names the section and opens the others. The tools fill whole rows, each at least 44 px high. A row has its name, machine, state, readings and routes; a tap opens its details. A row of Containers keeps Log and Actions at its end.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="width: 1280px; height: 1340px;">
@@ -755,13 +762,14 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
       <a class="fig" href="#"><b>7</b><span>Applications running</span><span class="w">3 need you</span></a>
       <a class="fig" href="#"><b>5</b><span>Routes proven</span><span class="w">1 needs you</span></a>
     </div>
+    <details open><summary style="color: var(--status-degraded-text)">5 things to check</summary>
     <ul class="concerns" aria-label="What needs you">
       <li><b>mini</b><span class="sec">Offline 2 h</span><a class="link" href="#">Open device</a></li>
       <li><b>Tracks on pop-os · Managed …000000a1</b><span class="sec">Partly running</span><a class="link" href="#">Show</a></li>
       <li><b>Uptime Kuma on pop-os</b><span class="sec">Stopped</span><a class="link" href="#">Show</a></li>
       <li><b>Jellyfin on nas</b><span class="sec">A newer image: 10.10.4</span><a class="link" href="#">Show</a></li>
       <li><b>wiki.example.com</b><span class="sec">Waits for TXT record</span><a class="link" href="#">Open route</a></li>
-    </ul>
+    </ul></details>
     <div class="toolbar">
       <label class="field" style="width: 320px"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg><input placeholder="Find on any machine" aria-label="Find an application or a container on any machine"></label>
       <button class="btn" type="button">Machine: All machines ▾</button>
@@ -984,13 +992,14 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
       <a class="fig" href="#"><b>7</b><span>Applications running</span><span class="w">3 need you</span></a>
       <a class="fig" href="#"><b>5</b><span>Routes proven</span><span class="w">1 needs you</span></a>
     </div>
+    <details open><summary style="color: var(--status-degraded-text)">5 things to check</summary>
     <ul class="concerns" aria-label="What needs you">
       <li><b>mini</b><span class="sec">Offline 2 h</span><a class="link" href="#">Open device</a></li>
       <li><b>Tracks on pop-os · Managed …000000a1</b><span class="sec">Partly running</span><a class="link" href="#">Show</a></li>
       <li><b>Uptime Kuma on pop-os</b><span class="sec">Stopped</span><a class="link" href="#">Show</a></li>
       <li><b>Jellyfin on nas</b><span class="sec">A newer image: 10.10.4</span><a class="link" href="#">Show</a></li>
       <li><b>wiki.example.com</b><span class="sec">Waits for TXT record</span><a class="link" href="#">Open route</a></li>
-    </ul>
+    </ul></details>
     <div class="toolbar">
       <label class="field" style="width: 320px"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg><input placeholder="Find on any machine" aria-label="Find an application or a container on any machine"></label>
       <button class="btn" type="button">Machine: All machines ▾</button>
@@ -1659,7 +1668,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     <li style="position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 130px 10px 0; border-bottom: 1px solid var(--border-subtle)"><b>immich-server</b><span class="sec">Container of immich</span><span class="st up">Running</span><span style="position:absolute; right:0; top:50%; transform: translateY(-50%)"><span class="btn quiet">Details</span> <span class="btn quiet">Log</span></span></li>
   </ul>
 </div>
-<figcaption>Frame 6, light, 390 px: Hosting, section Applications on a phone (HSE-012, task H42). Under each machine header, the rows show names and states without column headers. A standalone container’s full image reference wraps across the row above its state and actions. Compose projects and their nested containers retain their grouped layout. Storage (Frame 5) has the same form: the name of the volume, with what uses it and its size below it. Where Hosting is in the phone navigation is the mobile plan's.</figcaption>
+<figcaption>Frame 6, light, 390 px: the containers of one machine on a phone, in the tab of its device page (HSE-008, task H42); Hosting > Applications on a phone is Frame 27a. Under each machine header, the rows show names and states without column headers. A standalone container’s full image reference wraps across the row above its state and actions. Compose projects and their nested containers retain their grouped layout. Storage (Frame 5) has the same form: the name of the volume, with what uses it and its size below it. Where Hosting is in the phone navigation is the mobile plan's.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="width: 1280px; height: 1120px;">

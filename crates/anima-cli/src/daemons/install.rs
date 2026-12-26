@@ -1,7 +1,7 @@
 //! Enrol the current private-link computer without exposing either enrolment credential.
 use crate::{failure::Failure, hub::HubError, invocation::Invocation};
 use graphql_client::GraphQLQuery;
-use std::{process::Stdio, time::Duration};
+use std::{io::IsTerminal as _, path::PathBuf, process::Stdio, time::Duration};
 use tokio::{io::AsyncWriteExt as _, process::Command};
 use zeroize::Zeroizing;
 
@@ -23,6 +23,9 @@ pub struct InstallArgs {
     /// The same computer name used for browser approval.
     #[arg(long)]
     computer: Option<String>,
+    /// Do not set this computer up to host applications.
+    #[arg(long)]
+    no_hosting: bool,
 }
 
 impl InstallArgs {
@@ -63,23 +66,46 @@ impl InstallArgs {
         let code = Zeroizing::new(answer?.claim_computer_enrolment.code);
         let origin = hub.origin().as_text();
         run_daemon(&["enrol", "--hub", &origin, "-"], Some(&code)).await?;
-        run_daemon(&["install"], None).await?;
+        run_daemon(&["install", "--no-hosting"], None).await?;
         invocation
             .output
             .note("This computer is enrolled. Its daemon is installed as a user service.");
+        if !self.no_hosting && std::io::stdin().is_terminal() {
+            set_up_hosting(invocation).await;
+        }
         Ok(())
     }
 }
 
-async fn run_daemon(args: &[&str], input: Option<&str>) -> Result<(), Failure> {
-    let program = std::env::current_exe()
+/// The daemon asks its question in this terminal. The computer is a device already, so a refusal or
+/// a failure here is not one of the enrolment.
+async fn set_up_hosting(invocation: &Invocation) {
+    let set_up = match program() {
+        Ok(program) => Command::new(program)
+            .args(["applications", "setup"])
+            .status()
+            .await
+            .is_ok_and(|status| status.success()),
+        Err(_) => false,
+    };
+    if !set_up {
+        invocation.output.note(
+            "This computer does not host applications yet. Run `anima-daemon applications on` to try again.",
+        );
+    }
+}
+
+/// The daemon program of the same release bundle.
+pub(crate) fn program() -> Result<PathBuf, Failure> {
+    std::env::current_exe()
         .ok()
         .and_then(|path| path.parent().map(|parent| parent.join("anima-daemon")))
         .filter(|path| path.is_file())
-        .ok_or_else(|| {
-            failed("Install the Anima release bundle before enrolling this computer.")
-        })?;
-    let mut child = Command::new(program)
+        .ok_or_else(|| failed("Install the Anima release bundle on this computer first."))
+}
+
+async fn run_daemon(args: &[&str], input: Option<&str>) -> Result<(), Failure> {
+    let mut child = Command::new(program()?)
         .args(args)
         .kill_on_drop(true)
         .stdin(if input.is_some() {

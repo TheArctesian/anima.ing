@@ -1,51 +1,11 @@
 //! Read a bounded prefix of GGUF metadata. Only the worker decides actual model support.
 pub(in crate::model) mod cache;
-use std::{io::Read as _, path::Path};
-
-fn prefix(path: &Path) -> Option<Vec<u8>> {
-    let (file, _) = crate::model::load::files::open(path).ok()?;
-    let mut bytes = Vec::new();
-    file.take(256 << 10).read_to_end(&mut bytes).ok()?;
-    Some(bytes)
-}
+use crate::model::load::files::prefix;
+pub(in crate::model) use daemon_core::model_work::files::gguf::{number, skip, string};
+use std::path::Path;
 
 pub(super) fn sparse(path: &Path) -> bool {
     prefix(path).is_some_and(|bytes| experts(&bytes) == Some(true))
-}
-
-pub(in crate::model) fn number<const N: usize>(data: &mut &[u8]) -> Option<[u8; N]> {
-    data.split_off(..N)?.try_into().ok()
-}
-
-pub(in crate::model) fn string<'a>(data: &mut &'a [u8]) -> Option<&'a str> {
-    let length = usize::try_from(u64::from_le_bytes(number(data)?)).ok()?;
-    std::str::from_utf8(data.split_off(..length)?).ok()
-}
-
-pub(in crate::model) fn skip(data: &mut &[u8], kind: u32) -> Option<()> {
-    let (kind, count) = if kind == 9 {
-        (
-            u32::from_le_bytes(number(data)?),
-            usize::try_from(u64::from_le_bytes(number(data)?)).ok()?,
-        )
-    } else {
-        (kind, 1)
-    };
-    let width = match kind {
-        0 | 1 | 7 => 1,
-        2 | 3 => 2,
-        4..=6 => 4,
-        10..=12 => 8,
-        8 => {
-            for _ in 0..count {
-                string(data)?;
-            }
-            return Some(());
-        }
-        _ => return None,
-    };
-    data.split_off(..count.checked_mul(width)?)?;
-    Some(())
 }
 
 fn experts(mut data: &[u8]) -> Option<bool> {

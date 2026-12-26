@@ -153,6 +153,7 @@ const fn runtime(format: Format) -> &'static str {
         Format::Gguf => "llama.cpp",
         Format::Mlx => "mlx",
         Format::Safetensors => "vllm",
+        Format::OnnxTransducer => "anima_speech",
     }
 }
 

@@ -19,6 +19,7 @@ export const DESKTOP_MAC: Capabilities = {
   localModels: true,
   commandLine: true,
   stayAwake: true,
+  voiceControl: true,
   localHub: true,
   deviceLink: true,
   cloudAccount: true,

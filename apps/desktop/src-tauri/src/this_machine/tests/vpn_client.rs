@@ -13,7 +13,8 @@ use serde_json::{Value, json};
 use super::super::vpn_client::{CLIENT_PATIENCE, own_address, running_address, signed_in_to};
 
 const ANIMA_LOGIN_SERVER: &str = "https://hs.anima.ing";
-const PATIENCE: Duration = Duration::from_millis(500);
+/// macOS can take more than half a second to start a program file for the first time.
+const PATIENCE: Duration = Duration::from_secs(10);
 const ANIMA_ADDRESS: Ipv4Addr = Ipv4Addr::new(100, 101, 0, 9);
 
 fn prefs(control_url: &str, logged_out: bool) -> Value {

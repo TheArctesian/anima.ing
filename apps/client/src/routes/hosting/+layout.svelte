@@ -1,118 +1,19 @@
 <script lang="ts">
-  import { pageTitle } from '$lib/page/title';
   import type { Snippet } from 'svelte';
-  import { useExtensions } from '$lib/extensions/store.svelte';
   import { page } from '$app/state';
-  import { hostingApi } from '$lib/hosting/api';
-  import { provideHead } from '$lib/hosting/sections/head.svelte';
-  import HostingSections from '$lib/hosting/sections/HostingSections.svelte';
-  import { sectionOf } from '$lib/hosting/sections/sections';
-  import { useHub } from '$lib/hub/context';
-  import { resolve as entrance } from '$lib/motion/roles/resolve';
+  import { workspaceHost } from '$lib/page/workspace/context';
+  import { HOSTING_SECTIONS } from '$lib/hosting/sections/sections';
+  import HostingFrame from './HostingFrame.svelte';
 
   const { children }: { children: Snippet } = $props();
-  const extensions = useExtensions();
-  const projectsOn = $derived(extensions.status === 'ready' && extensions.isOn('projects')
-    && extensions.settled.some((item) => item.key === 'projects' && item.on));
-  const current = $derived(sectionOf(page.url.pathname));
-  const head = provideHead();
-  const api = hostingApi(useHub());
-  let elsewhere = $state<number | null>(null);
-  const online = $derived(head.inventory === undefined ? elsewhere :
-    head.inventory.status === 'ready' ? head.inventory.places.filter((place) => place.state === 'UP').length : null);
-
-  // Applications already loads this SSH-enabled cohort. Elsewhere only read the machine list.
-  $effect(() => {
-    elsewhere = null;
-    if (page.route.id === '/hosting') return;
-    let active = true;
-    void api.machines().then((answer) => {
-      if (active && answer.ok) elsewhere = answer.value.filter((machine) => machine.state === 'UP').length;
-    });
-    return () => { active = false; };
-  });
+  const host = workspaceHost();
+  const retained = $derived(host && (HOSTING_SECTIONS.some((section) => section.path === page.route.id && !section.projects) ||
+    ['/hosting/[section=copies]', '/hosting/install-history', '/hosting/machines/[machine]',
+      '/hosting/machines/[machine]/containers/[container]', '/hosting/storage/[machine]/volume'].includes(page.route.id ?? '')));
 </script>
 
-<svelte:head><title>{pageTitle(`Hosting · ${current.title}`)}</title></svelte:head>
-
-<div class="hosting">
-  <HostingSections {current} {online} {projectsOn} />
-  <section class="page" aria-labelledby="hosting-section" data-section="hosting-{current.title.toLowerCase()}">
-    <header {@attach entrance()}>
-      <div>
-        <h1 id="hosting-section"><span aria-hidden="true">Hosting</span>{current.title}</h1>
-        {#if !current.bare}<p>{current.description}</p>{/if}
-      </div>
-      {@render head.actions?.()}
-    </header>
-    {#if current.projects && !projectsOn}
-      <p role="status">{extensions.status === 'loading' ? 'Checking Projects…' : 'The Projects extension is unavailable.'}</p>
-    {:else}
-      {@render children()}
-    {/if}
-  </section>
-</div>
-
-<style>
-  .hosting {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: var(--space-5);
-    align-items: start;
-    --hosting-inset: calc(var(--page-gutter) + var(--page-room, 0px));
-
-    margin-inline-start: calc(-1 * var(--hosting-inset));
-    margin-inline-end: calc(var(--space-5) - var(--hosting-inset));
-  }
-
-  .page {
-    min-inline-size: 0;
-    container-type: inline-size;
-    display: flex;
-    flex-direction: column;
-  }
-
-  header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-    margin-block-end: var(--space-5);
-  }
-
-  h1 {
-    margin: 0;
-    color: var(--text);
-    font-size: var(--text-xl);
-    font-weight: var(--weight-medium);
-    line-height: var(--leading-tight);
-  }
-
-  h1 span {
-    font-size: var(--text-md);
-    color: var(--text-secondary);
-    font-weight: var(--weight-regular);
-  }
-  h1 span::after {
-    content: '›';
-    margin-inline: var(--space-3);
-    color: var(--text-tertiary);
-  }
-
-  p {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  @media (max-width: 1100.98px) {
-    .hosting { gap: var(--space-4); }
-  }
-
-  @media (max-width: 767.98px) {
-    .hosting { grid-template-columns: minmax(0, 1fr); margin-inline: 0; }
-  }
-</style>
+{#if retained}
+  {@render children()}
+{:else}
+  <HostingFrame>{@render children()}</HostingFrame>
+{/if}

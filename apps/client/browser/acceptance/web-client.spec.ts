@@ -13,8 +13,9 @@ test.use({ signedIn: true });
 test.describe('what works', () => {
   test('CLI-001: the device list shows every device with its status', async ({ page }) => {
     await openDevices(page);
-    for (const name of DEVICE_NAMES) await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
-    await expect(page.getByText('Up', { exact: true })).toHaveCount(DEVICE_NAMES.length);
+    const table = page.getByRole('table', { name: 'Devices' });
+    for (const name of DEVICE_NAMES) await expect(table.getByRole('link', { name, exact: true })).toBeVisible();
+    await expect(table.getByRole('cell').getByText('Up', { exact: true })).toHaveCount(DEVICE_NAMES.length);
   });
 
   test('CLI-001: a device opens in the detail view with its tabs, its checks and its SSH host key', async ({ page }) => {
@@ -23,6 +24,7 @@ test.describe('what works', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'gpu-box' })).toBeVisible();
     await expect(page).toHaveURL(`${HUB_ORIGIN}/devices/${DEVICE_IDS.gpuBox}`);
     for (const name of ['Overview', 'Checks', 'Sessions', 'Logs', 'Settings']) await expect(page.getByRole('tab', { name })).toBeVisible();
+    await page.getByRole('tabpanel', { name: 'Overview' }).getByText('Device details', { exact: true }).click();
     await expect(page.getByText('ssh-ed25519', { exact: false })).toBeVisible();
     await page.getByRole('tab', { name: 'Checks' }).click();
     await expect(page.getByRole('tabpanel', { name: 'Checks' })).toBeVisible();
@@ -64,14 +66,22 @@ test.describe('what works', () => {
 });
 
 test.describe('what the web client leaves to the desktop app', () => {
-  test('CLI-001, UPD-001, LOG-008: Settings has no Updates row and no log folder button', async ({ page }) => {
-    await page.goto(`${HUB_ORIGIN}/settings`, { waitUntil: 'domcontentloaded' });
-    await expect(page.getByRole('heading', { level: 2, name: 'Appearance' })).toBeVisible();
-    await expect(page.getByRole('heading', { level: 2, name: 'API keys' })).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Updates' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /update/i })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /log folder/i })).toHaveCount(0);
-    await expect(page.getByText(/update/i)).toHaveCount(0);
+  test('CLI-001, UPD-001, LOG-008: no section of Settings updates the application or opens the log folder', async ({ page }) => {
+    // The address of the desktop section gives the first section here.
+    await page.goto(`${HUB_ORIGIN}/settings#settings-updates`, { waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('heading', { level: 2, name: 'Account' })).toBeVisible();
+    const index = page.getByRole('navigation', { name: 'Settings sections' });
+    const names = await index.getByRole('link').allInnerTexts();
+    expect(names).toEqual(expect.arrayContaining(['Appearance', 'API keys']));
+    expect(names).not.toContain('App and tools');
+    for (const name of names) {
+      await index.getByRole('link', { name, exact: true }).click();
+      await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: /log folder/i })).toHaveCount(0);
+      // The daemons of the machines are updated by the hub, so that section is in each client (U7).
+      if (name === 'Machine updates') continue;
+      await expect(page.getByRole('main').getByRole('region').getByText(/update/i)).toHaveCount(0);
+    }
   });
 
   test('CLI-001: Add device can enroll another device from the browser', async ({ page }) => {
@@ -106,7 +116,7 @@ test.describe('the updater', () => {
     await openDevices(page);
     await page.getByRole('link', { name: 'nas', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'nas' })).toBeVisible();
-    await page.goto(`${HUB_ORIGIN}/settings`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${HUB_ORIGIN}/settings#settings-api-keys`, { waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('heading', { level: 2, name: 'API keys' })).toBeVisible();
 
     expect(requested.filter((path) => updater.includes(path))).toEqual([]);
@@ -123,7 +133,12 @@ test.describe('the updater', () => {
       const calls: string[] = [];
       Reflect.set(window, 'animaTauriCalls', calls);
       Reflect.set(window, 'isTauri', true);
-      Reflect.set(window, '__TAURI_INTERNALS__', { invoke: (command: string) => Promise.reject(new Error(String(calls.push(command)))), transformCallback: () => 0 });
+      Reflect.set(window, '__TAURI_INTERNALS__', {
+        invoke: (command: string) => Promise.reject(new Error(String(calls.push(command)))),
+        transformCallback: () => 0,
+        // The shell names its window; on Windows and Linux the client asks for it to draw the frame.
+        metadata: { currentWindow: { label: 'main' }, currentWebview: { windowLabel: 'main', label: 'main' } },
+      });
     });
     await page.goto(`${HUB_ORIGIN}/sign-in`, { waitUntil: 'domcontentloaded' });
     await expect.poll(() => requested.filter((path) => updater.includes(path)).length).toBeGreaterThan(0);

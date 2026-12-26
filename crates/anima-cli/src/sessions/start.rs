@@ -43,11 +43,14 @@ pub async fn start_ssh(
     hub: &Hub,
     device_id: String,
     pixels: (i64, i64),
+    command: Option<String>,
 ) -> Result<Started, Failure> {
+    let runs_command = command.is_some();
     let input = session_start::StartSessionInput {
         device_id,
         protocol: session_start::Protocol::SSH,
         view_only: None,
+        command,
         display: session_start::DisplayInput {
             width_px: pixels.0,
             height_px: pixels.1,
@@ -58,6 +61,13 @@ pub async fn start_ssh(
     let answer = hub
         .run::<SessionStart>(session_start::Variables { input })
         .await
+        .map_err(|error| {
+            if runs_command {
+                hub_too_old(error)
+            } else {
+                error
+            }
+        })
         .map_err(login_needed)?
         .start_session;
     let ticket =
@@ -116,6 +126,29 @@ pub async fn end(hub: &Hub, session: &str) -> Option<EndReason> {
     ended
         .end_reason
         .and_then(|reason| EndReason::parse(&enum_name(&reason)))
+}
+
+/// A hub from before RA-091 does not know `StartSessionInput.command` and refuses the whole `input`;
+/// a hub that knows it names `command` when it refuses the text.
+fn hub_too_old(error: HubError) -> HubError {
+    let HubError::Refused {
+        code: Code::Validation,
+        fields,
+        ..
+    } = &error
+    else {
+        return error;
+    };
+    if !fields.iter().any(|refused| refused.field == "input") {
+        return error;
+    }
+    HubError::Refused {
+        code: Code::Validation,
+        message: "This hub is too old to run one command on a device. Update the hub, or open a \
+                  terminal with `anima ssh DEVICE`."
+            .to_owned(),
+        fields: Vec::new(),
+    }
 }
 
 /// FORBIDDEN here means an API key: sessions and files need the login token (INT-003).

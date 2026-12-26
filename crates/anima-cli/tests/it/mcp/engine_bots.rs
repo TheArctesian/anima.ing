@@ -10,11 +10,12 @@ const BOT: &str = "0190a000-0000-7000-b000-000000000001";
 const PROJECT: &str = "0190a000-0000-7000-b000-000000000002";
 pub const REPOSITORY: &str = "0190a000-0000-7000-b000-000000000003";
 
-pub const TOOLS: [&str; 11] = [
+pub const TOOLS: [&str; 12] = [
     "anima_bot_list",
     "anima_bot_get",
     "anima_bot_triggers",
     "anima_bot_import_preview",
+    "anima_bot_draft",
     "anima_bot_make",
     "anima_bot_change",
     "anima_bot_confirm",
@@ -46,18 +47,22 @@ fn listed(hub: &FakeHub) {
 }
 
 mod changes;
+mod draft;
 mod import;
 mod runner;
 
 #[tokio::test]
-async fn thr_281_the_read_tools_are_listed_and_the_change_tools_wait_for_allow_write() {
+async fn thr_281_a_read_only_agent_gets_the_read_tools_and_not_the_change_tools() {
     let hub = hub().await;
-    let mut session = Desk::new().start(&hub, LOGIN_TOKEN, &[]).await.0;
+    let mut session = Desk::new()
+        .start(&hub, LOGIN_TOKEN, &["--read-only"])
+        .await
+        .0;
     let names = session.tool_names().await;
-    for read in &TOOLS[..4] {
+    for read in &TOOLS[..5] {
         assert!(names.iter().any(|name| name == read), "{read}");
     }
-    for change in &TOOLS[4..] {
+    for change in &TOOLS[5..] {
         assert!(!names.iter().any(|name| name == change), "{change}");
     }
     session.finish().await;

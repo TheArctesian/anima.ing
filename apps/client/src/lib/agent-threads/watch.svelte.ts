@@ -10,7 +10,10 @@ let shared: ThreadsStore | undefined;
 /** The one store of the threads of this computer: the page and the count on the bar read the same rows. */
 export function threadsStore(): ThreadsStore {
   if (shared !== undefined) return shared;
-  const live = desktopRunnerShell === null ? null : new LiveThreads(desktopRunnerShell, () => ({ front: document.visibilityState === 'visible' && document.hasFocus(), chosen: shared?.chosen ?? null }));
+  const live = desktopRunnerShell === null ? null : new LiveThreads(desktopRunnerShell, () => ({
+    front: document.visibilityState === 'visible' && document.hasFocus() && document.querySelector('[data-workspace="/code"][hidden]') === null,
+    chosen: shared?.chosen ?? null,
+   }));
   shared = new ThreadsStore(desktopThreadsShell, typeof localStorage === 'undefined' ? null : localStorage, undefined, live);
   if (live !== null) {
     const store = shared;

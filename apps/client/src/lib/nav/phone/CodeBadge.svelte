@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import { pending } from './api';
   import { useHub } from '$lib/hub/context';
   import { onReturn } from '$lib/code/mobile/live.svelte';
@@ -30,7 +31,7 @@
 
 {#if count > 0}
   <span aria-label={count === 1 ? '1 thread needs you' : count > 9 ? '10 or more threads need you' : `${String(count)} threads need you`}>
-    {count > 9 ? '9+' : count}
+    <Odometer value={count > 9 ? '9+' : count} />
   </span>
 {/if}
 
@@ -42,8 +43,8 @@
     min-inline-size: var(--space-4);
     padding-inline: var(--space-1);
     border-radius: var(--radius-pill);
-    background: var(--status-degraded-wash);
-    color: var(--status-degraded-text);
+    background: var(--phone-bar-count);
+    color: var(--on-phone-bar-count);
     font-size: var(--text-xs);
     text-align: center;
     font-variant-numeric: tabular-nums;

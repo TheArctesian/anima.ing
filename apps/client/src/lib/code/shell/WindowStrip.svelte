@@ -43,20 +43,14 @@
 
   /* The top band of the page Code is in the place of the strip and moves the window itself. There the strip is only
      the room of the window controls, as high as the band (52px), and a press beside them goes to the band. */
-  :global(:root:has([data-code-band])) .strip {
+  :global(:root:has([data-code-band]:not([data-workspace][hidden] *))) .strip {
     block-size: calc(var(--space-12) + var(--space-1));
     background: none;
     pointer-events: none;
   }
 
-  :global(:root:has([data-code-band])) .strip > :global(*) {
+  :global(:root:has([data-code-band]:not([data-workspace][hidden] *))) .strip > :global(*) {
     pointer-events: auto;
-  }
-
-  /* When the hub cannot be reached below the compact breakpoint, its strip is the top of the window and this one
-     stands below it. */
-  :global(:root[data-nav='icons'][data-hub-banner]) .strip {
-    inset-block-start: var(--nav-banner-block-size);
   }
 
   /* The page starts below the strip. These are the two frames of the root layout (routes/+layout.svelte). The page

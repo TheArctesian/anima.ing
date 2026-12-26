@@ -22,6 +22,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   --surface-overlay: #2C3036;
   --surface-hover: #2C3036;
   --surface-selected: #333F45;
+  --radius-panel: 12px;
   --border-subtle: #2C3036;
   --border-strong: #6C7076;
   --text: #E6E7E9;
@@ -181,14 +182,18 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .title { font-size: var(--t-xl); font-weight: 500; line-height: 1.2; }
 
 /* ---------- Navigation bar ---------- */
-.v2 .side { width: 224px; flex: none; display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4) var(--space-2); background: var(--surface-base); }
+.v2 .side { width: 232px; flex: none; display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4) var(--space-3); background: var(--surface-base); }
 .v2 .brand { display: flex; align-items: center; gap: var(--space-2); height: var(--control-md); padding: 0 var(--space-2); font-size: var(--t-lg); }
 .v2 .brand i { width: var(--icon-lg); height: var(--icon-lg); border: var(--border-focus) solid var(--accent); border-radius: var(--radius-sm); }
 .v2 .jump { display: flex; align-items: center; gap: var(--space-2); height: var(--control-md); padding: 0 var(--space-2); border: var(--border-thin) solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface-sunken); color: var(--text-secondary); font-size: var(--t-sm); }
 .v2 .kbd { margin-left: auto; font-family: var(--font-mono); font-size: var(--t-xs); color: var(--text-secondary); padding: 0 var(--space-1); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-sm); }
 .v2 .nav { display: flex; flex-direction: column; gap: var(--space-1); }
-.v2 .nav a { display: flex; align-items: center; gap: var(--space-3); height: var(--control-md); padding: 0 var(--space-2); border-radius: var(--radius-md); color: var(--text-secondary); }
-.v2 .nav a.on { background: var(--surface-selected); color: var(--text); font-weight: 500; }
+.v2 .nav a { display: flex; align-items: center; gap: var(--space-3); height: var(--control-lg); padding: 0 var(--space-3); border-radius: 12px; color: var(--text-secondary); }
+.v2 .nav a.on { background: var(--surface-selected); color: var(--accent); font-weight: 500; position: relative; }
+.v2 .nav a.on::before { content: ""; position: absolute; inset: 12px auto 12px 4px; width: 2px; border-radius: 2px; background: var(--accent); }
+.v2 .nav[aria-label="Live sessions"] { background: var(--surface-raised); border-radius: 12px 12px 0 0; margin-bottom: calc(-1 * var(--space-3)); }
+.v2 .nav[aria-label="Live sessions"] + .hubcard { border: 0; background: var(--surface-raised); border-radius: 0 0 12px 12px; }
+.v2 .nav .n { padding: 0 6px; border-radius: 12px; background: var(--surface-sunken); }
 .v2 .nav a.on .ic { color: var(--accent); }
 .v2 .nav .n { margin-left: auto; font-size: var(--t-xs); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .v2 .nav .n.bad { color: var(--status-down-text); }
@@ -353,7 +358,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .hubcard.row { flex-direction: row; align-items: center; height: var(--control-md); padding: 0 var(--space-2); border-top: 0; color: var(--text-secondary); }
 .v2 .hubcard.row .st::before { margin-inline: 5px 4px; }
 .v2 .badge { position: absolute; top: 0; left: 55%; min-width: var(--space-4); padding: 0 var(--space-1); border-radius: 999px; background: var(--accent-tint); color: var(--text); font-size: var(--t-xs); line-height: var(--space-4); text-align: center; }
-.v2 .pop { width: 360px; display: flex; flex-direction: column; gap: 2px; padding: var(--space-2); border: var(--border-thin) solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface-base); box-shadow: 0 4px 16px rgb(0 0 0 / .4); font-size: var(--t-sm); }
+.v2 .pop { width: 360px; display: flex; flex-direction: column; gap: 2px; padding: var(--space-2); border: var(--border-thin) solid var(--border-strong); border-radius: 12px; background: var(--surface-base); box-shadow: 0 4px 16px rgb(0 0 0 / .4); font-size: var(--t-sm); }
 .v2 .pop .ph { display: flex; justify-content: space-between; padding: var(--space-1) var(--space-2) var(--space-2); border-bottom: var(--border-thin) solid var(--border-subtle); color: var(--text-secondary); font-weight: 500; }
 .v2 .pop .ph span { color: var(--text-tertiary); }
 .v2 .pop .pr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding: var(--space-2); border-radius: var(--radius-md); }
@@ -375,6 +380,15 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .running a.job.hover { background: var(--surface-hover); border-radius: var(--radius-md); }
 .v2 .tip { max-width: 260px; padding: var(--space-1) var(--space-2); border: var(--border-thin) solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface-overlay); color: var(--text); font-size: var(--t-xs); line-height: 1.4; }
 .v2 .rail { width: 56px; flex: none; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-4) 0; border-radius: var(--radius-lg); background: var(--surface-base); }
+/* Shell notices stay beside the rail and above the bottom edge. */
+.v2 .toast-stack { position: absolute; inset: auto auto var(--space-6) var(--space-6); width: 408px; padding: var(--space-1) var(--space-4); background: linear-gradient(var(--status-degraded-wash), transparent) var(--surface-raised); border-radius: var(--radius-panel); box-shadow: 0 4px 16px color-mix(in srgb, var(--shadow) 20%, transparent), inset 0 0 0 var(--border-thin) var(--border-subtle); }
+.v2 .toast { display: grid; grid-template-columns: var(--space-8) 1fr var(--space-6); gap: var(--space-3); padding-block: var(--space-3); }
+.v2 .toast + .toast { border-top: var(--border-thin) solid var(--border-subtle); }
+.v2 .toast svg { position: static; width: var(--space-8); height: var(--space-8); padding: 7px; border-radius: 50%; background: var(--status-up-tint); }
+.v2 .toast + .toast svg { background: var(--status-degraded-tint); }
+.v2 .toast b { display: block; margin-bottom: var(--space-1); font-weight: 500; line-height: var(--space-6); }
+.v2 .toast .sec { display: block; font-size: var(--t-sm); text-wrap: pretty; }
+.v2 .toast button { background: none; border: 0; color: var(--text-tertiary); height: var(--space-6); font-size: var(--t-lg); }
 </style>
 </head>
 <body>
@@ -538,6 +552,34 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 </main>
 </div>
 <figcaption>Frame 4, dark: Running now, the list of what runs (task W6 of projects-and-builds-plan.md).</figcaption>
+</figure>
+<figure>
+<div class="v2" data-theme="dark" style="width: 960px; height: 620px">
+  <aside class="side">
+    <div class="brand"><i aria-hidden="true"></i>Anima.ing</div>
+    <nav class="nav"><a class="on" href="#">Devices</a><a href="#">Code</a><a href="#">Hosting</a></nav>
+    <div class="foot">
+      <span class="sec">Disconnected</span>
+      <nav class="nav"><a href="#">Extensions</a><a href="#">Settings</a></nav>
+    </div>
+  </aside>
+  <main class="page" style="position: relative; padding: var(--space-6)">
+    <h1 class="display" style="margin: 0">Devices</h1>
+    <div class="toast-stack">
+      <div class="toast">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--status-up-text)" aria-hidden="true"><path d="m7 12 3 3 7-7"/></svg>
+        <div><b>Your daemon is installed</b><span class="sec">This computer now reports metrics, installed tools and AI agent usage counts to your hub.</span></div>
+        <button type="button" aria-label="Close">×</button>
+      </div>
+      <div class="toast">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--status-degraded-text)" aria-hidden="true"><path d="M12 2 1 21h22Z M12 8v6m0 2v2"/></svg>
+        <div><b>You’re offline</b><span class="sec">We’ll try to reconnect automatically.</span><span class="sec">Hosted by Anima.ing · Data from 3 minutes ago</span></div>
+        <button type="button" aria-label="Close">×</button>
+      </div>
+    </div>
+  </main>
+</div>
+<figcaption>Frame 5. Notifications share one panel at the foot of the page beside the navigation bar. A sage checkmark confirms setup. Amber marks a connection problem. Updates stay neutral. The network warning stays lowest. Each close button dismisses one notice. Show more reveals any notices that do not fit.</figcaption>
 </figure>
 </body>
 </html>

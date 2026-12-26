@@ -1,9 +1,10 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import type { readiness } from '$lib/code/mobile/setup/readiness';
   import CodeReadiness from './CodeReadiness.svelte';
   import OsUpdatePanel from '$lib/os-updates/OsUpdatePanel.svelte';
   import type { OsUpdateCalls } from '$lib/os-updates/api';
-  import { untrack, type Snippet } from 'svelte';
+  import { untrack, type ComponentProps, type Snippet } from 'svelte';
   import { isHubDevice } from '$lib/devices/actions/actions';
   import type { DeviceStatus } from '$lib/devices/card/card';
   import type { DaemonNeed, MetricsSource } from '$lib/hub/generated/graphql';
@@ -40,11 +41,12 @@
   interface Props {
     device: OverviewDevice &
       SideDevice & { readonly status: DeviceStatus; readonly metricsSource: MetricsSource; readonly daemonNeed?: DaemonNeed | null };
-    checks: readonly { readonly status: DeviceStatus; readonly name?: string; readonly paused?: boolean }[];
+    checks: readonly { readonly id?: string; readonly status: DeviceStatus; readonly name?: string; readonly paused?: boolean }[];
     checksPending?: boolean;
     checksNotice?: Snippet | undefined;
     onStorage?: () => void;
     onReviewChecks?: (() => void) | undefined;
+    readDownSince?: ComponentProps<typeof HealthBrief>['readDownSince'];
     metrics: Pick<DeviceMetrics, 'view' | 'span' | 'shownRange' | 'chartShape' | 'readings' | 'battery' | 'error' | 'liveError'> &
       Partial<Pick<DeviceMetrics, 'memoryBytes'>>;
     range: MetricRange;
@@ -71,12 +73,16 @@
   }
 
   let updating = $state(false);
-  const { device, checks, metrics, range, vpn = null, now, clock, onRange, onRetry, onSettings, onConnect, onOpenWeb, onSection, readKept, readCode, osUpdates, work, revealWork = false, checksSummary, checksPending = false, checksNotice, onReviewChecks, onStorage }: Props = $props();
+  const { device, checks, metrics, range, vpn = null, now, clock, onRange, onRetry, onSettings, onConnect, onOpenWeb, onSection, readKept, readCode, osUpdates, work, revealWork = false, checksSummary, checksPending = false, checksNotice, onReviewChecks, readDownSince, onStorage }: Props = $props();
   const hub = $derived(isHubDevice(device));
   const workCard = $derived(work !== undefined && !hub && device.metricsSource === 'DAEMON');
   // Read once: a later move of the URL (a range, a tab) leaves the disclosure as the person set it. Without the card
   // it stays closed, because the fragment has no target there.
   const detailsOpen = untrack(() => revealWork && workCard);
+  // What is below Metrics stays out of sight until Metrics has its height, so it never moves in view (R-096, MOT-007).
+  // The fragment `WORK_CARD` asks for a card there at once, and a hidden card takes no focus.
+  let metricsSettled = $state(false);
+  const held = $derived(!metricsSettled && !detailsOpen);
   const storage = $derived(!hub && hasMetrics(device.metricsSource));
   const fullest = $derived(storageRows(metrics.view?.drives ?? []).flatMap((drive) => drive.mounts)
     .reduce<{ path: string; percent: number } | null>((highest, mount) =>
@@ -88,10 +94,10 @@
 
 <!-- Health and metrics sit above storage and device details. -->
 <div class="overview-fit">
-  <div class="overview-columns">
+  <div class="overview-columns" class:held>
     <div class="overview-main">
       <div class="brief">
-      <HealthBrief status={device.status} day={device.day} {checks} pending={checksPending} unavailable={checksNotice !== undefined} onReview={onReviewChecks}>
+      <HealthBrief status={device.status} day={device.day} {checks} pending={checksPending} unavailable={checksNotice !== undefined} onReview={onReviewChecks} {readDownSince} {now}>
         <OverviewFacts {device} {checks} hostKey={false} checksKnown={!checksPending && checksNotice === undefined} />
         {@render checksSummary?.()}
       </HealthBrief>
@@ -100,12 +106,12 @@
 
       {#if storage && disk !== null && disk > DEGRADED_ABOVE}
         <div class="storage-warning">
-          <p><strong>Storage almost full</strong> <span>{fullest?.path ?? metrics.readings?.diskMount ?? 'Disk'} · {formatPercent(disk)} used</span></p>
+          <p><strong>Storage almost full</strong> <span>{fullest?.path ?? metrics.readings?.diskMount ?? 'Disk'} · <Odometer value={formatPercent(disk)} /> used</span></p>
           <a tabindex="0" href="#overview-storage">View storage</a>
         </div>
       {/if}
 
-      <MetricsSection deviceId={device.id} appCpu={device.os === 'ANDROID' && device.metricsSource === 'DAEMON'} source={device.metricsSource} {metrics} {range} {now} {clock} {onRange} {onRetry} {onSettings} container={hub} storageReading={storage ? fullest : null} needLine={daemonNeedLine(device, thisComputerDevice.id)} />
+      <MetricsSection deviceId={device.id} appCpu={device.os === 'ANDROID' && device.metricsSource === 'DAEMON'} source={device.metricsSource} {metrics} {range} {now} {clock} {onRange} {onRetry} {onSettings} container={hub} storageReading={storage ? fullest : null} needLine={daemonNeedLine(device, thisComputerDevice.id)} onSettled={(settled) => { metricsSettled ||= settled; }} />
 
       <!-- The hub's own device lists no drives: its disk is the bytes of its data, in "Plan and usage" (HMD-072). -->
       {#if !hub}
@@ -151,6 +157,11 @@
 </div>
 
 <style>
+  .held > :global(:not(.overview-main)),
+  .held > .overview-main > :global(.metrics ~ *) {
+    visibility: hidden;
+  }
+
   @container (min-inline-size: 64rem) {
     .overview-main {
       display: grid;

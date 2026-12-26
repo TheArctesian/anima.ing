@@ -31,7 +31,7 @@
   }
 </script>
 
-<Modal {open} {solid} {title} onClose={onCancel} preset="sm">
+<Modal {open} {solid} {title} onClose={onCancel} preset="sm" centered icon="carbon:warning">
   <p>{body}</p>
   {#if lines.length > 0}
     <ul>
@@ -66,6 +66,7 @@
   }
 
   .failure {
-    color: var(--status-down);
+    margin-block-start: var(--space-3);
+    color: var(--status-down-text);
   }
 </style>

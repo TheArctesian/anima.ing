@@ -33,6 +33,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-528 | A computer stays awake by its device setting, with no desktop application (R-939) | A MacBook, a Linux desktop and a Linux server with the system unit, each with the daemon of this change, a hub of this change | Open |
 | HT-519 | The import of a server that an own cloud account has already (CVM-T3) | An account at one provider with a server that Anima did not make (some cents), a hub with this change and a link | Open |
 | HT-518 | The limits of an own cloud account, the automatic delete and the prices of Amazon Web Services (CVM-T2) | An account at Hetzner Cloud and one at Amazon Web Services (some cents each), a hub with this change and a link | Open |
 | HT-517 | A server in your own account at each cloud provider joins and is deleted (CVM-T1) | An account at each provider that you want to check (some cents each), a hub with this change and a link | Open |
@@ -394,6 +395,10 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-436Launch | Launch time of the real desktop window (bench S1) | A Linux computer with the release desktop app, Xvfb and ffmpeg | Open |
 | HT-430 | Automatic offload and the local Magnitude worker (C3-MAG) | Linux x64, one CUDA GPU, one supported GGUF model and the pinned worker archive | Open |
 | HT-370 | The model address on one computer: the list, a streamed answer, the refusals and the record of use (L1-11) | A Mac or a Linux computer with the daemon and `anima` of `dev` at or after `74f26eb70`, a test hub of the same build, a validated copy of a small model, a second user account, `psql` on the database of the hub | Open |
+| HT-523 | ChatGPT in Chat through the person's own Codex sign-in (CH26) | macOS or Linux desktop application of this work, Codex signed in to a ChatGPT plan | Open |
+| HT-530 | Hold a key on a Mac, speak, and see the words (VC4) | A Mac with Apple silicon, the application and the daemon of this work, and a hub that knows that Mac | Open |
+| HT-529 | A model of voice control loads after a restart with no hub, and stays on battery (VC9) | A portable Mac or Linux computer with an enrolled daemon of this work, an installed runtime and a small model | Open |
+| HT-521 | Claude in Chat through the person's own sign-in (CH25) | macOS or Linux desktop application of this work, Claude Code signed in to a Claude plan | Open |
 
 ### HT-231: Linux MCP startup and connection health
 
@@ -792,15 +797,15 @@ Verify that the phone cannot send input or open another computer. For MRDP-T7 re
   program as the person (R-799). `off` stops and removes the launch daemon, the two programs and the
   settings, and the person's record of the pair of a hub. The tests check the commands as text, the text of the
   plist and the refusals; no test ran `sudo`, `osascript`, `launchctl`, `codesign` or Docker Desktop.
-- Not covered: the work of the hub on a Mac. The daemon does not yet send container work to the program on a Mac
-  (task H62 of the hosted applications plan), so no step installs an application through the hub.
+- Not covered here: the work of the hub on a Mac (task H62 of the hosted applications plan). HT-527 installs
+  an application through the hub.
 - Docker Desktop shares the home folder with its containers; Anima does not change the share list (R-807).
 
 1. Build the branch on the Mac: `cargo build --release -p anima-daemon -p anima-applications`. Put
    `anima-applications` and `anima-hosting-settings` from `target/release/` beside the daemon that runs (for example
    `~/.local/bin/`). The daemon must be enrolled at the test hub and run.
-2. Quit Docker Desktop. Run `anima-daemon applications on`. Expected: it ends with 1 and says that this user has no
-   Docker engine, with no password question.
+2. Quit Docker Desktop. Run `anima-daemon applications on`. Expected: the commands that it shows open Docker Desktop.
+   Answer `n`. Expected: "Nothing changed."
 3. Start Docker Desktop and wait until it runs. Run `anima-daemon applications on`. Expected: it shows the commands
    and asks "Set Manage applications on with sudo? [y/N]". Answer `y` and give the password one time. Expected:
    "Manage applications is on. The applications program runs as this user with the Docker engine of this user."
@@ -843,7 +848,7 @@ Verify that the phone cannot send input or open another computer. For MRDP-T7 re
 2. As a member of the group `docker`, run `target/release/anima-daemon applications on`. Expected: it ends with 1 and
    says that this user can use Docker directly, with no `sudo` question.
 3. Run `sudo gpasswd -d $USER docker`, log out and log in again. Run `id`. Expected: no group `docker`.
-4. Run `target/release/anima-daemon applications on`. Expected: it shows eight commands and asks
+4. Run `target/release/anima-daemon applications on`. Expected: it shows its commands and asks
    "Set Manage applications on with sudo? [y/N]". Answer `y` and give the password one time. Expected:
    "Manage applications is on."
 5. Run `systemctl status anima-applications.service` and `ls -l /run/anima-applications/`. Expected: the unit is
@@ -2147,13 +2152,19 @@ SSH login environment or socket was tested. This entry remains Open.
     run `command -v docker`, `docker context show` and `docker ps -a`. Compare the list with
     `anima containers list <device>` and Hosting > Applications. Expected: the same containers.
     Do not switch contexts or change socket permissions for this check.
-15. On a test account where Docker is installed but absent from the non-interactive SSH PATH,
-    request the list. Expected: CONFLICT with guidance to check installation and that PATH,
-    not a claim that Docker is absent. The CLI, MCP list and client show the hub's guidance.
-16. On a test account that already has an unavailable engine, denied socket or invalid context,
-    request the list. Expected: UNAVAILABLE with checks for engine, SSH-user access and context;
-    no assertion of the exact cause and no raw Docker diagnostic. If no such account is
-    available, record that case as not tested. Do not change the personal engine or its access.
+15. On a Mac where Docker Desktop runs but the SSH command cannot find its CLI, request
+    the list, storage and a container log. With H345 these use the CLI in the app or the user's
+    Docker bin folder. Expect the same results as in a login shell with the same context.
+    With no CLI in any of these places, expect CONFLICT with guidance about the SSH PATH.
+16. On a Mac with an unavailable engine, denied socket or invalid context, expect UNAVAILABLE
+    and no raw Docker diagnostic. Do not change the personal engine or its access.
+17. On Anima OS with the usual restricted SSH account, run `anima containers list <device>`.
+    If Docker fails and the system socket exists but is not writable, expect CONFLICT explaining
+    the restriction. Check that the service and socket permissions have not changed.
+
+H345 (2026-12-25). The fallback command found Docker Desktop and Compose on an Intel Mac
+with a minimal PATH. The socket probe identified both restricted Anima OS nodes. The full
+read through a hub with this change and the comparison with a populated engine remain open.
 
 ### HT-026: the use of AI agent programs from real session files
 
@@ -8314,11 +8325,11 @@ the state and the other cells below the name. The tests do not measure a layout;
 
 1. Open Hosting > Applications in the web client of this build on a phone, or in the desktop application with its
    window made narrower than 768 px, signed in to a hub with a machine that has SSH on and Docker with a Compose project.
-   Expected: each machine is a header with its name, the number of items and its status (for example Up); each row has
-   its name, below it what it is, its state with a dot and "Read only"; Details and Log are at the end of a container
-   row. No text is cut and the page does not scroll to the side.
-2. Open the project with its arrow and press Log on one of its containers.
-   Expected: the log shows below the list and fits the width.
+   Expected: the choice at the top names the section and opens each other one. Each row has its name, its machine below
+   it, its state with a dot, and its route. No text is cut and the page does not scroll to the side.
+2. Press Resource use, then a row. In its details, press Log on one of its containers. Then choose Containers and press
+   Log and Actions on a row.
+   Expected: the readings show in the rows, the details open over the list, and the log fits the width.
 3. Open Hosting > Storage.
    Expected: each volume has its name, below it what uses it (or the mark Not used) and its size at the end of the line.
 
@@ -12726,8 +12737,8 @@ Result: Open.
 State: Open. The browser checks cover the default, inventory views and saved locations.
 This check covers the installed WebView, the enrolled device label and trackpad gestures.
 
-1. Open Devices in an installed build with D18-ATLAS. The map appears behind the heading,
-   inventory and Logs. The enrolled Mac has the label This Mac on its device row and card.
+1. Open Devices in an installed build with D18-ATLAS. The globe fills the page and faces the
+   placed devices. The heading, filters and inventory are one panel beside it. The enrolled Mac has the label This Mac on its device row and card.
 2. Set a position for two test devices in the same city and a third device outside the city.
    Select their cluster. The camera approaches the city and displays the sites separately.
    Choose a site and check that the inventory does not shift as building detail comes in.
@@ -12761,6 +12772,11 @@ This check covers the installed WebView, the enrolled device label and trackpad 
 13. Edit a pin and category on one client, check the other client, then clear both.
     Test worldwide detail through a signed-in browser. Reopen recent streets offline,
     switch the option off and verify the tile cache clears.
+14. Enroll a fresh Anima OS test node with no saved pin. Verify a network estimate
+    appears after the hub grant and a subsequent push. Confirm the daemon still denies
+    public addresses. Disable approximate location and check that the marker disappears
+    and no more helper instances start. Re-enable it and verify recovery. Repeat with
+    an upgraded node that already has a manual pin and check that the pin stays put.
 
 ## HT-442 — The thread rows of the hub follow the runner with no 5 s clock (FAS-008, TH20)
 
@@ -12994,6 +13010,33 @@ must never publish an address. A working explicit choice must stay in place.
    worker and listener disappear, the input files retain their digests, and normal
    Anima chat still uses its original runtime. Remove the temporary files.
 
+## HT-524 — A bot draft from the chat in a real thread (THR-295, TH233)
+
+Status: Open. Built on `bots/th233-draft-card` (commits ed09b04d4 and 68e13453f): the read MCP tool
+`anima_bot_draft`, the output of an MCP call of Codex in the runner, and the card in the Code
+timeline that opens New bot with the draft in it. The tests drive the tool, the runner and the
+card with fixtures, and WebKit showed the card and the form from synthetic runner updates. They
+do not show that a real Claude Code or Codex calls the tool when asked, nor that the real result
+reaches the card.
+
+1. Start the desktop app on a hub with at least two projects. In Code, open a new thread with
+   Claude Code on this computer, with the `bots` tool set of the Anima MCP server on. Expected:
+   `anima_bot_draft` is listed although no change tool of bots is allowed.
+2. Send: "Make a bot that fixes the failing tests every weekday at 03:00 and opens a PR."
+   Expected: the agent calls `anima_bot_draft` and does not call `anima_bot_make`. After the
+   answer, a card shows the name, what it does, "Claude Code", the schedule and "Still to
+   choose: the repository." The card has no grey fill.
+3. Press "Review in New bot". Expected: the sheet New bot opens with the name, what it does and
+   the schedule of the card; the Repository chip lists each repository of the hub. Choose one
+   and press Create. Expected: one bot is made, and it waits for the confirmation of its terms.
+4. Close the thread and open it again. Expected: the card is still under the answer.
+5. Repeat steps 1 to 3 with Codex. Expected: the same card and the same form.
+6. Ask for a bot named "Nightly Tests". Expected: the agent gets the rule of the name, calls the
+   tool again with a name such as `nightly-tests`, and the card shows the newest draft only.
+7. Open the same thread on a phone that is signed in to the hub. Expected: the same card after the
+   answer. Press "Review in New bot". Expected: the phone sheet New bot opens with the draft in it.
+8. On the desktop, type a word in the search of the inbox, then press "Review in New bot" in the
+   thread. Expected: the sheet New bot opens.
 ## HT-447 — Four client screens and Storage
 
 Status: Open. [UI plan](plans/ui-site-language-plan.md#four-client-screens-and-device-storage), WS-11.
@@ -14797,3 +14840,235 @@ Screen Sharing on, a stored VNC account and copying on.
 8. Connect to a Linux VNC server. Expect a session that works, with the picture of before.
 9. Log in as a different person at the Mac's own screen, then connect. Expect a session or a clear message, not a
    black pane.
+
+## HT-523 — ChatGPT in Chat through the person's own Codex sign-in (CH26)
+
+Status: Open. Task CH26 of [compute-plan.md](plans/compute-plan.md), CHAT-039.
+
+The browser tests use a stand-in for the desktop. Use the packaged application opened from the Finder or the desktop
+menu, not from a terminal, so that it must find Codex by itself. The steps use a little of your ChatGPT plan.
+
+1. Open Code, then Chat, then the model menu. Expected: the "Cloud" group holds the GPT models with "OpenAI".
+2. Choose one and send a message. Expected: a notice that names OpenAI and your ChatGPT plan. Select Cancel. Expected:
+   no reply, and the draft stays.
+3. Send again and agree. Expected: the reply comes in pieces, and "Cloud · OpenAI" stands at the title and at the reply.
+4. Attach a picture and ask what it shows. Expected: a right answer, with no second notice.
+5. Choose a Claude model in the same chat and send. Expected: a notice that names Anthropic.
+6. Go back to the GPT model. Ask it to list the files of your home folder. Expected: it says that it cannot.
+7. Ask for a long text and select Stop. Expected: it stops, and no `codex app-server` of this chat is left running.
+8. Open Codex. Expected: its list of sessions holds none of these chats.
+9. Run `codex logout`, then Refresh models. Expected: no GPT models in the menu. Sign in again.
+
+## HT-521 — Claude in Chat through the person's own sign-in (CH25)
+
+Status: Open. Task CH25 of [compute-plan.md](plans/compute-plan.md), CHAT-039.
+
+The browser tests use a stand-in for the desktop. Use the packaged application opened from the Finder or the desktop
+menu, not from a terminal, so that it must find Claude Code by itself. The steps use a little of your Claude plan.
+
+1. Open Code, then Chat, then the model menu. Expected: a "Local" group and a "Cloud" group with the Claude models. A
+   local model stays chosen when there is one.
+2. Choose Claude Sonnet and send a message. Expected: a notice that names Anthropic. Select Cancel. Expected: no reply,
+   and the draft stays.
+3. Send again and agree. Expected: the reply comes in pieces, and "Cloud · Anthropic" stands at the title and at the reply.
+4. Ask about your first message. Expected: a right answer, with no second notice.
+5. Attach a picture and ask what it shows. Expected: a right answer.
+6. Ask for a long text and select Stop. Expected: it stops, and no `claude` program of this chat is left running.
+7. Ask it to list the files of your home folder. Expected: it says that it cannot.
+8. Run `claude auth logout`, then Refresh models. Expected: no Claude models in the menu. Sign in again.
+## HT-522 — The phone bar, Extensions and Logs on a real phone (M2-17)
+
+Status: Open. Related: M2-17 of [mobile-plan.md](plans/mobile-plan.md), MOB-010, MOB-019.
+
+The client tests prove the order of the items, the pages of the list Open and the mark for each page. A browser test proves
+that the words fit at the width of 320 px. No test ran on a real iPhone or a real Android phone.
+
+Do these steps on a real iPhone, signed in to a hub that is not hosted, with Projects on.
+
+1. Open the application. Expect a dark bar at the bottom with Devices, Hosting, Code, Extensions and Settings, in that
+   order, each word on one line, the mark over Devices, and the colour of the bar down to the edge of the screen.
+2. Tap each item. Expect its page, and the mark over it.
+3. Tap Extensions. Expect the list Open with Projects and Hub VPN above the switches of the extensions. Open each one.
+   Expect Projects with the mark on Extensions, and the VPN section of Settings.
+4. Tap Settings, then Logs. Expect the Logs page, with the mark on Settings.
+5. Change the appearance from light to dark. Expect a bar that stays dark and easy to read.
+6. Repeat steps 1 to 5 on an Android phone. Expect the same.
+## HT-520 — A thread of Code is the same on each device
+
+Status: Open. Task TH61 of [agent-threads.md](proposals/agent-threads.md), R-931.
+
+The tests push the threads of a device that they make themselves. No test used two real computers and a phone. Update
+the hub first, then the daemon of the other computer.
+
+1. On the other computer, start a thread of Grok in Code. Expect the thread on this computer and on the phone in
+   about one minute, with its program and its state.
+2. Settle that thread on the phone. Expect it on the shelf Settled on this computer and, in about one minute, on the
+   other computer.
+3. Take it back on the other computer. Expect it with the active threads on the phone.
+4. Snooze a thread on the phone for one hour. Expect it on the shelf Snoozed on each device, and active after the hour.
+5. Turn the other computer off, settle one of its threads on the phone, and turn it on. Expect the thread settled there.
+6. Open a thread with more than 100 entries on the phone and scroll up. Expect the earlier turns to load with no button
+   and with no jump of the text.
+7. Restart the daemon of the other computer. Expect no settled thread to come back.
+8. While an agent works on the other computer, settle its thread on the phone, and let the agent ask for an approval
+   (R-933). Expect the thread under Needs you on the phone and first in the list on this computer in about
+   one minute. Give the approval. Expect the thread on the shelf Settled again.
+## HT-530 — Hold a key on a Mac, speak, and see the words (VC4)
+
+Status: Open. Task VC4 of [voice-control-plan.md](plans/voice-control-plan.md), VOC-001 to VOC-005, VOC-022, VOC-041, VOC-046.
+
+The tests use a microphone program and a hub that are not real, and pictures of each screen. No test opened a real microphone from the
+application, pressed a real key, asked for the permission, or used the speech model through the application. Use a Mac with Apple silicon.
+Its application and its daemon must both be of this work.
+
+1. In Anima, open the device page of this Mac. Expect a microphone button with a plus, left of the button that connects. Open the page
+   of a different device. Expect no microphone button.
+2. Select the button on this Mac, then Download. Expect the source, 672 MB and the licence before the download, and then the progress.
+   Expect "Speech model ready" at the end.
+3. Select Allow microphone. Expect one question of macOS for the microphone. Write down the name that the question shows. Allow it.
+4. Select Turn on. Expect "Hold ⌥ Space in any app and speak." The model can load for a few seconds.
+5. Open a different application, for example TextEdit. Hold Option + Space, say "press save", and let go. Expect a bar at the bottom of
+   the screen with "Listening", then your words and "Anima cannot press controls yet." Expect that TextEdit keeps the focus and that
+   no character is written in it.
+6. Look at the menu bar. Expect the orange microphone mark of macOS only while you hold the key.
+7. Hold the key, speak, and press Esc before you let go. Expect "Stopped. Nothing was pressed." Then press Esc in TextEdit with no
+   request. Expect that Esc works there as usual.
+8. Close the main window of Anima and hold the key again. Expect the bar again.
+9. In Settings, Voice control, choose Right ⌘. If macOS must allow Accessibility, expect a row that says so and opens that page of
+   System Settings. Choose F5 and test it also. Then choose the key that you prefer.
+10. Restart Anima. Expect that the key works with no new question of macOS.
+11. In System Settings, turn the microphone off for the name of step 3. Hold the key. Expect "The microphone is off for Anima."
+12. Turn the switch "Talk from this Mac" off. Expect that the key writes a normal character in TextEdit and that no bar shows.
+
+## HT-529 — A voice model with no hub, on battery and after a restart (VC9)
+
+Status: Open. Task VC9 of [voice-control-plan.md](plans/voice-control-plan.md), VOC-022, VOC-044, VOC-045.
+
+The tests use a small program in place of the model server, and a hub that does not answer. No test restarted a real computer or took
+out its power cable. Use a portable computer whose daemon is of this work and runs for you, not for the system.
+
+1. Add a model of about 3 GB to this computer in Models and load it once. Expect the state "ready". Copy the identifier of the copy.
+2. In a terminal, run `anima voice models on --choice <copy>`. Expect the names and sizes of its files.
+3. Wait one minute and run `anima voice models show`. Expect "Choice: ready".
+4. Take out the power cable and wait two minutes. Run `show` again. Expect "ready".
+5. Turn Wi-Fi off, take out the network cable, and restart the computer. Sign in, wait two minutes and run `show`. Expect "ready", still with no network.
+6. Turn the network on. Unload the model in Models. Run `show`. Expect "stopped (stopped_by_hub)", and the same after 10 minutes.
+7. Run the command of step 2 again. Expect "ready" in one minute.
+8. Ask an agent in Code to run the command of step 2. Expect a refusal that says that a person does this.
+9. Run `anima voice models off`. Expect "Voice models are off." from `show`, and the model unloaded in Models in two minutes.
+
+## HT-528 — A computer stays awake by its device setting
+
+Status: Open. R-939; K8 Section 15.
+
+The tests start the real `caffeinate` of one Mac and read its entry in `pmset`. On Linux they use a program in the place of
+`systemd-inhibit`. No test waited for a real sleep, removed a power cable or used logind. Update the hub first, then the
+daemons.
+
+1. Close the Anima application on the MacBook. On a different computer, open its device page, then Settings, then Power.
+   Expect the control Keep awake and one line that says what the computer does.
+2. Connect the MacBook to its power cable and choose On mains power. Expect "Awake now" in less than one minute. On the
+   MacBook, run `pmset -g assertions`. Expect `caffeinate` with `PreventUserIdleSystemSleep`.
+3. Let the MacBook stand with no use, with its lid open, for longer than its sleep time. Expect that its display turns off and
+   that its device stays Up.
+4. Remove the power cable. Expect "It runs on its battery now" in less than one minute after you open the page again.
+5. Choose Never. Expect no `caffeinate` of the daemon in `pmset -g assertions`.
+6. On the Linux desktop, choose Always and run `systemd-inhibit --list`. Expect one row of Anima with `sleep:idle`. Let the
+   desktop stand with no use for longer than its suspend time. Expect no suspend. Then use Suspend in the menu of the
+   desktop, and write what occurs: logind refuses it or asks first, because the hold is on.
+7. On the Linux server with the system unit, choose Always. Expect one row of Anima with `idle` only, and the line "but the
+   power settings of its desktop can still make it sleep".
+8. Stop the daemon of each computer. Expect that its row in `systemd-inhibit --list` or in `pmset -g assertions` is gone.
+9. Turn application hosting on for a computer whose control nobody changed. Expect On mains power on its page.
+
+## HT-527 — A new node hosts from its setup, and Docker is installed
+
+Status: Open. R-937; HOST-027.
+
+The tests check the commands and the text of the root script. The signature check ran against a real Docker Desktop, and
+the package names were installed in containers of Ubuntu 24.04, Debian 13 and Fedora 43. No test installed Docker Desktop,
+showed a password window or changed a real Linux computer.
+The whole Linux setup, its update and `off` ran through `sudo` in containers of Debian 12 with a stand-in for `systemctl`:
+no unit started there.
+
+1. On a Mac with no Docker Desktop, install the Anima application and sign in. Expect one password window that names
+   Docker and its agreement. Give the password. Expect Docker Desktop in Applications and running, and Manage
+   applications on in the device's Settings, section Hosting. Write how long it took.
+2. Restart that Mac and sign in. Expect Docker Desktop to open with no window, and the node to host again.
+3. On an Intel Mac, do step 1 from the terminal with the install script. Expect one question, then the same result.
+4. On a Mac that has Docker Desktop, do step 1. Expect a password window that does not name Docker, and no change to it.
+5. Cancel the password window on a new computer. Expect the daemon to report, and Manage applications off. Restart the
+   application. Expect no second question.
+6. Turn Manage applications off, then restart the application and the computer. Expect it to stay off.
+7. On Ubuntu, Debian and Fedora with no Docker, run the install script. Expect one question, one `sudo`, then a running
+   Docker engine and Manage applications on.
+8. On an Arch machine with current package databases, expect setup to install Docker and Compose using pacman.
+   On an unrecognised image system, expect no package changes.
+9. Run the install script with `--no-hosting`. Expect no question about hosting, and Manage applications off.
+10. Add a server with its own line, and make a new cloud server. Expect Docker and Manage applications on for each, with no
+    question.
+11. Update the hub first. On the Mac of step 1, wait one minute. Then run `anima hosting setup` for it on a different
+    computer. Expect that the Mac is on the Compose list, with no step for the machine owner. In the Hosting catalogue,
+    install a small application on the Mac. Expect it to run in Docker Desktop, and its state in the hub. Stop it and start it
+    from the hub. (H62: the tests used a program and a hub on loopback, with no Docker engine.)
+12. Do step 11 with the Linux computer of step 7, which is not Anima OS. Expect the same.
+13. On that Mac, open its device page, Settings, Power. Nobody changed Keep awake. Expect On mains power. Turn Manage
+    applications off at the Mac and wait three minutes. Expect Never.
+14. While an application installs on the Mac, start a model download on the same Mac. Expect that both end.
+15. On a Mac with no Docker, start step 1 and turn the network off during the download. Expect the notice "This computer
+    does not host applications yet" with a reason. Quit and open the application. Expect the notice again. Turn the
+    network on and use "Set up hosting". Expect one password window, then Manage applications on and no notice.
+16. During the download of step 15, open the device page and update or remove the daemon. Expect no message that an
+    install runs.
+17. In a terminal on a Mac with no Docker and a slow network, run `anima-daemon applications on`. Expect one password
+    question in total, also when the download takes more than five minutes.
+18. Restart a Mac with no Docker and do not log in at its screen. Over SSH run `anima-daemon applications on`. Expect a
+    message that someone must log in at the Mac, and no download.
+19. On a Mac with Docker Desktop and OrbStack, quit both and run `anima-daemon applications on`. Expect a message to start
+    the engine that you use. Expect that Docker Desktop does not open.
+20. On a Mac and on a Linux computer that host with an earlier release, run the install line of a newer release. Expect the
+    question "Update the hosting programs with sudo?". After it, expect the applications to run and the settings to stay.
+21. On both, run the install script with `--remove` and give the password. Expect that `anima-applications.service` (Linux) or
+    `system/ing.anima.applications` (Mac) is gone. Do it again on a new installation and refuse the password. Expect the
+    commands to turn hosting off in the output; run them, and expect the same result.
+22. H346. On a disposable Bazzite node with Podman workloads and a pending system update, approve hosting.
+    Check that the next deployment includes moby-engine, docker-cli and docker-compose and the pending update.
+    No reboot should start automatically. After reboot check Docker, Compose and the applications service, then
+    repeat setup and confirm that the Podman workloads, Docker data and enrolment survive.
+23. H347. On a test Pop!_OS or Omarchy node where the desktop user can already run Docker, approve hosting.
+    Expect a separate locked anima-host account with no Docker access, no change to the login's groups and no
+    second enrolment. Check that the hub receives hosting claims with the original device ID. Test a catalogue
+    install, restart the link, renew the login and repeat. With hosting off, check both hosting units are gone,
+    workloads keep running and the original desktop daemon and link are still active.
+24. With a different local user, try connecting to the session and transport sockets. Expect no response bytes.
+    Switch the enrolled hub on a test node. Expect the old worker session to end before a new claim is accepted.
+
+## HT-525 — One command on a real device
+
+Status: Open. Task T11 of [cli-mcp-plan.md](plans/cli-mcp-plan.md), RA-091.
+
+Built: `anima ssh DEVICE -- COMMAND`. The tests use an SSH server that they make themselves, not the SSH server of a real
+computer. Update the hub first, then `anima`. Use a device whose SSH works in Anima; its name is `DEVICE` below.
+
+1. Run `anima ssh DEVICE -- uname -a`. Expect one line about that device, and no prompt.
+2. Run `anima ssh DEVICE -- "ls /nothing; exit 3"`, then `echo $?`. Expect the error of `ls`, and 3.
+3. Run `echo hello | anima ssh DEVICE -- cat`. Expect `hello`, and the command ends.
+4. Open Logs, then the audit log. Expect one start of a session for each command, with its text.
+5. Ask a coding agent for the free disk space of that device. Expect that it runs `anima ssh` and does not ask you to.
+
+## HT-526 — The question before a destructive action, in a real coding agent
+
+Status: Open. Tasks T11 to T13 of [cli-mcp-plan.md](plans/cli-mcp-plan.md), R-120.
+
+Built: the switch "Ask before destructive actions" and the record of a destructive call in the audit log. The tests use an
+MCP client that they make themselves, not a real coding agent. Update the hub first, then the desktop app and `anima`.
+Make a check with the name `Delete me` on a device for each of steps 2 and 4.
+
+1. Open Settings, then MCP. Expect "Ask before destructive actions" above "All tools", off.
+2. Start a new session of your coding agent and tell it to delete the check `Delete me`. Expect that it is deleted and
+   that Anima asks nothing. The agent's own program can still ask, by its own settings.
+3. Run `anima audit list --actor agent --json`. Expect the delete, with `mcpCall`: the tool `anima_check_delete`, the
+   name of the check and the name of your coding agent.
+4. Turn the switch on, start a new session, and give the same order. Expect a question that names the tool and the
+   check. Decline it. Expect that the check stays.
+5. Turn the switch off. Expect "Saved. Ask before destructive actions: off."

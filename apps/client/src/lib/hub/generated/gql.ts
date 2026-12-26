@@ -24,6 +24,17 @@ type Documents = {
     "\n  mutation ApproveCommandLineSignIn($userCode: String!, $approve: Boolean!) {\n    approveCommandLineSignIn(userCode: $userCode, approve: $approve)\n  }\n": typeof types.ApproveCommandLineSignInDocument,
     "\n  query CommandLineSessions($offset: Int!) {\n    commandLineSessions(offset: $offset) { id computer createdAt lastUsedAt expiresAt linked current }\n  }\n": typeof types.CommandLineSessionsDocument,
     "\n  mutation RevokeCommandLineSession($id: ID!) { revokeCommandLineSession(id: $id) }\n": typeof types.RevokeCommandLineSessionDocument,
+    "\n  fragment MobileThreadSummary on AgentThreadSummary {\n    id\n    deviceId\n    onHub\n    program\n    state\n    title\n    activityAt\n    repository\n    question { request text choices }\n  }\n": typeof types.MobileThreadSummaryFragmentDoc,
+    "\n  fragment MobileMarkedThread on AgentThreadSummary {\n    ...MobileThreadSummary\n    promptedAt\n    marks { settledAt unsettledAt snoozedAt snoozedUntil wokeAt }\n  }\n": typeof types.MobileMarkedThreadFragmentDoc,
+    "\n  query MobileThreadInbox($after: String) {\n    agentThreads(after: $after) {\n      nodes { ...MobileMarkedThread }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": typeof types.MobileThreadInboxDocument,
+    "\n  query MobileLegacyThreadInbox($after: String) {\n    agentThreads(after: $after) {\n      nodes { ...MobileThreadSummary }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": typeof types.MobileLegacyThreadInboxDocument,
+    "\n  query MobileThreadSnapshot($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileMarkedThread }\n      entries { sequence content }\n      lastSequence\n    }\n  }\n": typeof types.MobileThreadSnapshotDocument,
+    "\n  query MobileLegacyThreadSnapshot($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileThreadSummary }\n      entries { sequence content }\n      lastSequence\n    }\n  }\n": typeof types.MobileLegacyThreadSnapshotDocument,
+    "\n  query MobileThreadSummaryRefresh($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileMarkedThread }\n      lastSequence\n    }\n  }\n": typeof types.MobileThreadSummaryRefreshDocument,
+    "\n  query MobileLegacyThreadSummaryRefresh($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileThreadSummary }\n      lastSequence\n    }\n  }\n": typeof types.MobileLegacyThreadSummaryRefreshDocument,
+    "\n  query MobileThreadHistory($id: ID!, $beforeSequence: String!) {\n    agentThreadHistory(id: $id, beforeSequence: $beforeSequence) { sequence content }\n  }\n": typeof types.MobileThreadHistoryDocument,
+    "\n  mutation MobileMarkThread($thread: ID!, $change: AgentThreadMarkInput!) {\n    markAgentThread(thread: $thread, change: $change) { ...MobileMarkedThread }\n  }\n": typeof types.MobileMarkThreadDocument,
+    "\n  subscription MobileThreadEntries($id: ID!, $afterSequence: String!) {\n    agentThreadEntries(id: $id, afterSequence: $afterSequence) {\n      sequence\n      content\n    }\n  }\n": typeof types.MobileThreadEntriesDocument,
     "\n  query AgentUsage($filter: AgentUsageFilter, $everything: AgentUsageFilter, $everyone: AgentUsageFilter) {\n    days: agentUsage(filter: $filter, by: [DAY, SOURCE, MODEL]) {\n      firstDay\n      lastDay\n      pricesAsOf\n      rows {\n        ...AgentUsageSums\n        source\n        model\n        day\n      }\n      total {\n        ...AgentUsageSums\n      }\n    }\n    models: agentUsage(filter: $filter, by: [SOURCE, MODEL]) {\n      rows {\n        ...AgentUsageSums\n        source\n        model\n      }\n    }\n    devices: agentUsage(filter: $filter, by: [DEVICE]) {\n      rows {\n        ...AgentUsageSums\n        device {\n          id\n          name\n        }\n      }\n      devices {\n        state\n        device {\n          id\n          name\n          os\n          distribution\n          batteries {\n            name\n            state\n          }\n        }\n      }\n    }\n    repositories: agentUsage(filter: $everything, by: [REPOSITORY]) {\n      rowsLeftOut\n      rows {\n        ...AgentUsageSums\n        repository\n      }\n      total {\n        ...AgentUsageSums\n      }\n    }\n    newest: agentUsage(filter: $everything, by: [REPOSITORY, DAY]) {\n      rows {\n        repository\n        day\n      }\n    }\n    shares: agentUsage(filter: $filter, by: [DEVICE, SOURCE]) {\n      rows {\n        ...AgentUsageSums\n        device {\n          id\n          name\n        }\n        source\n      }\n    }\n    everyone: agentUsage(filter: $everyone, by: []) {\n      accounts {\n        key\n        shortKey\n        source\n        profile\n        plan\n        reportedAt\n        devices {\n          id\n          name\n        }\n        limits {\n          window\n          usedPercent\n          resetsAt\n          reached\n        }\n      }\n      devices {\n        state\n        device {\n          id\n          name\n          os\n          distribution\n          batteries {\n            name\n            state\n          }\n        }\n      }\n    }\n    sessions: agentSessions(filter: $filter, first: 50) {\n      sessionsLeftOut\n      sessions {\n        id\n        device {\n          id\n          name\n          os\n          distribution\n        }\n        source\n        model\n        repository\n        startedAt\n        lastUseAt\n        recent\n        prompts\n        toolCalls\n        inputTokens\n        outputTokens\n        cacheReadTokens\n        cacheWriteTokens\n        estimatedCostUsd\n        unpricedTokens\n      }\n    }\n  }\n": typeof types.AgentUsageDocument,
     "\n  fragment AgentUsageSums on AgentUsageRow {\n    sessions\n    prompts\n    toolCalls\n    inputTokens\n    outputTokens\n    cacheReadTokens\n    cacheWriteTokens\n    estimatedCostUsd\n    unpricedTokens\n  }\n": typeof types.AgentUsageSumsFragmentDoc,
     "\n  query ApiKeys {\n    apiKeys {\n      id\n      name\n      scope\n      madeFor\n      prefix\n      expiresAt\n      createdAt\n      lastUsedAt\n    }\n  }\n": typeof types.ApiKeysDocument,
@@ -129,13 +140,8 @@ type Documents = {
     "\n  mutation CodeHubSignInCopy($program: AgentThreadLaunchProgram!, $device: ID!) { copyAgentSignInToHub(program: $program, device: $device) { program deviceId copiedAt } }\n": typeof types.CodeHubSignInCopyDocument,
     "mutation CodeHubSignInRemove($program: AgentThreadLaunchProgram!) { removeHubAgentSignIn(program: $program) }": typeof types.CodeHubSignInRemoveDocument,
     "\n  query CodeLimits {\n    agentUsage(by: []) {\n      accounts {\n        key\n        shortKey\n        source\n        profile\n        plan\n        reportedAt\n        devices {\n          id\n          name\n        }\n        limits {\n          window\n          usedPercent\n          resetsAt\n          reached\n        }\n      }\n    }\n  }\n": typeof types.CodeLimitsDocument,
-    "\n  fragment MobileThreadSummary on AgentThreadSummary {\n    id\n    deviceId\n    onHub\n    program\n    state\n    title\n    activityAt\n    repository\n    question { request text choices }\n  }\n": typeof types.MobileThreadSummaryFragmentDoc,
     "\n  query MobileCodeConnection($device: ID!) {\n    agentThreadConnection(device: $device) { lastPollAt fresh files }\n  }\n": typeof types.MobileCodeConnectionDocument,
     "\n  mutation MobileRemotePart($input: AgentThreadPartInput!) {\n    uploadAgentThreadPart(input: $input)\n  }\n": typeof types.MobileRemotePartDocument,
-    "\n  query MobileThreadInbox($after: String) {\n    agentThreads(after: $after) {\n      nodes { ...MobileThreadSummary }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": typeof types.MobileThreadInboxDocument,
-    "\n  query MobileThreadSnapshot($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileThreadSummary }\n      entries { sequence content }\n      lastSequence\n    }\n  }\n": typeof types.MobileThreadSnapshotDocument,
-    "\n  query MobileThreadSummaryRefresh($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileThreadSummary }\n      lastSequence\n    }\n  }\n": typeof types.MobileThreadSummaryRefreshDocument,
-    "\n  subscription MobileThreadEntries($id: ID!, $afterSequence: String!) {\n    agentThreadEntries(id: $id, afterSequence: $afterSequence) {\n      sequence\n      content\n    }\n  }\n": typeof types.MobileThreadEntriesDocument,
     "\n  fragment MobileLaunchReceipt on AgentThreadLaunchReceipt {\n    launch state cause thread binding firstCommand\n  }\n": typeof types.MobileLaunchReceiptFragmentDoc,
     "\n  fragment MobileCommandReceipt on AgentThreadCommandReceipt {\n    command state cause\n  }\n": typeof types.MobileCommandReceiptFragmentDoc,
     "\n  query MobileRemoteOperator {\n    me { id }\n  }\n": typeof types.MobileRemoteOperatorDocument,
@@ -223,6 +229,8 @@ type Documents = {
     "\n  mutation CreateDeviceOnOlderHub($input: CreateDeviceInput!) {\n    createDevice(input: $input) {\n      ...DeviceDetailFields\n    }\n  }\n": typeof types.CreateDeviceOnOlderHubDocument,
     "\n  mutation UpdateDevice($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      ...DeviceDetailFields\n      ...NewerDeviceFields\n    }\n  }\n": typeof types.UpdateDeviceDocument,
     "\n  mutation UpdateDeviceOnOlderHub($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      ...DeviceDetailFields\n    }\n  }\n": typeof types.UpdateDeviceOnOlderHubDocument,
+    "\n  query KeepAwakeSetting($id: ID!) {\n    device(id: $id) {\n      keepAwake {\n        effective\n        state\n      }\n    }\n  }\n": typeof types.KeepAwakeSettingDocument,
+    "\n  mutation SetDeviceKeepAwake($deviceId: ID!, $mode: KeepAwakeMode) {\n    setDeviceKeepAwake(deviceId: $deviceId, mode: $mode) {\n      effective\n      state\n    }\n  }\n": typeof types.SetDeviceKeepAwakeDocument,
     "\n  query CloudProviders {\n    cloudProviders {\n      key\n      name\n      fields { key label secret required help link choices { value label } }\n    }\n  }\n": typeof types.CloudProvidersDocument,
     "\n  query CloudAccounts {\n    cloudAccounts { id label state fault currency monthlyLimit mostServers monthlyCost unpricedServers provider { key name sizedByHand } }\n  }\n": typeof types.CloudAccountsDocument,
     "\n  query CloudAccountOptions($account: ID!) {\n    cloudAccountOptions(account: $account) {\n      currency\n      locations { id name }\n      types { id name cores memoryMb diskGb prices { location hourly monthly } }\n      images { id name location }\n      sshKeys { id name }\n    }\n  }\n": typeof types.CloudAccountOptionsDocument,
@@ -490,6 +498,7 @@ type Documents = {
     "\n  mutation HoldDeviceUpdate($deviceId: ID!, $held: Boolean!) {\n    holdDeviceUpdate(deviceId: $deviceId, held: $held) {\n      state\n      cause\n      told\n      available\n      tries\n      held\n    }\n  }\n": typeof types.HoldDeviceUpdateDocument,
     "\n  mutation TryDeviceUpdateAgain($deviceId: ID!) {\n    tryDeviceUpdateAgain(deviceId: $deviceId) {\n      state\n      cause\n      told\n      available\n      tries\n      held\n    }\n  }\n": typeof types.TryDeviceUpdateAgainDocument,
     "\n  mutation SetUpdateSetting($automatically: UpdateAutomatically!, $window: UpdateWindowInput) {\n    setUpdateSetting(automatically: $automatically, window: $window) {\n      automatically\n      window {\n        days\n        start\n        hours\n        timeZone\n      }\n    }\n  }\n": typeof types.SetUpdateSettingDocument,
+    "\n  query VoiceSpeechVariants {\n    libraryModels {\n      variants {\n        address\n        sourceRepository\n      }\n    }\n  }\n": typeof types.VoiceSpeechVariantsDocument,
     "\n  fragment VpnNodeFields on VpnNode {\n    name\n    address\n    os\n    role\n    tags\n    routes\n    waitingRoutes\n    online\n    lastSeen\n    keyExpiry\n    keyState\n    path\n    relayRegion\n    inAnima\n    device {\n      id\n      name\n    }\n  }\n": typeof types.VpnNodeFieldsFragmentDoc,
     "\n  fragment VpnPictureFields on VpnPicture {\n    readAt\n    fresh\n    hub {\n      ...VpnNodeFields\n    }\n    sites {\n      site {\n        id\n        name\n        subnet\n      }\n      router {\n        ...VpnNodeFields\n      }\n      state\n      path\n      relayRegion\n      hasPingCheck\n      waitingRouter {\n        ...VpnNodeFields\n      }\n    }\n    nodes {\n      ...VpnNodeFields\n    }\n    broker\n  }\n": typeof types.VpnPictureFieldsFragmentDoc,
     "\n  query Vpn {\n    vpn {\n      ...VpnPictureFields\n    }\n  }\n": typeof types.VpnDocument,
@@ -522,6 +531,17 @@ const documents: Documents = {
     "\n  mutation ApproveCommandLineSignIn($userCode: String!, $approve: Boolean!) {\n    approveCommandLineSignIn(userCode: $userCode, approve: $approve)\n  }\n": types.ApproveCommandLineSignInDocument,
     "\n  query CommandLineSessions($offset: Int!) {\n    commandLineSessions(offset: $offset) { id computer createdAt lastUsedAt expiresAt linked current }\n  }\n": types.CommandLineSessionsDocument,
     "\n  mutation RevokeCommandLineSession($id: ID!) { revokeCommandLineSession(id: $id) }\n": types.RevokeCommandLineSessionDocument,
+    "\n  fragment MobileThreadSummary on AgentThreadSummary {\n    id\n    deviceId\n    onHub\n    program\n    state\n    title\n    activityAt\n    repository\n    question { request text choices }\n  }\n": types.MobileThreadSummaryFragmentDoc,
+    "\n  fragment MobileMarkedThread on AgentThreadSummary {\n    ...MobileThreadSummary\n    promptedAt\n    marks { settledAt unsettledAt snoozedAt snoozedUntil wokeAt }\n  }\n": types.MobileMarkedThreadFragmentDoc,
+    "\n  query MobileThreadInbox($after: String) {\n    agentThreads(after: $after) {\n      nodes { ...MobileMarkedThread }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": types.MobileThreadInboxDocument,
+    "\n  query MobileLegacyThreadInbox($after: String) {\n    agentThreads(after: $after) {\n      nodes { ...MobileThreadSummary }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": types.MobileLegacyThreadInboxDocument,
+    "\n  query MobileThreadSnapshot($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileMarkedThread }\n      entries { sequence content }\n      lastSequence\n    }\n  }\n": types.MobileThreadSnapshotDocument,
+    "\n  query MobileLegacyThreadSnapshot($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileThreadSummary }\n      entries { sequence content }\n      lastSequence\n    }\n  }\n": types.MobileLegacyThreadSnapshotDocument,
+    "\n  query MobileThreadSummaryRefresh($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileMarkedThread }\n      lastSequence\n    }\n  }\n": types.MobileThreadSummaryRefreshDocument,
+    "\n  query MobileLegacyThreadSummaryRefresh($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileThreadSummary }\n      lastSequence\n    }\n  }\n": types.MobileLegacyThreadSummaryRefreshDocument,
+    "\n  query MobileThreadHistory($id: ID!, $beforeSequence: String!) {\n    agentThreadHistory(id: $id, beforeSequence: $beforeSequence) { sequence content }\n  }\n": types.MobileThreadHistoryDocument,
+    "\n  mutation MobileMarkThread($thread: ID!, $change: AgentThreadMarkInput!) {\n    markAgentThread(thread: $thread, change: $change) { ...MobileMarkedThread }\n  }\n": types.MobileMarkThreadDocument,
+    "\n  subscription MobileThreadEntries($id: ID!, $afterSequence: String!) {\n    agentThreadEntries(id: $id, afterSequence: $afterSequence) {\n      sequence\n      content\n    }\n  }\n": types.MobileThreadEntriesDocument,
     "\n  query AgentUsage($filter: AgentUsageFilter, $everything: AgentUsageFilter, $everyone: AgentUsageFilter) {\n    days: agentUsage(filter: $filter, by: [DAY, SOURCE, MODEL]) {\n      firstDay\n      lastDay\n      pricesAsOf\n      rows {\n        ...AgentUsageSums\n        source\n        model\n        day\n      }\n      total {\n        ...AgentUsageSums\n      }\n    }\n    models: agentUsage(filter: $filter, by: [SOURCE, MODEL]) {\n      rows {\n        ...AgentUsageSums\n        source\n        model\n      }\n    }\n    devices: agentUsage(filter: $filter, by: [DEVICE]) {\n      rows {\n        ...AgentUsageSums\n        device {\n          id\n          name\n        }\n      }\n      devices {\n        state\n        device {\n          id\n          name\n          os\n          distribution\n          batteries {\n            name\n            state\n          }\n        }\n      }\n    }\n    repositories: agentUsage(filter: $everything, by: [REPOSITORY]) {\n      rowsLeftOut\n      rows {\n        ...AgentUsageSums\n        repository\n      }\n      total {\n        ...AgentUsageSums\n      }\n    }\n    newest: agentUsage(filter: $everything, by: [REPOSITORY, DAY]) {\n      rows {\n        repository\n        day\n      }\n    }\n    shares: agentUsage(filter: $filter, by: [DEVICE, SOURCE]) {\n      rows {\n        ...AgentUsageSums\n        device {\n          id\n          name\n        }\n        source\n      }\n    }\n    everyone: agentUsage(filter: $everyone, by: []) {\n      accounts {\n        key\n        shortKey\n        source\n        profile\n        plan\n        reportedAt\n        devices {\n          id\n          name\n        }\n        limits {\n          window\n          usedPercent\n          resetsAt\n          reached\n        }\n      }\n      devices {\n        state\n        device {\n          id\n          name\n          os\n          distribution\n          batteries {\n            name\n            state\n          }\n        }\n      }\n    }\n    sessions: agentSessions(filter: $filter, first: 50) {\n      sessionsLeftOut\n      sessions {\n        id\n        device {\n          id\n          name\n          os\n          distribution\n        }\n        source\n        model\n        repository\n        startedAt\n        lastUseAt\n        recent\n        prompts\n        toolCalls\n        inputTokens\n        outputTokens\n        cacheReadTokens\n        cacheWriteTokens\n        estimatedCostUsd\n        unpricedTokens\n      }\n    }\n  }\n": types.AgentUsageDocument,
     "\n  fragment AgentUsageSums on AgentUsageRow {\n    sessions\n    prompts\n    toolCalls\n    inputTokens\n    outputTokens\n    cacheReadTokens\n    cacheWriteTokens\n    estimatedCostUsd\n    unpricedTokens\n  }\n": types.AgentUsageSumsFragmentDoc,
     "\n  query ApiKeys {\n    apiKeys {\n      id\n      name\n      scope\n      madeFor\n      prefix\n      expiresAt\n      createdAt\n      lastUsedAt\n    }\n  }\n": types.ApiKeysDocument,
@@ -627,13 +647,8 @@ const documents: Documents = {
     "\n  mutation CodeHubSignInCopy($program: AgentThreadLaunchProgram!, $device: ID!) { copyAgentSignInToHub(program: $program, device: $device) { program deviceId copiedAt } }\n": types.CodeHubSignInCopyDocument,
     "mutation CodeHubSignInRemove($program: AgentThreadLaunchProgram!) { removeHubAgentSignIn(program: $program) }": types.CodeHubSignInRemoveDocument,
     "\n  query CodeLimits {\n    agentUsage(by: []) {\n      accounts {\n        key\n        shortKey\n        source\n        profile\n        plan\n        reportedAt\n        devices {\n          id\n          name\n        }\n        limits {\n          window\n          usedPercent\n          resetsAt\n          reached\n        }\n      }\n    }\n  }\n": types.CodeLimitsDocument,
-    "\n  fragment MobileThreadSummary on AgentThreadSummary {\n    id\n    deviceId\n    onHub\n    program\n    state\n    title\n    activityAt\n    repository\n    question { request text choices }\n  }\n": types.MobileThreadSummaryFragmentDoc,
     "\n  query MobileCodeConnection($device: ID!) {\n    agentThreadConnection(device: $device) { lastPollAt fresh files }\n  }\n": types.MobileCodeConnectionDocument,
     "\n  mutation MobileRemotePart($input: AgentThreadPartInput!) {\n    uploadAgentThreadPart(input: $input)\n  }\n": types.MobileRemotePartDocument,
-    "\n  query MobileThreadInbox($after: String) {\n    agentThreads(after: $after) {\n      nodes { ...MobileThreadSummary }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n": types.MobileThreadInboxDocument,
-    "\n  query MobileThreadSnapshot($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileThreadSummary }\n      entries { sequence content }\n      lastSequence\n    }\n  }\n": types.MobileThreadSnapshotDocument,
-    "\n  query MobileThreadSummaryRefresh($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileThreadSummary }\n      lastSequence\n    }\n  }\n": types.MobileThreadSummaryRefreshDocument,
-    "\n  subscription MobileThreadEntries($id: ID!, $afterSequence: String!) {\n    agentThreadEntries(id: $id, afterSequence: $afterSequence) {\n      sequence\n      content\n    }\n  }\n": types.MobileThreadEntriesDocument,
     "\n  fragment MobileLaunchReceipt on AgentThreadLaunchReceipt {\n    launch state cause thread binding firstCommand\n  }\n": types.MobileLaunchReceiptFragmentDoc,
     "\n  fragment MobileCommandReceipt on AgentThreadCommandReceipt {\n    command state cause\n  }\n": types.MobileCommandReceiptFragmentDoc,
     "\n  query MobileRemoteOperator {\n    me { id }\n  }\n": types.MobileRemoteOperatorDocument,
@@ -721,6 +736,8 @@ const documents: Documents = {
     "\n  mutation CreateDeviceOnOlderHub($input: CreateDeviceInput!) {\n    createDevice(input: $input) {\n      ...DeviceDetailFields\n    }\n  }\n": types.CreateDeviceOnOlderHubDocument,
     "\n  mutation UpdateDevice($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      ...DeviceDetailFields\n      ...NewerDeviceFields\n    }\n  }\n": types.UpdateDeviceDocument,
     "\n  mutation UpdateDeviceOnOlderHub($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      ...DeviceDetailFields\n    }\n  }\n": types.UpdateDeviceOnOlderHubDocument,
+    "\n  query KeepAwakeSetting($id: ID!) {\n    device(id: $id) {\n      keepAwake {\n        effective\n        state\n      }\n    }\n  }\n": types.KeepAwakeSettingDocument,
+    "\n  mutation SetDeviceKeepAwake($deviceId: ID!, $mode: KeepAwakeMode) {\n    setDeviceKeepAwake(deviceId: $deviceId, mode: $mode) {\n      effective\n      state\n    }\n  }\n": types.SetDeviceKeepAwakeDocument,
     "\n  query CloudProviders {\n    cloudProviders {\n      key\n      name\n      fields { key label secret required help link choices { value label } }\n    }\n  }\n": types.CloudProvidersDocument,
     "\n  query CloudAccounts {\n    cloudAccounts { id label state fault currency monthlyLimit mostServers monthlyCost unpricedServers provider { key name sizedByHand } }\n  }\n": types.CloudAccountsDocument,
     "\n  query CloudAccountOptions($account: ID!) {\n    cloudAccountOptions(account: $account) {\n      currency\n      locations { id name }\n      types { id name cores memoryMb diskGb prices { location hourly monthly } }\n      images { id name location }\n      sshKeys { id name }\n    }\n  }\n": types.CloudAccountOptionsDocument,
@@ -988,6 +1005,7 @@ const documents: Documents = {
     "\n  mutation HoldDeviceUpdate($deviceId: ID!, $held: Boolean!) {\n    holdDeviceUpdate(deviceId: $deviceId, held: $held) {\n      state\n      cause\n      told\n      available\n      tries\n      held\n    }\n  }\n": types.HoldDeviceUpdateDocument,
     "\n  mutation TryDeviceUpdateAgain($deviceId: ID!) {\n    tryDeviceUpdateAgain(deviceId: $deviceId) {\n      state\n      cause\n      told\n      available\n      tries\n      held\n    }\n  }\n": types.TryDeviceUpdateAgainDocument,
     "\n  mutation SetUpdateSetting($automatically: UpdateAutomatically!, $window: UpdateWindowInput) {\n    setUpdateSetting(automatically: $automatically, window: $window) {\n      automatically\n      window {\n        days\n        start\n        hours\n        timeZone\n      }\n    }\n  }\n": types.SetUpdateSettingDocument,
+    "\n  query VoiceSpeechVariants {\n    libraryModels {\n      variants {\n        address\n        sourceRepository\n      }\n    }\n  }\n": types.VoiceSpeechVariantsDocument,
     "\n  fragment VpnNodeFields on VpnNode {\n    name\n    address\n    os\n    role\n    tags\n    routes\n    waitingRoutes\n    online\n    lastSeen\n    keyExpiry\n    keyState\n    path\n    relayRegion\n    inAnima\n    device {\n      id\n      name\n    }\n  }\n": types.VpnNodeFieldsFragmentDoc,
     "\n  fragment VpnPictureFields on VpnPicture {\n    readAt\n    fresh\n    hub {\n      ...VpnNodeFields\n    }\n    sites {\n      site {\n        id\n        name\n        subnet\n      }\n      router {\n        ...VpnNodeFields\n      }\n      state\n      path\n      relayRegion\n      hasPingCheck\n      waitingRouter {\n        ...VpnNodeFields\n      }\n    }\n    nodes {\n      ...VpnNodeFields\n    }\n    broker\n  }\n": types.VpnPictureFieldsFragmentDoc,
     "\n  query Vpn {\n    vpn {\n      ...VpnPictureFields\n    }\n  }\n": types.VpnDocument,
@@ -1064,6 +1082,50 @@ export function graphql(source: "\n  query CommandLineSessions($offset: Int!) {\
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation RevokeCommandLineSession($id: ID!) { revokeCommandLineSession(id: $id) }\n"): (typeof documents)["\n  mutation RevokeCommandLineSession($id: ID!) { revokeCommandLineSession(id: $id) }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment MobileThreadSummary on AgentThreadSummary {\n    id\n    deviceId\n    onHub\n    program\n    state\n    title\n    activityAt\n    repository\n    question { request text choices }\n  }\n"): (typeof documents)["\n  fragment MobileThreadSummary on AgentThreadSummary {\n    id\n    deviceId\n    onHub\n    program\n    state\n    title\n    activityAt\n    repository\n    question { request text choices }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment MobileMarkedThread on AgentThreadSummary {\n    ...MobileThreadSummary\n    promptedAt\n    marks { settledAt unsettledAt snoozedAt snoozedUntil wokeAt }\n  }\n"): (typeof documents)["\n  fragment MobileMarkedThread on AgentThreadSummary {\n    ...MobileThreadSummary\n    promptedAt\n    marks { settledAt unsettledAt snoozedAt snoozedUntil wokeAt }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query MobileThreadInbox($after: String) {\n    agentThreads(after: $after) {\n      nodes { ...MobileMarkedThread }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n"): (typeof documents)["\n  query MobileThreadInbox($after: String) {\n    agentThreads(after: $after) {\n      nodes { ...MobileMarkedThread }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query MobileLegacyThreadInbox($after: String) {\n    agentThreads(after: $after) {\n      nodes { ...MobileThreadSummary }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n"): (typeof documents)["\n  query MobileLegacyThreadInbox($after: String) {\n    agentThreads(after: $after) {\n      nodes { ...MobileThreadSummary }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query MobileThreadSnapshot($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileMarkedThread }\n      entries { sequence content }\n      lastSequence\n    }\n  }\n"): (typeof documents)["\n  query MobileThreadSnapshot($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileMarkedThread }\n      entries { sequence content }\n      lastSequence\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query MobileLegacyThreadSnapshot($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileThreadSummary }\n      entries { sequence content }\n      lastSequence\n    }\n  }\n"): (typeof documents)["\n  query MobileLegacyThreadSnapshot($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileThreadSummary }\n      entries { sequence content }\n      lastSequence\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query MobileThreadSummaryRefresh($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileMarkedThread }\n      lastSequence\n    }\n  }\n"): (typeof documents)["\n  query MobileThreadSummaryRefresh($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileMarkedThread }\n      lastSequence\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query MobileLegacyThreadSummaryRefresh($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileThreadSummary }\n      lastSequence\n    }\n  }\n"): (typeof documents)["\n  query MobileLegacyThreadSummaryRefresh($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileThreadSummary }\n      lastSequence\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query MobileThreadHistory($id: ID!, $beforeSequence: String!) {\n    agentThreadHistory(id: $id, beforeSequence: $beforeSequence) { sequence content }\n  }\n"): (typeof documents)["\n  query MobileThreadHistory($id: ID!, $beforeSequence: String!) {\n    agentThreadHistory(id: $id, beforeSequence: $beforeSequence) { sequence content }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation MobileMarkThread($thread: ID!, $change: AgentThreadMarkInput!) {\n    markAgentThread(thread: $thread, change: $change) { ...MobileMarkedThread }\n  }\n"): (typeof documents)["\n  mutation MobileMarkThread($thread: ID!, $change: AgentThreadMarkInput!) {\n    markAgentThread(thread: $thread, change: $change) { ...MobileMarkedThread }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  subscription MobileThreadEntries($id: ID!, $afterSequence: String!) {\n    agentThreadEntries(id: $id, afterSequence: $afterSequence) {\n      sequence\n      content\n    }\n  }\n"): (typeof documents)["\n  subscription MobileThreadEntries($id: ID!, $afterSequence: String!) {\n    agentThreadEntries(id: $id, afterSequence: $afterSequence) {\n      sequence\n      content\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -1487,31 +1549,11 @@ export function graphql(source: "\n  query CodeLimits {\n    agentUsage(by: []) 
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment MobileThreadSummary on AgentThreadSummary {\n    id\n    deviceId\n    onHub\n    program\n    state\n    title\n    activityAt\n    repository\n    question { request text choices }\n  }\n"): (typeof documents)["\n  fragment MobileThreadSummary on AgentThreadSummary {\n    id\n    deviceId\n    onHub\n    program\n    state\n    title\n    activityAt\n    repository\n    question { request text choices }\n  }\n"];
-/**
- * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
- */
 export function graphql(source: "\n  query MobileCodeConnection($device: ID!) {\n    agentThreadConnection(device: $device) { lastPollAt fresh files }\n  }\n"): (typeof documents)["\n  query MobileCodeConnection($device: ID!) {\n    agentThreadConnection(device: $device) { lastPollAt fresh files }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation MobileRemotePart($input: AgentThreadPartInput!) {\n    uploadAgentThreadPart(input: $input)\n  }\n"): (typeof documents)["\n  mutation MobileRemotePart($input: AgentThreadPartInput!) {\n    uploadAgentThreadPart(input: $input)\n  }\n"];
-/**
- * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
- */
-export function graphql(source: "\n  query MobileThreadInbox($after: String) {\n    agentThreads(after: $after) {\n      nodes { ...MobileThreadSummary }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n"): (typeof documents)["\n  query MobileThreadInbox($after: String) {\n    agentThreads(after: $after) {\n      nodes { ...MobileThreadSummary }\n      pageInfo { hasNextPage endCursor }\n    }\n  }\n"];
-/**
- * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
- */
-export function graphql(source: "\n  query MobileThreadSnapshot($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileThreadSummary }\n      entries { sequence content }\n      lastSequence\n    }\n  }\n"): (typeof documents)["\n  query MobileThreadSnapshot($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileThreadSummary }\n      entries { sequence content }\n      lastSequence\n    }\n  }\n"];
-/**
- * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
- */
-export function graphql(source: "\n  query MobileThreadSummaryRefresh($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileThreadSummary }\n      lastSequence\n    }\n  }\n"): (typeof documents)["\n  query MobileThreadSummaryRefresh($id: ID!) {\n    agentThread(id: $id) {\n      summary { ...MobileThreadSummary }\n      lastSequence\n    }\n  }\n"];
-/**
- * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
- */
-export function graphql(source: "\n  subscription MobileThreadEntries($id: ID!, $afterSequence: String!) {\n    agentThreadEntries(id: $id, afterSequence: $afterSequence) {\n      sequence\n      content\n    }\n  }\n"): (typeof documents)["\n  subscription MobileThreadEntries($id: ID!, $afterSequence: String!) {\n    agentThreadEntries(id: $id, afterSequence: $afterSequence) {\n      sequence\n      content\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -1860,6 +1902,14 @@ export function graphql(source: "\n  mutation UpdateDevice($id: ID!, $input: Upd
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation UpdateDeviceOnOlderHub($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      ...DeviceDetailFields\n    }\n  }\n"): (typeof documents)["\n  mutation UpdateDeviceOnOlderHub($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      ...DeviceDetailFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query KeepAwakeSetting($id: ID!) {\n    device(id: $id) {\n      keepAwake {\n        effective\n        state\n      }\n    }\n  }\n"): (typeof documents)["\n  query KeepAwakeSetting($id: ID!) {\n    device(id: $id) {\n      keepAwake {\n        effective\n        state\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SetDeviceKeepAwake($deviceId: ID!, $mode: KeepAwakeMode) {\n    setDeviceKeepAwake(deviceId: $deviceId, mode: $mode) {\n      effective\n      state\n    }\n  }\n"): (typeof documents)["\n  mutation SetDeviceKeepAwake($deviceId: ID!, $mode: KeepAwakeMode) {\n    setDeviceKeepAwake(deviceId: $deviceId, mode: $mode) {\n      effective\n      state\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -2928,6 +2978,10 @@ export function graphql(source: "\n  mutation TryDeviceUpdateAgain($deviceId: ID
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation SetUpdateSetting($automatically: UpdateAutomatically!, $window: UpdateWindowInput) {\n    setUpdateSetting(automatically: $automatically, window: $window) {\n      automatically\n      window {\n        days\n        start\n        hours\n        timeZone\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation SetUpdateSetting($automatically: UpdateAutomatically!, $window: UpdateWindowInput) {\n    setUpdateSetting(automatically: $automatically, window: $window) {\n      automatically\n      window {\n        days\n        start\n        hours\n        timeZone\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query VoiceSpeechVariants {\n    libraryModels {\n      variants {\n        address\n        sourceRepository\n      }\n    }\n  }\n"): (typeof documents)["\n  query VoiceSpeechVariants {\n    libraryModels {\n      variants {\n        address\n        sourceRepository\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

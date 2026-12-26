@@ -94,6 +94,9 @@ checks. The baseline gate still compares with `BASE_REF`, which defaults to `ori
   separate change.
 - Never read secret files (`.env*`, Docker secrets, key files). Never put credentials,
   tokens or session content in logs (`LOG-007`).
+- **Commands on the operator's machines.** You may run `anima ssh DEVICE -- COMMAND` on a device of the operator's
+  hub, and you need not ask first (R-936). Send a long script on standard input, for example to `sh -s`. Put no
+  secret in a command: the audit log keeps its text. Ask before a command that deletes data.
 - Do not change the Hostinger VPS, Headscale or any cloud account without the operator's
   confirmation in chat (`VPS-005`).
 
@@ -147,6 +150,13 @@ with a reason: `#[expect(clippy::rule, reason = "...")]` or
 - Design values come from tokens (`design/tokens/`); motion uses the helpers in
   `$lib/motion/` (spec Sections 5.5 and 5.7).
 
+### Anima client design
+
+For client UI changes and visual reviews, use the [Anima design skill](design/skills/anima-design/SKILL.md).
+Read the [design system programme](docs/plans/ui-site-language-plan.md#design-system-programme) for task dependencies and approval evidence.
+Check the affected states with the synthetic hub and compare rendered results with the approved references.
+Record unavailable checks and unexpected differences. Keep accepted visual references intact until review.
+
 ### Fixing a failed limit
 
 Measure, read the whole unit and its callers, find the seam (domain concept, pure vs I/O,
@@ -171,7 +181,8 @@ The plan is [docs/plans/cli-mcp-plan.md](docs/plans/cli-mcp-plan.md). Build each
 1. The hub API (and its contract).
 2. The `anima` command (`crates/anima-cli/`).
 3. The MCP tool (`anima mcp`, same crate), unless Section 7 of the plan excludes it: a tool must
-   not take or return a secret, make a trust decision or open a session.
+   not take or return a secret, make a trust decision or open a session. This limits the tools, not you:
+   see "Commands on the operator's machines".
 4. The graphical client.
 
 A function is not complete until steps 2 and 3 are done or the plan gives the reason that they do
@@ -228,6 +239,10 @@ state (`register.md`) and the rules (`rules.md`, PLN-001 to PLN-024, operator, 2
   and the mockup check (PLN-019) would fail on the merge. Name the plan row (for example "W3 of
   projects-and-builds-plan.md") or a number that exists. The documents gate refuses such a placeholder on
   each branch (`number-placeholder-in-screen`), so `bun run gates:fast` finds it before the push.
+- Do not write a placeholder in a file of `.github/workflows/`. The merge would number it, and the token of
+  `merge-to-dev` may not push a version of a workflow file that GitHub does not have: the push of the batch
+  fails, and the train stops for each branch. Name the plan row or a number that exists. The documents gate
+  refuses such a placeholder on each branch (`number-placeholder-in-workflow`).
 - When the train leaves a branch out, it says why in one line, also in `bun quality/bin/train.ts --plan`,
   until the branch moves.
 - `docs/plan/register.md`, `docs/operator-queue.md` and the table of `docs/mockup/README.md` are generated. Never
@@ -329,7 +344,7 @@ the tests of only the packages whose own files changed, and a path that no rule 
 gates. Its first lines say what it chose and what it left to GitHub. Its run is not the gate: push the branch,
 and the run of the workflow `gates` on GitHub is.
 
-The workflow `.github/workflows/gates.yml` runs the full list on Linux machines of GitHub, in four
+The workflow `.github/workflows/gates.yml` runs the full list on Linux machines of GitHub, in six
 jobs at the same time. The job `passed` passes when each required job passes. For `dev`, a train and
 a run that a person starts, it also runs the tests that only a Mac runs when required (job
 `macos`, on `macos-15`). Full staging qualification always requires that job.
@@ -340,7 +355,8 @@ the run fails: merge `origin/dev` into your branch and solve the conflict there.
 your run, nothing runs again for your branch: the train tests it with the `dev` that it lands on.
 The push of a branch runs only the jobs that its changes against `dev` need (`bun quality/bin/gates.ts --jobs`,
 `quality/src/gates/jobs.ts`): only the quality gates for a branch of documents, no Rust job when no changed
-path is read by a Rust build or test, no Go job without `link/`. When each changed Rust path is a test of a crate
+path is read by a Rust build or test, no Go job without `link/`, no browser tests when neither the client nor its
+tests read a changed path. When each changed Rust path is a test of a crate
 (its `tests/` folder, or a module `tests` or `<x>_tests` that its parent declares under a test `cfg`;
 `quality/src/gates/test-only.ts`), the Rust jobs lint and test only those crates. A train runs the
 full Linux jobs. Full staging qualification runs the Linux jobs and native macOS.
@@ -356,6 +372,8 @@ The gates run in this order and stop at the first failure: `cargo fmt --check`,
 (`bun deploy/bin/version-gates.ts`, with a throwaway PostgreSQL 17; `gates:fast` leaves them to GitHub), the six Go gates of `link/`
 (`gofmt`, `go vet`, `staticcheck`, `revive`, `go test -race`, `go build`), `bun install --frozen-lockfile`,
 `bun run lint`, `bun run check`, `bun run test`, `bun run --cwd apps/client build`,
+the browser tests of the client in WebKit (`bun run --cwd apps/client test:browsers --project=webkit`; `gates:fast`
+leaves them to GitHub, so run them yourself when you change a screen),
 `bun run quality:limits`, `bun run quality:names`, `bun run quality:imports`, `bun run quality:documents`,
 `bun run quality:baseline -- --base $BASE_REF`. See [quality/README.md](quality/README.md).
 Each cargo command of each worktree shares compiled Rust through sccache (`brew install sccache`, or

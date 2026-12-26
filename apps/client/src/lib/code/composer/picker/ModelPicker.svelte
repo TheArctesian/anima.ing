@@ -9,7 +9,7 @@
   import { isMac } from '$lib/platform/mac';
   import Control from '../Control.svelte';
   import type { Can } from '../draft';
-  import { FAVOURITES, chosenModel, describeEffort, jumpKeys, litRow, modelKey, nextRow, nextTab, openingTab, pickModel, rowsOf } from './catalogue';
+  import { EVERY, FAVOURITES, chosenModel, describeEffort, jumpKeys, litRow, modelKey, nextRow, nextTab, openingTab, pickModel, rowsOf } from './catalogue';
   import type { Catalogue, Choice, Model, Row } from './catalogue';
   import { composes, jumpLabel, popupIntent, searchIntent } from './keys';
   import EffortColumn from './popup/EffortColumn.svelte';
@@ -59,7 +59,8 @@
   let list = $state<ModelList>();
   let actions = $state<LocalActions>();
   let column = $state<EffortColumn>();
-  let tab = $state(untrack(() => openingTab(catalogue, value)));
+  const opening = (): string => (chatOnly ? EVERY : openingTab(catalogue, value));
+  let tab = $state(untrack(opening));
   let query = $state('');
   let expanded = $state<readonly string[]>([]);
   let wanted = $state<string | null>(untrack(() => modelKey({ provider: value.provider, id: value.model })));
@@ -90,7 +91,7 @@
   });
 
   async function enter(): Promise<void> {
-    tab = openingTab(catalogue, value);
+    tab = opening();
     query = '';
     wanted = chosen;
     await tick();
@@ -185,7 +186,9 @@
       { width: document.documentElement.clientWidth, height: document.documentElement.clientHeight },
       { side: 'above', align, gap: Number.parseFloat(getComputedStyle(element).marginBlockEnd) || 0 },
     );
-    element.style.insetInlineStart = `${String(spot.left)}px`;
+    /* In Chat the width follows the lit row, so the popup holds on to the edge that meets its trigger. */
+    if (chatOnly && align === 'end') element.style.insetInlineEnd = `${String(document.documentElement.clientWidth - spot.left - element.offsetWidth)}px`;
+    else element.style.insetInlineStart = `${String(spot.left)}px`;
     element.style.insetBlockStart = `${String(spot.top)}px`;
   }
 </script>
@@ -234,6 +237,7 @@
             {chosen}
             {jumps}
             {empty}
+            grouped={tab === EVERY && !searching && catalogue.providers.length > 1}
             quietMarks={tab === FAVOURITES && !searching}
             {onSearchKey}
             onLight={(key) => (wanted = key)}
@@ -245,7 +249,7 @@
             {#if draft && !chatOnly && tab === 'local' && !searching}
               <SuggestLocal {draft} models={catalogue.models} highlight={local?.id} onPick={(model) => void pick(model)} />
             {/if}
-            {#if desktop && (tab === 'local' || local)}
+            {#if desktop && (chatOnly || tab === 'local' || local)}
               <RuntimeControls changes={desktop.changes} model={local?.id} bytes={local?.local?.facts?.bytes} loaded={local?.local?.facts?.loaded} />
             {/if}
           </ModelList>
@@ -266,7 +270,7 @@
       </div>
       <!-- Why the list is short, on a line of its own under the list with the whole reason, never inside a row. -->
       {#if notice !== undefined}<ModelsNotice {notice} onRetry={onAsk} />{/if}
-      {#if !local && tab !== 'local'}
+      {#if !chatOnly && !local && tab !== 'local'}
         <PickerFooter {model} modes={catalogue.modes} {value} {onChange} />
       {/if}
       <span class="picker-announcement" role="status">{said}</span>

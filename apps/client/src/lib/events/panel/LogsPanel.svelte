@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import { untrack } from 'svelte';
   import { useHub } from '$lib/hub/context';
   import Icon from '$lib/icons/Icon.svelte';
@@ -150,7 +151,7 @@
       <div class="list">
         {#if feed.waiting.length > 0}
           <button type="button" class="new" tabindex="0" onclick={toNewest} {@attach press()}>
-            <Icon name="carbon:arrow-up" size="sm" />{feed.waiting.length} new
+            <Icon name="carbon:arrow-up" size="sm" /><Odometer value={feed.waiting.length} /> new
           </button>
         {/if}
         <!-- A scrollable region must take focus so the keyboard can scroll it. -->

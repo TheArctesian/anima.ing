@@ -17,11 +17,16 @@ mod hosting;
 mod lifecycle;
 mod model;
 mod model_work;
-/// Local-only machines may still return a displaced pin.
+/// What `model-permit` reads for a machine by itself.
 #[derive(Clone, Copy)]
-pub struct LocalPolicy(pub PoolPolicy);
+pub struct LocalPolicy {
+    /// Local-only machines may still return a displaced pin.
+    pub share: PoolPolicy,
+    /// The limits that the daemon keeps for the models of voice control (VOC-044).
+    pub standing: StandingPolicy,
+}
 
-pub use model_work::{ModelBudget, ModelPolicy, PoolPolicy, ReportNote};
+pub use model_work::{ModelBudget, ModelPolicy, PoolPolicy, ReportNote, StandingPolicy};
 mod pinning;
 mod placement;
 mod reasons;
@@ -219,6 +224,19 @@ pub async fn container_actions_available(
     now: DateTime<Utc>,
 ) -> Result<bool, Error> {
     store::hosting::available(db, device, now - placement::FRESH).await
+}
+
+/// Whether the named machine hosts applications: it asked for that work a short time ago and the
+/// operator did not switch its work off.
+///
+/// # Errors
+/// Database failure.
+pub async fn hosts_applications(
+    conn: &mut sqlx::PgConnection,
+    device: crate::ids::DeviceId,
+    now: DateTime<Utc>,
+) -> Result<bool, sqlx::Error> {
+    store::hosting::hosts_applications(conn, device, now - claiming::scope::HOSTING_KEPT).await
 }
 
 pub const LEASE_SWEEP: std::time::Duration = std::time::Duration::from_secs(30);

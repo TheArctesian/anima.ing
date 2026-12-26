@@ -6,7 +6,8 @@ use daemon_core::{
     model_work::{
         files::{self, MAX_FILES},
         memory::keep::Keep,
-        names::{self, Actor, is_lower_hex, is_source_name},
+        names::{self, Actor, Backend, Runtime, Word as _, is_lower_hex, is_source_name},
+        releases::catalog,
     },
     wire::{Limits, WorkKind, WorkType},
 };
@@ -62,6 +63,7 @@ const fn format_of(format: Format) -> names::Format {
         Format::Gguf => names::Format::Gguf,
         Format::Mlx => names::Format::Mlx,
         Format::Safetensors => names::Format::Safetensors,
+        Format::OnnxTransducer => names::Format::OnnxTransducer,
     }
 }
 
@@ -148,6 +150,19 @@ pub fn pull(copy: CopyId, source: &PullSource, (machine, actor): (DeviceId, Acto
         },
         ..model_job(WorkType::ModelPull, (machine, actor), parameters)
     }
+}
+
+/// The `runtime_install` that a copy of `format` needs on `machine` before its pull: a speech model has one runtime,
+/// which no router starts by itself. A machine that has it already changes nothing (K11 Section 6).
+#[must_use]
+pub fn runtime_for(format: Format, (machine, actor): (DeviceId, Actor)) -> Option<NewJob> {
+    let parameters = json!({
+        "runtime": Runtime::AnimaSpeech.as_str(),
+        "version": catalog::SPEECH_VERSION,
+        "backend": Backend::Cpu.as_str(),
+    });
+    (format == Format::OnnxTransducer)
+        .then(|| model_job(WorkType::RuntimeInstall, (machine, actor), parameters))
 }
 
 /// The `copy_delete` of `copy` on `machine` (PULL-009).

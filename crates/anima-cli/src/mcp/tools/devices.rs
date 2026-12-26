@@ -14,6 +14,7 @@ mod group;
 mod metrics;
 pub mod model;
 mod os_update;
+mod problem_brief;
 mod read;
 pub mod thresholds;
 /// Its own tool set, kept with the other application tools of a device (H21).
@@ -38,6 +39,7 @@ pub enum DeviceTool {
     Search,
     Get,
     Metrics,
+    ProblemBrief,
     CapabilityList,
     ComputePolicyList,
     ComputePolicySet,
@@ -85,12 +87,13 @@ pub enum DeviceTool {
     Update,
     Delete,
     DaemonNeedSet,
+    KeepAwakeSet,
     ScreenSharingGet,
     ScreenSharingSetUp,
 }
 
 impl DeviceTool {
-    pub const ALL: [Self; 57] = [
+    pub const ALL: [Self; 59] = [
         Self::Group,
         Self::OsUpdate,
         Self::FleetOverview,
@@ -99,6 +102,7 @@ impl DeviceTool {
         Self::OsUpdateList,
         Self::OsUpdateHistory,
         Self::Metrics,
+        Self::ProblemBrief,
         Self::CapabilityList,
         Self::ComputePolicyList,
         Self::AgentUsage,
@@ -146,6 +150,7 @@ impl DeviceTool {
         Self::Delete,
         Self::ComputePolicySet,
         Self::DaemonNeedSet,
+        Self::KeepAwakeSet,
         Self::ScreenSharingGet,
         Self::ScreenSharingSetUp,
     ];
@@ -159,9 +164,11 @@ impl DeviceTool {
             }
             Self::ContainerInspect => container_summary::definition(),
             Self::Metrics => metrics::definition(),
+            Self::ProblemBrief => problem_brief::definition(),
             Self::CapabilityList => capabilities::definition(),
             Self::ComputePolicyList | Self::ComputePolicySet => compute_policy::definition_of(self),
             Self::DaemonNeedSet => daemon::need::definition(),
+            Self::KeepAwakeSet => daemon::keep_awake::definition(),
             Self::ScreenSharingGet | Self::ScreenSharingSetUp => {
                 daemon::screen_sharing::definition(self)
             }
@@ -219,14 +226,15 @@ impl DeviceTool {
             Self::Search => read::search(hub, arguments).await,
             Self::Get => read::get(hub, arguments).await,
             Self::Metrics => metrics::metrics(hub, arguments).await,
+            Self::ProblemBrief => problem_brief::brief(hub, arguments).await,
             Self::CapabilityList => capabilities::list(hub, arguments).await,
             Self::ComputePolicyList | Self::ComputePolicySet => {
                 compute_policy::call(self, hub, arguments).await
             }
-            Self::DaemonNeedSet => daemon::need::set(hub, arguments).await,
-            Self::ScreenSharingGet | Self::ScreenSharingSetUp => {
-                daemon::screen_sharing::call(self, hub, arguments).await
-            }
+            Self::DaemonNeedSet
+            | Self::KeepAwakeSet
+            | Self::ScreenSharingGet
+            | Self::ScreenSharingSetUp => daemon::call(self, hub, arguments).await,
             Self::AgentUsage | Self::AgentSessions => self.agents(hub, arguments).await,
             other => other.hosting_or_change(hub, arguments).await,
         }

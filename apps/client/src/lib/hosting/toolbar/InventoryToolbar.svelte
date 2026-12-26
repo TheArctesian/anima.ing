@@ -64,6 +64,20 @@
 
 <style>
   a { color: var(--accent); font-size: var(--text-sm); text-underline-offset: var(--space-1); }
+  @media (max-width: 767.98px) {
+    a {
+      box-sizing: border-box;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding-inline: var(--space-2);
+      border: var(--border-thin) solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      background: var(--surface-raised);
+      color: var(--text);
+      text-decoration: none;
+    }
+  }
   .note {
     margin: var(--space-2) 0;
     color: var(--text-secondary);

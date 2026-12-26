@@ -64,6 +64,11 @@ pub enum ListingChange {
     },
     /// Ends a snooze now.
     Wake,
+    /// The marks that the person gave the thread from another device, as the hub holds them. They
+    /// change nothing when a mark of this computer is as new.
+    Adopt {
+        marks: Marks,
+    },
 }
 
 impl Listing {
@@ -105,6 +110,13 @@ impl Listing {
                 self.marks = self.marks.snoozed(*until, now);
             }
             ListingChange::Wake => self.marks = self.marks.woken(now),
+            // Not tidied: the hub waits until it sees the marks that it asked for.
+            ListingChange::Adopt { marks } => {
+                if marks.changed_at() > self.marks.changed_at() {
+                    self.marks = *marks;
+                }
+                return Ok(self);
+            }
             ListingChange::Remove => {
                 return Ok(Self {
                     thread: self.thread,

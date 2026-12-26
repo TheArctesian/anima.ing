@@ -4,6 +4,7 @@
 //! shows its state and progress; `removeModelCopy` asks for a `copy_delete`.
 
 mod lifecycle;
+mod speech;
 
 use axum::http::StatusCode;
 use serde_json::{Value, json};

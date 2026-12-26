@@ -32,13 +32,16 @@
 #
 # The daemon alone (task U2; ROL-002 to ROL-005, ROL-051, R-897): one chain of jobs for each
 # target, so that a fault of a different platform or of a desktop application does not stop it.
-#   linux-x86_64       `daemon-linux` builds `anima-daemon` (with the release version) and
-#                      `anima-link`; `record-linux` signs the record after the Linux gates;
-#                      `daemon-publish-linux` puts the programs, the signature, then the record.
-#   darwin-universal   `daemon-darwin` takes the two programs out of the signed application;
+#   linux-x86_64       `daemon-linux` builds `anima-daemon` (with the release version),
+#                      `anima-link` and the two hosting programs; `record-linux` signs the
+#                      records after the Linux gates; `daemon-publish-linux` puts the programs,
+#                      the signature, then the record.
+#   darwin-universal   `daemon-darwin` takes the same programs out of the signed application;
 #                      `record-darwin` signs after the Linux and the Mac gates;
 #                      `daemon-publish-darwin` puts them, then the one-line install script
 #                      `install/<version>/anima-install.sh` last (HM-T33, R-361).
+# `anima-applications` and `anima-hosting-settings` have a folder and a signed record of their
+# own, `<target>/<version>/hosting/`: a daemon of before them refuses a record that names them.
 # The update of the machines reads them (task U6). The install script carries the SHA-256 of the
 # programs; the signed record of each target gives them too.
 #
@@ -646,8 +649,8 @@ jobs:
           retention-days: 7
 
   # The daemon alone for linux-x86_64 (task U2; ROL-002, ROL-051, R-897): `anima-daemon`, built
-  # with the release version, and `anima-link`, by deploy/bin/daemon-build of the release commit,
-  # on the system of the AppImage. It waits for no build of a desktop application. The install
+  # with the release version, `anima-link`, and the two hosting programs in a folder of their own,
+  # by deploy/bin/daemon-build of the release commit, on the system of the AppImage. It waits for no build of a desktop application. The install
   # script is `deploy/bin/anima-install` of the release commit (R-361). No secret. A trial runs it.
   daemon-linux:
     needs: commit
@@ -659,6 +662,8 @@ jobs:
     outputs:
       linux_sha256: ${{ steps.files.outputs.linux_sha256 }}
       link_linux_sha256: ${{ steps.files.outputs.link_linux_sha256 }}
+      applications_linux_sha256: ${{ steps.files.outputs.applications_linux_sha256 }}
+      settings_linux_sha256: ${{ steps.files.outputs.settings_linux_sha256 }}
       install_sha256: ${{ steps.files.outputs.install_sha256 }}
     env:
       VERSION: ${{ needs.commit.outputs.version }}
@@ -683,17 +688,19 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends libdbus-1-dev pkg-config
       - id: files
-        name: Build anima-daemon at the release version and anima-link, and take the install script
+        name: Build anima-daemon at the release version, anima-link and the hosting programs, and take the install script
         run: |
           set -eu
           go -C link mod verify
-          sh deploy/bin/daemon-build "$VERSION" daemon/linux-x86_64
+          sh deploy/bin/daemon-build "$VERSION" daemon/linux-x86_64 daemon/hosting/linux-x86_64
           mkdir -p daemon/install
           head -n 1 deploy/bin/anima-install | grep -qx '#!/bin/sh'
           cp deploy/bin/anima-install daemon/install/anima-install.sh
           {
             echo "linux_sha256=$(sha256sum daemon/linux-x86_64/anima-daemon | cut -d ' ' -f 1)"
             echo "link_linux_sha256=$(sha256sum daemon/linux-x86_64/anima-link | cut -d ' ' -f 1)"
+            echo "applications_linux_sha256=$(sha256sum daemon/hosting/linux-x86_64/anima-applications | cut -d ' ' -f 1)"
+            echo "settings_linux_sha256=$(sha256sum daemon/hosting/linux-x86_64/anima-hosting-settings | cut -d ' ' -f 1)"
             echo "install_sha256=$(sha256sum daemon/install/anima-install.sh | cut -d ' ' -f 1)"
           } >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -703,8 +710,8 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # The daemon alone for darwin-universal (task U2; ROL-002): `anima-daemon` and `anima-link` are
-  # the programs that the job `macos` put in the application, with their Developer ID signature.
+  # The daemon alone for darwin-universal (task U2; ROL-002): `anima-daemon`, `anima-link` and the
+  # two hosting programs are the programs that the job `macos` put in the application, with their Developer ID signature.
   # It builds nothing and holds no secret. A trial runs it.
   daemon-darwin:
     needs: [commit, macos]
@@ -715,27 +722,35 @@ jobs:
     outputs:
       macos_sha256: ${{ steps.files.outputs.macos_sha256 }}
       link_macos_sha256: ${{ steps.files.outputs.link_macos_sha256 }}
+      applications_macos_sha256: ${{ steps.files.outputs.applications_macos_sha256 }}
+      settings_macos_sha256: ${{ steps.files.outputs.settings_macos_sha256 }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: macos
           path: macos
       - id: files
-        name: Take anima-daemon and anima-link out of the application
+        name: Take anima-daemon, anima-link and the hosting programs out of the application
         env:
           MACOS_SHA256: ${{ needs.macos.outputs.updater_sha256 }}
         run: |
           set -eu
           echo "$MACOS_SHA256  macos/Anima.app.tar.gz" | sha256sum --check --strict
-          mkdir -p work/mac daemon/darwin-universal
-          for program in anima-daemon anima-link; do
+          mkdir -p work/mac daemon/darwin-universal daemon/hosting/darwin-universal
+          for program in anima-daemon anima-link anima-applications anima-hosting-settings; do
+            case $program in
+              anima-daemon | anima-link) folder=daemon/darwin-universal ;;
+              *) folder=daemon/hosting/darwin-universal ;;
+            esac
             tar -xzf macos/Anima.app.tar.gz -C work/mac "Anima.ing.app/Contents/MacOS/$program"
             file "work/mac/Anima.ing.app/Contents/MacOS/$program" | grep -q 'Mach-O universal binary with 2 architectures'
-            cp "work/mac/Anima.ing.app/Contents/MacOS/$program" "daemon/darwin-universal/$program"
+            cp "work/mac/Anima.ing.app/Contents/MacOS/$program" "$folder/$program"
           done
           {
             echo "macos_sha256=$(sha256sum daemon/darwin-universal/anima-daemon | cut -d ' ' -f 1)"
             echo "link_macos_sha256=$(sha256sum daemon/darwin-universal/anima-link | cut -d ' ' -f 1)"
+            echo "applications_macos_sha256=$(sha256sum daemon/hosting/darwin-universal/anima-applications | cut -d ' ' -f 1)"
+            echo "settings_macos_sha256=$(sha256sum daemon/hosting/darwin-universal/anima-hosting-settings | cut -d ' ' -f 1)"
           } >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -806,7 +821,8 @@ jobs:
           $env:PATH = "$env:ANIMA_POSTGRES_TREE/bin;C:/msys64/mingw64/bin;$env:PATH"
           & bun deploy/bin/windows-command.ts cargo install cargo-nextest --locked
           if ($LASTEXITCODE -ne 0) { throw 'cargo-nextest installation failed' }
-          & bun run gates
+          # The browser tests need no Windows: the job `browsers` of gates.yml runs them.
+          & bun run gates --group 'rust,go,bun,quality'
           if ($LASTEXITCODE -ne 0) { throw 'Windows gates failed' }
           & bun deploy/bin/windows-command.ts cargo test -p anima-app --lib start_menu_environment_builds_with_the_discovered_windows_compiler -- --ignored
           if ($LASTEXITCODE -ne 0) { throw 'Start-menu compiler discovery failed' }
@@ -951,6 +967,8 @@ jobs:
     outputs:
       record_sha256: ${{ steps.record.outputs.record_sha256 }}
       signature_sha256: ${{ steps.record.outputs.signature_sha256 }}
+      hosting_record_sha256: ${{ steps.record.outputs.hosting_record_sha256 }}
+      hosting_signature_sha256: ${{ steps.record.outputs.hosting_signature_sha256 }}
     env:
       VERSION: ${{ needs.commit.outputs.version }}
     steps:
@@ -967,16 +985,20 @@ jobs:
           TOOL_SHA256: ${{ needs.tool.outputs.sha256 }}
           DAEMON_SHA256: ${{ needs.daemon-linux.outputs.linux_sha256 }}
           LINK_SHA256: ${{ needs.daemon-linux.outputs.link_linux_sha256 }}
+          APPLICATIONS_SHA256: ${{ needs.daemon-linux.outputs.applications_linux_sha256 }}
+          SETTINGS_SHA256: ${{ needs.daemon-linux.outputs.settings_linux_sha256 }}
         run: |
           set -eu
           {
             echo "$TOOL_SHA256  tool/anima-hub"
             echo "$DAEMON_SHA256  daemon/linux-x86_64/anima-daemon"
             echo "$LINK_SHA256  daemon/linux-x86_64/anima-link"
+            echo "$APPLICATIONS_SHA256  daemon/hosting/linux-x86_64/anima-applications"
+            echo "$SETTINGS_SHA256  daemon/hosting/linux-x86_64/anima-hosting-settings"
           } | sha256sum --check --strict
           chmod +x tool/anima-hub
       - id: record
-        name: Write and sign the release record of linux-x86_64
+        name: Write and sign the release records of linux-x86_64
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
@@ -997,9 +1019,12 @@ jobs:
           printf '%s' "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD" > "$keys/password"
           export ANIMA_UPDATER_KEY_FILE="$keys/key" ANIMA_UPDATER_KEY_PASSWORD_FILE="$keys/password"
           tool/anima-hub release record linux-x86_64 "$VERSION" daemon/linux-x86_64
+          tool/anima-hub release record linux-x86_64 "$VERSION" daemon/hosting/linux-x86_64
           {
             echo "record_sha256=$(sha256sum daemon/linux-x86_64/release-record.json | cut -d ' ' -f 1)"
             echo "signature_sha256=$(sha256sum daemon/linux-x86_64/release-record.json.sig | cut -d ' ' -f 1)"
+            echo "hosting_record_sha256=$(sha256sum daemon/hosting/linux-x86_64/release-record.json | cut -d ' ' -f 1)"
+            echo "hosting_signature_sha256=$(sha256sum daemon/hosting/linux-x86_64/release-record.json.sig | cut -d ' ' -f 1)"
           } >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -1007,6 +1032,8 @@ jobs:
           path: |
             daemon/linux-x86_64/release-record.json
             daemon/linux-x86_64/release-record.json.sig
+            daemon/hosting/linux-x86_64/release-record.json
+            daemon/hosting/linux-x86_64/release-record.json.sig
           if-no-files-found: error
           retention-days: 7
 
@@ -1025,6 +1052,8 @@ jobs:
     outputs:
       record_sha256: ${{ steps.record.outputs.record_sha256 }}
       signature_sha256: ${{ steps.record.outputs.signature_sha256 }}
+      hosting_record_sha256: ${{ steps.record.outputs.hosting_record_sha256 }}
+      hosting_signature_sha256: ${{ steps.record.outputs.hosting_signature_sha256 }}
     env:
       VERSION: ${{ needs.commit.outputs.version }}
     steps:
@@ -1041,16 +1070,20 @@ jobs:
           TOOL_SHA256: ${{ needs.tool.outputs.sha256 }}
           DAEMON_SHA256: ${{ needs.daemon-darwin.outputs.macos_sha256 }}
           LINK_SHA256: ${{ needs.daemon-darwin.outputs.link_macos_sha256 }}
+          APPLICATIONS_SHA256: ${{ needs.daemon-darwin.outputs.applications_macos_sha256 }}
+          SETTINGS_SHA256: ${{ needs.daemon-darwin.outputs.settings_macos_sha256 }}
         run: |
           set -eu
           {
             echo "$TOOL_SHA256  tool/anima-hub"
             echo "$DAEMON_SHA256  daemon/darwin-universal/anima-daemon"
             echo "$LINK_SHA256  daemon/darwin-universal/anima-link"
+            echo "$APPLICATIONS_SHA256  daemon/hosting/darwin-universal/anima-applications"
+            echo "$SETTINGS_SHA256  daemon/hosting/darwin-universal/anima-hosting-settings"
           } | sha256sum --check --strict
           chmod +x tool/anima-hub
       - id: record
-        name: Write and sign the release record of darwin-universal
+        name: Write and sign the release records of darwin-universal
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
@@ -1071,9 +1104,12 @@ jobs:
           printf '%s' "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD" > "$keys/password"
           export ANIMA_UPDATER_KEY_FILE="$keys/key" ANIMA_UPDATER_KEY_PASSWORD_FILE="$keys/password"
           tool/anima-hub release record darwin-universal "$VERSION" daemon/darwin-universal
+          tool/anima-hub release record darwin-universal "$VERSION" daemon/hosting/darwin-universal
           {
             echo "record_sha256=$(sha256sum daemon/darwin-universal/release-record.json | cut -d ' ' -f 1)"
             echo "signature_sha256=$(sha256sum daemon/darwin-universal/release-record.json.sig | cut -d ' ' -f 1)"
+            echo "hosting_record_sha256=$(sha256sum daemon/hosting/darwin-universal/release-record.json | cut -d ' ' -f 1)"
+            echo "hosting_signature_sha256=$(sha256sum daemon/hosting/darwin-universal/release-record.json.sig | cut -d ' ' -f 1)"
           } >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -1081,6 +1117,8 @@ jobs:
           path: |
             daemon/darwin-universal/release-record.json
             daemon/darwin-universal/release-record.json.sig
+            daemon/hosting/darwin-universal/release-record.json
+            daemon/hosting/darwin-universal/release-record.json.sig
           if-no-files-found: error
           retention-days: 7
 
@@ -1242,7 +1280,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: record-linux
-          path: daemon/linux-x86_64
+          path: daemon
       - name: Put the programs, the signature, then the record of linux-x86_64
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -1258,8 +1296,12 @@ jobs:
           ANIMA_UPDATER_PUBLIC_KEY: ${{ needs.commit.outputs.updater_public_key }}
           DAEMON_SHA256: ${{ needs.daemon-linux.outputs.linux_sha256 }}
           LINK_SHA256: ${{ needs.daemon-linux.outputs.link_linux_sha256 }}
+          APPLICATIONS_SHA256: ${{ needs.daemon-linux.outputs.applications_linux_sha256 }}
+          SETTINGS_SHA256: ${{ needs.daemon-linux.outputs.settings_linux_sha256 }}
           RECORD_SHA256: ${{ needs.record-linux.outputs.record_sha256 }}
           SIGNATURE_SHA256: ${{ needs.record-linux.outputs.signature_sha256 }}
+          HOSTING_RECORD_SHA256: ${{ needs.record-linux.outputs.hosting_record_sha256 }}
+          HOSTING_SIGNATURE_SHA256: ${{ needs.record-linux.outputs.hosting_signature_sha256 }}
         run: |
           set -eu
           if [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$AWS_SECRET_ACCESS_KEY" ] || [ -z "$RELEASES_ENDPOINT" ]; then
@@ -1271,12 +1313,19 @@ jobs:
             echo "$PUT_SHA256  tool/release-put"
             echo "$DAEMON_SHA256  daemon/linux-x86_64/anima-daemon"
             echo "$LINK_SHA256  daemon/linux-x86_64/anima-link"
+            echo "$APPLICATIONS_SHA256  daemon/hosting/linux-x86_64/anima-applications"
+            echo "$SETTINGS_SHA256  daemon/hosting/linux-x86_64/anima-hosting-settings"
             echo "$RECORD_SHA256  daemon/linux-x86_64/release-record.json"
             echo "$SIGNATURE_SHA256  daemon/linux-x86_64/release-record.json.sig"
+            echo "$HOSTING_RECORD_SHA256  daemon/hosting/linux-x86_64/release-record.json"
+            echo "$HOSTING_SIGNATURE_SHA256  daemon/hosting/linux-x86_64/release-record.json.sig"
           } | sha256sum --check --strict
           # The check of a machine (ROL-010), with the public key only, on the bytes that go.
           chmod +x tool/anima-hub
           tool/anima-hub release check-record linux-x86_64 "$VERSION" daemon/linux-x86_64
+          tool/anima-hub release check-record linux-x86_64 "$VERSION" daemon/hosting/linux-x86_64
+          # The hosting programs first: a hub that finds the record of the daemon finds theirs.
+          sh tool/release-put hosting daemon/hosting/linux-x86_64 linux-x86_64 "$VERSION"
           sh tool/release-put daemon daemon/linux-x86_64 linux-x86_64 "$VERSION"
           {
             echo "### anima-daemon $VERSION for linux-x86_64"
@@ -1286,6 +1335,9 @@ jobs:
             echo "| \`linux-x86_64/$VERSION/anima-daemon\` | \`$DAEMON_SHA256\` |"
             echo "| \`linux-x86_64/$VERSION/anima-link\` | \`$LINK_SHA256\` |"
             echo "| \`linux-x86_64/$VERSION/release-record.json\` | \`$RECORD_SHA256\` |"
+            echo "| \`linux-x86_64/$VERSION/hosting/anima-applications\` | \`$APPLICATIONS_SHA256\` |"
+            echo "| \`linux-x86_64/$VERSION/hosting/anima-hosting-settings\` | \`$SETTINGS_SHA256\` |"
+            echo "| \`linux-x86_64/$VERSION/hosting/release-record.json\` | \`$HOSTING_RECORD_SHA256\` |"
           } >> "$GITHUB_STEP_SUMMARY"
 
   # darwin-universal, then the install script, which serves both targets: so it waits for the
@@ -1311,7 +1363,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: record-darwin
-          path: daemon/darwin-universal
+          path: daemon
       # The install script of the release commit, which the job `daemon-linux` took.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -1332,11 +1384,17 @@ jobs:
           ANIMA_UPDATER_PUBLIC_KEY: ${{ needs.commit.outputs.updater_public_key }}
           DAEMON_SHA256: ${{ needs.daemon-darwin.outputs.macos_sha256 }}
           LINK_SHA256: ${{ needs.daemon-darwin.outputs.link_macos_sha256 }}
+          APPLICATIONS_SHA256: ${{ needs.daemon-darwin.outputs.applications_macos_sha256 }}
+          SETTINGS_SHA256: ${{ needs.daemon-darwin.outputs.settings_macos_sha256 }}
           LINUX_SHA256: ${{ needs.daemon-linux.outputs.linux_sha256 }}
           LINK_LINUX_SHA256: ${{ needs.daemon-linux.outputs.link_linux_sha256 }}
+          APPLICATIONS_LINUX_SHA256: ${{ needs.daemon-linux.outputs.applications_linux_sha256 }}
+          SETTINGS_LINUX_SHA256: ${{ needs.daemon-linux.outputs.settings_linux_sha256 }}
           INSTALL_SHA256: ${{ needs.daemon-linux.outputs.install_sha256 }}
           RECORD_SHA256: ${{ needs.record-darwin.outputs.record_sha256 }}
           SIGNATURE_SHA256: ${{ needs.record-darwin.outputs.signature_sha256 }}
+          HOSTING_RECORD_SHA256: ${{ needs.record-darwin.outputs.hosting_record_sha256 }}
+          HOSTING_SIGNATURE_SHA256: ${{ needs.record-darwin.outputs.hosting_signature_sha256 }}
         run: |
           set -eu
           if [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$AWS_SECRET_ACCESS_KEY" ] || [ -z "$RELEASES_ENDPOINT" ]; then
@@ -1348,13 +1406,20 @@ jobs:
             echo "$PUT_SHA256  tool/release-put"
             echo "$DAEMON_SHA256  daemon/darwin-universal/anima-daemon"
             echo "$LINK_SHA256  daemon/darwin-universal/anima-link"
+            echo "$APPLICATIONS_SHA256  daemon/hosting/darwin-universal/anima-applications"
+            echo "$SETTINGS_SHA256  daemon/hosting/darwin-universal/anima-hosting-settings"
             echo "$INSTALL_SHA256  linux/install/anima-install.sh"
             echo "$RECORD_SHA256  daemon/darwin-universal/release-record.json"
             echo "$SIGNATURE_SHA256  daemon/darwin-universal/release-record.json.sig"
+            echo "$HOSTING_RECORD_SHA256  daemon/hosting/darwin-universal/release-record.json"
+            echo "$HOSTING_SIGNATURE_SHA256  daemon/hosting/darwin-universal/release-record.json.sig"
           } | sha256sum --check --strict
           # The check of a machine (ROL-010), with the public key only, on the bytes that go.
           chmod +x tool/anima-hub
           tool/anima-hub release check-record darwin-universal "$VERSION" daemon/darwin-universal
+          tool/anima-hub release check-record darwin-universal "$VERSION" daemon/hosting/darwin-universal
+          # The hosting programs first: a hub that finds the record of the daemon finds theirs.
+          sh tool/release-put hosting daemon/hosting/darwin-universal darwin-universal "$VERSION"
           sh tool/release-put daemon daemon/darwin-universal darwin-universal "$VERSION"
           # Last: the script of the one-line install, which downloads the programs of both targets
           # (R-361). Its SHA-256 goes into the line; those of the programs are in each record.
@@ -1367,8 +1432,12 @@ jobs:
             echo "| \`install/$VERSION/anima-install.sh\` | \`$INSTALL_SHA256\` |"
             echo "| \`linux-x86_64/$VERSION/anima-link\` | \`$LINK_LINUX_SHA256\` |"
             echo "| \`linux-x86_64/$VERSION/anima-daemon\` | \`$LINUX_SHA256\` |"
+            echo "| \`linux-x86_64/$VERSION/hosting/anima-applications\` | \`$APPLICATIONS_LINUX_SHA256\` |"
+            echo "| \`linux-x86_64/$VERSION/hosting/anima-hosting-settings\` | \`$SETTINGS_LINUX_SHA256\` |"
             echo "| \`darwin-universal/$VERSION/anima-link\` | \`$LINK_SHA256\` |"
             echo "| \`darwin-universal/$VERSION/anima-daemon\` | \`$DAEMON_SHA256\` |"
+            echo "| \`darwin-universal/$VERSION/hosting/anima-applications\` | \`$APPLICATIONS_SHA256\` |"
+            echo "| \`darwin-universal/$VERSION/hosting/anima-hosting-settings\` | \`$SETTINGS_SHA256\` |"
           } >> "$GITHUB_STEP_SUMMARY"
 
   # `anima` alone (INS-010 to INS-012; R-217 to R-219; task B8h): the standalone files and the

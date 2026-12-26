@@ -5,6 +5,10 @@ import { openDevices } from './screens';
 
 const MENU = { name: 'Web interfaces of nas' };
 const STAYS_OPEN_MS = 500;
+/** The narrowest window whose list has the menu: the phone rows below it have none (DEF-026). */
+const WIDTH_PX = 768;
+/** Room for the menu under its button, so that the shorter window cuts the menu and not the button. */
+const OPENS_BELOW_PX = 900;
 
 test.use({ signedIn: true });
 
@@ -49,7 +53,7 @@ test('WEB-011: a resize that keeps the width keeps the menu open, and a width ch
 });
 
 test('WEB-011: a height-only resize that cuts the panel keeps the open menu inside the window and next to its button', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 700 });
+  await page.setViewportSize({ width: WIDTH_PX, height: OPENS_BELOW_PX });
   await openDevices(page);
   const button = page.getByRole('button', MENU);
   await button.click();
@@ -60,7 +64,7 @@ test('WEB-011: a height-only resize that cuts the panel keeps the open menu insi
   if (opened === null) throw new Error('menu has no box');
   const CUT_PX = 40;
   const shorter = Math.floor(opened.y + opened.height) - CUT_PX;
-  await page.setViewportSize({ width: 390, height: shorter });
+  await page.setViewportSize({ width: WIDTH_PX, height: shorter });
   await page.waitForTimeout(STAYS_OPEN_MS);
   await expect(menu).toBeVisible();
 

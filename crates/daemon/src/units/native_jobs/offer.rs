@@ -13,7 +13,7 @@ use super::{
     PLIST, PLIST_TEXT, PROGRAM_NAME, QUESTION_OFF, QUESTION_ON, Sources, account_steps, free_id,
     id_of, off_steps, on_steps, settings_text,
 };
-use crate::units::step::{Step, run_step, source_file};
+use crate::units::step::{Question, Step, run_step, source_file};
 
 /// How long one admin command may take: `sudo` waits for a password.
 const ADMIN_DEADLINE: Duration = Duration::from_secs(300);
@@ -162,10 +162,11 @@ fn shown(step: &Step) -> String {
 
 /// Shows `heading` and `steps`, asks `question`, and runs them in order. No flag answers the
 /// question for a script (R-327).
-pub(in crate::units) fn confirmed_run(
+pub(in crate::units) fn confirmed_run<'a>(
     steps: &[Step],
-    (heading, question): (&str, &str),
+    (heading, question): (&str, impl Into<Question<'a>>),
 ) -> Result<Done, Error> {
+    let question = question.into();
     if !io::stdin().is_terminal() {
         return Ok(Done::NoTerminal);
     }
@@ -173,10 +174,10 @@ pub(in crate::units) fn confirmed_run(
     for step in steps {
         eprintln!("  {}", shown(step));
     }
-    eprint!("{question}");
+    eprint!("{}", question.text);
     let mut line = String::new();
     let read = io::stdin().lock().read_line(&mut line);
-    if read.is_err() || !matches!(line.trim().to_ascii_lowercase().as_str(), "y" | "yes") {
+    if read.is_err() || !question.accepts(&line) {
         return Ok(Done::Declined);
     }
     for step in steps {

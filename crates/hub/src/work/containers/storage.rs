@@ -108,8 +108,8 @@ fn and_users(command: FixedCommand, format: &'static str) -> FixedCommand {
         .arg(format)
 }
 
-pub(super) fn storage_command() -> FixedCommand {
-    let sizes = FixedCommand::new("docker")
+pub(super) fn storage_command(cli: FixedCommand) -> FixedCommand {
+    let sizes = cli
         .arg("system")
         .arg("df")
         .arg("-v")
@@ -124,8 +124,8 @@ pub(super) fn storage_command() -> FixedCommand {
     and_users(sizes, STORAGE_USERS_FORMAT)
 }
 
-pub(super) fn networks_command() -> FixedCommand {
-    let networks = FixedCommand::new("docker")
+pub(super) fn networks_command(cli: FixedCommand) -> FixedCommand {
+    let networks = cli
         .arg("network")
         .arg("ls")
         .arg("--no-trunc")

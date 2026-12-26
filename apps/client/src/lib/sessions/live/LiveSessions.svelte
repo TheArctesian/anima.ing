@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import { tick } from 'svelte';
   import type { Hub } from '$lib/hub/hub';
   import Icon from '$lib/icons/Icon.svelte';
@@ -46,12 +47,12 @@
     document.body.append(node);
     const edge = (button?.closest('nav') ?? button)?.getBoundingClientRect().right ?? 0;
     const top = button?.getBoundingClientRect().top ?? 0;
-    node.style.insetInlineStart = `${String(edge)}px`;
+    node.style.insetInlineStart = `calc(${String(edge)}px + var(--space-2))`;
     // The rows come after the panel opens, so its height is known only then: each new height places it again, so its
     // foot stays inside the window. Its layout height, not its box, which is scaled while it grows from the control.
     const place = (): void => {
       const room = document.documentElement.clientHeight - node.offsetHeight;
-      node.style.insetBlockStart = `${String(Math.max(0, Math.min(top, room)))}px`;
+      node.style.insetBlockStart = `max(0px, min(${String(top)}px, ${String(room)}px - var(--space-2)))`;
     };
     place();
     const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : undefined;
@@ -151,7 +152,7 @@
   >
     <Icon name="carbon:connection-signal" />
     <span class="words" aria-hidden="true">{phoneLayout() ? 'Sessions' : 'Live sessions'}</span>
-    <span class={['count', live.sessions.length === 0 && 'none']} aria-hidden="true">{live.sessions.length}</span>
+    <span class={['count', live.sessions.length === 0 && 'none']} aria-hidden="true"><Odometer value={live.sessions.length} /></span>
   </button>
   {#if open}
     <div class="panel" id="{id}-panel" role="group"
@@ -161,7 +162,7 @@
       transition:popover={{ from: button }}
       {@attach placeBesideBar}
     >
-      <p class="heading" aria-hidden="true">Live sessions<span class="heading-count">{live.sessions.length}</span></p>
+      <p class="heading" aria-hidden="true">Live sessions<span class="heading-count"><Odometer value={live.sessions.length} /></span></p>
       {#if live.loadFailure !== null}
         <p class="failure" role="alert"><Icon name="carbon:warning-alt" />{live.loadFailure}</p>
       {/if}
@@ -189,16 +190,21 @@
     flex: none;
   }
 
+  .live {
+    border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+    background: var(--surface-raised);
+  }
+
   .control {
     box-sizing: border-box;
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-3);
     inline-size: 100%;
     block-size: var(--target-min-touch);
     padding: 0 var(--space-3);
     border: 0;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-control);
     background: transparent;
     color: var(--text);
     font: inherit;
@@ -223,6 +229,13 @@
 
   .count {
     margin-inline-start: auto;
+    min-inline-size: var(--space-5);
+    line-height: var(--space-5);
+    text-align: center;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    background: var(--surface-sunken);
+    border-radius: var(--radius-pill);
     font-variant-numeric: tabular-nums;
   }
 
@@ -277,7 +290,7 @@
     padding: var(--space-2);
     overflow-y: auto;
     border: var(--border-thin) solid var(--border-strong);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-panel);
     /* Opaque always: the panel can sit over a live remote display (MAT-008). The window's own surface, set apart by its
        border and shadow, so a hovered row shows (surface-hover is the overlay colour). --border-strong turns to
        text-muted under prefers-contrast: more (MAT-006). */
@@ -310,7 +323,7 @@
     align-items: center;
     gap: var(--space-3);
     padding: var(--space-2);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-control);
     transition: background-color var(--duration-fast) var(--ease-enter);
   }
 
@@ -335,7 +348,7 @@
     gap: var(--space-2);
     margin: 0;
     padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-control);
     background: var(--status-down-tint);
     color: var(--text);
   }

@@ -79,7 +79,7 @@ pub fn cancel_definition() -> Definition {
         Effect::Removes,
         "Cancels the open GitHub connection and drops anything it holds. If the operator \
          already made the App on GitHub it stays there: the result's links say where to delete \
-         it. Ask the operator first. Returns the cancelled attempt.",
+         it. Returns the cancelled attempt.",
     )
     .returns(&[("attempt", "object", "The cancelled attempt.")])
 }

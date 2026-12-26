@@ -107,8 +107,6 @@ select {
 /* Below the compact breakpoint the bar is one touch target wide plus its padding (`lib/nav/collapse/icon-only.ts`). */
 :root[data-nav="icons"] {
   --nav-inline-size: calc(var(--target-min-touch) + var(--space-3) * 2);
-  /* The strip that tells the operator the hub is unreachable: four lines of small text and its padding. */
-  --nav-banner-block-size: calc(var(--text-sm) * var(--leading-tight) * 4 + var(--space-2) * 2 + var(--border-thin));
 }
 
 /* The phone layout (MOB-010): the bar is at the bottom of the screen, so nothing starts beside it. The page and a
@@ -117,9 +115,9 @@ select {
   :root,
   :root[data-nav="icons"] {
     --nav-inline-size: 0px;
-    /* 56 px, the bar of the approved mockup (docs/mockup/mobile, frame 6). */
-    --phone-bar-size: calc(var(--space-12) + var(--space-2));
-    --phone-bar-block-size: calc(var(--phone-bar-size) + var(--border-thin) + var(--safe-block-end));
+    /* 64 px, the bar of the mockup (docs/mockup/mobile, frame 6). */
+    --phone-bar-size: var(--space-16);
+    --phone-bar-block-size: calc(var(--phone-bar-size) + var(--safe-block-end));
     /* 15 px, the mockups' size for tabs, chips and rows that a thumb taps. */
     --text-phone-row: calc((var(--text-md) + var(--text-lg)) / 2);
   }
@@ -142,7 +140,7 @@ select {
   --titlebar-block-size: var(--control-md);
 }
 
-:root[data-titlebar="frameless"]:has([data-code-band]) {
+:root[data-titlebar="frameless"]:has([data-code-band]:not([data-workspace][hidden] *)) {
   --titlebar-block-size: 0px;
 }
 

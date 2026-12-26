@@ -28,7 +28,9 @@ pub(super) async fn leave_device(handle: Handle<Observer>, channel: &ChannelWrit
 }
 
 pub(super) async fn leave_unstarted(signed_in: SignedIn) {
-    let SignedIn { handle, channel } = signed_in;
+    let SignedIn {
+        handle, channel, ..
+    } = signed_in;
     let (_, writer) = channel.split();
     leave_device(handle, &writer).await;
 }

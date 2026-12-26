@@ -32,6 +32,7 @@ export function shellCapabilities(agent: Agent = navigator): Capabilities | null
     localModels: isMac(userAgent) || userAgent.includes('Linux'),
     commandLine: true,
     stayAwake: true,
+    voiceControl: isMac(userAgent),
     localHub: true,
     deviceLink: true,
     cloudAccount: true,

@@ -38,6 +38,9 @@ chrono.workspace = true
 clap.workspace = true
 # The public Catalogue recipe is projected without interpolating any values.
 compose-rules = { path = "../compose-rules" }
+# `anima problem brief`: what is known about the problems of a device (PRB-009).
+problem-brief = { path = "../problem-brief" }
+text-fence = { path = "../text-fence" }
 # The restart ladder the command and the MCP tool read for a hosted application.
 anima-applications-wire = { path = "../anima-applications-wire" }
 # `anima agents threads`: the session files of Claude Code and Codex read as threads (THR-001).

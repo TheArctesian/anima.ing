@@ -40,22 +40,28 @@ export function connectLabel(protocol: SessionProtocol, deviceName: string): str
   return `${protocol} to ${deviceName}`;
 }
 
-const WARNING_TEXT: Record<AccessWarning, string> = {
+/** The warnings that ask for attention. Unencrypted VNC is a setting: only the VNC settings and the way in say it (RA-020). */
+export type RaisedWarning = Exclude<AccessWarning, 'UNENCRYPTED_VNC'>;
+
+export function raisedWarnings(warnings: readonly AccessWarning[]): RaisedWarning[] {
+  return warnings.filter((warning) => warning !== 'UNENCRYPTED_VNC');
+}
+
+const WARNING_TEXT: Record<RaisedWarning, string> = {
   IGNORED_CERTIFICATE: 'The certificate is ignored: an impostor would not be detected.',
   RDP_SECURITY: 'Standard RDP security is weak: the sign-in is poorly protected.',
-  UNENCRYPTED_VNC: 'VNC is not encrypted. Use it only over the VPN.',
 };
 
 /** RA-020: what the Warning badge means, before its list of warnings. */
 export const WARNING_MEANING = 'A way into this device is not well protected. The device itself can be up and working.';
 
 /** RA-020: each warning in words, in the order the hub gave them. */
-export function warningLines(warnings: readonly AccessWarning[]): string[] {
+export function warningLines(warnings: readonly RaisedWarning[]): string[] {
   return warnings.map((warning) => WARNING_TEXT[warning]);
 }
 
 /** RA-020: what a screen reader says for the badge: the word, what it means, then each warning. */
-export function warningName(warnings: readonly AccessWarning[]): string {
+export function warningName(warnings: readonly RaisedWarning[]): string {
   return [`Warning: ${WARNING_MEANING}`, ...warningLines(warnings)].join(' ');
 }
 

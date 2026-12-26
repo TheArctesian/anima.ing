@@ -66,6 +66,14 @@ function textRules(palette: Palette, appearance: Appearance): void {
           });
         }
 
+        test('MOB-010, UI-004: the words, the mark and the count of the phone bar read on it', () => {
+          expect(ratioOf(palette.id, 'phone-bar-text', 'phone-bar', appearance)).toBeGreaterThanOrEqual(4.5);
+          expect(ratioOf(palette.id, 'phone-bar-current', 'phone-bar', appearance)).toBeGreaterThanOrEqual(4.5);
+          expect(ratioOf(palette.id, 'phone-bar-mark', 'phone-bar', appearance)).toBeGreaterThanOrEqual(3);
+          expect(ratioOf(palette.id, 'phone-bar-mark', 'phone-bar-selected', appearance)).toBeGreaterThanOrEqual(3);
+          expect(ratioOf(palette.id, 'on-phone-bar-count', 'phone-bar-count', appearance)).toBeGreaterThanOrEqual(4.5);
+        });
+
         test('UI-002: text-tertiary is 3:1 on surface-overlay (dark) or 4.5:1 on surface-raised (light)', () => {
           if (appearance === 'dark') {
             expect(ratioOf(palette.id, 'text-tertiary', 'surface-overlay', 'dark')).toBeGreaterThanOrEqual(3);

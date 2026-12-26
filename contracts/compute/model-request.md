@@ -538,6 +538,8 @@ gives what a caller sees.
   that the key is gone after a restart of the computer.
 - **K11, Section 9 (the sandbox).** The sandbox of a runtime denies it the folder `model-address/`. Without the
   sandbox, a runtime of the same user can read it (MR-P5, SF-365).
+- **The voice program** (R-951). The daemon also writes the server key of a voice copy to `voice.json`, beside the file
+  of Section 6 ([voice-models.md](voice-models.md) Section 5). The voice program of the same user reads it. The listener does not change.
 - **K1 and K2.** The credential of the model address (Section 3), the five functions of Section 11, and the table of
   the record of use. Task L1-11 writes
   them in the same commit as their build.

@@ -6,6 +6,7 @@ import { duration } from '$lib/motion/tokens';
 import { clearDetail } from './vector';
 import { detailSources, detailUrl } from './tiles';
 import { globeStyle } from './globe-style';
+import type { Facing } from './facing';
 import { districtAt } from '../projection';
 import type { Placement } from '../placements';
 
@@ -13,9 +14,19 @@ import { dragFrom, dragGain } from './drag';
 import { MAX_ZOOM, MIN_ZOOM } from './zoom';
 
 const DEFAULT_BEARING = 12;
+/** The side that the world view shows until a device has a place. */
+const UNPLACED: Facing = { longitude: -161, latitude: 31 };
+
+/** The width at the start of the map that a panel covers; the style of the map gives it as its scroll padding. */
+function covered(element: HTMLElement): number {
+  return Number.parseFloat(getComputedStyle(element).scrollPaddingInlineStart) || 0;
+}
 
 function overview(element: HTMLElement, centered = false): number {
-  const diameter = Math.min(element.clientHeight * 0.94, element.clientWidth * (centered ? 0.91 : 0.5));
+  // Beside a panel the globe fills the free room, so its edge passes behind the panel.
+  const diameter = centered
+    ? Math.min(element.clientHeight * 0.94, element.clientWidth * 0.91)
+    : Math.min(element.clientHeight * 1.12, (element.clientWidth - covered(element)) * 1.05);
   return Math.max(MIN_ZOOM, Math.log2(diameter * Math.PI / 512));
 }
 
@@ -32,7 +43,7 @@ function settings(container: HTMLElement): MapOptions {
   return {
     container,
     style: globeStyle(container),
-    center: [-161, 31],
+    center: [UNPLACED.longitude, UNPLACED.latitude],
     zoom: overview(container),
     minZoom: MIN_ZOOM,
     maxZoom: MAX_ZOOM,
@@ -52,6 +63,9 @@ export class Globe {
   readonly #palette: MutationObserver;
   readonly #size: ResizeObserver;
   #online = false;
+  #home = UNPLACED;
+  /** Whether the globe still shows the world view, so a new place may turn it. */
+  #resting = true;
   readonly #loaded = new Set<string>();
 
   constructor(container: HTMLElement, private readonly centered = false) {
@@ -68,7 +82,9 @@ export class Globe {
     const clear = (): void => { drag = undefined; };
     map.on('mousedown', ({ originalEvent }) => { if (originalEvent.button === 0) start(); });
     map.on('touchstart', ({ points }) => { if (points.length === 1) start(); else clear(); });
+    map.on('dragstart', () => { this.#resting = false; });
     map.on('dragend', clear);
+    map.on('zoomstart', ({ originalEvent }) => { if (originalEvent !== undefined) this.#resting = false; });
     map.on('zoomstart', clear);
     map.setTransformCameraUpdate(({ zoom, center }) => {
       const pitch = pitchAt(zoom);
@@ -82,11 +98,14 @@ export class Globe {
     map.on('zoom', () => { this.#loadDetail(map.getZoom()); });
     map.getCanvas().setAttribute('aria-label', '3D map. Drag to rotate or pan. Scroll or pinch to zoom.');
     this.#size = new ResizeObserver(() => {
+      if (!container.clientWidth || !container.clientHeight) return;
       const fit = (centered || !map.isMoving()) && Math.abs(map.getZoom() - home) < 0.01;
       home = overview(container, centered);
       map.resize();
       if (fit && Math.abs(map.getZoom() - home) > 0.01) map.setZoom(home);
       map.setPadding(this.#padding());
+      // A resize stops a turn that is under way, so the world view goes to its side at once.
+      if (!centered && this.#resting) map.jumpTo({ center: [this.#home.longitude, this.#home.latitude], zoom: home });
     });
     this.#size.observe(container);
     this.#palette = new MutationObserver(() => {
@@ -117,8 +136,7 @@ export class Globe {
   }
 
   #padding() {
-    const width = this.centered ? 0 : this.#map.getContainer().clientWidth;
-    return { left: Math.min(width * 0.48, 680), top: 0, right: 0, bottom: 0 };
+    return { left: this.centered ? 0 : covered(this.#map.getContainer()), top: 0, right: 0, bottom: 0 };
   }
 
   #duration(ms: number): number {
@@ -153,7 +171,16 @@ export class Globe {
     return () => { marker.remove(); };
   }
 
+  /** Turns the world view to a side; a map that the operator has moved stays where it is. */
+  face(side: Facing | null): void {
+    const next = side ?? UNPLACED;
+    if (next.longitude === this.#home.longitude && next.latitude === this.#home.latitude) return;
+    this.#home = next;
+    if (this.#resting) this.#map.easeTo({ center: [next.longitude, next.latitude], duration: this.#duration(duration.base * 3) });
+  }
+
   focus(place: Placement, multipleSites = false): void {
+    this.#resting = false;
     const zoom = this.centered ? 3.5 : place.approximate || !this.#online && districtAt(place) === null ? 6 : multipleSites ? 15.2 : 17.35;
     if (Math.abs(this.#map.getZoom() - zoom) < 3) {
       this.#map.easeTo({ center: coordinates(place), zoom, duration: this.#duration(duration.base * 3) });
@@ -166,13 +193,15 @@ export class Globe {
   }
 
   reset(): void {
+    this.#resting = true;
     this.#map.flyTo({
-      center: this.centered ? [-22, 34] : [-161, 31], zoom: overview(this.#map.getContainer(), this.centered), pitch: 0, bearing: this.centered ? 0 : DEFAULT_BEARING,
+      center: this.centered ? [-22, 34] : [this.#home.longitude, this.#home.latitude], zoom: overview(this.#map.getContainer(), this.centered), pitch: 0, bearing: this.centered ? 0 : DEFAULT_BEARING,
       duration: this.#duration(duration.highlight + duration.base * 3),
     });
   }
 
   zoomBy(delta: number): void {
+    this.#resting = false;
     this.#map.zoomTo(this.#map.getZoom() + delta, { duration: this.#duration(duration.base) });
   }
 

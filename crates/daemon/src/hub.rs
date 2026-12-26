@@ -18,7 +18,7 @@ pub mod enrolment;
 mod exchange;
 #[cfg(target_os = "linux")]
 pub(crate) mod handoffs;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub(crate) mod link_identity;
 pub mod link_socket;
 mod managed_code;
@@ -173,6 +173,23 @@ impl HubClient {
         Ok(client)
     }
 
+    /// The private worker connects only to the desktop UID recorded by root.
+    #[cfg(target_os = "linux")]
+    pub(crate) fn hosting_link(socket: &Path, user: u32) -> Result<Self, HubError> {
+        let mut client = Self::on_link_socket(TIMEOUT)?;
+        let peer = Expected {
+            user,
+            program: peer::Program::OfTheUser,
+        };
+        client.local = Some(Local::new(socket.to_path_buf(), TIMEOUT, peer));
+        Ok(client)
+    }
+
+    #[cfg(target_os = "linux")]
+    pub(crate) async fn hosting_stream(&self) -> Option<tokio::net::UnixStream> {
+        self.local.as_ref()?.connect().await.ok()
+    }
+
     fn on_link_socket(limit: Duration) -> Result<Self, HubError> {
         Self::new(
             Url::parse(ON_LINK_SOCKET).map_err(|_| HubError::Build)?,
@@ -325,4 +342,29 @@ fn json(value: &impl serde::Serialize) -> Zeroizing<Vec<u8>> {
 
 fn read_json<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> Option<T> {
     serde_json::from_slice(bytes).ok()
+}
+
+/// One enrolled hub destination, shared by independent publishing and command tasks.
+#[derive(Clone)]
+pub(crate) struct HubTarget {
+    pub(crate) hub: std::sync::Arc<HubClient>,
+    pub(crate) device: uuid::Uuid,
+    pub(crate) origin: crate::config::origin::Origin,
+    pub(crate) tokens: crate::token_store::TokenStore,
+    /// Whether the hub said that it keeps the threads of Grok (K8 Section 8.2).
+    #[cfg(unix)]
+    pub(crate) keeps_grok: std::sync::Arc<std::sync::atomic::AtomicBool>,
+}
+
+impl HubTarget {
+    /// The token of this hub, while it is not expired; `None` when it cannot be read.
+    pub(crate) async fn credential(&self) -> Option<crate::token_store::Credential> {
+        let tokens = self.tokens.clone();
+        let credential = tokio::task::spawn_blocking(move || tokens.load())
+            .await
+            .ok()?
+            .ok()??;
+        (credential.hub == self.origin && credential.expires_at > chrono::Utc::now())
+            .then_some(credential)
+    }
 }

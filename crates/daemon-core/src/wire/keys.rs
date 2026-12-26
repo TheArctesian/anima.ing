@@ -108,6 +108,22 @@ pub struct PushAccepted {
         skip_serializing_if = "Option::is_none"
     )]
     pub agent_threads: Option<super::ThreadSummariesReceipt>,
+    /// The programs whose threads this hub keeps, beside `agentThreads`; absent means Claude Code
+    /// and Codex (K8 Section 8.2).
+    #[serde(
+        rename = "threadPrograms",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub thread_programs: Option<Vec<String>>,
+    /// The marks that the device does not hold yet, in each answer until its summary carries them
+    /// (K8 Section 8.2).
+    #[serde(
+        rename = "threadMarks",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub thread_marks: Option<Vec<super::AskedMarks>>,
     /// The revision of the session references the hub holds (K8 Section 13.1, TH200).
     #[serde(
         rename = "sessionReferences",
@@ -126,6 +142,14 @@ pub struct PushAccepted {
         skip_serializing_if = "Option::is_none"
     )]
     pub screen_sharing: Option<super::ScreenSharingAsk>,
+    /// When the daemon is to keep its computer awake (K8 Section 15).
+    #[serde(
+        rename = "keepAwake",
+        default,
+        deserialize_with = "super::keep_awake::read_or_none",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub keep_awake: Option<super::KeepAwakeMode>,
     /// The operator asked for a rotation of the device key: the daemon renews at once with a new
     /// key (K8 Section 12).
     #[serde(

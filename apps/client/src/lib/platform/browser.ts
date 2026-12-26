@@ -18,6 +18,7 @@ export const browserCapabilities: Capabilities = {
   localModels: false,
   commandLine: false,
   stayAwake: false,
+  voiceControl: false,
   localHub: false,
   deviceLink: false,
   cloudAccount: false,

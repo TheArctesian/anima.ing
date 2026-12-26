@@ -6,7 +6,7 @@
   import type { MenuEntry, MenuSide } from '../kit/menu';
   import MenuPanel from '../kit/MenuPanel.svelte';
   import ScrollArea from '../kit/ScrollArea.svelte';
-  import { intentOf, manyMenu, pinnedTargets, rowMenu, toggled } from './actions';
+  import { intentOf, pinnedTargets, rowMenu, toggled } from './actions';
   import { changeListings, changeMarks, endProgram, localSnoozes, refocus, renameListing, snoozeSpot } from './changes';
   import CustomSnoozeDialog from './CustomSnoozeDialog.svelte';
   import InboxFoot from './foot/InboxFoot.svelte';
@@ -14,7 +14,7 @@
   import type { InboxChange } from './engine';
   import { emptyWords, type InboxRow } from './inbox';
   import InboxList from './InboxList.svelte';
-  import { readOnly, READ_ONLY_WHY, remoteMenu, touchesRemote } from './nodes/remote';
+  import { isRemote, readOnlyWhy, remoteMenu, selectionMenu } from './nodes/remote';
   import SearchResults from './SearchResults.svelte';
   import { clicked, togglesOn } from './selection';
   import Toolbar from './toolbar/Toolbar.svelte';
@@ -70,7 +70,7 @@
   }
 
   async function marks(items: readonly InboxRow[], change: InboxChange): Promise<void> {
-    problem = await changeMarks(view.engine, items, change);
+    problem = await changeMarks(view.marking, items, change);
   }
 
   function startRename(id: string): void {
@@ -84,7 +84,8 @@
     const intent = intentOf(action, items, new Date());
     const [first] = items;
     if (intent === null || first === undefined) return;
-    if (readOnly(items, intent.kind)) { problem = READ_ONLY_WHY; return; }
+    const refused = readOnlyWhy(items, intent.kind);
+    if (refused !== null) { problem = refused; return; }
     const place = view.order.findIndex((item) => item.row.id === first.row.id);
     const back = (): Promise<void> => refocus(first.row.id, place);
     if (intent.kind === 'listing') void listing(pinnedTargets(intent, items), intent.change).then(back);
@@ -110,13 +111,13 @@
     headRename = null;
     returnTo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const chosen = view.selection.ids;
-    if (touchesRemote(item, chosen, view.order)) { menu = { entries: remoteMenu(), anchor, on: [item] }; return; }
     const able = { listing: live !== null, marks: view.engine.ready, why: view.engine.why };
     if (chosen.size > 1 && chosen.has(item.row.id)) {
       const many = view.order.filter((each) => chosen.has(each.row.id));
-      menu = { entries: manyMenu(many, able, localSnoozes()), anchor, on: many };
+      menu = { entries: selectionMenu(many, able, localSnoozes()), anchor, on: many };
       return;
     }
+    if (isRemote(item)) { menu = { entries: remoteMenu(item, view.menuFacts(item), localSnoozes()), anchor, on: [item] }; return; }
     menu = { entries: rowMenu(item, { ...able, ...view.menuFacts(item) }, localSnoozes()), anchor, on: [item] };
   }
 
@@ -131,7 +132,7 @@
   /** Settles or pins the thread `id` (⇧⌘S, ⇧⌘P): the same action as its menu's, for the open thread. */
   export function toggleMark(id: string, mark: 'settle' | 'pin'): void {
     const item = view.itemOf(id);
-    if (item !== undefined && (mark === 'pin' || view.engine.ready)) act([item], toggled(item, mark, view.shelfOf(id) === 'settled'), null);
+    if (item !== undefined && (mark === 'pin' || view.engine.ready || isRemote(item))) act([item], toggled(item, mark, view.shelfOf(id) === 'settled'), null);
   }
 
   /** Renames the thread `id`; the words of a refusal, or `null`. */

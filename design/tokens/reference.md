@@ -69,6 +69,13 @@ Generated from `design/tokens/*.tokens.json` (TOK-001). Names follow contract K5
 | `status-unknown-text` | `--status-unknown-text: var(--nord-3-tertiary-text)` = `#BDC2CC`<br>light: `--status-unknown-text: var(--nord-3-deep-text)` = `#5F6777` | Unknown badge text, to 4.5:1 on its own tint (UI-005). |
 | `danger` | `--danger: var(--nord-11-danger)` = `#CC8B93`<br>light: `--danger: var(--status-down-text)` = `#D9B4BB` | Destructive buttons. Dark: status-down lifted until on-danger reaches 4.5:1 (UI-004). Light: status-down-text (5.1.2). |
 | `on-danger` | `--on-danger: var(--nord-0)` = `#2E3440`<br>light: `--on-danger: var(--nord-white)` = `#FFFFFF` | Text on a danger fill: nord0 (dark), white (light) (5.1.2, UI-004). |
+| `phone-bar` | `--phone-bar: var(--nord-0)` = `#2E3440`<br>light: `--phone-bar: var(--nord-0)` = `#2E3440` | The bar at the bottom of a phone, dark in both appearances (MOB-010). |
+| `phone-bar-text` | `--phone-bar-text: var(--nord-4)` = `#D8DEE9`<br>light: `--phone-bar-text: var(--nord-4)` = `#D8DEE9` | An item of the phone bar (MOB-010). |
+| `phone-bar-current` | `--phone-bar-current: var(--nord-6)` = `#ECEFF4`<br>light: `--phone-bar-current: var(--nord-white)` = `#FFFFFF` | The current item of the phone bar (MOB-010). |
+| `phone-bar-selected` | `--phone-bar-selected: var(--nord-1)` = `#3B4252`<br>light: `--phone-bar-selected: var(--nord-1)` = `#3B4252` | Background of the selected icon on the dark phone bar (MOB-010). |
+| `phone-bar-mark` | `--phone-bar-mark: var(--nord-8)` = `#88C0D0`<br>light: `--phone-bar-mark: var(--nord-8)` = `#88C0D0` | The mark over the current item of the phone bar, and its focus ring (MOB-010). |
+| `phone-bar-count` | `--phone-bar-count: var(--nord-13)` = `#EBCB8B`<br>light: `--phone-bar-count: var(--nord-13)` = `#EBCB8B` | The count on an item of the phone bar: how many threads need you (MOB-010). |
+| `on-phone-bar-count` | `--on-phone-bar-count: var(--nord-0)` = `#2E3440`<br>light: `--on-phone-bar-count: var(--nord-0)` = `#2E3440` | The number in the count of the phone bar (MOB-010). |
 | `mark-tile-light` | `--mark-tile-light: var(--nord-6)` = `#ECEFF4`<br>light: `--mark-tile-light: var(--nord-6)` = `#ECEFF4` | The light tile behind a brand mark that is too faint on the surface: a dark mark in the dark appearance (UI-014). |
 | `mark-tile-dark` | `--mark-tile-dark: var(--nord-0-sunken)` = `#272C36`<br>light: `--mark-tile-dark: var(--nord-0-sunken)` = `#272C36` | The dark tile behind a brand mark that is too faint on the surface: a light or middle mark (UI-014). |
 | `scrim` | `--scrim: color-mix(in srgb, var(--nord-0) 50%, transparent)`<br>light: `--scrim: color-mix(in srgb, var(--nord-0) 35%, transparent)` | Modal dim: nord0 at 50 % (dark) or 35 % (light) (MAT-003). |
@@ -130,6 +137,13 @@ Generated from `design/tokens/*.tokens.json` (TOK-001). Names follow contract K5
 | `status-unknown-text` | `--status-unknown-text: var(--graphite-dark-tertiary-text)` = `#999DA4`<br>light: `--status-unknown-text: var(--graphite-light-tertiary-text)` = `#676B72` | Unknown badge text, to 4.5:1 on its own tint (UI-005). |
 | `danger` | `--danger: var(--graphite-aurora-11-danger)` = `#C0656E`<br>light: `--danger: var(--status-down-text)` = `#CA888F` | Destructive buttons. Dark: status-down lifted until on-danger reaches 4.5:1 (UI-004). Light: status-down-text (5.1.2). |
 | `on-danger` | `--on-danger: var(--graphite-dark-sunken)` = `#16181B`<br>light: `--on-danger: var(--graphite-white)` = `#FFFFFF` | Text on a danger fill (5.1.2, UI-004). |
+| `phone-bar` | `--phone-bar: var(--graphite-dark-base)` = `#1B1D21`<br>light: `--phone-bar: var(--graphite-polar-0)` = `#2E3440` | The bar at the bottom of a phone, dark in both appearances (MOB-010). |
+| `phone-bar-text` | `--phone-bar-text: var(--graphite-dark-text-secondary)` = `#A4A8B0`<br>light: `--phone-bar-text: var(--graphite-snow-4)` = `#D8DEE9` | An item of the phone bar (MOB-010). |
+| `phone-bar-current` | `--phone-bar-current: var(--graphite-dark-text)` = `#E6E7E9`<br>light: `--phone-bar-current: var(--graphite-white)` = `#FFFFFF` | The current item of the phone bar (MOB-010). |
+| `phone-bar-selected` | `--phone-bar-selected: var(--graphite-dark-border-subtle)` = `#2C3036`<br>light: `--phone-bar-selected: var(--graphite-dark-border-subtle)` = `#2C3036` | Background of the selected icon on the dark phone bar (MOB-010). |
+| `phone-bar-mark` | `--phone-bar-mark: var(--graphite-frost-8)` = `#88C0D0`<br>light: `--phone-bar-mark: var(--graphite-frost-8)` = `#88C0D0` | The mark over the current item of the phone bar, and its focus ring (MOB-010). |
+| `phone-bar-count` | `--phone-bar-count: var(--graphite-aurora-13)` = `#EBCB8B`<br>light: `--phone-bar-count: var(--graphite-aurora-13)` = `#EBCB8B` | The count on an item of the phone bar: how many threads need you (MOB-010). |
+| `on-phone-bar-count` | `--on-phone-bar-count: var(--graphite-dark-sunken)` = `#16181B`<br>light: `--on-phone-bar-count: var(--graphite-dark-sunken)` = `#16181B` | The number in the count of the phone bar (MOB-010). |
 | `mark-tile-light` | `--mark-tile-light: var(--graphite-light-base)` = `#F6F7F8`<br>light: `--mark-tile-light: var(--graphite-light-base)` = `#F6F7F8` | The light tile behind a brand mark that is too faint on the surface: a dark mark in the dark appearance (UI-014). |
 | `mark-tile-dark` | `--mark-tile-dark: var(--graphite-dark-sunken)` = `#16181B`<br>light: `--mark-tile-dark: var(--graphite-dark-sunken)` = `#16181B` | The dark tile behind a brand mark that is too faint on the surface: a light or middle mark (UI-014). |
 | `scrim` | `--scrim: color-mix(in srgb, var(--graphite-black) 55%, transparent)`<br>light: `--scrim: color-mix(in srgb, var(--graphite-light-text) 35%, transparent)` | Modal dim: black at 55 % (dark), ink at 35 % (light) (MAT-003). |
@@ -180,6 +194,8 @@ Generated from `design/tokens/*.tokens.json` (TOK-001). Names follow contract K5
 | `graphite-dark-text-lightest` | `--graphite-dark-text-lightest: #E6E7E9` | Graphite lightest neutral, the target for lifts toward text (dark). Source token only (TOK-010). |
 | `graphite-white` | `--graphite-white: #FFFFFF` | Pure white: on-accent and on-danger text in the light appearance. Source token only (TOK-010). |
 | `graphite-black` | `--graphite-black: #000000` | Pure black: the dark shadow and the dark scrim. Source token only (TOK-010). |
+| `graphite-polar-0` | `--graphite-polar-0: #2E3440` | Polar night nord0 value (#2E3440), the phone bar on Graphite light. Source token only (TOK-010). |
+| `graphite-snow-4` | `--graphite-snow-4: #D8DEE9` | Snow storm nord4 value (#D8DEE9), text on the phone bar on Graphite light. Source token only (TOK-010). |
 | `graphite-frost-7` | `--graphite-frost-7: #8FBCBB` | Frost nord7 value, copied into the Graphite palette (chart series 4). Source token only (TOK-010). |
 | `graphite-frost-8` | `--graphite-frost-8: #88C0D0` | Frost nord8 value (#88C0D0), the Graphite dark accent. Source token only (TOK-010). |
 | `graphite-frost-9` | `--graphite-frost-9: #81A1C1` | Frost nord9 value, copied into the Graphite palette (chart series 2). Source token only (TOK-010). |
@@ -387,7 +403,9 @@ Generated from `design/tokens/*.tokens.json` (TOK-001). Names follow contract K5
 | --- | --- | --- |
 | `radius-sm` | `--radius-sm: 2px` | Inner details: chips, menu items (UR-7 D8) |
 | `radius-md` | `--radius-md: 4px` | Controls, inputs, tiles: straight-edged (UR-7 D8) |
-| `radius-lg` | `--radius-lg: 4px` | Panels, dialogs: the same 4 px, no larger rounding (UR-7 D8) |
+| `radius-lg` | `--radius-lg: 4px` | Compact panels and dialogs (UR-7 D8) |
+| `radius-control` | `--radius-control: 8px` | Inset controls and navigation selections |
+| `radius-panel` | `--radius-panel: 12px` | Grouped preferences, notices and raised surfaces |
 | `radius-pill` | `--radius-pill: 999px` | Status dots only, never containers (UR-7 D8) |
 
 ## size.border

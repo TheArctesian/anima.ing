@@ -1,5 +1,5 @@
 // These are the jobs consumed by the gates workflow's final check, plus that check itself.
-const REQUIRED = new Set(["base", "rust-lint", "rust-test", "go", "bun", "macos", "passed"]);
+const REQUIRED = new Set(["base", "rust-lint", "rust-test", "go", "bun", "browsers", "macos", "passed"]);
 
 export interface GateJob {
   name: string;

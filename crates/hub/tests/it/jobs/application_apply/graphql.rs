@@ -156,9 +156,8 @@ async fn h176_the_advertisement_follows_the_hub_switch_and_not_the_build_switch(
 }
 
 /// H228: a fresh claim that names `application_apply` is not advertised when it fails a hosting
-/// condition: `applications` off or no kind `host` (K10 Section 4), or an `os` that is not
-/// Linux. The Hub takes container work only from Linux claims until H62, and it reads the OS of
-/// the claim, not `device.os`.
+/// condition: `applications` off or no kind `host` (K10 Section 4), or an `os` that is
+/// neither Linux nor macOS (H62). The Hub reads the OS of the claim, not `device.os`.
 #[sqlx::test(
     migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
@@ -172,9 +171,8 @@ async fn h228_a_claim_that_fails_a_hosting_condition_is_not_advertised(pool: PgP
     off["applications"] = json!("off");
     let mut no_host = on.clone();
     no_host["kinds"] = json!([]);
-    let mut from_mac = hosting(MAC_OFFICE_1, &json!([]));
-    from_mac["os"] = json!("macos");
-    from_mac["architecture"] = json!("aarch64");
+    let mut other = hosting(MAC_OFFICE_1, &json!([]));
+    other["os"] = json!("windows");
     let only_linux = json!([{ "id": PVE_01 }]);
 
     assert_eq!(work.claim(&linux, &on).await.0, StatusCode::NO_CONTENT);
@@ -195,11 +193,11 @@ async fn h228_a_claim_that_fails_a_hosting_condition_is_not_advertised(pool: PgP
     );
 
     assert_eq!(work.claim(&linux, &on).await.0, StatusCode::NO_CONTENT);
-    assert_eq!(work.claim(&mac, &from_mac).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(work.claim(&mac, &other).await.0, StatusCode::NO_CONTENT);
     assert_eq!(
         targets(&work).await,
         only_linux,
-        "a fresh claim whose os is macos is not advertised"
+        "a fresh claim whose os is windows is not advertised"
     );
 }
 

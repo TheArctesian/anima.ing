@@ -13,15 +13,16 @@
   import CommandLineSync from '$lib/desktop/command-line/Sync.svelte';
   import { provideCommandLineAdoption } from '$lib/desktop/command-line/adoption.svelte';
   import { watchEnrollment } from '$lib/desktop/daemon/here';
-  import InstalledLine from '$lib/desktop/daemon/installed/InstalledLine.svelte';
+  import ToastStack from '$lib/nav/notices/ToastStack.svelte';
   import { watchDaemonNeedHere } from '$lib/desktop/daemon/need';
   import { showDaemonHere } from '$lib/desktop/daemon/state.svelte';
   import { supportsExit } from '$lib/desktop/link/exit';
   import { watchExit } from '$lib/vpn/exits/reconnect';
   import { provideHub } from '$lib/hub/context';
   import { createHub, desktopRecentCopy, type HubAddress } from '$lib/hub/hub';
+  import WorkspaceHost from '$lib/page/workspace/WorkspaceHost.svelte';
   import { watchReports } from '$lib/devices/atlas/location/reporter.svelte';
-  import { shiftShell } from '$lib/nav/banner-shift';
+  import { shiftShell } from '$lib/nav/shell-shift';
   import { DATA_AGE_REFRESH_MS } from '$lib/nav/nav';
   import { BarFolding } from '$lib/nav/collapse/bar-fold.svelte';
   import { storedCollapsed, storeCollapsed } from '$lib/nav/collapse/collapse';
@@ -44,11 +45,10 @@
   import { applyTheme, storedTheme } from '$lib/theme/theme';
   import { applyTypefaces, storedTypefaces } from '$lib/typeface/typeface';
   import { provideDesktopUpdates } from '$lib/updates/desktop.svelte';
-  import UpdateNotices from '$lib/updates/UpdateNotices.svelte';
   import WindowStrip from '$lib/code/shell/WindowStrip.svelte';
   import AgentUsageModal from '$lib/agent-usage/modal/AgentUsageModal.svelte';
 
-  const { children }: { children: Snippet } = $props();
+  const { children: routeContent }: { children: Snippet } = $props();
 
   // The operator's fonts apply before the first render, so the text does not change family after it shows (UI-020).
   applyTypefaces(document.documentElement, storedTypefaces(localStorage));
@@ -156,9 +156,7 @@
     // A route change (link, back, goto) shows the pages; the session tabs stay open (D-11).
     $effect(() => {
       void page.url.pathname;
-      untrack(() => {
-        sessions.deselect();
-      });
+      untrack(() => sessions.deselect());
     });
 
     // A covered page has no height, so the document loses its scroll position; it comes back with the page (WP-14 E-2).
@@ -195,7 +193,7 @@
   <div class="bare">
     <div class="drag" data-tauri-drag-region></div>
     <WindowStrip bare />
-    <main>{@render children()}</main>
+    <main>{@render routeContent()}</main>
   </div>
 {:else if shell !== null}
   {@const { hub, api, clock, sessions, navigate, extensions, publishing } = shell}
@@ -210,32 +208,30 @@
       iconOnly={nav.iconOnly}
       {collapsed}
       canCollapse={!nav.compact}
-      ontogglecollapse={() => {
-        setCollapsed(!collapsed);
-      }}
+      ontogglecollapse={() => setCollapsed(!collapsed)}
       oncollapse={setCollapsed}
     />
     <!-- On a Mac the strip above the page moves the window. -->
     <div class="drag" data-tauri-drag-region></div>
     <WindowStrip />
-    <main data-shifts-with-banner>
+    <main data-shell-shift>
       <SessionTabs />
       <div class="stage">
         <!-- The pages stay mounted under a selected session tab (WP-14 E-2, R-044). -->
         <div class="pages" class:workspace={/^\/(devices\/[^/]+|projects(?:\/[^/]+)?|logs|builds)\/?$/u.test(page.url.pathname)} class:covered={sessions.active !== null} inert={sessions.active !== null}>
-          <!-- A page that showed the copy of an earlier answer loads again when the hub answers again (FND-007). -->
-          {#key `${page.url.pathname} ${String(hub.status.current.copyEnds ?? 0)}`}
-            <!-- A new page replaces the old one at once: a fade of the whole page, header and buttons included, read as lag. -->
-            <div class="page">
-              {@render children()}
-            </div>
-          {/key}
+          <WorkspaceHost copyEnds={hub.status.current.copyEnds ?? 0} projectsOn={extensions.isOn('projects')}>
+            {#snippet children(workspaceOpen)}
+              <!-- A page that showed the copy of an earlier answer loads again when the hub answers again (FND-007). -->
+              {#key `${page.url.pathname} ${String(hub.status.current.copyEnds ?? 0)}`}
+                <div class="page" hidden={workspaceOpen}>{@render routeContent()}</div>
+              {/key}
+            {/snippet}
+          </WorkspaceHost>
         </div>
         <SessionPanes {api} />
       </div>
     </main>
-    <UpdateNotices />
-    <InstalledLine />
+    <ToastStack now={clock.current} />
     <!-- Agent usage opens over any page, from the Limits panel, the palette and a thread (AU-14). -->
     <AgentUsageModal />
   </div>
@@ -331,11 +327,6 @@
 
   :global(:root[data-titlebar='overlay']) .bare .drag {
     inset-inline-start: 0;
-  }
-
-  /* Below the compact breakpoint the unreachable strip takes the top of the window; the page starts below it. */
-  :global(:root[data-nav='icons'][data-hub-banner]) main {
-    padding-block-start: calc(var(--space-6) + var(--nav-banner-block-size) + var(--titlebar-block-size));
   }
 
   /* One column that may shrink below its content, so neither the pages nor a session widen the document (UI-009). */

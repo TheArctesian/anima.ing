@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import { formatBytes } from '$lib/metrics/units';
   import { amountText } from './money';
   import {
@@ -40,15 +41,15 @@
 <section class="overview-card plan-usage" aria-labelledby="overview-plan-usage" aria-busy={answer === null}>
   <h2 id="overview-plan-usage" class="overview-card-title">Plan and usage</h2>
   <dl>
-    <div><dt>Data of your hub</dt><dd>{dataBytes === null ? 'Not measured yet' : formatBytes(dataBytes)}</dd></div>
+    <div><dt>Data of your hub</dt><dd><Odometer value={dataBytes === null ? 'Not measured yet' : formatBytes(dataBytes)} /></dd></div>
     {#if answer === null}
       <div><dt>Plan</dt><dd class="quiet">Loading…</dd></div>
     {:else if answer.state === 'figures'}
       {@const usage = answer.usage}
       <div><dt>Plan</dt><dd>{usage.plan.name}</dd></div>
-      <div><dt>Disk used of the plan</dt><dd>{planDiskText(usage.disk)}</dd></div>
-      <div><dt>Awake</dt><dd>{hoursText(usage.awakeSeconds)}</dd></div>
-      <div><dt>Asleep</dt><dd>{hoursText(usage.asleepSeconds)}</dd></div>
+      <div><dt>Disk used of the plan</dt><dd><Odometer value={planDiskText(usage.disk)} /></dd></div>
+      <div><dt>Awake</dt><dd><Odometer value={hoursText(usage.awakeSeconds)} /></dd></div>
+      <div><dt>Asleep</dt><dd><Odometer value={hoursText(usage.asleepSeconds)} /></dd></div>
       <div>
         <dt>This month</dt>
         <dd>{!usage.plan.charged ? NOT_CHARGED : usage.amount === null ? NOT_AVAILABLE : amountText(usage.amount)}</dd>
