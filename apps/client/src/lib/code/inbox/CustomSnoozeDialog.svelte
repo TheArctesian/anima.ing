@@ -9,11 +9,12 @@
 
   interface Props {
     open: boolean;
+    phone?: boolean;
     onPick: (until: Date) => void;
     onClose: () => void;
   }
 
-  const { open, onPick, onClose }: Props = $props();
+  const { open, phone = false, onPick, onClose }: Props = $props();
   let mode = $state<CustomSnooze['mode']>('date');
   const start = localFields(new Date(Date.now() + 3_600_000));
   let date = $state(start.date);
@@ -35,10 +36,11 @@
 </script>
 
 <!-- T3 Code's Custom snooze dialog: a date and a time, or a duration from now. -->
-<Modal {open} title="Custom snooze" {onClose} preset="sm">
-  <form class="custom" onsubmit={submit}>
+<Modal reflow={phone} solid={phone} {open} title="Custom snooze" {onClose} preset="sm">
+  <form class="custom" class:phone onsubmit={submit}>
     <p class="lead">Choose when snoozed threads return to your inbox.</p>
     <Segmented
+      reflow={phone}
       label="Schedule type"
       options={[
         { value: 'date', label: 'Date and time' },
@@ -60,7 +62,7 @@
         <Field label="Amount" error={error}>{#snippet children(link)}<Input type="number" min="1" bind:value={amount} {...link} />{/snippet}</Field>
         <Field label="Unit">
           {#snippet children(link)}
-            <Select bind:value={unit} {...link}>
+            <Select wrap={phone} bind:value={unit} {...link}>
               <option value="minutes">Minutes</option>
               <option value="hours">Hours</option>
               <option value="days">Days</option>
@@ -70,8 +72,8 @@
       </div>
     {/if}
     <div class="acts">
-      <FormButton onclick={onClose}>Cancel</FormButton>
-      <FormButton tone="primary" type="submit">Snooze</FormButton>
+      <FormButton reflow={phone} onclick={onClose}>Cancel</FormButton>
+      <FormButton reflow={phone} tone="primary" type="submit">Snooze</FormButton>
     </div>
   </form>
 </Modal>
@@ -99,5 +101,24 @@
     display: flex;
     gap: var(--space-2);
     justify-content: flex-end;
+  }
+
+  .phone {
+    container: wake / inline-size;
+  }
+
+  .phone :global(input),
+  .phone :global(.select) {
+    inline-size: 100%;
+  }
+
+  .phone :global(input) {
+    padding-inline: var(--space-1);
+    min-block-size: var(--target-min-touch);
+  }
+
+  @container wake (inline-size < 22rem) {
+    .pair { grid-template-columns: minmax(0, 1fr); }
+    .acts { flex-wrap: wrap; }
   }
 </style>

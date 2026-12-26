@@ -32,22 +32,30 @@
     {/each}
   </ul>
 </Modal>
-<CustomSnoozeDialog open={open && custom} onClose={close} onPick={(until) => { custom = false; onPick(until); }} />
+<CustomSnoozeDialog phone open={open && custom} onClose={close} onPick={(until) => { custom = false; onPick(until); }} />
 
 <style>
   ul {
+    container: snooze / inline-size;
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  :global(.surface):has(ul) > :global([data-dismiss]) {
+    min-inline-size: var(--target-min-touch);
+    min-block-size: var(--target-min-touch);
   }
 
   button {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: var(--space-2);
+    overflow-wrap: anywhere;
     inline-size: 100%;
     min-block-size: var(--target-min-touch);
-    padding-inline: var(--space-3);
+    padding: var(--space-1) var(--space-2);
     border: 0;
     background: transparent;
     color: var(--text);
@@ -63,5 +71,15 @@
     color: var(--text-secondary);
     font-size: var(--text-md);
     font-variant-numeric: tabular-nums;
+  }
+
+  @container snooze (inline-size < 16rem) {
+    button {
+      flex-direction: column;
+      align-items: start;
+      justify-content: center;
+      gap: 0;
+      padding-inline: 0;
+    }
   }
 </style>
