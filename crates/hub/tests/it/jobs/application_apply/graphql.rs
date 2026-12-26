@@ -208,3 +208,53 @@ async fn targets(work: &Work) -> serde_json::Value {
         .await;
     answer["data"]["applicationApplyTargets"].clone()
 }
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn h349_only_linked_cli_sessions_can_apply_and_remove(pool: PgPool) {
+    let work = Work::new(&pool).await;
+    let issued = work
+        .daemons
+        .operate(
+            "mutation { issueCommandLineToken(computer: \"compose-fixture\") { token } }",
+            json!({}),
+        )
+        .await;
+    let token = issued["data"]["issueCommandLineToken"]["token"]
+        .as_str()
+        .unwrap();
+    let apply = "mutation($input: ApplicationApplyInput!) { queueApplicationApply(input:$input) { applicationId } }";
+    let remove =
+        "mutation($input: ApplicationRemoveInput!) { queueApplicationRemove(input:$input) { id } }";
+    let daemon = work.daemons.token_for(PVE_01).await;
+    assert_eq!(
+        work.claim(&daemon, &hosting(PVE_01, &json!([]))).await.0,
+        StatusCode::NO_CONTENT
+    );
+    let files =
+        json!({"input":{"deviceId":PVE_01,"composeFile":COMPOSE,"environmentFile":ENVIRONMENT}});
+    let answer = work
+        .daemons
+        .graphql(Some(token), apply, files.clone())
+        .await;
+    let app = answer["data"]["queueApplicationApply"]["applicationId"]
+        .as_str()
+        .unwrap_or_else(|| panic!("apply failed: {answer}"));
+    let removal = json!({"input":{"applicationId":app}});
+    let result = work
+        .daemons
+        .graphql(Some(token), remove, removal.clone())
+        .await;
+    assert!(
+        result["data"]["queueApplicationRemove"]["id"].is_string(),
+        "{result}"
+    );
+    sqlx::query("UPDATE access.api_tokens SET parent_id = NULL, expires_at = NULL WHERE kind = 'command_line' AND computer = 'compose-fixture'")
+        .execute(&pool).await.unwrap();
+    for (query, input) in [(apply, files), (remove, removal)] {
+        let denied = work.daemons.graphql(Some(token), query, input).await;
+        assert_eq!(denied["errors"][0]["extensions"]["code"], "FORBIDDEN");
+    }
+}

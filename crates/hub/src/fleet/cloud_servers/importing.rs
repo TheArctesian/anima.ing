@@ -29,6 +29,10 @@ const NOT_THERE: &str = "The cloud account has no server with that ID.";
 const IS_HERE: &str = "This server is in Anima already.";
 const NAME_TAKEN: &str = "A different computer of this hub has the name of this server now. Take the \
                           server out of the list, then import it with a different name.";
+const NAME_TAKEN_ORDERED: &str = "A device that did not use an install code of this server has its name now. Remove that \
+                                  device in Devices, then get a new install command.";
+const INSTALLS: &str = "Anima installs this server now. Wait until it is a device, or until it fails after \
+                        30 minutes.";
 const NOT_IMPORTED: &str = "Anima made this server. Delete it, or disconnect its account.";
 
 /// A server of the account that is not in Anima.
@@ -74,7 +78,7 @@ impl CloudServers {
         Ok(found.collect())
     }
 
-    /// Adds the server, or gives a new line for one that waits for its install.
+    /// Adds the server, or gives a new line for one in the list that is not a device.
     pub(super) async fn import(
         &self,
         account: &Account,
@@ -142,8 +146,11 @@ impl CloudServers {
         server: &Server,
         by: Record,
     ) -> Result<Imported, Error> {
-        if !known.is_imported() || known.device_id.is_some() {
+        if known.device_id.is_some() {
             return Err(Error::Conflict(IS_HERE));
+        }
+        if !known.takes_install() {
+            return Err(Error::Conflict(INSTALLS));
         }
         let desk = self.desk(by.who.clone())?;
         if let Some(device) = self.device_of(account, server).await? {
@@ -160,7 +167,11 @@ impl CloudServers {
         // A different computer can have joined with the name since the first code.
         for address in desk.addresses(&known.name).await.map_err(Error::Link)? {
             if (devices::at_host(&self.db, &address.to_string()).await?).is_some() {
-                return Err(Error::Conflict(NAME_TAKEN));
+                return Err(Error::Conflict(if known.is_imported() {
+                    NAME_TAKEN
+                } else {
+                    NAME_TAKEN_ORDERED
+                }));
             }
         }
         let line = self.line().await?;
@@ -296,6 +307,7 @@ fn imported(
         end_tried_at: None,
         imported_as: Some(server.name),
         install_claims: Vec::new(),
+        waits_since: None,
     }
 }
 

@@ -68,3 +68,11 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `abd7803c6f417a84f85ca95065ff00cb0bb2e270` (2026-12-26, MOB-015). The native disclosure uses a separate chevron beside its label in the [collapsed list](../mobile/devices-search-390.png) and [expanded request](../mobile/device-request-firefox.png). The label and its container each fit one line in the local three-engine check.
 
 - Compared: `01541e4b706e9ec37b9aee70198dce1ccaa2ffa3` (2026-12-26, DEV-011). Reviewed WebKit credential refusal and VNC and RDP certificate warnings with enlarged text. Fingerprints wrap between bytes and remain scrollable.
+
+- Compared: `c64909633` (CVM-T4, 2026-12-24), by source. In the dialog "Server in your own cloud" the button "Install command" is also on a server that Anima ordered and that did not join. The mockup does not draw this dialog, and the Devices list is unchanged.
+
+- Compared: `45e8ad3d7` (2026-12-25, CVM-T4), the merge of `dev` into `cloud/own-install-code`, by source. The one layout file of `lib/devices` that differs from `a52cbf47b` is `own-cloud/ServerRow.svelte`: the button "Install command" shows when the hub says that the server takes a new install code. The mockup does not draw this dialog, and the Devices list is unchanged.
+
+- Compared: `4c604aeee` (2026-12-25, CVM-T4), the merge of `dev` with the new phone list into `cloud/own-install-code`, by source. The one layout file of `lib/devices` that differs from `1bfbe4fe5` is `own-cloud/ServerRow.svelte`, as at `45e8ad3d7`. The mockup does not draw this dialog. The Devices list and the phone list are as at `1bfbe4fe5`.
+
+- Compared: `027d125d0` (2026-12-26, CVM-T4), the merge of `dev` with the new request summary and phone bar into `cloud/own-install-code`, by source. The one layout file of `lib/devices`, `lib/events` and `lib/nav` that differs from `abd7803c6` is `own-cloud/ServerRow.svelte`, as at `4c604aeee`. The mockup does not draw this dialog. The lists and the bars are as at `abd7803c6`.

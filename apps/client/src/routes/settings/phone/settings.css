@@ -129,6 +129,39 @@
     white-space: nowrap;
   }
 
+  :root [data-settings-page] .phone-kv.hub-row {
+    container-type: inline-size;
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  :root [data-settings-page] .phone-kv .hub-answer {
+    flex-direction: column;
+    max-inline-size: 100%;
+    align-items: flex-end;
+    gap: var(--space-1);
+    padding-block: var(--space-2);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: end;
+  }
+
+  @container (inline-size < 12rem) {
+    :root [data-settings-page] .phone-kv .hub-answer {
+      inline-size: 100%;
+      align-items: flex-start;
+      text-align: start;
+    }
+  }
+
+  :root [data-settings-page] .hub-answer [role="status"] {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    max-inline-size: 100%;
+    font-size: var(--text-sm);
+  }
+
   :root [data-settings-page] .phone-kv .dot {
     flex: none;
     inline-size: var(--space-2);

@@ -15,6 +15,7 @@
 <Tooltip text={pending ? 'Stopping…' : 'Interrupt'}>
   <button
     type="button"
+    tabindex="0"
     class="stop"
     aria-label={pending ? 'Stopping' : 'Stop generation'}
     aria-disabled={pending}

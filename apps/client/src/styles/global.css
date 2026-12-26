@@ -140,8 +140,20 @@ select {
   --titlebar-block-size: var(--control-md);
 }
 
-:root[data-titlebar="frameless"]:has([data-code-band]:not([data-workspace][hidden] *)) {
+:root[data-titlebar="frameless"]:has([data-code-band]:not([data-workspace][hidden] *, .pages[inert] *)) {
   --titlebar-block-size: 0px;
+}
+
+/* Desktop VNC uses the entire page column below any native window controls.
+   On macOS the empty part of the tab strip takes over window dragging. */
+@media (min-width: 768px) {
+  :root .shell.vnc > main[data-shell-shift] {
+    padding: var(--titlebar-block-size) 0 0;
+  }
+
+  :root[data-titlebar="overlay"] .shell.vnc > .drag {
+    display: none;
+  }
 }
 
 /* On a Mac the window draws under its title bar (tauri.macos.conf.json). The three window buttons sit at the start of

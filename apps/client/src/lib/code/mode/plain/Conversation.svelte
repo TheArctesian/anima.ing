@@ -147,6 +147,11 @@
     } else onaction?.(id);
   }
 
+  function jump(event: MouseEvent): void {
+    if (event.detail === 0) scroller?.focus({ preventScroll: true });
+    follow.glide();
+  }
+
   function clear(): void {
     if (!chat.clear()) {
       clearFailed = true;
@@ -162,14 +167,14 @@
 
 <section class="chat" class:empty aria-label="Conversation" data-switch-room={inset ? '' : undefined}>
   <Header {title} cloud={cloud ? cloudLabel(cloud) : ''} {entries} onChoose={choose} />
-  <div class="scroller" bind:this={scroller} onscroll={follow.scrolled} {@attach follow.attach}>
+  <div class="scroller" role="region" aria-label="Messages" tabindex="-1" bind:this={scroller} onscroll={follow.scrolled} {@attach follow.attach}>
     <div class="lane">
       {#each rows as turn (turn.id)}<Exchange {turn} stats={chat.stats.get(turn.id)} streaming={turn.id === running} waiting={turn.id === running ? chat.progress : ''} />{/each}
     </div>
   </div>
   <form class="composer" bind:this={form} aria-label="Chat composer" onsubmit={(event) => { event.preventDefault(); ask(); }}>
     {#if empty}<h2 transition:headingFade>What can I help with?</h2>{/if}
-    <ToEnd shown={!follow.following && !empty} onclick={follow.glide} />
+    <ToEnd shown={!follow.following && !empty} onclick={jump} />
     {#if !empty}{@render notices()}{/if}
     <Composer bind:this={composer} {chat} onask={ask} />
     {#if empty}{@render notices()}{/if}
@@ -218,6 +223,13 @@
     flex: 1;
     min-block-size: 0;
     overflow: auto;
+    /* Follow owns the scroll position. Anchoring to the rising prompt pulls a fast reply out of view. */
+    overflow-anchor: none;
+  }
+
+  .scroller:focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: calc(var(--border-focus) * -1);
   }
 
   .lane,
