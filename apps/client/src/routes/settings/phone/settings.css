@@ -129,6 +129,19 @@
     white-space: nowrap;
   }
 
+  /* Keep each account value intact when it moves below its label. */
+  :root [data-settings-page] .phone-kv.account-row {
+    flex-wrap: wrap;
+    row-gap: var(--space-1);
+    padding-block: var(--space-2);
+  }
+
+  :root [data-settings-page] .phone-kv.account-row .v {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    max-inline-size: 100%;
+  }
+
   :root [data-settings-page] .phone-kv.hub-row {
     container-type: inline-size;
     flex-wrap: wrap;

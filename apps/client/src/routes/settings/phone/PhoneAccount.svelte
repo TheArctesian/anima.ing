@@ -11,11 +11,13 @@
   const hub = useHub();
   const api = accessApi(hub);
   let me = $state<{ readonly username: string; readonly totpEnabled: boolean } | null>(null);
+  let reading = $state(true);
   let problem = $state('');
   let busy = $state(false);
 
   $effect(() => {
     void api.me().then((result) => {
+      reading = false;
       if (result.ok) me = result.value;
       else if (!signInNeeded(result.error, goToSignIn)) problem = "Can't read who is signed in.";
     });
@@ -31,11 +33,21 @@
   }
 </script>
 
-<div class="phone-kv"><span>User name</span><span class="v"><span>{me?.username ?? ''}</span></span></div>
-<div class="phone-kv">
-  <span>Two-factor</span>
-  <span class="v">{#if me !== null}<span class="dot" class:up={me.totpEnabled} aria-hidden="true"></span><span>{me.totpEnabled ? 'On' : 'Off'}</span>{/if}</span>
-</div>
+{#if reading}
+  <div class="phone-kv" role="status">Loading account…</div>
+{:else if me}
+  <div class="phone-kv account-row">
+    <span>User name</span>
+    <span class="v"><span>{me.username}</span></span>
+  </div>
+  <div class="phone-kv account-row">
+    <span>Two-factor</span>
+    <span class="v">
+      <span class="dot" class:up={me.totpEnabled} aria-hidden="true"></span>
+      <span>{me.totpEnabled ? 'On' : 'Off'}</span>
+    </span>
+  </div>
+{/if}
 <button type="button" class="phone-kv" tabindex="0" aria-busy={busy} onclick={() => void leave()} {@attach press()}>
   <span>Sign out</span><span class="v"><Icon name="carbon:chevron-right" size="sm" /></span>
 </button>
