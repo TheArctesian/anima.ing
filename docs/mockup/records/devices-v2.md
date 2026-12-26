@@ -78,3 +78,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `027d125d0` (2026-12-26, CVM-T4), the merge of `dev` with the new request summary and phone bar into `cloud/own-install-code`, by source. The one layout file of `lib/devices`, `lib/events` and `lib/nav` that differs from `abd7803c6` is `own-cloud/ServerRow.svelte`, as at `4c604aeee`. The mockup does not draw this dialog. The lists and the bars are as at `abd7803c6`.
 
 - Compared: `5573d16d260b0ba64a6ba84129d6560f47373a61` (2026-12-26, DEV-011). Reviewed the 320px RDP and VNC editor warnings and the 640 × 320 Screen Sharing dialog. Warnings wrap and the close action remains visible. All 54 browser checks passed.
+
+- Compared: `beab1cf818ab0e6a618cceb18d4c140418c7861e` (2026-12-26, NET-004). Compared the folded and expanded warnings in WebKit at 320 px. At 200% OpenDyslexic the address and age fit above the bar at 844 px tall and remain readable at the end of the scroll area at 480 px tall. The retry control clears the folded stack at 125%. All 39 synthetic browser checks passed. Native system bars still require device verification.
