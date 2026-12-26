@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
-import { displayTests, swiftDeclarations } from './swift-scenarios.ts';
+import { displayTests, swiftDeclarations } from './native/swift.ts';
 import { screenNames } from './screen-names.ts';
 
 const browser = 'apps/client/browser/';

@@ -2,8 +2,8 @@ import { expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { namedScenarios, scenarios } from '../../src/coverage/scenarios.ts';
-import { collect } from '../../src/coverage/snapshot.ts';
+import { namedScenarios, scenarios } from '../../../src/coverage/scenarios.ts';
+import { collect } from '../../../src/coverage/snapshot.ts';
 
 const display = 'apps/desktop/remote-display/ios/Display/';
 const path = display + 'Tests/CanvasSessionTests.swift';
