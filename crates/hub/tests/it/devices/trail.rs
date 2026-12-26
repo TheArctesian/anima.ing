@@ -193,16 +193,16 @@ fixture_test! {
                 assert!(!text.contains(leak), "{text}");
             }
         }
-        let stored: (i64, i64, i64, String) = sqlx::query_as(
+        let stored: (i64, i64, i64, i64, String) = sqlx::query_as(
             "SELECT (SELECT count(*) FROM devices.devices), (SELECT count(*) FROM devices.sites), \
-                    (SELECT count(*) FROM events.event_log), \
+                    (SELECT count(*) FROM events.event_log), (SELECT count(*) FROM checks.checks), \
                     (SELECT name FROM devices.devices WHERE id = $1::text::uuid)",
         )
         .bind(PVE_01)
         .fetch_one(&pool)
         .await
         .unwrap();
-        assert_eq!(stored, (13, 3, 0, "pve-01".to_owned()));
+        assert_eq!(stored, (13, 3, 0, 0, "pve-01".to_owned()));
         // D-5: the audit row is written first, so no subscriber saw an event that was rolled back.
         assert!(receiver.try_recv().is_err());
     }
