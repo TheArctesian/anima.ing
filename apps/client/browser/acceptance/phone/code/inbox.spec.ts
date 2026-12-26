@@ -103,6 +103,11 @@ test('DS-14: only a horizontal edge swipe reveals phone thread history', async (
   await expect(history).toBeVisible();
   await expect(history.getByRole('link', { name: /Review checkout/ })).toBeVisible();
   await page.screenshot({ path: info.outputPath('landscape.png'), animations: 'disabled', scale: 'css' });
+  const lastBot = history.getByRole('list', { name: 'Bots' }).getByRole('button').last();
+  await lastBot.scrollIntoViewIfNeeded();
+  await expect(lastBot).toBeInViewport({ ratio: 0.99 });
+  await lastBot.tap({ trial: true });
+  await page.screenshot({ path: info.outputPath('landscape-scrolled.png'), animations: 'disabled', scale: 'css' });
   await page.keyboard.press('Escape');
   await expect(history).toHaveCount(0);
   await expect(page).toHaveURL(/\/code\?thread=attention$/);
