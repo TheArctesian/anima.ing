@@ -2,6 +2,7 @@ package dial
 
 import (
 	"context"
+	"github.com/TheArctesian/anima/link/tunnel"
 	"github.com/TheArctesian/anima/link/workspaceauth"
 	"github.com/TheArctesian/anima/link/workspacepreview"
 	"net"
@@ -63,6 +64,15 @@ func (d *Desk) OpenProvider(ctx context.Context, device netip.Addr, login worksp
 // OpenUpdate connects the private OS controller before any operation is sent.
 func (d *Desk) OpenUpdate(ctx context.Context, device netip.Addr, ask func(string) error) (net.Conn, func(), error) {
 	return d.open(ctx, device, ask, func(id string) string { return "os-update " + id + "\n" })
+}
+
+// OpenSession opens the control stream of a direct session that only viewer may show (K4 Section 15.2).
+func (d *Desk) OpenSession(ctx context.Context, device netip.Addr, viewer tunnel.DeviceKey, ask func(string) error) (net.Conn, func(), error) {
+	key, err := viewer.MarshalText()
+	if err != nil || viewer.IsZero() {
+		return nil, nil, ErrBadRequest
+	}
+	return d.open(ctx, device, ask, func(id string) string { return "session " + id + " " + string(key) + "\n" })
 }
 
 func (d *Desk) open(ctx context.Context, device netip.Addr, ask func(string) error, line func(string) string) (net.Conn, func(), error) {

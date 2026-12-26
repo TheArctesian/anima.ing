@@ -6,11 +6,16 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
+	"os"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/TheArctesian/anima/link/directsession"
+	"github.com/TheArctesian/anima/link/directsession/testgateway"
 	"github.com/TheArctesian/anima/link/exit"
+	"github.com/TheArctesian/anima/link/statedir"
 	"github.com/TheArctesian/anima/link/tunnel"
 )
 
@@ -188,5 +193,108 @@ func TestUPD013TheDeviceLinkSaysHowManyDevicesUseItAsAnExit(t *testing.T) {
 			t.Fatalf("the device left the exit 30 s ago: %d exit peers, want 0", got)
 		}
 		time.Sleep(250 * time.Millisecond)
+	}
+}
+
+// placeGateway puts the stand-in for `anima-gateway` beside this program, where the device link looks for it.
+func placeGateway(t *testing.T) {
+	t.Helper()
+	own, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	gateway := directsession.InstalledGateway()
+	if err := os.Link(own, gateway); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.Remove(gateway) })
+}
+
+// askSession asks the hub's link for a direct session, and gives the word and the control stream after it.
+func askSession(t *testing.T, hub runningHub, device, viewer string) (string, net.Conn, *bufio.Reader) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	control, err := statedir.Dial(ctx, hub.state, dialSocket)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { control.Close() })
+	_ = control.SetDeadline(time.Now().Add(40 * time.Second))
+	if _, err := fmt.Fprintf(control, "session %s %s\n", device, viewer); err != nil {
+		t.Fatal(err)
+	}
+	lines := bufio.NewReader(control)
+	word, err := lines.ReadString('\n')
+	if err != nil {
+		t.Fatal(err)
+	}
+	return strings.TrimSpace(word), control, lines
+}
+
+func TestDRS008TheCommandsCarryADirectSession(t *testing.T) {
+	hub := startHub(t)
+	_, device := connected(t, hub)
+	input, orders := io.Pipe()
+	output, printed := io.Pipe()
+	ended := make(chan int, 1)
+	go func() {
+		ended <- run(t.Context(), []string{"session"}, stdio{input, printed, io.Discard})
+		printed.Close()
+	}()
+	says := bufio.NewReader(output)
+	line := func() string {
+		t.Helper()
+		text, err := says.ReadString('\n')
+		if err != nil {
+			t.Fatalf("the viewer ended: %v", err)
+		}
+		return strings.TrimSpace(text)
+	}
+	key := line()
+
+	if word, _, _ := askSession(t, hub, device, key); word != "refused" {
+		t.Fatalf("a device with no gateway program said %q, want refused", word)
+	}
+	placeGateway(t)
+	word, control, lines := askSession(t, hub, device, key)
+	if word != "ok" {
+		t.Fatalf("the dial socket said %q, want ok", word)
+	}
+	address, err := testgateway.Offered(lines)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fmt.Fprintln(orders, address.Reveal())
+	client, err := net.Dial("tcp", line())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	// The owner did not open the port, so the link does not connect to it for a direct session either.
+	fmt.Fprintln(control, `{"port":5900}`)
+	rest, err := io.ReadAll(lines)
+	if want := testgateway.Redeem + "\n" + testgateway.Closed + "\n"; err != nil || string(rest) != want {
+		t.Fatalf("the device said %q (%v), want %q", rest, err, want)
+	}
+	client.Close()
+	select {
+	case code := <-ended:
+		if code != 0 {
+			t.Errorf("the viewer ended with the code %d", code)
+		}
+	case <-time.After(20 * time.Second):
+		t.Fatal("the viewer still runs 20 s after the session")
+	}
+}
+
+func TestTheSessionCommandEndsWithItsInput(t *testing.T) {
+	for given, want := range map[string]int{"": 1, "not an address\n": 1} {
+		if code := run(t.Context(), []string{"session"}, stdio{strings.NewReader(given), io.Discard, io.Discard}); code != want {
+			t.Errorf("with the input %q the command ended with %d, want %d", given, code, want)
+		}
+	}
+	if code := run(t.Context(), []string{"session", "address"}, stdio{strings.NewReader(""), io.Discard, io.Discard}); code != 2 {
+		t.Errorf("an address as an argument ended with %d, want wrong use", code)
 	}
 }

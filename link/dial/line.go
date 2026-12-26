@@ -7,12 +7,16 @@
 // A wake (TRL-004): the dial socket takes "wake <link address> <mac>" and answers one word, then closes. The hub
 // link writes "wake <id> <mac>" on the reverse port; the device sends the Wake-on-LAN packet and answers on the
 // open port with "<id> ok" or "<id> refused", then closes. An older device ignores the line.
+//
+// A direct session (contracts/tunnel.md Section 15.2): the dial socket takes "session <link address> <viewer key>",
+// and the hub link writes "session <id> <viewer key>" on the reverse port. The stream is then the control stream.
 package dial
 
 import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"github.com/TheArctesian/anima/link/tunnel"
 	"github.com/TheArctesian/anima/link/wake"
 	"github.com/TheArctesian/anima/link/workspaceauth"
 	"github.com/TheArctesian/anima/link/workspacepreview"
@@ -79,8 +83,10 @@ type Request struct {
 	Preview  *workspacepreview.Open
 	// Wake is the computer of a Wake-on-LAN request (TRL-004).
 	Wake *wake.MAC
-	Port uint16
-	id   string
+	// Viewer is the key of the computer that shows a direct session (K4 Section 15.2).
+	Viewer tunnel.DeviceKey
+	Port   uint16
+	id     string
 }
 
 // ParseRequest reads a line of the hub on the reverse port, without its newline.
@@ -96,6 +102,10 @@ func ParseRequest(line string) (Request, bool) {
 		mac, valid := wake.ParseMAC(fields[2])
 		return Request{Wake: &mac, id: fields[1]}, valid
 	}
+	if len(fields) == 3 && fields[0] == "session" && validID(fields[1]) {
+		viewer, valid := parseKey(fields[2])
+		return Request{Viewer: viewer, id: fields[1]}, valid
+	}
 	if len(line) <= maxLine && len(fields) == 3 && fields[0] == "provider" && validID(fields[1]) {
 		login, err := workspaceauth.Decode(fields[2])
 		return Request{Provider: &login, id: fields[1]}, err == nil
@@ -109,6 +119,16 @@ func ParseRequest(line string) (Request, bool) {
 	}
 	port, valid := parsePort(fields[1])
 	return Request{Port: port, id: fields[2]}, valid
+}
+
+// parseKey takes only the form that MarshalText gives, so a key has one spelling on the wire.
+func parseKey(text string) (tunnel.DeviceKey, bool) {
+	var key tunnel.DeviceKey
+	if key.UnmarshalText([]byte(text)) != nil || key.IsZero() {
+		return tunnel.DeviceKey{}, false
+	}
+	same, err := key.MarshalText()
+	return key, err == nil && string(same) == text
 }
 
 func answerLine(id, word string) string { return id + " " + word + "\n" }

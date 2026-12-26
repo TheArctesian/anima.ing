@@ -3,6 +3,7 @@ package relaykeys_test
 import (
 	"errors"
 	"fmt"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"strings"
@@ -10,7 +11,9 @@ import (
 	"time"
 
 	"github.com/TheArctesian/anima/link/devicelink"
+	"github.com/TheArctesian/anima/link/dial"
 	"github.com/TheArctesian/anima/link/relaykeys"
+	"github.com/TheArctesian/anima/link/tunnel"
 )
 
 func TestHMD096TheRelayHoldsEachKeyBeforeThatKeyConnects(t *testing.T) {
@@ -101,6 +104,14 @@ func whileTheControllerIsDown(t *testing.T, s site) {
 	eventually(t, "the hub reports again by itself", func() bool { return !s.controller.admits(key) })
 	if !strings.Contains(s.log.String(), "did not take the keys") {
 		t.Error("the log does not say that a report was not taken")
+	}
+}
+
+func TestDRS011ARelayThatKnowsItsKeysCarriesNoDirectSession(t *testing.T) {
+	s := startSite(t)
+	_, _, err := s.link.OpenSession(t.Context(), netip.MustParseAddr("fd41:4e49:4d41::7"), tunnel.NewPrivateKey().Public())
+	if !errors.Is(err, dial.ErrRefused) {
+		t.Fatalf("OpenSession gave %v, want ErrRefused", err)
 	}
 }
 

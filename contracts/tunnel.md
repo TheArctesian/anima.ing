@@ -610,8 +610,8 @@ client ─ws─ link of the viewer ══ direct path ══ link of the shown d
 1. The client calls `startSession` as before. Nothing in Section 1 changes.
 2. The link of the client's computer makes a new key for this session. The client calls `openDirectSession(sessionId, viewerKey)`.
 3. The hub answers with the address of the shown device for this session, or with the reason why the session must use the hub.
-4. The link of the client's computer connects to the address. When the path is direct, it opens one port on `127.0.0.1`, and the client opens the
-   request of Section 2 there, with the same query and the same subprotocols.
+4. The link of the client's computer connects to the address, also through a relay at first. When the path is direct, it opens one port on `127.0.0.1`, and the
+   client opens the request of Section 2 there, with the same query and the same subprotocols.
 5. When that did not happen 5 seconds after step 2, the client opens `/tunnel` of the hub with the same ticket (DRS-011).
 
 `openDirectSession` needs the ticket of step 1: not yet used, not expired, of the same operator and of the same client address. For another ticket the answer
@@ -625,8 +625,11 @@ is NOT_FOUND. The hub offers a direct session only when each of these is true. I
 | The session needs no function that the gateway of the shown device lacks: for RDP, sound, the microphone and the shared drive are off | `SETTINGS` |
 | No packet to wake the device was sent for this ticket | `SETTINGS` |
 | The device has no rule that limits the session: view only is off, and copy and paste are on. This condition goes away when the security review of DRS-T6 passes (OD-DRS3) | `RESTRICTED` |
-| The shown device has a link and a gateway that know direct sessions | `NOT_SUPPORTED` |
+| The link of the hub, and the link and the gateway of the shown device, can carry a direct session | `NOT_SUPPORTED` |
 | The shown device gave its address in 4 seconds | `NOT_ANSWERED` |
+
+A hub whose relay admits only the keys that the hub reported ([hosted-relay-keys.md](hosted-relay-keys.md)) carries no direct session: that relay would refuse the
+keys that the two links make for one session. Its link answers `refused` at once.
 
 A device of before this section does not answer the line of Section 15.2. The hub keeps that for 10 minutes, so that not each start waits for it.
 

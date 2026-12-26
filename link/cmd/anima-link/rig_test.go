@@ -17,13 +17,20 @@ import (
 	"testing"
 	"time"
 
+	"github.com/TheArctesian/anima/link/directsession/testgateway"
 	"github.com/TheArctesian/anima/link/identity"
 	"github.com/TheArctesian/anima/link/statedir"
 	"github.com/TheArctesian/anima/link/tunnel"
 	"github.com/TheArctesian/anima/link/tunnel/testbed"
 )
 
-func TestMain(m *testing.M) { testbed.Main(m) }
+func TestMain(m *testing.M) {
+	if testgateway.Asked() {
+		testgateway.Run()
+		return
+	}
+	testbed.Main(m)
+}
 
 const greeting = "the hub answers"
 

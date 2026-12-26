@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/TheArctesian/anima/link/directsession"
 	"github.com/TheArctesian/anima/link/exit"
 	"github.com/TheArctesian/anima/link/tunnel"
 	"github.com/TheArctesian/anima/link/wake"
@@ -35,6 +36,8 @@ type Local struct {
 	Failed func(port uint16, err error)
 	// Exits counts the exits that this device gives other devices (UPD-013). Nil gives none, so no exit runs uncounted.
 	Exits *exit.Peers
+	// Sessions shows this computer in direct sessions (K4 Section 15). Nil refuses each one.
+	Sessions *directsession.Shown
 }
 
 // Give answers one hub request, dialling the loopback port only when it is open.
@@ -45,6 +48,10 @@ func (l Local) Give(ctx context.Context, request Request) {
 	}
 	if request.Wake != nil {
 		l.wakeOnLAN(ctx, request)
+		return
+	}
+	if !request.Viewer.IsZero() {
+		l.show(ctx, request)
 		return
 	}
 	word, local, permit := l.destination(ctx, request)

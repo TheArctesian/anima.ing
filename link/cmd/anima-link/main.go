@@ -14,7 +14,10 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/TheArctesian/anima/link/directsession"
 	"github.com/TheArctesian/anima/link/exit"
+	"github.com/TheArctesian/anima/link/localuser"
+	"github.com/TheArctesian/anima/link/tunnel"
 	"github.com/TheArctesian/anima/link/unit"
 	"github.com/TheArctesian/anima/link/vultr"
 )
@@ -27,6 +30,7 @@ const usage = `usage: anima-link hub -state DIR -target SOCKET-PATH|127.0.0.1:PO
        anima-link vultr -state DIR   (JSON request on stdin)
        anima-link exit [-relay HOST] offer   (caller public key on stdin)
        anima-link exit -state DIR [-listen 127.0.0.1:PORT] connect   (exit code on stdin)
+       anima-link session   (prints a key of one use; the address of a direct session is read from standard input)
        anima-link ctl -state DIR VERB [JSON-ARGUMENTS]
        anima-link unit install -state DIR -listen 127.0.0.1:PORT [-daemon-socket SOCKET-PATH] [-channel NAME]   (the device link as a unit of this user)
        anima-link unit remove|show [-channel NAME]`
@@ -48,6 +52,7 @@ func run(ctx context.Context, args []string, streams stdio) int {
 	commands := map[string]func(context.Context, []string, stdio) error{
 		"vultr":       runVultr,
 		"exit":        runExit,
+		"session":     runSession,
 		"hub":         runHub,
 		"device":      runDevice,
 		"join":        runJoin,
@@ -118,6 +123,23 @@ func runExit(ctx context.Context, args []string, streams stdio) error {
 	default:
 		return errUsage
 	}
+}
+
+// runSession shows one session of another device (K4 Section 15.1). It takes no argument: the address is a secret.
+func runSession(ctx context.Context, args []string, streams stdio) error {
+	if len(args) != 0 {
+		return errUsage
+	}
+	ctx, stop := context.WithCancel(ctx)
+	defer stop()
+	reader := bufio.NewReaderSize(streams.in, 16384)
+	viewer := directsession.Viewer{Key: tunnel.NewPrivateKey(), SameUser: localuser.Check}
+	address, err := viewer.Address(reader, streams.out)
+	if err != nil {
+		return err
+	}
+	go stopWhenClosed(reader, stop)
+	return viewer.Connect(ctx, address, streams.out)
 }
 
 func runVultr(ctx context.Context, args []string, streams stdio) error {

@@ -10,6 +10,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/TheArctesian/anima/link/directsession"
 	"github.com/TheArctesian/anima/link/exit"
 	"github.com/TheArctesian/anima/link/identity"
 	"github.com/TheArctesian/anima/link/sleep"
@@ -63,6 +64,8 @@ type Config struct {
 	Awake func(port uint16) (release func())
 	// Wake sends a Wake-on-LAN packet for a computer on the local network (TRL-004). Nil refuses each request.
 	Wake func(wake.MAC) error
+	// Sessions shows this computer in direct sessions with other devices (DRS-008). Nil refuses each one.
+	Sessions *directsession.Shown
 	// LocalFailed gets the error of each failed connection to a permitted local port. Nil keeps none.
 	LocalFailed func(port uint16, err error)
 	// SameUser checks that a process of the OS user of the link holds the other end of a connection to the local
@@ -106,6 +109,7 @@ type Link struct {
 	otherUsers atomic.Int64
 	giving     chan struct{}
 	exits      exit.Peers
+	sessions   *directsession.Shown
 	// woke has a value when the computer slept since the last keepalive (LNK-017).
 	woke chan struct{}
 }
@@ -168,6 +172,7 @@ func start(cfg Config) (*Link, error) {
 		save: cfg.Save, now: cfg.Now, debugLogf: cfg.DebugLogf, presentNow: make(chan struct{}, 1), offered: make(chan tunnel.Address, 1),
 		permitPort: cfg.PermitPort, service: cfg.Service, dialRDP: cfg.DialRDP, giving: make(chan struct{}, maxLocalConnections),
 		awake: cfg.Awake, wake: cfg.Wake, failed: cfg.LocalFailed, sameUser: cfg.SameUser, woke: make(chan struct{}, 1),
+		sessions: cfg.Sessions,
 	}
 	if link.now == nil {
 		link.now = time.Now

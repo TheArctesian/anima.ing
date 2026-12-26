@@ -342,6 +342,15 @@ func (l *Link) OpenProvider(ctx context.Context, device netip.Addr, login worksp
 	return l.asked.OpenProvider(ctx, device, login, func(line string) error { return l.present.Write(device, line) })
 }
 
+// OpenSession asks a device to show itself to viewer without this hub (K4 Section 15.2). A relay that admits only
+// reported keys does not know the keys of one session, so with a relay controller the session goes through the hub.
+func (l *Link) OpenSession(ctx context.Context, device netip.Addr, viewer tunnel.DeviceKey) (net.Conn, func(), error) {
+	if l.keys != nil {
+		return nil, nil, dial.ErrRefused
+	}
+	return l.asked.OpenSession(ctx, device, viewer, func(line string) error { return l.present.Write(device, line) })
+}
+
 // OpenUpdate asks the enrolled node for its fixed OS update socket.
 func (l *Link) OpenUpdate(ctx context.Context, device netip.Addr) (net.Conn, func(), error) {
 	return l.asked.OpenUpdate(ctx, device, func(line string) error { return l.present.Write(device, line) })

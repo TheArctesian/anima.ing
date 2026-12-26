@@ -1,5 +1,7 @@
 package dial
 
+// The requests that connect one device to another device: the internet exit and the direct session.
+
 import (
 	"bufio"
 	"context"
@@ -9,6 +11,7 @@ import (
 	"net/netip"
 	"time"
 
+	"github.com/TheArctesian/anima/link/directsession"
 	"github.com/TheArctesian/anima/link/tunnel"
 )
 
@@ -70,4 +73,40 @@ func (l Local) offer(ctx context.Context, request Request) {
 	if !relay.IsZero() {
 		_ = l.Exits.OfferOn(ctx, request.Exit, relay, stream)
 	}
+}
+
+// show answers a request for a direct session and carries it to its end (K4 Section 15.2).
+func (l Local) show(ctx context.Context, request Request) {
+	word := WordOK
+	if l.Relay == nil || !l.Sessions.Ready() {
+		word = WordRefused
+	}
+	control, err := l.Hub(ctx)
+	if err != nil {
+		return
+	}
+	defer control.Close()
+	_ = control.SetWriteDeadline(time.Now().Add(lineLimit))
+	_, err = io.WriteString(control, answerLine(request.id, word))
+	_ = control.SetWriteDeadline(time.Time{})
+	if err != nil || word != WordOK {
+		return
+	}
+	// The hub sees why a session ended from its last line, or from none.
+	_ = l.Sessions.Serve(ctx, directsession.Asked{Viewer: request.Viewer, Relay: l.Relay(), Display: l.display}, control)
+}
+
+// display opens a port under the rules of a session through the hub: the owner's list, its withdrawal and the
+// waking of the display.
+func (l Local) display(ctx context.Context, port uint16) (net.Conn, func(), error) {
+	word, local, permit := l.connect(ctx, port)
+	if word != WordOK {
+		return answer{word: word}.result()
+	}
+	withdrawn := closeOnRevoke(permit, local)
+	awake, release := l.keepAwake(port, local)
+	return awake, func() {
+		withdrawn()
+		release()
+	}, nil
 }
