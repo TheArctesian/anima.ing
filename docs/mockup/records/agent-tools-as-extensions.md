@@ -8,3 +8,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - State: Proposed
 - Compared: Not compared
 - Differences: None known. The mockup is drawn before the screens. The tool pane, the grant screen and the switch of each tool are not built. Behind R-738 (2026-12-04): the mockup draws one switch "Agent tools"; each tool now has a switch of its own. Compare it at 1040 px in the light and dark appearance when task AX9 is done. Behind the ruling R-389 (2026-11-23): it still draws Herdr and T3 Code as tools of the catalogue; the catalogue of the first version holds Hermes Agent only. The mockup is not drawn again; draw it again before its task compares it.
+
+- Compared: `273c02da1429a524649c3b73c4d219cee87c354b` (2026-12-26, MOB-010). Phone Settings shows the hub address above the status at [390 px](../mobile/hub-390.png). At [320 px and 200% text](../mobile/hub-320.png), the address wraps at a domain boundary below the Hub label. The status fits on one line in WebKit, Firefox and Chromium. Desktop screens are unchanged.

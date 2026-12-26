@@ -38,3 +38,5 @@ HM-T41 design choice: a quiet utility dialog for this computer, with each connec
 - Compared: `ab6d57c5a5` (2026-12-25, VC4), by source and by pictures at 1280 px in dark and light: the settings have one more section, Voice control, only in the Mac application. The [voice control mockup](../voice-control/index.html) draws both. No other layout file of these screens changed since the comparison before.
 
 - Compared: `0e4615b57569b0d60b315cca18af6512ee848f93` (2026-12-26, SET-001). Compared the Create API key dialog on dev and the [320 px grant editor](../settings-v2/grant-focus-phone.png) in WebKit. The visible field label, focused application input and touch controls fit after removing a pair. Checked both history and configuration grants at 320 and 1280 px.
+
+- Compared: `273c02da1429a524649c3b73c4d219cee87c354b` (2026-12-26, MOB-010). Phone Settings shows the hub address above the status at [390 px](../mobile/hub-390.png). At [320 px and 200% text](../mobile/hub-320.png), the address wraps at a domain boundary below the Hub label. The status fits on one line in WebKit, Firefox and Chromium. Desktop screens are unchanged.

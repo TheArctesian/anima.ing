@@ -8,3 +8,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - State: Superseded by site-language/index.html (R-220)
 - Compared: Not compared
 - Differences: The Devices table has shorter rows and separate columns for each metric. It holds its own colours and has no link to the design tokens.
+
+- Compared: `273c02da1429a524649c3b73c4d219cee87c354b` (2026-12-26, MOB-010). Phone Settings shows the hub address above the status at [390 px](../mobile/hub-390.png). At [320 px and 200% text](../mobile/hub-320.png), the address wraps at a domain boundary below the Hub label. The status fits on one line in WebKit, Firefox and Chromium. Desktop screens are unchanged.
