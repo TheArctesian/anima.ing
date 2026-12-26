@@ -112,6 +112,7 @@ where
                 Some(bytes) => self.on_device(&bytes).await?,
                 None => return Err(self.device_left().await),
             },
+            done = self.picture.encoded() => self.picture.send_encoded(self.hub, done),
             () = sleep_until(due.unwrap_or_else(Instant::now)), if due.is_some() => {}
         }
         self.picture.start_frame(self.hub).await
@@ -261,6 +262,10 @@ where
             }
             Input::Preset(preset) => {
                 self.picture.set_preset(preset);
+                Ok(())
+            }
+            Input::NoVideo => {
+                self.picture.stop_video();
                 Ok(())
             }
             Input::Disconnect => Err(Ended::ByHub),

@@ -43,7 +43,7 @@ fn two_halves() -> Screen {
 fn send(view: &mut View, device: &mut Screen, client: &mut Drawn) -> usize {
     let before = client.wire_bytes;
     let (shown, changes) = view.take_changes(device);
-    client.receive(&frame(shown, &changes, Formats::default(), 1).expect("a frame"));
+    client.receive(&frame(shown, &changes, Formats::default()).expect("a frame"));
     client.wire_bytes - before
 }
 
@@ -108,10 +108,7 @@ fn only_the_part_that_changed_is_sent_again() {
     let mut view = View::new(&device, (200, 100));
     let mut client = Drawn::default();
     let first = send(&mut view, &mut device, &mut client);
-    assert_eq!(
-        send(&mut view, &mut device, &mut client),
-        "4.sync,1.1;".len()
-    );
+    assert_eq!(send(&mut view, &mut device, &mut client), 0);
 
     fill(
         &mut device,

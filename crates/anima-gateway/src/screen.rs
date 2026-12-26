@@ -96,6 +96,11 @@ impl Screen {
         self.height
     }
 
+    /// All pixels, row by row.
+    pub(crate) fn rgb(&self) -> &[u8] {
+        &self.rgb
+    }
+
     /// The device announced a screen size. A new size starts the copy again, black and
     /// unseen; the size the screen already has changes nothing.
     ///

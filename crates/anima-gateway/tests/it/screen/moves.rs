@@ -32,7 +32,7 @@ fn showing(height: usize) -> (Screen, Drawn, Area) {
     let mut screen = Screen::new(WIDTH, height).expect("a valid size");
     screen.write(area, &page(height)).expect("inside");
     let mut client = Drawn::default();
-    send(&mut screen, &mut client, Formats::default(), 0);
+    send(&mut screen, &mut client, Formats::default());
     (screen, client.counted_from_here(), area)
 }
 
@@ -60,7 +60,7 @@ fn a_few_scrolled_rows_are_sent_and_not_moved() {
     let changes = screen.take_changes();
     assert_eq!(changes.moved, []);
     client.receive(
-        &anima_gateway::frames::frame(&screen, &changes, Formats::default(), 1).expect("a frame"),
+        &anima_gateway::frames::frame(&screen, &changes, Formats::default()).expect("a frame"),
     );
     assert_eq!(client.rgb, whole(&screen));
 }
@@ -105,7 +105,7 @@ fn a_flood_of_small_moves_does_not_cost_more_than_sending_the_pixels() {
             .move_area(from, from.x + 3, from.y + 2)
             .expect("inside");
     }
-    send(&mut screen, &mut client, Formats::default(), 1);
+    send(&mut screen, &mut client, Formats::default());
     let copies = client
         .opcodes
         .iter()

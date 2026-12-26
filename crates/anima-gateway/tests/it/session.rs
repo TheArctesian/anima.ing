@@ -10,6 +10,7 @@ mod rdp;
 mod rdp_faults;
 mod rdp_screen;
 mod vencrypt;
+mod video;
 
 use std::time::Duration;
 
