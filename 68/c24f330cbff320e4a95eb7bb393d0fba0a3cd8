@@ -1,0 +1,2 @@
+2026-12-26T15:25:16.476Z
+`bun run quality:documents` failed on the merge commit: docs/mockup/records/attachable-sessions.md: screen-changed-after-mockup apps/client/src/lib/sessions has 4 layout file(s) that changed after 653e856820bb248c84a65ee7e753256943d47221; compare [attachable-sessions/index.html](attachable-sessions/index.html) again
