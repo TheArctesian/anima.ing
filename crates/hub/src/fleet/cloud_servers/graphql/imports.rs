@@ -90,8 +90,8 @@ impl CloudFoundServer {
 #[derive(InputObject)]
 pub struct ImportCloudServerInput {
     account: ID,
-    /// The `id` of a `CloudFoundServer`, or the ID at the provider of an imported server that waits
-    /// for its install, which gets a new code.
+    /// The `id` of a `CloudFoundServer`, or the `providerId` of a `CloudServer` with `takesInstall`,
+    /// which gets a new code.
     server: String,
     /// 1 to 63 small letters, digits and hyphens; leave it out for the suggested name. The new
     /// device gets this name. The name at the provider stays.

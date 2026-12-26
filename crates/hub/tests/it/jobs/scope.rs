@@ -134,3 +134,22 @@ async fn h62_a_hosting_claim_and_a_runner_claim_keep_the_work_of_each_other(pool
     assert_eq!(work.job(queued.id).await.0.state, State::Claimed);
     assert_eq!(targets(&work).await, json!([{ "id": PVE_01 }]));
 }
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../fixtures", scripts("devices"))
+)]
+async fn h349_only_a_hosting_claim_renews_compose_availability(pool: PgPool) {
+    let work = Work::new(&pool).await;
+    let token = work.daemons.token_for(MAC_OFFICE_1).await;
+    let available = json!([{"id": MAC_OFFICE_1}]);
+    claims(&work, &token, &mac_hosting()).await;
+    work.daemons.clock.advance(chrono::TimeDelta::seconds(20));
+    claims(&work, &token, &mac_model()).await;
+    assert_eq!(targets(&work).await, available);
+    work.daemons.clock.advance(chrono::TimeDelta::seconds(11));
+    claims(&work, &token, &mac_model()).await;
+    assert_eq!(targets(&work).await, json!([]));
+    claims(&work, &token, &mac_hosting()).await;
+    assert_eq!(targets(&work).await, available);
+}

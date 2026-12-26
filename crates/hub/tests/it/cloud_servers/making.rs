@@ -1,4 +1,4 @@
-use serde_json::Value;
+use serde_json::{Value, json};
 use sqlx::PgPool;
 
 use super::{
@@ -97,4 +97,63 @@ async fn cvm_030_a_server_that_does_not_join_in_time_failed_and_can_be_deleted(p
     let gone = yard.delete(&yard.token, &id, "web-1").await;
     assert!(gone["errors"].is_null(), "{gone}");
     assert_eq!(yard.cloud.state().servers.len(), 0);
+}
+
+const AGAIN: &str = "mutation($i: ImportCloudServerInput!) { importCloudServer(input: $i) { \
+    server { state takesInstall } install { code } } }";
+const TIMES: &str = "{ cloudServers { state takesInstall createdAt providerId account { id } } }";
+
+async fn listed(yard: &Yard) -> Value {
+    let answer = yard.hub.post(Some(&yard.token), TIMES, json!({})).await;
+    answer["data"]["cloudServers"][0].clone()
+}
+
+async fn again(yard: &Yard) -> Value {
+    let server = listed(yard).await;
+    let input = json!({ "account": server["account"]["id"], "server": server["providerId"] });
+    let answer = yard
+        .hub
+        .post(Some(&yard.token), AGAIN, json!({ "i": input }));
+    answer.await
+}
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn cvm_030_a_server_that_did_not_join_joins_with_a_new_code(pool: PgPool) {
+    let yard = Yard::new(&pool).await;
+    yard.ordered().await;
+    let ordered = listed(&yard).await;
+    yard.cloud.runs();
+    yard.round().await;
+    // The server can use its first code now, and a new one would end it.
+    let refused = again(&yard).await;
+    assert_eq!(code(&refused), "CONFLICT", "{refused}");
+    assert_eq!(listed(&yard).await["takesInstall"], false);
+    yard.later(31);
+    yard.round().await;
+    assert_eq!(listed(&yard).await["takesInstall"], true);
+
+    let given = again(&yard).await;
+    assert!(given["errors"].is_null(), "{given}");
+    let given = &given["data"]["importCloudServer"];
+    assert_eq!(given["server"]["state"], "JOINING", "{given}");
+    // A person who lost the code gets the next one.
+    assert_eq!(given["server"]["takesInstall"], true, "{given}");
+    yard.later(29);
+    yard.round().await;
+    let waits = listed(&yard).await;
+    assert_eq!(waits["state"], "JOINING", "{waits}");
+    // The billed hours count from the order.
+    assert_eq!(waits["createdAt"], ordered["createdAt"], "{waits}");
+    yard.later(2);
+    yard.round().await;
+    assert_eq!(listed(&yard).await["state"], "FAILED");
+
+    let given = again(&yard).await;
+    let given = text(&given["data"]["importCloudServer"]["install"]["code"]);
+    yard.joins(given.split('.').nth(2).unwrap()).await;
+    let joined = yard.servers().await[0].clone();
+    assert_eq!(joined["state"], "JOINED", "{joined}");
+    assert_eq!(joined["device"]["name"], "web-1", "{joined}");
+    assert_eq!(yard.cloud.state().orders.len(), 1);
+    assert_eq!(listed(&yard).await["takesInstall"], false);
 }

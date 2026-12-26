@@ -44,7 +44,7 @@ const CloudAccountOptions = graphql(`
 
 const CloudServers = graphql(`
   query CloudServers {
-    cloudServers { id name providerId imported location type state fault deleteAt idleMinutes endFault device { id } account { id label provider { name } } }
+    cloudServers { id name providerId imported location type state fault takesInstall deleteAt idleMinutes endFault device { id } account { id label provider { name } } }
   }
 `);
 
