@@ -25,3 +25,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `e0cc3c767e901b8d03b40719083fa0a46f83c2a0` (2026-12-26, DEV-003). Reviewed the expanded navigation bar beside Devices in WebKit at 800 × 600 with text at 200%. Settings remains reachable and the sidebar keeps its width. At 1280 × 720 the full bar matches the desktop layout.
 
 - Compared: `beab1cf818ab0e6a618cceb18d4c140418c7861e` (2026-12-26, NET-004). Compared the folded and expanded warnings in WebKit at 320 px. At 200% OpenDyslexic the address and age fit above the bar at 844 px tall and remain readable at the end of the scroll area at 480 px tall. The retry control clears the folded stack at 125%. All 39 synthetic browser checks passed. Native system bars still require device verification.
+
+- Compared: `a5550cc2f57ef77f1dbde2af1e563be0cf1537c0` (2026-12-26). WebKit on the 8ef4348c89 integration. The enlarged connection notice keeps its collapse action and leaves phone navigation reachable. The input changes also passed 12 checks on combined b51feac482.

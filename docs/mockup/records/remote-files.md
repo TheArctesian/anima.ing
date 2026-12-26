@@ -30,3 +30,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `c383b3c1135f4a9590bf57398b1e0eba9b79c15b` (2026-12-26, MOB-021). At 320px with simulated 24px side insets all six actions fit and retain 44px targets. The 568px and 320px viewport captures matched across d808851f51 and c383b3c113 in WebKit. Each passed 30 browser checks. Device keyboard and safe areas remain open.
 
 - Compared: `646d3306551da3ba83a87ba484f7c6b5d3fdd1a0` (2026-12-26, RA-007). The session tab and file transfer remain unchanged. The VNC refusal stays inside the session pane. At 320 px and 200% text the named copy action remains fully visible after denial, with Reconnect directly above. The two actions share a row on the standard 390 px screen.
+
+- Compared: `a5550cc2f57ef77f1dbde2af1e563be0cf1537c0` (2026-12-26). WebKit on the 8ef4348c89 integration. The phone VNC input fades into the keyboard row and leaves room for all six targets. Remote file controls are unchanged. The input changes also passed 12 checks on combined b51feac482.
