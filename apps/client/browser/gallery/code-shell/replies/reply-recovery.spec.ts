@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { HUB_ORIGIN } from '../../synthetic/access';
-import { installSyntheticHub } from '../../synthetic/synthetic-hub';
-import { installDesktopShell } from '../threads/desktop-shell';
-import { CHILD, PARENT } from './reply-workspace';
+import { HUB_ORIGIN } from '../../../synthetic/access';
+import { installSyntheticHub } from '../../../synthetic/synthetic-hub';
+import { installDesktopShell } from '../../threads/desktop-shell';
+import { CHILD, PARENT } from '../reply-workspace';
 import { scenario, select, connectFixture } from './reply-fixture';
 
 test('Side Chat can retry a rejected quote after making room in the parent draft', async ({ page, context }) => {

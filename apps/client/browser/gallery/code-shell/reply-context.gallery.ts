@@ -3,7 +3,7 @@ import { HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
 import { installDesktopShell } from '../threads/desktop-shell';
 import { addWorkspaceEvidence, CHILD, PARENT, quoteChildReply, sendChildEvidence } from './reply-workspace';
-import { BEFORE, scenario, select, connectFixture } from './reply-fixture';
+import { BEFORE, scenario, select, connectFixture } from './replies/reply-fixture';
 
 async function verifyCrop(page: Page): Promise<void> {
   const exact = await page.evaluate(async (original) => {
