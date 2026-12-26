@@ -1,0 +1,63 @@
+import { BEARER_TOKEN } from '../../synthetic/access';
+import { expect, test } from '../../test-hub';
+import { standInShell } from '../../design/shell';
+import { installSyntheticHub } from '../../synthetic/synthetic-hub';
+
+test.use({
+  hasTouch: true, reducedMotion: 'reduce', viewport: { width: 320, height: 568 },
+  userAgent: 'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Mobile',
+  hub: async ({ context }, use) => {
+    const hub = await installSyntheticHub(context, { monitors: ['10', '21'] });
+    await hub.signIn();
+    await use(hub);
+  },
+});
+
+test('MOB-021: keep typing and both displays reachable at double text size', async ({ page, hub, watch }, info) => {
+  await page.goto('/devices');
+  const connect = page.getByRole('button', { name: 'VNC to mac-mini' });
+  await expect(connect).toBeVisible();
+  // Supply mobile capabilities after web sign-in. Transport and monitor data stay synthetic.
+  await page.evaluate(standInShell, { origin: new URL(page.url()).origin, token: BEARER_TOKEN, port: 1234, linkKey: 'synthetic' });
+  await connect.tap();
+  const bar = page.locator('.toolbar.docked');
+  const field = bar.getByRole('textbox', { name: 'Type on remote computer' });
+  const picker = bar.getByRole('combobox', { name: 'Displays' });
+  await expect(field).toBeVisible();
+  await expect(picker.locator('option')).toHaveCount(3);
+  await page.evaluate(async () => {
+    document.documentElement.style.fontSize = '200%';
+    await document.fonts.ready;
+  });
+  for (const [width, height] of [[320, 568], [568, 320]] as const) {
+    await page.setViewportSize({ width, height });
+    await expect(bar).toBeInViewport({ ratio: 0.99 });
+    await page.screenshot({ path: info.outputPath('dock-' + String(width) + '.png'), scale: 'css', animations: 'disabled' });
+    expect(await bar.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    const controls = bar.locator('button, select, input');
+    await expect(controls).toHaveCount(6);
+    for (const control of await controls.all()) {
+      await expect(control).toBeInViewport({ ratio: 0.99 });
+      const box = await control.boundingBox();
+      expect(box?.width).toBeGreaterThanOrEqual(44);
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+    }
+    const gestures = page.locator('[data-trackpad] .part');
+    await expect(gestures).toHaveCount(2);
+    for (const cell of await gestures.all()) {
+      const icon = cell.locator('svg:visible');
+      await expect(icon).toBeInViewport({ ratio: 0.99 });
+      expect(await cell.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
+    }
+    const keyboard = bar.locator('.typing svg');
+    await expect(keyboard).toBeInViewport({ ratio: 0.99 });
+    await field.tap();
+    await expect(field).toBeFocused();
+    await expect(keyboard).toBeInViewport({ ratio: 0.99 });
+    await page.keyboard.insertText('a');
+    await expect(field).toHaveValue('');
+    await expect(keyboard).toBeVisible();
+  }
+  expect(hub.recording.where({ operation: 'StartSession' })).toHaveLength(1);
+  expect(watch.pageErrors).toEqual([]);
+});

@@ -76,6 +76,11 @@
     touch-action: none;
   }
 
+  /* A short, scrollable rail clips the outer half of a centred handle. */
+  @media (min-width: 768px) and (max-height: 680px) {
+    .edge { inset-inline-end: 0; }
+  }
+
   .edge:hover,
   .edge:focus-visible {
     background: var(--accent-tint);

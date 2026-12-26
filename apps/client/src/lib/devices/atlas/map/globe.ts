@@ -19,7 +19,10 @@ const UNPLACED: Facing = { longitude: -161, latitude: 31 };
 
 /** The width at the start of the map that a panel covers; the style of the map gives it as its scroll padding. */
 function covered(element: HTMLElement): number {
-  return Number.parseFloat(getComputedStyle(element).scrollPaddingInlineStart) || 0;
+  const inset = Number.parseFloat(getComputedStyle(element).scrollPaddingInlineStart);
+  // While hidden or at large text sizes the device list can cover the entire map.
+  // A camera needs a positive diameter and padding smaller than its viewport.
+  return inset > 0 && inset < element.clientWidth ? inset : 0;
 }
 
 function overview(element: HTMLElement, centered = false): number {
@@ -27,6 +30,7 @@ function overview(element: HTMLElement, centered = false): number {
   const diameter = centered
     ? Math.min(element.clientHeight * 0.94, element.clientWidth * 0.91)
     : Math.min(element.clientHeight * 1.12, (element.clientWidth - covered(element)) * 1.05);
+  if (diameter <= 0) return MIN_ZOOM;
   return Math.max(MIN_ZOOM, Math.log2(diameter * Math.PI / 512));
 }
 

@@ -22,6 +22,7 @@ export interface SyntheticHub {
 }
 
 interface Options {
+  readonly monitors?: readonly string[];
   readonly now?: () => Date;
   readonly fixtures?: (loaded: Fixtures) => Fixtures;
 }
@@ -82,7 +83,7 @@ export async function installSyntheticHub(context: BrowserContext, options: Opti
       serveTerminal({ state, recording }, socket);
     },
     '/tunnel': (socket) => {
-      serveGuacamole({ state, recording }, socket);
+      serveGuacamole({ state, recording }, socket, options.monitors);
     },
   };
   await context.routeWebSocket(/.*/, (socket) => untilClosed(() => serveSocket(socket, servers, refuse), context));

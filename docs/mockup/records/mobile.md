@@ -128,3 +128,13 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `abd7803c6f417a84f85ca95065ff00cb0bb2e270` (2026-12-26, MOB-015). The native disclosure uses a separate chevron beside its label in the [collapsed list](../mobile/devices-search-390.png) and [expanded request](../mobile/device-request-firefox.png). The label and its container each fit one line in the local three-engine check.
 
 - Compared: `cbef7831e7cf5ecc5037fdc95b76044f4b538562` (2026-12-26, MOB-010). Confirmed the Hub status stays visible above the wrapping bar after resizing at 320 and 390 px. The whole row scrolls clear of navigation and both WebKit captures match the reviewed images.
+
+- Compared: `604615033005c35b07b1ad058daedba0366c678d` (2026-12-26, RA-006, RA-067, MOB-021). Reviewed the [phone shortcuts](../mobile/index.html#vnc-keys), [typing dock](../mobile/index.html#remote-dock) and [compact controls](../mobile/index.html#remote-controls) in WebKit. The 390 px Keys image matches the previous design capture. At 200% text the narrow menu scrolls, and the typing field expands in landscape in a simulated Android shell.
+
+- Compared: `90de6e93229051e193ece48987191f557ac3acff` (2026-12-26, RA-006 and DEV-003). Combined the VNC controls with map recovery. The phone and desktop shortcuts retain their reviewed layout. The 800 px camera recovers on return but the enlarged list still clips. The map guard leaves terminal and remote file controls unchanged.
+
+- Compared: `e9aaad05870ecc1e18510b51e4e706f4ba99a9dc` (2026-12-26, MOB-021). Reviewed the [VNC dock](../mobile/index.html#remote-dock) at 320 × 568 and 568 × 320 in WebKit with doubled text. The key opens shortcuts and the keyboard identifies typing. The field stays focused after rotation. Browser emulation leaves the native keyboard and home indicator unverified.
+
+- Compared: `bb25073973a27bda340670c3ed17842fc8f323a4` (2026-12-26, TH185). WebKit [phone History](../mobile/index.html#phone-thread-search) matches the 320 px and 390 px images exactly. At 600 px the delivery branch crops the start of the next card more than the programme image. The History action, search and selected thread remain visible. Native gestures are unverified.
+
+- Compared: `b9d8c41c72ba874b2d69cc329cf3223d60f03353` (2026-12-26, TH185). In 600 × 390 WebKit the bottom fade moves with the list. Scrolling reveals the full last bot and both sections beneath it. All three engines passed the actionability check without opening a bot.

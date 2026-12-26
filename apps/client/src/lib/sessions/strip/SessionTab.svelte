@@ -90,7 +90,7 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-    block-size: var(--target-min-desktop);
+    block-size: var(--session-tab-height, var(--target-min-desktop));
     border: 0;
     background: transparent;
     color: var(--text);
@@ -162,6 +162,31 @@
     justify-content: center;
     inline-size: var(--target-min-desktop);
     border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  }
+
+  @container session-tab (max-width: 12rem) {
+    .tab {
+      gap: var(--space-1);
+      padding-inline: var(--space-1);
+    }
+
+    .tab > :global(.icon),
+    .tab > :global(.os) {
+      display: none;
+    }
+
+    .title {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      clip-path: inset(50%);
+    }
+
+    .name { flex: 1; text-align: start; }
+    .protocol[data-remote] {
+      inline-size: calc(3ch + var(--space-1) + 2 * var(--border-thin));
+      padding: 0;
+    }
   }
 
   /* Forced colours drop the shadow; an underline still marks the selected tab. */

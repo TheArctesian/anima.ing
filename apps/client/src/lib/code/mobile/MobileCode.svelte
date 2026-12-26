@@ -152,4 +152,12 @@
     min-inline-size: 0;
     margin-inline: auto;
   }
+
+  @media (width <= 20rem) {
+    :global(.frame:has(.code-history)) {
+      padding-inline: calc(var(--safe-inline-start) + var(--space-1)) calc(var(--safe-inline-end) + var(--space-1));
+    }
+
+    :global(.surface:has(.code-history)) { padding-inline: var(--space-2); }
+  }
 </style>

@@ -15,9 +15,11 @@
     pasteOff?: string | undefined;
     /** The phone layout: the trigger is the session bar's menu button, an icon with no words (mockup 8). */
     phone?: boolean;
+    docked?: boolean;
+    keyboard?: boolean;
   }
 
-  const { disabled, entries, onkeys, onpaste, pasteOff, phone = false }: Props = $props();
+  const { disabled, entries, onkeys, onpaste, pasteOff, phone = false, keyboard = false, docked = false }: Props = $props();
   const menuId = $props.id();
   let open = $state(false);
   let trigger: HTMLButtonElement | undefined = $state();
@@ -29,21 +31,45 @@
     return menu === undefined ? [] : [...menu.querySelectorAll<HTMLElement>('[role="menuitem"]')];
   }
 
+  function place() {
+    if (!trigger || !menu) return;
+    const control = trigger.getBoundingClientRect();
+    placement = menuPlacement(control, window.innerHeight, menu.scrollHeight);
+    alignment = menuAlignment(control, window.innerWidth, menu.scrollWidth);
+  }
+
   function show(at: 'first' | 'last') {
     open = true;
     placement = undefined;
     alignment = undefined;
     // The menu exists after this update: place it on the side with room, then focus its first (or last) item.
     queueMicrotask(() => {
-      if (trigger !== undefined && menu !== undefined) {
-        const control = trigger.getBoundingClientRect();
-        placement = menuPlacement(control, window.innerHeight, menu.scrollHeight);
-        alignment = menuAlignment(control, window.innerWidth, menu.scrollWidth);
-      }
+      place();
       const all = items();
       (at === 'first' ? all[0] : all.at(-1))?.focus();
     });
   }
+
+  // Rotation changes both the side with room and the number of lines in each item.
+  $effect(() => {
+    if (!open) return;
+    let frame = 0;
+    const resize = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        place();
+        queueMicrotask(() => {
+          const active = document.activeElement;
+          if (active && menu?.contains(active)) active.scrollIntoView({ block: 'nearest' });
+        });
+      });
+    };
+    window.addEventListener('resize', resize);
+    return () => {
+      window.removeEventListener('resize', resize);
+      cancelAnimationFrame(frame);
+    };
+  });
 
   function hide(refocus: boolean) {
     open = false;
@@ -102,10 +128,11 @@
     {disabled}
     aria-haspopup="menu"
     aria-expanded={open}
-    aria-controls={menuId}
+    aria-controls={open ? menuId : undefined}
     class:phone
+    class:docked
     title={phone ? undefined : 'Send keys'}
-    aria-label={phone ? 'Session menu' : undefined}
+    aria-label={phone ? 'Session menu' : 'Keys'}
     onclick={() => (open ? hide(false) : show('first'))}
     onkeydown={triggerKey}
     {@attach press()}
@@ -113,8 +140,8 @@
     {#if phone}
       <Icon name="carbon:overflow-menu-vertical" />
     {:else}
-      <Icon name="carbon:password" />
-      <span>Keys</span>
+      <Icon name={keyboard && !docked ? 'carbon:keyboard' : 'carbon:password'} />
+      {#if !docked}<span>Keys{#if keyboard}<Icon name="carbon:chevron-down" />{/if}</span>{/if}
     {/if}
   </button>
   {#if open}
@@ -135,7 +162,7 @@
     >
       {#each entries as combination (combination.id)}
         <button type="button" role="menuitem" tabindex="-1" onclick={() => choose(() => onkeys(combination))}>
-          <span class="label">{combination.label}</span>
+          <span class="label">{#each combination.label.split('+') as part, i (i)}{#if i > 0}+<wbr />{/if}{#if keyboard}<kbd>{part}</kbd>{:else}{part}{/if}{/each}</span>
           <span class="hint">{combination.hint}</span>
         </button>
       {/each}
@@ -174,6 +201,24 @@
     color: var(--text);
     font: inherit;
     transition: background-color var(--duration-fast) var(--ease-enter);
+  }
+
+  .trigger.docked {
+    justify-content: center;
+    inline-size: var(--target-min-touch);
+    block-size: var(--target-min-touch);
+    padding: 0;
+  }
+
+  @container remote-bar (max-width: 24rem) {
+    .trigger {
+      padding: 0;
+      justify-content: center;
+      inline-size: var(--target-min-touch);
+      block-size: var(--target-min-touch);
+    }
+
+    .trigger span { display: none; }
   }
 
   .trigger:disabled {
@@ -219,8 +264,9 @@
     flex: none;
     align-items: center;
     justify-content: space-between;
-    white-space: nowrap;
-    gap: var(--space-4);
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+    gap: var(--space-1) var(--space-4);
     min-block-size: var(--target-min-desktop);
     padding: 0 var(--space-3);
     border: 0;
@@ -229,6 +275,21 @@
     color: var(--text);
     font: inherit;
     text-align: start;
+  }
+
+  .trigger:is(.phone, .docked) + .menu button {
+    min-block-size: var(--target-min-touch);
+    padding: var(--space-1) var(--space-2);
+  }
+
+  .trigger.docked + .menu button {
+    align-items: start;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .trigger.docked + .menu .hint {
+    color: var(--text-secondary);
   }
 
   .menu button:hover,

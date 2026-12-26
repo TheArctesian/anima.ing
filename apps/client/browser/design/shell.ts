@@ -2,15 +2,16 @@ export interface ShellFacts {
   readonly origin: string;
   readonly port: number;
   readonly linkKey: string;
+  readonly token?: string;
 }
 
 /** Runs in the page before the client, so the client shows its Mac application. Its text is sent, so it uses nothing outside itself. */
-export function standInShell({ origin, port, linkKey }: ShellFacts): void {
+export function standInShell({ origin, port, linkKey, token }: ShellFacts): void {
   const handlers = new Map<number, (message: unknown) => void>();
   let next = 1;
   let settings: string | null = null;
   const commands: Record<string, (args: Record<string, unknown>) => unknown> = {
-    access_token_read: () => 'design-not-a-secret',
+    access_token_read: () => token ?? 'design-not-a-secret',
     hub_listener_check: () => 'own',
     link_status: () => ({ joined: true, state: 'up', port, publicKey: linkKey, path: 'direct', latencyMs: 4 }),
     link_ports: () => ({ open: [] }),

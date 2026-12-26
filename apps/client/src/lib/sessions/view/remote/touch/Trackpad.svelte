@@ -41,11 +41,12 @@
 >
   <div class="surface">
     <span class="part pad">
-      <span class="name"><Icon name="carbon:cursor-1" size="lg" />Trackpad</span>
+      <span class="name"><Icon name="carbon:cursor-1" size="lg" /><span>Trackpad</span></span>
       <span class="hint"><span>Slide to move</span><span>Tap to click</span><span>Two-finger tap to right-click</span></span>
     </span>
     <span class="part roll">
-      <span class="name">Wheel</span>
+      <span class="name"><span>Wheel</span></span>
+      <span class="scroll"><Icon name="carbon:arrows-vertical" /></span>
       <span class="hint"><span>Roll to scroll</span></span>
     </span>
   </div>
@@ -64,7 +65,7 @@
   .trackpad {
     position: absolute;
     box-sizing: border-box;
-    padding: var(--space-3);
+    padding: min(var(--space-3), 8px);
     pointer-events: none;
   }
 
@@ -72,11 +73,11 @@
   .surface {
     box-sizing: border-box;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) calc(var(--wheel-inline) + var(--space-8)) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) calc(var(--wheel-inline) + min(var(--space-8), 16px)) minmax(0, 1fr);
     grid-template-areas: 'pad wheel roll';
     align-items: center;
     block-size: 100%;
-    padding: var(--space-3);
+    padding: min(var(--space-3), 8px);
     border: var(--border-thin) solid var(--border-subtle);
     border-radius: var(--radius-lg);
     background: var(--surface-raised);
@@ -89,7 +90,7 @@
 
   .tall .surface {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) calc(var(--wheel-block) + var(--space-4)) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) calc(var(--wheel-block) + min(var(--space-4), 16px)) minmax(0, 1fr);
     grid-template-areas: 'pad' 'wheel' 'roll';
   }
 
@@ -128,6 +129,18 @@
     flex-wrap: wrap;
     justify-content: center;
     gap: var(--space-1) var(--space-4);
+  }
+
+  .scroll { display: none; }
+
+  @container (inline-size < 8rem) {
+    .name span, .hint { display: none; }
+    .scroll { display: flex; }
+  }
+
+  /* Leave the wheel alone if its adjacent cells cannot fit even the gesture icons. */
+  @container (inline-size < 1.25rem) or (block-size < 1.25rem) {
+    .name, .scroll, .hint { display: none; }
   }
 
   /* A short side keeps its name: in the least pad, and above and below the wheel beside a landscape display. */

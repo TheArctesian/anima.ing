@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '$lib/icons/Icon.svelte';
   import type { SessionTunnel } from '../../../tunnel/guacamole/tunnel';
 
   const { client }: { client: Pick<SessionTunnel['client'], 'sendKeyEvent'> } = $props();
@@ -42,33 +43,74 @@
   }
 </script>
 
-<input
-  type="text"
-  aria-label="Type on remote computer"
-  placeholder="Type"
-  autocomplete="off"
-  autocapitalize="none"
-  spellcheck="false"
-  onbeforeinput={edit}
-  oninput={entered}
-  onkeydown={control}
-  onpaste={(event) => event.preventDefault()}
-  ondrop={(event) => event.preventDefault()}
-/>
+<div class="typing">
+  <input
+    type="text"
+    aria-label="Type on remote computer"
+    placeholder="Type"
+    autocomplete="off"
+    autocapitalize="none"
+    spellcheck="false"
+    onbeforeinput={edit}
+    oninput={entered}
+    onkeydown={control}
+    onpaste={(event) => event.preventDefault()}
+    ondrop={(event) => event.preventDefault()}
+  />
+  <span><Icon name="carbon:keyboard" /></span>
+</div>
 
 <style>
   /* A field of the bar, not a row of its own. iOS enlarges the page on focus when a field's text is under 16 px. */
+  .typing {
+    position: relative;
+    container-type: inline-size;
+    flex: 1;
+    min-inline-size: var(--target-min-touch);
+  }
+
+  span {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: var(--space-3);
+    display: grid;
+    place-items: center;
+    color: var(--accent);
+    pointer-events: none;
+  }
+
   input {
     box-sizing: border-box;
-    flex: 1;
-    min-inline-size: 0;
-    block-size: var(--control-md);
-    padding-inline: var(--space-2);
+    inline-size: 100%;
+    block-size: var(--target-min-touch);
+    padding-inline: calc(var(--space-5) + var(--icon-md)) var(--space-2);
     font: inherit;
     font-size: var(--text-lg);
     color: var(--text);
-    border: var(--border-thin) solid var(--border-strong);
-    border-radius: var(--radius-md);
+    caret-color: var(--accent);
+    border: var(--border-thin) solid var(--border-subtle);
+    border-radius: var(--radius-pill);
     background: var(--surface-base);
+  }
+
+  input::placeholder { color: var(--text-secondary); }
+
+  input:focus {
+    background: var(--accent-tint);
+    outline: var(--border-focus) solid var(--accent);
+    outline-offset: calc(-1 * var(--border-focus));
+  }
+
+  /* Keep the keyboard visible after tapping. Give composition text the whole field. */
+  @container (inline-size < 7rem) {
+    input {
+      padding-inline: var(--space-1);
+      text-align: center;
+    }
+
+    input::placeholder, input:placeholder-shown { color: transparent; }
+    input:placeholder-shown { caret-color: transparent; }
+    span { inset-inline: 0; }
+    input:not(:placeholder-shown) + span { display: none; }
   }
 </style>

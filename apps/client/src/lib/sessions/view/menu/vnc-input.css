@@ -1,0 +1,140 @@
+/* Only the VNC bar owns these child controls. Terminal shortcuts use the same menu. */
+[data-vnc-tools].toolbar:not(.docked) {
+  --remote-target: var(--space-8);
+
+  gap: var(--space-2);
+  padding-inline: var(--space-2);
+  border-color: var(--border-subtle);
+}
+
+[data-vnc-tools].toolbar:not(.docked) :is(.keys, .quality) > button.trigger,
+[data-vnc-tools].toolbar:not(.docked) > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-block-size: var(--remote-target);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  font: inherit;
+  white-space: nowrap;
+}
+
+[data-vnc-tools].toolbar:not(.docked) .keys button.trigger {
+  background: var(--surface-base);
+}
+
+[data-vnc-tools].toolbar:not(.docked) :is(.keys, .quality) > button.trigger:is(:hover, [aria-expanded='true']),
+[data-vnc-tools].toolbar:not(.docked) > button:is(:hover, [aria-pressed='true']) {
+  color: var(--accent);
+  background: var(--surface-selected);
+}
+
+[data-vnc-tools].toolbar .quality {
+  order: 1;
+}
+
+[data-vnc-tools].toolbar .policy {
+  flex: 0 1 auto;
+  margin-inline-start: auto;
+}
+
+[data-vnc-tools].toolbar .device {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+}
+
+[data-vnc-tools].toolbar .display-status {
+  margin-inline-end: auto;
+}
+
+[data-vnc-tools].toolbar .keys .menu {
+  border-radius: var(--radius-panel);
+  padding: var(--space-2);
+  border-color: var(--border-subtle);
+}
+
+[data-vnc-tools].toolbar .keys .menu button {
+  border-radius: var(--radius-control);
+  min-block-size: var(--target-min-touch);
+}
+
+[data-vnc-tools].toolbar .menu .hint {
+  color: var(--text-secondary);
+}
+
+[data-vnc-tools].toolbar .menu kbd {
+  display: inline-block;
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  margin: var(--border-thin) var(--space-1);
+  padding: var(--border-thin) var(--space-1);
+  font: inherit;
+  font-size: var(--text-sm);
+  background: var(--surface-raised);
+  border: var(--border-thin) solid var(--border-strong);
+  border-bottom-width: var(--border-focus);
+  border-radius: var(--radius-md);
+}
+
+@container remote-bar (width > 24rem) {
+  [data-vnc-tools].toolbar:not(.docked) .keys .menu {
+    inline-size: min(22rem, var(--menu-room, 100vw));
+  }
+
+  [data-vnc-tools].toolbar:not(.docked) .keys .menu button:has(kbd) {
+    flex-direction: row-reverse;
+  }
+
+  [data-vnc-tools].toolbar:not(.docked) .keys .menu button:has(kbd) .hint {
+    font-size: inherit;
+    color: var(--text);
+  }
+
+  [data-vnc-tools].toolbar:not(.docked) .keys .menu button:has(kbd) .label {
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+  }
+
+  [data-vnc-tools].toolbar:not(.docked) .keys .menu button .label kbd {
+    color: var(--text);
+  }
+
+  [data-vnc-tools].toolbar .keys .trigger span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  [data-vnc-tools].toolbar:not(.docked) .fit-icon {
+    display: inline-flex;
+    order: -1;
+  }
+}
+
+[data-vnc-tools].toolbar.docked .fit-label { display: none; }
+[data-vnc-tools].toolbar.docked .fit-icon {
+  display: grid;
+  place-items: center;
+}
+
+[data-vnc-tools].toolbar.docked {
+  block-size: calc(var(--target-min-touch) + var(--space-2));
+}
+
+[data-vnc-tools].toolbar.docked > button,
+[data-vnc-tools].toolbar.docked .keys > button.trigger,
+[data-vnc-tools].toolbar.docked .picker select {
+  border-color: transparent;
+  background-color: transparent;
+  border-radius: var(--radius-control);
+}
+
+[data-vnc-tools].toolbar.docked > button:enabled:active,
+[data-vnc-tools].toolbar.docked .keys > button[aria-expanded='true'] {
+  color: var(--accent);
+  background-color: var(--surface-selected);
+}
