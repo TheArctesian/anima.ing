@@ -25,17 +25,25 @@ async function activate(button: Locator, touch: boolean): Promise<void> {
   else await button.press('Enter');
 }
 
+async function touchBounds(trigger: Locator) {
+  // A press scales the button to 97%. Measure its target at rest, before and after the tap.
+  await expect(trigger).toHaveCSS('scale', /^(?:none|1(?: 1)?)$/);
+  const box = await trigger.boundingBox();
+  expect(Math.min(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThanOrEqual(44);
+  return box;
+}
+
 async function options(page: Page, touch: boolean): Promise<Locator> {
   const trigger = page.getByRole('button', { name: 'Chat options', exact: true });
   await expect(trigger).toBeInViewport({ ratio: 1 });
+  if (touch) await touchBounds(trigger);
   await activate(trigger, touch);
   const menu = page.getByRole('menu', { name: 'Chat options' });
   await expect(trigger).toHaveAttribute('aria-expanded', 'true');
   await expect(menu).toBeInViewport({ ratio: 1 });
   await expect(menu.getByRole('menuitem', { name: 'Refresh models' })).toBeFocused();
   if (touch) {
-    const box = await trigger.boundingBox();
-    expect(Math.min(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThanOrEqual(44);
+    const box = await touchBounds(trigger);
     await expect.poll(async () => {
       const panel = await menu.boundingBox();
       return panel && box ? Math.abs(panel.x + panel.width - box.x - box.width) : Infinity;

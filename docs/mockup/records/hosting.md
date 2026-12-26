@@ -294,3 +294,7 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `6fadc0bfc8a7c4b106a0962db9bb1d543751dd63` (2026-12-27). Compared the Catalogue picker and one-time values at 320px with doubled OpenDyslexic in WebKit. Hide returns focus to the visible operation status. Keyboard traversal from Copy to Hide leaves the status outlined. Repeated status recovery issues only one install request. Browser runs passed 57 Catalogue and Agent usage checks plus 30 shared modal checks.
 
 - Compared: `0e5cea12af9c49e5f8968d52270b59a3aa176a7b` (2026-12-27). Compared operation details after extraction with the same install captures. The status focus ring, operation ID, apply state and health retain their positions. Checked 51 pairs, including 320px at double text. Chromium timestamps changed and small rendering differences remain outside the facts. All 87 checks passed.
+
+- Compared: `91ecc77b40661c0eff0cc769d1e6c160c77c12b1` (2026-12-26). WebKit. At 320px and doubled text the retry action fits below Machine. Long native options are truncated. The result remains readable below the picker, with tight wrapping at this size. 30 browser checks passed across three engines.
+
+- Compared: `508d225be2c358593fcdaec6213c7780e47b64b4` (2026-12-26). WebKit. At 320px with doubled OpenDyslexic the sheet uses the available width. Read machines stays together with again underneath. Unavailable stays intact in the endpoint result. The picker remains native and long selected names may truncate. 30 browser checks passed across three engines.
