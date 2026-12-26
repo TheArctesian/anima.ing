@@ -1,11 +1,7 @@
 // Scan supported iOS packages' Swift Testing declarations as text. A test source can
 // contain several suites, including suites compiled only on the iOS simulator.
-export const swiftTests = [
-  new Bun.Glob('apps/desktop/remote-display/ios/Display/Tests/**/*.swift'),
-  new Bun.Glob('apps/desktop/remote-display/ios/Engine/Tests/**/*.swift'),
-  new Bun.Glob('apps/desktop/workspace-preview/ios/Tests/**/*.swift'),
-  new Bun.Glob('apps/desktop/account-session/ios/Tests/**/*.swift'),
-];
+// A new iOS package must be visible on its first scan, including nested packages.
+export const swiftTests = [new Bun.Glob('apps/desktop/*/ios/**/Tests/**/*.swift')];
 
 function tokens(source: string) {
   const code = source.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\/|"""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"/g,

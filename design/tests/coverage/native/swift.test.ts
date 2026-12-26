@@ -134,3 +134,15 @@ test('DS-14: workspace preview recovery layouts are discoverable by suite and st
   const rows = namedScenarios([file], () => sample);
   expect(rows.map(row => row.title).sort()).toEqual(['PreviewFailureTests/compact()', 'PreviewFailureTests/expanded()']);
 });
+
+test('DS-14: an incoming iOS package needs no scanner registration', () => {
+  const folder = 'apps/desktop/new-panel/ios/';
+  const file = folder + 'Tests/PanelTests.swift';
+  const nested = folder + 'Components/Controls/Tests/PanelTests/Buttons.swift';
+  const rows = namedScenarios([
+    file, nested, folder + 'Sources/PanelTests.swift', 'apps/desktop/new-panel/Tests/Example.swift',
+  ], () => 'struct PanelTests { @Test func restoresFocus() {} }');
+  expect(rows.map(row => row.path)).toEqual([nested, file]);
+  expect(rows.map(row => row.title)).toEqual(['PanelTests/restoresFocus()', 'PanelTests/restoresFocus()']);
+  expect(new Set(rows.map(row => row.id)).size).toBe(2);
+});
