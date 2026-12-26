@@ -12,6 +12,7 @@
   let folder = $state('');
   let failed = $state(false);
   const form = $props.id();
+  const blank = $derived(!title.trim());
 
   $effect(() => {
     if (asked === null) return;
@@ -24,6 +25,7 @@
 
   function save(event: SubmitEvent): void {
     event.preventDefault();
+    if (blank) return;
     failed = !change({ title: title.trim(), folder: folder.trim() });
     if (!failed) close();
   }
@@ -34,15 +36,22 @@
   }
 </script>
 
-<Modal open={asked === 'rename'} title="Rename or move chat" preset="sm" onClose={close}>
+<Modal open={asked === 'rename'} title="Rename or move chat" solid preset="sm" onClose={close}>
   <form id={form} onsubmit={save}>
-    <label>Title<input data-autofocus bind:value={title} maxlength="120" /></label>
+    <div class="field">
+      <div class="caption">
+        <label for="{form}-title">Title</label>
+        {#if blank}<span id="{form}-hint">Enter a chat title.</span>{/if}
+      </div>
+      <input id="{form}-title" data-autofocus bind:value={title} maxlength="120" required
+        aria-invalid={blank || undefined} aria-describedby={blank ? form + '-hint' : undefined} />
+    </div>
     <label>Folder<input bind:value={folder} maxlength="60" placeholder="No folder" /></label>
     {#if failed}<p role="alert">{problem}</p>{/if}
   </form>
   {#snippet footer()}
     <FormButton onclick={close}>Cancel</FormButton>
-    <FormButton type="submit" {form} tone="primary" disabled={!title.trim()}>Save</FormButton>
+    <FormButton type="submit" {form} tone="primary" disabled={blank}>Save</FormButton>
   {/snippet}
 </Modal>
 
@@ -57,6 +66,7 @@
 
 <style>
   form,
+  .field,
   label {
     display: flex;
     flex-direction: column;
@@ -64,6 +74,19 @@
   }
 
   form { gap: var(--space-3); }
+
+  .caption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-1);
+  }
+
+  .caption span {
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+  }
 
   input {
     padding: var(--space-2);
