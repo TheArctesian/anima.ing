@@ -238,7 +238,6 @@
 {#if mapShown}
   <DeviceAtlas {active} devices={shownDevices} {currentId} hubOrigin={hub.address.origin} scoped={scope !== null} onScope={(ids) => { scope = ids; }} />
 {/if}
-</div>
 
 <!-- In the phone layout the logs are a page of the bar, not a panel over the list (MOB-013). -->
 {#if !phoneLayout()}
@@ -248,6 +247,7 @@
     <LogsPanel devices={list?.devices ?? []} start={COLLAPSED} />
   </div>
 {/if}
+</div>
 
 <style>
   .head {
