@@ -93,6 +93,14 @@
     .find span { display: none; }
   }
   @container ssh-session (max-width: 17rem) {
+    :global(.toolbar):has(> .find) {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: var(--target-min-touch) minmax(0, 1fr);
+      place-items: center;
+      gap: 0 var(--space-1);
+    }
+
     .device {
       grid-column: 1 / -1;
       justify-self: stretch;

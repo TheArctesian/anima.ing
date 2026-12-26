@@ -201,7 +201,7 @@
 </script>
 
 <section class="session" class:phone-session={phone} hidden={!visible} aria-label="SSH session on {device.name}">
-  <div class="toolbar" class:tools={!phone && !(finding && ready)}>
+  <div class="toolbar">
     {#if finding && ready}
       <div class="cover search-cover">
         <FindBar onclear={() => screen?.clearFind()} onfind={(text, backwards, incremental) => screen?.find(text, backwards, incremental) ?? false} onclose={closeFind} />
@@ -324,14 +324,6 @@
 
   /* Reserve both rows before opening Find so the terminal keeps its dimensions. */
   @container ssh-session (max-width: 17rem) {
-    .toolbar.tools {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      grid-template-rows: var(--target-min-touch) minmax(0, 1fr);
-      place-items: center;
-      gap: 0 var(--space-1);
-    }
-
     .session:not(.phone-session) .toolbar {
       block-size: max(var(--space-12), calc(2 * var(--target-min-touch) + var(--space-1) + var(--border-thin)));
       padding: var(--border-thin) var(--space-1);
