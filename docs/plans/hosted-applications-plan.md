@@ -127,6 +127,11 @@ A selected Docker context and a directly accessible engine keep their existing p
 Deploy both the hub and the OS image for these reads. Container logs, details and writes
 retain their own access checks. Seeing an inventory does not prove a Compose apply succeeded.
 
+H349 uses the most recent hosting offer for the 30-second Compose target window.
+A separate model or runner claim neither withdraws that offer nor makes it fresh again.
+The operator can queue a direct apply or removal from the CLI linked to the sign-in.
+An independent command-line token cannot do this. The hosting record keeps the CLI identity.
+
 ### Stage 2: control (approved, R-149; it waits for task W1)
 
 - **HOST-002.** The operator must be able to start, stop and update a container.
@@ -1531,8 +1536,8 @@ The order is hub API, `anima` command, MCP tool, client (CMD-030). A task is bui
 | H346 | Extend HOST-027 setup to image-based Bazzite. Provision Docker and Compose through the supported system installer after local approval. Handle a pending deployment, restart and retry without enabling a second engine by mistake. Keep Podman workloads intact. Verify on a disposable Bazzite image before a machine in use. | H32 | Built, boot check open (HT-527) | `071ec4489` |
 | H347 | Offer hosting to existing Linux nodes where the desktop user already has Docker access. Run the daemon under a separate identity without that access (R-226). Preserve enrolment, user workloads and explicit opt-outs. Test upgrade and rollback on both Arch and Ubuntu derivatives. | H32, H62 | Built, installed checks open (HT-527) | `071ec4489` |
 | H348 | Read containers and storage through fixed, read-only Anima OS inventory commands for the admin account (HOST-001, HOST-020). Keep the Docker socket private. | H345 | Built, installed image check open (HT-032) | `22b6345d3` |
-| H349 | Preserve independent Compose availability across claims and accept the linked operator CLI for managed Compose apply and removal (HOST-003, HOST-014, R-383). | H348 | In progress | — |
-| H350 | Qualify the Anima OS hosting upgrade from the signed December 23 installer that predates the storage rescan controls (HOST-027, OS3-R28). Retain the current installer checks. | H348 | In progress | — |
+| H349 | Preserve independent Compose availability across claims and accept the linked operator CLI for managed Compose apply and removal (HOST-003, HOST-014, R-383). | H348 | Built, live upgrade check open (HT-032) | `37f12a72f` |
+| H350 | Qualify the Anima OS hosting upgrade from the signed December 23 installer that predates the storage rescan controls (HOST-027, OS3-R28). Retain the current installer checks. | H348 | Built, live upgrade check open (HT-032) | `095d0a99c` |
 
 
 ## Draft of K1 for HOST-025: lists of recipes at an address (task H7)

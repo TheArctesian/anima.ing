@@ -58,13 +58,18 @@ struct HubTunnelTests {
 
   @Test func theHubsCloseCodeReachesThePageAndEndsTheEngine() async throws {
     let (_, connection, tunnel, events) = try await opened()
-    FakeHub.send(Data(), as: .close, on: connection, code: 4002)
-    for await event in events {
-      if case .closed(let code) = event {
-        #expect(code == 4002)
-        break
-      }
+    // An upgrade refusal has no WebSocket close code. Check the connection before sending a close frame.
+    var received = events.makeAsyncIterator()
+    guard case .opened = await received.next() else {
+      Issue.record("The tunnel did not open before the hub closed it.")
+      return
     }
+    FakeHub.send(Data(), as: .close, on: connection, code: 4002)
+    guard case .closed(let code) = await received.next() else {
+      Issue.record("The tunnel did not report the hub's close frame.")
+      return
+    }
+    #expect(code == 4002)
     await #expect(throws: VNCProtocolError.self) { try await tunnel.read(exactly: 1) }
   }
 

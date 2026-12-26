@@ -53,7 +53,7 @@ pub async fn enqueue_application_apply(
     files: ApplicationFiles,
     (asker, now): (Asker, DateTime<Utc>),
 ) -> Result<Job, Error> {
-    operator(&asker)?;
+    operator(&asker, true)?;
     enqueue(
         (queue, vault),
         (application, device, pull, keep),
@@ -71,16 +71,17 @@ pub(in crate::work) async fn enqueue_repository_apply(
     (asker, now): (Option<Asker>, DateTime<Utc>),
 ) -> Result<Job, Error> {
     if let Some(asker) = &asker {
-        operator(asker)?;
+        operator(asker, false)?;
     }
     let asker = asker.unwrap_or_else(|| (Operator::hub(), trail::HUB_ADDRESS));
     enqueue(queue, target, files, (asker, now)).await
 }
 
-fn operator(asker: &Asker) -> Result<(), Error> {
+fn operator(asker: &Asker, direct: bool) -> Result<(), Error> {
     let actor = &asker.0.actor;
     if actor.kind() != ActorKind::User
-        || !matches!(actor.token(), Some(TokenKind::Login | TokenKind::Browser))
+        || !(matches!(actor.token(), Some(TokenKind::Login | TokenKind::Browser))
+            || direct && actor.token() == Some(TokenKind::CommandLine))
     {
         return Err(Error::Invalid(
             "a Compose file requires an operator session",
