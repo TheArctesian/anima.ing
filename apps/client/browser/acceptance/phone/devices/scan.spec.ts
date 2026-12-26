@@ -34,10 +34,14 @@ async function picture(page: Page, blank: boolean) {
 }
 
 async function selectImage(page: Page, choose: Locator, buffer: Buffer, keyboard = false) {
-  const pending = page.waitForEvent('filechooser');
-  if (keyboard) await choose.press('Enter');
-  else await choose.tap();
-  const file = await pending;
+  if (keyboard) {
+    await choose.focus();
+    await expect(choose).toBeFocused();
+  }
+  const [file] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    keyboard ? page.keyboard.press('Enter') : choose.tap(),
+  ]);
   await file.setFiles({ name: 'sample.png', mimeType: 'image/png', buffer });
 }
 
