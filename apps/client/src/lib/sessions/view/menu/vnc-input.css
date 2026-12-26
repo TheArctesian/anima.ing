@@ -132,7 +132,6 @@
 
 [data-vnc-tools].toolbar.docked .keys {
   margin-inline-start: auto;
-  position: relative;
 }
 
 [data-vnc-tools].toolbar.docked .keys > button.trigger:not([aria-expanded="true"]) {

@@ -112,14 +112,18 @@
     caret-color: transparent;
   }
 
-  input:focus:placeholder-shown + span::after {
-    content: '';
-    position: absolute;
-    inset-block-end: var(--space-1);
-    inline-size: var(--space-3);
-    block-size: var(--border-focus);
-    background: currentColor;
-    border-radius: var(--radius-pill);
+  /* Centre the idle label and icon as one control. Composition uses the real field. */
+  @container (inline-size >= 7rem) {
+    input:placeholder-shown {
+      padding-inline: calc(var(--icon-md) + var(--space-2)) 0;
+      text-align: center;
+    }
+    input:placeholder-shown + span {
+      inset-inline-start: calc(50% - var(--icon-md) / 2 - 1.25em);
+    }
+    input:focus:placeholder-shown + span {
+      inset-inline-start: calc(50% - var(--icon-md) / 2 - 2em);
+    }
   }
 
   input:focus {
@@ -136,7 +140,15 @@
     }
 
     input::placeholder, input:placeholder-shown { color: transparent; }
-    input:placeholder-shown { caret-color: transparent; }
+    input:focus:placeholder-shown + span::after {
+      content: '';
+      position: absolute;
+      inset-block-end: var(--space-1);
+      inline-size: var(--space-3);
+      block-size: var(--border-focus);
+      background: currentColor;
+      border-radius: var(--radius-pill);
+    }
     span { inset-inline: 0; }
     input:not(:placeholder-shown) + span { display: none; }
   }
