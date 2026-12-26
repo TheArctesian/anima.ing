@@ -78,3 +78,9 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `9f7a483bfbd2a84ea6ef1baf25473ae83f273f50` (2026-12-26). WebKit kept the GPU facts aligned under hardware profile names, retry visible under unavailable profiles, the enlarged network stack above phone navigation and both notices at the bottom of the light Devices view. All 57 focused browser checks passed across Chromium, Firefox and WebKit.
 
 - Compared: `43793e75eece1053a879597f82552b427386a0f7` (2026-12-26). WebKit. The five phone session actions now distinguish the pending selection. At 320px the final VNC target is above the phone tabs. The synthetic 390px VNC session opens with a visible trackpad. 63 browser checks passed across three engines.
+
+- Compared: `a0efa9e9aee64bda58b8f00ccf34510d227410f2` (2026-12-26, DEV-003). Reviewed the WebKit map after returning to Devices. The existing 1280 px layout and zoom controls remain. After opening VNC at 800 px and doubling text, the camera recovers without an invalid location. The enlarged device list still clips in the narrow space beside navigation. Track that separately from camera recovery.
+
+- Compared: `1e8c99993a363ee3d4e1eddd239c4a6a7f22e551` (2026-12-26, DEV-003). Restoring the covered map after enlarged SSH and VNC no longer raises invalid coordinates. The enlarged inventory itself still clips at 800 px on this isolated branch. Map layout review stays open.
+
+- Compared: `ed9389672a8cd28322fa965fb556820594ff5f31` (2026-12-26). WebKit restored the map alongside the device list after phone resizing and kept the enlarged notices clear of the tab bar. The terminal shows No match above the session with previous and next controls, and the light toolbar keeps Keys, Find and Files together. All 39 focused browser checks passed across Chromium, Firefox and WebKit.
