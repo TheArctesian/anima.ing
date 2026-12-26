@@ -261,3 +261,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `261d7825717334282fc5970028687d97e2d209f7` (2026-12-26, H71, H106, HOST-036). At 320 px in WebKit the wrong-machine warning leaves Save policy and Cancel visible, the cleanup receipt warning keeps both selected classes, and limited history sits above the phone bar. The 18 combined browser checks passed.
 
 - Compared: `8987fc7101484f744e668d39199da43e17a675e1` (2026-12-26, H79). Frame 2b at 320 px in WebKit shows the complete Machines label and the full retry control above navigation with text doubled. This combined delivery build passed 33 policy, cleanup, history and container summary checks.
+
+- Compared: `9f7a483bfbd2a84ea6ef1baf25473ae83f273f50` (2026-12-26). WebKit kept the GPU facts aligned under hardware profile names, retry visible under unavailable profiles, the enlarged network stack above phone navigation and both notices at the bottom of the light Devices view. All 57 focused browser checks passed across Chromium, Firefox and WebKit.
