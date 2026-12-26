@@ -262,9 +262,9 @@ test('DS-14: session and draft controls reflow without collisions at double text
     await document.fonts.ready;
   });
   const footer = actions.locator('.composer-footer');
-  const inset = await footer.evaluate(el => window.innerWidth - el.clientWidth);
+  const inset = await actions.evaluate(el => el.clientWidth) - await footer.evaluate(el => el.clientWidth);
   for (const width of [296, 304, 320]) {
-    await page.setViewportSize({ width: inset + width, height: 880 });
+    await actions.evaluate((el, size) => { el.style.inlineSize = String(size) + 'px'; }, inset + width);
     await expect(footer).toHaveJSProperty('clientWidth', width);
     const tools = footer.getByRole('button');
     await expect(tools).toHaveCount(6);
