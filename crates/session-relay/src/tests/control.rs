@@ -2,9 +2,13 @@
 
 use guac_protocol::{ArgValues, ConnectParams, Display};
 use tokio::io::AsyncWriteExt as _;
+use tokio::time::{Instant, sleep};
 
 use super::policy_for;
-use crate::control::{FromDevice, FromHub, LineError, Lines, MOST_LINE_BYTES, Open, write_line};
+use crate::control::{
+    FromDevice, FromHub, HERE, LineError, Lines, MOST_LINE_BYTES, Open, SILENCE, write_here,
+    write_line,
+};
 use crate::{Cause, Desktop, Detail, End};
 
 fn open() -> Open {
@@ -75,7 +79,7 @@ async fn k4_15_2_a_line_that_does_not_read_is_a_fault() {
         "{\"type\":\"other\"}\n",
         "{\"type\":\"ended\",\"cause\":\"because\",\"detail\":\"plain\"}\n",
         "{}\n",
-        "\n",
+        " \n",
         "{\"type\":\"opened\"}",
     ] {
         assert!(
@@ -91,6 +95,27 @@ async fn k4_15_2_a_line_that_does_not_read_is_a_fault() {
         read::<FromDevice>(&long).await,
         Err(LineError::TooLong)
     ));
+}
+
+#[tokio::test(start_paused = true)]
+async fn k4_15_2_an_empty_line_keeps_the_stream_and_a_silence_ends_it() {
+    let (mut near, far) = tokio::io::duplex(64);
+    let mut lines = Lines::new(far);
+    let begun = Instant::now();
+    let device = async {
+        for _ in 0..4 {
+            sleep(HERE).await;
+            write_here(&mut near).await.unwrap();
+        }
+        write_line(&mut near, &FromDevice::Opened).await.unwrap();
+    };
+    let (read, ()) = tokio::join!(lines.next::<FromDevice>(), device);
+    assert!(matches!(read, Ok(Some(FromDevice::Opened))));
+    assert_eq!(begun.elapsed(), 4 * HERE);
+
+    let silent = lines.next::<FromDevice>().await;
+    assert!(matches!(silent, Err(LineError::Silent)));
+    assert_eq!(begun.elapsed(), 4 * HERE + SILENCE);
 }
 
 #[tokio::test]

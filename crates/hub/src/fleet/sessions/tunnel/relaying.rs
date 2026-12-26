@@ -27,11 +27,9 @@ impl FarSide for Route {
     const NOT_OFFERED: &'static str = NOT_GUACAMOLE;
 
     async fn open(&self, ticket: &PendingTicket) -> Result<Opening, End> {
-        let (session, protocol) = (ticket.session, ticket.protocol);
-        opening::open(self, ticket).await.map_err(|not_opened| {
-            tracing::warn!(%session, error = %not_opened, "the tunnel did not open");
-            End::explained(Cause::GatewayError, not_opened.message(protocol))
-        })
+        opening::open(self, ticket)
+            .await
+            .map_err(|error| opening::not_opened(ticket, &error))
     }
 
     async fn connected(

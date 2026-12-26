@@ -4702,6 +4702,8 @@ type SessionQuality {
   network: SessionNetwork
   "The relay's name when path is RELAYED and the link or the VPN gives one."
   relay: String
+  "Whether the session goes directly between the client and its device, not through the hub (DRS-008, K4 §15.4). Null for an ended session."
+  direct: Boolean
   "How many reports of the client the numbers come from."
   reports: Int!
 }
@@ -4743,6 +4745,27 @@ type SessionTicket {
   wake: WakeResult
   "Why startSession sent no packet for a Down device, as a fixed sentence (LOG-007); null when it sent one or the device was not Down (TRL-004, R-911)."
   wakeNotSent: String
+}
+
+"The way of a session (DRS-008, K4 §15.1): address for a direct session, or hubReason."
+type DirectSession {
+  "A secret (LNK-008): for the link of the client's computer only, never for a log."
+  address: String
+  hubReason: SessionHubReason
+}
+
+"Why a session goes through the hub (DRS-011, K4 §15.1)."
+enum SessionHubReason {
+  CLIENT_NOT_ON_LINK
+  DEVICE_NOT_ON_LINK
+  SAME_DEVICE
+  "The session needs sound, the microphone, the shared drive or a device that was just woken."
+  SETTINGS
+  "A rule limits the session, and the hub applies it (OD-DRS3)."
+  RESTRICTED
+  "An SSH session, or the link or the gateway of the device is of an earlier release."
+  NOT_SUPPORTED
+  NOT_ANSWERED
 }
 
 "How a Wake-on-LAN packet left (TRL-004, RA-031, R-911)."
@@ -7474,6 +7497,8 @@ type Mutation {
 
   "Login or browser token only (D-23, R-100)."
   startSession(input: StartSessionInput!): SessionTicket!
+  "The address of the session's device for a direct session, or why the session goes through the hub (DRS-008, K4 §15.1). viewerKey is the one-time key of the client's link. The ticket of startSession stays good. Login or browser token only (D-23, R-100)."
+  openDirectSession(sessionId: ID!, viewerKey: String!): DirectSession!
   endSession(id: ID!): Session!
 
   setSiteWakeRelay(siteId: ID!, deviceId: ID): Site!

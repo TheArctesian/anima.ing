@@ -1,5 +1,6 @@
 //! `startSession` and its refusals (K4 §1, §6, RA-008, LOG-005, API-009, RA-036).
 
+mod direct;
 mod hosts;
 mod limit;
 mod moved;

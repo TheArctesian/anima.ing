@@ -271,7 +271,9 @@ cancelled; the others end when you stop them.
 Not in the command line, with the reason:
 
 - RDP and VNC displays, and web interface tabs: they draw pixels. `anima session list|end` and
-  `anima device wake` still apply.
+  `anima device wake` still apply. For the same reason `openDirectSession` (DRS-008) has no command until `anima ssh`
+  uses it (DRS-T7), and it has no tool: its answer holds a secret (LNK-008). `anima session list` and
+  `anima_sessions_list` say whether a session is direct.
 - Broadcast typing (RA-052, R-639): the client sends the keys that a person types in
   one terminal to other terminals of the same client; the hub has no call for it.
 - The phone key row, the compose sheet and local echo (MOB-082 to MOB-084 of

@@ -5,6 +5,7 @@
 mod link_port;
 mod public;
 mod reached;
+mod viewer_key;
 
 use std::{
     collections::HashMap,
@@ -18,7 +19,10 @@ use ipnet::IpNet;
 pub use link_port::LinkPort;
 pub use public::public_unicast;
 pub(crate) use reached::os_update;
-pub use reached::{Reached, connect, on_link, preview, provider_login, wake_through};
+pub use reached::{
+    Reached, Showing, connect, direct_session, on_link, preview, provider_login, wake_through,
+};
+pub use viewer_key::{NoViewerKey, ViewerKey};
 
 /// The default refuses loopback, link-local, cloud metadata and the other addresses the hub
 /// never touches, in each IPv6 form.

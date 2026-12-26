@@ -2,6 +2,7 @@
 //! to GW-015, HUB-002).
 
 mod arguments;
+pub(super) mod direct;
 mod guacd;
 mod opening;
 mod policy;

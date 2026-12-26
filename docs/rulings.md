@@ -10773,3 +10773,4 @@ has not read this text, and can refuse each part of it.
 - RA-061 also applies at the shown device: each end of the session, and the end of the control stream, releases the held keys and buttons.
 - These sessions use the hub: with no direct path in 5 seconds, a browser, a computer with no link, RDP with sound, the microphone or the shared drive, and a session
   after a wake packet. Until the security review of DRS-T6 passes, also each session with view only, or with copy or paste off (OD-DRS3).
+- After a start that found no direct path, the client goes through the hub to that device for 5 minutes, and then tries again.

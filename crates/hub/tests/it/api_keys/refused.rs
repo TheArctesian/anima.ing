@@ -8,13 +8,14 @@ use super::{CREATE, ME, REVOKE, count, input, kind_refused, made, signed_in};
 use crate::hub::{Hub, PASSWORD, USERNAME, error};
 
 /// D-23, A-6, R-084, CR-8, R-100, VP-7, PRJ-039, PRJ-041, K10 Section 15.7.
-const REFUSED: [&str; 41] = [
+const REFUSED: [&str; 42] = [
     "createApiKey",
     "revokeApiKey",
     "apiKeys",
     "signInBrowser",
     "logout",
     "startSession",
+    "openDirectSession",
     "openFiles",
     "setSshCredential",
     "clearSshCredential",

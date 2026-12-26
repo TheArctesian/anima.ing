@@ -2,17 +2,24 @@
 //! each line (K4 Section 15.2). `open` holds the credential of the device and `offer` the address of
 //! the session, so no type here that holds one has `Debug` (LOG-007).
 
-use std::{collections::BTreeMap, io, net::Ipv4Addr};
+use std::{collections::BTreeMap, io, net::Ipv4Addr, time::Duration};
 
 use guac_protocol::{ArgValues, Display};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use tokio::io::{AsyncRead, AsyncReadExt as _, AsyncWrite, AsyncWriteExt as _};
+use tokio::time::{Instant, timeout_at};
 use zeroize::{Zeroize as _, Zeroizing};
 
-use crate::{AskedPicture, Cause, ClientReport, Detail, End, GatewayLag, Policy, TicketHash};
+use crate::{
+    AskedPicture, Cause, ClientReport, Detail, End, GatewayLag, Policy, Quiet, TicketHash,
+};
 
 /// The most bytes of one line, with its line end.
 pub const MOST_LINE_BYTES: usize = 65_536;
+/// A side with nothing to say writes an empty line this often, so the other side knows that it is there.
+pub const HERE: Duration = Duration::from_secs(15);
+/// The other side is gone after this silence: three missed lines, as on the reverse port (HMD-047).
+pub const SILENCE: Duration = Duration::from_secs(45);
 const READ_BYTES: usize = 4096;
 
 /// What the shown device says.
@@ -126,6 +133,8 @@ impl Open {
 pub enum LineError {
     #[error("the control stream failed")]
     Lost(#[source] io::Error),
+    #[error("the other side of the control stream is silent")]
+    Silent,
     #[error("a line of the control stream is too long")]
     TooLong,
     /// The fault of the parser can hold a part of the line, so it is not kept (LOG-007).
@@ -137,22 +146,31 @@ pub enum LineError {
 pub struct Lines<R> {
     from: R,
     waiting: Zeroizing<Vec<u8>>,
+    quiet: Quiet,
 }
 
 impl<R: AsyncRead + Unpin> Lines<R> {
     pub fn new(from: R) -> Self {
         // All of it now: a buffer that grows leaves its old bytes behind.
         let waiting = Zeroizing::new(Vec::with_capacity(MOST_LINE_BYTES + READ_BYTES));
-        Self { from, waiting }
+        Self {
+            from,
+            waiting,
+            quiet: Quiet::new(SILENCE, Instant::now()),
+        }
     }
 
-    /// The next line; `None` when the other side closed after a whole line. Cancel safe.
+    /// The next line that says something; `None` when the other side closed after a whole line. Cancel safe.
     ///
     /// # Errors
-    /// The stream failed, or the line is too long or does not read.
+    /// The stream failed or is silent, or the line is too long or does not read.
     pub async fn next<T: DeserializeOwned>(&mut self) -> Result<Option<T>, LineError> {
         loop {
             if let Some(end) = self.waiting.iter().position(|byte| *byte == b'\n') {
+                if end == 0 {
+                    self.forget(1);
+                    continue;
+                }
                 let read = serde_json::from_slice(&self.waiting[..end]);
                 self.forget(end + 1);
                 return read.map(Some).map_err(|_| LineError::Unread);
@@ -161,11 +179,11 @@ impl<R: AsyncRead + Unpin> Lines<R> {
                 return Err(LineError::TooLong);
             }
             let mut piece = Zeroizing::new([0; READ_BYTES]);
-            let count = self
-                .from
-                .read(&mut piece[..])
+            let count = timeout_at(self.quiet.due(), self.from.read(&mut piece[..]))
                 .await
+                .map_err(|_| LineError::Silent)?
                 .map_err(LineError::Lost)?;
+            self.quiet.restart(Instant::now());
             if count == 0 {
                 return if self.waiting.is_empty() {
                     Ok(None)
@@ -199,6 +217,18 @@ where
     if wire.len() > MOST_LINE_BYTES {
         return Err(LineError::TooLong);
     }
-    to.write_all(&wire).await.map_err(LineError::Lost)?;
+    send(to, &wire).await
+}
+
+/// Writes the empty line of [`HERE`].
+///
+/// # Errors
+/// The stream failed.
+pub async fn write_here<W: AsyncWrite + Unpin>(to: &mut W) -> Result<(), LineError> {
+    send(to, b"\n").await
+}
+
+async fn send<W: AsyncWrite + Unpin>(to: &mut W, wire: &[u8]) -> Result<(), LineError> {
+    to.write_all(wire).await.map_err(LineError::Lost)?;
     to.flush().await.map_err(LineError::Lost)
 }

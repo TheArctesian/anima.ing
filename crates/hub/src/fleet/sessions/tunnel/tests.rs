@@ -17,7 +17,7 @@ use crate::ids::{DeviceId, SiteId};
 const DEVICE_ID: &str = "0190a000-0000-7000-8002-0000000000aa";
 
 /// Every RDP switch is on, so each value K4 Section 3 sets is set.
-fn device(host: &str) -> Device {
+pub(super) fn device(host: &str) -> Device {
     Device {
         id: DEVICE_ID.parse::<DeviceId>().unwrap(),
         site: SiteId::from(Uuid::nil()),

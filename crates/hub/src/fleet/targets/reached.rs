@@ -21,7 +21,7 @@ use anima_windows::socket::Stream as UnixStream;
 #[cfg(unix)]
 use tokio::net::UnixStream;
 
-use super::AddressPolicy;
+use super::{AddressPolicy, ViewerKey};
 use crate::config::LINK_DEVICES;
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 
@@ -138,17 +138,56 @@ pub async fn provider_login(
 
 /// Open only the enrolled appliance's update service. No action is sent here.
 pub(crate) async fn os_update(policy: &AddressPolicy, device: Ipv6Addr) -> io::Result<Reached> {
+    asked_of(policy, device, format!("os-update {device}\n"))
+        .await
+        .map(Reached::Link)
+}
+
+/// Two devices of the link and the key that the one that shows made for this session.
+#[derive(Clone, Copy, Debug)]
+pub struct Showing<'a> {
+    pub device: Ipv6Addr,
+    pub client: Ipv6Addr,
+    pub viewer: &'a ViewerKey,
+}
+
+/// Opens the control stream of a direct session (K4 Section 15.2). The link closes it when it no longer permits
+/// one of the two devices (LNK-004). No credential is sent here.
+///
+/// # Errors
+/// As [`wake_through`]; `PermissionDenied` also when the device cannot show itself, and `InvalidData` from a link
+/// of the hub that does not know the request.
+pub async fn direct_session(policy: &AddressPolicy, showing: Showing<'_>) -> io::Result<Reached> {
+    let Showing {
+        device,
+        client,
+        viewer,
+    } = showing;
+    if !LINK_DEVICES.contains(&client) {
+        return Err(io::ErrorKind::PermissionDenied.into());
+    }
+    asked_of(
+        policy,
+        device,
+        format!("session {device} {client} {viewer}\n"),
+    )
+    .await
+    .map(Reached::Link)
+}
+
+/// Asks the link device `device` with `line`, when the policy permits the device.
+async fn asked_of(
+    policy: &AddressPolicy,
+    device: Ipv6Addr,
+    line: String,
+) -> io::Result<UnixStream> {
     if !LINK_DEVICES.contains(&device) || !policy.permits(IpAddr::V6(device)) {
         return Err(io::ErrorKind::PermissionDenied.into());
     }
     let socket = policy.link_dial().ok_or(io::ErrorKind::NotConnected)?;
-    tokio::time::timeout(
-        LINK_ANSWER,
-        dial_line(socket, format!("os-update {device}\n")),
-    )
-    .await
-    .map_err(|_| io::ErrorKind::TimedOut)?
-    .map(Reached::Link)
+    tokio::time::timeout(LINK_ANSWER, dial_line(socket, line))
+        .await
+        .map_err(|_| io::ErrorKind::TimedOut)?
 }
 
 /// Asks the link device `device` to send a Wake-on-LAN packet for `mac` to the broadcast address
@@ -164,18 +203,10 @@ pub async fn wake_through(
     device: Ipv6Addr,
     mac: [u8; 6],
 ) -> io::Result<()> {
-    if !LINK_DEVICES.contains(&device) || !policy.permits(IpAddr::V6(device)) {
-        return Err(io::ErrorKind::PermissionDenied.into());
-    }
-    let socket = policy.link_dial().ok_or(io::ErrorKind::NotConnected)?;
     let mac = daemon_core::readings::network::hardware_text(mac);
-    tokio::time::timeout(
-        LINK_ANSWER,
-        dial_line(socket, format!("wake {device} {mac}\n")),
-    )
-    .await
-    .map_err(|_| io::ErrorKind::TimedOut)?
-    .map(drop)
+    asked_of(policy, device, format!("wake {device} {mac}\n"))
+        .await
+        .map(drop)
 }
 
 async fn dial_line(socket: &Path, line: String) -> io::Result<UnixStream> {

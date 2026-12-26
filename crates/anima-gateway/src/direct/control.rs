@@ -1,10 +1,11 @@
 //! The control stream of a direct session, as the relay's session (K4 Section 15.2).
 
-use session_relay::control::{FromDevice, FromHub, Lines, write_line};
+use session_relay::control::{FromDevice, FromHub, HERE, LineError, Lines, write_here, write_line};
 use session_relay::{Cause, ClientReport, GatewayLag, Session};
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
+use tokio::time::timeout;
 
 /// A report that finds no room is left out: the next one says the same, newer.
 const WAITING_LINES: usize = 16;
@@ -23,8 +24,13 @@ impl<R: AsyncRead + Unpin> Control<R> {
     {
         let (to_hub, mut lines) = mpsc::channel::<FromDevice>(WAITING_LINES);
         let written = tokio::spawn(async move {
-            while let Some(line) = lines.recv().await {
-                if write_line(&mut to, &line).await.is_err() {
+            loop {
+                let written = match timeout(HERE, lines.recv()).await {
+                    Ok(Some(line)) => write_line(&mut to, &line).await,
+                    Ok(None) => return,
+                    Err(_) => write_here(&mut to).await,
+                };
+                if written.is_err() {
                     // The stream is gone both ways: the reading side ends the session.
                     return;
                 }
@@ -45,7 +51,7 @@ impl<R: AsyncRead + Unpin> Control<R> {
     pub(super) async fn next(&mut self) -> Result<FromHub, Cause> {
         match self.from_hub.next().await {
             Ok(Some(line)) => Ok(line),
-            Ok(None) => Err(Cause::HubShutdown),
+            Ok(None) | Err(LineError::Silent) => Err(Cause::HubShutdown),
             Err(_) => Err(Cause::GatewayError),
         }
     }

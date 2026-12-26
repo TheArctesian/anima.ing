@@ -612,10 +612,12 @@ client ─ws─ link of the viewer ══ direct path ══ link of the shown d
 3. The hub answers with the address of the shown device for this session, or with the reason why the session must use the hub.
 4. The link of the client's computer connects to the address, also through a relay at first. When the path is direct, it opens one port on `127.0.0.1`, and the
    client opens the request of Section 2 there, with the same query and the same subprotocols.
-5. When that did not happen 5 seconds after step 2, the client opens `/tunnel` of the hub with the same ticket (DRS-011).
+5. When that did not happen 5 seconds after step 2, the client opens `/tunnel` of the hub with the same ticket (DRS-011). It then goes through the hub to that device
+   for 5 minutes, so that not each start waits for a path that is not there.
 
 `openDirectSession` needs the ticket of step 1: not yet used, not expired, of the same operator and of the same client address. For another ticket the answer
-is NOT_FOUND. The hub offers a direct session only when each of these is true. If not, the answer has the reason and the ticket stays good:
+is NOT_FOUND. While the shown device holds an offer for the ticket, a second call is also NOT_FOUND. The answer has `address`, or `hubReason` with the reason why
+the session goes through the hub; the ticket then stays good. The hub offers a direct session only when each of these is true:
 
 | Condition | Reason in the answer |
 | --- | --- |
@@ -625,13 +627,17 @@ is NOT_FOUND. The hub offers a direct session only when each of these is true. I
 | The session needs no function that the gateway of the shown device lacks: for RDP, sound, the microphone and the shared drive are off | `SETTINGS` |
 | No packet to wake the device was sent for this ticket | `SETTINGS` |
 | The device has no rule that limits the session: view only is off, and copy and paste are on. This condition goes away when the security review of DRS-T6 passes (OD-DRS3) | `RESTRICTED` |
-| The link of the hub, and the link and the gateway of the shown device, can carry a direct session | `NOT_SUPPORTED` |
+| It is an RDP or VNC session (terminal sessions are DRS-T7), and the link of the hub, and the link and the gateway of the shown device, can carry a direct session | `NOT_SUPPORTED` |
 | The shown device gave its address in 4 seconds | `NOT_ANSWERED` |
 
 A hub whose relay admits only the keys that the hub reported ([hosted-relay-keys.md](hosted-relay-keys.md)) carries no direct session: that relay would refuse the
 keys that the two links make for one session. Its link answers `refused` at once.
 
-A device of before this section does not answer the line of Section 15.2. The hub keeps that for 10 minutes, so that not each start waits for it.
+A device of before this section does not answer the line of Section 15.2. The hub keeps that for 10 minutes, so that not each start waits for it. A device
+that answered the line but gave no address, or that is not connected, is asked again at the next start.
+
+The hub reads the record of the device again when the client made its request. If the session could then not go direct, or the host of the device is another one,
+the device gets `refuse` 503 and no credential.
 
 The address is a secret (LNK-008): it holds the preshared key of the session. It goes only to the client that asked, and never to a log.
 
@@ -656,7 +662,10 @@ in each line, with at most 65,536 bytes, in both directions. The hub link carrie
 - `policy` has `desktop` (`rdp` or `vnc`), `view_only`, `picture` (`drawn` or `passed`), `transfer` (`upload`, `download`, `copy`, `paste`), `microphone` and
   `shared_drive`. `values` has the values of `connect` (Section 3) by name. There is no `audio`, because sound does not go direct, and no `video`, because the device
   knows what the client asked for.
+- A side that said nothing for 15 seconds writes an empty line. After 45 seconds with no byte, the other side is gone and the stream counts as closed. So a shown
+  device whose hub is gone, and which can then not hear that a device was removed, ends the session itself.
 - An unknown field in `open` ends the session: a device must not run a session with a rule that it does not know.
+- The hub closes the stream with no line when the ticket was used at `/tunnel`, ended or expired before `redeem`.
 - `cause` and `detail` are names from a fixed list. The device sends no text of its own, so no text of a device or of a display server reaches the hub this way (D-11).
 - A line that does not read, an unknown `type`, or a line out of its order ends the session with `GATEWAY_ERROR`.
 - `open` holds the credential of the device. It leaves the hub only after the ticket was redeemed (SEC-002), goes only to the device that it belongs to
@@ -678,7 +687,9 @@ in each line, with at most 65,536 bytes, in both directions. The hub link carrie
 ### 15.4 What the client and the hub show
 
 - `SessionQuality.direct` is `true` for a direct session and `false` for one through the hub. `hubRoundTripMs` is then the round trip to the shown device, as the tunnel's `ping` measures it.
-- The client shows "Direct" or "Through the hub", with the reason of Section 15.1.
+- The client shows "Direct" or "Through the hub", with the reason of Section 15.1. It has two reasons of its own: the application has no link (a browser, a phone, an
+  older application), and there was no direct path. An error in the answer to `openDirectSession` shows as `NOT_SUPPORTED`, because an older hub does not know the mutation.
+- The path, the network and the relay that the hub reports are those of the hub to the device. The client does not show them for a direct session, and gives no notice of a relay.
 
 ### 15.5 Tests the owners must have
 

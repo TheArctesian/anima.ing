@@ -1,11 +1,12 @@
 //! What the hub holds in memory about sessions (D-1, R-032, SEC-006, SEC-007, RA-034).
 
 mod changes;
+mod direct;
 mod quality;
 mod tunnel;
 
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     sync::{Arc, Mutex, MutexGuard, PoisonError},
     time::Duration,
 };
@@ -14,6 +15,7 @@ use chrono::{DateTime, Utc};
 use session_relay::TicketHash;
 use tokio::sync::watch;
 
+pub(super) use self::direct::Offer;
 pub use self::quality::LiveQuality;
 pub(super) use self::tunnel::{Closing, FilesRelay};
 pub use self::tunnel::{EndCause, Tunnel};
@@ -31,7 +33,7 @@ use super::{
 };
 use crate::{
     fleet::{targets::AddressPolicy, trust::Sightings},
-    ids::SessionId,
+    ids::{DeviceId, SessionId},
 };
 
 /// Bounds what one operator can hold by starting sessions in a loop; spent tickets count too.
@@ -45,6 +47,10 @@ struct State {
     tickets: HashMap<TicketHash, PendingTicket>,
     /// Refused tickets, kept without their token until they expire so the sweep ends their rows.
     spent: HashMap<SessionId, PendingTicket>,
+    /// The sessions whose ticket has the offer of a direct session.
+    offers: HashSet<SessionId>,
+    /// The devices that did not answer for a direct session, each until when the hub does not ask it again.
+    unanswered: HashMap<DeviceId, DateTime<Utc>>,
     tunnels: HashMap<SessionId, EndSignal>,
     files_relays: HashMap<u64, EndSignal>,
     next_files_relay: u64,
@@ -246,13 +252,18 @@ impl Live {
         now: DateTime<Utc>,
     ) -> Result<Redeemed, Refused> {
         let hash = TicketHash::of(presented.token).ok_or(Refused)?;
+        self.redeem_when(hash, |ticket| ticket.admits(&presented, now))
+    }
+
+    fn redeem_when(
+        &self,
+        hash: TicketHash,
+        admits: impl FnOnce(&PendingTicket) -> bool,
+    ) -> Result<Redeemed, Refused> {
         self.device_screens.discard(hash);
         let mut state = self.state();
         let ticket = state.tickets.remove(&hash).ok_or(Refused)?;
-        if !ticket.admits(&presented, now)
-            || state.shutting_down
-            || state.tunnels.contains_key(&ticket.session)
-        {
+        if !admits(&ticket) || state.shutting_down || state.tunnels.contains_key(&ticket.session) {
             state.spent.insert(ticket.session, ticket);
             return Err(Refused);
         }

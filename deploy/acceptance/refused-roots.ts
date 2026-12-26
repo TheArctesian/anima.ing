@@ -16,6 +16,7 @@ export const REFUSED_ROOTS: readonly string[] = [
   "selectHostingDomainZone",
   "selectHostingDomainIngress",
   "startSession",
+  "openDirectSession",
   "openFiles",
   "setSshCredential",
   "clearSshCredential",

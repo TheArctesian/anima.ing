@@ -58,6 +58,8 @@ pub trait SessionPaths: Send + Sync {
 pub struct SessionQuality {
     numbers: QualityNumbers,
     route: Option<Route>,
+    /// `None` for an ended session.
+    direct: Option<bool>,
 }
 
 #[Object]
@@ -103,6 +105,11 @@ impl SessionQuality {
         self.route.as_ref()?.relay.as_deref()
     }
 
+    /// Whether the session goes directly between the client and its device (DRS-008, K4 Section 15.4).
+    async fn direct(&self) -> Option<bool> {
+        self.direct
+    }
+
     async fn reports(&self) -> i32 {
         i32::try_from(self.numbers.reports).unwrap_or(i32::MAX)
     }
@@ -114,17 +121,33 @@ pub(super) async fn of(ctx: &Context<'_>, session: &Session) -> Result<Option<Se
         return Ok(session.summary.map(|numbers| SessionQuality {
             numbers,
             route: None,
+            direct: None,
         }));
     }
     let live = schema_dependency::<crate::fleet::sessions::Live>(ctx)?;
-    let Some(LiveQuality { numbers, link }) = live.quality(session.id) else {
+    let Some(LiveQuality {
+        numbers,
+        link,
+        direct,
+    }) = live.quality(session.id)
+    else {
         return Ok(None);
     };
     let route = match ctx.data_opt::<Arc<dyn SessionPaths>>() {
+        // The client takes this way only over a direct path (K4 Section 15.1).
+        _ if direct => Some(Route {
+            path: SessionPath::Direct,
+            network: SessionNetwork::Link,
+            relay: None,
+        }),
         Some(paths) => route(ctx, paths.as_ref(), link, session.device).await,
         None => None,
     };
-    Ok(Some(SessionQuality { numbers, route }))
+    Ok(Some(SessionQuality {
+        numbers,
+        route,
+        direct: Some(direct),
+    }))
 }
 
 async fn route(

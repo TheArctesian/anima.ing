@@ -41,6 +41,11 @@ impl Tunnel {
         self.live.quality.through_link(self.session, address);
     }
 
+    /// The session goes directly between the client and its device, at `address` on the link (DRS-008).
+    pub(in crate::fleet::sessions) fn went_direct(&self, address: IpAddr) {
+        self.live.quality.went_direct(self.session, address);
+    }
+
     /// The mean of each number heard so far (CMD-043); `None` when nothing was heard.
     pub(in crate::fleet::sessions) fn quality_summary(&self) -> Option<QualityNumbers> {
         self.live.quality.summary(self.session)

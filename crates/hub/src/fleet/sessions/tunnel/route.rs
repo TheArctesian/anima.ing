@@ -22,6 +22,7 @@ use zeroize::Zeroizing;
 
 use session_relay::{CLIENT_IDLE, GATEWAY_SILENCE, asked};
 
+use super::opening::Checks;
 use crate::{
     clock::Clock,
     fleet::{
@@ -88,6 +89,17 @@ pub(super) struct Route {
     /// The tickets and tunnels, and the target rule for the device's host (R-032).
     pub(super) live: Live,
     pub(super) timing: Timing,
+}
+
+impl Route {
+    pub(super) fn checks(&self) -> Checks<'_> {
+        Checks {
+            db: &self.db,
+            vault: &self.vault,
+            policy: self.live.policy(),
+            timing: self.timing,
+        }
+    }
 }
 
 /// The `/tunnel` route for RDP and VNC sessions (K3, K4 Section 2) over `serving`, with

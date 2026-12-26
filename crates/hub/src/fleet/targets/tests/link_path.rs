@@ -25,6 +25,17 @@ pub(crate) enum Link {
 }
 
 pub(crate) fn link(behaviour: Link) -> (tempfile::TempDir, AddressPolicy) {
+    let (folder, policy, listener) = dial_socket();
+    tokio::spawn(async move {
+        while let Ok(stream) = accept(&listener).await {
+            tokio::spawn(serve(stream, behaviour));
+        }
+    });
+    (folder, policy)
+}
+
+/// The dial socket of a link that the test itself serves, and a policy that uses it.
+pub(crate) fn dial_socket() -> (tempfile::TempDir, AddressPolicy, UnixListener) {
     let folder = tempfile::tempdir().unwrap();
     #[cfg(unix)]
     fs::set_permissions(folder.path(), fs::Permissions::from_mode(0o700)).unwrap();
@@ -32,12 +43,8 @@ pub(crate) fn link(behaviour: Link) -> (tempfile::TempDir, AddressPolicy) {
     #[cfg(windows)]
     anima_windows::files::protect(path.parent().unwrap()).unwrap();
     let listener = UnixListener::bind(&path).unwrap();
-    tokio::spawn(async move {
-        while let Ok(stream) = accept(&listener).await {
-            tokio::spawn(serve(stream, behaviour));
-        }
-    });
-    (folder, AddressPolicy::default().reaching_link(Some(path)))
+    let policy = AddressPolicy::default().reaching_link(Some(path));
+    (folder, policy, listener)
 }
 
 async fn serve(stream: UnixStream, behaviour: Link) {
@@ -150,11 +157,11 @@ fn only_the_range_of_the_link_is_on_the_link() {
 }
 
 #[cfg(windows)]
-use anima_windows::socket::{Listener as UnixListener, Stream as UnixStream};
+pub(crate) use anima_windows::socket::{Listener as UnixListener, Stream as UnixStream};
 #[cfg(unix)]
-use tokio::net::{UnixListener, UnixStream};
+pub(crate) use tokio::net::{UnixListener, UnixStream};
 
-async fn accept(listener: &UnixListener) -> std::io::Result<UnixStream> {
+pub(crate) async fn accept(listener: &UnixListener) -> std::io::Result<UnixStream> {
     #[cfg(unix)]
     return listener.accept().await.map(|(stream, _)| stream);
     #[cfg(windows)]
