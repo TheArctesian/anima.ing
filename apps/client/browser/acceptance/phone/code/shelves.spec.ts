@@ -151,8 +151,14 @@ test('DS-14: correct a past time without losing the selected phone date', async 
   await page.screenshot({ path: info.outputPath('past.png'), animations: 'disabled', scale: 'css' });
   await expect(alert).toBeInViewport({ ratio: 0.99 });
   await expect(date).toHaveValue(original);
+  await expect(date).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(time).toHaveAttribute('aria-invalid', 'true');
+  await expect(time).toHaveAccessibleDescription(/in the future/);
+  await expect(time).toBeFocused();
   expect(writes).toEqual([]);
   await time.fill('13:45');
+  await expect(alert).toBeHidden();
+  await expect(time).not.toHaveAttribute('aria-invalid', 'true');
   await submit.tap();
   await expect(custom).toBeHidden();
   await page.getByRole('button', { name: /^Snoozed/ }).tap();
