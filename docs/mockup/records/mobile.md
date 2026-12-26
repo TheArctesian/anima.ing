@@ -170,3 +170,9 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `f897059b38d42259b3ffd4bf525f1ecf1bcdf93c` (2026-12-26). WebKit. With two displays at 356px the OpenDyslexic typing cue keeps 8px clear of the rounded edge. At 390px the light keyboard remains aligned. 21 browser checks passed across three engines.
 
 - Compared: `734badbda0e861bbf5ced34cba15def0b5fcd253` (2026-12-26). WebKit. At 390px the active keyboard key sits beside Typing. At 320px with doubled text the compact keyboard remains visible and aligned beside shortcuts. 18 browser checks passed across three engines.
+
+- Compared: `737e399ee83ead86e29b91bc938c47434c42c1e4` (2026-12-26, MOB-010). In Settings the Leave hub and Runner actions are at least 44 px high. The Leave button has equal insets. The opaque confirmation keeps a key store error readable. Runner retains the last report if a refresh fails. I checked both error states in WebKit at 320 px dark, 390 px light and 600 px dark with double text. All 18 synthetic Android Leave and iOS Runner cases in `apps/client/browser/acceptance/phone/settings` passed across three engines.
+
+- Compared: `f168141b24485bf827f0f3c0816fb5424e06bf70` (2026-12-26, MOB-010). Reviewed the 320px Runner failure and Leave retry dialogs plus the 390px unavailable state. Stale data stays labelled and retry and cancel remain reachable. All 21 browser checks passed.
+
+- Compared: `786d4b7f2aee5a958e44703c45b51694b23064d2` (2026-12-26). Reviewed the shared phone Settings and confirmation controls on the merged WebKit build. At 320px the cleanup warning wraps above Cancel and Leave hub. The retained runner report remains readable after a failed refresh. The 390px light Leave action fits above navigation. All 18 focused browser checks passed across Chromium, Firefox and WebKit.

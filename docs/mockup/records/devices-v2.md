@@ -98,3 +98,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `540e20883c9a7dc725ebc19bfa1c85c5cfe3bf24` (2026-12-26, DS-02). At 320 × 480 the warning stays above phone navigation. With 125% OpenDyslexic the full address and age fit below the outage message. Try again scrolls clear of the folded stack. Expanded notices temporarily cover content until Show fewer is pressed. 39 browser checks passed with simulated insets and keyboard.
 
 - Compared: `bd1bede6f35b9e6ae9ea0233343f025af51d43b5` (2026-12-26). WebKit shows the map controls above the collapsed Logs strip. The device inventory and sidebar stay separate and the full log opens with the time range above its results. 18 checks passed.
+
+- Compared: `9f7a483bfbd2a84ea6ef1baf25473ae83f273f50` (2026-12-26). WebKit kept the GPU facts aligned under hardware profile names, retry visible under unavailable profiles, the enlarged network stack above phone navigation and both notices at the bottom of the light Devices view. All 57 focused browser checks passed across Chromium, Firefox and WebKit.
