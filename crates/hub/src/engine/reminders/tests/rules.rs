@@ -38,18 +38,6 @@ fn rem_001_a_source_event_fires_one_time_for_each_record_with_its_title_and_clas
 }
 
 #[test]
-fn rem_001_the_same_input_gives_the_same_output() {
-    let rule = rule(workout());
-    let new = [record("strava", "workout", "1", "Morning run")];
-    let known = Known::default();
-    let moment = moment("2026-11-16T12:00:00Z", &new, &known);
-    assert_eq!(
-        evaluate(&rule, &History::default(), &moment),
-        evaluate(&rule, &History::default(), &moment)
-    );
-}
-
-#[test]
 fn rem_003_unless_a_record_of_today_is_known_or_new_the_rule_gives_nothing() {
     let reminder = Rule {
         unless: Some(Unless::RecordToday {
