@@ -76,3 +76,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `4c604aeee` (2026-12-25, CVM-T4), the merge of `dev` with the new phone list into `cloud/own-install-code`, by source. The one layout file of `lib/devices` that differs from `1bfbe4fe5` is `own-cloud/ServerRow.svelte`, as at `45e8ad3d7`. The mockup does not draw this dialog. The Devices list and the phone list are as at `1bfbe4fe5`.
 
 - Compared: `027d125d0` (2026-12-26, CVM-T4), the merge of `dev` with the new request summary and phone bar into `cloud/own-install-code`, by source. The one layout file of `lib/devices`, `lib/events` and `lib/nav` that differs from `abd7803c6` is `own-cloud/ServerRow.svelte`, as at `4c604aeee`. The mockup does not draw this dialog. The lists and the bars are as at `abd7803c6`.
+
+- Compared: `5573d16d260b0ba64a6ba84129d6560f47373a61` (2026-12-26, DEV-011). Reviewed the 320px RDP and VNC editor warnings and the 640 × 320 Screen Sharing dialog. Warnings wrap and the close action remains visible. All 54 browser checks passed.
