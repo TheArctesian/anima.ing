@@ -13,6 +13,8 @@ for (const [width, theme] of [[320, 'dark'], [390, 'light'], [600, 'dark']] as c
     await expect(settings).toBeVisible();
     let release!: () => void;
     const read = new Promise<void>(resolve => { release = resolve; });
+    let refuse!: () => void;
+    const firstLogout = new Promise<void>(resolve => { refuse = resolve; });
     let logouts = 0;
     await page.route(`${HUB_ORIGIN}/graphql`, async route => {
       const query = route.request().postData() ?? '';
@@ -22,6 +24,7 @@ for (const [width, theme] of [[320, 'dark'], [390, 'light'], [600, 'dark']] as c
       }
       if (query.includes('mutation Logout ')) {
         logouts++;
+        if (logouts === 1) await firstLogout;
         if (logouts === 1) return route.fulfill({ json: { errors: [{ message: 'Busy', extensions: { code: 'INTERNAL' } }] } });
       }
       return route.fallback();
@@ -46,8 +49,15 @@ for (const [width, theme] of [[320, 'dark'], [390, 'light'], [600, 'dark']] as c
     }
     expect(await leave.evaluate(node => node.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
     await leave.tap();
+    await expect(leave).toHaveAttribute('aria-busy', 'true');
+    await leave.focus();
+    await expect(leave).toBeFocused();
+    await leave.press('Enter');
+    await expect.poll(() => logouts).toBe(1);
+    refuse();
     const error = page.getByRole('alert').filter({ hasText: 'this browser may still be signed in' });
     await expect(error).toBeVisible();
+    await expect(leave).toHaveAttribute('aria-busy', 'false');
     await error.scrollIntoViewIfNeeded();
     await page.screenshot({ path: test.info().outputPath('unconfirmed.png') });
     await leave.focus();
@@ -58,20 +68,29 @@ for (const [width, theme] of [[320, 'dark'], [390, 'light'], [600, 'dark']] as c
   });
 }
 
-test('SET-002: an unavailable account read leaves a clear message and the way out', async ({ page, watch }) => {
-  await page.setViewportSize({ width: 320, height: 640 });
-  await page.goto('/devices');
-  const settings = page.getByRole('link', { name: 'Settings', exact: true });
-  await expect(settings).toBeVisible();
-  await page.route(`${HUB_ORIGIN}/graphql`, async route => {
-    if (!route.request().postData()?.includes('query Me ')) return route.fallback();
-    await route.fulfill({ json: { errors: [{ message: 'Busy', extensions: { code: 'INTERNAL' } }] } });
+for (const [width, theme, enlarged] of [[320, 'dark', false], [320, 'dark', true], [390, 'light', false], [600, 'dark', false]] as const) {
+  test(`SET-002: an unavailable account read leaves a clear message and the way out${width === 320 && !enlarged ? '' : ' at ' + String(width) + 'px'}`, async ({ page, watch }) => {
+    await page.setViewportSize({ width, height: width === 600 ? 390 : 640 });
+    await page.addInitScript(value => localStorage.setItem('anima.theme', value), theme);
+    await page.goto('/devices');
+    const settings = page.getByRole('link', { name: 'Settings', exact: true });
+    await expect(settings).toBeVisible();
+    await page.route(`${HUB_ORIGIN}/graphql`, async route => {
+      if (!route.request().postData()?.includes('query Me ')) return route.fallback();
+      await route.fulfill({ json: { errors: [{ message: 'Busy', extensions: { code: 'INTERNAL' } }] } });
+    });
+    await settings.tap();
+    if (enlarged) await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    await expect(page.getByRole('alert').filter({ hasText: "Can't read who is signed in" })).toBeVisible();
+    await expect(page.getByText('Loading account…')).toHaveCount(0);
+    await expect(page.getByText('Two-factor', { exact: true })).toHaveCount(0);
+    const leave = page.getByRole('button', { name: 'Sign out', exact: true });
+    await expect(leave).toBeEnabled();
+    await leave.focus();
+    await expect(leave).toBeFocused();
+    await expect(leave).toBeInViewport({ ratio: 0.99 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await page.screenshot({ path: test.info().outputPath('unavailable.png') });
+    expect(watch.pageErrors).toEqual([]);
   });
-  await settings.tap();
-  await expect(page.getByRole('alert').filter({ hasText: "Can't read who is signed in" })).toBeVisible();
-  await expect(page.getByText('Loading account…')).toHaveCount(0);
-  await expect(page.getByText('Two-factor', { exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeEnabled();
-  await page.screenshot({ path: test.info().outputPath('unavailable.png') });
-  expect(watch.pageErrors).toEqual([]);
-});
+}
