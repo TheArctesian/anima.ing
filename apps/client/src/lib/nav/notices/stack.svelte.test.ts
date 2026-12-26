@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, expect, it, vi } from 'vitest';
+import { hostingSetup, settleHostingSetup } from '$lib/desktop/applications/setup.svelte';
 import { daemonInstalledNow } from '$lib/desktop/daemon/state.svelte';
 import { installAnimations } from '$lib/forms/animations.fixture';
 import type { HubStatus } from '$lib/hub/hub';
@@ -27,6 +28,7 @@ let app: ReturnType<typeof mount> | undefined;
 afterEach(async () => {
   if (app) await unmount(app);
   daemonInstalledNow.shown = false;
+  settleHostingSetup();
   document.body.replaceChildren();
   delete document.documentElement.dataset['motion'];
   runs.length = 0;
@@ -113,4 +115,21 @@ it.each(['full', 'reduce'])('keeps the network warning visible through resize wi
   flushSync();
   expect(cards.hasAttribute('data-scroll')).toBe(true);
   expect(document.querySelector('button[aria-controls]')?.getAttribute('aria-expanded')).toBe('false');
+});
+
+it('keeps installation and outage announcements when hosting setup is dismissed (DS-02)', async () => {
+  hostingSetup.problem = 'The setup stopped before it finished.';
+  const { installed, warning } = show();
+  connection.set({ ...unreachable });
+  flushSync();
+  const setup = [...document.querySelectorAll('[role="status"]')].find(region =>
+    region.textContent?.includes('This computer does not host applications yet'));
+  expect(setup?.textContent).toContain('Set up hosting');
+  const close = setup?.querySelector<HTMLButtonElement>('button[aria-label="Close"]');
+  if (!close) throw new Error('Missing hosting setup dismissal');
+  close.click();
+  await vi.waitFor(() => expect(setup?.textContent?.trim()).toBe(''));
+  expect(hostingSetup.problem).toBeNull();
+  expect(installed.textContent).toContain('Your daemon is installed');
+  expect(warning.textContent).toContain('We can’t reach your hub');
 });

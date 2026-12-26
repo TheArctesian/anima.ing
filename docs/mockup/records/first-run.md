@@ -11,3 +11,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `d85188059` (2026-12-16, MA-8), by source. The countdown to the next code remains next to the sign-in steps. Only changed digits move.
 - Compared: `e0f1e78c0` (2026-12-25). Compared the welcome shell by source and checked sign-in in WebKit. The centred mark gains a muted surround above the existing column of actions.
+
+- Compared: `61218c8ab685c5bb79a8b6f370102ff9a03112d6` (2026-12-26, MOB-033). In the invite frame, a short phone leaves room for the correction and Back instead of the logo. The Android test checked the controls between system bars at 320 px wide and heights 480, 481, 540, 672, 673 and 844 px. The [mobile Joining panel](../mobile/index.html) keeps Retry below the message. All 15 invite and recovery cases passed in Chromium, WebKit and Firefox.

@@ -77,3 +77,7 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `e0cc3c767e901b8d03b40719083fa0a46f83c2a0` (2026-12-26, DEV-003). The WebKit view at 800 × 600 with text at 200% matches the new figure after closing VNC and scrolling to mac-mini and World. The list and globe scroll separately above the Logs header. At 1280 × 720 the restored globe is beside the list.
 
 - Compared: `73e4587e85d48bab7dd2d5f2652ee9dd25b2dd22` (2026-12-26, NAV-005). At 800 × 600 and doubled text, the 120 px rail fits the session badge. Live sessions scroll within the available height. The restored map has separate error and warning counts alongside Check recovered. The inventory still scrolls independently above the map. All 27 synthetic checks passed, including the compact header and manual sidebar override.
+
+- Compared: `beab1cf818ab0e6a618cceb18d4c140418c7861e` (2026-12-26, NET-004). Compared the folded and expanded warnings in WebKit at 320 px. At 200% OpenDyslexic the address and age fit above the bar at 844 px tall and remain readable at the end of the scroll area at 480 px tall. The retry control clears the folded stack at 125%. All 39 synthetic browser checks passed. Native system bars still require device verification.
+
+- Compared: `30cbe24240c02269d8172951176cecbeeb6808a6` (2026-12-26). HSE-015. The narrow expired request wraps its identifier above the phone bar. The new modal uses the shared dev rules. All 15 route checks passed.
