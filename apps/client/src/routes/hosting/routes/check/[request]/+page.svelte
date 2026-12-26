@@ -20,8 +20,11 @@
   let saved = $state.raw<SavedProof | null>(null);
   let code = $state<string | number | null>('');
   let problem = $state('');
+  let issue = $state<HTMLParagraphElement>();
   let submitting = $state(false);
   let readRevision = $state(0);
+  let keyboardRetry = false;
+  let reviewHeading = $state<HTMLHeadingElement>();
   let resultHeading = $state<HTMLElement | null>(null);
 
   function current(target: string, revision: number): boolean {
@@ -70,17 +73,35 @@
     problem = '';
     code = '';
     submitting = false;
-    void read(target, revision);
+    const restore = keyboardRetry;
+    keyboardRetry = false;
+    void read(target, revision).then(async () => {
+      if (!restore) return;
+      // The loading state removes the button. Respect a newer focus choice during a slow read.
+      await tick();
+      if (current(target, revision) && document.activeElement === document.body) reviewHeading?.focus();
+    });
   });
 
-  function reload(): void {
+  function reload(event: MouseEvent): void {
+    keyboardRetry = event.detail === 0;
     readRevision += 1;
+  }
+
+  // A disabled submit button loses focus. Keep the recovery message above the phone toast.
+  async function revealIssue(target: string, revision: number, previous: Element | null): Promise<void> {
+    await tick();
+    if (!current(target, revision) || !issue) return;
+    if (document.activeElement !== previous && document.activeElement !== document.body) return;
+    issue.focus({ preventScroll: true });
+    issue.scrollIntoView({ block: 'start' });
   }
 
   async function approve(event: SubmitEvent, proposal: Review): Promise<void> {
     event.preventDefault();
     if (submitting || problem !== '' || saved === null || typeof code !== 'string' || !/^[0-9]{6}$/u.test(code)) return;
     const revision = readRevision;
+    const previous = document.activeElement;
     submitting = true;
     const result = calls.approve({ id: proposal.id, revision: proposal.revision, totpCode: code });
     code = '';
@@ -97,6 +118,7 @@
         problem = !answer.ok && answer.error.code === 'FORBIDDEN'
           ? 'Approval was refused. Read the request again before using another code.'
           : 'The Hub did not confirm the result. Read this request again to see its saved state.';
+        await revealIssue(proposal.id, revision, previous);
       }
     } finally {
       if (current(proposal.id, revision)) submitting = false;
@@ -108,16 +130,16 @@
   <LoadingState label="Reading route check review" />
 {:else if loadState === 'unavailable' || request === null}
   <section class="route-review" aria-labelledby={titleId}>
-    <h2 id={titleId}>Route check unavailable</h2>
+    <h2 id={titleId} bind:this={reviewHeading} tabindex="-1">Route check unavailable</h2>
     <p>Sign in as the operator who owns this request.</p>
-    <FormButton tone="ghost" onclick={reload}>Read again</FormButton>
+    <FormButton onclick={reload}>Read again</FormButton>
   </section>
 {:else}
   {@const proposal = request}
   <section class="route-review" aria-labelledby={titleId}>
     <header class="heading">
       <div>
-        <h2 id={titleId}>Review route DNS check</h2>
+        <h2 id={titleId} bind:this={reviewHeading} tabindex="-1">Review route DNS check</h2>
         <p class="name">{proposal.name}</p>
       </div>
       <p role="status">{statusOf(proposal)}</p>
@@ -133,7 +155,7 @@
           <div><dt>Proof</dt><dd>{proofWords[receipt.proof]}</dd></div>
           <div><dt>Consecutive unsuccessful checks</dt><dd>{receipt.failedReads}</dd></div>
         </dl>
-        <p><a href={resolve(`/hosting/routes?route=${encodeURIComponent(proposal.routeId)}`)}>Open route for current serving state</a></p>
+        <p><a tabindex="0" href={resolve(`/hosting/routes?route=${encodeURIComponent(proposal.routeId)}`)}>Open route for current serving state</a></p>
       </section>
     {/if}
 
@@ -145,7 +167,7 @@
       {#if proposal.listenPort !== null}<div><dt>Listen port</dt><dd>{proposal.listenPort}</dd></div>{/if}
       {#if proposal.protocol !== null}<div><dt>Protocol</dt><dd>{proposal.protocol}</dd></div>{/if}
       <div class="wide"><dt>Application</dt><dd><code>{proposal.applicationId}</code></dd></div>
-      <div class="wide"><dt>Machine</dt><dd><a href={resolve('/hosting/machines/[machine]', { machine: proposal.deviceId })}><code>{proposal.deviceId}</code></a></dd></div>
+      <div class="wide"><dt>Machine</dt><dd><a tabindex="0" href={resolve('/hosting/machines/[machine]', { machine: proposal.deviceId })}><code>{proposal.deviceId}</code></a></dd></div>
       <div class="wide"><dt>Exact route</dt><dd><code>{proposal.routeId}</code></dd></div>
     </dl>
 
@@ -168,7 +190,7 @@
     {:else if proposal.state === 'EXPIRED' || proposal.state === 'NOT_APPLIED' || proposal.state === 'INDETERMINATE' || proposal.blocker === 'REVIEW_STALE'}
       <p>Prepare a new request for another check of this route.</p>
     {/if}
-    {#if problem !== ''}<p role="alert">{problem}</p>{/if}
+    {#if problem !== ''}<p role="alert" tabindex="-1" bind:this={issue}>{problem}</p>{/if}
     <footer>
       <div>Request <code>{proposal.id}</code> · Revision {proposal.revision}</div>
       {#if proposal.state === 'PENDING_REVIEW'}<div>Approve by <time datetime={proposal.expiresAt}>{date.format(new Date(proposal.expiresAt))}</time></div>{/if}
@@ -176,3 +198,39 @@
     </footer>
   </section>
 {/if}
+
+<style>
+  .route-review a {
+    display: inline-block;
+    max-inline-size: 100%;
+  }
+
+  .route-review [role='alert'] {
+    padding-inline-start: var(--space-2);
+    border-inline-start: var(--border-focus) solid var(--status-warning);
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+    scroll-margin-block-start: var(--space-2);
+  }
+
+  /* Allow longer actions to wrap without shrinking their touch targets. */
+  @media (max-width: 767.98px) {
+    .route-review {
+      grid-template-columns: minmax(0, 1fr);
+      padding: var(--space-2);
+    }
+    .route-review :global(button) {
+      max-inline-size: 100%;
+      min-block-size: max(var(--control-md), var(--target-min-touch));
+      block-size: auto;
+      padding: var(--space-1) var(--space-2);
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .route-review a {
+      display: grid;
+      align-content: center;
+      min-block-size: var(--target-min-touch);
+    }
+  }
+</style>

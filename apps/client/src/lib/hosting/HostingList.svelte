@@ -329,6 +329,11 @@
     tr:not(.group) > [colspan] { grid-column: 1 / -1; }
   }
 
+  /* Keep evidence and recovery actions readable in a narrow machine column. */
+  @container (max-width: 8rem) {
+    tr.history > td { padding-inline: var(--space-1); }
+  }
+
   @container (max-width: 28rem) {
     tr:not(.group) > .action, tr.container-row > .action {
       grid-area: auto / 1 / auto / -1;
