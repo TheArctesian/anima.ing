@@ -59,6 +59,9 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `1bfbe4fe519d066f13094a8465c0f01bb4b92cc1` (2026-12-26, MOB-015, M2-18). The [390 px phone](../mobile/devices-search-390.png) starts with search and Add. Requests and history follow the list. The [320 px device row](../mobile/devices-connections-320.png) uses the desktop connection icons with individual touch targets. The desktop layout is unchanged.
 
+
+- Compared: `2eb7e4d8a1043e8eb62d475a4ddb53dd53660617` (2026-12-26, DEV-011 and DEV-028). Checked the device connection editors with the wrapping phone navigation in `f5b57aef5b`. At 320 px with double text the [save warning](../mobile/index.html#secret-refusal) stays above the bar and [sharing instructions](../mobile/sharing-large.png) scroll between the title and Close. At [800 px](../site-language/rdp-medium.png) Set up fits alongside RDP. Other dialogs keep their existing sizing.
+
 - Compared: `053e5ab0909e393e9fbb6d2de1346f59bebcceff` (2026-12-26, MOB-010 and MOB-015). At 320 px with 200% text the [five destinations wrap below the focused request](../mobile/device-request-firefox.png). Checked the request and bottom bar in Firefox, WebKit and Chromium. The desktop rail is unchanged.
 
 - Compared: `2569c9ab80b06be05b0b2cb2880b1a4af9cb87bf` (2026-12-26, MOB-015). The [request summary](../mobile/device-request-firefox.png) uses the small text token and narrower inline padding. At 320 px and double text the count fits one line and its touch target remains at least 44 px high.
@@ -73,6 +76,8 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `90de6e93229051e193ece48987191f557ac3acff` (2026-12-26, RA-006 and DEV-003). Combined the VNC controls with map recovery. The phone and desktop shortcuts retain their reviewed layout. The 800 px camera recovers on return but the enlarged list still clips. The map guard leaves terminal and remote file controls unchanged.
 
+- Compared: `01541e4b706e9ec37b9aee70198dce1ccaa2ffa3` (2026-12-26, DEV-011). Reviewed WebKit credential refusal and VNC and RDP certificate warnings with enlarged text. Fingerprints wrap between bytes and remain scrollable.
+
 - Compared: `c64909633` (CVM-T4, 2026-12-24), by source. In the dialog "Server in your own cloud" the button "Install command" is also on a server that Anima ordered and that did not join. The mockup does not draw this dialog, and the Devices list is unchanged.
 
 - Compared: `45e8ad3d7` (2026-12-25, CVM-T4), the merge of `dev` into `cloud/own-install-code`, by source. The one layout file of `lib/devices` that differs from `a52cbf47b` is `own-cloud/ServerRow.svelte`: the button "Install command" shows when the hub says that the server takes a new install code. The mockup does not draw this dialog, and the Devices list is unchanged.
@@ -84,3 +89,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `e0cc3c767e901b8d03b40719083fa0a46f83c2a0` (2026-12-26, DEV-003). The WebKit view at 800 × 600 with text at 200% matches the new figure after closing VNC and scrolling to mac-mini and World. The list and globe scroll separately above the Logs header. At 1280 × 720 the restored globe is beside the list.
 
 - Compared: `5bccd1f9186a284639fb3cc910856d946f6dc61e` (2026-12-26, DEV-003). At 800 × 600 and double text size, the WebKit view after VNC now keeps the device row above the map and the Logs header in view. The list and map scroll independently. The phone History, keyboard and retained map checks passed across three engines.
+
+- Compared: `5573d16d260b0ba64a6ba84129d6560f47373a61` (2026-12-26, DEV-011). Reviewed the 320px RDP and VNC editor warnings and the 640 × 320 Screen Sharing dialog. Warnings wrap and the close action remains visible. All 54 browser checks passed.

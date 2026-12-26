@@ -117,15 +117,19 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `1bfbe4fe519d066f13094a8465c0f01bb4b92cc1` (2026-12-26, MOB-015, M2-18). The [390 px phone](../mobile/devices-search-390.png) starts with search and Add. Requests and history follow the list. The [320 px device row](../mobile/devices-connections-320.png) uses the desktop connection icons with individual touch targets. The desktop layout is unchanged.
 
-- Compared: `273c02da1429a524649c3b73c4d219cee87c354b` (2026-12-26, MOB-010). Phone Settings shows the hub address above the status at [390 px](../mobile/hub-390.png). At [320 px and 200% text](../mobile/hub-320.png), the address wraps at a domain boundary below the Hub label. The status fits on one line in WebKit, Firefox and Chromium. Desktop screens are unchanged.
-
-- Compared: `fef451a99a7807244fcea7afd14f266965e74c17` (2026-12-26, MOB-010). Phone Settings now uses the existing neutral dot and Unknown label when the check is inconclusive. The reachable row at 320 px with double text and 390 px still matches both reviewed WebKit captures byte for byte. All eight state checks passed.
+- Compared: `2eb7e4d8a1043e8eb62d475a4ddb53dd53660617` (2026-12-26, DEV-011 and DEV-028). Checked the device connection editors with the wrapping phone navigation in `f5b57aef5b`. At 320 px with double text the [save warning](../mobile/index.html#secret-refusal) stays above the bar and [sharing instructions](../mobile/sharing-large.png) scroll between the title and Close. At [800 px](../site-language/rdp-medium.png) Set up fits alongside RDP. Other dialogs keep their existing sizing.
 
 - Compared: `053e5ab0909e393e9fbb6d2de1346f59bebcceff` (2026-12-26, MOB-010 and MOB-015). At 320 px with 200% text the [five destinations wrap below the focused request](../mobile/device-request-firefox.png). Checked the request and bottom bar in Firefox, WebKit and Chromium. The desktop rail is unchanged.
 
 - Compared: `2569c9ab80b06be05b0b2cb2880b1a4af9cb87bf` (2026-12-26, MOB-015). The [request summary](../mobile/device-request-firefox.png) uses the small text token and narrower inline padding. At 320 px and double text the count fits one line and its touch target remains at least 44 px high.
 
 - Compared: `abd7803c6f417a84f85ca95065ff00cb0bb2e270` (2026-12-26, MOB-015). The native disclosure uses a separate chevron beside its label in the [collapsed list](../mobile/devices-search-390.png) and [expanded request](../mobile/device-request-firefox.png). The label and its container each fit one line in the local three-engine check.
+
+- Compared: `01541e4b706e9ec37b9aee70198dce1ccaa2ffa3` (2026-12-26, DEV-011). At 320 px the masked password field and refusal fit above both rows of navigation. Inspected the WebKit refusal and certificate messages after the dev sync.
+
+- Compared: `273c02da1429a524649c3b73c4d219cee87c354b` (2026-12-26, MOB-010). Phone Settings shows the hub address above the status at [390 px](../mobile/hub-390.png). At [320 px and 200% text](../mobile/hub-320.png), the address wraps at a domain boundary below the Hub label. The status fits on one line in WebKit, Firefox and Chromium. Desktop screens are unchanged.
+
+- Compared: `fef451a99a7807244fcea7afd14f266965e74c17` (2026-12-26, MOB-010). Phone Settings now uses the existing neutral dot and Unknown label when the check is inconclusive. The reachable row at 320 px with double text and 390 px still matches both reviewed WebKit captures byte for byte. All eight state checks passed.
 
 - Compared: `cbef7831e7cf5ecc5037fdc95b76044f4b538562` (2026-12-26, MOB-010). Confirmed the Hub status stays visible above the wrapping bar after resizing at 320 and 390 px. The whole row scrolls clear of navigation and both WebKit captures match the reviewed images.
 
@@ -138,3 +142,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `bb25073973a27bda340670c3ed17842fc8f323a4` (2026-12-26, TH185). WebKit [phone History](../mobile/index.html#phone-thread-search) matches the 320 px and 390 px images exactly. At 600 px the delivery branch crops the start of the next card more than the programme image. The History action, search and selected thread remain visible. Native gestures are unverified.
 
 - Compared: `b9d8c41c72ba874b2d69cc329cf3223d60f03353` (2026-12-26, TH185). In 600 × 390 WebKit the bottom fade moves with the list. Scrolling reveals the full last bot and both sections beneath it. All three engines passed the actionability check without opening a bot.
+
+- Compared: `5573d16d260b0ba64a6ba84129d6560f47373a61` (2026-12-26, DEV-011). Reviewed the 320px RDP and VNC editor warnings and the 640 × 320 Screen Sharing dialog. Warnings wrap and the close action remains visible. All 54 browser checks passed.

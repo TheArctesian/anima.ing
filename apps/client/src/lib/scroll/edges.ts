@@ -3,9 +3,10 @@ export function hiddenEdges(scrollStart: number, clientSize: number, scrollSize:
 }
 
 /** Marks each edge with content past it, so the stylesheet fades that edge (MAT-003, MAT-004). */
-export function edgeFade(body: HTMLElement): () => void {
+export function edgeFade(body: HTMLElement, keyboard = false): () => void {
   const mark = (): void => {
     const edges = hiddenEdges(body.scrollTop, body.clientHeight, body.scrollHeight);
+    if (keyboard) body.tabIndex = edges.start || edges.end ? 0 : -1;
     body.toggleAttribute('data-more-above', edges.start);
     body.toggleAttribute('data-more-below', edges.end);
   };

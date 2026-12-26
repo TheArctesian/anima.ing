@@ -29,3 +29,19 @@ it('MAT-003: a scrolling body is marked at the edge where its content scrolls, a
   expect(body.hasAttribute('data-more-below')).toBe(false);
   stop();
 });
+
+it('gives a keyboard stop only to an overflowing guide', () => {
+  const body = document.createElement('div');
+  let height = 90;
+  Object.defineProperty(body, 'clientHeight', { value: 100 });
+  Object.defineProperty(body, 'scrollHeight', { get: () => height });
+  const stop = edgeFade(body, true);
+  expect(body.tabIndex).toBe(-1);
+  height = 230;
+  body.dispatchEvent(new Event('scroll'));
+  expect(body.tabIndex).toBe(0);
+  body.scrollTop = 130;
+  body.dispatchEvent(new Event('scroll'));
+  expect(body.tabIndex).toBe(0);
+  stop();
+});

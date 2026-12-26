@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CertificateDetails from '$lib/devices/form/remote/CertificateDetails.svelte';
   import { tick } from 'svelte';
   import { openSharingSettings } from '$lib/desktop/system-settings';
   import FormButton from '$lib/forms/FormButton.svelte';
@@ -7,7 +8,7 @@
   import type { DeviceDetail } from '$lib/devices/api';
   import RemoteTest from '$lib/devices/form/remote/test/RemoteTest.svelte';
   import type { RemoteTestInput, RemoteTestResult } from '$lib/devices/form/remote/test/remote-test';
-  import { validUntil, vncWarning } from '$lib/devices/form/remote/warnings';
+  import { vncWarning } from '$lib/devices/form/remote/warnings';
   import type { DeviceFormValues } from '$lib/devices/form/values';
   import type { HubResult } from '$lib/hub/hub';
   import Icon from '$lib/icons/Icon.svelte';
@@ -121,12 +122,7 @@
       <div class="foot"><FormButton size="sm" onclick={showSetup}>Screen Sharing setup</FormButton></div>
     {/if}
     {#if device.vnc.serverCertificate}
-      <dl class="certificate" aria-label="VNC server certificate">
-        <dt>Fingerprint (SHA-256)</dt>
-        <dd>{device.vnc.serverCertificate.fingerprintSha256}</dd>
-        {#if device.vnc.serverCertificate.subject}<dt>Subject</dt><dd>{device.vnc.serverCertificate.subject}</dd>{/if}
-        {#if device.vnc.serverCertificate.notAfter}<dt>Valid until</dt><dd>{validUntil(device.vnc.serverCertificate.notAfter)}</dd>{/if}
-      </dl>
+      <div class="certificate"><CertificateDetails certificate={device.vnc.serverCertificate} label="VNC server certificate" /></div>
     {/if}
     {#if draft.values.vnc.enabled}
       <div class="foot">
@@ -137,13 +133,14 @@
 </div>
 
 {#if mac}
-  <Modal open={showSharing} title="Set up macOS Screen Sharing" onClose={() => { showSharing = false; }} dismissible>
+  <Modal size="guide" solid centered open={showSharing} title="Set up macOS Screen Sharing" onClose={() => { showSharing = false; }} dismissible>
     <ol class="steps">
       <li>On the Mac you want to control, open <strong>System Settings → General → Sharing</strong>.</li>
-      <li>Click the <strong>ⓘ</strong> next to <strong>Screen Sharing</strong> and turn it on.</li>
-      <li>Under <strong>Allow access for</strong>, make sure your Mac account is allowed, then click <strong>Done</strong>.</li>
-      <li>In Anima, test <strong>VNC</strong> on port <strong>5900</strong>, then choose <strong>VNC</strong> from the connect menu. When using your Mac username, enter that account’s password. For the separate VNC password from Sharing, leave the username blank.</li>
+      <li>Turn on <strong>Screen Sharing</strong> and select the information button beside it.</li>
+      <li>Under <strong>Allow access for</strong>, check that your account is listed. Select <strong>Done</strong>.</li>
+      <li>In Anima, test <strong>VNC</strong> on port <strong>5900</strong>. Choose <strong>VNC</strong> from the connect menu.</li>
     </ol>
+    <p class="account">Use your Mac username and password together. For a separate VNC password, leave the username blank.</p>
     {#if sharingProblem}<p role="alert">System Settings did not open. Follow the steps above on the Mac.</p>{/if}
     {#snippet footer()}
       <FormButton onclick={() => { showSharing = false; }}>Close</FormButton>
@@ -155,22 +152,28 @@
 {/if}
 
 <style>
-  .certificate {
-    display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    gap: var(--space-1) var(--space-3);
-    margin-block: var(--space-4);
-    font-size: var(--text-sm);
-  }
-
-  .certificate dt { color: var(--text-secondary); }
-  .certificate dd { margin: 0; font-family: var(--font-mono); overflow-wrap: anywhere; }
+  .certificate { margin-block-start: var(--space-4); }
 
   .steps {
     display: grid;
     gap: var(--space-3);
     margin: 0;
-    padding-inline-start: var(--space-5);
+    padding-inline-start: var(--space-6);
+    overflow-wrap: anywhere;
+  }
+
+  .steps li::marker {
+    color: var(--accent);
+    font-weight: var(--weight-medium);
+  }
+
+  .account {
+    margin: 0;
+    padding-block-start: var(--space-3);
+    border-block-start: var(--border-thin) solid var(--border-subtle);
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
   }
 
   .fields {
@@ -194,5 +197,9 @@
 
   .foot {
     margin-block-start: var(--space-4);
+  }
+
+  @container (max-width: 24rem) {
+    .fields { grid-template-columns: minmax(0, 1fr); }
   }
 </style>
