@@ -91,6 +91,10 @@ async function copyAndHide(page: Page, activate: Activate) {
   await capture(page, hide, 'copied');
   await activate(hide);
   await expect(panel).toHaveCount(0);
+  const status = page.getByRole('region', { name: 'About OwnTracks Recorder' }).locator('#install-reason');
+  await expect(status).toBeFocused({ timeout: 2500 });
+  await expect(status).toBeInViewport();
+  await page.screenshot({ path: test.info().outputPath('hidden.png'), animations: 'disabled', scale: 'css' });
   await expect(page.locator('body')).not.toContainText(SAMPLE);
 }
 
