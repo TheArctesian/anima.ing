@@ -28,7 +28,7 @@ function top(element: Element): number {
   const empty = document.querySelector('.chat')?.classList.contains('empty') === true;
   if (element.matches('.card')) return empty ? 300 : 500;
   if (element.matches('form.composer')) return empty ? 300 : 480;
-  return element.matches('.bubble') ? 100 : 0;
+  return element.matches('.exchange') ? 100 : 0;
 }
 
 beforeEach(() => {
@@ -73,18 +73,18 @@ it('moves the composer from its place on screen at the first send, and back at S
 
   write('Hello');
   press('Send');
-  expect(moved).toEqual([['composer', 280], ['bubble', 300]]);
+  expect(moved).toEqual([['composer', 280], ['exchange', 300]]);
 
   moved.length = 0;
   press('Stop');
   expect(moved).toEqual([['composer', 500]]);
 });
 
-it('opens a saved chat with no motion, and then moves only the message', async () => {
+it('opens a saved chat with no motion, and then moves only the new exchange', async () => {
   writeChat(KEY, null, { draft: 'Next', turns: [{ id: 'one', model: 'local', prompt: 'Hello', answer: 'Hi' }] });
   await open();
   expect(moved).toEqual([]);
 
   press('Send');
-  expect(moved).toEqual([['bubble', 500]]);
+  expect(moved).toEqual([['exchange', 500]]);
 });

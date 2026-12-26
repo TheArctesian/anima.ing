@@ -34,6 +34,7 @@ for (const theme of ['dark', 'light']) {
         await expect.poll(remaining).toBeLessThanOrEqual(1);
         await expect(end).toBeHidden();
 
+        await expect(scroller.locator('.exchange')).toHaveCSS('translate', 'none');
         await expect(scroller.locator('.bubble')).toHaveCSS('translate', 'none');
         await expect(answer.locator('.facts')).toHaveCSS('opacity', '1');
         // The prompt has finished rising. Its animation must not have scrolled the reply away.

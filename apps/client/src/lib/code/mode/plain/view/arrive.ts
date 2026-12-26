@@ -26,10 +26,10 @@ export function glide(form: HTMLElement, top: number): void {
   play(form, new DOMRect(box.left, box.top + top - now, box.width, box.height));
 }
 
-/** Call after the lane scrolled: the newest message leaves the composer, whose card stood at `top`, for its place. */
+/** Call after the lane scrolled: move the newest exchange as one so a fast reply stays below its prompt. */
 export function rise(lane: HTMLElement, top: number): void {
-  const bubble = [...lane.querySelectorAll<HTMLElement>('.exchange .bubble')].at(-1);
-  if (bubble === undefined) return;
-  const box = bubble.getBoundingClientRect();
-  if (box.top < top) play(bubble, new DOMRect(box.left, top, box.width, box.height));
+  const exchange = [...lane.querySelectorAll<HTMLElement>('.exchange')].at(-1);
+  if (exchange === undefined) return;
+  const box = exchange.getBoundingClientRect();
+  if (box.top < top) play(exchange, new DOMRect(box.left, top, box.width, box.height));
 }
