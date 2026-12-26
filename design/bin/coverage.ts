@@ -14,7 +14,11 @@ exclusive(root, () => {
   const proof = ledger(root);
   const records = proof.read('reviews.json') as Review[];
   const base = option('--base') ?? (proof.read('checkpoint.json') as { base: string }).base;
-  const scan = (rev: string) => atRevision(root, rev, tree => collect(tree, root, records, proof.artifacts));
+  const scan = (rev: string) => atRevision(root, rev, tree => {
+    const active = records.filter(row => row.commit === tree.sha || row.revalidated?.sha === tree.sha);
+    proof.preload(active.flatMap(row => row.cases.flatMap(item => item.regression ? [item.regression.evidence] : [])));
+    return collect(tree, root, records, proof.artifacts);
+  });
   const current = scan(ref);
   const { sha, surfaces, scenarios, graph, runtime, backlog: pending } = current;
   const previous = base === sha || base === ref ? current : scan(base);

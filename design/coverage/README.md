@@ -85,3 +85,12 @@ For dynamic browser specs, also run `bun run --cwd design coverage:browser` on t
 Each configured engine is listed separately. The scanner exposes engine-specific bindings
 and keeps skipped cases pending. Reproduce the combined snapshot with
 `bun run --cwd design coverage --ref=HEAD`. Keep the default scan for incoming dev revisions.
+
+## Preserve prior reviews
+
+The scanner reads [review history](review-history.json) in index order, then [active reviews](reviews.json).
+Each history entry names the SHA-256 of the exact JSON file bytes in `history/<digest>.json`.
+Keep every file below the 32 MiB Git read limit. When rotating records, move only a contiguous
+prefix of older entries, retain the latest entry for each surface in the active file and append
+the new digest to the index. Compare the complete ordered record sequence and the scan before
+and after rotation. Editing a historical decision requires a new record. Never change an archive.
