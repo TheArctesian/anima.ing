@@ -72,3 +72,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `c11d91ae200099ec586b8ccf64fdaacebd2180a1` (2026-12-26, NAV-010). Reviewed both phone heads by source. Only the active document title changes. No visible title row, layout or style changes. All 12 Chromium, Firefox and WebKit checks passed across Devices, Settings, device details and Back in both themes.
 
 - Compared: `7a4df8e97` (2026-12-26, CVM-T5), `cloud/own-azure-google` with `dev` merged, by source. The layout files of `lib/devices` that differ from `027d125d0` are `own-cloud/ConnectAccount.svelte` (a file field for a key that is a file) and `own-cloud/OwnCloud.svelte` (two more provider names in a sentence). The mockup does not draw this dialog. The lists and the bars are as at `027d125d0`.
+
+- Compared: `0dd27aa3da453132f64172372718163d55e16818` (2026-12-26). NAV-010. The two phone headers retain their visible layout while the active title and launch icons follow navigation. All 12 checks passed.
