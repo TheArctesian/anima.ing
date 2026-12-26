@@ -9,7 +9,6 @@
     name: string;
     /** The session is open; until then the tools are off. */
     ready: boolean;
-    finding: boolean;
     filing: boolean;
     /** What the clipboard policy allows, when it limits something (RA-033). */
     policy: string | undefined;
@@ -20,7 +19,7 @@
     onfiles: () => void;
   }
 
-  const { name, ready, finding, filing, policy, onkeys, onpaste, pasteOff, onfind, onfiles }: Props = $props();
+  const { name, ready, filing, policy, onkeys, onpaste, pasteOff, onfind, onfiles }: Props = $props();
 </script>
 
 <!-- The tools of an SSH session's bar on a computer: Keys, Find, Files, the device and the clipboard policy. -->
@@ -28,7 +27,7 @@
 <button
   type="button"
   class="find"
-  aria-expanded={finding}
+  aria-label="Find"
   disabled={!ready}
   title="Find (Cmd+F, Ctrl+Shift+F)"
   onclick={onfind}
@@ -37,8 +36,8 @@
   <Icon name="carbon:search" />
   <span>Find</span>
 </button>
-<button type="button" class="find" aria-expanded={filing} disabled={!ready} title="Files on the device" onclick={onfiles} {@attach press()}><Icon name="carbon:folder" /><span>Files</span></button>
-<span class="device">{name}</span>
+<button type="button" class="find" aria-label="Files" aria-expanded={filing} disabled={!ready} title="Files on the device" onclick={onfiles} {@attach press()}><Icon name="carbon:folder" /><span>Files</span></button>
+<span class="device" title={name}>{name}</span>
 {#if ready && policy !== undefined}<span class="policy" data-policy title={policy}>{policy}</span>{/if}
 
 <style>
@@ -82,5 +81,33 @@
   .find:focus-visible {
     outline: var(--border-focus) solid var(--accent);
     outline-offset: calc(var(--border-focus) * -1);
+  }
+  @container ssh-session (max-width: 24rem) {
+    .find {
+      justify-content: center;
+      min-inline-size: var(--target-min-touch);
+      min-block-size: var(--target-min-touch);
+      padding: 0;
+    }
+
+    .find span { display: none; }
+  }
+  @container ssh-session (max-width: 17rem) {
+    :global(.toolbar):has(> .find) {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: var(--target-min-touch) minmax(0, 1fr);
+      place-items: center;
+      gap: 0 var(--space-1);
+    }
+
+    .device {
+      grid-column: 1 / -1;
+      justify-self: stretch;
+      text-align: center;
+    }
+
+    .device:has(+ .policy) { grid-column: 1; }
+    .policy { grid-column: 2 / -1; }
   }
 </style>
