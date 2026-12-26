@@ -247,3 +247,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `15a82f625` (2026-12-25). Compared Applications with the Hosting sidebar open and collapsed in WebKit. The section uses a neutral highlight beside the teal main destination.
 
 - Compared: `240d03cc60a33a363ee03aa54b6e57cdb933da48` (2026-12-26, H73 and H75). The Catalogue list and inspector retain their layout. WebKit verified forward and reverse Tab access to Full details, the nested phone section picker and the desktop Catalogue link across six gallery cases.
+
+- Compared: `fa1c8ff343f7ebc6b69a5a80da34955e7f864566` (2026-12-26, HOST-036). Checked Frame 1 history against WebKit after a failed older Hub read and renewed consent. At 1280 px in light mode, keyboard focus stays on History and the failed update, reason and operator sit above Logs. At 320 px in dark mode with OpenDyslexic, the same row stays above phone navigation after a touch retry. The static frame reserves the collapsed control height. The client measures the drawer and labels history that excludes rollbacks.
