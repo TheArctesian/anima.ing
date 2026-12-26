@@ -64,3 +64,17 @@ request each 15 seconds there is no stall.
 only, not by a WireGuard handshake. An application must therefore not change its own state in
 `AllowClient` (for example "this key connected, so drop the old key"). A sentence in the
 documents of `AllowClient` would prevent this mistake; we made it once.
+
+## 6. A server cannot choose its UDP port
+
+**What happens.** `createEngine` sets `ListenPort: 0`, so each start takes a random UDP port. The operator of a server
+behind a NAT or a firewall cannot open it. A client behind a NAT whose mapping changes with the address (many commercial VPNs) then stays on
+the relay for the life of the connection.
+
+**Expected.** A field `Server.ListenPort uint16`, zero for a random port as today, and a way to read the port in use.
+`magicsock` does the rest: with a fixed port it advertises the public address with that port.
+
+**To reproduce.** Two network namespaces, each behind a Linux NAT. The NAT of the client uses `masquerade fully-random`. The NAT
+of the server forwards one UDP port. The path is relayed; with the field, it is direct in less than a second.
+
+**What we do now.** We carry a patch of a few lines, which we can offer as a pull request.

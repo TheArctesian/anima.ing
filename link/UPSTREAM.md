@@ -12,9 +12,18 @@
 
 Tailcat is before version 1.0. Its interface changed between `v0.7.0` and this commit.
 
+## The patch
+
+`go.mod` replaces the module with `third_party/tailcat`: the library package at the pin, with `third_party/tailcat.patch`.
+The patch adds `Server.ListenPort` and `Server.LocalPort`, and changes nothing else (DRS-001, OD-DRS1 of
+[direct-sessions-plan.md](../docs/plans/direct-sessions-plan.md)). Tailcat sets a random UDP port and has no
+option for it, also in v0.8.0. Do not edit the folder by hand. After a change of the pin or of the patch, run
+`third_party/tailcat.sh`; with `--check` it only compares. When Tailcat has the option, remove the folder, the patch, the script and the
+`replace` line.
+
 ## Behaviour that the link relies on
 
-Each line has a test in `tunnel/pinning_test.go` or `tunnel/tunnel_test.go`. An update that
+Each line has a test in `tunnel/pinning_test.go`, `tunnel/tunnel_test.go` or `tunnel/nat_linux_test.go`. An update that
 changes one must fail there.
 
 | Behaviour | Why the link needs it |
@@ -22,6 +31,7 @@ changes one must fail there.
 | A device that `AllowClient` refuses gets no answer. A device that is admitted later connects with no hub restart. | LNK-002 |
 | `PeerKey` gives the key that the tunnel authenticated for an accepted stream. | The hub closes the streams of one device at revocation (LNK-004). |
 | `DisconnectClient` stops the traffic of a device and does not close its streams. | The link closes the streams itself, before the call (LNK-004). |
+| With a fixed port, a server behind a NAT advertises its public address with that port. A client behind a hard NAT then gets a direct path. | DRS-001 |
 | The same key, pre-shared key and relay region give the same address. | LNK-001 |
 | `Status` shows a direct or a relayed path for each device, with the relay's name. `DiscoPing` shows it on the device. | LNK-006 |
 | A server that is given a relay region fetches no relay map. | HMD-075 |

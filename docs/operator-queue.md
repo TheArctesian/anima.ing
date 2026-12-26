@@ -39,7 +39,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients and site operations | Operator: the check in WorkOS that the Apple method is on for the production client (R-702, OD-M10 (a)); HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md. OD-M9 and OD-M10 of mobile-plan.md Section 3 are decided (R-726: the link now, the gateway later as a second path; R-702: Apple on the account page; R-701: "Delete account" in Settings opens the delete page of the site, task M3-11). Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is In progress: it is built in `dev`, and its device acceptance is open. The claim of M5-7 (2026-11-18, branch `mobile/fdroid-plan`) is stale: the branch has 8 commits that are not in `dev` and no commit after 2026-11-18. The operator decides if the claim stays. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Site operations wait for rows 4.4 to 4.8. The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (261)
+## 2. Open decisions (257)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -205,10 +205,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-PNL4 | Does the first-start question of EXT-008 stay, with Devices, Agents and Projects already selected, or is it removed? | Proposed, not ruled: keep it for a local and a self-hosted first run, and leave it out of the hosted first run (HMD-037). | [proposals/default-panels.md](proposals/default-panels.md) |
 | OD-PNL5 | Is the Agents page a new extension, or the extension "AI coding sessions" with its panes and its usage? The text of sessions (AIS-001 to AIS-008) needs the vaul… | Proposed, not ruled: one default-on extension "Agents" with the agent tools (Hermes Agent; Herdr left the tools by R-389; agent-tools-as-extensions.md; AIS-009… | [proposals/default-panels.md](proposals/default-panels.md) |
 | OD-PNL6 | Does the phone layout show the same three panels? It has four destinations: Devices, Sessions, Logs and Settings (MOB-010). | Proposed, not ruled: not in the first version. Show Agents and Projects on the phone later. | [proposals/default-panels.md](proposals/default-panels.md) |
-| OD-DRS1 | Tailcat has no setting for the UDP port. A: ask upstream for one (`ListenPort` and a static endpoint), and keep a patch of a few lines at the pin until it is th… | Open | [proposals/direct-sessions.md](proposals/direct-sessions.md) |
-| OD-DRS2 | Where is the video made? A: on the device that is shown, with its hardware encoder, by the programs of Anima on it; the hub only passes it. B: in the gateway of… | Open | [proposals/direct-sessions.md](proposals/direct-sessions.md) |
-| OD-DRS3 | A direct session does not pass the hub, so the hub cannot stop input, copying or an open session by itself (RA-033, RA-061). A: the device that is shown enforce… | Open | [proposals/direct-sessions.md](proposals/direct-sessions.md) |
-| OD-DRS4 | Do you approve DRS-001 to DRS-011 and the tasks below? DRS-001 opens a port on the pool host, and that change needs a separate yes (VPS-005). Recommendation: ap… | Open | [proposals/direct-sessions.md](proposals/direct-sessions.md) |
 | OD-GOA1 | Who runs the loop when the agent program has a goal function of its own? | Open | [proposals/goals-with-proof.md](proposals/goals-with-proof.md) |
 | OD-GOA2 | What is the default limit? | Open | [proposals/goals-with-proof.md](proposals/goals-with-proof.md) |
 | OD-GOA3 | Can an agent start a goal for its own child thread? | Open | [proposals/goals-with-proof.md](proposals/goals-with-proof.md) |
@@ -305,7 +301,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-PAL3 | What does the palette show before a letter is typed? | The pages, then the devices that need a look, at most 8 rows. | [work-items/device-manager/PAL-1.md](work-items/device-manager/PAL-1.md) |
 | OD-PAL4 | What is there on a phone, and in the bar that is collapsed to icons? | On a phone: no field and no shortcut; the Devices page keeps its own search. In the collapsed bar: one icon button with the same accessible name. | [work-items/device-manager/PAL-1.md](work-items/device-manager/PAL-1.md) |
 
-## 3. Documents that wait for an approval (46)
+## 3. Documents that wait for an approval (45)
 
 | Document | Kind | State |
 | --- | --- | --- |
@@ -328,7 +324,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/coordinator-standby.md](proposals/coordinator-standby.md) | Proposal | Direction decided |
 | [proposals/cve-watch-and-network-awareness.md](proposals/cve-watch-and-network-awareness.md) | Proposal | Draft |
 | [proposals/default-panels.md](proposals/default-panels.md) | Proposal | Draft |
-| [proposals/direct-sessions.md](proposals/direct-sessions.md) | Proposal | Draft |
 | [proposals/faster-and-smaller.md](proposals/faster-and-smaller.md) | Proposal | Direction decided |
 | [proposals/first-run-setup.md](proposals/first-run-setup.md) | Proposal | Draft. Deferred; not built |
 | [proposals/goals-with-proof.md](proposals/goals-with-proof.md) | Proposal | Draft |

@@ -53,6 +53,18 @@ of your own, start with `-relay <HOST>[:<PORT>]` (9). A hub that already has a r
 one that you give (6.1). The Headscale relay of the VPN setup does not work as it is: it accepts
 only the keys of its own network.
 
+The UDP port. A device reaches the hub directly when one of the two has an open way in. The hub link takes a random UDP port
+at each start, so a router cannot open it. A device behind a strict NAT, such as a commercial VPN, then stays relayed. To
+give each device a direct path, choose one port, for example 41641, and do these steps (DRS-002):
+
+1. Start the hub link with `-udp-port 41641`. With `anima-local-hub`, use `run --link-udp-port 41641`.
+2. On the router of the hub, forward UDP port 41641 to the hub computer, to the same port. On a hub with a public
+   address, open UDP port 41641 in its firewall.
+3. Run `anima link devices`. The device shows "direct".
+
+Only a permitted key gets an answer on this port (LNK-002). When a different program has the port, the hub link uses a random
+one and writes a warning in its log. Do not open the port by UPnP: the link has no port mapper.
+
 A relay that admits only known keys (HMD-093 to HMD-096) needs a relay controller. Give the hub link both
 `-relay-keys <ADDRESS>` and `-relay-keys-token-file <FILE>`, or neither: `<ADDRESS>` is the `https://` address of
 the controller, and `<FILE>` holds this hub's token, which is a secret. The hub then sends the public keys of the

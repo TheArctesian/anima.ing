@@ -43,7 +43,7 @@ directly over Tailscale or a local network and receives hardware video through W
 | A sleeping display | The host wakes the display at each connection and holds it awake during a session | Stay awake for the whole application only (AWK); MRDP-006 is not built |
 
 The large difference is the first two rows: a direct path with a video codec. That is a project of its
-own and is not in this plan: [direct-sessions.md](../proposals/direct-sessions.md) proposes it. This plan builds the parts that work with the protocol of today.
+own and is not in this plan: [direct-sessions-plan.md](direct-sessions-plan.md) builds it. This plan builds the parts that work with the protocol of today.
 
 ## 2. Requirements
 

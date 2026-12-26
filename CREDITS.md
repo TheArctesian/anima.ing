@@ -52,7 +52,7 @@ Each of these has its licence notice beside the files that use it.
   [xterm.js](https://github.com/xtermjs/xterm.js) and [Motion](https://github.com/motiondivision/motion).
 - **Remote screens and networks:** [Apache Guacamole](https://github.com/apache/guacamole-server),
   [FreeRDP](https://github.com/FreeRDP/FreeRDP), [Tailscale](https://github.com/tailscale/tailscale),
-  [tailcat](https://github.com/tailscale/tailcat), [Headscale](https://github.com/juanfont/headscale) and
+  [tailcat](https://github.com/tailscale/tailcat) (with a small patch, in `link/third_party/`), [Headscale](https://github.com/juanfont/headscale) and
   [Go](https://github.com/golang/go).
 - **The tools that check each change:** [Bun](https://github.com/oven-sh/bun),
   [cargo-nextest](https://github.com/nextest-rs/nextest), [sccache](https://github.com/mozilla/sccache),
