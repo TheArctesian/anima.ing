@@ -116,7 +116,8 @@ export class RoutesStore {
     const result = await this.calls.check(id);
     this.checking = new Set([...this.checking].filter((each) => each !== id)); // eslint-disable-line svelte/prefer-svelte-reactivity -- replaced whole, never changed in place
     const problems = [...this.checkProblems].filter(([each]) => each !== id);
-    if (result.ok) this.routes = this.routes.map((route) => (route.id === id ? result.value : route));
+    if (result.ok && result.value.id !== id) problems.push([id, 'The Hub returned a different route ID. The previous DNS status is still shown.']);
+    else if (result.ok) this.routes = this.routes.map((route) => (route.id === id ? result.value : route));
     else if (isNotLinux(result.error)) this.notLinux = true;
     else problems.push([id, result.error.message]);
     this.checkProblems = new Map(problems); // eslint-disable-line svelte/prefer-svelte-reactivity -- replaced whole, never changed in place

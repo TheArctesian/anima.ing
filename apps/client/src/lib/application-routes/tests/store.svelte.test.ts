@@ -32,6 +32,20 @@ it('H21: a check keeps the state that the hub answers', async () => {
   expect(store.checking.size).toBe(0);
 });
 
+it('H108: a check for a different route never replaces the selected route or its neighbours', async () => {
+  const { calls, store } = make();
+  await store.open();
+  store.select('route-wiki');
+  const before = store.routes;
+  calls.checkAnswers.set('route-wiki', route({ id: 'route-vault', name: 'vault.example.com', proof: 'PROVEN' }));
+  await store.check('route-wiki');
+  expect(store.routes).toEqual(before);
+  expect(store.shown?.id).toBe('route-wiki');
+  expect(store.checkProblems.get('route-wiki')).toContain('different route ID');
+  expect(store.checkProblems.has('route-vault')).toBe(false);
+  expect(store.checking.size).toBe(0);
+});
+
 it('SF-232: a check that the hub refuses keeps the reason of the hub for that route only', async () => {
   const { calls, store } = make();
   await store.open();
