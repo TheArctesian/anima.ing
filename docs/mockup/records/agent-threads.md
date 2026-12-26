@@ -78,3 +78,7 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 - Compared: `1cde6bcee95f9599b1509bd7f0ed2231999a8ce5` (2026-12-26, DS-10). Compared Chat summary, Cancel and restored draft at 390px dark and light and 1280px light in WebKit. Both actions have at least 44px height on the phone. All 36 combined review and approval checks passed.
 
 - Compared: `c600c5217bbdf46efc53aba39d3826b39831b916` (2026-12-26, DS-10). Reviewed the [Plain Chat frame](../agent-threads/index.html#plain-chat-conversation) against synthetic WebKit at 900 × 600 and 1280 × 800 in light and dark. The fixture starts with an unsent draft and no replies. The connection notice and expanded setup help fit below the composer. Keyboard focus returns to Refresh models after an empty result and to the draft when a model becomes available. If the user resumes typing while the list loads, the notice leaves focus in the draft.
+
+- Compared: `e127f3de2e56e738563b53b7e545a3c9fd989061` (2026-12-26, DS-10). Compared WebKit Chat options at 320px dark and 1280px dark and failed pin at 390px light. The narrow title has its own row, the provider fits, and the draft stays visible after failure. Thirty header and summary checks passed across three engines.
+
+- Compared: `d13ad31b5fe6b5fc9d291470a71a79633b16459e` (2026-12-26, TH67). Reviewed file preview and selection at 390px in light and dark WebKit and 1280px dark. The failed read shows its path and retry button. Correcting lines clears the old warning and leaves the source visible. All 30 combined Chat and file checks passed.

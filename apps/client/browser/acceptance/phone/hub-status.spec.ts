@@ -16,6 +16,16 @@ test('DS-14: phone Hub shows reachability beside the address without clipping at
     await page.evaluate(large => {
       document.documentElement.style.fontSize = large ? '200%' : '';
     }, width === 320);
+    const sections = page.getByRole('navigation', { name: 'Settings sections' });
+    const hub = sections.getByRole('link', { name: 'Hub', exact: true });
+    await expect(hub).toHaveAttribute('aria-current', 'page');
+    await expect(hub).toBeInViewport({ ratio: 0.99 });
+    await expect.poll(() => hub.evaluate(el => el.getBoundingClientRect().height)).toBeLessThanOrEqual(56);
+    const targets = await sections.getByRole('link').evaluateAll(links => links.map(link => {
+      const box = link.getBoundingClientRect();
+      return Math.min(box.width, box.height);
+    }));
+    expect(Math.min(...targets)).toBeGreaterThanOrEqual(44);
     await expect(row).toBeInViewport();
     await expect.poll(() => row.evaluate(node => [node, ...node.querySelectorAll('span')].every(el =>
       el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1))).toBe(true);
@@ -36,6 +46,7 @@ test('DS-14: phone Hub shows reachability beside the address without clipping at
       const rect = node.getBoundingClientRect();
       return node.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.bottom - 1));
     })).toBe(true);
+    await page.screenshot({ path: test.info().outputPath('settings-' + String(width) + '.png'), animations: 'disabled', scale: 'css' });
     await row.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await expect(row).toBeInViewport({ ratio: 1 });
     const top = await bar.evaluate(node => node.getBoundingClientRect().top);
