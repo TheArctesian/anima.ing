@@ -28,36 +28,6 @@ const ROWS: &str = "select count(*) || ' ' || sum(id) || ' ' || \
      has_table_privilege('anima_hub', 'devices.devices', 'select') from devices.devices";
 
 #[test]
-fn db_007_a_backup_restores_the_rows_their_owner_and_their_grants() {
-    let (source, _source_server) = database_with_rows();
-    let folder = private_folder();
-    let file = folder.path().join("anima.backup");
-
-    write(&source.tree, &source.layout, &file).unwrap();
-
-    assert_eq!(
-        fs::metadata(&file).unwrap().permissions().mode() & 0o777,
-        0o600
-    );
-    assert_eq!(
-        fs::read_dir(folder.path()).unwrap().count(),
-        1,
-        "no part file is left"
-    );
-    let target = Database::new();
-    let _target_server = target.start();
-    roles::prepare(&target.layout).unwrap();
-
-    restore(&target.tree, &target.layout, &file).unwrap();
-
-    assert_eq!(
-        target.sql_in("anima", ROWS).unwrap(),
-        "500 125250 anima_owner true"
-    );
-    assert_eq!(target.sql_in("anima", ROWS), source.sql_in("anima", ROWS));
-}
-
-#[test]
 fn a_restore_into_a_database_that_is_not_empty_changes_nothing() {
     let (database, _server) = database_with_rows();
     let folder = private_folder();
@@ -94,16 +64,6 @@ fn a_backup_with_no_server_fails_and_leaves_no_file() {
         "{outcome:?}"
     );
     assert_eq!(fs::read_dir(folder.path()).unwrap().count(), 0);
-}
-
-#[test]
-fn a_sound_cluster_passes_the_check() {
-    let (database, _server) = database_with_rows();
-
-    assert_eq!(
-        check(&database.tree, &database.layout).unwrap(),
-        Checked::Sound
-    );
 }
 
 #[test]
@@ -205,7 +165,7 @@ fn a_restore_of_a_file_that_is_not_there_says_so() {
 }
 
 #[test]
-fn a_check_that_was_made_is_not_in_the_backup_and_the_backup_still_restores() {
+fn db_007_a_check_that_was_made_is_not_in_the_backup_and_the_backup_still_restores() {
     let (source, _source_server) = database_with_rows();
     assert_eq!(check(&source.tree, &source.layout).unwrap(), Checked::Sound);
     let folder = private_folder();
@@ -213,6 +173,15 @@ fn a_check_that_was_made_is_not_in_the_backup_and_the_backup_still_restores() {
 
     write(&source.tree, &source.layout, &file).unwrap();
 
+    assert_eq!(
+        fs::metadata(&file).unwrap().permissions().mode() & 0o777,
+        0o600
+    );
+    assert_eq!(
+        fs::read_dir(folder.path()).unwrap().count(),
+        1,
+        "no part file is left"
+    );
     let target = Database::new();
     let _target_server = target.start();
     roles::prepare(&target.layout).unwrap();
