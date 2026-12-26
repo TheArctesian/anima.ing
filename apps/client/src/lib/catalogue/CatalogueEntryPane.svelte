@@ -320,9 +320,7 @@
       gap: var(--space-1) var(--space-2);
     }
 
-    .word.quiet,
-  dt,
-  .why {
+    .why {
       grid-column: 1 / -1;
       grid-row: 2;
     }
