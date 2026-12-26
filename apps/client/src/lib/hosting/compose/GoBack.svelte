@@ -11,6 +11,7 @@
   }
 
   const { calls, applicationId, deviceId, onRestored }: Props = $props();
+  let panel = $state<HTMLElement>();
   let reviewing = $state(false);
   let queueUncertain = $state(false);
   let reviewHeading = $state<HTMLElement>();
@@ -30,6 +31,13 @@
     reviewing = true;
     await tick();
     reviewHeading?.focus();
+  }
+
+  async function cancel(): Promise<void> {
+    reviewing = false;
+    if (!queueUncertain) problem = '';
+    await tick();
+    panel?.querySelector('button')?.focus();
   }
 
   function matches(target: BackStatus): boolean {
@@ -90,7 +98,7 @@
   }
 </script>
 
-<section class="back" aria-label="Earlier images">
+<section bind:this={panel} class="back" aria-label="Earlier images">
   {#if back === null}
     {#if reviewing}
       <h3 tabindex="-1" bind:this={reviewHeading}>Roll back images for this application?</h3>
@@ -100,7 +108,7 @@
       </dl>
       <p>Use the earlier images kept on this device. Volumes keep their current data, which may be incompatible with the earlier version.</p>
       <div class="actions">
-        <FormButton size="sm" disabled={sending} onclick={() => { reviewing = false; if (!queueUncertain) problem = ''; }}>Cancel rollback</FormButton>
+        <FormButton size="sm" disabled={sending} onclick={() => void cancel()}>Cancel rollback</FormButton>
         <FormButton size="sm" tone="primary" busy={sending} disabled={queueUncertain} onclick={() => void goBack()}>Queue image rollback</FormButton>
       </div>
     {:else}
@@ -158,6 +166,23 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
+  }
+
+  .actions, dl, .identifier {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  .back :global(button) {
+    max-inline-size: 100%;
+    block-size: auto;
+    min-block-size: var(--control-sm);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 767.98px) {
+    .back :global(button) { min-block-size: var(--target-min-touch); }
   }
 
   .error {
