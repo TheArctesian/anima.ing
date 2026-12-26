@@ -95,25 +95,6 @@ pub(super) const READY: Node = Node {
 };
 
 #[test]
-fn thr_266_a_time_of_day_comes_on_its_days_only() {
-    let schedule = at(
-        "03:30",
-        &[Weekday::Monday, Weekday::Friday],
-        "Europe/Berlin",
-    );
-    // Sunday 2026-12-06 noon: Monday 03:30 in Berlin (UTC+1), then Friday, then Monday.
-    let times = upcoming(&schedule, utc("2026-12-06T12:00:00Z"), 3);
-    assert_eq!(
-        times,
-        vec![
-            utc("2026-12-07T02:30:00Z"),
-            utc("2026-12-11T02:30:00Z"),
-            utc("2026-12-14T02:30:00Z"),
-        ]
-    );
-}
-
-#[test]
 fn thr_266_a_time_of_day_keeps_its_hour_across_both_changes_of_the_clock() {
     let schedule = at("09:00", &EACH_DAY, "Europe/Berlin");
     let spring = upcoming(&schedule, utc("2026-03-28T00:00:00Z"), 2);

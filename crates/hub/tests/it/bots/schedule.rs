@@ -227,7 +227,8 @@ async fn th190_k1_serves_the_next_time_and_the_next_five(pool: PgPool) {
     let upcoming = instants(&shown["data"]["bot"]["upcoming"]);
     let first: DateTime<Utc> = "2030-05-06T01:30:00Z".parse().unwrap();
     let friday: DateTime<Utc> = "2030-05-10T01:30:00Z".parse().unwrap();
-    assert_eq!(upcoming[..2], [first, friday], "{shown}");
+    let next_monday: DateTime<Utc> = "2030-05-13T01:30:00Z".parse().unwrap();
+    assert_eq!(upcoming[..3], [first, friday, next_monday], "{shown}");
     assert_eq!(upcoming.len(), 5);
 
     let mut events_only = input("events-only", INSTRUCTIONS);
