@@ -80,6 +80,10 @@
 
   /* Give the path and tools a row below the mode switch and window controls. */
   @media (width < 30rem) {
+    /* The empty state already names the next action below this drag region. */
+    :global([data-frameless-modes]) .inset.empty :global([data-code-band]) { padding-inline: 0; }
+    :global([data-frameless-modes]) .inset.empty .none { display: none; }
+
     .inset:not(.empty) :global([data-code-band]) {
       box-sizing: border-box;
       block-size: auto;
