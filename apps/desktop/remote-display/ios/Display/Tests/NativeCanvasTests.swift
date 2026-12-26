@@ -81,6 +81,31 @@ import UIKit
     #expect(canvas.point(inside: CGPoint(x: 36, y: 60), with: nil))
   }
 
+  @Test func aCoveredCanvasLeavesAccessibilityUntilPixelsReturn() throws {
+    let canvas = try makeCanvas()
+    let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 640, height: 640))
+    window.addSubview(canvas)
+    let frame = CGRect(x: 12, y: 32, width: 320, height: 568)
+    let top = CGRect(x: 0, y: 0, width: 360, height: 320)
+    let bottom = CGRect(x: 0, y: 310, width: 360, height: 320)
+    for covers in [[frame], [top, bottom]] {
+      canvas.place(at: frame, holes: covers)
+      canvas.layoutIfNeeded()
+      #expect(!canvas.isAccessibilityElement)
+      #expect(!canvas.point(inside: CGPoint(x: 16, y: 16), with: nil))
+
+      canvas.place(at: frame, holes: [top])
+      #expect(canvas.isAccessibilityElement)
+      #expect(canvas.accessibilityTraits.contains(.allowsDirectInteraction))
+      #expect(canvas.point(inside: CGPoint(x: 16, y: 400), with: nil))
+    }
+    canvas.place(at: frame, holes: [frame])
+    #expect(!canvas.isAccessibilityElement)
+    canvas.place(at: frame, holes: [])
+    #expect(canvas.isAccessibilityElement)
+    #expect(canvas.point(inside: CGPoint(x: 16, y: 16), with: nil))
+  }
+
   @Test func aDragAndPinchCannotResumeWhenTheCanvasReturns() throws {
     let canvas = try makeCanvas()
     let window = UIWindow()
