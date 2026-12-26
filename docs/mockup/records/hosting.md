@@ -258,3 +258,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `261d7825717334282fc5970028687d97e2d209f7` (2026-12-26, H71, H106, HOST-036). At 320 px in WebKit the wrong-machine warning leaves Save policy and Cancel visible, the cleanup receipt warning keeps both selected classes, and limited history sits above the phone bar. The 18 combined browser checks passed.
 
 - Compared: `8987fc7101484f744e668d39199da43e17a675e1` (2026-12-26, H79). Frame 2b at 320 px in WebKit shows the complete Machines label and the full retry control above navigation with text doubled. This combined delivery build passed 33 policy, cleanup, history and container summary checks.
+
+- Compared: `c7f666714f4704bf1c43a36bee49d7654c2b6343` (2026-12-26, M6-5). Reviewed Frame 27a in WebKit at 320 px dark and 1280 px light with a simulated Android workload. The warning and both actions fit. The failed attempt leaves Valkey listed with Remove available. After a successful retry the catalogue link takes focus. Chromium, Firefox and WebKit passed six touch and keyboard cases. Native Android remains unverified.
