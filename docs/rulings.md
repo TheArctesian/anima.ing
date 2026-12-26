@@ -10487,6 +10487,14 @@ Operator, 2026-12-25, in the same side conversation as R-949. The session that r
 - The notice on the controlled machine stays for 5 seconds after a request (VOC-032).
 - This approves a design. It names no task, so VC4 does not start (PLN-007).
 
+## R-968 — The build of the voice control screens starts
+
+Operator, 2026-12-25, first-hand in the session that records it. Asked "Should I start building the voice control screens?", the
+operator answered: "yes, build the voice control screens".
+
+- This names the task VC4 of [voice-control-plan.md](plans/voice-control-plan.md), so it can start (PLN-007).
+- It starts no other task. The screens that need the actions (VC2, VC3) or a paired device (VC6, VC7) wait for those tasks.
+
 ## R-957 — The source of the speech model is approved
 
 Operator, 2026-12-25, first-hand in the session that records it. Asked "Do you approve Hugging Face as the source for that speech model, and
@@ -10495,6 +10503,17 @@ may I download it to this Mac to measure it?", with the repository and its size 
 - The source is the repository `csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8` of Hugging Face (LIBM-003, VC9).
 - This approves one repository. It does not put its organisation in the trusted list.
 
+## R-969 — The browser tests of the client in WebKit are a gate
+
+Operator, 2026-12-24, first-hand in the session that repaired these tests. The operator was asked: should the WebKit browser
+tests become a GitHub gate? The answer: "Add the gate". The reason given with the question: 25 of these tests failed on
+`dev` with no notice, and some of them showed faults of the application, such as a map that covered the tabs of the
+open sessions.
+
+- The gate `browsers` runs `test:browsers` in WebKit on the production build. The job `browsers` of the workflow
+  `gates` runs it, and `passed` needs it.
+- The session chose the details: a branch runs it only when the client or its browser tests read a changed path. A train
+  and a full qualification always run it. Chromium and Firefox stay out of the gate.
 ## R-940 — Unencrypted VNC is not a device warning (RA-020)
 
 Operator, 2026-12-24, first-hand in the session that built the change: VNC that is not encrypted "is not really a

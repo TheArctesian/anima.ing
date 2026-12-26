@@ -821,7 +821,8 @@ jobs:
           $env:PATH = "$env:ANIMA_POSTGRES_TREE/bin;C:/msys64/mingw64/bin;$env:PATH"
           & bun deploy/bin/windows-command.ts cargo install cargo-nextest --locked
           if ($LASTEXITCODE -ne 0) { throw 'cargo-nextest installation failed' }
-          & bun run gates
+          # The browser tests need no Windows: the job `browsers` of gates.yml runs them.
+          & bun run gates --group 'rust,go,bun,quality'
           if ($LASTEXITCODE -ne 0) { throw 'Windows gates failed' }
           & bun deploy/bin/windows-command.ts cargo test -p anima-app --lib start_menu_environment_builds_with_the_discovered_windows_compiler -- --ignored
           if ($LASTEXITCODE -ne 0) { throw 'Start-menu compiler discovery failed' }

@@ -1,3 +1,5 @@
+pub(super) mod speech;
+
 use std::convert::Infallible;
 use std::time::Duration;
 

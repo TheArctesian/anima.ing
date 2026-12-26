@@ -24,6 +24,8 @@ pub enum Turn {
     On {
         speech: Option<Uuid>,
         choice: Option<Uuid>,
+        /// The person clicked in the desktop application, so there is no terminal.
+        application: bool,
     },
     Off,
     Show {
@@ -62,8 +64,12 @@ impl Turn {
     pub fn parse(mut args: impl Iterator<Item = String>) -> Option<Self> {
         match args.next()?.as_str() {
             "on" => {
-                let (mut speech, mut choice) = (None, None);
+                let (mut speech, mut choice, mut application) = (None, None, false);
                 while let Some(flag) = args.next() {
+                    if flag == "--application" {
+                        application = true;
+                        continue;
+                    }
                     let place = match flag.as_str() {
                         "--speech" => &mut speech,
                         "--choice" => &mut choice,
@@ -74,7 +80,11 @@ impl Turn {
                         return None;
                     }
                 }
-                (speech.is_some() || choice.is_some()).then_some(Self::On { speech, choice })
+                (speech.is_some() || choice.is_some()).then_some(Self::On {
+                    speech,
+                    choice,
+                    application,
+                })
             }
             "off" => args.next().is_none().then_some(Self::Off),
             "show" => match (args.next().as_deref(), args.next()) {
@@ -88,8 +98,8 @@ impl Turn {
 }
 
 /// A guard, not a boundary: a program of the same user can write the file itself (VM-P3).
-fn by_a_person(env: impl Fn(&str) -> Option<String>) -> bool {
-    std::io::stdin().is_terminal() && AGENT.iter().all(|name| env(name).is_none())
+fn by_a_person(application: bool, env: impl Fn(&str) -> Option<String>) -> bool {
+    (application || std::io::stdin().is_terminal()) && AGENT.iter().all(|name| env(name).is_none())
 }
 
 /// # Errors
@@ -100,8 +110,12 @@ pub fn run(
     env: impl Fn(&str) -> Option<String>,
 ) -> Result<String, VoiceError> {
     match turn {
-        Turn::On { speech, choice } => {
-            if !by_a_person(&env) {
+        Turn::On {
+            speech,
+            choice,
+            application,
+        } => {
+            if !by_a_person(*application, &env) {
                 return Err(VoiceError::NotAPerson);
             }
             home.ensure()?;

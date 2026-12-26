@@ -117,27 +117,30 @@ async function settledTop(target: Locator): Promise<number> {
   return last;
 }
 
-test('MOT-007: a device that goes down keeps the height of its row, and the rows below do not move', async ({ page, hub }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  const table = await openWideList(page);
-  const row = table.getByRole('row', { name: /mac-mini/ });
-  const below = table.getByRole('row', { name: /mac-studio/ });
-  await settledTop(row);
-  const before = await Promise.all([row.boundingBox(), below.boundingBox(), table.getByRole('row', { name: /win-desktop/ }).boundingBox()]);
-  await expect.poll(() => hub.recording.where({ channel: 'graphql-socket', operation: 'DeviceStatusChanged' }).length).toBe(1);
-  expect(hub.push('DeviceStatusChanged', {
-    deviceStatusChanged: { deviceId: DEVICE_IDS.macMini, status: 'DOWN', at: '2026-11-15T20:00:00Z' },
-  })).toBe(1);
-  await expect(row.getByRole('button', { name: 'Wake' })).toBeVisible();
-  await expect(row.getByRole('button', { name: 'VNC to mac-mini' })).toBeVisible();
-  await settledTop(row);
-  const after = await row.boundingBox();
-  const same = (a: number | undefined, b: number | undefined): boolean => a !== undefined && b !== undefined && Math.abs(a - b) < 0.5;
-  expect(same(after?.height, before[0]?.height)).toBe(true);
-  expect(same(after?.height, before[2]?.height)).toBe(true);
-  // The group "Needs a look" is new above the rows that stay up; a row that stays up keeps its own height.
-  expect(same((await below.boundingBox())?.height, before[1]?.height)).toBe(true);
-});
+for (const [place, open] of [['beside the map', openDevices], ['with the full width', openWideList]] as const) {
+  test(`MOT-007: a device that goes down keeps the height of its row in the list ${place}, and the rows below do not move`, async ({ page, hub }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await open(page);
+    const table = page.getByRole('table', { name: 'Devices' });
+    const row = table.getByRole('row', { name: /mac-mini/ });
+    const below = table.getByRole('row', { name: /mac-studio/ });
+    await settledTop(row);
+    const before = await Promise.all([row.boundingBox(), below.boundingBox(), table.getByRole('row', { name: /win-desktop/ }).boundingBox()]);
+    await expect.poll(() => hub.recording.where({ channel: 'graphql-socket', operation: 'DeviceStatusChanged' }).length).toBe(1);
+    expect(hub.push('DeviceStatusChanged', {
+      deviceStatusChanged: { deviceId: DEVICE_IDS.macMini, status: 'DOWN', at: '2026-11-15T20:00:00Z' },
+    })).toBe(1);
+    await expect(row.getByRole('button', { name: 'Wake' })).toBeVisible();
+    await expect(row.getByRole('button', { name: 'VNC to mac-mini' })).toBeVisible();
+    await settledTop(row);
+    const after = await row.boundingBox();
+    const same = (a: number | undefined, b: number | undefined): boolean => a !== undefined && b !== undefined && Math.abs(a - b) < 0.5;
+    expect(same(after?.height, before[0]?.height)).toBe(true);
+    expect(same(after?.height, before[2]?.height)).toBe(true);
+    // The group "Needs a look" is new above the rows that stay up; a row that stays up keeps its own height.
+    expect(same((await below.boundingBox())?.height, before[1]?.height)).toBe(true);
+  });
+}
 
 test('MOT-007: opening a menu of the toolbar with the pointer does not scroll the page', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });

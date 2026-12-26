@@ -340,7 +340,7 @@ the tests of only the packages whose own files changed, and a path that no rule 
 gates. Its first lines say what it chose and what it left to GitHub. Its run is not the gate: push the branch,
 and the run of the workflow `gates` on GitHub is.
 
-The workflow `.github/workflows/gates.yml` runs the full list on Linux machines of GitHub, in four
+The workflow `.github/workflows/gates.yml` runs the full list on Linux machines of GitHub, in six
 jobs at the same time. The job `passed` passes when each required job passes. For `dev`, a train and
 a run that a person starts, it also runs the tests that only a Mac runs when required (job
 `macos`, on `macos-15`). Full staging qualification always requires that job.
@@ -351,7 +351,8 @@ the run fails: merge `origin/dev` into your branch and solve the conflict there.
 your run, nothing runs again for your branch: the train tests it with the `dev` that it lands on.
 The push of a branch runs only the jobs that its changes against `dev` need (`bun quality/bin/gates.ts --jobs`,
 `quality/src/gates/jobs.ts`): only the quality gates for a branch of documents, no Rust job when no changed
-path is read by a Rust build or test, no Go job without `link/`. When each changed Rust path is a test of a crate
+path is read by a Rust build or test, no Go job without `link/`, no browser tests when neither the client nor its
+tests read a changed path. When each changed Rust path is a test of a crate
 (its `tests/` folder, or a module `tests` or `<x>_tests` that its parent declares under a test `cfg`;
 `quality/src/gates/test-only.ts`), the Rust jobs lint and test only those crates. A train runs the
 full Linux jobs. Full staging qualification runs the Linux jobs and native macOS.
@@ -367,6 +368,8 @@ The gates run in this order and stop at the first failure: `cargo fmt --check`,
 (`bun deploy/bin/version-gates.ts`, with a throwaway PostgreSQL 17; `gates:fast` leaves them to GitHub), the six Go gates of `link/`
 (`gofmt`, `go vet`, `staticcheck`, `revive`, `go test -race`, `go build`), `bun install --frozen-lockfile`,
 `bun run lint`, `bun run check`, `bun run test`, `bun run --cwd apps/client build`,
+the browser tests of the client in WebKit (`bun run --cwd apps/client test:browsers --project=webkit`; `gates:fast`
+leaves them to GitHub, so run them yourself when you change a screen),
 `bun run quality:limits`, `bun run quality:names`, `bun run quality:imports`, `bun run quality:documents`,
 `bun run quality:baseline -- --base $BASE_REF`. See [quality/README.md](quality/README.md).
 Each cargo command of each worktree shares compiled Rust through sccache (`brew install sccache`, or
