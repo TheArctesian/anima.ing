@@ -15144,7 +15144,7 @@ Result: Open.
 
 ## HT-NEW-directtunnel — A remote desktop session from device to device (DRS-008 to DRS-011)
 
-Status: Open. Task DRS-T6 of [direct-sessions-plan.md](plans/direct-sessions-plan.md); R-NEW-directsessions, R-NEW-directtunnel.
+Status: Open. Task DRS-T6 of [direct-sessions-plan.md](plans/direct-sessions-plan.md); R-972, R-NEW-directtunnel.
 
 What is built: the desktop application goes straight to the shown computer for a VNC or RDP session (`link/directsession/`, `crates/anima-gateway/src/direct.rs`). The hub gives the
 ticket and records the session (`crates/hub/src/fleet/sessions/tunnel/direct/`). When there is no direct path in 5 seconds, the session goes through the hub. "Quality" in the session bar shows the way.

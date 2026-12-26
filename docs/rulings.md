@@ -10761,7 +10761,7 @@ contract, records them and lists them in its report. R-919 says this for a diffe
 
 ## R-NEW-directtunnel — The text of the tunnel contract for a session from device to device
 
-2026-12-26. The operator asked for it (R-NEW-directsessions: "connecting node to node should be the default rather than node to hub to node node being any
+2026-12-26. The operator asked for it (R-972: "connecting node to node should be the default rather than node to hub to node node being any
 device on the network"). The session wrote the text of the contract, and used the working rule of R-919, item 3, for it, as in R-NEW-sessionvideo. The operator
 has not read this text, and can refuse each part of it.
 
