@@ -8,7 +8,7 @@
   <!-- The placeholder says what the field is; the label stays as its accessible name only. -->
   <label for="settings-search">Search settings</label>
   <Icon name="carbon:search" size="sm" />
-  <input id="settings-search" type="search" placeholder="Search settings…" bind:value />
+  <input id="settings-search" type="search" placeholder="Search" bind:value />
 </div>
 
 <style>

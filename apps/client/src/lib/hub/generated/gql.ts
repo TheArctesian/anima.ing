@@ -231,7 +231,7 @@ type Documents = {
     "\n  mutation UpdateDeviceOnOlderHub($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      ...DeviceDetailFields\n    }\n  }\n": typeof types.UpdateDeviceOnOlderHubDocument,
     "\n  query KeepAwakeSetting($id: ID!) {\n    device(id: $id) {\n      keepAwake {\n        effective\n        state\n      }\n    }\n  }\n": typeof types.KeepAwakeSettingDocument,
     "\n  mutation SetDeviceKeepAwake($deviceId: ID!, $mode: KeepAwakeMode) {\n    setDeviceKeepAwake(deviceId: $deviceId, mode: $mode) {\n      effective\n      state\n    }\n  }\n": typeof types.SetDeviceKeepAwakeDocument,
-    "\n  query CloudProviders {\n    cloudProviders {\n      key\n      name\n      fields { key label secret required help link choices { value label } }\n    }\n  }\n": typeof types.CloudProvidersDocument,
+    "\n  query CloudProviders {\n    cloudProviders {\n      key\n      name\n      fields { key label secret file required help link choices { value label } }\n    }\n  }\n": typeof types.CloudProvidersDocument,
     "\n  query CloudAccounts {\n    cloudAccounts { id label state fault currency monthlyLimit mostServers monthlyCost unpricedServers provider { key name sizedByHand } }\n  }\n": typeof types.CloudAccountsDocument,
     "\n  query CloudAccountOptions($account: ID!) {\n    cloudAccountOptions(account: $account) {\n      currency\n      locations { id name }\n      types { id name cores memoryMb diskGb prices { location hourly monthly } }\n      images { id name location }\n      sshKeys { id name }\n    }\n  }\n": typeof types.CloudAccountOptionsDocument,
     "\n  query CloudServers {\n    cloudServers { id name providerId imported location type state fault takesInstall deleteAt idleMinutes endFault device { id } account { id label provider { name } } }\n  }\n": typeof types.CloudServersDocument,
@@ -738,7 +738,7 @@ const documents: Documents = {
     "\n  mutation UpdateDeviceOnOlderHub($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      ...DeviceDetailFields\n    }\n  }\n": types.UpdateDeviceOnOlderHubDocument,
     "\n  query KeepAwakeSetting($id: ID!) {\n    device(id: $id) {\n      keepAwake {\n        effective\n        state\n      }\n    }\n  }\n": types.KeepAwakeSettingDocument,
     "\n  mutation SetDeviceKeepAwake($deviceId: ID!, $mode: KeepAwakeMode) {\n    setDeviceKeepAwake(deviceId: $deviceId, mode: $mode) {\n      effective\n      state\n    }\n  }\n": types.SetDeviceKeepAwakeDocument,
-    "\n  query CloudProviders {\n    cloudProviders {\n      key\n      name\n      fields { key label secret required help link choices { value label } }\n    }\n  }\n": types.CloudProvidersDocument,
+    "\n  query CloudProviders {\n    cloudProviders {\n      key\n      name\n      fields { key label secret file required help link choices { value label } }\n    }\n  }\n": types.CloudProvidersDocument,
     "\n  query CloudAccounts {\n    cloudAccounts { id label state fault currency monthlyLimit mostServers monthlyCost unpricedServers provider { key name sizedByHand } }\n  }\n": types.CloudAccountsDocument,
     "\n  query CloudAccountOptions($account: ID!) {\n    cloudAccountOptions(account: $account) {\n      currency\n      locations { id name }\n      types { id name cores memoryMb diskGb prices { location hourly monthly } }\n      images { id name location }\n      sshKeys { id name }\n    }\n  }\n": types.CloudAccountOptionsDocument,
     "\n  query CloudServers {\n    cloudServers { id name providerId imported location type state fault takesInstall deleteAt idleMinutes endFault device { id } account { id label provider { name } } }\n  }\n": types.CloudServersDocument,
@@ -1913,7 +1913,7 @@ export function graphql(source: "\n  mutation SetDeviceKeepAwake($deviceId: ID!,
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query CloudProviders {\n    cloudProviders {\n      key\n      name\n      fields { key label secret required help link choices { value label } }\n    }\n  }\n"): (typeof documents)["\n  query CloudProviders {\n    cloudProviders {\n      key\n      name\n      fields { key label secret required help link choices { value label } }\n    }\n  }\n"];
+export function graphql(source: "\n  query CloudProviders {\n    cloudProviders {\n      key\n      name\n      fields { key label secret file required help link choices { value label } }\n    }\n  }\n"): (typeof documents)["\n  query CloudProviders {\n    cloudProviders {\n      key\n      name\n      fields { key label secret file required help link choices { value label } }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

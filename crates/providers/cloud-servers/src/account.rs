@@ -5,7 +5,8 @@ use zeroize::Zeroizing;
 
 use crate::{
     Caller, Credentials, FieldFault, FirstBoot, Followed, Offer, Order, Provider, ProviderError,
-    Server, ServerState, Started, aws, digitalocean, hetzner, ovhcloud, proxmox, vultr,
+    Server, ServerState, Started, aws, azure, digitalocean, google, hetzner, ovhcloud, proxmox,
+    vultr,
 };
 
 /// What a check of the credentials learned.
@@ -36,11 +37,7 @@ pub trait ServerAccount: Send + Sync {
 
     /// The default follows the state of the server itself.
     async fn follow(&self, id: &str, follow: &str) -> Result<Followed, ProviderError> {
-        match self.server(id).await? {
-            None => Err(ProviderError::NotFound),
-            Some(server) if server.state == ServerState::Running => Ok(Followed::Running),
-            Some(_) => Ok(Followed::Wait(follow.to_owned())),
-        }
+        followed(self.server(id).await?.as_ref(), follow)
     }
 
     /// Runs `script` as root in the server, after [`Followed::WantsInstall`].
@@ -50,6 +47,14 @@ pub trait ServerAccount: Send + Sync {
 
     /// Deletes the server and its disk. A server that is gone already is no error.
     async fn delete(&self, id: &str) -> Result<(), ProviderError>;
+}
+
+/// What the state of the server itself says.
+pub fn followed(server: Option<&Server>, follow: &str) -> Result<Followed, ProviderError> {
+    match server.ok_or(ProviderError::NotFound)?.state {
+        ServerState::Running => Ok(Followed::Running),
+        _ => Ok(Followed::Wait(follow.to_owned())),
+    }
 }
 
 /// The account of `provider` with `credentials`, which this checks for their form only.
@@ -67,6 +72,8 @@ pub fn open<'a>(
         Provider::DigitalOcean => Box::new(digitalocean::DigitalOcean::new(credentials, caller)),
         Provider::Vultr => Box::new(vultr::Vultr::new(credentials, caller)),
         Provider::Aws => Box::new(aws::Aws::new(credentials, caller)),
+        Provider::Azure => Box::new(azure::Azure::new(credentials, caller)),
+        Provider::Google => Box::new(google::Google::open(credentials, caller)?),
         Provider::Ovhcloud => Box::new(ovhcloud::Ovhcloud::new(credentials, caller)),
         Provider::Proxmox => Box::new(proxmox::Proxmox::open(credentials, caller)?),
     })
