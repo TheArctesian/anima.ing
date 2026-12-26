@@ -64,7 +64,7 @@
                 {/if}
                 {#if device.uptime !== null}<span class="uptime"><span class="period">24 h uptime</span> <Odometer value={uptimeText(device.uptime)} /></span>{/if}
               </span>
-              {#if count}<span class="why">Needs you · {count}</span>{/if}
+              {#if count}<span class="why">{count} {count === 1 ? 'request' : 'requests'}</span>{/if}
               {#if reason !== null}<span class="why">{reason.text}</span>{/if}
               {#if (device.metricsSource !== 'NONE' && device.metricsSource != null) || device.batteries?.length}
                 <Meters appCpu={device.os === 'ANDROID' && device.metricsSource === 'DAEMON'} phone readings={device.readings ?? null} source={device.metricsSource} battery={batteryBar(device.batteries, charges?.of(device.id))} container={isHubDevice(device)} memoryBytes={memory?.of(device.id) ?? null} />

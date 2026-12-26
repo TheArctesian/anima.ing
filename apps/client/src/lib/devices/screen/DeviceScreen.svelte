@@ -24,7 +24,7 @@
   import { phoneAttention } from '../phone/watch.svelte';
   import { inbox } from '../phone/attention';
   import { statusNow } from '../status/clock.svelte';
-  import NeedsYou from '../phone/NeedsYou.svelte';
+  import JobHistory from '../phone/jobs/JobHistory.svelte';
   import PhoneRows from '../phone/PhoneRows.svelte';
   import type { ListQuery } from '../query';
   import Toolbar from '../toolbar/Toolbar.svelte';
@@ -142,7 +142,7 @@
 <div class="inventory">
 <!-- The phone layout has its own head and rows (mockup 4): one add button, the search, the counts, and no menus. -->
 {#if phoneLayout()}
-  <PhoneHead tally={tally ?? NO_COUNTS} {query} {onQueryChange} {onAddDevice} />
+  <PhoneHead {items} tally={tally ?? NO_COUNTS} {query} {onQueryChange} {onAddDevice} />
 {:else}
 <div class="head">
   <PageHeader title="Devices">
@@ -225,7 +225,7 @@
         </div>
       {/if}
       {#if phoneLayout() && items}
-        <NeedsYou {items} now={statusNow()} historyReady={tally !== null || listing.error !== null} />
+        <JobHistory names={items.fleetNames} historyReady={tally !== null || listing.error !== null} />
         {#if pending?.fleet === null || pending?.devices === null || pending?.threads === null}
           <p role="status">Some requests could not be checked.</p>
         {/if}
