@@ -352,7 +352,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/temporary-permission.md](proposals/temporary-permission.md) | Proposal | Draft |
 | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (500)
+## 4. Checks that only the operator can do (501)
 
 | Check | What |
 | --- | --- |
@@ -808,6 +808,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-514 | Automatic hosted hub releases (U15-nightly) |
 | HT-519 | Import a server of your own cloud account (CVM-T3) |
 | HT-518 | Limits and automatic delete in your own cloud accounts (CVM-T2) |
+| HT-NEW-azuregoogle | A server at Microsoft Azure and at Google Cloud (CVM-T5) |
 | HT-517 | A server in your own cloud accounts (CVM-T1) |
 | HT-516 | A Mac on the native screen of the iPhone app (M4-6) |
 | HT-523 | ChatGPT in Chat through the person's own Codex sign-in (CH26) |
