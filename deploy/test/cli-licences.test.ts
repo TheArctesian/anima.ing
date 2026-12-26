@@ -80,7 +80,9 @@ describe("the licence files of a copy of anima", () => {
     expect(trial).toContain("foreach ($line in Get-Content deploy/release/licences.txt)");
     expect(trial).toContain("Compress-Archive -Path cli-stage/* -DestinationPath out-cli/anima-windows-x86_64.zip");
   });
+});
 
+describe("the licence files of a desktop bundle", () => {
   test("the Windows bundle of the Builds view (builder/carried.rs) names each licence file under licences/", () => {
     const carried = readFileSync(join(ROOT, "apps", "desktop", "src-tauri", "src", "builder", "carried.rs"), "utf8");
     const list = /const LICENCES: \[\(&str, &str\); \d+\] = \[([\s\S]*?)\];/.exec(carried)?.[1] ?? "";
