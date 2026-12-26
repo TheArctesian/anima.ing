@@ -149,8 +149,10 @@
     }
 
     .roll .name, .name span, .hint { display: none; }
-    .tap { display: grid; }
+    .tap { position: relative; display: grid; }
     .tap::after {
+      inset: 0;
+      margin: auto;
       position: absolute;
       inline-size: 6px;
       block-size: 6px;
