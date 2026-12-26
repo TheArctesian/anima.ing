@@ -50,3 +50,5 @@
 - Compared: `ab6d57c5a5` (2026-12-25, VC4), by source and by pictures at 1280 px in dark and light: the device header has one more button, the microphone left of the button that connects, only in the Mac application and only on the page of that Mac. The [voice control mockup](../voice-control/index.html) draws both. No other layout file of these screens changed since the comparison before.
 
 - Compared: `1d15b348a8c6d01438e4420f89c27c6b006b791e` (2026-12-26, BLD-080). The navigator pairs each platform with its status and distinguishes an empty attempt from cancellation. Checked [dark](../client-workspaces/release-navigation-dark.png) and [light](../client-workspaces/release-navigation-light.png) in WebKit. The selected log remains visible when navigating earlier attempts.
+
+- Compared: `91b12f8bc390b791b88bcfeb89a533d835d2900f` (2026-12-26, BLD-080). Selected status labels use the primary text colour in [dark](../client-workspaces/release-navigation-dark.png) and [light](../client-workspaces/release-navigation-light.png). Checked visible label contrast for building, published and failed selections across Chromium, Firefox and WebKit.
