@@ -96,3 +96,43 @@ for (const width of [320, 390, 600]) {
     expect(watch.pageErrors).toEqual([]);
   });
 }
+
+for (const [width, theme] of [[320, 'dark'], [390, 'light']] as const) {
+  test(`DS-14: search for a dual-protocol device and tap its display at ${width}px`, async ({ page, hub, watch }, info) => {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+    await page.addInitScript(value => localStorage.setItem('anima.theme', value), theme);
+    await page.goto('/devices');
+    const search = page.getByRole('searchbox', { name: 'Search by name' });
+    const add = page.getByRole('button', { name: 'Add device', exact: true });
+    await expect(page.locator('.phone-devices')).toBeVisible();
+    if (width === 320) await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    await search.fill('gpu-box');
+    await expect(page).toHaveURL(url => url.searchParams.get('q') === 'gpu-box');
+    await expect(page.locator('.phone-devices .dev')).toHaveCount(1);
+    await expect(search).toBeFocused();
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    await page.screenshot({ path: info.outputPath('filtered.png'), animations: 'disabled', scale: 'css' });
+    const terminal = page.getByRole('button', { name: 'SSH to gpu-box' });
+    const display = page.getByRole('button', { name: 'VNC to gpu-box' });
+    for (const button of [add, terminal, display]) {
+      await expect(button).toHaveText('');
+      await expect(button.locator('svg')).toBeVisible();
+      await expect(button).toBeInViewport({ ratio: 0.99 });
+      const target = await button.evaluate(node => {
+        const box = node.getBoundingClientRect();
+        const reachable = [0.1, 0.9].every(x => [0.1, 0.9].every(y =>
+          node.contains(document.elementFromPoint(box.x + box.width * x, box.y + box.height * y))));
+        return { width: box.width, height: box.height, reachable };
+      });
+      expect(target.width).toBeGreaterThanOrEqual(44);
+      expect(target.height).toBeGreaterThanOrEqual(44);
+      expect(target.reachable).toBe(true);
+    }
+    expect(hub.recording.where({ operation: 'StartSession' })).toHaveLength(0);
+    await display.tap();
+    await expect.poll(() => hub.recording.where({ operation: 'StartSession' }).length).toBe(1);
+    const [start] = hub.recording.where({ operation: 'StartSession' });
+    expect(start?.variables).toMatchObject({ input: { deviceId: DEVICE_IDS.gpuBox, protocol: 'VNC' } });
+    expect(watch.pageErrors).toEqual([]);
+  });
+}
