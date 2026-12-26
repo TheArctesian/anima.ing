@@ -88,6 +88,14 @@ for (const width of [390, 1280]) {
     await expect(picker.locator(width === 390 ? '.compact' : '.name')).toBeVisible();
     await expect(send).toBeDisabled();
     await page.evaluate(() => document.fonts.ready);
+    const greeting = form.getByRole('heading', { name: 'What can I help with?' });
+    await expect(greeting).toBeInViewport({ ratio: 1 });
+    await expect(greeting.locator('svg[aria-hidden="true"]')).toBeVisible();
+    const heading = await greeting.boundingBox();
+    const sheet = await form.locator('.card').boundingBox();
+    if (!heading || !sheet) throw new Error('Chat greeting or composer is missing');
+    expect(Math.abs(heading.x - sheet.x)).toBeLessThan(1);
+    expect(heading.y + heading.height).toBeLessThanOrEqual(sheet.y + 1);
     await page.screenshot({ path: info.outputPath('welcome.png'), animations: 'disabled', scale: 'css' });
     await field.fill('Help me plan the next release. Include a short summary for the team and flag any changes that need a closer look.');
     await expect(send).toBeEnabled();

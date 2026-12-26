@@ -48,6 +48,7 @@
   <div class="footer">
     <div class="tools">
       <Attach files={chat.files} disabled={held} />
+      <span class="divider" aria-hidden="true"></span>
       <Settings {chat} />
     </div>
     <div class="actions">
@@ -68,9 +69,17 @@
 <style>
   .card {
     border: var(--border-thin) solid var(--code-composer-line);
-    border-radius: var(--space-5);
+    --corner: min(var(--space-5), 22px);
+    border-radius: var(--corner);
+    background: var(--surface-toolbar);
+    box-shadow: var(--elevation-soft);
+  }
+
+  .body {
+    border-radius: calc(var(--corner) - var(--border-thin));
+    border-block-end: var(--border-thin) solid var(--border-subtle);
     background: var(--code-composer-surface);
-    box-shadow: var(--elevation-1);
+    padding: var(--code-composer-pad-start) var(--code-composer-pad-inline) var(--code-composer-pad-end);
   }
 
   .card:has(:global([role='textbox']:focus)) {
@@ -78,12 +87,16 @@
     outline-offset: calc(var(--border-thin) * -1);
   }
 
-  .over {
+  .over, .over .body {
     border-color: var(--accent);
     background: var(--accent-tint);
   }
 
-  .body { padding: var(--code-composer-pad-start) var(--code-composer-pad-inline) var(--code-composer-pad-end); }
+  .divider {
+    inline-size: var(--border-thin);
+    block-size: var(--space-4);
+    background: var(--border-subtle);
+  }
 
   .tools {
     display: flex;
@@ -144,7 +157,7 @@
   }
 
   .actions :global(.send[aria-disabled='true']) {
-    background: var(--surface-raised);
+    background: var(--code-composer-surface);
   }
 
   .actions {

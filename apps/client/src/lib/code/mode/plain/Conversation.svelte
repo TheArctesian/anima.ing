@@ -181,7 +181,15 @@
     </div>
   </div>
   <form class="composer" bind:this={form} aria-label="Chat composer" onsubmit={(event) => { event.preventDefault(); ask(); }}>
-    {#if empty}<h2 {@attach (heading) => fitGreeting(heading, scroller)} transition:headingFade>What can I help with?</h2>{/if}
+    {#if empty}<h2 {@attach (heading) => fitGreeting(heading, scroller)} transition:headingFade>
+      What can I help with?
+      <svg aria-hidden="true" viewBox="0 0 128 52" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M3 38C23 49 55 39 50 26C45 15 27 33 48 41Q64 47 84 30" stroke-width="1.5" stroke-dasharray="3 5" />
+        <path d="M78 20L120 5L108 43L96 30L90 37V25Z" fill="var(--accent-tint)" stroke-width="2" />
+        <path d="M90 37V25L120 5L96 30Z" fill="currentColor" />
+        <path d="M69 8V16M65 12H73M118 37V43M115 40H121" stroke-width="1.5" />
+      </svg>
+    </h2>{/if}
     <ToEnd shown={!follow.following && !empty} onclick={jump} />
     {#if !empty}{@render notices()}{/if}
     <Composer bind:this={composer} {chat} onask={ask} />
@@ -295,12 +303,27 @@
   h2 {
     position: absolute;
     inset-block-end: 100%;
-    padding-block-end: var(--space-6);
+    padding-block-end: var(--space-3);
     inset-inline: var(--space-4);
     margin: 0;
     font-size: var(--text-2xl);
     font-weight: var(--weight-medium);
-    text-align: center;
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    justify-content: space-between;
+    text-wrap: balance;
+  }
+
+  h2 svg {
+    flex: none;
+    inline-size: min(25cqi, 8rem);
+    color: var(--accent);
+  }
+
+  @container conversation (width < 22rem) {
+    h2 svg { display: none; }
+    h2 { padding-block-end: var(--space-2); }
   }
 
   /* Keep measuring the greeting and its gap while the draft fills the available space. */
