@@ -67,6 +67,23 @@ async function readAgain(button: Locator, phone: boolean) {
   } else await button.press('Enter');
 }
 
+async function splitWords(receipt: Locator) {
+  return receipt.evaluate(panel => {
+    const split: string[] = [];
+    for (const label of panel.querySelectorAll('h3, dt, p:not(:has(a))')) {
+      const node = label.firstChild;
+      if (!(node instanceof Text)) continue;
+      for (const match of node.data.matchAll(/\S+/gu)) {
+        const range = document.createRange();
+        range.setStart(node, match.index);
+        range.setEnd(node, match.index + match[0].length);
+        if (range.getClientRects().length > 1) split.push(match[0]);
+      }
+    }
+    return split;
+  });
+}
+
 async function capture(page: Page, file: string) {
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: test.info().outputPath(file), scale: 'css', animations: 'disabled' });
@@ -109,6 +126,7 @@ for (const width of [320, 390, 1280]) {
       await expect(review).toContainText('3000');
       await outcome.scrollIntoViewIfNeeded();
       await capture(page, 'receipt.png');
+      expect(await splitWords(outcome)).toEqual([]);
       const current = outcome.getByRole('link');
       if (phone) {
         await current.evaluate(node => node.scrollIntoView({ block: 'center' }));
