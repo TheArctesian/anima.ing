@@ -8,8 +8,8 @@ use super::super::{
     views::MergeMethod,
 };
 
-const HEAD: &str = "1111111111111111111111111111111111111111";
-const OTHER: &str = "2222222222222222222222222222222222222222";
+pub(super) const HEAD: &str = "1111111111111111111111111111111111111111";
+pub(super) const OTHER: &str = "2222222222222222222222222222222222222222";
 const FORK: &str = "stranger/widgets";
 const OWN: &str = "octo/widgets";
 const ALL: [MergeMethod; 3] = [MergeMethod::Merge, MergeMethod::Squash, MergeMethod::Rebase];
