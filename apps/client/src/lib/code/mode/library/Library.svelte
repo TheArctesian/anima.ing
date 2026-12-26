@@ -15,6 +15,7 @@
     base: string; selection?: Choice | undefined; origin: string; discover: Discover;
   } = $props();
 
+  const SWITCH_BLOCKED = 'Finish the reply, remove attachments or resolve unsaved changes before switching chats.';
   let problem = $state('');
   let entries = $state.raw<Entry[]>(untrack(() => read()));
   let key = $state(untrack(() => initial()));
@@ -28,6 +29,11 @@
   let target = $state('');
   let asked = $state<'rename' | 'delete' | null>(null);
   const subject = $derived(entries.find((entry) => entry.key === target));
+
+  // Removing a file or finishing a reply can unblock switching without another click on the list.
+  $effect(() => {
+    if (problem === SWITCH_BLOCKED && conversation?.canLeave()) problem = '';
+  });
 
   function read(): Entry[] {
     try {
@@ -68,7 +74,7 @@
       return;
     }
     if (!conversation?.canLeave()) {
-      problem = 'Finish the reply, remove attachments or resolve unsaved changes before switching chats.';
+      problem = SWITCH_BLOCKED;
       return;
     }
     try {
