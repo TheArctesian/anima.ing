@@ -27,12 +27,22 @@ it('M2-18: joins by ID, clears answered requests and excludes expected restarts'
 
 it('M2-18: keeps the whole fleet in the inbox when the device list is filtered', async () => {
   const target = document.createElement('div');
-  const app = mount(NeedsYou, { target, props: { items: inbox(data, new Map(), now), now } });
+  const app = mount(NeedsYou, { target, props: { items: inbox(data, new Map(), now), now, historyReady: true } });
   expect(target.querySelector('summary')?.textContent).toContain('Needs you · 3');
   expect([...target.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
     '/code?thread=a%2Fb', '/code?thread=second', '/devices/two',
   ]);
   expect(target.textContent).toContain('2 min');
+  await unmount(app);
+});
+
+it('R-096: keeps active requests available while the device filters load', async () => {
+  const target = document.createElement('div');
+  const app = mount(NeedsYou, { target, props: { items: inbox(data, new Map(), now), now, historyReady: false } });
+  expect(target.querySelector('details.history')?.hasAttribute('hidden')).toBe(true);
+  const requests = target.querySelector('details:not([hidden])');
+  expect(requests?.querySelector('summary')?.textContent).toContain('Needs you · 3');
+  expect(requests?.querySelectorAll('a')).toHaveLength(3);
   await unmount(app);
 });
 

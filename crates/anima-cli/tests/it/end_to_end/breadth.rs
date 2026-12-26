@@ -68,8 +68,8 @@ async fn cmd_020_every_read_command_answers_from_the_real_hub(pool: PgPool) {
     assert_eq!(brief["device"], "nas");
     assert_eq!(
         brief["gaps"],
-        json!([]),
-        "the hub gives each read of the brief"
+        json!(["The hub has no disk space of this device: a disk can be full."]),
+        "the hub gives each read of the brief; this device has no metrics"
     );
     let tables = [
         "device list",

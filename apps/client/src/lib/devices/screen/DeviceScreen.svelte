@@ -140,7 +140,7 @@
 
 <div class="devices-workspace" class:map={mapShown}>
 <div class="inventory">
-<!-- The phone layout has its own head and rows (mockup 4): one add button, the counts, the search, and no menus. -->
+<!-- The phone layout has its own head and rows (mockup 4): one add button, the search, the counts, and no menus. -->
 {#if phoneLayout()}
   <PhoneHead tally={tally ?? NO_COUNTS} {query} {onQueryChange} {onAddDevice} />
 {:else}
@@ -185,12 +185,6 @@
 <div class="results" class:table={query.view === 'table'} aria-busy={listing.skeleton}>
   {#key face}
     <div class="layer" transition:crossFade>
-      {#if phoneLayout() && items}
-        <NeedsYou {items} now={statusNow()} />
-        {#if pending?.fleet === null || pending?.devices === null || pending?.threads === null}
-          <p role="status">Some requests could not be checked.</p>
-        {/if}
-      {/if}
       {#if listing.skeleton}
         <Skeleton view={query.view} grouped={grouped(query)} />
       {:else if list === null}
@@ -229,6 +223,12 @@
             {@attach press()}>Load more</button
           >
         </div>
+      {/if}
+      {#if phoneLayout() && items}
+        <NeedsYou {items} now={statusNow()} historyReady={tally !== null || listing.error !== null} />
+        {#if pending?.fleet === null || pending?.devices === null || pending?.threads === null}
+          <p role="status">Some requests could not be checked.</p>
+        {/if}
       {/if}
     </div>
   {/key}

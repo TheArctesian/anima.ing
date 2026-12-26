@@ -1,24 +1,52 @@
-/*
- * The Devices page in the phone layout, with the sizes of mockup 4 (docs/mockup/mobile/index.html): a 24 px title,
- * an add button and counts of 44 px, a search of 44 px, group titles of 40 px, rows of at least 68 px with a name of
- * 16 px and a second line of 13 px, and a connect button of 76 px by 44 px. The page's gutter is the shell's.
- */
+/* Search and Add share one row. Late status updates stay below both controls. */
 .phone-devices-head {
+  container-type: inline-size;
+  padding-block-start: var(--space-1);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.phone-devices-head .pagehead {
-  display: flex;
+.phone-devices-head .device-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--target-min-touch);
   align-items: center;
-  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.phone-devices-head .search-icon {
+  display: inline-flex;
+}
+
+.phone-devices-head .phone-head-button,
+.phone-devices-head .phone-search {
+  box-sizing: border-box;
+  border-radius: var(--radius-lg);
+  block-size: max(var(--target-min-touch), var(--control-sm));
+}
+
+.phone-devices-head .phone-search {
+  margin-block-start: 0;
+  min-inline-size: 0;
+}
+
+.phone-devices-head .phone-head-button {
+  background: var(--surface-raised);
+  color: var(--accent);
+  border: var(--border-thin) solid var(--border-subtle);
+}
+
+.phone-devices-head .phone-head-button:active {
+  background: var(--surface-hover);
 }
 
 .phone-devices-head h1 {
+  position: absolute;
+  inline-size: var(--border-thin);
+  block-size: var(--border-thin);
   margin: 0;
-  font-size: var(--text-2xl);
-  font-weight: var(--weight-medium);
-  line-height: var(--leading-tight);
-  letter-spacing: var(--tracking-tight);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .phone-devices-head .tally {
@@ -26,15 +54,16 @@
   flex-wrap: wrap;
   gap: 0 var(--space-5);
   margin-block-start: var(--border-focus);
-  /* The line is there before the devices come, so search and the list do not move when the counts arrive (MOT-007). */
-  min-block-size: var(--target-min-touch);
 }
 
 .phone-devices-head .tally button {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  block-size: var(--target-min-touch);
+  min-block-size: var(--target-min-touch);
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  text-align: start;
   padding: 0;
   border: 0;
   background: none;
@@ -42,6 +71,34 @@
   font: inherit;
   font-size: var(--text-lg);
   cursor: pointer;
+}
+
+/* Let long status names wrap inside their own target as the text grows. */
+@container (width < 16rem) {
+  .phone-devices-head .phone-search {
+    padding-inline: var(--space-2);
+    gap: var(--space-1);
+  }
+
+  .phone-devices-head .tally button {
+    gap: var(--space-1);
+    line-height: var(--leading-tight);
+  }
+}
+
+@container (width < 12rem) {
+  .phone-devices-head .search-icon { display: none; }
+
+  .phone-devices-head .phone-search {
+    padding-inline: var(--space-1);
+  }
+
+  .phone-devices-head .tally button {
+    inline-size: 100%;
+    line-height: var(--leading-relaxed);
+    padding-block: var(--border-focus);
+    font-size: var(--text-md);
+  }
 }
 
 .phone-devices-head .tally button[aria-pressed="true"] {
@@ -104,6 +161,7 @@
 /* A row runs to the edges of the screen, over the page's gutter. */
 .phone-devices .dev {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
   box-sizing: border-box;
@@ -132,7 +190,7 @@
 
 .phone-devices .what {
   display: grid;
-  flex: 1;
+  flex: 1 1 11rem;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: var(--space-2);
@@ -162,6 +220,10 @@
   min-inline-size: 0;
   color: var(--text-secondary);
   font-size: var(--text-sm);
+}
+
+.phone-devices .line:has(.dot) {
+  flex-wrap: nowrap;
 }
 
 .phone-devices .uptime {
@@ -203,49 +265,59 @@
   color: var(--status-degraded-text);
 }
 
-.phone-devices .go {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  gap: calc(var(--space-1) + var(--border-focus));
-  inline-size: calc(var(--space-16) + var(--space-3));
-  block-size: var(--target-min-touch);
-  padding: 0;
-  /* Outlined, not a filled block: the row's name is what to read first (operator, 2026-12-04). */
-  border: var(--border-thin) solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: none;
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: var(--text-md);
-  font-weight: var(--weight-medium);
-  cursor: pointer;
+.phone-devices .actions.row {
+  margin-inline-start: auto;
+  flex-wrap: wrap;
+  max-inline-size: 100%;
+  justify-content: end;
 }
 
-.phone-devices .go:active {
-  background: var(--surface-hover);
-  color: var(--text);
+.phone-devices .actions:empty {
+  display: none;
 }
 
-.phone-devices .go .icon {
-  color: var(--accent);
+.phone-devices .device-action.icon-only {
+  inline-size: max(var(--target-min-touch), var(--control-md));
+  min-block-size: max(var(--target-min-touch), var(--control-md));
+}
+
+.phone-devices .device-action.icon-only .icon {
+  inline-size: var(--icon-lg);
+  block-size: var(--icon-lg);
+}
+
+.phone-devices .device-action.icon-only:active {
+  background: var(--accent-tint);
 }
 
 .phone-devices .what:focus-visible,
-.phone-devices .go:focus-visible,
 .phone-devices-head button:focus-visible {
   outline: var(--border-focus) solid var(--focus-ring);
   outline-offset: var(--border-focus);
 }
 
-/* At the smallest widths the protocol name alone leaves room for five complete readings. */
-@media (width < 23rem) {
-  .phone-devices .go {
-    inline-size: calc(var(--space-12) + var(--space-2));
+.phone-devices {
+  container-type: inline-size;
+}
+
+/* Keep the device, readings and connection action separate when text is enlarged. */
+@container (width < 16rem) {
+  .phone-devices .dev {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .phone-devices .go .icon {
-    display: none;
+  .phone-devices .identity {
+    display: contents;
+  }
+
+  .phone-devices .identity > :not(.name) {
+    grid-column: 1 / -1;
+  }
+
+  .phone-devices .identity > .name,
+  .phone-devices .identity > .why {
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
 }

@@ -68,6 +68,7 @@ let
   '';
 in
 {
+  imports = [ ./inventory ];
   system.systemBuilderCommands = ''
     printf '1\n' > "$out/anima-hosting-cutover"
     printf '2\n' > "$out/anima-hosting-cutover-captured"
