@@ -68,9 +68,11 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `abd7803c6f417a84f85ca95065ff00cb0bb2e270` (2026-12-26, MOB-015). The native disclosure uses a separate chevron beside its label in the [collapsed list](../mobile/devices-search-390.png) and [expanded request](../mobile/device-request-firefox.png). The label and its container each fit one line in the local three-engine check.
 - Compared: `027d125d0` (2026-12-26, CVM-T4), the merge of `dev` with the new request summary and phone bar into `cloud/own-install-code`, by source. The one layout file of `lib/devices`, `lib/events` and `lib/nav` that differs from `abd7803c6` is `own-cloud/ServerRow.svelte`, as at `4c604aeee`. The mockup does not draw this dialog. The lists and the bars are as at `abd7803c6`.
-- Compared: `7a4df8e97` (2026-12-26, CVM-T5), `cloud/own-azure-google` with `dev` merged, by source. The layout files of `lib/devices` that differ from `027d125d0` are `own-cloud/ConnectAccount.svelte` (a file field for a key that is a file) and `own-cloud/OwnCloud.svelte` (two more provider names in a sentence). The mockup does not draw this dialog. The lists and the bars are as at `027d125d0`.
-
 
 - Compared: `beab1cf818ab0e6a618cceb18d4c140418c7861e` (2026-12-26, NET-004). Compared the folded and expanded warnings in WebKit at 320 px. At 200% OpenDyslexic the address and age fit above the bar at 844 px tall and remain readable at the end of the scroll area at 480 px tall. The retry control clears the folded stack at 125%. All 39 synthetic browser checks passed. Native system bars still require device verification.
+
+- Compared: `7a4df8e97` (2026-12-26, CVM-T5), `cloud/own-azure-google` with `dev` merged, by source. The layout files of `lib/devices` that differ from `027d125d0` are `own-cloud/ConnectAccount.svelte` (a file field for a key that is a file) and `own-cloud/OwnCloud.svelte` (two more provider names in a sentence). The mockup does not draw this dialog. The lists and the bars are as at `027d125d0`.
+
+- Compared: `30cbe24240c02269d8172951176cecbeeb6808a6` (2026-12-26). HSE-015. The narrow expired request wraps its identifier above the phone bar. The new modal uses the shared dev rules. All 15 route checks passed.
 
 - Compared: `167bcfb7e20d21107097f7d0c589b67911aadb17` (2026-12-26, CVM-T5, NET-004). Compared the merged device screens by source. The extra provider choices and file input belong to the cloud account dialog outside the board. In WebKit on Devices at 320 px with enlarged text, the final network address and age are reachable above navigation and the search and add controls remain available.
