@@ -145,6 +145,11 @@ function standIn({ origin, token }: { origin: string; token: string }): void {
   const quiet = new Set(['plugin:event|unlisten', 'plugin:updater|check', 'plugin:log|log']);
   localStorage.setItem('anima.hubAddress', origin);
   Reflect.set(window, 'isTauri', true);
+  Reflect.set(window, '__TAURI_EVENT_PLUGIN_INTERNALS__', {
+    unregisterListener: (event: string, id: number) => {
+      if (listeners.get(event) === id) listeners.delete(event);
+    },
+  });
   Reflect.set(window, '__TAURI_INTERNALS__', {
     metadata: { currentWindow: { label: 'main' }, currentWebview: { windowLabel: 'main', label: 'main' } },
     transformCallback: (handler: (message: unknown) => void) => {
