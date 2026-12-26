@@ -13,6 +13,7 @@ export async function checkAlertContrast(alert: Locator) {
         const c = byte / 255;
         return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
       });
+      if (r === undefined || g === undefined || b === undefined) throw new Error('Missing alert contrast channels');
       return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05;
     };
     const layers: string[] = [];
