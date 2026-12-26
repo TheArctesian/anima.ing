@@ -1,7 +1,7 @@
 import { expect, test } from '../../../test-hub';
 import { outsideMarked } from '../../../gallery/code-shell/outside';
 import { installDesktopShell } from '../../../gallery/threads/desktop-shell';
-import { EVERY_STATE } from '../../../gallery/threads/scenario';
+import { EVERY_STATE, IDS } from '../../../gallery/threads/scenario';
 
 test.use({ signedIn: true, reducedMotion: 'reduce', viewport: { width: 1280, height: 800 } });
 
@@ -16,16 +16,22 @@ test('DS-10: a new inbox distinguishes an empty history from a project filter', 
 for (const large of [false, true]) {
   const project = large ? 'checkout-service-availability-and-maintenance-history' : 'spikes';
   test('DS-10: reset a settled project filter by keyboard for ' + project, async ({ page, context }, info) => {
-    const rows = EVERY_STATE.rows.map(row => row['folder'] === '/Users/you/spikes'
+    const rows = EVERY_STATE.rows.map(row => row['id'] === IDS.earlier
       ? { ...row, folder: '/Users/you/' + project } : row);
-    await installDesktopShell(context, outsideMarked({ ...EVERY_STATE, rows }));
+    const fixture = outsideMarked({ ...EVERY_STATE, rows }, rows.map(row => String(row['id'])));
+    const listings = fixture.listings.map(row => row['thread'] === IDS.earlier ? { ...row, settled_at: '@-100' } : row);
+    await installDesktopShell(context, { ...fixture, listings });
     await page.addInitScript(theme => localStorage.setItem('anima.theme', theme), large ? 'light' : 'dark');
     await page.goto('/code');
     const active = page.getByText('Review the sign-in flow', { exact: true }).first();
     await expect(active).toBeVisible();
     const filter = page.getByRole('button', { name: /^Filter threads by project/ });
     await filter.press('Enter');
-    await page.getByRole('option', { name: project, exact: true }).click();
+    const search = page.getByRole('combobox', { name: 'Search projects' });
+    await search.fill(project);
+    await expect(page.getByRole('option', { name: project, exact: true })).toBeVisible();
+    await search.press('ArrowDown');
+    await search.press('Enter');
     if (large) await page.evaluate(() => { document.documentElement.style.fontSize = '150%'; });
     const reset = page.getByRole('button', { name: 'Show all projects' });
     const label = page.getByText('No active threads in ' + project, { exact: true });
