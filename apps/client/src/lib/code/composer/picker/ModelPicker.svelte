@@ -189,7 +189,7 @@
     /* In Chat the width follows the lit row, so the popup holds on to the edge that meets its trigger. */
     if (chatOnly && align === 'end') element.style.insetInlineEnd = `${String(document.documentElement.clientWidth - spot.left - element.offsetWidth)}px`;
     else element.style.insetInlineStart = `${String(spot.left)}px`;
-    element.style.insetBlockStart = `${String(spot.top)}px`;
+    element.style.insetBlockStart = `max(var(--code-composer-picker-titlebar), ${String(spot.top)}px)`;
   }
 </script>
 
@@ -298,7 +298,7 @@
     z-index: var(--layer-popover);
     flex-direction: column;
     max-inline-size: calc(100vw - var(--space-8));
-    max-block-size: calc(100vh - var(--space-8));
+    max-block-size: calc(100vh - max(var(--space-8), var(--code-composer-picker-titlebar)));
     margin-block-end: var(--space-1);
     border: var(--border-thin) solid var(--border-strong);
     border-radius: var(--radius-md);
