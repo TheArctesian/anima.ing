@@ -272,3 +272,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `9f7a483bfbd2a84ea6ef1baf25473ae83f273f50` (2026-12-26). WebKit kept the GPU facts aligned under hardware profile names, retry visible under unavailable profiles, the enlarged network stack above phone navigation and both notices at the bottom of the light Devices view. All 57 focused browser checks passed across Chromium, Firefox and WebKit.
 
 - Compared: `8e4b08513c2fda4e7640139492bcfc3c206a8f3d` (2026-12-26, AOS-051, HSE-015). Reviewed the combined WebKit build at 320px after integrating dev 8ef4348c89. GPU facts remain paired with their labels and Try again stays above navigation. The network name, source commit, expired route and registered receipt wrap at phone width. All 93 Hosting checks passed.
+
+- Compared: `a2a6728d174b456a4e060d1088d82395e0126ee3` (2026-12-27). WebKit. At 1280 dark each failed machine has a separate Retry storage action. At 1440 light recovered volumes appear in place and the other machine keeps its Docker disk usage details open. 6 browser checks passed across three engines.
