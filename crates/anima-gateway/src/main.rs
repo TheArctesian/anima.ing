@@ -1,11 +1,13 @@
 use std::process::ExitCode;
 
+use anima_gateway::direct;
 use anima_gateway::listening::{self, MOST_SESSIONS, OTHER_GATEWAY, PASS, WORKER, Workers};
 use anima_gateway::session::{self, Settings};
 use tokio::net::TcpListener;
 
 const USAGE: &str =
-    "usage: anima-gateway listen <address:port> [--other-gateway <host:port> [--pass rdp|vnc]]";
+    "usage: anima-gateway listen <address:port> [--other-gateway <host:port> [--pass rdp|vnc]]
+       anima-gateway direct (the link of this computer starts it for one session)";
 
 /// `passed` holds the protocols that go to the other gateway though this gateway serves them.
 struct Options {
@@ -90,6 +92,9 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     };
     let ran = match args.split_first() {
+        Some((command, [])) if command == "direct" => runtime
+            .block_on(direct::run(tokio::io::stdin(), tokio::io::stdout()))
+            .map_err(std::io::Error::other),
         Some((command, [address, rest @ ..])) if command == "listen" => {
             Options::read(rest).and_then(|options| runtime.block_on(listen(address, options)))
         }
@@ -98,6 +103,8 @@ fn main() -> ExitCode {
         }
         _ => Err(std::io::Error::other(USAGE)),
     };
+    // A read of standard input that waits must not hold the end of the process.
+    runtime.shutdown_background();
     match ran {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {

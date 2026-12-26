@@ -4,12 +4,11 @@
 mod running;
 
 use tokio::io::{AsyncRead, AsyncWrite};
-use tokio::net::TcpStream;
 use tokio::time::timeout;
 
 use super::hub::Hub;
 use super::opening::{Allowed, ask_for_missing, refuse};
-use super::{Ended, Settings, status};
+use super::{Ended, Settings, reach, status};
 use crate::handshake::{Credential, Opening, Rdp, Secret};
 use crate::rdp::{ClipboardNotes, OpenError, Wanted, open, screen_for};
 
@@ -35,12 +34,9 @@ where
             return ended;
         }
     }
-    let connecting = timeout(settings.device_wait, TcpStream::connect(opening.device)).await;
-    let Ok(Ok(device)) = connecting else {
+    let Some(device) = reach::device(opening.device, settings).await else {
         return refuse(hub, status::UPSTREAM_NOT_FOUND, Ended::DeviceUnreachable).await;
     };
-    // Keys and pointer moves are small: do not hold them back (Nagle).
-    let _ = device.set_nodelay(true);
     let wanted = Wanted {
         username: text(opening.username.as_ref()),
         password: text(opening.password.as_ref()),
