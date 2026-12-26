@@ -20,11 +20,13 @@ for (const [width, theme] of [[320, 'dark'], [390, 'light'], [800, 'light'], [12
         await document.fonts.ready;
       });
       const stage = session.locator('.stage');
-      // Finish the session entrance before measuring the stage for Find.
+      // Wait for the moving drawer to be actionable before taking the reference bounds.
+      const find = session.getByRole('button', { name: 'Find', exact: true });
+      if (!touch) await find.click({ trial: true });
       await page.screenshot({ path: info.outputPath('toolbar.png'), scale: 'css', animations: 'disabled' });
       const bounds = await stage.boundingBox();
       if (touch) await terminal.press('Control+Shift+f');
-      else await session.getByRole('button', { name: 'Find', exact: true }).click();
+      else await find.click();
       const bar = session.getByRole('search', { name: 'Find in terminal' });
       const input = bar.getByRole('textbox');
       await expect(input).toBeFocused();
