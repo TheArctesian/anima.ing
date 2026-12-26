@@ -84,3 +84,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `e0cc3c767e901b8d03b40719083fa0a46f83c2a0` (2026-12-26, DEV-003). The WebKit view at 800 × 600 with text at 200% matches the new figure after closing VNC and scrolling to mac-mini and World. The list and globe scroll separately above the Logs header. At 1280 × 720 the restored globe is beside the list.
 
 - Compared: `5bccd1f9186a284639fb3cc910856d946f6dc61e` (2026-12-26, DEV-003). At 800 × 600 and double text size, the WebKit view after VNC now keeps the device row above the map and the Logs header in view. The list and map scroll independently. The phone History, keyboard and retained map checks passed across three engines.
+
+- Compared: `7a4df8e97` (2026-12-26, CVM-T5), `cloud/own-azure-google` with `dev` merged, by source. The layout files of `lib/devices` that differ from `027d125d0` are `own-cloud/ConnectAccount.svelte` (a file field for a key that is a file) and `own-cloud/OwnCloud.svelte` (two more provider names in a sentence). The mockup does not draw this dialog. The lists and the bars are as at `027d125d0`.
