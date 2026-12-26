@@ -94,12 +94,60 @@ async function copyAndHide(page: Page, activate: Activate) {
   await expect(page.locator('body')).not.toContainText(SAMPLE);
 }
 
+async function interruptedInstall(page: Page, activate: Activate, phone: boolean, theme: string) {
+  const fixture = await installFixture(page, 'interrupted');
+  await page.addInitScript(value => localStorage.setItem('anima.theme', value), theme);
+  await page.goto('/hosting');
+  await activate(page.getByRole('button', { name: 'Install from the catalogue', exact: true }));
+  await activate(page.getByRole('region', { name: 'Entries' }).getByRole('button', { name: /OwnTracks Recorder/ }));
+  await checkPlan(page, activate, true, fixture.release);
+  const about = page.getByRole('region', { name: 'About OwnTracks Recorder' });
+  const install = about.getByRole('button', { name: 'Install on nas' });
+  await activate(install);
+  const progress = about.locator('dl[aria-label="Install operation"]');
+  const retry = about.getByRole('button', { name: 'Retry status read' });
+  await expect(progress.getByText('running', { exact: true })).toBeVisible();
+  await expect(retry).toBeVisible();
+  if (phone) await retry.tap();
+  else {
+    // Tab back from the next control so the browser enters keyboard focus mode.
+    const tab = test.info().project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+    await retry.focus();
+    await page.keyboard.press(tab);
+    await expect(retry).not.toBeFocused();
+    await page.keyboard.press('Shift+' + tab);
+    await expect(retry).toBeFocused();
+    await page.keyboard.press('Enter');
+  }
+  await expect.poll(() => fixture.counts().statusReads).toBe(3);
+  await expect(retry).toBeEnabled();
+  await expect(progress.getByText('Last observed apply state')).toBeVisible();
+  await expect(progress.getByText('running', { exact: true })).toBeVisible();
+  if (!phone) {
+    await expect(retry).toBeFocused();
+    await expect(retry).toHaveCSS('outline-style', 'solid');
+    expect(await retry.evaluate(node => parseFloat(getComputedStyle(node).outlineWidth))).toBeGreaterThan(0);
+  }
+  await expect(install).toHaveAttribute('aria-disabled', 'true');
+  await capture(page, retry, 'interrupted');
+  await activate(retry);
+  await expect(progress.getByText('done', { exact: true })).toBeVisible();
+  await expect(progress.getByText('healthy', { exact: true })).toBeVisible();
+  await expect(retry).toHaveCount(0);
+  expect(fixture.counts()).toEqual({ plans: 5, writes: 1, statusReads: 4 });
+}
+
 for (const [width, theme, fixed] of [[320, 'dark', true], [390, 'light', false], [800, 'light', false],
   [1280, 'dark', false], [1280, 'light', true]] as const) {
   const phone = width < 768;
   const activate = (button: Locator) => phone ? button.tap() : button.press('Enter');
   test.describe('H288 catalogue at ' + String(width) + 'px ' + theme, () => {
     test.use({ viewport: { width, height: 844 }, hasTouch: phone });
+
+    if (fixed) test('keep confirmed progress through two failed reads without resubmitting', async ({ page, watch }) => {
+      await interruptedInstall(page, activate, phone, theme);
+      expect(watch.pageErrors).toEqual([]);
+    });
 
     test('refresh machine observations, recover an operation and hide its one-time value', async ({ page, watch }) => {
       const fixture = await installFixture(page);

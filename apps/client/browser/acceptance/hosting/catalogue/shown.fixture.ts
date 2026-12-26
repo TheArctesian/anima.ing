@@ -24,7 +24,7 @@ function request(route: Route) {
   return { query, variables, answer, fail };
 }
 
-export async function installFixture(page: Page) {
+export async function installFixture(page: Page, status: 'initial-error' | 'interrupted' = 'initial-error') {
   let writes = 0;
   let statusReads = 0;
   let plans = 0;
@@ -46,7 +46,12 @@ export async function installFixture(page: Page) {
     }
     if (query.includes('query CatalogueInstallApply')) {
       expect(variables).toEqual({ id: apply.id });
-      return ++statusReads === 1 ? fail() : answer({ applicationApply: { ...apply, state: 'done', health: 'healthy' } });
+      statusReads++;
+      if (status === 'interrupted' && statusReads === 1) {
+        return answer({ applicationApply: { ...apply, state: 'running' } });
+      }
+      if (statusReads <= (status === 'interrupted' ? 3 : 1)) return fail();
+      return answer({ applicationApply: { ...apply, state: 'done', health: 'healthy' } });
     }
     if (query.includes('query CatalogueAddresses')) {
       expect(variables).toEqual({ id: machine.id });
