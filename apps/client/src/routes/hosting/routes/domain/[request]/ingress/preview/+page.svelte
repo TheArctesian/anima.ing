@@ -31,14 +31,20 @@
     if (!selected.ok) {
       problem = selected.error.message;
     } else {
-      const revision = selected.value.hostingDomainIngress?.current?.revision;
-      if (revision === undefined || revision === null) {
+      const scope = selected.value.hostingDomainIngress;
+      const current = scope?.current;
+      if (!scope || scope.connectionId !== connection || current?.guidanceState !== 'SELECTED' || current.revision === null) {
         problem = 'Review manual ingress for this connection before previewing a wildcard.';
       } else {
-        const answer = await wildcard(connection, revision);
+        const answer = await wildcard(connection, current.revision);
         if (signal.aborted) return;
-        if (answer.ok) preview = answer.value.hostingDomainWildcardPreview;
-        else problem = answer.error.message;
+        if (!answer.ok) problem = answer.error.message;
+        else {
+          const received = answer.value.hostingDomainWildcardPreview;
+          if (received && (received.connectionId !== connection || received.zone !== scope.zone || received.ingressRevision !== current.revision)) {
+            problem = 'This preview does not match the current ingress. Go back to ingress and review the selection again.';
+          } else preview = received;
+        }
       }
     }
     busy = false;
@@ -125,4 +131,10 @@
   details { border-block-start: var(--border-thin) solid var(--border-subtle); padding-block-start: var(--space-3); }
   details dl { margin-block-start: var(--space-3); }
   summary { cursor: pointer; }
+  .wildcard [role='alert'] { color: var(--status-down-text); overflow-wrap: anywhere; }
+
+  @media (pointer: coarse), (max-width: 767.98px) {
+    .wildcard > a { display: inline-flex; align-items: center; min-block-size: var(--target-min-touch); }
+    summary { min-block-size: var(--target-min-touch); }
+  }
 </style>
