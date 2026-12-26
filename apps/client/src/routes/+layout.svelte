@@ -1,6 +1,7 @@
 <script lang="ts">
   import { keepFileDropInApp } from '$lib/platform/file-drop';
   import { page } from '$app/state';
+  import { createShellNavigation } from './shell-navigation.svelte';
   import { tick, untrack, type Snippet } from 'svelte';
   import '../styles/global.css';
   import { tokenFor } from '$lib/access/listener/check';
@@ -22,13 +23,7 @@
   import { createHub, desktopRecentCopy, type HubAddress } from '$lib/hub/hub';
   import WorkspaceHost from '$lib/page/workspace/WorkspaceHost.svelte';
   import { watchReports } from '$lib/devices/atlas/location/reporter.svelte';
-  import { shiftShell } from '$lib/nav/shell-shift';
   import { DATA_AGE_REFRESH_MS } from '$lib/nav/nav';
-  import { BarFolding } from '$lib/nav/collapse/bar-fold.svelte';
-  import { storedCollapsed, storeCollapsed } from '$lib/nav/collapse/collapse';
-  import { watchIconOnly } from '$lib/nav/collapse/icon-only';
-  import { releaseWidth } from '$lib/nav/collapse/resize';
-  import { fadeInWords } from '$lib/nav/collapse/words';
   import { createClock } from '$lib/nav/clock.svelte';
   import Nav from '$lib/nav/Nav.svelte';
   import { followVisualTop } from '$lib/nav/phone/visual-top';
@@ -60,31 +55,8 @@
   if (capabilities().framelessWindow) document.documentElement.dataset['titlebar'] = 'frameless';
   if (isAndroid(navigator)) document.documentElement.dataset['os'] = 'android';
   $effect(() => followVisualTop(document.documentElement, window.visualViewport, window));
-  // Set before the first render so the bar's width never changes after load.
-  let nav = $state({ iconOnly: false, compact: false });
-  const folding = new BarFolding(storedCollapsed(localStorage), () => page.url.pathname, (next) => storeCollapsed(localStorage, next));
-  const collapsed = $derived(folding.collapsed);
-  let shownCollapsed = untrack(() => collapsed);
-  const iconOnlyWatch = watchIconOnly(document.documentElement, window, shownCollapsed, (now) => {
-    nav = now;
-  });
-  $effect(() => iconOnlyWatch.stop);
-
-  /** The bar's width changes at once and the page glides to its new edge (NAV-006, MOT-006). */
-  $effect(() => {
-    const next = collapsed;
-    untrack(() => {
-      if (next === shownCollapsed) return;
-      shownCollapsed = next;
-      const root = document.documentElement;
-      shiftShell(root, () => {
-        releaseWidth(root);
-        iconOnlyWatch.collapse(next);
-      });
-      const bar = document.getElementById('main-nav');
-      if (!next && bar !== null) void fadeInWords(bar);
-    });
-  });
+  const nav = createShellNavigation(() => page.url.pathname);
+  const { folding } = nav;
 
   // Decided once from the loaded page (E-2). Every route but sign-in needs sign-in, so the start guard runs on all of
   // them (API-003, R-111).
@@ -203,9 +175,9 @@
       projectsOn={extensions.isOn('projects')} libraryOn={extensions.isOn('library')}
       buildsOn={publishing.on} vpnOn={extensions.vpnOn && supportsExit()}
       iconOnly={nav.iconOnly}
-      {collapsed}
+      collapsed={folding.collapsed}
       canCollapse={!nav.compact}
-      ontogglecollapse={() => folding.toggle(!collapsed)}
+      ontogglecollapse={() => folding.toggle(!folding.collapsed)}
       oncollapse={(next) => folding.toggle(next)}
     />
     <!-- On a Mac the strip above the page moves the window. -->
