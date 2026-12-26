@@ -152,3 +152,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `746e403807601143962a297545ec43ba668c7861` (2026-12-27). Checked the phone Devices request bell in the 320 px WebKit layout at double text. An incomplete refresh keeps the available device alert visible with a warning. A confirmed empty inbox has a different message. All 21 browser and 18 component checks passed. Native checks remain open.
 
 - Compared: `09cd8930dc26cf2e20407c80126e8650c6547690` (2026-12-27, MOB-015). WebKit phone list filtered to gpu-box. Search and Add remain together at 320px dark with 200% text and 390px light. At 320px SSH and VNC move below uptime and above the readings, clear of the bottom navigation. Readings continue below the fold. At 390px both shortcuts fit beside the name and readings.
+
+- Compared: `c9811d24acce503580494cb7ccb77968eabf611e` (2026-12-27). WebKit. At 390px search and Add share the first row. At 320px with enlarged text Reload history clears the phone navigation. 27 browser checks passed across three engines.
