@@ -247,3 +247,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `15a82f625` (2026-12-25). Compared Applications with the Hosting sidebar open and collapsed in WebKit. The section uses a neutral highlight beside the teal main destination.
 
 - Compared: `240d03cc60a33a363ee03aa54b6e57cdb933da48` (2026-12-26, H73 and H75). The Catalogue list and inspector retain their layout. WebKit verified forward and reverse Tab access to Full details, the nested phone section picker and the desktop Catalogue link across six gallery cases.
+
+- Compared: `e657365b15369e23c343762dc778c8c913fb96df` (2026-12-26, H71). Inspected WebKit at 320 px dark with OpenDyslexic and 1280 px light on the isolated dev batch. The mismatch warning is visible above Save and guidance uses neutral text. Reviewed the phone figure with the current dev control spacing. Six browser checks passed across three engines.
