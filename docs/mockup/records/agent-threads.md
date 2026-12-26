@@ -78,3 +78,5 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 - Compared: `534fc3b7b4269d8b37aaaaa01265d4809e2c8739` (2026-12-26, DS-10). Reviewed [Question retry](../agent-threads/index.html#question-retry) in WebKit in light and dark at 390 × 844 and 1280 × 800. The neutral question card keeps the error beside the actions. Keyboard focus remains on Send after a refusal. Phone labels and actions provide 44 px touch targets. The selected answers stay visible and locked during submission. The next question opens with no selections.
 
 - Compared: `1cde6bcee95f9599b1509bd7f0ed2231999a8ce5` (2026-12-26, DS-10). Compared Chat summary, Cancel and restored draft at 390px dark and light and 1280px light in WebKit. Both actions have at least 44px height on the phone. All 36 combined review and approval checks passed.
+
+- Compared: `73711740f0e59c3cb15b216bd0078f6705b153e4` (2026-12-26, MOB-010). Compared the phone Snooze and Custom choices in WebKit at 320 and 390 px. The merged compact dialog centers when space permits. The desktop thread inbox does not enable the phone layout.

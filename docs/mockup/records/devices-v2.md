@@ -95,3 +95,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `a82eda404774bf019c8df55ac5c416b635f0f838` (2026-12-26, DEV-003). Compared the map, device rows, sidebar and Logs strip in WebKit after resizing and returning from a VNC session. The map returns beside the list on a wide screen. Navigation and Logs remain accessible when text is enlarged. Both retained map cases passed.
 
 - Compared: `7a4df8e97` (2026-12-26, CVM-T5), `cloud/own-azure-google` with `dev` merged, by source. The layout files of `lib/devices` that differ from `027d125d0` are `own-cloud/ConnectAccount.svelte` (a file field for a key that is a file) and `own-cloud/OwnCloud.svelte` (two more provider names in a sentence). The mockup does not draw this dialog. The lists and the bars are as at `027d125d0`.
+
+- Compared: `73711740f0e59c3cb15b216bd0078f6705b153e4` (2026-12-26, DEV-003, DEV-011). Reviewed the enlarged Remote Desktop certificate and the restored device map in WebKit. Returning to the list keeps the navigation, map and Logs strip visible.

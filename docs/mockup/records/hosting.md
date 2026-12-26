@@ -260,3 +260,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `261d7825717334282fc5970028687d97e2d209f7` (2026-12-26, H71, H106, HOST-036). At 320 px in WebKit the wrong-machine warning leaves Save policy and Cancel visible, the cleanup receipt warning keeps both selected classes, and limited history sits above the phone bar. The 18 combined browser checks passed.
 
 - Compared: `8987fc7101484f744e668d39199da43e17a675e1` (2026-12-26, H79). Frame 2b at 320 px in WebKit shows the complete Machines label and the full retry control above navigation with text doubled. This combined delivery build passed 33 policy, cleanup, history and container summary checks.
+
+- Compared: `73711740f0e59c3cb15b216bd0078f6705b153e4` (2026-12-26, H83, H87). Compared the container network and applied source views in WebKit after the merge. The network retry keeps the selected container. Applied source can retry separately from the other evidence. The summary and cleanup controls retain their own sections.
