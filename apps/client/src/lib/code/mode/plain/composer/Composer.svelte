@@ -118,6 +118,12 @@
   }
 
   @container conversation (height < 32rem) {
+    .card:has(:global(.files)) {
+      --code-composer-pad-inline: var(--space-2);
+      --code-composer-pad-start: var(--space-2);
+      --code-composer-pad-end: var(--space-1);
+    }
+
     .body { --code-composer-editor-max: min(13rem, 28cqh); }
   }
 

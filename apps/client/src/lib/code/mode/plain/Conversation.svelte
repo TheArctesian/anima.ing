@@ -283,11 +283,16 @@
   @container conversation (height < 32rem) {
     h2 { display: none; }
     .lane { padding: var(--space-2); }
+    .empty .composer {
+      flex-shrink: 1;
+      gap: var(--space-2);
+      padding-block-start: var(--border-focus);
+      overflow: auto;
+    }
     .composer { padding: 0 var(--space-2) var(--space-2); }
   }
 
   p { margin: 0; }
-
   .error {
     color: var(--status-down-text);
     font-size: var(--text-sm);
