@@ -58,6 +58,22 @@ async function endpointReads(page: Page) {
   return { machine, lists: () => lists, reads: () => reads };
 }
 
+async function expectWholeWord(target: Locator, word: string) {
+  const lines = await target.evaluate((element, text) => {
+    const nodes = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    for (let node = nodes.nextNode(); node; node = nodes.nextNode()) {
+      const start = node.textContent?.indexOf(text) ?? -1;
+      if (start < 0) continue;
+      const range = document.createRange();
+      range.setStart(node, start);
+      range.setEnd(node, start + text.length);
+      return new Set(Array.from(range.getClientRects(), rect => Math.round(rect.top))).size;
+    }
+    return 0;
+  }, word);
+  expect(lines, word).toBe(1);
+}
+
 async function inspectEndpoint(page: Page, detail: Locator, width: number, counts: Awaited<ReturnType<typeof endpointReads>>) {
   const phone = width < 768;
   const activate = (target: Locator) => phone ? target.tap() : target.press('Enter');
@@ -78,6 +94,7 @@ async function inspectEndpoint(page: Page, detail: Locator, width: number, count
   if (phone) {
     for (const control of [summary, picker, again]) expect(await control.evaluate(node => node.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
   }
+  await expectWholeWord(again, 'machines');
   await activate(again);
   await expect(picker).toBeEnabled();
   await picker.selectOption(counts.machine.id);
@@ -88,6 +105,11 @@ async function inspectEndpoint(page: Page, detail: Locator, width: number, count
   await expect(panel.getByRole('alert')).toHaveCount(0);
   await expect(panel.locator('dd')).toHaveText([counts.machine.name, address, 'coder', 'Unavailable off-host · listener unverified', 'Load unknown']);
   await capture(page, panel, panel.getByText('Load unknown'), 'endpoint');
+  const local = panel.getByText('Unavailable off-host · listener unverified');
+  await capture(page, panel, local, 'local');
+  await expectWholeWord(local, 'Unavailable');
+  // Measure the whole list. At normal text size the sheet can fit two columns.
+  if (phone) expect(await panel.locator('dl').evaluate(node => node.clientWidth)).toBeGreaterThanOrEqual(width * 0.8);
   await activate(summary);
   await activate(summary);
   await expect(picker).toHaveValue(counts.machine.id);
