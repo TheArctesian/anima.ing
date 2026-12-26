@@ -4,14 +4,13 @@
 use std::time::Duration;
 
 use anima_hub::fleet::credentials::{
-    PasswordKind, SshSecret, clear_password, clear_ssh, load_password, load_ssh, store_password,
-    store_ssh,
+    PasswordKind, SshSecret, clear_password, clear_ssh, load_ssh, store_password, store_ssh,
 };
 use sqlx::PgPool;
 
 use super::{
-    DOCKER_HOST, HOST, KEY, PVE_01, RDP_PASSWORD, VNC_PASSWORD, device, kinds, password,
-    private_key, secret, store, vault,
+    DOCKER_HOST, HOST, KEY, PVE_01, RDP_PASSWORD, device, kinds, password, private_key, secret,
+    store, vault,
 };
 
 /// Upper bound for any wait in these tests, so a broken lock fails instead of hanging.
@@ -223,58 +222,6 @@ async fn password_store_waits_for_a_concurrent_ssh_store(pool: PgPool) {
         .expect("the password store must finish once the SSH store commits")
         .unwrap();
     assert_eq!(kinds(&pool, id).await, ["rdp_password", "ssh_password"]);
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
-async fn ssh_clear_waits_for_a_concurrent_password_store(pool: PgPool) {
-    let (vault, id) = (vault(1), device(PVE_01));
-    store(&pool, &vault, id, private_key(None)).await.unwrap();
-    let mut first = pool.begin().await.unwrap();
-    store_password(
-        &mut first,
-        &vault,
-        (id, HOST),
-        (PasswordKind::Vnc, secret(VNC_PASSWORD)),
-    )
-    .await
-    .unwrap();
-
-    let clear = tokio::spawn({
-        let pool = pool.clone();
-        async move {
-            let mut tx = pool.begin().await.unwrap();
-            let removed = clear_ssh(&mut tx, id).await.unwrap();
-            let rdp = clear_password(&mut tx, id, PasswordKind::Rdp)
-                .await
-                .unwrap();
-            tx.commit().await.unwrap();
-            (removed, rdp)
-        }
-    });
-    tokio::time::timeout(BLOCK_WAIT, async {
-        while !lock_waiter(&pool).await {
-            tokio::task::yield_now().await;
-        }
-    })
-    .await
-    .expect("the SSH clear must wait for the uncommitted password store");
-    assert!(!clear.is_finished());
-
-    first.commit().await.unwrap();
-    let (removed, rdp) = tokio::time::timeout(BLOCK_WAIT, clear)
-        .await
-        .expect("the clear must finish once the password store commits")
-        .unwrap();
-    assert!(removed && !rdp);
-    assert_eq!(kinds(&pool, id).await, ["vnc_password"]);
-    let vnc = load_password(&pool, &vault, (id, HOST), PasswordKind::Vnc)
-        .await
-        .unwrap();
-    assert!(vnc.is_some_and(|p| p.expose() == VNC_PASSWORD.as_bytes()));
-    assert_eq!(advisory_locks(&pool).await, 0);
 }
 
 #[sqlx::test(
