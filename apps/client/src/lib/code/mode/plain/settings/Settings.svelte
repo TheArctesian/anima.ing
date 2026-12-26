@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { menuPlace } from '../../../kit/menu';
   import { popover } from '$lib/motion/roles/transitions';
   import CodeIcon from '../../../icons/CodeIcon.svelte';
   import IconButton from '../../../kit/IconButton.svelte';
@@ -22,6 +23,33 @@
     open = !open;
   }
 
+  /** The desktop composer can be narrower than the panel, especially with larger text. */
+  function place(panel: HTMLElement): void {
+    if (!root || getComputedStyle(panel).position !== 'fixed') return;
+    const gap = Number.parseFloat(getComputedStyle(panel).marginBlockEnd) || 0;
+    const spot = menuPlace(
+      root.getBoundingClientRect(),
+      { width: panel.offsetWidth, height: panel.offsetHeight },
+      { width: document.documentElement.clientWidth - gap, height: document.documentElement.clientHeight - gap },
+      { side: 'below', align: 'start', gap },
+    );
+    panel.style.setProperty('--settings-left', String(spot.left) + 'px');
+    panel.style.setProperty('--settings-top', String(spot.top) + 'px');
+  }
+
+  function opened(panel: HTMLElement): void {
+    place(panel);
+    // A desktop dialog starts at the first field. A touch opening should not summon the software keyboard.
+    if (getComputedStyle(panel).position === 'fixed' && !matchMedia('(pointer: coarse)').matches) {
+      panel.querySelector<HTMLTextAreaElement>('textarea:enabled')?.focus();
+    }
+  }
+
+  function resize(): void {
+    const panel = root?.querySelector<HTMLElement>('[role="dialog"]');
+    if (open && panel) place(panel);
+  }
+
   function close(): void {
     open = false;
     root?.querySelector('button')?.focus();
@@ -35,6 +63,7 @@
   }
 </script>
 
+<svelte:window onresize={resize} />
 <svelte:document onpointerdown={(event) => { if (open && event.target instanceof Node && root?.contains(event.target) === false) open = false; }} />
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -43,7 +72,7 @@
     <Tooltip text={label}><IconButton {label} icon="sliders-horizontal" pressed={open} onclick={toggle} /></Tooltip>
   </span>
   {#if open}
-    <div class="panel" class:under role="dialog" aria-label="Chat settings" tabindex="-1" transition:popover={{ from: root }}>
+    <div class="panel" class:under {@attach opened} role="dialog" aria-label="Chat settings" tabindex="-1" transition:popover={{ from: root }}>
       <label class="system">
         System prompt
         <textarea rows="4" maxlength={MAX_SYSTEM} bind:value={chat.system} {disabled}
@@ -102,6 +131,17 @@
 
   .panel.under { inset-block: calc(100% + var(--space-2)) auto; }
 
+  @media (width >= 40rem) {
+    .panel, .panel.under {
+      position: fixed;
+      inset-block: var(--settings-top) auto;
+      inset-inline-start: var(--settings-left);
+      max-block-size: calc(100dvh - var(--space-4));
+      margin-block-end: var(--space-2);
+      overflow: auto;
+    }
+  }
+
   /* The fields have no fill and no frame: the panel is the one surface, and a line parts its two rows. */
   .system {
     display: block;
@@ -140,10 +180,16 @@
     display: block;
     box-sizing: border-box;
     inline-size: 100%;
-    margin-block-start: var(--space-1);
+    margin-block-start: var(--space-2);
     padding: 0;
     line-height: var(--code-composer-leading);
     resize: none;
+  }
+
+  textarea:focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: var(--space-1);
+    border-radius: var(--radius-md);
   }
 
   textarea::placeholder {
