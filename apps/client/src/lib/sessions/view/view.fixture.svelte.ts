@@ -156,7 +156,7 @@ export function installBrowserFakes(): () => void {
 export const DEVICE = { id: 'device-1', name: 'web-01' };
 
 export async function settle(): Promise<void> {
-  for (let turn = 0; turn < 10; turn += 1) await Promise.resolve();
+  for (let turn = 0; turn < 20; turn += 1) await Promise.resolve();
   flushSync();
 }
 
@@ -178,7 +178,7 @@ export function showView(wrap: (open: ScreenOpener) => ScreenOpener = (open) => 
   document.body.append(target);
   const props = {
     device: DEVICE,
-    start: sessionStart(api, DEVICE.id, 'https://hub.anima.ing', FAKE_TERMINAL_SOCKET).terminal,
+    start: sessionStart(api, DEVICE.id, { origin: 'https://hub.anima.ing' }, FAKE_TERMINAL_SOCKET).terminal,
     api,
     openScreen: opener,
     get visible() {

@@ -146,7 +146,7 @@
     // Each session view starts its own sessions, since only it knows its display (D-7); the store ends them (D-11).
     const api = sessionsApi(hub);
     const sessionsPort: SessionPort = {
-      start: deviceStarts(api, hub.address.origin),
+      start: deviceStarts(api, hub),
       end: (sessionId) => api.endSession(sessionId),
     };
     const sessions = createSessions(sessionsPort);

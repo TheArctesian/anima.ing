@@ -127,3 +127,14 @@ describe('a start that woke the device (RA-031, K4 §1)', () => {
     expect(FakeTunnelSocket.latest().closedByClient).toBeUndefined();
   });
 });
+
+it('DRS-008: the same ticket goes to the origin of the way that the start finds', async () => {
+  const { api, calls } = fakeApi();
+  const findRoute = vi.fn(() => Promise.resolve({ origin: 'http://127.0.0.1:41000', way: { kind: 'direct' } } as const));
+  const result = await startTunnel(api, TARGET, { ...SETUP, findRoute });
+  if (result.ok) started.push(result.value);
+  expect(findRoute).toHaveBeenCalledWith('device-1', 'session-1');
+  expect(calls.startSession).toHaveLength(1);
+  expect(FakeTunnelSocket.latest().url).toBe(`ws://127.0.0.1:41000/tunnel?token=token-1-${'x'.repeat(34)}`);
+  expect(result.ok && result.value.tunnel.way).toEqual({ kind: 'direct' });
+});

@@ -30,6 +30,12 @@ describe('the slow part (RA-067)', () => {
     expect(slowPart({ ...CALM, droppedFramesPerSecond: 5 }, undefined)).toBe('Slow drawing on this computer');
   });
 
+  it('DRS-011: in a direct session no slow part is the hub', () => {
+    const direct = { kind: 'direct' } as const;
+    expect(slowPart({ ...CALM, hubRoundTripMs: 120 }, undefined, direct)).toBe('Slow network to the device');
+    expect(slowPart({ ...CALM, gatewayRoundTripMs: 140 }, undefined, direct)).toBe('Slow gateway on the device');
+  });
+
   it("RA-067: guacd's Unknown numbers do not make a part slow", () => {
     expect(slowPart({ ...CALM, gatewayRoundTripMs: undefined, processingLagMs: undefined }, undefined)).toBe(NOTHING_SLOW);
   });
@@ -41,14 +47,26 @@ describe('the numbers with their sources (RA-067)', () => {
     expect(lines.find((line) => line.label === 'Round trip to the hub')).toEqual({ label: 'Round trip to the hub', value: '30 ms', source: 'this computer' });
     expect(lines.find((line) => line.label === 'Round trip of the frames')?.value).toBe('Unknown');
     expect(lines.find((line) => line.label === 'Round trip to the device')?.value).toBe('Unknown');
-    expect(lines.find((line) => line.label === 'Path')).toEqual({ label: 'Path', value: 'Relayed through fra', source: 'the link' });
+    expect(lines.find((line) => line.label === 'Path from the hub')).toEqual({ label: 'Path from the hub', value: 'Relayed through fra', source: 'the link' });
   });
 
   it('TRL-009: the details are one line for each number, ready to copy', () => {
     const details = qualityDetails(CALM, undefined).split('\n');
     expect(details).toHaveLength(8);
     expect(details[0]).toBe('Round trip to the hub: 30 ms (this computer)');
-    expect(details.at(-1)).toBe('Path: Unknown (the hub)');
+    expect(details.at(-1)).toBe('Path from the hub: Unknown (the hub)');
+  });
+
+  it('DRS-011: a session through the hub says so, with the reason', () => {
+    const [first] = qualityLines(CALM, RELAYED, { kind: 'hub', reason: 'NO_PATH' });
+    expect(first).toEqual({ label: 'Connection', value: 'Through the hub', source: 'no direct network path' });
+  });
+
+  it('DRS-011: a direct session measures the device and has no line for the hub or its path', () => {
+    const lines = qualityLines(CALM, RELAYED, { kind: 'direct' });
+    expect(lines[0]).toEqual({ label: 'Connection', value: 'Direct', source: 'this computer to the device' });
+    expect(lines.filter((line) => line.label === 'Round trip to the device')).toEqual([{ label: 'Round trip to the device', value: '30 ms', source: 'this computer' }]);
+    expect(lines.filter((line) => line.label.includes('hub'))).toEqual([]);
   });
 
   it('RA-067: the bytes are a decimal rate', () => {

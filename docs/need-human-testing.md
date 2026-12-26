@@ -33,6 +33,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-NEW-directtunnel | A remote desktop session goes from device to device, and through the hub when it cannot (DRS-T6) | Two computers with the desktop application of this change on two different networks, a hub of this change, and a phone or a browser | Open |
 | HT-NEW-sessionvideo | The picture of a VNC session as video, on a slow path and in each window (DRS-T5) | A Mac or a Linux computer that is shown, a second computer far from it with the app of this change (macOS, and Windows if you have it), a hub of this change that uses the gateway of Anima | Open |
 | HT-528 | A computer stays awake by its device setting, with no desktop application (R-939) | A MacBook, a Linux desktop and a Linux server with the system unit, each with the daemon of this change, a hub of this change | Open |
 | HT-519 | The import of a server that an own cloud account has already (CVM-T3) | An account at one provider with a server that Anima did not make (some cents), a hub with this change and a link | Open |
@@ -14032,7 +14033,7 @@ relayed (for example, a device behind a strict NAT, or with UDP blocked by its f
 
 1. Open a remote desktop session to the direct device on a computer with a window. Select "Quality" in the bar.
    Expected: after 2 s, "Round trip to the hub" and "Round trip of the frames" show a number in ms, "Frames" shows
-   a number in fps, "Received" shows a rate, and "Path" shows "Direct". Each number names its source. The first
+   a number in fps, "Received" shows a rate, and "Path from the hub" shows "Direct". Each number names its source. The first
    line says "No part is slow" on a calm network.
 2. Move windows on the device for 10 s. Expected: "Frames" and "Received" go up; "Dropped frames" stays near 0.
 3. Run `anima session list` on a different computer. Expected: the column QUALITY of the live session shows the
@@ -14043,7 +14044,7 @@ relayed (for example, a device behind a strict NAT, or with UDP blocked by its f
    each number, with no path.
 6. Open a session to the relayed device. Expected: the bar shows the notice with the name of the relay, or "a
    relay" when the link gives no name. "What to check" lists the range fd41:4e49:4d41::/48 for a device on the
-   link, or 100.64.0.0/10 and fd7a:115c:a1e0::/48 for a device on the VPN. "Path" in "Quality" shows "Relayed
+   link, or 100.64.0.0/10 and fd7a:115c:a1e0::/48 for a device on the VPN. "Path from the hub" in "Quality" shows "Relayed
    through <name>". Compare the round trip with step 1: write both numbers in this entry.
 7. Close the notice. Expected: it does not come back in this session. Disconnect and reconnect. Expected: the
    notice comes back once in the new session.
@@ -15138,5 +15139,30 @@ path with a limit, and a decoder of the test. The code of the client also played
    your pointer do nothing on the shown computer.
 8. Do steps 1 to 3 in the app on Windows, and in the AppImage on Linux. Expected on Windows: as above. Expected on Linux: the session works; it can use
    pictures only, because the AppImage carries no decoder (DRS-T8).
+
+Result: Open.
+
+## HT-NEW-directtunnel — A remote desktop session from device to device (DRS-008 to DRS-011)
+
+Status: Open. Task DRS-T6 of [direct-sessions-plan.md](plans/direct-sessions-plan.md); R-NEW-directsessions, R-NEW-directtunnel.
+
+What is built: the desktop application goes straight to the shown computer for a VNC or RDP session (`link/directsession/`, `crates/anima-gateway/src/direct.rs`). The hub gives the
+ticket and records the session (`crates/hub/src/fleet/sessions/tunnel/direct/`). When there is no direct path in 5 seconds, the session goes through the hub. "Quality" in the session bar shows the way.
+
+What the gates did not cover: two real networks with their NATs, the installed application on macOS and Windows with its copy of `anima-gateway`, the firewall of each system, and a real
+display server at the end of a direct session.
+
+1. On computer A, open a VNC session to computer B. Neither has a strict NAT or a commercial VPN. Expected: the picture comes, and "Connection" in "Quality" shows "Direct".
+2. Write down "Round trip to the device". Run `ping` from A to the public address of the network of B, if it answers. Expected: the two numbers are near each other.
+3. Type, move the pointer, and copy a line of text in each direction. Expected: each works as in a session through the hub.
+4. In the hub's list of sessions, end the session. Expected: the picture stops in one second. Look at the audit log. Expected: it has the start and the end of the session.
+5. Open the session again, and hold Shift on A. Stop the network of A for one minute. Expected: on B, the Shift key is not held after that time.
+6. Turn on a commercial VPN with a strict NAT on A, and open the session. Expected: the session opens after about 5 seconds, and "Connection" shows "Through the hub" with "no direct
+   network path". Close it and open it again. Expected: it opens with no wait.
+7. Set B to view only in its settings, and open the session with no VPN. Expected: "Through the hub" with "the hub applies the rules of this session".
+8. Open the session from a browser or a phone. Expected: it works, and "Connection" shows "Through the hub" with "only the desktop app can go direct".
+9. Open an RDP session with sound to a Windows computer. Expected: "Through the hub", because sound needs the hub. Turn the sound off in the settings of the device and open it again.
+   Expected: "Direct".
+10. While a direct session is open, remove B from the hub. Expected: the session ends in some seconds.
 
 Result: Open.
