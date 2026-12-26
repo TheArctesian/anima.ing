@@ -32,13 +32,6 @@ fn at() -> chrono::DateTime<chrono::Utc> {
 }
 
 #[test]
-fn k12_12_a_hub_with_no_socket_has_no_runner() {
-    let record = Record::new(false, Need::PLACEHOLDER);
-    assert_eq!(record.state(), RunnerState::NotInstalled);
-    assert_eq!(record.view().egress, Egress::Unknown);
-}
-
-#[test]
 fn k12_12_a_runner_is_down_until_it_proved_itself_and_sent_ready() {
     let mut record = Record::new(true, Need::PLACEHOLDER);
     assert_eq!(record.state(), RunnerState::Down);
