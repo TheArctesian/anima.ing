@@ -14,3 +14,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `9c02479357ad59f9188e4c62177ce15493fa0898` (2026-12-26, RA-003). The toolbar, terminal view and search field match the reviewed baacbc2436 sources. WebKit at 800px with doubled text showed three separate icon controls beside the device name. Search kept the no-match text visible and the terminal in place across all three engines.
 
 - Compared: `144e5c5af951df425af1374f26479f2d883e2802` (2026-12-27). WebKit. The 800px rail keeps Live sessions accessible at double text size. Duplicate VNC sessions show seconds only when needed. Landscape Stop targets are at least 44px high. The map and device list restore after resizing. 30 browser checks passed across three engines.
+
+- Compared: `3ef11de441232a43a0494158812850d6443a8766` (2026-12-26, DRS-T6). Read in the source, with no browser run: since the comparison before, `RemoteToolbar.svelte` changed only in its script, which passes the way of the session to the text of "Quality". No markup and no style of a layout changed, and the mockup does not show that text.
