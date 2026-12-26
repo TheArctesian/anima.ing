@@ -90,23 +90,12 @@
     align-items: center;
   }
 
-  .tools::after {
-    content: '';
-    inline-size: var(--border-thin);
-    block-size: var(--space-4);
-    background: var(--border-strong);
-    margin-inline-start: var(--space-1);
-  }
-
   .footer {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-1);
     align-items: center;
-    margin: var(--space-1);
-    padding: var(--space-1);
-    border-radius: var(--space-4);
-    background: var(--surface-base);
+    padding: var(--space-1) var(--space-2);
   }
 
   @media (any-pointer: coarse), (width < 40rem) {
@@ -126,6 +115,8 @@
     max-inline-size: 100%;
   }
 
+  .actions :global(.root > .anchor > .chip) { min-inline-size: var(--target-min-touch); }
+
   .actions :global(.root > .anchor > .chip::after) {
     min-inline-size: var(--target-min-touch);
     min-block-size: var(--target-min-touch);
@@ -134,7 +125,7 @@
   @container conversation (width < 30rem) {
     .body {
       --code-composer-pad-start: var(--space-2);
-      --code-composer-pad-end: var(--space-1);
+      --code-composer-pad-end: var(--space-2);
     }
 
     .body :global(.code-editor-page) {
@@ -161,7 +152,7 @@
     flex: 1;
     gap: var(--code-composer-actions-gap);
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     min-inline-size: 0;
   }
 </style>

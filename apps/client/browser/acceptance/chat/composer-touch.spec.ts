@@ -83,7 +83,9 @@ for (const width of [390, 1280]) {
     const form = page.getByRole('form', { name: 'Chat composer' });
     const field = form.getByRole('textbox', { name: 'Message' });
     const send = form.getByRole('button', { name: 'Send', exact: true });
-    await expect(form.getByRole('button', { name: 'Model, ' + plainChat.model })).toBeVisible();
+    const picker = form.getByRole('button', { name: 'Model, ' + plainChat.model });
+    await expect(picker).toBeVisible();
+    await expect(picker.locator(width === 390 ? '.compact' : '.name')).toBeVisible();
     await expect(send).toBeDisabled();
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: info.outputPath('welcome.png'), animations: 'disabled', scale: 'css' });
