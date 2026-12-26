@@ -11,6 +11,8 @@
     tone?: 'primary' | 'secondary' | 'ghost' | 'danger';
     size?: 'sm' | 'md' | 'lg';
     fill?: boolean;
+    /** Let long text actions grow vertically in narrow columns. */
+    reflow?: boolean;
     busy?: boolean;
     feedback?: ActionState;
     pendingLabel?: string;
@@ -24,6 +26,7 @@
     tone = 'secondary',
     size = 'md',
     fill = false,
+    reflow = false,
     busy = false,
     type = 'button',
     children,
@@ -52,7 +55,7 @@
 </script>
 
 <button
-  class={[tone, size, fill && 'fill', label !== undefined && 'icon-only']}
+  class={[tone, size, reflow && 'reflow', fill && 'fill', label !== undefined && 'icon-only']}
   {type}
   title={label}
   aria-label={label}
@@ -95,6 +98,19 @@
     transition:
       background-color var(--duration-fast) var(--ease-enter),
       color var(--duration-fast) var(--ease-enter);
+  }
+
+  button.reflow {
+    max-inline-size: 100%;
+    min-block-size: var(--control-md);
+    block-size: auto;
+    padding: var(--space-1) var(--space-2);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 767.98px) {
+    button.reflow { min-block-size: max(var(--control-md), var(--target-min-touch)); }
   }
 
   .sm {
