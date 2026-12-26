@@ -8,6 +8,7 @@
   import { reorderMotion } from '$lib/motion/roles/reorder.svelte';
   import { phoneLayout } from '$lib/nav/phone/layout.svelte';
   import { coverWhile } from '$lib/overlay/overlay.svelte';
+  import { placeBesideBar } from './placement';
   import { liveLabel, matchingStarts, nextTabStop } from './live';
   import SessionRow from './row/SessionRow.svelte';
   import { watchLiveSessions } from './live.svelte';
@@ -38,34 +39,6 @@
     open = !open;
     // The subscription may be unserved: opening is what refreshes the list.
     if (open) void live.refresh();
-  }
-
-  /**
-   * Moves the panel out of the bar to the body, whose blur the bar's own backdrop filter would otherwise hide
-   * (MAT-002), and places it at the bar's outer edge, level with the control; it still grows from the control (MOT-005).
-   */
-  function placeBesideBar(node: HTMLElement): () => void {
-    document.body.append(node);
-    const rail = button?.closest('nav');
-    // The panel lives outside the rail. Follow the control as a short rail scrolls.
-    const place = (): void => {
-      const edge = (rail ?? button)?.getBoundingClientRect().right ?? 0;
-      const top = button?.getBoundingClientRect().top ?? 0;
-      const room = document.documentElement.clientHeight - node.offsetHeight;
-      node.style.setProperty('--rail-edge', `${String(edge)}px`);
-      node.style.insetBlockStart = `clamp(var(--safe-block-start), ${String(top)}px, ${String(room)}px - var(--safe-block-end) - var(--space-2))`;
-    };
-    place();
-    const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : undefined;
-    watch?.observe(node);
-    if (rail) watch?.observe(rail);
-    rail?.addEventListener('scroll', place);
-    window.addEventListener('resize', place);
-    return () => {
-      rail?.removeEventListener('scroll', place);
-      window.removeEventListener('resize', place);
-      watch?.disconnect();
-    };
   }
 
   const inside = (target: EventTarget | null): boolean =>
@@ -166,7 +139,7 @@
       tabindex="-1"
       bind:this={panel}
       transition:popover={{ from: button }}
-      {@attach placeBesideBar}
+      {@attach node => placeBesideBar(node, () => button)}
     >
       <p class="heading" aria-hidden="true">Live sessions<span class="heading-count"><Odometer value={live.sessions.length} /></span></p>
       {#if live.loadFailure !== null}
