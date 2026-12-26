@@ -23,3 +23,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `053e5ab0909e393e9fbb6d2de1346f59bebcceff` (2026-12-26, MOB-010 and MOB-015). At 320 px with 200% text the [five destinations wrap below the focused request](../mobile/device-request-firefox.png). Checked the request and bottom bar in Firefox, WebKit and Chromium. The desktop rail is unchanged.
 - Compared: `e0cc3c767e901b8d03b40719083fa0a46f83c2a0` (2026-12-26, DEV-003). Reviewed the expanded navigation bar beside Devices in WebKit at 800 × 600 with text at 200%. Settings remains reachable and the sidebar keeps its width. At 1280 × 720 the full bar matches the desktop layout.
+
+- Compared: `beab1cf818ab0e6a618cceb18d4c140418c7861e` (2026-12-26, NET-004). Compared the folded and expanded warnings in WebKit at 320 px. At 200% OpenDyslexic the address and age fit above the bar at 844 px tall and remain readable at the end of the scroll area at 480 px tall. The retry control clears the folded stack at 125%. All 39 synthetic browser checks passed. Native system bars still require device verification.

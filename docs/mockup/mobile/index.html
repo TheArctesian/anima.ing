@@ -210,6 +210,8 @@ code { font-family: var(--font-mono); font-size: .92em; }
 .paste .stack .back { justify-self: center; display: flex; align-items: center; gap: 4px; min-block-size: 44px; border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 14px; }
 .grow { flex: 1; }
 .fine { margin: 0; color: var(--text-secondary); font-size: 14px; line-height: 1.45; }
+.body.join { overflow-y: auto; }
+.body.join > :not(.grow) { flex-shrink: 0; }
 .steps { display: grid; margin: 20px 0 0; padding: 0; list-style: none; }
 .steps li { display: flex; gap: 14px; align-items: center; min-block-size: 56px; border-bottom: 1px solid var(--border-subtle); }
 .steps .m { display: grid; place-items: center; inline-size: 24px; block-size: 24px; border-radius: 50%; border: 1.5px solid var(--border-strong); color: var(--on-accent); flex: none; }
@@ -581,7 +583,7 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
         <div class="grow"></div>
         <button class="btn ghost" style="margin-bottom:10px">Cancel</button>
       </div></div></div>
-        <figcaption><b>Joining</b><span class="tag">dark, iOS</span><p>Each mark changes when its step ends. The device key under "Link started" is the one to compare on the hub. A failed step says why and offers "Retry"; when the hub answers, "Sign in" replaces Cancel.</p></figcaption></figure>
+        <figcaption><b>Joining</b><span class="tag">dark, iOS</span><p>Each mark changes when its step ends. The device key under "Link started" is the one to compare on the hub. A failed step says why and offers "Retry"; when the hub answers, "Sign in" replaces Cancel. In a short window the action scrolls below the steps and any error.</p></figcaption></figure>
     </div>
   </section>
 
@@ -1021,6 +1023,11 @@ settingsFrame.querySelector('input[type="search"]').addEventListener('input', ev
   <img src="thread-history-320.png" width="320" alt="History at double text size with the thread title wrapping above its status.">
   <img src="thread-history-600.png" width="600" alt="The History sheet beside an open conversation in landscape.">
   <figcaption>Search by title, repository or computer. Tap History or swipe in from the left edge of a thread to find another conversation. WebKit with a simulated phone shell.</figcaption>
+</figure>
+<figure>
+  <img src="network-large.png" width="320" alt="The hub address wraps after the scheme. The data age fits above navigation.">
+  <img src="network-end.png" width="320" alt="At the end of a shorter scroll area the address and age remain readable.">
+  <figcaption>WebKit with OpenDyslexic at 200%. The whole notice fits at 320 × 844. Scroll within the notice at 320 × 480 to read the address and age.</figcaption>
 </figure>
 </body>
 </html>
