@@ -148,3 +148,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `1d729d34486893b598149e08be98b21d1a5634a3` (2026-12-26). WebKit. At 390px the message field sits above the attachment and send controls. At 320px with doubled text the three suggestions fit before interaction. A refusal preserves the draft and leaves the action visible. 39 browser checks passed across three engines.
 
 - Compared: `80fa156789a341aa8c5531c654ca69453558e099` (2026-12-27). WebKit. At 320px Search and Add stay aligned. With doubled text the pencil, test and explain shortcuts remain visible and insert text without sending. At 390px regular labels fit above the composer. 30 browser checks passed across three engines.
+
+- Compared: `9690b6710ff5177c9f9d1651bd6034f8a0682965` (2026-12-27). WebKit. At 320px with doubled text the shortcuts clear the conversation and navigation. The retained draft, refusal and Edit and resend guidance are visible together. The desktop map fills its panel after returning from phone width. 57 browser checks passed across three engines.
