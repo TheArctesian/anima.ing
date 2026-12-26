@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { pan } from './markdown/pan';
   import { markdownBlocks } from './markdown';
   import InlineText from './markdown/InlineText.svelte';
   import MarkdownTable from './markdown/MarkdownTable.svelte';
@@ -17,7 +18,9 @@
 <div class="markdown">
   {#each blocks as block, index (index)}
     {#if block.kind === 'code'}
-      <pre data-language={block.language === '' ? undefined : block.language}><code>{block.text}</code></pre>
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (the keyboard can reach and pan the scroll container) -->
+      <pre tabindex="0" role="group" aria-label="Code" data-own-keys onkeydown={pan}
+        data-language={block.language === '' ? undefined : block.language}><code>{block.text}</code></pre>
     {:else if block.kind === 'heading'}
       <p class="heading" role="heading" aria-level={Math.min(block.level + 2, 6)}><InlineText parts={block.inline} /></p>
     {:else if block.kind === 'list'}
@@ -71,6 +74,11 @@
     border-radius: var(--radius-md);
     background: var(--surface-sunken);
     overflow-x: auto;
+  }
+
+  pre:focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: calc(var(--border-focus) * -1);
   }
 
   pre code {

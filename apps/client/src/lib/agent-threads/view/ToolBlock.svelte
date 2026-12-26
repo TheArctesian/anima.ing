@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { pan } from './markdown/pan';
   import { kindName, resultWords, type ToolCall } from '../thread';
 
   interface Props {
@@ -14,10 +15,14 @@
   function patchLines(patch: string): readonly { mark: 'del' | 'add' | 'same'; text: string }[] {
     return patch.split('\n').map((text) => ({
       mark: text.startsWith('-') ? 'del' : text.startsWith('+') ? 'add' : 'same',
-      text,
+      text: text + '\n',
     }));
   }
 </script>
+
+{#snippet patch(text: string)}
+  {#each patchLines(text) as line, at (at)}<span class={line.mark}>{line.text}</span>{/each}
+{/snippet}
 
 <!-- The tool calls of a turn in one block, one line each: the kind, what it does, the result (THR-014). An open call
      shows the patch of an edit, else its output. `details` gives the keyboard and the screen reader the fold. -->
@@ -29,14 +34,9 @@
         <code>{tool.summary === '' ? tool.name : tool.summary}</code>
         <span class="result" class:bad={tool.failed}>{resultWords(tool)}</span>
       </summary>
-      {#if tool.patch !== null}
-        <pre>{#each patchLines(tool.patch) as line, at (at)}<span class={line.mark}>{line.text}
-</span>{/each}</pre>
-      {:else if tool.output !== null}
-        <pre>{tool.output}</pre>
-      {:else}
-        <pre>{tool.input}</pre>
-      {/if}
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (the keyboard can reach and pan the scroll container) -->
+      <pre tabindex="0" role="group" aria-label={tool.summary || tool.name} data-own-keys onkeydown={pan}
+      >{#if tool.patch !== null}{@render patch(tool.patch)}{:else}{tool.output ?? tool.input}{/if}</pre>
     </details>
   {/each}
 </div>
@@ -72,6 +72,14 @@
     background: var(--surface-base);
   }
 
+  @media (pointer: coarse) {
+    summary {
+      min-block-size: var(--target-min-touch);
+      gap: var(--space-2);
+    }
+  }
+
+  pre:focus-visible,
   summary:focus-visible {
     outline: var(--border-focus) solid var(--focus-ring);
     outline-offset: calc(var(--border-focus) * -1);

@@ -58,12 +58,25 @@
 
 <style>
   .retained {
+    text-align: start;
     margin-block-start: var(--space-2);
   }
 
   summary {
     cursor: pointer;
     inline-size: fit-content;
+  }
+
+  @media (pointer: coarse) {
+    summary {
+      box-sizing: border-box;
+      min-block-size: var(--target-min-touch);
+      padding-block: var(--space-3);
+    }
+  }
+
+  .retained > p {
+    margin-block: var(--space-1) var(--space-2);
   }
 
   summary:focus-visible {
