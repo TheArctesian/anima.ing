@@ -148,11 +148,16 @@ async fn prj_033_the_hub_starts_no_merge_90_seconds_after_the_request_began(pool
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn api_006_a_bulk_merge_takes_1_to_20_pull_requests_each_once(pool: PgPool) {
     let forge = forge(&pool).await;
+    let mut other_head = target(&forge, 1);
+    other_head["expectedHeadSha"] = json!(sha(2));
     let lists = [
         Vec::new(),
         (1..=21).map(|n| target(&forge, n)).collect(),
         vec![target(&forge, 1), target(&forge, 1)],
+        vec![target(&forge, 1), other_head],
         vec![json!({ "repository": forge.repository, "number": 1, "expectedHeadSha": "x" })],
+        vec![json!({ "repository": forge.repository, "number": 0, "expectedHeadSha": sha(1) })],
+        vec![json!({ "repository": "not an id", "number": 1, "expectedHeadSha": sha(1) })],
     ];
     for targets in lists {
         let response = merge_many(&forge, targets).await;
@@ -162,6 +167,12 @@ async fn api_006_a_bulk_merge_takes_1_to_20_pull_requests_each_once(pool: PgPool
             "pullRequests"
         );
     }
+    let unknown = "0190a000-0000-7000-8000-0000000000aa";
+    let twenty = (1..=20)
+        .map(|n| json!({ "repository": unknown, "number": n, "expectedHeadSha": sha(n) }))
+        .collect();
+    let response = merge_many(&forge, twenty).await;
+    assert_eq!(outcomes(&response).len(), 20, "{response}");
     assert_eq!(forge.live_reads(), 0, "nothing was read");
     assert_eq!(changes_sent(&forge), 0, "nothing was sent");
 }
