@@ -304,3 +304,23 @@ describe('the actions and the empty states of the command palette', () => {
     expect(document.querySelector('[role="status"]')?.textContent).toBe('0 results. Loading chats…');
   });
 });
+
+it('DS-10: composing Escape or a shortcut never opens or closes the palette', async () => {
+  show(host());
+  press('k', { ctrlKey: true });
+  const field = input();
+  expect(field).not.toBeNull();
+  for (const init of [{ isComposing: true }, { keyCode: 229 }]) {
+    press('Escape', init);
+    await settle();
+    expect(input()).toBe(field);
+    press('k', { ...init, ctrlKey: true });
+    await settle();
+    expect(input()).toBe(field);
+  }
+  press('Escape');
+  await settle();
+  expect(input()).toBeNull();
+  press('k', { ctrlKey: true, isComposing: true });
+  expect(input()).toBeNull();
+});
