@@ -166,6 +166,7 @@ for (const width of [320, 390]) {
         await input.evaluate(el => el.getBoundingClientRect().bottom),
       );
     }
+    if (width === 390) await expect(actions.getByText('Run tests', { exact: true })).toBeVisible();
     const explain = actions.getByRole('button', { name: 'Explain', exact: true });
     await touchTarget(explain);
     await explain.tap();
@@ -189,3 +190,37 @@ for (const width of [320, 390]) {
     expect(watch.pageErrors).toEqual([]);
   });
 }
+
+test('DS-14: all phone suggestions fit before a swipe and lead to the draft by keyboard', async ({ page, context, watch }, info) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await installDesktopShell(context, EVERY_STATE);
+  await installCodeAnswers(context);
+  await page.goto('/code?thread=attention');
+  const actions = page.getByRole('region', { name: 'Thread actions' });
+  const input = actions.getByRole('textbox', { name: 'Follow-up' });
+  await expect(input).toBeEditable();
+  await page.evaluate(async () => {
+    document.documentElement.style.fontSize = '200%';
+    await document.fonts.ready;
+  });
+  const suggestion = (name: string) => actions.getByRole('button', { name, exact: true });
+  const buttons = [suggestion('Continue'), suggestion('Run tests'), suggestion('Explain')] as const;
+  await page.screenshot({ path: info.outputPath('shortcuts.png'), animations: 'disabled', scale: 'css' });
+  const row = actions.locator('.suggestions');
+  expect(await row.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+  expect(await row.evaluate(node => node.getBoundingClientRect().height)).toBeLessThanOrEqual(64);
+  for (const button of buttons) {
+    await expect(button.locator('svg')).toBeVisible();
+    await expect(button).toBeInViewport({ ratio: 0.99 });
+    await touchTarget(button);
+  }
+  await buttons[0].focus();
+  await page.keyboard.press('Tab');
+  await expect(buttons[1]).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(buttons[2]).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(input).toHaveValue('Explain changes');
+  await expect(input).toBeFocused();
+  expect(watch.pageErrors).toEqual([]);
+});
