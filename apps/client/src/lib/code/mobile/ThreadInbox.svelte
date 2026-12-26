@@ -2,7 +2,7 @@
   import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import NewProjectButton from './launch/NewProjectButton.svelte';
   import './inbox/dock.css';
-  import { onDestroy, untrack } from 'svelte';
+  import { flushSync, onDestroy, untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import CodeIcon from '$lib/code/icons/CodeIcon.svelte';
   import type { MarkChange } from '$lib/agent-threads/listing/shelf';
@@ -38,6 +38,14 @@
   const { api, remote, scope, connection, machines, onnodes, newProject, compose, startLabel, onopen }: Props = $props();
   let query = $state('');
   let searching = $state(false);
+  let field = $state<HTMLInputElement>();
+
+  function toggleSearch(): void {
+    // Focus within the activating gesture so the phone can offer its keyboard.
+    flushSync(() => { searching = !searching; query = ''; });
+    field?.focus();
+  }
+
   const inbox = untrack(() => new PhoneInbox(api));
   const threads = $derived(inbox.threads);
   const found = $derived(threads.filter((thread) => `${threadTitle(thread)} ${thread.repository ?? ''} ${threadPlace(thread, machines)}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())));
@@ -90,11 +98,11 @@
   </ThreadRow>
 {/snippet}
 
-<section aria-labelledby="mobile-code-title" class="mobile-code-inbox">
+<section aria-label="Conversations" class="mobile-code-inbox">
   <header>
-    <h1 id="mobile-code-title">Code</h1>
+    {#if !onopen}<h1>Code</h1>{/if}
     <div class="utilities">
-      <button type="button" onclick={() => { searching = !searching; query = ''; }} aria-label="Find a conversation" aria-pressed={searching}>
+      <button type="button" onclick={toggleSearch} aria-label="Find a conversation" aria-pressed={searching}>
         <CodeIcon name="search" size="md" />
       </button>
       {#if onnodes}<button type="button" onclick={onnodes} aria-label="Code on a node"><CodeIcon name="laptop" size="md" /></button>{/if}
@@ -108,7 +116,7 @@
     <NewProjectButton {newProject} />
   {/if}
   {#if searching}
-    <label class="search"><CodeIcon name="search" size="md" /><input type="search" bind:value={query} placeholder="Find a conversation" aria-label="Search conversations" /></label>
+    <label class="search"><CodeIcon name="search" size="md" /><input type="search" bind:this={field} bind:value={query} placeholder="Find a conversation" aria-label="Search conversations" /></label>
   {/if}
   {#if inbox.error !== ''}
     <p class="notice" role="status">{inbox.error}</p>
@@ -178,11 +186,12 @@
 </section>
 
 <style>
-  .mobile-code-inbox { inline-size: 100%; }
+  .mobile-code-inbox { inline-size: 100%; container: phone-inbox / inline-size; }
 
   header {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     justify-content: space-between;
     gap: var(--space-3);
     margin-block-end: var(--space-2);
@@ -196,7 +205,7 @@
     line-height: var(--leading-tight);
   }
 
-  .utilities { display: flex; color: var(--text-secondary); }
+  .utilities { display: flex; flex-wrap: wrap; color: var(--text-secondary); }
 
   .utilities button {
     display: grid;
@@ -210,6 +219,7 @@
     cursor: pointer;
   }
 
+  .utilities button :global(svg) { max-inline-size: var(--control-sm); max-block-size: var(--control-sm); }
   .utilities button.compose { background: var(--text); color: var(--surface-sunken); border-radius: var(--radius-pill); }
   .utilities button[aria-pressed='true'] { color: var(--text); }
 
@@ -238,4 +248,10 @@
   .search { display: flex; align-items: center; gap: var(--space-2); margin-block-end: var(--space-2); padding-inline: var(--space-3); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--space-3); background: var(--surface-base); }
   input { inline-size: 100%; min-inline-size: 0; min-block-size: var(--target-min-touch); border: 0; background: transparent; color: var(--text); font: inherit; font-size: var(--text-lg); }
 
+  .search:focus-within { outline: var(--border-focus) solid var(--focus-ring); }
+  .search input:focus { outline: none; }
+  @container phone-inbox (width < 16rem) {
+    .search { padding-inline: var(--space-1); }
+    .search :global(svg) { display: none; }
+  }
 </style>
