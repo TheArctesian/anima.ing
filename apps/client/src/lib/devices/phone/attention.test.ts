@@ -29,6 +29,14 @@ it('M2-18: joins by ID, clears answered requests and excludes expected restarts'
   expect(inbox({ fleet: [], threads: null, devices: [restart] }, names, now + 61_000).total).toBe(1);
 });
 
+it('M2-18: a failed source cannot confirm an empty inbox', () => {
+  const empty = { threads: [], devices: [], fleet: [] };
+  expect(inbox(empty, names, now)).toMatchObject({ total: 0, incomplete: false });
+  for (const source of ['threads', 'devices', 'fleet']) {
+    expect(inbox({ ...empty, [source]: null }, names, now)).toMatchObject({ total: 0, incomplete: true });
+  }
+});
+
 it('M2-18: keeps the whole fleet in the inbox when the device list is filtered', async () => {
   const target = document.createElement('div');
   const app = mount(NeedsYou, { target, props: { items: inbox(data, new Map(), now), now } });

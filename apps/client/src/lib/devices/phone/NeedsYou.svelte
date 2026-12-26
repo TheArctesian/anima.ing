@@ -17,6 +17,14 @@
   let open = $state(false);
   let trigger = $state<HTMLButtonElement>();
 
+  // A refresh can remove the focused request while the dialog stays open.
+  let feedback = $state<HTMLParagraphElement>();
+  $effect(() => {
+    if (open && feedback && !items.total && document.activeElement === document.body) {
+      feedback.closest<HTMLElement>('[role="dialog"]')?.focus();
+    }
+  });
+
   function dismiss(): void {
     open = false;
   }
@@ -33,9 +41,10 @@
 {/if}
 
 <Modal {open} title="Requests" dismissible reflow solid onClose={dismiss} returnTo={() => trigger ?? fallback?.()}>
-  {#if items.total === 0}
-    <p role="status">No pending requests.</p>
-  {:else}
+  {#if items.incomplete || items.total === 0}
+    <p role="status" bind:this={feedback}>{items.incomplete ? 'Some requests could not be checked.' : 'No pending requests.'}</p>
+  {/if}
+  {#if items.total > 0}
     {#each items.threads as thread (thread.id)}
       <a tabindex="0" onclick={dismiss} data-autofocus={first === thread || undefined} href={resolve(`/code?thread=${encodeURIComponent(thread.id)}`)} {@attach press()}>
         <span>{thread.name} · {isProgram(thread.program) ? programName(thread.program) : thread.program}</span>
@@ -81,6 +90,14 @@
     color: var(--accent);
   }
 
+  p {
+    margin: 0;
+    padding: var(--space-2) min(var(--space-3), 4vw);
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+  }
+
+  p + a,
   a + a { border-block-start: var(--border-thin) solid var(--border-subtle); }
 
   a {

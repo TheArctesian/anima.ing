@@ -101,3 +101,101 @@ for (const width of [320, 390]) {
     expect(watch.pageErrors).toEqual([]);
   });
 }
+
+async function delayedInbox(page: Page) {
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  const state = { release, unavailable: false, answered: false, alert: false };
+  const pageInfo = { endCursor: null, hasNextPage: false };
+  await page.route('**/graphql', async route => {
+    const { query } = route.request().postDataJSON() as { query: string };
+    const operation = getOperationAST(parse(query))?.name?.value;
+    if (operation === 'PhoneRequests') {
+      await pending;
+      if (state.unavailable) return route.fulfill({ json: { errors: [{ message: 'Thread lookup failed' }] } });
+      const nodes = state.answered ? [] : [{
+        id: 'hub/task', deviceId: null, state: 'needs_you', program: 'codex',
+        title: 'Review changes', activityAt: new Date().toISOString(),
+      }];
+      return route.fulfill({ json: { data: { agentThreads: { nodes, pageInfo } } } });
+    }
+    if (operation === 'PhoneProblems') {
+      const edges = state.alert ? [{ node: {
+        id: DEVICE_IDS.gpuBox, name: 'gpu-box', status: 'DOWN', expectedOfflineUntil: null,
+        checks: [{ id: 'check', name: 'Ping failed', status: 'DOWN', paused: false, lastHeartbeat: null }],
+      } }] : [];
+      return route.fulfill({ json: { data: { devices: { edges, pageInfo } } } });
+    }
+    return route.fallback();
+  });
+  return state;
+}
+
+async function openLateRequest(page: Page, state: { release: () => void }) {
+  const search = page.getByRole('searchbox', { name: 'Search by name' });
+  const add = page.getByRole('button', { name: 'Add device', exact: true });
+  const bell = page.getByRole('button', { name: '1 pending request', exact: true });
+  try {
+    await page.goto('/devices');
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    await search.fill('mac-mini');
+    await expect(page.getByRole('list', { name: 'Devices' }).getByRole('listitem')).toHaveCount(1);
+    await expect(bell).toHaveCount(0);
+  } finally {
+    state.release();
+  }
+  await expect(bell).toBeVisible();
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('mac-mini');
+  await search.press('Tab');
+  await expect(add).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(bell).toBeFocused();
+  await page.keyboard.press('Enter');
+  return { add, bell };
+}
+
+test('M2-18: distinguish incomplete reads from confirmed empty after late hub requests', async ({ page, watch }, info) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => localStorage.setItem('anima.theme', 'dark'));
+  const state = await delayedInbox(page);
+  const refresh = () => page.evaluate(() => window.dispatchEvent(new Event('online')));
+  const { add, bell } = await openLateRequest(page, state);
+  const dialog = page.getByRole('dialog', { name: 'Requests' });
+  const hub = dialog.getByRole('link', { name: /Hub.*Review changes/ });
+  await expect(hub).toBeFocused();
+  await expect(hub).toHaveAttribute('href', '/code?thread=hub%2Ftask');
+  await expect.poll(() => dialog.evaluate(el => getComputedStyle(el).opacity)).toBe('1');
+  await page.screenshot({ path: info.outputPath('hub.png'), scale: 'css', animations: 'disabled' });
+  state.unavailable = true;
+  await refresh();
+  await expect(hub).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath('unavailable.png'), scale: 'css' });
+  const status = dialog.getByRole('status');
+  await expect(status).toHaveText('Some requests could not be checked.');
+  await expect(dialog.getByText('No pending requests.')).toHaveCount(0);
+  await expect(dialog).toBeFocused();
+  state.alert = true;
+  await refresh();
+  const alert = dialog.getByRole('link', { name: /gpu-box.*Ping failed/ });
+  await expect(alert).toHaveAttribute('href', '/devices/' + DEVICE_IDS.gpuBox);
+  await expect(status).toHaveText('Some requests could not be checked.');
+  await page.keyboard.press('Tab');
+  await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(alert).toBeFocused();
+  await expect(alert).toBeInViewport({ ratio: 0.99 });
+  await page.screenshot({ path: info.outputPath('partial.png'), scale: 'css', animations: 'disabled' });
+  state.alert = false;
+  state.answered = true;
+  state.unavailable = false;
+  await refresh();
+  await expect(status).toHaveText('No pending requests.');
+  await expect(alert).toHaveCount(0);
+  await expect(dialog).toBeFocused();
+  await expect(bell).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath('empty.png'), scale: 'css' });
+  await page.keyboard.press('Escape');
+  await expect(add).toBeFocused();
+  expect(watch.pageErrors).toEqual([]);
+});

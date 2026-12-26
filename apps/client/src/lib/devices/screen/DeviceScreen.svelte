@@ -226,7 +226,7 @@
       {/if}
       {#if phoneLayout() && items}
         <JobHistory names={items.fleetNames} historyReady={tally !== null || listing.error !== null} />
-        {#if pending?.fleet === null || pending?.devices === null || pending?.threads === null}
+        {#if items.incomplete}
           <p role="status">Some requests could not be checked.</p>
         {/if}
       {/if}
