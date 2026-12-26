@@ -12,9 +12,10 @@
   import InboxFoot from './foot/InboxFoot.svelte';
   import RemoveDialog from './RemoveDialog.svelte';
   import type { InboxChange } from './engine';
-  import { emptyWords, type InboxRow } from './inbox';
+  import type { InboxRow } from './inbox';
   import InboxList from './InboxList.svelte';
   import { isRemote, readOnlyWhy, remoteMenu, selectionMenu } from './nodes/remote';
+  import EmptyInbox from './rows/EmptyInbox.svelte';
   import SearchResults from './SearchResults.svelte';
   import { clicked, togglesOn } from './selection';
   import Toolbar from './toolbar/Toolbar.svelte';
@@ -51,8 +52,6 @@
   let problem = $state<string | null>(null);
   const searching = $derived(view.search.trim() !== '');
   const hits = $derived(searching ? view.order : []);
-  /** Nothing in Pinned, Active, Working or Snoozed: the words of the empty list show, and Settled stays below them. */
-  const quiet = $derived(view.branches.pinned.length + view.branches.active.length + view.branches.working.length + view.branches.snoozed.length === 0);
   /** Where focus goes back when a menu closes: the row it opened on. */
   let returnTo: HTMLElement | null = null;
   // A new query starts at its first result (09 finding 11).
@@ -60,7 +59,6 @@
     void view.search;
     hit = 0;
   });
-  const filteredNames = $derived(view.allProjects.filter((project) => view.projects.has(project.folder)).map((project) => project.name));
 
   async function listing(items: readonly InboxRow[], change: ListingChange): Promise<void> {
     if (live === null) return;
@@ -188,13 +186,7 @@
       {#if searching}
         <SearchResults {hits} now={view.moment} chosen={store.chosen} at={hit} onOpen={openHit} settled={(id) => view.shelfOf(id) === 'settled'} />
       {:else}
-        <!-- With threads in Settled and no filter, the shelves alone show, as in T3 Code (08 inbox 2). -->
-        {#if quiet && (view.branches.settled.length === 0 || filteredNames.length > 0)}
-          <div class="empty">
-            <p>{emptyWords(filteredNames, view.branches.settled.length > 0)}</p>
-            {#if filteredNames.length > 0}<button type="button" onclick={() => (view.projects = new Set())}>Show all projects</button>{/if}
-          </div>
-        {/if}
+        <EmptyInbox {view} onShowAll={() => (view.projects = new Set())} />
         <InboxList
           parts={view.branches}
           onToggleBranch={(id) => view.toggleBranch(id)}
@@ -301,46 +293,8 @@
     white-space: nowrap;
   }
 
-  .empty {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    align-items: center;
-    padding: var(--space-6) var(--space-2);
-    color: var(--code-quiet-text);
-    font-size: var(--code-text-meta);
-  }
-
-  .empty p,
   .problem {
     margin: 0;
-  }
-
-  button {
-    display: inline-flex;
-    gap: calc(var(--space-1) * 1.5);
-    align-items: center;
-    padding: var(--space-1) var(--code-row-pad-inline);
-    border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-md);
-    background: none;
-    color: var(--code-quiet-text);
-    font: inherit;
-    font-size: var(--code-text-meta);
-    font-weight: var(--weight-medium);
-    cursor: pointer;
-  }
-
-  button:hover {
-    background: var(--surface-hover);
-    color: var(--text);
-  }
-
-  button:focus-visible {
-    outline: var(--border-focus) solid var(--focus-ring);
-  }
-
-  .problem {
     padding: var(--space-1) var(--space-3) var(--space-2);
     color: var(--status-down-text);
     font-size: var(--code-text-meta);
