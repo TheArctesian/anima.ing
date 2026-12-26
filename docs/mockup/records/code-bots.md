@@ -27,3 +27,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `bba2f0dbd` (2026-12-24, MA-8), the merge of `dev` and of `bots/th233-draft-card` into `ux/odometer`, by source and by the WebKit pictures of the desktop Code page at 1280 px, dark and light. The sections Bots and Sessions are in the same places. The one form of a bot is now in the Code page that stays mounted.
 
 - Compared: `78dbf8a09b6d4e3599cf1412719db09aeb61a1e4` (2026-12-26, PRO-073). The only client changes are keyboard handlers and an import. The thread title and project group controls retain their existing markup, labels and styling. Focused component tests check that cancelling input method composition leaves the editor open.
+
+- Compared: `6e9124d180a822d11efa02e103d2518f160bac9f` (2026-12-26, TC3). Reviewed the desktop inbox action row and the 390px wrapped code block after a copy failure. Actions fit and the failure stays beside the retry control. The delivery branch passed 27 browser checks including pointer, keyboard and touch.
