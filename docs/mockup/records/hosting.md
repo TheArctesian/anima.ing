@@ -282,3 +282,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `91ecc77b40661c0eff0cc769d1e6c160c77c12b1` (2026-12-26). WebKit. At 320px and doubled text the retry action fits below Machine. Long native options are truncated. The result remains readable below the picker, with tight wrapping at this size. 30 browser checks passed across three engines.
 
 - Compared: `508d225be2c358593fcdaec6213c7780e47b64b4` (2026-12-26). WebKit. At 320px with doubled OpenDyslexic the sheet uses the available width. Read machines stays together with again underneath. Unavailable stays intact in the endpoint result. The picker remains native and long selected names may truncate. 30 browser checks passed across three engines.
+
+- Compared: `40381b6d66da580d9c246bc070cbfccdbdafe499` (2026-12-27). Reviewed the Routes filters at 320 and 390 px with enlarged text. Search and All machines fit at double size and the selected filter retains focus on resize. A failed check names the hidden route and leaves the search intact for retry. All 12 browser and 84 component checks passed.
