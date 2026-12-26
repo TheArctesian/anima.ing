@@ -52,6 +52,7 @@ for (const theme of ['dark', 'light'] as const) {
       const rows = page.locator('button.columns');
       await rows.first().click();
       await expect(page.getByText('Recent builds')).toBeVisible();
+      if (width === 390) await expect(page.getByRole('dialog')).toHaveCSS('opacity', '1');
       await page.screenshot({ path: path + '-project.png' });
       await page.goto(`${HUB_ORIGIN}/hosting/builds`);
       await rows.first().click();
@@ -74,10 +75,12 @@ for (const theme of ['dark', 'light'] as const) {
         await page.locator('.drawer button').first().click();
         await expect(page.getByText('Synthetic build output')).toBeVisible();
       }
+      if (width === 390) await expect(page.getByRole('dialog')).toHaveCSS('opacity', '1');
       await page.screenshot({ path: path + '-attempt.png' });
       await page.getByRole('button', { name: 'Full details', exact: true }).click();
       await expect(page.getByRole('button', { name: 'Back to list' })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Back to list' })).toBeFocused();
+      await expect(page.locator('[data-hosting-sheet]')).toHaveCount(0);
       await page.screenshot({ path: path + '-full.png' });
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     });
