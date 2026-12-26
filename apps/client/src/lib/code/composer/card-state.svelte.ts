@@ -6,6 +6,8 @@ import type { Choice } from './picker/catalogue';
 import type { ReplyImageProvenance } from './context/reply-context';
 import { sendFace, stopAfter, STOP_LANDED_MS, STOP_PENDING_MS, type FollowUp, type SendFace, type StopPhase, type Turn } from './primary/send';
 
+const CONTEXT_FULL = 'This excerpt does not fit in the draft.';
+
 /** The unsent text of each chat, by the key its page gives: it outlives the composer while the window is open. */
 // eslint-disable-next-line svelte/prefer-svelte-reactivity -- read once when a composer is made, never by an effect
 const kept = new Map<string, Message & { readonly deliveryProblem: string | null }>();
@@ -248,9 +250,10 @@ export class CardState {
     if (!this.canAddContext(target)) return false;
     const next = [...this.context, { id: ++serial, source }];
     if (!boundedExcerpt(source.text) || !contextFits(this.prompt, next)) {
-      this.problem = 'This excerpt does not fit in the draft.';
+      this.problem = CONTEXT_FULL;
       return false;
     }
+    if (this.problem === CONTEXT_FULL) this.problem = this.#deliveryProblem;
     this.context = next;
     this.keep();
     return true;
