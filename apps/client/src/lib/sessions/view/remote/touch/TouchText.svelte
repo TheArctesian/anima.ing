@@ -4,6 +4,7 @@
 
   const { client }: { client: Pick<SessionTunnel['client'], 'sendKeyEvent'> } = $props();
   let active = $state(false);
+  const cue = $derived(active ? 'Typing' : 'Type');
   const BACKSPACE = 0xff08;
   const ENTER = 0xff0d;
   const UNICODE = 0x01000000;
@@ -49,7 +50,7 @@
   <input
     type="text"
     aria-label="Type on remote computer"
-    placeholder={active ? 'Typing' : 'Type'}
+    placeholder={cue}
     onfocus={() => { active = true; }}
     onblur={() => { active = false; }}
     autocomplete="off"
@@ -61,7 +62,7 @@
     onpaste={(event) => event.preventDefault()}
     ondrop={(event) => event.preventDefault()}
   />
-  <span><Icon name="carbon:keyboard" /></span>
+  <span aria-hidden="true"><Icon name="carbon:keyboard" /><strong>{cue}</strong></span>
 </div>
 
 <style>
@@ -106,25 +107,25 @@
     border-radius: var(--radius-pill);
   }
 
-  input::placeholder { color: var(--text); }
+  input::placeholder { color: transparent; }
+  input:placeholder-shown { caret-color: transparent; }
 
-  input:focus:placeholder-shown {
-    caret-color: transparent;
+  /* The cue stays centred across typefaces. IME composition owns the field. */
+  input:placeholder-shown + span {
+    inset-inline: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
   }
 
-  /* Centre the idle label and icon as one control. Composition uses the real field. */
-  @container (inline-size >= 7rem) {
-    input:placeholder-shown {
-      padding-inline: calc(var(--icon-md) + var(--space-2)) 0;
-      text-align: center;
-    }
-    input:placeholder-shown + span {
-      inset-inline-start: calc(50% - var(--icon-md) / 2 - 1.25em);
-    }
-    input:focus:placeholder-shown + span {
-      inset-inline-start: calc(50% - var(--icon-md) / 2 - 2em);
-    }
+  strong {
+    color: var(--text);
+    font-weight: inherit;
+    font-size: var(--text-lg);
   }
+
+  input:not(:placeholder-shown) + span strong { display: none; }
 
   input:focus {
     background: var(--surface-selected);
@@ -139,7 +140,7 @@
       text-align: center;
     }
 
-    input::placeholder, input:placeholder-shown { color: transparent; }
+    strong { display: none; }
     input:focus:placeholder-shown + span::after {
       content: '';
       position: absolute;
@@ -149,7 +150,6 @@
       background: currentColor;
       border-radius: var(--radius-pill);
     }
-    span { inset-inline: 0; }
     input:not(:placeholder-shown) + span { display: none; }
   }
 </style>
