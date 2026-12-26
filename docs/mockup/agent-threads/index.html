@@ -592,6 +592,12 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   background: #252a30;
 }
 .find-sample mark { background: #d2917c; color: #1b1d21; }
+@media (any-pointer: coarse), (width < 40rem) {
+  #plain-chat-conversation .chat-header button.btn {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+}
 </style>
 </head>
 <body>
@@ -1507,7 +1513,11 @@ await continueButton.click();</code></pre>
       <p><button class="btn sm ghost">Computer specifications</button> <button class="btn sm ghost" aria-label="Options for Computer specifications">⋯</button></p>
     </aside>
     <div>
-      <header class="fork-band"><h2>Computer specifications</h2> <button class="btn sm ghost" aria-label="Chat options">⋯</button></header>
+      <header class="fork-band chat-header">
+        <h2>Computer specifications</h2>
+        <span class="note">Cloud · Anthropic</span>
+        <button class="btn sm ghost" aria-label="Chat options">⋯</button>
+      </header>
       <div class="fork-conversation" style="padding:var(--space-4)">
         <p style="margin-inline-start:auto; inline-size:fit-content; padding:var(--space-3); border-radius:var(--space-4); background:var(--surface-raised)">What is in this computer?</p>
         <div class="reply" style="background:var(--surface-raised);border:var(--border-thin) solid var(--border-subtle);border-radius:var(--radius-lg)">
