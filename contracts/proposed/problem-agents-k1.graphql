@@ -41,10 +41,24 @@ type BotProblems {
   runsToday: Int!
 }
 
-"NEW. The kinds of problem (PRB-002). Only what a hub of a release can see. A device that is offline and a threshold come with their own ruling, when the hub sends those notifications (NOT-010; contracts/device-threshold-alerts.md)."
+"NEW. The kinds of problem (PRB-002). Each one is a notification of the hub. A hub serves a value only when it sends that notification: the first four in PB3, DEVICE_OFFLINE with PB9, the three alerts with PB10."
 enum BotProblemKind {
-  "A check went Down, by the decision that sends the notification (NOT-001)."
+  "A check went Down (NOT-001). A container that is not healthy is one, when a check watches it."
   CHECK_DOWN
+  "The certificate of a check ends soon (NOT-006)."
+  CERTIFICATE_EXPIRY
+  "The domain of a check ends soon (NOT-006)."
+  DOMAIN_EXPIRY
+  "An install or an update of an application failed (HOST-036)."
+  APPLICATION_FAILED
+  "The daemon of a device sent nothing for the grace time (NOT-010)."
+  DEVICE_OFFLINE
+  "The alert rule for the use of a mount fired (NOT-009)."
+  DISK_ALERT
+  "The alert rule for the memory fired (NOT-009)."
+  MEMORY_ALERT
+  "The alert rule for the CPU fired (NOT-009). The form does not select it at first: a build or a game also makes the CPU busy."
+  CPU_ALERT
 }
 
 extend input BotInput {
@@ -103,10 +117,12 @@ type BotProblem {
   "Null when the device is deleted."
   deviceId: ID
   deviceName: String
-  "Null when the check is deleted."
+  "Null when the check is deleted, and for a kind with no check."
   checkId: ID
   checkName: String
-  "The time of the decision Down."
+  "The mount of DISK_ALERT, or the application of APPLICATION_FAILED. Null for each other kind."
+  subject: String
+  "The time of the notification."
   startedAt: DateTime!
   "Null while the problem is open."
   endedAt: DateTime
@@ -169,7 +185,7 @@ type BotBriefRow {
 enum BotBriefSection { PROBLEM DISK METRIC OTHER_PROBLEM DEPENDENT CHANGE EVENT }
 
 extend enum NotificationKind {
-  "NEW. The second message of a problem: the report of the agent, that it gave none, or that no agent started because of the daily limit (PRB-008, PRB-019). The hub words it, and no template is read. It goes to the channels of the checks of the trigger, one time to each channel."
+  "NEW. The second message of a problem: the report of the agent, that it gave none, or that no agent started because of the daily limit (PRB-008, PRB-019). The hub words it, and no template is read. It goes one time to each channel that the notifications of the problems use."
   PROBLEM_REPORT
 }
 

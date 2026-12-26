@@ -7,7 +7,7 @@ changes of K2, K3 and K12. Task PB3 moves each part to its contract with the cod
 
 ## 1. What this version is
 
-A check goes Down. The hub waits 3 minutes, makes the brief, and starts a run **on the runner of the hub** (K12). The run holds no credential of
+The hub sends a notification of a problem, for example a check that is Down or a disk that is almost full. It waits 3 minutes, makes the brief, and starts a run **on the runner of the hub** (K12). The run holds no credential of
 a device (K12 Section 3), and it starts only while the firewall keeps it away from the devices. It ends with a report.
 
 - **Only the runner of K12.** On a hub of the one-click install, the place "the hub" is the node of the same computer (K12 Section 10, R-782): a run there has
@@ -49,11 +49,10 @@ person sets, and each change of a bot clears its confirmation (THR-273).
 
 ### 3.1 The start and the end of a problem
 
-1. The decision that writes the notification Down (`notifications::decision`) also opens a row of `problem_starts`, and also when the check has no channel.
-   Still Down opens nothing. A check in maintenance gets no decision, so it opens nothing (PRB-003). The write has its own savepoint and `on conflict do
+1. The code that decides a notification of Section 3.4 also opens a row of `problem_starts`, and also when no channel gets it.
+   Still Down opens nothing. A device or a check in maintenance opens nothing, for each kind (PRB-003). The write has its own savepoint and `on conflict do
    nothing`: a fault of it never drops a heartbeat or a notification (PRB-008).
-2. These end a problem: the decision that the check is back (Up or Degraded), a pause or a deletion of the check, and a deletion of the device. Unknown and
-   maintenance do not end it.
+2. Section 3.4 says what ends each kind. A pause or a deletion of the check and a deletion of the device also end it. Unknown and maintenance do not.
 3. A round of `bots`, not the heartbeat, gives each new row to a bot, at most 5 seconds later. A bot can take it when it watches the device, is not
    paused and its terms are confirmed. When more than one can, the oldest takes it, and the others write nothing (PRB-006). A row that no bot takes is done:
    a bot that is confirmed later does not take it.
@@ -72,7 +71,7 @@ person sets, and each change of a bot clears its confirmation (THR-273).
 | The bot is paused | SKIPPED, PAUSED |
 | No problem is open on a device that the bot watches now, outside maintenance | SKIPPED, PROBLEM_ENDED |
 | No such problem has passed its `ready_at` | WAITING, PROBLEM_WAIT |
-| Each such problem had a run in the last 24 hours, of any bot, for the same check | SKIPPED, SAME_PROBLEM, with the thread of the newest run |
+| Each such problem had a run in the last 24 hours, of any bot, for the same thing (Section 3.4) | SKIPPED, SAME_PROBLEM, with the thread of the newest run |
 | The bot started `dailyRuns` runs of this kind in the last 24 hours | REFUSED, DAILY_LIMIT |
 | A run of the bot is active | WAITING, ACTIVE_RUN |
 | A gate of THR-264, THR-276 or THR-283 is closed | WAITING with its reason |
@@ -92,10 +91,34 @@ person sets, and each change of a bot clears its confirmation (THR-273).
 PRB-006 says that a problem that comes back "goes to the thread of the first run as a new entry". The entries of a thread are a sequence
 that only its runner writes (K12 Section 7.3), and the run is gone. So the trigger names that thread, and the hub writes nothing into it.
 
-PRB-002 names three kinds. This version has one. NOT-010 is approved and not built. A threshold alert is only in
-test builds, and only for the processor and the memory. A full disk starts a run only when a check of the operator goes Down for it.
+PRB-002 names three kinds. This text has eight, at the word of the operator (2026-12-26, "Add more triggers"). The ruling of this text changes PRB-002.
+The temperature of PRB-002 is not one of them: the hub has no such reading yet (HWH-006), and it joins with the rule of NOT-009 for it.
 
 PRB-003 also names the modes Muted and Retired. The hub does not have them yet. They join these rules with MW-005.
+
+### 3.4 The kinds
+
+| Kind | It starts with | It ends when | The same thing (24 hours) | Exists today |
+| --- | --- | --- | --- | --- |
+| CHECK_DOWN | The notification Down | The check is Up or Degraded | The check | Yes |
+| CERTIFICATE_EXPIRY | The certificate of a check passes a threshold of NOT-006 | The check sees a new end date | The check | Yes |
+| DOMAIN_EXPIRY | The same, for the domain | The same | The check | Yes |
+| APPLICATION_FAILED | An install or update job failed | A later job of the application on this device succeeds, the application is removed, or 24 hours pass | The device and the application | Yes |
+| DEVICE_OFFLINE | Device offline of NOT-010: 5 minutes with no batch | Batches come again | The device | No: PB9 |
+| DISK_ALERT | A rule of NOT-009 fires: 90 percent of a mount for 5 minutes, by default | The rule clears: 85 percent | The device and the mount | No: PB10 |
+| MEMORY_ALERT | The same: 85 percent | 80 percent | The device | No: PB10 |
+| CPU_ALERT | The same: 80 percent | 75 percent | The device | No: PB10 |
+
+- The 3 minutes come after the notification (PRB-004). So an agent looks at an offline device after about 8 minutes of silence, and at a full disk after about 8 minutes above the
+  value.
+- While a device is offline, NOT-010 holds the Down notifications of its checks, so these open no problem of their own. A check of that device can go Down before
+  the 5 minutes end. When a run already looked at that open problem in the last 24 hours, DEVICE_OFFLINE of the device is the same thing.
+- A certificate or a domain that passes its next threshold while its problem is open sends its notification as today, and starts nothing.
+- A certificate that Anima keeps for a route has no check and its warning names no device (`notifications::warn_expiring`), so it starts nothing.
+- `ApplicationFailed` holds the name of the machine only. PB3 adds the ID of the device to it.
+- A Write API key can start a failed install, and so cause a run on a device that the bot watches. `dailyRuns` limits it.
+- NOT-009 and NOT-010 are approved (R-499) and have no contract text. PB9 and PB10 write their own texts for the notifications, the rules and the
+  tables, each with its own ruling. NOT-009 gives no alert when a device sends less than 80 percent of the points, so a device with no disk reading gives no DISK_ALERT.
 
 ## 4. The prompt
 
@@ -104,7 +127,7 @@ The hub composes the prompt in this order (THR-263, THR-269):
 1. The instructions of the bot.
 2. Fixed text of the hub: what started the run, that the run cannot reach a device, and the form of Section 5.
 3. The brief of each device with a problem of the run, at most 5 devices, in one fence with one random mark. Each other device has one line in the fence.
-   Each row has a label that is unique in the prompt: `P1` a problem, `K1` the disk, `M1` a metric, `O1` another problem, `D1` a device that depends on
+   Each row has a label that is unique in the prompt: `P1` a problem (its kind, its check, mount or application, the value or the days or the reason code, never a line of a log), `K1` the disk, `M1` a metric, `O1` another problem, `D1` a device that depends on
    it, `C1` a change, `E1` an event.
 
 `problem_brief::for_agent` cannot make this: it takes one brief and gives no labels. PB3 adds a function that gives the rows of some briefs and one that puts
@@ -155,7 +178,9 @@ The hub must keep who ended the run: today its end holds only "refused" and "suc
 
 ## 6. The second message
 
-`PROBLEM_REPORT` goes one time to each channel that the checks of the trigger have at the end of the run. The hub words it (`has_own_words`): the default template
+`PROBLEM_REPORT` goes one time to each channel that the notifications of its problems use at the end of the run: the channels of the check, the
+channels of the rule for an alert, and the channels that are on by default for the other kinds. When there is none, it goes to the channels that are on by default, because the three first
+rules of NOT-009 have no channel. The hub words it (`has_own_words`): the default template
 of Down would announce a second Down. A run by hand sends none.
 
 | State | Text |
@@ -173,12 +198,12 @@ version, the kind, the opaque ID of the thread (of the device, when no run start
 The next free migration of the range:
 
 - `bots.bots`: `project_id` and `repository_id` can be null, and are null exactly when `problem_kinds` is not empty. New: `problem_kinds text[] not null
-  default '{}'` of (`check_down`), `problem_groups text[] not null default '{}'`, `problem_daily_runs int null` (1 to 100, set exactly with a kind). A check
+  default '{}'` of (`check_down`, `certificate_expiry`, `domain_expiry`, `application_failed`; PB9 and PB10 add theirs), `problem_groups text[] not null default '{}'`, `problem_daily_runs int null` (1 to 100, set exactly with a kind). A check
   holds the rule of Section 2. `bots_trigger` also permits a kind.
 - `problem_devices` (`bot_id` fk cascade, `device_id` fk `devices.devices` cascade, `selected boolean`, `confirmed boolean`, pk of both): the devices selected by
   ID, and those of the last confirmation.
-- `problem_starts` (`id uuid pk`, `check_id null` and `device_id null` fk set null, `started_at`, `ended_at null`, `given_at null`, set when the round is done with
-  it). At most one open row for each check. The deletion of a check or device sets `ended_at` in the same transaction. The hub deletes an ended row after 30
+- `problem_starts` (`id uuid pk`, `kind`, `subject text null` (1 to 4096 characters: the mount or the application), `check_id null` and `device_id null` fk set null, `started_at`, `ended_at null`, `given_at null`, set when the round is done with
+  it). At most one open row for each kind, device, check and subject (a unique index with `nulls not distinct`). The deletion of a check or device sets `ended_at` in the same transaction. The hub deletes an ended row after 30
   days when no `trigger_problems` names it.
 - `triggers`: `kind` also takes `problem`. New: `look_at uuid null` (only for `manual`) and `brief_rows jsonb null` (label, section and text of each row).
 - `trigger_problems` (`trigger_id` fk cascade, `problem_id` fk `problem_starts`, `ready_at`, pk of both). The end of a problem is read from `problem_starts`.
@@ -190,7 +215,7 @@ The next free migration of the range:
 ## 8. K3
 
 - `notifications` owns no table of `bots`. It gives a port, `Problems` (opened, ended), that the wiring fills with `bots::problems`, and does not import `bots`.
-  `checks` and `devices` call the same port for a pause and a deletion.
+  `checks` and `devices` call the same port for a pause and a deletion, and `jobs` for the end of an application problem.
 - `bots` gets the edges `checks`, `devices`, `metrics` and `events` for the facts of the brief, read only; `maintenance` for "in maintenance now";
   `notifications` to queue PROBLEM_REPORT; and the crate `problem-brief`. PB3 must check that the graph of K3 has no cycle with the port.
 - The brief reads the audit log of one device from the store, so it does not have the limit of 15 pages that `anima problem brief` has.
@@ -218,7 +243,7 @@ bot with `problems`, and works again when that bot is deleted. PB3 must first ma
 
 | Function | `anima` | MCP |
 | --- | --- | --- |
-| Make or change | `anima code bot make --problem check-down --watch-device <DEVICE>... --watch-group <NAME>... --daily-runs 10` (`--device` is the place of a run today) | `anima_bot_make`, `anima_bot_change` |
+| Make or change | `anima code bot make --problem check-down,certificate-expiry --watch-device <DEVICE>... --watch-group <NAME>... --daily-runs 10` (`--device` is the place of a run today) | `anima_bot_make`, `anima_bot_change` |
 | Turn on | None: `anima code bot confirm` says to open the application (Section 2) | None |
 | Try it now | None: `anima code bot run` says to open the application | None, as today |
 | The runs and reports | `anima problem runs [DEVICE]` | `anima_problem_runs` |
@@ -226,6 +251,7 @@ bot with `problems`, and works again when that bot is deleted. PB3 must first ma
 ## 13. Tests that PB3 must have
 
 - The clock is a parameter: a problem of 2 minutes 59 seconds starts nothing; two problems in 3 minutes start one run; a restart in the wait loses nothing.
+- Each kind starts, ends and repeats as Section 3.4 says, also a certificate that is renewed in the wait and an update that succeeds in the wait.
 - 100 checks go Down at once: one run starts.
 - A check that goes Down and Up for 24 hours starts one run.
 - The report parser gets hostile blocks: two blocks, 1 MiB, an unknown row, a control character, a secret, a link, a Markdown picture.
