@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { scenario, select } from '../../gallery/code-shell/replies/reply-fixture';
-import { installDesktopShell } from '../../gallery/threads/desktop-shell';
-import { HUB_ORIGIN } from '../../synthetic/access';
-import { installSyntheticHub } from '../../synthetic/synthetic-hub';
+import { scenario, select } from '../../../gallery/code-shell/replies/reply-fixture';
+import { installDesktopShell } from '../../../gallery/threads/desktop-shell';
+import { HUB_ORIGIN } from '../../../synthetic/access';
+import { installSyntheticHub } from '../../../synthetic/synthetic-hub';
 
 function samples() {
   const canvas = document.createElement('canvas');
