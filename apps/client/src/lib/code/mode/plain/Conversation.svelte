@@ -283,13 +283,14 @@
   @container conversation (height < 32rem) {
     h2 { display: none; }
     .lane { padding: var(--space-2); }
-    .empty .composer {
+    .chat:not(.empty) .scroller { min-block-size: var(--target-min-touch); }
+    .composer {
       flex-shrink: 1;
       gap: var(--space-2);
-      padding-block-start: var(--border-focus);
+      padding: var(--border-focus) var(--space-2) var(--space-2);
       overflow: auto;
+      overscroll-behavior: contain;
     }
-    .composer { padding: 0 var(--space-2) var(--space-2); }
   }
 
   p { margin: 0; }
