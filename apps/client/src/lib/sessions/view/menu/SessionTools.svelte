@@ -26,7 +26,8 @@
 <KeysMenu disabled={!ready} entries={KEY_SEQUENCES} {onkeys} {onpaste} {pasteOff} />
 <button
   type="button"
-  class="find" aria-label="Find"
+  class="find"
+  aria-label="Find"
   disabled={!ready}
   title="Find (Cmd+F, Ctrl+Shift+F)"
   onclick={onfind}
@@ -36,7 +37,7 @@
   <span>Find</span>
 </button>
 <button type="button" class="find" aria-label="Files" aria-expanded={filing} disabled={!ready} title="Files on the device" onclick={onfiles} {@attach press()}><Icon name="carbon:folder" /><span>Files</span></button>
-<span class="device">{name}</span>
+<span class="device" title={name}>{name}</span>
 {#if ready && policy !== undefined}<span class="policy" data-policy title={policy}>{policy}</span>{/if}
 
 <style>
@@ -81,7 +82,7 @@
     outline: var(--border-focus) solid var(--accent);
     outline-offset: calc(var(--border-focus) * -1);
   }
-  @container (max-width: 24rem) {
+  @container ssh-session (max-width: 24rem) {
     .find {
       justify-content: center;
       min-inline-size: var(--target-min-touch);
@@ -90,5 +91,15 @@
     }
 
     .find span { display: none; }
+  }
+  @container ssh-session (max-width: 17rem) {
+    .device {
+      grid-column: 1 / -1;
+      justify-self: stretch;
+      text-align: center;
+    }
+
+    .device:has(+ .policy) { grid-column: 1; }
+    .policy { grid-column: 2 / -1; }
   }
 </style>

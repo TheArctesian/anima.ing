@@ -204,7 +204,7 @@
   <div class="toolbar">
     {#if finding && ready}
       <div class="cover search-cover">
-        <FindBar onfind={(text, backwards, incremental) => screen?.find(text, backwards, incremental) ?? false} onclose={closeFind} />
+        <FindBar onclear={() => screen?.clearFind()} onfind={(text, backwards, incremental) => screen?.find(text, backwards, incremental) ?? false} onclose={closeFind} />
       </div>
     {:else if phone}
       <PhoneSessionBar name={device.name} {ready} onback={() => onback?.()} onhidekeyboard={() => screen?.blur()}>
@@ -272,7 +272,7 @@
 
 <style>
   .session {
-    container-type: inline-size;
+    container: ssh-session / inline-size;
     display: flex;
     font-family: var(--font-ui);
     flex-direction: column;
@@ -323,11 +323,21 @@
   }
 
   /* Reserve both rows before opening Find so the terminal keeps its dimensions. */
-  @container (max-width: 17rem) {
-    .toolbar {
+  @container ssh-session (max-width: 17rem) {
+    .session:not(.phone-session) .toolbar {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: var(--target-min-touch) minmax(0, 1fr);
+      justify-items: center;
+      padding-block: var(--border-thin);
+      row-gap: 0;
       block-size: max(var(--space-12), calc(2 * var(--target-min-touch) + var(--space-1) + var(--border-thin)));
       padding-inline: var(--space-1);
-      gap: var(--space-1);
+      column-gap: var(--space-1);
+    }
+
+    .session:not(.phone-session) .toolbar:has(.cover) {
+      display: flex;
     }
   }
 

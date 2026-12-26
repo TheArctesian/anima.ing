@@ -3,17 +3,19 @@
   import { press } from '$lib/motion/roles/press';
 
   interface Props {
+    onclear: () => void;
     /** Select the next (or previous) match of `text` in the terminal; false when there is none. */
     onfind: (text: string, backwards: boolean, incremental: boolean) => boolean;
     /** Close the bar; the owner clears the match and returns the focus to the terminal. */
     onclose: () => void;
   }
 
-  const { onfind, onclose }: Props = $props();
+  const { onfind, onclose, onclear }: Props = $props();
   let text = $state('');
   let missing = $state(false);
 
   function find(backwards: boolean, incremental = false) {
+    if (!text) onclear();
     missing = text !== '' && !onfind(text, backwards, incremental);
   }
 
@@ -22,7 +24,7 @@
       event.preventDefault();
       event.stopPropagation();
       onclose();
-    } else if (event.key === 'Enter') {
+    } else if (event.key === 'Enter' && event.currentTarget instanceof HTMLInputElement) {
       event.preventDefault();
       find(event.shiftKey);
     }
@@ -47,13 +49,13 @@
     onkeydown={key}
     {@attach focusInput}
   />
-  <button type="button" aria-label="Previous match" title="Previous match (Shift+Enter)" onclick={() => find(true)} {@attach press()}>
+  <button type="button" onkeydown={key} aria-label="Previous match" title="Previous match (Shift+Enter)" onclick={() => find(true)} {@attach press()}>
     <span class="flip"><Icon name="carbon:chevron-down" size="sm" /></span>
   </button>
-  <button type="button" aria-label="Next match" title="Next match (Enter)" onclick={() => find(false)} {@attach press()}>
+  <button type="button" onkeydown={key} aria-label="Next match" title="Next match (Enter)" onclick={() => find(false)} {@attach press()}>
     <Icon name="carbon:chevron-down" size="sm" />
   </button>
-  <button type="button" aria-label="Close find" title="Close (Escape)" onclick={onclose} {@attach press()}>
+  <button type="button" onkeydown={key} aria-label="Close find" title="Close (Escape)" onclick={onclose} {@attach press()}>
     <Icon name="carbon:close" size="sm" />
   </button>
   <span class="status" role="status">{missing ? 'No match' : ''}</span>
@@ -125,6 +127,10 @@
     }
   }
 
+  button:hover {
+    background: var(--surface-hover);
+  }
+
   @media (pointer: coarse) {
     input, button {
       min-block-size: var(--target-min-touch);
@@ -135,7 +141,7 @@
     }
   }
 
-  @container (max-width: 17rem) {
+  @container ssh-session (max-width: 17rem) {
     .find {
       display: grid;
       grid-template-columns: minmax(0, 1fr) repeat(2, var(--match-target, var(--target-min-touch)));

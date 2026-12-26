@@ -27,6 +27,7 @@ for (const [width, theme] of [[320, 'dark'], [390, 'light'], [800, 'light'], [12
       const bar = session.getByRole('search', { name: 'Find in terminal' });
       const input = bar.getByRole('textbox');
       await expect(input).toBeFocused();
+      await expect(input).toHaveValue('');
       await input.fill('absent');
       const status = bar.getByRole('status');
       await expect(status).toHaveText('No match');
@@ -47,7 +48,13 @@ for (const [width, theme] of [[320, 'dark'], [390, 'light'], [800, 'light'], [12
       await input.press('Enter');
       await input.press('Shift+Enter');
       await expect(input).toBeFocused();
-      await input.press('Escape');
+      await input.clear();
+      await expect(status).toBeEmpty();
+      const close = bar.getByRole('button', { name: 'Close find' });
+      await expect(close).toBeInViewport({ ratio: 1 });
+      if (touch) await close.tap();
+      else if (width === 800) await close.press('Escape');
+      else await input.press('Escape');
       await expect(bar).toHaveCount(0);
       await expect(terminal).toBeFocused();
       expect(await stage.boundingBox()).toEqual(bounds);
