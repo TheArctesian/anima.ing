@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { pageTitle } from '$lib/page/title';
+  import { usePage } from '$lib/page/workspace/context';
   import type { Snippet } from 'svelte';
   import { resolve } from '$app/paths';
   import type { DeviceCheck } from '$lib/checks/api';
@@ -9,6 +11,8 @@
   import Icon from '$lib/icons/Icon.svelte';
   import { press } from '$lib/motion/roles/press';
   import { statusReason } from '../header/header';
+
+  const page = usePage();
 
   interface Props {
     device: DeviceDetail;
@@ -29,6 +33,8 @@
     copied = true;
   }
 </script>
+
+<svelte:head>{#if page.active}<title>{pageTitle(device.name)}</title>{/if}</svelte:head>
 
 <header class="phone-device-head">
   <div class="navrow">

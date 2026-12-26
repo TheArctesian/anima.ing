@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { pageTitle } from '$lib/page/title';
+  import { usePage } from '$lib/page/workspace/context';
   import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import { press } from '$lib/motion/roles/press';
@@ -7,6 +9,8 @@
   import { NAME_DEBOUNCE_MS, debounced } from '../toolbar/toolbar';
   import '$lib/nav/phone/head.css';
   import './list.css';
+
+  const page = usePage();
 
   interface Props {
     tally: Tally;
@@ -29,6 +33,8 @@
   });
   $effect(() => send.cancel);
 </script>
+
+<svelte:head>{#if page.active}<title>{pageTitle('Devices')}</title>{/if}</svelte:head>
 
 <!-- Keep the page heading available to screen readers without a separate title row. -->
 <div class="phone-devices-head">
