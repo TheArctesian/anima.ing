@@ -5,7 +5,8 @@ use zeroize::Zeroizing;
 
 use crate::{
     Caller, Credentials, FieldFault, FirstBoot, Followed, Offer, Order, Provider, ProviderError,
-    Server, ServerState, Started, aws, digitalocean, hetzner, ovhcloud, proxmox, vultr,
+    Server, ServerState, Started, aws, azure, digitalocean, google, hetzner, ovhcloud, proxmox,
+    vultr,
 };
 
 /// What a check of the credentials learned.
@@ -67,6 +68,8 @@ pub fn open<'a>(
         Provider::DigitalOcean => Box::new(digitalocean::DigitalOcean::new(credentials, caller)),
         Provider::Vultr => Box::new(vultr::Vultr::new(credentials, caller)),
         Provider::Aws => Box::new(aws::Aws::new(credentials, caller)),
+        Provider::Azure => Box::new(azure::Azure::new(credentials, caller)),
+        Provider::Google => Box::new(google::Google::open(credentials, caller)?),
         Provider::Ovhcloud => Box::new(ovhcloud::Ovhcloud::new(credentials, caller)),
         Provider::Proxmox => Box::new(proxmox::Proxmox::open(credentials, caller)?),
     })

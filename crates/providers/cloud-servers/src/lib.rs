@@ -6,16 +6,19 @@
 
 mod account;
 mod aws;
+mod azure;
 mod call;
 mod digitalocean;
 mod error;
 mod field;
+mod google;
 mod hetzner;
 mod offer;
 mod ovhcloud;
 mod proxmox;
 mod rest;
 mod server;
+mod token;
 mod vultr;
 
 pub use account::{Connected, ServerAccount, open};
@@ -25,23 +28,28 @@ pub use field::{Choice, Credentials, Field, FieldFault};
 pub use offer::{Image, Location, Offer, Price, ServerType, SshKey};
 pub use server::{FirstBoot, Followed, Order, Server, ServerState, Size, Started};
 
-/// A provider that a person can connect (CVM-030): the providers of `ServerOS` Panel 2026.12.21.
+/// A provider that a person can connect (CVM-030): the providers of `ServerOS` Panel 2026.12.21,
+/// Microsoft Azure and Google Cloud.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Provider {
     Hetzner,
     DigitalOcean,
     Vultr,
     Aws,
+    Azure,
+    Google,
     Ovhcloud,
     Proxmox,
 }
 
 impl Provider {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 8] = [
         Self::Hetzner,
         Self::DigitalOcean,
         Self::Vultr,
         Self::Aws,
+        Self::Azure,
+        Self::Google,
         Self::Ovhcloud,
         Self::Proxmox,
     ];
@@ -54,6 +62,8 @@ impl Provider {
             Self::DigitalOcean => "digitalocean",
             Self::Vultr => "vultr",
             Self::Aws => "aws",
+            Self::Azure => "azure",
+            Self::Google => "google",
             Self::Ovhcloud => "ovhcloud",
             Self::Proxmox => "proxmox",
         }
@@ -66,6 +76,8 @@ impl Provider {
             Self::DigitalOcean => "DigitalOcean",
             Self::Vultr => "Vultr",
             Self::Aws => "AWS",
+            Self::Azure => "Microsoft Azure",
+            Self::Google => "Google Cloud",
             Self::Ovhcloud => "OVHcloud",
             Self::Proxmox => "Proxmox VE",
         }
@@ -84,6 +96,8 @@ impl Provider {
             Self::DigitalOcean => digitalocean::FIELDS,
             Self::Vultr => vultr::FIELDS,
             Self::Aws => aws::FIELDS,
+            Self::Azure => azure::FIELDS,
+            Self::Google => google::FIELDS,
             Self::Ovhcloud => ovhcloud::FIELDS,
             Self::Proxmox => proxmox::FIELDS,
         }
