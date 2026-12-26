@@ -88,3 +88,5 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 - Compared: `54ed2fb9ea4c081e22fc6a706c97be5dfdf6a90a` (2026-12-26, DS-10). Reviewed folded prompts and failed link opening in light and dark WebKit. Tab reaches the first visible link and Show full message without revealing hidden lines. Expanded code and the final link are reachable. The failure text sits below the link focus outline. The system browser was stubbed.
 
 - Compared: `730cff1dee2523de1723ff82ae3904babf51e45a` (2026-12-27). WebKit. At 320px with doubled text the field spans the first row and the active result clears navigation. At 390px the controls stay inline and the composer keeps its draft. The desktop match remains visible. 9 browser checks passed across three engines.
+
+- Compared: `533ce778b5df016f4cf8132db5017177f7a3d161` (2026-12-27). The thread inbox keeps its existing presets. The phone custom picker retains the date when a past time is corrected. The warning clears on edit and only one write is sent.
