@@ -37,7 +37,7 @@ Read on 2026-12-26 on the operator's hosted hub, with no change to it:
 relay is slow over a long distance, the pictures wait in a queue, and the round trip grows. The NAT type of that
 computer was not measured. DRS-T1 measures it.
 
-**The same case in a test.** `link/tunnel/nat_linux_test.go` builds the network: a device behind a hard NAT, a hub behind
+**The same case in a test.** `link/tunnel/nat/nat_linux_test.go` builds the network: a device behind a hard NAT, a hub behind
 a NAT, and a relay between them. With a random port of the hub, the path stays relayed. With one open port, it is
 direct in less than one second. With an easy NAT at the device, it is direct with no open port.
 

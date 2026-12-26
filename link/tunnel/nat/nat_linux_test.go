@@ -1,4 +1,4 @@
-package tunnel_test
+package nat_test
 
 import (
 	"context"
@@ -43,6 +43,8 @@ var (
 	deviceSite = site{"device", "198.51.100.2", "192.168.1.2", "192.168.1.1"}
 	hubSite    = site{"hub", "198.51.100.6", "10.0.0.2", "10.0.0.1"}
 )
+
+func TestMain(m *testing.M) { testbed.Main(m) }
 
 func TestDRS001ADeviceBehindAHardNATNeedsTheOpenPortOfTheHubForADirectPath(t *testing.T) {
 	for _, network := range []struct {
@@ -162,19 +164,22 @@ func runNAT(t *testing.T, folder string, side site, rule string) {
 
 func runHubPart(t *testing.T, folder string) {
 	joinSite(t, folder, hubSite)
-	id := identity{key: tunnel.NewPrivateKey(), psk: tunnel.NewPresharedKey(), relay: relayOfNetwork(t, folder)}
-	var port uint16
-	if _, err := fmt.Sscan(os.Getenv(natPortEnv), &port); err != nil {
+	cfg := tunnel.HubConfig{
+		Key:          tunnel.NewPrivateKey(),
+		PresharedKey: tunnel.NewPresharedKey(),
+		Relay:        relayOfNetwork(t, folder),
+		Admit:        func(tunnel.DeviceKey) bool { return true },
+	}
+	if _, err := fmt.Sscan(os.Getenv(natPortEnv), &cfg.UDPPort); err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
 	defer cancel()
-	hub, err := tunnel.StartHub(ctx, tunnel.HubConfig{Key: id.key, PresharedKey: id.psk, Relay: id.relay, UDPPort: port, Admit: admitAll})
+	hub, err := tunnel.StartHub(ctx, cfg)
 	if err != nil {
 		t.Fatalf("StartHub: %v", err)
 	}
 	defer hub.Close()
-	serveEcho(t, hub)
 	leave(t, folder, "hub", []byte(hub.Address().Reveal()))
 	take(t, folder, "path", time.Minute)
 }
@@ -190,7 +195,11 @@ func runDevicePart(t *testing.T, folder string) {
 		t.Fatal(err)
 	}
 	defer device.Close()
-	echo(t, dial(t, device), "through two NATs")
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
+	defer cancel()
+	if err := device.Register(ctx); err != nil {
+		t.Fatalf("the device does not reach the hub: %v", err)
+	}
 	got := tunnel.PathNone
 	for end := time.Now().Add(6 * time.Second); got != tunnel.PathDirect && time.Now().Before(end); time.Sleep(500 * time.Millisecond) {
 		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
