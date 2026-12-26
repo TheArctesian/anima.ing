@@ -40,6 +40,12 @@ for (const large of [false, true]) {
     await reset.focus();
     await page.screenshot({ path: info.outputPath('filtered.png'), scale: 'css' });
     expect(await label.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    const history = page.getByRole('group', { name: 'History', exact: true });
+    const bounds = await page.getByRole('complementary', { name: 'Threads of this computer' }).boundingBox();
+    const arrows = await history.boundingBox();
+    expect(bounds).not.toBeNull();
+    expect(arrows).not.toBeNull();
+    if (bounds && arrows) expect(arrows.x + arrows.width).toBeLessThanOrEqual(bounds.x + bounds.width);
     await reset.press('Enter');
     await expect(reset).toHaveCount(0);
     await expect(active).toBeVisible();
