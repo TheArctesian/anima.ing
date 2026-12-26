@@ -89,11 +89,18 @@ async function copyAndHide(page: Page, activate: Activate) {
   await expect(group.getByRole('status')).toHaveText('Copied.');
   const hide = panel.getByRole('button', { name: 'Hide' });
   await capture(page, hide, 'copied');
+  const keyboard = (page.viewportSize()?.width ?? 0) >= 768;
+  if (keyboard) {
+    await copy.focus();
+    await page.keyboard.press(test.info().project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
+    await expect(hide).toBeFocused();
+  }
   await activate(hide);
   await expect(panel).toHaveCount(0);
   const status = page.getByRole('region', { name: 'About OwnTracks Recorder' }).locator('#install-reason');
   await expect(status).toBeFocused({ timeout: 2500 });
-  await expect(status).toBeInViewport();
+  await expect(status).toBeInViewport({ ratio: 0.99 });
+  if (keyboard) await expect(status).toHaveCSS('outline-style', 'solid');
   await page.screenshot({ path: test.info().outputPath('hidden.png'), animations: 'disabled', scale: 'css' });
   await expect(page.locator('body')).not.toContainText(SAMPLE);
 }
