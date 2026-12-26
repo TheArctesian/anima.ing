@@ -109,7 +109,10 @@ pub(in crate::work) async fn list_with_target(
         .await
         .map_err(Error::Link)?;
     let output = link
-        .run(&docker::list_command(docker::cli(device.os)), LIST_LIMIT)
+        .run(
+            &docker::list_command(docker::inventory(device, "containers")),
+            LIST_LIMIT,
+        )
         .await
         .map_err(Error::Link)?;
     if output.exit_status == Some(1)
@@ -180,7 +183,7 @@ pub async fn storage(
     now: DateTime<Utc>,
 ) -> Result<Storage, Error> {
     let device = known(reach.db, device).await?;
-    let command = storage::storage_command(docker::cli(device.os));
+    let command = storage::storage_command(docker::inventory(&device, "storage"));
     let output = run(reach, &device, &command, (STORAGE_LIMIT, now)).await?;
     storage::storage(&output)
 }
@@ -193,7 +196,7 @@ pub async fn networks(
     now: DateTime<Utc>,
 ) -> Result<Vec<Network>, Error> {
     let device = known(reach.db, device).await?;
-    let command = storage::networks_command(docker::cli(device.os));
+    let command = storage::networks_command(docker::inventory(&device, "networks"));
     let output = run(reach, &device, &command, (LIST_LIMIT, now)).await?;
     storage::networks(&output)
 }
@@ -221,7 +224,7 @@ async fn image_updates_through(
     now: DateTime<Utc>,
 ) -> Result<Vec<ImageUpdate>, Error> {
     let device = known(reach.db, device).await?;
-    let command = updates::command(docker::cli(device.os));
+    let command = updates::command(docker::inventory(&device, "updates"));
     let output = run(reach, &device, &command, (LIST_LIMIT, now)).await?;
     let read = updates::compare(updates::found(&output)?, egress).await;
     skips::marked(reach.db, device.id, read).await
