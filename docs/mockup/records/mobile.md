@@ -128,3 +128,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `90de6e93229051e193ece48987191f557ac3acff` (2026-12-26, RA-006 and DEV-003). Combined the VNC controls with map recovery. The phone and desktop shortcuts retain their reviewed layout. The 800 px camera recovers on return but the enlarged list still clips. The map guard leaves terminal and remote file controls unchanged.
 
 - Compared: `e9aaad05870ecc1e18510b51e4e706f4ba99a9dc` (2026-12-26, MOB-021). Reviewed the [VNC dock](../mobile/index.html#remote-dock) at 320 × 568 and 568 × 320 in WebKit with doubled text. The key opens shortcuts and the keyboard identifies typing. The field stays focused after rotation. Browser emulation leaves the native keyboard and home indicator unverified.
+
+- Compared: `bb25073973a27bda340670c3ed17842fc8f323a4` (2026-12-26, TH185). WebKit [phone History](../mobile/index.html#phone-thread-search) matches the 320 px and 390 px images exactly. At 600 px the delivery branch crops the start of the next card more than the programme image. The History action, search and selected thread remain visible. Native gestures are unverified.
