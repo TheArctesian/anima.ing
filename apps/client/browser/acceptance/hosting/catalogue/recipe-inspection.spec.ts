@@ -98,7 +98,8 @@ for (const width of [320, 390, 1024, 1280, 1440]) {
       await expect(digest).toBeVisible();
       await activate(details);
       await expect(digest).toBeHidden();
-      await activate(phone ? page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true })
+      // At compact desktop width the sidebar leaves room only for a sheet.
+      await activate(width <= 1024 ? page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true })
         : page.getByRole('button', { name: 'Close inspector' }));
       await expect(row).toBeFocused();
       await activate(entries.getByRole('button', { name: /PostgreSQL/ }));
