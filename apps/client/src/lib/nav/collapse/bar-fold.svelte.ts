@@ -30,6 +30,16 @@ export class BarFolding {
 
   readonly collapsed = $derived.by(() => shownFolded(this.#fold, this.path()) || (this.#narrow && !this.#opened));
 
+  readonly measureUnit = (probe: HTMLElement) => {
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      const width = probe.clientWidth;
+      if (width > 0) this.unit = width;
+    });
+    observer.observe(probe);
+    return () => observer.disconnect();
+  };
+
   toggle(next: boolean): void {
     this.#opened = this.#narrow && !next;
     const after = afterToggle(this.#fold, next, this.path());

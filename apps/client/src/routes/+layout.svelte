@@ -195,7 +195,7 @@
   <CommandLineSync />
   <div class="shell" class:vnc={sessions.active?.protocol === 'VNC'}>
     <!-- A rem probe follows text-size changes even when the viewport stays fixed. -->
-    <span class="nav-unit" aria-hidden="true" bind:clientWidth={folding.unit}></span>
+    <span class="nav-unit" aria-hidden="true" {@attach folding.measureUnit}></span>
     <Nav
       pathname={page.url.pathname}
       now={clock.current}
