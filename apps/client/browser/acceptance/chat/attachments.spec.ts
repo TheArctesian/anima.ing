@@ -117,8 +117,10 @@ test('DS-10: keep a deep desktop draft clear of the Chat header', async ({ page,
   }
   await expect(send).toBeInViewport({ ratio: 1 });
   for (let i = 0; i < 6; i++) await remove.first().click();
-  await expect(message).toHaveValue(body);
+  await expect(remove).toHaveCount(0);
+  await expect.poll(() => message.innerText()).toBe(body);
   await message.fill('');
+  await expect(heading).toBeVisible();
   await expect(heading).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: info.outputPath('clear.png'), animations: 'disabled', scale: 'css' });
 });
