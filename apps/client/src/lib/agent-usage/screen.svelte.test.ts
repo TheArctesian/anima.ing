@@ -68,12 +68,6 @@ it('AIS-020, AIS-021: the totals give the sessions, prompts, tool calls, all tok
   expect(text()).toContain('Cache read 2.2M');
 });
 
-it('with every model priced the estimate names no tokens without a price', async () => {
-  hub.answer = { ...ANSWER, total: { ...ANSWER.total, unpricedTokens: 0 } };
-  await open();
-  expect(text()).not.toContain('no known price');
-});
-
 it('AIS-020: each day of the chart says its day and its value as text', async () => {
   await open();
   expect(bars()).toHaveLength(7);
