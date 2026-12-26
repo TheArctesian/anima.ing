@@ -126,6 +126,11 @@
     scrollbar-width: thin;
   }
 
+  /* Keep the last selected line above the horizontal overlay scrollbar after a search jump. */
+  .patch:not(.wrap):has(mark[data-patch-match]) {
+    padding-block-end: var(--space-4);
+  }
+
   .patch:focus-visible {
     outline: var(--border-focus) solid var(--focus-ring);
     outline-offset: calc(var(--border-focus) * -1);
