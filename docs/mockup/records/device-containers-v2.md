@@ -48,3 +48,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `0c10dd3ea` (2026-12-23, U32 to U39). The install decision keeps its reason and action. An incompatible hub now adds version guidance below the reason. This error state is outside the normal install example. The comparison covers the source and component tests.
 
 - Compared: `c37edc46e9bb8e2d58089c058afcf6eca98c49bb` (2026-12-26, H55). At 320px with doubled OpenDyslexic the entire recipe fits above navigation after tightening the gap between facts. All 24 catalogue checks passed on three engines.
+
+- Compared: `f19a6b84a7cbc7aa68d7ccd130e30a1c88210e48` (2026-12-26, H55). Shared secondary text colour leaves the machine and recipe hierarchy unchanged. All 24 checks passed again.
