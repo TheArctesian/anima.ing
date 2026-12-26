@@ -11,6 +11,7 @@
   import ComposeDraftForm from './deployment/ComposeDraftForm.svelte';
   import ComposeReview from './deployment/ComposeReview.svelte';
   import { applyBinding, canonicalUuid, queueReceipt, readReceipt, type ComposeDraft } from './deployment/receipt';
+  import { composeTargets } from './deployment/targets';
   import ApplyReceipt from './deployment/ApplyReceipt.svelte';
   import { ended, type ApplyCalls, type ApplyStatus, type ApplyTarget, type ComposeCheck } from './api';
 
@@ -28,6 +29,8 @@
   let returnFocus: HTMLElement | undefined;
   let targets = $state.raw<readonly ApplyTarget[] | null>(null);
   let target = $state('');
+  let targetRead = 0;
+  let refresh = $state<HTMLDivElement>();
   let compose = $state('');
   let fromRepository = $state(false);
   let source = $state<Source>({ repository: '', ref: '', path: 'compose.yaml', follow: 'PINNED' });
@@ -52,11 +55,12 @@
   let reading = $state(false);
   let timer: ReturnType<typeof setTimeout> | undefined;
 
+  const noTargets = $derived(targets?.length === 0 && status === null && unconfirmed === null);
   const encoder = new TextEncoder();
   const fileLimit = $derived(encoder.encode(compose).length > 256 * 1024 || encoder.encode(environment).length > 64 * 1024);
   const sourceReady = $derived(source.repository !== '' && source.ref.trim() !== '' && source.path.trim() !== '');
   const fileReady = $derived(compose.trim() !== '' && syntax?.syntaxValid !== false);
-  const ready = $derived(target !== '' && !fileLimit && (fromRepository ? sourceReady : fileReady));
+  const ready = $derived(targets?.some(option => option.id === target) === true && !fileLimit && (fromRepository ? sourceReady : fileReady));
 
   onDestroy(() => {
     clearTimeout(timer);
@@ -71,18 +75,16 @@
     else if (status === null && unconfirmed === null) await loadTargets();
   }
 
-  async function loadTargets(): Promise<void> {
+  async function loadTargets(restoreFocus = false): Promise<void> {
+    const request = ++targetRead;
     targets = null;
+    problem = '';
     const answer = await calls.targets();
-    if (!open) return;
-    if (!answer.ok) {
-      targets = [];
-      problem = answer.error.message;
-      return;
-    }
-    targets = answer.value.filter((option) => onlyId === null || onlyId === option.id);
-    if (!targets.some((option) => option.id === target)) {
-      target = targets.find((option) => option.id === preferredId)?.id ?? (targets.length === 1 ? targets[0]?.id ?? '' : '');
+    if (!open || request !== targetRead) return;
+    ({ targets, target, problem } = composeTargets(answer, { onlyId, preferredId, target, applicationId }));
+    if (restoreFocus) {
+      await tick();
+      if (open && request === targetRead) (editor?.querySelector('select') ?? refresh?.querySelector('button'))?.focus();
     }
   }
 
@@ -241,7 +243,7 @@
     pull = true;
     keepPrevious = true;
     nothingKept = false;
-    void loadTargets();
+    void loadTargets(true);
   }
 </script>
 
@@ -268,8 +270,10 @@
       {:else if targets.length === 0}
         {#if problem === ''}
           <p>No device is ready for Compose. Enable Manage applications on the target device. On a fresh AnimaOS node, run <code>sudo anima-enable-hosting --enable</code> in its administration terminal.</p>
+        {:else}
+          <p class="error" role="alert">{problem}</p>
         {/if}
-        <FormButton size="sm" onclick={() => void loadTargets()}>Refresh devices</FormButton>
+        <div bind:this={refresh}><FormButton reflow size="sm" onclick={() => void loadTargets(true)}>Refresh devices</FormButton></div>
       {:else}
         <ComposeDraftForm {calls} {targets} {sending} {fileLimit}
           bind:editor bind:target bind:compose bind:environment bind:source bind:fromRepository
@@ -283,7 +287,7 @@
         </div>
       </details>
     {/if}
-    {#if problem !== ''}<p class="error" role="alert">{problem}</p>{/if}
+    {#if problem !== '' && !noTargets}<p class="error" role="alert">{problem}</p>{/if}
     {#snippet footer()}
       <ComposeActions {status} reviewing={review !== null} unconfirmed={unconfirmed !== null}
         {fromRepository} {ready} {sending} {reading} {problem}
@@ -308,6 +312,6 @@
   }
 
   .error {
-    color: var(--status-down);
+    color: var(--status-down-text);
   }
 </style>
