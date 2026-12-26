@@ -54,53 +54,40 @@ impl Provider {
         Self::Proxmox,
     ];
 
+    /// The key, the name and the form.
+    const fn about(self) -> (&'static str, &'static str, &'static [Field]) {
+        match self {
+            Self::Hetzner => ("hetzner", "Hetzner Cloud", hetzner::FIELDS),
+            Self::DigitalOcean => ("digitalocean", "DigitalOcean", digitalocean::FIELDS),
+            Self::Vultr => ("vultr", "Vultr", vultr::FIELDS),
+            Self::Aws => ("aws", "AWS", aws::FIELDS),
+            Self::Azure => ("azure", "Microsoft Azure", azure::FIELDS),
+            Self::Google => ("google", "Google Cloud", google::FIELDS),
+            Self::Ovhcloud => ("ovhcloud", "OVHcloud", ovhcloud::FIELDS),
+            Self::Proxmox => ("proxmox", "Proxmox VE", proxmox::FIELDS),
+        }
+    }
+
     /// The key that is stored and that the hub API takes.
     #[must_use]
     pub const fn key(self) -> &'static str {
-        match self {
-            Self::Hetzner => "hetzner",
-            Self::DigitalOcean => "digitalocean",
-            Self::Vultr => "vultr",
-            Self::Aws => "aws",
-            Self::Azure => "azure",
-            Self::Google => "google",
-            Self::Ovhcloud => "ovhcloud",
-            Self::Proxmox => "proxmox",
-        }
+        self.about().0
     }
 
     #[must_use]
     pub const fn name(self) -> &'static str {
-        match self {
-            Self::Hetzner => "Hetzner Cloud",
-            Self::DigitalOcean => "DigitalOcean",
-            Self::Vultr => "Vultr",
-            Self::Aws => "AWS",
-            Self::Azure => "Microsoft Azure",
-            Self::Google => "Google Cloud",
-            Self::Ovhcloud => "OVHcloud",
-            Self::Proxmox => "Proxmox VE",
-        }
-    }
-
-    #[must_use]
-    pub fn from_key(key: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|provider| provider.key() == key)
+        self.about().1
     }
 
     /// What a person types to connect an account.
     #[must_use]
     pub const fn fields(self) -> &'static [Field] {
-        match self {
-            Self::Hetzner => hetzner::FIELDS,
-            Self::DigitalOcean => digitalocean::FIELDS,
-            Self::Vultr => vultr::FIELDS,
-            Self::Aws => aws::FIELDS,
-            Self::Azure => azure::FIELDS,
-            Self::Google => google::FIELDS,
-            Self::Ovhcloud => ovhcloud::FIELDS,
-            Self::Proxmox => proxmox::FIELDS,
-        }
+        self.about().2
+    }
+
+    #[must_use]
+    pub fn from_key(key: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|provider| provider.key() == key)
     }
 
     /// Whether the person picks cores, memory and disk by hand and not a type.

@@ -18,6 +18,7 @@ use serde_json::json;
 use crate::{
     Caller, Connected, Credentials, Field, FirstBoot, Followed, Offer, Order, ProviderError,
     Server, ServerAccount, ServerState, Started,
+    account::followed,
     rest::{Rest, part},
     token,
 };
@@ -246,11 +247,7 @@ impl ServerAccount for Azure<'_> {
         {
             return Ok(Followed::Wait(follow.to_owned()));
         }
-        match self.server(id).await? {
-            None => Err(ProviderError::NotFound),
-            Some(server) if server.state == ServerState::Running => Ok(Followed::Running),
-            Some(_) => Ok(Followed::Wait(follow.to_owned())),
-        }
+        followed(self.server(id).await?.as_ref(), follow)
     }
 
     async fn delete(&self, id: &str) -> Result<(), ProviderError> {

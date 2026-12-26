@@ -14807,7 +14807,7 @@ the image family of Ubuntu 26.04, and the exact words of the price list of Googl
 
 1. In Azure, make an app registration with a client secret, and give it the role Contributor on the subscription. In Anima open Devices,
    "Add device", "Server in your own cloud", "Connect account", Microsoft Azure. First give a wrong secret. Expected: a refusal that
-   says that the credentials are not correct. Then give the correct one. Expected: the account is in the list.
+   says that the provider refused the credentials. Then give the correct one. Expected: the account is in the list.
 2. Select "New server". Expected: sizes with prices that agree with the price page of Azure for Linux, and Ubuntu images.
 3. Make the smallest server with at least 1 GB of memory and with no SSH key. Expected: "In Devices" in less than 10 minutes. In
    the portal, one new resource group holds the server, its disk, its address and its network. Its port 22 is closed.

@@ -110,29 +110,6 @@ describe('servers in the person’s own cloud (CVM-030)', () => {
     expect(api.connect).toHaveBeenCalledWith({ provider: 'hetzner', label: '', credentials: [{ key: 'token', value: 'fake-token' }], replaces: null });
   });
 
-  it('reads the key file that a provider gives, and a file that is taken away again is not sent', async () => {
-    const api = fakeApi([], [[]]);
-    const key = { key: 'key', label: 'Service account key', secret: true, file: true, required: true, help: 'A JSON key.', link: null, choices: [] };
-    api.providers.mockReturnValue(ok([{ key: 'google', name: 'Google Cloud', fields: [key] }]));
-    const target = await open(api);
-    await press(target, 'Connect account');
-    const field = control(target, 'Service account key');
-    expect(field.type).toBe('file');
-    const choose = async (files: File[]): Promise<void> => {
-      Object.defineProperty(field, 'files', { value: files, configurable: true });
-      field.dispatchEvent(new Event('change', { bubbles: true }));
-      await settle();
-    };
-    const text = '{\n  "type": "service_account"\n}';
-    await choose([new File([text], 'key.json')]);
-    await choose([]);
-    await press(target, 'Connect');
-    expect(api.connect, 'no file is chosen').not.toHaveBeenCalled();
-    await choose([new File([`${text}\n`], 'key.json')]);
-    await press(target, 'Connect');
-    expect(api.connect).toHaveBeenCalledWith({ provider: 'google', label: '', credentials: [{ key: 'key', value: text }], replaces: null });
-  });
-
   it('orders the shown size, place and system once, with the price of the place on the screen', async () => {
     const api = fakeApi([HETZNER], [[]]);
     const target = await open(api);

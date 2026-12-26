@@ -15,7 +15,8 @@ use zeroize::Zeroizing;
 
 use crate::{
     Caller, Connected, Credentials, Field, FieldFault, FirstBoot, Followed, Offer, Order,
-    ProviderError, Server, ServerAccount, ServerState, Started,
+    ProviderError, Server, ServerAccount, Started,
+    account::followed,
     error::clean,
     rest::{Rest, part},
 };
@@ -272,11 +273,8 @@ impl ServerAccount for Google<'_> {
                 return Ok(Followed::Wait(follow.to_owned()));
             }
         }
-        match api.instance(&place).await?.map(Instance::server) {
-            None => Err(ProviderError::NotFound),
-            Some(server) if server.state == ServerState::Running => Ok(Followed::Running),
-            Some(_) => Ok(Followed::Wait(follow.to_owned())),
-        }
+        let server = api.instance(&place).await?.map(Instance::server);
+        followed(server.as_ref(), follow)
     }
 
     async fn delete(&self, id: &str) -> Result<(), ProviderError> {
