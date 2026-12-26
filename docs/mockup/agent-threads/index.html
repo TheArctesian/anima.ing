@@ -439,6 +439,10 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .approval-fragment dd { margin: 0; overflow-wrap: anywhere; }
 .v2 .approval-fragment pre { margin: 0; max-block-size: 10rem; overflow-y: auto; font: inherit; font-family: var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .v2 .approval-fragment .btn.ghost { justify-self: start; }
+@media (any-pointer: coarse), (width < 40rem) {
+  .v2 .approval-fragment .btn { min-height: 44px; min-width: 44px; }
+  .v2 .approval-fragment .answers .waiting { flex-basis: 100%; }
+}
 .v2 .approval-fragment .answers { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .v2 .approval-fragment .waiting { color: var(--status-degraded-text); font-size: var(--t-sm); }
 
