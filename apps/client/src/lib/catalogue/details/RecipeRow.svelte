@@ -42,4 +42,8 @@
   @container (max-width: 44rem) {
     .summary { grid-column: 1 / -1; }
   }
+  @container (max-width: 19rem) {
+    .summary > :global(:first-child) { display: none; }
+    .name { line-height: var(--leading-tight); }
+  }
 </style>

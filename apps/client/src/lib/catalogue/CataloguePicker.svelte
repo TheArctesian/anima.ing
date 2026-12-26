@@ -24,9 +24,9 @@
   });
 </script>
 
-<Modal {open} title={chosen === null ? 'Install from the catalogue' : `Install on ${chosen.name}`} {onClose} preset="lg">
+<Modal {open} reflow dismissible solid title={chosen === null ? 'Install from the catalogue' : `Install on ${chosen.name}`} {onClose} preset="lg">
   <label class="machine">Machine
-    <Select bind:value={machine}>
+    <Select wrap bind:value={machine}>
       {#each machines as each (each.id)}<option value={each.id}>{each.name}</option>{/each}
     </Select>
   </label>
@@ -35,7 +35,9 @@
 
 <style>
   .machine {
-    display: inline-flex;
+    display: flex;
+    flex-wrap: wrap;
+    flex: none;
     align-items: center;
     gap: var(--space-2);
     margin-block-end: var(--space-3);

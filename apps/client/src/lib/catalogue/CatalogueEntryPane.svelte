@@ -117,7 +117,7 @@
           {#if configurable}
             <a href={resolve(`/hosting/catalogue/settings/${encodeURIComponent(entry.id)}?machine=${encodeURIComponent(installTarget?.id ?? '')}`)}>Configure</a>
           {/if}
-          <FormButton size="sm" tone="primary" aria-disabled={off} aria-describedby="install-reason" onclick={install}>{installTarget === null ? 'Install' : `Install on ${installTarget.name}`}</FormButton>
+          <FormButton reflow size="sm" tone="primary" aria-disabled={off} aria-describedby="install-reason" onclick={install}>{installTarget === null ? 'Install' : `Install on ${installTarget.name}`}</FormButton>
         </div>
       </div>
     </div>
@@ -334,5 +334,13 @@
     .facts {
       grid-template-columns: minmax(0, 1fr);
     }
+  }
+
+  @container (width < 19rem) {
+    .identity > :global(:first-child) { display: none; }
+    .identity { flex-basis: 100%; gap: var(--space-1); }
+    .mark { max-inline-size: 100%; white-space: normal; overflow-wrap: anywhere; }
+    .fits li { grid-template-columns: minmax(0, 1fr); }
+    .review, .request, .fit { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
   }
 </style>

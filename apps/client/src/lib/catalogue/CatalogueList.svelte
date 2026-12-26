@@ -58,25 +58,25 @@
   </div>
   <div class="results">
     <label class="choice">Class
-      <Select bind:value={store.classChoice}>
+      <Select wrap bind:value={store.classChoice}>
         {#each CLASSES as value (value)}<option {value}>{CLASS_LABELS[value]}</option>{/each}
       </Select>
     </label>
     <label class="choice">Tag
-      <Select bind:value={store.tag}>
+      <Select wrap bind:value={store.tag}>
         <option value="">All tags</option>
         {#each tags as tag (tag)}<option value={tag}>{tag}</option>{/each}
       </Select>
     </label>
     <p class="shown" role="status">{shown} {shown === 1 ? 'entry' : 'entries'}</p>
     {#if shown > 0 && !store.unfiltered}
-      <FormButton size="sm" tone="ghost" onclick={() => store.clearFilters()}>Clear filters</FormButton>
+      <FormButton reflow size="sm" tone="ghost" onclick={() => store.clearFilters()}>Clear filters</FormButton>
     {/if}
   </div>
   {#if shown === 0}
     <EmptyState title="No entry matches the search" line="Clear the filters to see the full catalogue.">
       {#snippet action()}
-        <FormButton size="sm" onclick={() => { store.clearFilters(); }}>Clear filters</FormButton>
+        <FormButton reflow size="sm" onclick={() => { store.clearFilters(); }}>Clear filters</FormButton>
       {/snippet}
     </EmptyState>
   {:else}
@@ -186,6 +186,7 @@
   }
 
   .groups {
+    padding-block-end: var(--space-1);
     flex: 1;
     min-block-size: 0;
     overflow: auto;
@@ -288,6 +289,8 @@
       grid-template-columns: var(--control-md) minmax(0, 1fr);
     }
 
+    .line { white-space: normal; overflow-wrap: anywhere; }
+
     .entry > .mark {
       grid-column: 2;
       justify-self: start;
@@ -305,5 +308,31 @@
     .entry {
       block-size: 100%;
     }
+  }
+
+  /* A stacked picker uses the dialog body as its single scrolling area. */
+  @container catalogue-picker (max-width: 46rem) {
+    .groups { flex: none; overflow: visible; }
+  }
+
+  @container (max-width: 19rem) {
+    .tools, .results, .entry, .head { padding-inline: var(--space-2); }
+    .choice { display: grid; grid-template-columns: minmax(0, 1fr); inline-size: 100%; }
+    .tools :global(.segmented button) {
+      flex-basis: 100%;
+      white-space: normal;
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
+      min-block-size: var(--target-min-touch);
+      block-size: auto;
+    }
+    .head { position: static; }
+    .inventory .groups { flex: none; max-block-size: none; overflow: visible; }
+    .entry { line-height: var(--leading-tight); }
+    .inventory .entry { gap: var(--space-2); }
+    .entry, .inventory .entry { grid-template-columns: minmax(0, 1fr); }
+    .list:not(.inventory) .entry > :global(:first-child) { display: none; }
+    .entry > .mark, .line { grid-column: 1; }
+    .mark { white-space: normal; overflow-wrap: anywhere; }
   }
 </style>

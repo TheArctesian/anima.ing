@@ -39,8 +39,11 @@
     store.select(id);
     await tick();
     if (details !== undefined) details.scrollTop = 0;
-    // The narrow sheet focuses its own first action and keeps its heading in view.
-    if (details?.closest('[role="dialog"]') === null) details.focus({ preventScroll: true });
+    // A picker keeps its list in the same dialog. Move directly to the chosen recipe.
+    if (picker && details) {
+      details.focus({ preventScroll: true });
+      details.scrollIntoView?.({ block: 'start' });
+    } else if (details?.closest('[role="dialog"]') === null) details.focus({ preventScroll: true });
   }
   async function closeRecipe(): Promise<void> {
     const button = opener?.id === store.selected ? opener.button : undefined;
@@ -53,7 +56,7 @@
   const machineFits = $derived(shown === null ? [] : fits(shown, machines, store.hardware));
 </script>
 
-<section class="catalogue" aria-label="Catalogue">
+<section class="catalogue" class:picker aria-label="Catalogue">
   {#if store.status === 'failed'}
     {#if store.incompatible}
       <ErrorState message="This hub does not support the catalogue request." onRetry={() => void store.load()}>
@@ -85,7 +88,7 @@
     {/snippet}
     {#if picker}
       <div class="split" class:with-detail={shown !== null}>
-        <CatalogueList {store} {machines} />
+        <CatalogueList {store} {machines} onopen={(id, button) => void viewRecipe(id, button)} />
         {@render recipe(false)}
       </div>
     {:else}
@@ -124,6 +127,8 @@
     min-inline-size: 0;
     container-type: inline-size;
   }
+
+  .picker { flex: none; container-name: catalogue-picker; }
 
   .explore {
     display: inline-flex;
@@ -177,6 +182,10 @@
     .explore { grid-column: 2; grid-row: 3; margin-block-start: var(--space-1); }
   }
 
+  @container (width < 19rem) {
+    .detail :global(.pane:not(.workspace)) { padding: var(--space-2); }
+  }
+
   .pick:hover {
     background: var(--surface-hover);
   }
@@ -209,6 +218,7 @@
 
   .split {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
     align-items: start;
   }
@@ -237,7 +247,7 @@
       grid-template-columns: minmax(0, 1fr);
     }
 
-    .detail {
+    .split > :global(.list), .detail {
       max-block-size: none;
       overflow: visible;
     }
