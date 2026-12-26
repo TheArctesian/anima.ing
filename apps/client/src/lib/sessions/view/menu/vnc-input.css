@@ -132,6 +132,7 @@
 
 [data-vnc-tools].toolbar.docked .keys {
   margin-inline-start: auto;
+  padding-inline-start: clamp(0px, 100cqi - 5 * var(--target-min-touch) - 8px - 7rem, 8px);
 }
 
 [data-vnc-tools].toolbar.docked .keys > button.trigger:not([aria-expanded="true"]) {
@@ -155,4 +156,29 @@
 [data-vnc-tools].toolbar.docked .keys > button[aria-expanded='true'] {
   color: var(--accent);
   background-color: var(--surface-selected);
+}
+
+/* The shortcut key and the typing field share one well. */
+[data-vnc-tools].toolbar.docked .keys:has(+ .typing) > button.trigger {
+  border-radius: var(--radius-panel) 0 0 var(--radius-panel);
+  border: var(--border-thin) solid var(--border-subtle);
+  border-inline-end: 0;
+  background: var(--surface-sunken);
+}
+
+[data-vnc-tools].toolbar.docked .keys:has(+ .typing) > button[aria-expanded='true'] {
+  background: var(--surface-selected);
+}
+
+[data-vnc-tools].toolbar.docked > button:first-child {
+  position: relative;
+}
+
+[data-vnc-tools].toolbar.docked > button:first-child::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: 0;
+  block-size: var(--icon-md);
+  inline-size: var(--border-thin);
+  background: var(--border-subtle);
 }

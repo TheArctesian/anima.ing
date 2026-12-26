@@ -107,12 +107,18 @@
   }
 
   :global([data-vnc-tools].docked) input {
-    border-radius: var(--radius-pill);
-    background: var(--surface-raised);
+    border-radius: var(--radius-panel);
+    background: var(--surface-sunken);
+    transition: background-color var(--duration-fast) var(--ease-enter);
   }
 
   :global([data-vnc-tools].docked) input:focus {
     background: var(--surface-selected);
+  }
+
+  :global([data-vnc-tools].docked .keys + .typing) input {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
   }
 
   input::placeholder { color: transparent; }
@@ -160,8 +166,9 @@
     :global([data-vnc-tools].docked) i {
       inline-size: var(--key-size);
       block-size: var(--key-size);
-      border-radius: var(--radius-pill);
-      background: var(--surface-selected);
+      border-radius: var(--radius-control);
+      background: var(--surface-raised);
+      transition: background-color var(--duration-fast) var(--ease-enter), color var(--duration-fast) var(--ease-enter);
     }
 
     :global([data-vnc-tools].docked) input:focus + span i {

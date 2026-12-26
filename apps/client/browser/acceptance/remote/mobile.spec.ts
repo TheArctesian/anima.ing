@@ -46,6 +46,8 @@ async function checkPhone(keys: Locator, field: Locator, path: string) {
   expect(Math.abs(input.x - shortcut.x - shortcut.width)).toBeLessThan(1);
   expect(input.y).toBeCloseTo(shortcut.y);
   expect(input.height).toBeCloseTo(shortcut.height);
+  await expect(field).toHaveCSS('border-top-left-radius', '0px');
+  await expect(keys).toHaveCSS('border-top-right-radius', '0px');
   await page.screenshot({ path, scale: 'css', animations: 'disabled' });
 }
 
