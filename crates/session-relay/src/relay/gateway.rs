@@ -4,10 +4,8 @@
 
 use guac_protocol::Instruction;
 
-use super::decimal::decimal;
-use super::ending::Cause;
-use super::relay::{GatewayStep, MAX_STREAMS, Relay, VNC};
-use crate::fleet::sessions::{Desktop, quality::GatewayLag};
+use super::{GatewayStep, MAX_STREAMS, Relay, VNC, decimal::decimal};
+use crate::{Cause, Desktop, GatewayLag};
 
 /// `GUAC_PROTOCOL_STATUS_CLIENT_UNAUTHORIZED` (1.5.5 `src/libguac/guacamole/protocol-types.h:135`).
 const CLIENT_UNAUTHORIZED: u32 = 0x0301;
@@ -39,11 +37,13 @@ const ERROR_TEXT: &str = "Aborted. See logs.";
 
 /// Tells guacamole-common-js the tunnel is open (K4 Section 4, WP-08 H-7).
 /// `tunnel_id` is a new UUID, never guacd's connection ID (GW-014).
-pub(super) fn tunnel_opened(tunnel_id: &str) -> Instruction {
+pub(crate) fn tunnel_opened(tunnel_id: &str) -> Instruction {
     Instruction::new("", [tunnel_id])
 }
 
-pub(super) fn certificate_changed() -> Instruction {
+/// What the client hears when the device does not present the accepted certificate (K4 Section 5).
+#[must_use]
+pub fn certificate_changed() -> Instruction {
     Instruction::new(
         "error",
         [
@@ -60,7 +60,7 @@ pub(super) fn gateway_fault() -> Instruction {
 
 /// The numbers of Anima's gateway's `lag`, which the relay still forwards (RA-067); `None` for any
 /// other instruction and for a `lag` of another form.
-pub(super) fn gateway_lag(i: &Instruction) -> Option<GatewayLag> {
+pub(crate) fn gateway_lag(i: &Instruction) -> Option<GatewayLag> {
     let [round_trip, processing] = i.args.as_slice() else {
         return None;
     };
@@ -74,7 +74,7 @@ pub(super) fn gateway_lag(i: &Instruction) -> Option<GatewayLag> {
 }
 
 impl Relay {
-    pub(super) fn on_gateway(&mut self, i: Instruction) -> GatewayStep {
+    pub(crate) fn on_gateway(&mut self, i: Instruction) -> GatewayStep {
         self.forget_reopened(&i);
         match i.opcode.as_str() {
             "required" => {
@@ -181,7 +181,7 @@ fn error_status(i: &Instruction) -> u32 {
 
 /// On VNC, anima-gateway sends `CLIENT_FORBIDDEN` only when the device offers no sign-in that
 /// uses the user name the hub sent (K8 Section 11, LVS-008).
-pub(super) const fn error_cause(status: u32, desktop: Desktop) -> Cause {
+const fn error_cause(status: u32, desktop: Desktop) -> Cause {
     match (status, desktop) {
         (CLIENT_FORBIDDEN, Desktop::Vnc) => Cause::VncUserNameNotUsed,
         (CLIENT_UNAUTHORIZED | CLIENT_FORBIDDEN, _) => Cause::AuthFailed,

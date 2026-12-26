@@ -10,7 +10,7 @@ use crate::{
         credentials::{self, Vault},
         devices::Device,
         events::{self, ActorKind, Bus, NewEvent, Severity, Source},
-        sessions::{Conflict, Desktop, Error, Protocol, find_device},
+        sessions::{Conflict, Error, Protocol, find_device},
     },
     ids::DeviceId,
 };
@@ -23,10 +23,10 @@ pub(in crate::fleet::sessions) async fn refuse_moved(
     now: DateTime<Utc>,
 ) -> Result<(), Error> {
     let device = find_device(db, device).await?;
-    let opened = match Desktop::of(protocol) {
+    let opened = match protocol.desktop() {
         Some(desktop) => {
             let bound = (device.id, device.host.as_str());
-            credentials::load_password(db, vault, bound, desktop.password())
+            credentials::load_password(db, vault, bound, desktop.into())
                 .await
                 .map(drop)
         }

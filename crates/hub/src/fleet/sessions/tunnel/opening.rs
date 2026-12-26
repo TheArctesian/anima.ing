@@ -9,16 +9,17 @@ use std::{
 };
 
 use guac_protocol::ConnectParams;
-use tokio::time::timeout;
+use session_relay::{Connected, Desktop, Policy};
+use tokio::{net::TcpStream, time::timeout};
 
 mod not_opened;
 
 pub(super) use not_opened::NotOpened;
 
 use super::{
-    arguments::{Sources, audio, connect_values, pinned_security, time_zone},
-    guacd::{self, Connected},
-    policy::Policy,
+    arguments::{Sources, audio, connect_values, device_port, pinned_security, time_zone},
+    guacd,
+    policy::policy_of,
     route::Route,
 };
 use crate::{
@@ -28,7 +29,7 @@ use crate::{
         devices,
         devices::{Device, RdpSecurity},
         sessions::{
-            AskedPicture, Desktop, PendingTicket,
+            AskedPicture, PendingTicket,
             connection_test::{
                 ReadError, Reply, TLS_PROTOCOLS, read_server_certificate, read_vnc_certificate,
             },
@@ -50,7 +51,7 @@ pub(super) enum Opening {
 
 /// The policy is read with the device record, so it holds for the session's life (K4 Section 4).
 pub(super) struct Opened {
-    pub(super) connected: Connected,
+    pub(super) connected: Connected<TcpStream>,
     pub(super) policy: Policy,
     /// Carries guacd to a computer on the link for the session's life (HMD-048).
     pub(super) carried: Option<LinkPort>,
@@ -60,7 +61,7 @@ pub(super) struct Opened {
 
 /// Safe to drop at any await: the password leaves the hub only in `connect`, after guacd's `args` (SEC-002).
 pub(super) async fn open(route: &Route, ticket: &PendingTicket) -> Result<Opening, NotOpened> {
-    let desktop = Desktop::of(ticket.protocol).ok_or(NotOpened::NotDesktop)?;
+    let desktop = ticket.protocol.desktop().ok_or(NotOpened::NotDesktop)?;
     let mut device = devices::get(&route.db, ticket.device)
         .await
         .map_err(|error| match error {
@@ -72,7 +73,7 @@ pub(super) async fn open(route: &Route, ticket: &PendingTicket) -> Result<Openin
     }
     let certificate = certificate(route, &device, desktop).await?;
     let policy = route.live.policy();
-    let port = desktop.port(&device);
+    let port = device_port(desktop, &device);
     let address = if ticket.wake_sent {
         let awake = awake(&device.host, port, policy, route.timing.reconnect);
         timeout(route.timing.woken_opening, awake)
@@ -126,7 +127,7 @@ async fn through_gateway(
         .await
         .map_err(|_| NotOpened::Unreachable)?;
     let for_guacd = carried.as_ref().map_or(device_port, LinkPort::local);
-    let mut policy = Policy::of(desktop, device, ticket.view_only);
+    let mut policy = policy_of(desktop, device, ticket.view_only);
     if ticket.picture == AskedPicture::DeviceStream {
         policy = policy.passing_through().ok_or(NotOpened::NotPassed)?;
     }
@@ -153,7 +154,7 @@ async fn through_gateway(
         },
         values,
     };
-    let connected = guacd::connect(&route.guacd, desktop.select(), params, route.timing).await?;
+    let connected = guacd::connect(&route.guacd, desktop, params, route.timing).await?;
     let link_address = carried.as_ref().map(|_| device_port.ip());
     Ok(Opening::Gateway(Box::new(Opened {
         connected,
@@ -170,7 +171,7 @@ async fn password(
     desktop: Desktop,
 ) -> Result<Option<Secret>, NotOpened> {
     let bound = (device.id, device.host.as_str());
-    credentials::load_password(&route.db, &route.vault, bound, desktop.password())
+    credentials::load_password(&route.db, &route.vault, bound, desktop.into())
         .await
         .map_err(|error| match error {
             credentials::Error::EnteredForOtherHost => NotOpened::CredentialMoved,

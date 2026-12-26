@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use axum::extract::ws::WebSocket;
 use chrono::TimeDelta;
+use session_relay::Cause;
 use sqlx::PgPool;
 use tokio::sync::oneshot;
 
@@ -18,7 +19,7 @@ use super::{
 };
 use crate::fleet::sessions::{
     Actor, Redeemed,
-    end::{Cause, End, Records, finish},
+    end::{End, Records, finish},
     tests::fixture::{LOOPBACK, address, end_kinds, ended, ended_once, now, operator},
 };
 

@@ -1,14 +1,11 @@
 use std::net::IpAddr;
 
+use session_relay::{Cause, ClientReport, GatewayLag, Session as RelaySession};
 use tokio::sync::watch;
 
 use super::Live;
 use crate::{
-    fleet::sessions::{
-        end::Actor,
-        model::EndReason,
-        quality::{ClientReport, GatewayLag, QualityNumbers},
-    },
+    fleet::sessions::{end::Actor, model::EndReason, quality::QualityNumbers},
     ids::SessionId,
 };
 
@@ -44,14 +41,6 @@ impl Tunnel {
         self.live.quality.through_link(self.session, address);
     }
 
-    pub(in crate::fleet::sessions) fn hear_client(&self, report: ClientReport) {
-        self.live.quality.hear_client(self.session, report);
-    }
-
-    pub(in crate::fleet::sessions) fn hear_gateway(&self, lag: GatewayLag) {
-        self.live.quality.hear_gateway(self.session, lag);
-    }
-
     /// The mean of each number heard so far (CMD-043); `None` when nothing was heard.
     pub(in crate::fleet::sessions) fn quality_summary(&self) -> Option<QualityNumbers> {
         self.live.quality.summary(self.session)
@@ -70,6 +59,20 @@ impl Tunnel {
                 };
             }
         }
+    }
+}
+
+impl RelaySession for Tunnel {
+    async fn ended(&mut self) -> Cause {
+        Self::ended(self).await.reason.into()
+    }
+
+    fn hear_client(&self, report: ClientReport) {
+        self.live.quality.hear_client(self.session, report);
+    }
+
+    fn hear_gateway(&self, lag: GatewayLag) {
+        self.live.quality.hear_gateway(self.session, lag);
     }
 }
 

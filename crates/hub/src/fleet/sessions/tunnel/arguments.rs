@@ -11,11 +11,11 @@ use std::net::IpAddr;
 
 use guac_protocol::{ArgValues, is_zone_name};
 
-use crate::fleet::credentials::{PasswordKind, Secret};
-use crate::fleet::devices::{Device, QualityPreset, RdpSecurity, ResizeMethod, TransferPolicy};
-use crate::fleet::{sessions::Desktop, trust::ServerCertificate};
+use session_relay::{Desktop, PASS_THROUGH, Picture, Policy, Transfer};
 
-use super::policy::{Picture, Policy};
+use crate::fleet::credentials::{PasswordKind, Secret};
+use crate::fleet::devices::{Device, QualityPreset, RdpSecurity, ResizeMethod};
+use crate::fleet::trust::ServerCertificate;
 
 /// The time zone when the client's is not zone-shaped (sites have no zone, R-032).
 const FALLBACK_ZONE: &str = "UTC";
@@ -24,8 +24,6 @@ const SOUND: &[&str] = &["audio/L8", "audio/L16"];
 const FINGERPRINT_HASH: &str = "sha256";
 /// The name Anima's gateway lists for the preset (RA-069); guacd lists no such name, so it gets none.
 const QUALITY_PRESET: &str = "quality-preset";
-/// Only Anima's gateway lists it: the client decodes the picture itself (RA-084).
-pub(super) const PASS_THROUGH: &str = "pass-through";
 /// guacd's visual effects of RDP (spec Section 6.3.2); each is off unless it is `true`.
 const EFFECTS: [&str; 6] = [
     "enable-wallpaper",
@@ -46,27 +44,19 @@ const PLAIN_DPI: &str = "96";
 /// The colour depth of the preset Low, in bits.
 const LOW_COLOUR_DEPTH: &str = "16";
 
-impl Desktop {
-    /// The name the handshake's `select` sends (K4 Section 3 step 1).
-    pub(super) const fn select(self) -> &'static str {
-        match self {
-            Self::Rdp => "rdp",
-            Self::Vnc => "vnc",
+impl From<Desktop> for PasswordKind {
+    fn from(desktop: Desktop) -> Self {
+        match desktop {
+            Desktop::Rdp => Self::Rdp,
+            Desktop::Vnc => Self::Vnc,
         }
     }
+}
 
-    pub(in crate::fleet::sessions) const fn password(self) -> PasswordKind {
-        match self {
-            Self::Rdp => PasswordKind::Rdp,
-            Self::Vnc => PasswordKind::Vnc,
-        }
-    }
-
-    pub(super) const fn port(self, device: &Device) -> u16 {
-        match self {
-            Self::Rdp => device.rdp.port,
-            Self::Vnc => device.vnc.port,
-        }
+pub(super) const fn device_port(desktop: Desktop, device: &Device) -> u16 {
+    match desktop {
+        Desktop::Rdp => device.rdp.port,
+        Desktop::Vnc => device.vnc.port,
     }
 }
 
@@ -176,7 +166,7 @@ fn rdp_quality(values: &mut ArgValues, preset: QualityPreset) {
     }
 }
 
-fn clipboard(values: &mut ArgValues, transfer: TransferPolicy) {
+fn clipboard(values: &mut ArgValues, transfer: Transfer) {
     flag(values, "disable-copy", !transfer.copy);
     flag(values, "disable-paste", !transfer.paste);
 }

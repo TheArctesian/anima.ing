@@ -4,6 +4,7 @@
 use std::sync::Arc;
 
 use axum::{body::Bytes, extract::ws::Message};
+use session_relay::{Cause, unreadable};
 use sqlx::PgPool;
 use tokio::time::Instant;
 
@@ -15,10 +16,7 @@ use super::{
     windows_names,
 };
 use crate::{
-    fleet::{
-        devices::{self, Device, OperatingSystem},
-        sessions::end::{Cause, unreadable},
-    },
+    fleet::devices::{self, Device, OperatingSystem},
     ids::DeviceId,
 };
 

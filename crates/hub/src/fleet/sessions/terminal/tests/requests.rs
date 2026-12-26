@@ -3,11 +3,11 @@
 use std::time::Duration;
 
 use chrono::TimeDelta;
+use session_relay::Cause;
 
 use super::super::shell::handed;
 use crate::fleet::sessions::{
     Actor, Live, Presented, Protocol, Tunnel,
-    end::Cause,
     tests::tickets::{CLIENT, client, issue, issued_at, session},
 };
 

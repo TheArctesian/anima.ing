@@ -4,73 +4,86 @@
 //! read buffer, one partial instruction per decoder, one 64 KiB client message at a time, and the
 //! messages of one read, because the gateway is read only when they have gone.
 
-use std::io;
+mod outbox;
+mod writes;
+
+use std::{io, time::Duration};
 
 use axum::extract::ws::{Message, WebSocket};
 use futures_util::{StreamExt as _, stream::SplitStream};
 use guac_protocol::{Decoder, Instruction, encode};
 use tokio::{
-    io::AsyncReadExt as _,
-    net::TcpStream,
+    io::{AsyncRead, AsyncReadExt as _, AsyncWrite},
     time::{Instant, sleep_until},
 };
 use uuid::Uuid;
 use zeroize::Zeroizing;
 
-use super::{
-    super::{
-        ending::{Cause, End, GATEWAY_LOST},
-        gateway::{gateway_lag, tunnel_opened},
-        guacd::{ConnectionId, READ_BYTES},
-        opening::Opened,
-        relay::{ClientStep, GatewayStep, Relay},
-        route::Timing,
-    },
-    outbox::Outbox,
-    writes::{leave_gateway, write_gateway},
+use crate::{
+    Cause, ClientReport, Detail, End, GatewayLag, Policy, Quiet,
+    ending::unreadable,
+    handshake::{Connected, ConnectionId, READ_BYTES},
+    relay::{ClientStep, GatewayStep, Relay, gateway_lag, tunnel_opened},
 };
-use crate::fleet::sessions::{EndCause, Tunnel, end::unreadable, quiet::Quiet, upgrade::close};
+use outbox::Outbox;
+use writes::write_gateway;
+pub use writes::{close, leave_gateway};
 
-pub(super) async fn relay(
+/// The client gets `nop` when the gateway has sent nothing for this long (K4 Section 4).
+pub const GATEWAY_SILENCE: Duration = Duration::from_secs(5);
+
+/// The session that a relay belongs to: at the hub its tunnel, at the shown device its control stream.
+pub trait Session {
+    /// The cause of an end that comes from outside the relay. Cancel safe.
+    fn ended(&mut self) -> impl Future<Output = Cause> + Send;
+    fn hear_client(&self, report: ClientReport);
+    fn hear_gateway(&self, lag: GatewayLag);
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Timing {
+    /// Gateway silence after which the client gets a `nop`.
+    pub gateway_silence: Duration,
+    /// Client silence after which the session ends `TIMEOUT`; also the longest a write to
+    /// either side may take.
+    pub client_idle: Duration,
+}
+
+/// Relays until one side or the session ends, then releases what is held down and closes both sides.
+pub async fn relay<G, S>(
     client: WebSocket,
-    opened: Opened,
-    tunnel: &mut Tunnel,
+    (gateway, policy): (Connected<G>, Policy),
+    session: &mut S,
     timing: Timing,
-) -> End {
-    // The port that carries guacd to a computer on the link stays open until the relay ends.
-    let Opened {
-        connected,
-        policy,
-        carried: _carried,
-        link_address,
-    } = opened;
-    if let Some(address) = link_address {
-        tunnel.through_link(address);
-    }
+) -> End
+where
+    G: AsyncRead + AsyncWrite + Unpin,
+    S: Session,
+{
     let now = Instant::now();
     let (to_client, client) = client.split();
     let mut link = Link {
         client,
         outbox: Outbox::new(to_client, timing.client_idle),
-        gateway: connected.stream,
-        tunnel,
+        gateway: gateway.stream,
+        session,
         from_client: Decoder::new(),
-        from_gateway: connected.decoder,
+        from_gateway: gateway.decoder,
         relay: Relay::new(policy),
         timing,
         buffer: vec![0; READ_BYTES],
         gateway_quiet: Quiet::new(timing.gateway_silence, now),
         client_quiet: Quiet::new(timing.client_idle, now),
         told_gateway: false,
-        _connection_id: connected.connection_id,
+        _connection_id: gateway.connection_id,
     };
-    let end = link.run(connected.after_ready).await;
+    let end = link.run(gateway.after_ready).await;
     link.close(end.cause).await;
     end
 }
 
 enum Turn {
-    Signalled(EndCause),
+    Signalled(Cause),
     Client(Option<Result<Message, axum::Error>>),
     /// Each message that waited for the client has gone.
     Told(Result<(), End>),
@@ -79,11 +92,11 @@ enum Turn {
     ClientIdle,
 }
 
-struct Link<'a> {
+struct Link<'a, G, S> {
     client: SplitStream<WebSocket>,
     outbox: Outbox,
-    gateway: TcpStream,
-    tunnel: &'a mut Tunnel,
+    gateway: G,
+    session: &'a mut S,
     from_client: Decoder,
     from_gateway: Decoder,
     relay: Relay,
@@ -97,7 +110,11 @@ struct Link<'a> {
     _connection_id: ConnectionId,
 }
 
-impl Link<'_> {
+impl<G, S> Link<'_, G, S>
+where
+    G: AsyncRead + AsyncWrite + Unpin,
+    S: Session,
+{
     /// The client's open instruction carries a new UUID, never guacd's connection ID (K4
     /// Section 4, GW-014).
     async fn run(&mut self, after_ready: Vec<Instruction>) -> End {
@@ -118,7 +135,7 @@ impl Link<'_> {
         let telling = self.outbox.is_sending();
         let hears = self.outbox.has_room();
         tokio::select! {
-            signal = self.tunnel.ended() => Turn::Signalled(signal),
+            cause = self.session.ended() => Turn::Signalled(cause),
             message = self.client.next(), if hears => Turn::Client(message),
             told = self.outbox.send(), if telling => Turn::Told(told),
             read = self.gateway.read(&mut self.buffer), if !telling => Turn::Gateway(read),
@@ -131,7 +148,7 @@ impl Link<'_> {
     /// never counts as this side's silence.
     async fn on_turn(&mut self, turn: Turn) -> Option<End> {
         match turn {
-            Turn::Signalled(signal) => Some(End::from(signal)),
+            Turn::Signalled(cause) => Some(End::signalled(cause)),
             Turn::Client(message) => {
                 let ended = self.on_client(message).await;
                 self.client_quiet.restart(Instant::now());
@@ -178,7 +195,7 @@ impl Link<'_> {
                     None
                 }
                 ClientStep::Report(report) => {
-                    self.tunnel.hear_client(report);
+                    self.session.hear_client(report);
                     None
                 }
                 ClientStep::Drop => None,
@@ -213,7 +230,7 @@ impl Link<'_> {
         let count = match read {
             Ok(0) => return Some(Cause::RemoteClosed.into()),
             Ok(count) => count,
-            Err(_) => return Some(End::explained(Cause::GatewayError, GATEWAY_LOST)),
+            Err(_) => return Some(End::detailed(Cause::GatewayError, Detail::GatewayLost)),
         };
         match self.from_gateway.feed(&self.buffer[..count]) {
             Ok(instructions) => self.relay_gateway(instructions).await,
@@ -226,7 +243,7 @@ impl Link<'_> {
             match self.relay.on_gateway(instruction) {
                 GatewayStep::Forward(instruction) => {
                     if let Some(lag) = gateway_lag(&instruction) {
-                        self.tunnel.hear_gateway(lag);
+                        self.session.hear_gateway(lag);
                     }
                     self.outbox.put(&instruction);
                 }
@@ -250,7 +267,7 @@ impl Link<'_> {
     /// Sends what waits for the client before the session ends; an end signal that comes first is the end.
     async fn tell_the_rest(&mut self) -> Option<End> {
         tokio::select! {
-            signal = self.tunnel.ended() => Some(End::from(signal)),
+            cause = self.session.ended() => Some(End::signalled(cause)),
             _ = self.outbox.send() => None,
         }
     }
@@ -259,7 +276,7 @@ impl Link<'_> {
     async fn forward(&mut self, instruction: &Instruction) -> Result<(), End> {
         let wire = Zeroizing::new(encode(instruction));
         let wait = self.timing.client_idle;
-        write_gateway(&mut self.gateway, wire.as_bytes(), self.tunnel, wait).await
+        write_gateway(&mut self.gateway, wire.as_bytes(), self.session, wait).await
     }
 
     /// The release of each key and button that is down goes before the client's `disconnect`

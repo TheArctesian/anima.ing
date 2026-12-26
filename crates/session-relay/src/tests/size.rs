@@ -2,8 +2,8 @@
 
 use guac_protocol::Instruction;
 
-use super::super::relay::ClientStep;
 use super::relay;
+use crate::relay::ClientStep;
 
 fn size(args: &[&str]) -> ClientStep {
     relay().on_client(Instruction::new("size", args.iter().copied()))

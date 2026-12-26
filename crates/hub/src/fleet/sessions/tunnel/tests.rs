@@ -1,27 +1,17 @@
 mod arguments;
-mod client;
 mod ending;
-mod gateway;
-mod held;
 mod join_record;
 mod policy;
-mod quality;
 mod rdp_vnc_args;
-mod size;
 mod wire;
-mod withheld;
 
 use chrono::DateTime;
-use guac_protocol::{Decoder, Instruction};
 use uuid::Uuid;
 
-use super::policy::Policy;
-use super::relay::Relay;
 use crate::fleet::devices::{
     Device, MetricsSource, OperatingSystem, QualityPreset, RdpSecurity, RdpSettings, ResizeMethod,
     SshAuth, SshSettings, TransferPolicy, VncSettings,
 };
-use crate::fleet::sessions::Desktop;
 use crate::ids::{DeviceId, SiteId};
 
 const DEVICE_ID: &str = "0190a000-0000-7000-8002-0000000000aa";
@@ -71,30 +61,4 @@ fn device(host: &str) -> Device {
         created_at: DateTime::UNIX_EPOCH,
         updated_at: DateTime::UNIX_EPOCH,
     }
-}
-
-fn decoded(wire: &str) -> Instruction {
-    let mut instructions = Decoder::new().feed(wire.as_bytes()).unwrap();
-    assert_eq!(instructions.len(), 1, "one instruction in {wire:?}");
-    instructions.remove(0)
-}
-
-fn relay_for(desktop: Desktop, edit: impl FnOnce(&mut Device)) -> Relay {
-    let mut device = device("desk.lab");
-    edit(&mut device);
-    Relay::new(Policy::of(desktop, &device, false))
-}
-
-/// The database's defaults: no microphone and no shared drive.
-fn relay() -> Relay {
-    relay_for(Desktop::Rdp, |device| {
-        device.rdp.microphone = false;
-        device.rdp.shared_drive = false;
-    })
-}
-
-fn prompted(names: &[&str]) -> Relay {
-    let mut relay = relay();
-    relay.on_gateway(Instruction::new("required", names.iter().copied()));
-    relay
 }

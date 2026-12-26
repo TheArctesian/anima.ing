@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use chrono::TimeDelta;
 use guac_protocol::Display;
+use session_relay::TOKEN_BYTES;
 use sqlx::{PgPool, postgres::PgPoolOptions};
 use tokio::net::TcpListener;
 use tokio_tungstenite::tungstenite::http::StatusCode;
@@ -24,8 +25,7 @@ use crate::{
     fleet::{
         events::process_log,
         sessions::{
-            AskedPicture, Live, PendingTicket, Presented, Protocol, Session,
-            tickets::{TOKEN_BYTES, TicketToken},
+            AskedPicture, Live, PendingTicket, Presented, Protocol, Session, tickets::TicketToken,
         },
     },
     ids::SessionId,

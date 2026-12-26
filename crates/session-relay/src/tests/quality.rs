@@ -1,8 +1,8 @@
 //! The quality numbers that the relay hears and never forwards to guacd (RA-067, K4 Section 4).
 
-use super::super::{gateway::gateway_lag, relay::ClientStep};
 use super::{decoded, relay};
-use crate::fleet::sessions::quality::{ClientReport, GatewayLag};
+use crate::relay::{ClientStep, GatewayStep, gateway_lag};
+use crate::{ClientReport, GatewayLag};
 
 #[test]
 fn ra_067_the_client_report_is_kept_and_not_forwarded() {
@@ -54,7 +54,7 @@ fn ra_067_the_gateway_lag_is_read_and_still_forwarded() {
     assert_eq!(gateway_lag(&decoded(wire)), Some(lag));
     assert_eq!(
         relay().on_gateway(decoded(wire)),
-        super::super::relay::GatewayStep::Forward(decoded(wire))
+        GatewayStep::Forward(decoded(wire))
     );
 }
 

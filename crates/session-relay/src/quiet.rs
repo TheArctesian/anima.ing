@@ -6,24 +6,26 @@ use std::time::Duration;
 use tokio::time::Instant;
 
 #[derive(Clone, Copy)]
-pub(in crate::fleet::sessions) struct Quiet {
+pub struct Quiet {
     wait: Duration,
     due: Instant,
 }
 
 impl Quiet {
-    pub(in crate::fleet::sessions) fn new(wait: Duration, now: Instant) -> Self {
+    #[must_use]
+    pub fn new(wait: Duration, now: Instant) -> Self {
         Self {
             wait,
             due: now + wait,
         }
     }
 
-    pub(in crate::fleet::sessions) fn restart(&mut self, now: Instant) {
+    pub fn restart(&mut self, now: Instant) {
         self.due = now + self.wait;
     }
 
-    pub(in crate::fleet::sessions) const fn due(&self) -> Instant {
+    #[must_use]
+    pub const fn due(&self) -> Instant {
         self.due
     }
 }

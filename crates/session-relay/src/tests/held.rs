@@ -3,12 +3,9 @@
 
 use guac_protocol::{Instruction, encode};
 
-use super::super::{
-    policy::Policy,
-    relay::{ClientStep, Relay},
-};
-use super::{decoded, device, relay, relay_for};
-use crate::fleet::sessions::Desktop;
+use super::{decoded, relay, relay_for};
+use crate::Desktop;
+use crate::relay::{ClientStep, Relay};
 
 fn send(relay: &mut Relay, wires: &[&str]) {
     for wire in wires {
@@ -65,7 +62,7 @@ fn ra_061_a_pointer_with_no_button_down_and_released_keys_need_nothing() {
 
 #[test]
 fn ra_061_a_view_only_session_forwards_no_input_so_it_holds_nothing() {
-    let mut relay = Relay::new(Policy::of(Desktop::Rdp, &device("desk.lab"), true));
+    let mut relay = relay_for(Desktop::Rdp, |policy| policy.view_only = true);
     assert_eq!(
         relay.on_client(decoded("3.key,2.97,1.1;")),
         ClientStep::Drop

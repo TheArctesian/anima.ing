@@ -2,10 +2,11 @@ use std::sync::Arc;
 
 use axum::extract::ws::{Message, Utf8Bytes, WebSocket};
 use russh::{ChannelMsg, ChannelReadHalf, ChannelWriteHalf, client::Msg};
+use session_relay::Quiet;
 use tokio::time::Instant;
 
 use super::{control, relay::Writing, route::Timing};
-use crate::fleet::sessions::{Tunnel, end::End, quiet::Quiet, upgrade};
+use crate::fleet::sessions::{Tunnel, end::End, upgrade};
 
 /// One upgraded terminal (K4 Section 8.4).
 pub(super) struct Link<'a> {

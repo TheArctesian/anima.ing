@@ -1,11 +1,10 @@
 //! What guacd's instructions after `ready` mean (K4 Sections 4 and 5, SEC-007, GW-015, D-11).
 
-use guac_protocol::Instruction;
+use guac_protocol::{Instruction, encode};
 
-use super::super::ending::Cause;
-use super::super::relay::{ClientStep, GatewayStep};
 use super::{decoded, relay, relay_for};
-use crate::fleet::sessions::Desktop;
+use crate::relay::{ClientStep, GatewayStep, tunnel_opened};
+use crate::{Cause, Desktop};
 
 fn step(wire: &str) -> GatewayStep {
     relay().on_gateway(decoded(wire))
@@ -134,6 +133,12 @@ fn log_007_guacds_error_text_never_reaches_the_client() {
         "519",
         Cause::GatewayError,
     );
+}
+
+#[test]
+fn gw_014_the_open_instruction_carries_only_the_tunnel_id() {
+    let id = "8e8c9a5e-6f0b-4b0e-9d58-3c4bfb0b7e21";
+    assert_eq!(encode(&tunnel_opened(id)), format!("0.,36.{id};"));
 }
 
 #[test]

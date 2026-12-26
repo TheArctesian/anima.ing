@@ -7,6 +7,7 @@ use std::{pin::Pin, sync::Arc, time::Duration};
 
 use axum::extract::ws::{Message, Utf8Bytes, WebSocket};
 use futures_util::FutureExt as _;
+use session_relay::{CLOSE_WAIT, Cause, Quiet, close};
 use tokio::{
     sync::watch,
     time::{Instant, sleep_until, timeout},
@@ -19,12 +20,7 @@ use super::{
     trail::Trail,
     transfer::{Direction, Outcome, Transfer},
 };
-use crate::fleet::sessions::{
-    EndCause, EndReason,
-    end::{CLOSE_WAIT, Cause},
-    quiet::Quiet,
-    upgrade::close,
-};
+use crate::fleet::sessions::{EndCause, EndReason};
 
 pub(super) enum Done {
     Listed(Asked<Listing>),

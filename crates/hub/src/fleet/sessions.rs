@@ -11,7 +11,6 @@ mod live;
 mod model;
 mod page;
 mod quality;
-mod quiet;
 mod serving;
 mod start;
 mod store;
@@ -37,7 +36,7 @@ use crate::{
     ids::{DeviceId, SessionId},
 };
 
-use model::Desktop;
+use session_relay::Desktop;
 
 pub use end::Actor;
 pub(crate) use end::DeviceSessions;
@@ -49,9 +48,10 @@ pub use model::{
 };
 pub use quality::QualityNumbers;
 pub use serving::Serving;
+pub use session_relay::AskedPicture;
 pub use start::{Command, DEFAULT_DPI, DisplayRequest, StartRequest, Waking, Woken, start};
 pub use terminal::terminal_router;
-pub use tickets::{AskedPicture, PendingTicket, Presented, Ticket};
+pub use tickets::{PendingTicket, Presented, Ticket};
 pub use tunnel::tunnel_router;
 pub use wake::{
     Error as WakeError, WakeRoute, WakeSent, WakeStores, graphql::Mutation as WakeMutation, wake,

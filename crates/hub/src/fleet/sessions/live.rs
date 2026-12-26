@@ -11,6 +11,7 @@ use std::{
 };
 
 use chrono::{DateTime, Utc};
+use session_relay::TicketHash;
 use tokio::sync::watch;
 
 pub use self::quality::LiveQuality;
@@ -26,7 +27,7 @@ use super::{
     end::Actor,
     files,
     model::EndReason,
-    tickets::{PendingTicket, Presented, TicketHash, hash_of},
+    tickets::{PendingTicket, Presented},
 };
 use crate::{
     fleet::{targets::AddressPolicy, trust::Sightings},
@@ -175,7 +176,7 @@ impl Live {
     }
 
     pub(in crate::fleet::sessions) fn discard_device_screen_ticket(&self, token: &str) {
-        if let Some(hash) = hash_of(token) {
+        if let Some(hash) = TicketHash::of(token) {
             self.device_screens.discard(hash);
         }
     }
@@ -244,7 +245,7 @@ impl Live {
         presented: Presented<'_>,
         now: DateTime<Utc>,
     ) -> Result<Redeemed, Refused> {
-        let hash = hash_of(presented.token).ok_or(Refused)?;
+        let hash = TicketHash::of(presented.token).ok_or(Refused)?;
         self.device_screens.discard(hash);
         let mut state = self.state();
         let ticket = state.tickets.remove(&hash).ok_or(Refused)?;

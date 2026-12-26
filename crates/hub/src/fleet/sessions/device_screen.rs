@@ -7,11 +7,12 @@ use std::{
 };
 
 use chrono::{DateTime, Utc};
+use session_relay::{TOKEN_BYTES, TicketHash};
 use uuid::Uuid;
 
 use super::{
     Refused,
-    tickets::{LIFETIME, TOKEN_BYTES, TicketHash, TicketToken, hash_of},
+    tickets::{LIFETIME, TicketToken},
 };
 use crate::{
     clock::Clock,
@@ -135,7 +136,7 @@ impl Tickets {
         clock: &dyn Clock,
         authorized: impl AsyncFnOnce(Binding) -> bool,
     ) -> Result<Binding, Refused> {
-        let hash = hash_of(presented.token).ok_or(Refused)?;
+        let hash = TicketHash::of(presented.token).ok_or(Refused)?;
         let pending = self.held().remove(&hash).ok_or(Refused)?;
         if clock.now() >= pending.expires_at
             || pending.binding.client != presented.client

@@ -5,11 +5,8 @@
 
 use guac_protocol::{Display, Instruction};
 
-use crate::fleet::sessions::{Desktop, quality::ClientReport};
-
-use super::decimal::decimal;
-use super::ending::Cause;
-use super::relay::{ClientStep, MAX_STREAMS, Relay};
+use super::{ClientStep, MAX_STREAMS, Relay, decimal::decimal};
+use crate::{Cause, ClientReport, Desktop};
 
 /// Always allowed (GW-012, K4 Section 4); only guacd's terminal protocols apply it.
 const COLOR_SCHEME: &str = "color-scheme";
@@ -30,7 +27,7 @@ const INPUT_ARITY: [(&str, usize); 5] = [
 ];
 
 impl Relay {
-    pub(super) fn on_client(&mut self, i: Instruction) -> ClientStep {
+    pub(crate) fn on_client(&mut self, i: Instruction) -> ClientStep {
         match i.opcode.as_str() {
             "" => internal(i),
             "key" | "mouse" | "touch" | "size" if self.policy.view_only => ClientStep::Drop,

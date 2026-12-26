@@ -10,7 +10,7 @@ use futures_util::{
 use guac_protocol::{Instruction, encode};
 use tokio::time::{Instant, timeout_at};
 
-use crate::fleet::sessions::end::{CLIENT_STOPPED_READING, Cause, End};
+use crate::{Cause, Detail, End};
 
 /// With more messages waiting than this, the client is not heard: a client that sends pings and reads
 /// no answer cannot fill the memory of the hub.
@@ -46,8 +46,9 @@ impl Outbox {
         self.waiting.len() < MOST_WAITING
     }
 
-    /// Characters outside the Basic Multilingual Plane go out as U+FFFD, as `writes::send_text` says
-    /// (K4 Section 4, R-046).
+    /// Characters outside the Basic Multilingual Plane go out as U+FFFD, so each length is the
+    /// same in code points and UTF-16 units, and remote text such as a terminal title cannot end an element
+    /// early in guacamole-common-js before 1.5.2 (K4 Section 4, R-046).
     pub(super) fn put(&mut self, instruction: &Instruction) {
         let text = Utf8Bytes::from(encode(&instruction.with_bmp_text()));
         self.push(Message::Text(text));
@@ -91,6 +92,6 @@ fn taken(sent: &Result<Result<(), axum::Error>, tokio::time::error::Elapsed>) ->
     match sent {
         Ok(Ok(())) => Ok(()),
         Ok(Err(_)) => Err(Cause::OperatorClosed.into()),
-        Err(_) => Err(End::worded(Cause::Timeout, CLIENT_STOPPED_READING)),
+        Err(_) => Err(End::detailed(Cause::Timeout, Detail::ClientStoppedReading)),
     }
 }

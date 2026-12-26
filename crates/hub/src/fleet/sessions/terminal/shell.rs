@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use axum::extract::ws::{Message, WebSocket};
 use russh::ChannelMsg;
+use session_relay::{Cause, Quiet, unreadable};
 use tokio::time::{Instant, sleep_until, timeout_at};
 
 use super::{
@@ -16,11 +17,7 @@ use super::{
     route::Timing,
     writes::{close_client, leave_device},
 };
-use crate::fleet::sessions::{
-    Tunnel,
-    end::{Cause, End, unreadable},
-    quiet::Quiet,
-};
+use crate::fleet::sessions::{Tunnel, end::End};
 
 /// The terminal type the hub asks the device for (K4 Section 8.4).
 const TERM: &str = "xterm-256color";

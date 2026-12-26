@@ -4,24 +4,20 @@
 //! Accepted gap (SEC-002): hyper does not see a client that sends a byte after the request
 //! headers and leaves, so the opening carries on until the upgrade never comes.
 
-mod link;
-mod outbox;
-mod writes;
-
-use axum::extract::ws::WebSocket;
+use axum::extract::ws::{Message, WebSocket};
+use guac_protocol::encode;
+use session_relay::{Cause, certificate_changed, close, leave_gateway, relay};
 use tokio::sync::oneshot;
 
 use super::{
-    ending::{Cause, End},
-    gateway::certificate_changed,
-    opening::{self, Opening},
+    opening::{self, Opened, Opening},
     route::{Route, Timing},
 };
 use crate::fleet::sessions::{
     PendingTicket, Tunnel,
-    upgrade::{FarSide, close, upgraded},
+    end::End,
+    upgrade::{FarSide, send, upgraded},
 };
-use writes::{leave_gateway, send_text};
 
 const NOT_GUACAMOLE: &str = "The client did not open the tunnel as a Guacamole WebSocket, so \
                              the hub closed the session.";
@@ -56,12 +52,10 @@ pub(super) async fn connected(
 ) -> End {
     let client = upgraded(tunnel, socket, timing.handshake).await;
     match (opening, client) {
-        (Opening::Gateway(opened), Ok(client)) => {
-            link::relay(client, *opened, tunnel, timing).await
-        }
+        (Opening::Gateway(opened), Ok(client)) => relayed(timing, tunnel, *opened, client).await,
         (Opening::Gateway(opened), Err(end)) => {
             // No input reached the gateway yet, so no key is down.
-            leave_gateway(opened.connected.stream, &[]).await;
+            leave_gateway(opened.connected.into_stream(), &[]).await;
             end
         }
         (Opening::CertificateChanged, Ok(client)) => {
@@ -71,16 +65,30 @@ pub(super) async fn connected(
     }
 }
 
+async fn relayed(timing: Timing, tunnel: &mut Tunnel, opened: Opened, client: WebSocket) -> End {
+    // The port that carries guacd to a computer on the link stays open until the relay ends.
+    let Opened {
+        connected,
+        policy,
+        carried: _carried,
+        link_address,
+    } = opened;
+    if let Some(address) = link_address {
+        tunnel.through_link(address);
+    }
+    let relay_timing = session_relay::Timing {
+        gateway_silence: timing.gateway_silence,
+        client_idle: timing.client_idle,
+    };
+    let ended = relay(client, (connected, policy), tunnel, relay_timing).await;
+    End::relayed(ended, tunnel.signalled())
+}
+
 /// Guacd was never reached (K4 Section 5).
 async fn certificate_mismatch(mut client: WebSocket, tunnel: &mut Tunnel, timing: Timing) -> End {
     let cause = Cause::ServerCertificateMismatch;
-    let _ = send_text(
-        &mut client,
-        &certificate_changed(),
-        tunnel,
-        timing.client_idle,
-    )
-    .await;
+    let changed = Message::Text(encode(&certificate_changed()).into());
+    let _ = send(&mut client, changed, tunnel, timing.client_idle).await;
     close(client, None, cause).await;
     cause.into()
 }

@@ -1,14 +1,10 @@
-//! Cause to close code, end reason and event severity for both tunnels (K4 Sections 5 and 8.6, R-032, D-9).
+//! What the hub writes for each cause of an end: the reason of the row, the severity and the words of
+//! the event (K4 Sections 5 and 8.6, R-032, D-9). The close code goes with the cause itself.
 
-use std::time::Duration;
+use session_relay::{Cause, Detail};
 
 use crate::fleet::events::Severity;
 use crate::fleet::sessions::{Actor, EndCause, EndReason, Protocol};
-
-/// The client's idle limit and the longest one send to the client may take (K4 Sections 4 and 8.5).
-pub(in crate::fleet::sessions) const CLIENT_IDLE: Duration = Duration::from_secs(15);
-/// The wait for each peer while closing; it stays well inside `endSession`'s wait for the tunnel (D-10).
-pub(in crate::fleet::sessions) const CLOSE_WAIT: Duration = Duration::from_secs(2);
 
 #[derive(Debug, PartialEq, Eq)]
 pub(in crate::fleet::sessions) struct Sentences {
@@ -72,125 +68,82 @@ pub(in crate::fleet::sessions) const TASK_STOPPED: &Sentences = naming_the_proto
     " session."
 );
 
-/// The first cause wins; the tunnel task records it once (D-9).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(in crate::fleet::sessions) enum Cause {
-    OperatorClosed,
-    RemoteClosed,
-    GatewayError,
-    AuthFailed,
-    HostKeyMismatch,
-    ServerCertificateMismatch,
-    Timeout,
-    HubShutdown,
-    /// The client broke the tunnel's protocol (GW-011, K4 Section 8.4, R-039).
-    InvalidInstruction,
-    /// The VNC server offers no sign-in that uses a user name, and the device record has one
-    /// (LVS-008).
-    VncUserNameNotUsed,
-}
+const GATEWAY_LOST: &str = "The connection to the gateway failed, so the hub closed the session.";
+const GATEWAY_STOPPED_READING: &str =
+    "The gateway stopped reading what the hub sent, so the hub closed the session.";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::fleet::sessions) struct Ending {
-    pub(in crate::fleet::sessions) close_code: u16,
     pub(in crate::fleet::sessions) reason: EndReason,
     pub(in crate::fleet::sessions) severity: Severity,
 }
 
-impl Cause {
+impl From<Cause> for Ending {
     /// The K4 Section 5 row for this cause (R-034).
-    pub(in crate::fleet::sessions) const fn ending(self) -> Ending {
-        let (close_code, reason, severity) = match self {
-            Self::OperatorClosed => (1000, EndReason::Operator, Severity::Info),
-            Self::RemoteClosed => (1000, EndReason::RemoteClosed, Severity::Info),
-            Self::GatewayError => (1011, EndReason::GatewayError, Severity::Warning),
-            Self::AuthFailed => (1011, EndReason::AuthFailed, Severity::Warning),
-            Self::HostKeyMismatch => (4001, EndReason::HostKeyMismatch, Severity::Error),
-            Self::ServerCertificateMismatch => {
-                (4003, EndReason::ServerCertificateMismatch, Severity::Error)
+    fn from(cause: Cause) -> Self {
+        let (reason, severity) = match cause {
+            Cause::OperatorClosed => (EndReason::Operator, Severity::Info),
+            Cause::RemoteClosed => (EndReason::RemoteClosed, Severity::Info),
+            Cause::GatewayError => (EndReason::GatewayError, Severity::Warning),
+            Cause::AuthFailed => (EndReason::AuthFailed, Severity::Warning),
+            Cause::HostKeyMismatch => (EndReason::HostKeyMismatch, Severity::Error),
+            Cause::ServerCertificateMismatch => {
+                (EndReason::ServerCertificateMismatch, Severity::Error)
             }
-            Self::Timeout => (4002, EndReason::Timeout, Severity::Info),
-            Self::HubShutdown => (1001, EndReason::HubShutdown, Severity::Info),
-            Self::InvalidInstruction => (1002, EndReason::ProtocolError, Severity::Warning),
-            Self::VncUserNameNotUsed => (1011, EndReason::VncUserNameNotUsed, Severity::Warning),
+            Cause::Timeout => (EndReason::Timeout, Severity::Info),
+            Cause::HubShutdown => (EndReason::HubShutdown, Severity::Info),
+            Cause::InvalidInstruction => (EndReason::ProtocolError, Severity::Warning),
+            Cause::VncUserNameNotUsed => (EndReason::VncUserNameNotUsed, Severity::Warning),
         };
-        Ending {
-            close_code,
-            reason,
-            severity,
-        }
-    }
-
-    /// An end the hub decided is recorded as Hub; `endSession` keeps its request's kind (LOG-014 rule 1).
-    pub(in crate::fleet::sessions) const fn decided_by_hub(self) -> bool {
-        match self {
-            Self::OperatorClosed | Self::RemoteClosed => false,
-            Self::AuthFailed
-            | Self::GatewayError
-            | Self::HostKeyMismatch
-            | Self::ServerCertificateMismatch
-            | Self::Timeout
-            | Self::HubShutdown
-            | Self::InvalidInstruction
-            | Self::VncUserNameNotUsed => true,
-        }
-    }
-
-    /// Fixed text: never guacd's words, an address, a value or session content (LOG-007, RA-008).
-    pub(in crate::fleet::sessions) const fn message(self) -> &'static Sentences {
-        match self {
-            Self::OperatorClosed => naming_the_protocol!("The operator closed the ", " session."),
-            Self::RemoteClosed => {
-                naming_the_protocol!("The device or the gateway closed the ", " session.")
-            }
-            Self::GatewayError => {
-                naming_the_protocol!("The gateway reported an error and closed the ", " session.")
-            }
-            Self::AuthFailed => naming_the_protocol!("The device refused the ", " sign-in."),
-            Self::HostKeyMismatch => {
-                naming_the_protocol!(same
-                    "The device presented an SSH host key that is not the accepted one, so the \
-                     hub closed the session before signing in. Test the connection and check the \
-                     new key before accepting it."
-                )
-            }
-            Self::ServerCertificateMismatch => {
-                naming_the_protocol!(same
-                    "The device presented an RDP server certificate that is not the accepted \
-                     one, so the hub closed the session before signing in. Test the connection \
-                     and check the new certificate before accepting it."
-                )
-            }
-            Self::Timeout => naming_the_protocol!(
-                "The client sent nothing for too long, so the hub closed the ",
-                " session."
-            ),
-            Self::HubShutdown => {
-                naming_the_protocol!("The hub shut down and closed the ", " session.")
-            }
-            Self::InvalidInstruction => naming_the_protocol!(
-                "The client sent an instruction the hub does not accept, so the hub closed the ",
-                " session."
-            ),
-            Self::VncUserNameNotUsed => naming_the_protocol!(same
-                "This VNC server does not use a user name. Clear the user name, or use Turn on \
-                 screen sharing again."
-            ),
-        }
+        Self { reason, severity }
     }
 }
 
-/// An oversize or non-UTF-8 message breaks the protocol (R-039); any other error is the client leaving.
-pub(in crate::fleet::sessions) fn unreadable(error: axum::Error) -> Cause {
-    match error
-        .into_inner()
-        .downcast::<tungstenite::Error>()
-        .as_deref()
-    {
-        Ok(tungstenite::Error::Capacity(_) | tungstenite::Error::Utf8(_)) => {
-            Cause::InvalidInstruction
+/// An end the hub decided is recorded as Hub; `endSession` keeps its request's kind (LOG-014 rule 1).
+pub(in crate::fleet::sessions) const fn decided_by_hub(cause: Cause) -> bool {
+    !matches!(cause, Cause::OperatorClosed | Cause::RemoteClosed)
+}
+
+/// Fixed text: never guacd's words, an address, a value or session content (LOG-007, RA-008).
+pub(in crate::fleet::sessions) const fn message(cause: Cause) -> &'static Sentences {
+    match cause {
+        Cause::OperatorClosed => naming_the_protocol!("The operator closed the ", " session."),
+        Cause::RemoteClosed => {
+            naming_the_protocol!("The device or the gateway closed the ", " session.")
         }
-        _ => Cause::OperatorClosed,
+        Cause::GatewayError => {
+            naming_the_protocol!("The gateway reported an error and closed the ", " session.")
+        }
+        Cause::AuthFailed => naming_the_protocol!("The device refused the ", " sign-in."),
+        Cause::HostKeyMismatch => {
+            naming_the_protocol!(same
+                "The device presented an SSH host key that is not the accepted one, so the \
+                 hub closed the session before signing in. Test the connection and check the \
+                 new key before accepting it."
+            )
+        }
+        Cause::ServerCertificateMismatch => {
+            naming_the_protocol!(same
+                "The device presented an RDP server certificate that is not the accepted \
+                 one, so the hub closed the session before signing in. Test the connection \
+                 and check the new certificate before accepting it."
+            )
+        }
+        Cause::Timeout => naming_the_protocol!(
+            "The client sent nothing for too long, so the hub closed the ",
+            " session."
+        ),
+        Cause::HubShutdown => {
+            naming_the_protocol!("The hub shut down and closed the ", " session.")
+        }
+        Cause::InvalidInstruction => naming_the_protocol!(
+            "The client sent an instruction the hub does not accept, so the hub closed the ",
+            " session."
+        ),
+        Cause::VncUserNameNotUsed => naming_the_protocol!(same
+            "This VNC server does not use a user name. Clear the user name, or use Turn on \
+             screen sharing again."
+        ),
     }
 }
 
@@ -237,11 +190,27 @@ impl End {
             message: Words::Named(message),
         }
     }
+
+    /// How a relay ended, in the hub's words. `signal` is the session's own end signal, which names
+    /// the operator who asked for the end.
+    pub(in crate::fleet::sessions) fn relayed(
+        ended: session_relay::End,
+        signal: Option<EndCause>,
+    ) -> Self {
+        let cause = ended.cause;
+        match (ended.detail, signal) {
+            (Detail::Signalled, Some(signal)) => signal.into(),
+            (Detail::Signalled, None) | (Detail::Plain, _) => cause.into(),
+            (Detail::ClientStoppedReading, _) => Self::worded(cause, CLIENT_STOPPED_READING),
+            (Detail::GatewayLost, _) => Self::explained(cause, GATEWAY_LOST),
+            (Detail::GatewayStoppedReading, _) => Self::explained(cause, GATEWAY_STOPPED_READING),
+        }
+    }
 }
 
 impl From<Cause> for End {
     fn from(cause: Cause) -> Self {
-        Self::worded(cause, cause.message())
+        Self::worded(cause, message(cause))
     }
 }
 
@@ -251,7 +220,7 @@ impl From<EndCause> for End {
         Self {
             cause,
             by: signal.by,
-            message: Words::Named(cause.message()),
+            message: Words::Named(message(cause)),
         }
     }
 }

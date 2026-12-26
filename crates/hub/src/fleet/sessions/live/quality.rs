@@ -8,9 +8,11 @@ use std::{
     sync::{Arc, Mutex, MutexGuard, PoisonError},
 };
 
+use session_relay::{ClientReport, GatewayLag};
+
 use super::Live;
 use crate::{
-    fleet::sessions::quality::{ClientReport, GatewayLag, Quality, QualityNumbers},
+    fleet::sessions::quality::{Quality, QualityNumbers},
     ids::SessionId,
 };
 

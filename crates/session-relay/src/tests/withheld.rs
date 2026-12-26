@@ -2,16 +2,11 @@
 
 use guac_protocol::{Instruction, encode};
 
-use super::super::relay::{ClientStep, GatewayStep, Relay};
-use super::{decoded, relay_for};
-use crate::fleet::devices::Device;
-use crate::fleet::sessions::Desktop;
+use super::{decoded, rdp, relay_for};
+use crate::Desktop;
+use crate::relay::{ClientStep, GatewayStep, Relay};
 
 const LISTING: &str = "application/vnd.glyptodon.guacamole.stream-index+json";
-
-fn rdp(edit: impl FnOnce(&mut Device)) -> Relay {
-    relay_for(Desktop::Rdp, edit)
-}
 
 fn gateway(relay: &mut Relay, wire: &str) -> GatewayStep {
     relay.on_gateway(decoded(wire))
@@ -24,7 +19,7 @@ fn refused(stream: &str) -> GatewayStep {
 
 #[test]
 fn ra_033_copy_off_withholds_guacds_clipboard_stream_without_an_ack() {
-    let mut relay = rdp(|device| device.transfer.copy = false);
+    let mut relay = rdp(|policy| policy.transfer.copy = false);
     for wire in [
         "9.clipboard,1.5,10.text/plain;",
         "4.blob,1.5,8.c2VjcmV0;",
@@ -43,7 +38,7 @@ fn ra_033_copy_off_withholds_guacds_clipboard_stream_without_an_ack() {
 
 #[test]
 fn ra_033_while_a_stream_is_withheld_a_blob_with_a_garbled_index_is_dropped() {
-    let mut relay = rdp(|device| device.transfer.copy = false);
+    let mut relay = rdp(|policy| policy.transfer.copy = false);
     gateway(&mut relay, "9.clipboard,1.5,10.text/plain;");
     assert_eq!(
         gateway(&mut relay, "4.blob,2.5x,4.aGk=;"),
@@ -71,7 +66,7 @@ fn ra_033_copy_and_paste_on_relay_the_clipboard_both_ways() {
 
 #[test]
 fn ra_021_download_off_refuses_guacds_file_and_file_body_and_keeps_listings() {
-    let mut relay = rdp(|device| device.transfer.download = false);
+    let mut relay = rdp(|policy| policy.transfer.download = false);
     assert_eq!(
         gateway(&mut relay, "4.file,1.7,10.text/plain,4.a.sh;"),
         refused("7")
@@ -92,7 +87,7 @@ fn ra_021_download_off_refuses_guacds_file_and_file_body_and_keeps_listings() {
 
 #[test]
 fn ra_021_without_the_drive_even_a_listing_is_refused() {
-    let mut relay = rdp(|device| device.rdp.shared_drive = false);
+    let mut relay = rdp(|policy| policy.shared_drive = false);
     assert_eq!(
         gateway(&mut relay, &encode_body("9", LISTING)),
         refused("9")
@@ -124,7 +119,7 @@ fn encode_body(stream: &str, mimetype: &str) -> String {
 
 #[test]
 fn ra_021_a_refused_downloads_late_blobs_are_dropped_until_guacd_reuses_the_index() {
-    let mut relay = rdp(|device| device.transfer.download = false);
+    let mut relay = rdp(|policy| policy.transfer.download = false);
     assert_eq!(
         gateway(&mut relay, "4.file,1.7,10.text/plain,4.a.sh;"),
         refused("7")
@@ -148,16 +143,16 @@ fn ra_021_a_refused_downloads_late_blobs_are_dropped_until_guacd_reuses_the_inde
 
 #[test]
 fn ra_021_a_new_opening_on_a_withheld_index_is_judged_by_the_policy_again() {
-    let mut relay = rdp(|device| device.transfer.download = false);
+    let mut relay = rdp(|policy| policy.transfer.download = false);
     gateway(&mut relay, "4.file,1.7,10.text/plain,4.a.sh;");
     assert_eq!(
         gateway(&mut relay, "4.file,1.7,10.text/plain,4.b.sh;"),
         refused("7")
     );
     assert_eq!(gateway(&mut relay, "4.blob,1.7,4.aGk=;"), GatewayStep::Drop);
-    let mut copy_off = rdp(|device| {
-        device.transfer.download = false;
-        device.transfer.copy = false;
+    let mut copy_off = rdp(|policy| {
+        policy.transfer.download = false;
+        policy.transfer.copy = false;
     });
     gateway(&mut copy_off, "4.file,1.7,10.text/plain,4.a.sh;");
     let clipboard = "9.clipboard,1.7,10.text/plain;";

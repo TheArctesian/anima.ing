@@ -10,7 +10,7 @@ use std::collections::BTreeSet;
 
 use guac_protocol::Instruction;
 
-use super::super::decimal::decimal;
+use super::decimal::decimal;
 
 /// A key symbol of X11 has at most 8 hexadecimal digits, so at most 10 decimal digits.
 const KEYSYM_DIGITS: usize = 10;
@@ -31,13 +31,13 @@ struct Pointer {
 }
 
 #[derive(Debug)]
-pub(in crate::fleet::sessions::tunnel) struct Held {
+pub(super) struct Held {
     keys: BTreeSet<u32>,
     pointer: Option<Pointer>,
 }
 
 impl Held {
-    pub(in crate::fleet::sessions::tunnel) const fn new() -> Self {
+    pub(super) const fn new() -> Self {
         Self {
             keys: BTreeSet::new(),
             pointer: None,
@@ -46,7 +46,7 @@ impl Held {
 
     /// Records a `key` or a `mouse` instruction that goes to the gateway; each other instruction,
     /// and one whose numbers do not read, changes nothing.
-    pub(in crate::fleet::sessions::tunnel) fn see(&mut self, instruction: &Instruction) {
+    pub(super) fn see(&mut self, instruction: &Instruction) {
         match (instruction.opcode.as_str(), instruction.args.as_slice()) {
             ("key", [keysym, pressed, ..]) => self.key(keysym, pressed),
             ("mouse", [x, y, buttons, ..]) => self.mouse(x, y, buttons),
@@ -56,7 +56,7 @@ impl Held {
 
     /// A release of the buttons that are down, then of each key that is down. The record is empty
     /// after it, so the releases go once.
-    pub(in crate::fleet::sessions::tunnel) fn releases(&mut self) -> Vec<Instruction> {
+    pub(super) fn releases(&mut self) -> Vec<Instruction> {
         let buttons = match self.pointer.take() {
             Some(Pointer { x, y, buttons }) if buttons != 0 => Some(Instruction::new(
                 "mouse",

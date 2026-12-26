@@ -5,7 +5,7 @@ use std::{fmt, time::Duration};
 
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use chrono::{DateTime, TimeDelta, Utc};
-use sha2::{Digest as _, Sha256};
+use session_relay::{AskedPicture, TOKEN_BYTES, TicketHash};
 use zeroize::Zeroizing;
 
 use super::{Command, Woken, model::Protocol};
@@ -13,11 +13,6 @@ use crate::{
     fleet::events::{ClientAddr, Operator},
     ids::{DeviceId, SessionId},
 };
-
-pub(super) const TOKEN_BYTES: usize = 32;
-
-/// 32 bytes in unpadded base64url.
-const TOKEN_CHARS: usize = 43;
 
 /// A ticket is redeemable this long after it is issued (K4 §1).
 pub(super) const LIFETIME: TimeDelta = TimeDelta::seconds(30);
@@ -45,23 +40,8 @@ impl TicketToken {
     }
 
     pub(super) fn hash(&self) -> TicketHash {
-        hash_of(self.expose()).expect("a ticket token encodes 32 bytes")
+        TicketHash::of(self.expose()).expect("a ticket token encodes 32 bytes")
     }
-}
-
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
-pub(super) struct TicketHash([u8; 32]);
-
-/// Only canonical unpadded base64url is accepted, so each token has one spelling.
-pub(super) fn hash_of(presented: &str) -> Option<TicketHash> {
-    if presented.len() != TOKEN_CHARS {
-        return None;
-    }
-    let bytes = Zeroizing::new(URL_SAFE_NO_PAD.decode(presented).ok()?);
-    if bytes.len() != TOKEN_BYTES {
-        return None;
-    }
-    Some(TicketHash(Sha256::digest(&*bytes).into()))
 }
 
 pub struct Ticket {
@@ -149,17 +129,6 @@ pub struct PendingTicket {
     /// What the SSH session runs in place of a shell (K4 Section 8.8).
     pub command: Option<Command>,
     pub picture: AskedPicture,
-}
-
-/// How the tunnel request asked to get the picture (K4 Section 2).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum AskedPicture {
-    #[default]
-    Images,
-    /// The client decodes H.264 (DRS-004).
-    Video,
-    /// The device's own VNC stream (RA-084).
-    DeviceStream,
 }
 
 impl PendingTicket {

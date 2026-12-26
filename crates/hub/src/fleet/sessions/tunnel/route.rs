@@ -20,14 +20,15 @@ use sqlx::PgPool;
 use tokio::sync::oneshot;
 use zeroize::Zeroizing;
 
-use super::ending::{CLIENT_IDLE, GATEWAY_SILENCE};
+use session_relay::{CLIENT_IDLE, GATEWAY_SILENCE, asked};
+
 use crate::{
     clock::Clock,
     fleet::{
         credentials::Vault,
         events::Bus,
         sessions::{
-            AskedPicture, Live, Protocol, Redeemed, Serving, admission,
+            Live, Protocol, Redeemed, Serving, admission,
             end::{Records, Unfinished},
             tickets::{RECONNECT, WOKEN_OPENING},
             upgrade::run_session,
@@ -38,15 +39,6 @@ use crate::{
 
 /// The tunnel's path (K4 Section 1 `tunnelPath` of RDP and VNC).
 const PATH: &str = "/tunnel";
-/// The WebSocket subprotocol guacamole-common-js asks for (K4 Section 2). Its 64 KiB message
-/// cap (`admission`) is eight of guacd's largest instructions, so one message never decodes
-/// into an unbounded number of instructions (WP-08 H-3).
-const SUBPROTOCOL: &str = "guacamole";
-/// The subprotocol of the app that decodes a Mac's picture itself (RA-084): the same text messages,
-/// and the device's VNC stream in binary messages.
-const PASSED: &str = "anima-vnc";
-/// In the query of a client that decodes H.264 (DRS-004). Any other value is a client of a later version: pictures.
-const VIDEO: &str = "video=h264";
 /// How long the hub waits for the guacd handshake and for the upgrade after it (K4 Section 3,
 /// D-7).
 const HANDSHAKE_WAIT: Duration = Duration::from_secs(10);
@@ -132,21 +124,12 @@ async fn open(
         Ok(redeemed) => redeemed,
         Err(status) => return status.into_response(),
     };
-    let video = query.split('&').any(|pair| pair == VIDEO);
+    let (picture, upgrade) = asked(&query, upgrade);
     drop(query);
+    redeemed.ticket.picture = picture;
     let (answer, answered) = oneshot::channel();
-    // Not awaited here: dropping this handler must not drop the session (MV-003).
-    let upgrade = admission::offering(upgrade, &[SUBPROTOCOL, PASSED]);
-    let passed = upgrade
-        .as_ref()
-        .and_then(WebSocketUpgrade::selected_protocol)
-        .is_some_and(|chosen| chosen == PASSED);
-    redeemed.ticket.picture = match (passed, video) {
-        (true, _) => AskedPicture::DeviceStream,
-        (false, true) => AskedPicture::Video,
-        (false, false) => AskedPicture::Images,
-    };
     let records = Records::new(&route.db, &route.bus, &route.clock);
+    // Not awaited here: dropping this handler must not drop the session (MV-003).
     tokio::spawn(run_session(
         route,
         Unfinished::new(records, redeemed),

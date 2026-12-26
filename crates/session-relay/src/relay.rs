@@ -7,6 +7,9 @@
 //! guacd ignores an `ack` for a stream it has not open (guacamole-server 1.5.5 and 1.6.0
 //! `src/libguac/user-handlers.c`, `__guac_handle_ack`).
 
+mod client;
+mod decimal;
+mod gateway;
 mod held;
 mod passed;
 
@@ -14,14 +17,14 @@ use std::collections::BTreeSet;
 
 use guac_protocol::Instruction;
 
-use super::ending::Cause;
-use super::policy::Policy;
-use crate::fleet::sessions::quality::ClientReport;
+use crate::{Cause, ClientReport, Policy};
+pub use gateway::certificate_changed;
+pub(crate) use gateway::{gateway_lag, tunnel_opened};
 use held::Held;
-pub(super) use passed::VNC;
+use passed::VNC;
 
 #[derive(Debug, PartialEq, Eq)]
-pub(super) enum ClientStep {
+pub(crate) enum ClientStep {
     Forward(Instruction),
     /// Send this back to the client, not to guacd (the internal ping, GW-011).
     Reply(Instruction),
@@ -36,7 +39,7 @@ pub(super) enum ClientStep {
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub(super) enum GatewayStep {
+pub(crate) enum GatewayStep {
     Forward(Instruction),
     /// The device's own VNC bytes, for a viewer that decodes them (RA-084).
     Picture(Vec<u8>),
@@ -52,18 +55,18 @@ pub(super) enum GatewayStep {
 
 /// Bounded: at most the policy's prompt names and [`MAX_STREAMS`] indices in each stream set.
 #[derive(Debug)]
-pub(super) struct Relay {
-    pub(super) policy: Policy,
-    pub(super) prompted: BTreeSet<&'static str>,
-    pub(super) client_streams: BTreeSet<u16>,
-    pub(super) dropped_client_streams: BTreeSet<u16>,
-    pub(super) withheld_streams: BTreeSet<u16>,
+pub(crate) struct Relay {
+    policy: Policy,
+    prompted: BTreeSet<&'static str>,
+    client_streams: BTreeSet<u16>,
+    dropped_client_streams: BTreeSet<u16>,
+    withheld_streams: BTreeSet<u16>,
     /// The keys and the buttons that are down at the gateway now (RA-061).
-    pub(super) held: Held,
+    held: Held,
 }
 
 impl Relay {
-    pub(super) const fn new(policy: Policy) -> Self {
+    pub(crate) const fn new(policy: Policy) -> Self {
         Self {
             policy,
             prompted: BTreeSet::new(),
@@ -76,11 +79,11 @@ impl Relay {
 
     /// The releases of the keys and the buttons that are down, which the hub sends to the gateway
     /// before it closes its connection (RA-061, K4 Section 5). Empty after the first call.
-    pub(super) fn releases(&mut self) -> Vec<Instruction> {
+    pub(crate) fn releases(&mut self) -> Vec<Instruction> {
         self.held.releases()
     }
 }
 
 /// `GUAC_USER_MAX_STREAMS` of guacamole-server 1.6.0; 1.5.5 has 64 and refuses client streams
 /// 64..512 itself (`src/libguac/guacamole/user-constants.h:38`).
-pub(super) const MAX_STREAMS: u16 = 512;
+const MAX_STREAMS: u16 = 512;

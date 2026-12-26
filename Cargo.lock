@@ -397,11 +397,15 @@ version = "0.1.0"
 dependencies = [
  "aes 0.9.4",
  "anima-windows",
+ "axum",
  "base64 0.23.1",
  "des",
  "flate2",
+ "futures-util",
  "getrandom 0.4.3",
  "guac-protocol",
+ "hyper",
+ "hyper-util",
  "ironrdp-cliprdr 0.9.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "ironrdp-connector 0.12.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "ironrdp-core 0.3.1 (registry+https://github.com/rust-lang/crates.io-index)",
@@ -422,11 +426,14 @@ dependencies = [
  "rcgen",
  "rdp-test-device",
  "rustls",
+ "serde",
+ "session-relay",
  "session-video",
  "sha2 0.11.1",
  "thiserror 2.0.21",
  "tokio",
  "tokio-rustls",
+ "tokio-tungstenite",
  "uuid",
  "x509-parser",
  "zeroize",
@@ -502,6 +509,7 @@ dependencies = [
  "rustls-pki-types",
  "serde",
  "serde_json",
+ "session-relay",
  "sha1 0.11.0",
  "sha2 0.11.1",
  "source-exchange",
@@ -522,7 +530,6 @@ dependencies = [
  "tower-http",
  "tracing",
  "tracing-subscriber",
- "tungstenite",
  "updater-signature",
  "uuid",
  "x509-parser",
@@ -8419,6 +8426,25 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "170fb83ab34de17dc69aa7c67482b22218ddb85da56546f9bd6b929e32a05930"
 dependencies = [
  "stable_deref_trait",
+]
+
+[[package]]
+name = "session-relay"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "base64 0.23.1",
+ "futures-util",
+ "guac-protocol",
+ "proptest",
+ "serde",
+ "serde_json",
+ "sha2 0.11.1",
+ "thiserror 2.0.21",
+ "tokio",
+ "tungstenite",
+ "uuid",
+ "zeroize",
 ]
 
 [[package]]

@@ -2,10 +2,9 @@
 
 use guac_protocol::{Instruction, encode};
 
-use super::super::ending::Cause;
-use super::super::relay::{ClientStep, Relay};
 use super::{decoded, prompted, relay};
-use crate::fleet::sessions::tests::Inputs;
+use crate::Cause;
+use crate::relay::{ClientStep, Relay};
 
 const CLOSE: ClientStep = ClientStep::End {
     forward: None,
@@ -217,6 +216,25 @@ fn gw_011_a_stream_index_past_guacds_limit_closes() {
     );
     forwards(&mut relay(), "9.clipboard,5.00511,10.text/plain;");
     forwards(&mut relay(), "3.ack,5.00004,2.OK,5.00000;");
+}
+
+/// A deterministic xorshift generator, so the run has the same inputs every time.
+struct Inputs(u64);
+
+impl Inputs {
+    fn below(&mut self, bound: usize) -> usize {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        usize::try_from(self.0 % u64::try_from(bound).unwrap()).unwrap()
+    }
+
+    fn text(&mut self, alphabet: &[u8], max_len: usize) -> String {
+        let len = self.below(max_len + 1);
+        (0..len)
+            .map(|_| char::from(alphabet[self.below(alphabet.len())]))
+            .collect()
+    }
 }
 
 fn random_instruction(inputs: &mut Inputs) -> Instruction {
