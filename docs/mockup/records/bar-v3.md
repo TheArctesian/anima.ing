@@ -20,3 +20,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `15a82f625` (2026-12-25). Compared expanded and collapsed navigation and the open Live sessions menu in WebKit in both themes. The current destination has an inset mark. Live sessions and hub status share a surface.
 - Compared: `689b16cbf` (2026-12-25). By source and generated CSS. Frame 5 retains the 12 px radius on the grouped notices beside the desktop rail.
 - Compared: `bffcef7aa` (2026-12-25, H32), the merge of `dev` into this work. In WebKit in dark at 1280 px, the notice of a failed hosting setup sits in the bottom stack beside the rail with its reason, Set up hosting and Dismiss, as the grouped notices of frame 5. The capture set its text by hand; the desktop app was not run.
+
+- Compared: `053e5ab0909e393e9fbb6d2de1346f59bebcceff` (2026-12-26, MOB-010 and MOB-015). At 320 px with 200% text the [five destinations wrap below the focused request](../mobile/device-request-firefox.png). Checked the request and bottom bar in Firefox, WebKit and Chromium. The desktop rail is unchanged.

@@ -30,7 +30,7 @@
 </script>
 
 {#if count > 0}
-  <span aria-label={count === 1 ? '1 thread needs you' : count > 9 ? '10 or more threads need you' : `${String(count)} threads need you`}>
+  <span class="thread-count" aria-label={count === 1 ? '1 thread needs you' : count > 9 ? '10 or more threads need you' : `${String(count)} threads need you`}>
     <Odometer value={count > 9 ? '9+' : count} />
   </span>
 {/if}
@@ -39,9 +39,9 @@
   span {
     position: absolute;
     inset-block-start: var(--space-1);
-    inset-inline-start: calc(50% + var(--space-2));
+    inset-inline-end: max(var(--space-1), calc(50% - var(--space-8)));
     min-inline-size: var(--space-4);
-    padding-inline: var(--space-1);
+    padding-inline: calc(var(--space-1) / 2);
     border-radius: var(--radius-pill);
     background: var(--phone-bar-count);
     color: var(--on-phone-bar-count);
