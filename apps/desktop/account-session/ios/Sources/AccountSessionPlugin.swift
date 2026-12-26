@@ -28,7 +28,7 @@ class AccountSessionPlugin: Plugin, ASWebAuthenticationPresentationContextProvid
       invoke.reject("url")
       return
     }
-    DispatchQueue.main.async {
+    DispatchQueue.main.async { [self, invoke] in
       if self.session != nil {
         invoke.reject("busy")
         return
