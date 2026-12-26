@@ -23,6 +23,7 @@ def installed_docker(machine):
         machine.command('docker exec anima-docker-smoke /bin/wget -qO- http://127.0.0.1:8080 | grep -qx anima-app-ok')
         docker_health(machine, 'unhealthy')
         docker_details(machine)
+        inventory_as_admin(machine)
         machine.command('docker exec anima-docker-smoke /bin/touch /scratch/healthy')
         docker_health(machine, 'healthy')
         wait_workspace_image(machine)
@@ -144,3 +145,14 @@ def hosting_status(machine, setup, service, socket):
         jq -se --arg setup {setup} --arg service {service} --argjson socket {str(socket).lower()} '
           any(.[]; .id == "hosting" and .ok and
             .value.hosting == {{setup:$setup,service:$service,socket:$socket}})'""", timeout=35)
+
+
+def inventory_as_admin(machine):
+    """The appliance SSH account can observe the running fixture without engine access."""
+    machine.command("runuser -u admin -- test ! -w /run/docker.sock")
+    machine.command("! runuser -u admin -- docker ps")
+    machine.command("! runuser -u anima-daemon -- anima-inventory containers")
+    machine.command("! runuser -u admin -- anima-inventory containers inspect")
+    for query in ("containers", "networks", "storage", "updates"):
+        machine.command(f"set -o pipefail; runuser -u admin -- anima-inventory {query} "
+                        "| grep -F anima-docker-smoke >/dev/null", timeout=35)

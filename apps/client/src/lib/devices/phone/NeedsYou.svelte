@@ -5,30 +5,31 @@
   import FailedJobs from './jobs/FailedJobs.svelte';
   import type { inbox } from './attention';
 
-  const { items, now }: { items: ReturnType<typeof inbox>; now: number } = $props();
+  const { items, now, historyReady }: { items: ReturnType<typeof inbox>; now: number; historyReady: boolean } = $props();
   let history = $state(false);
   const time = $derived(new Date(now));
 </script>
 
 {#if items.total > 0}
+  <!-- NAV-005: include the disclosure and its links in WebKit keyboard navigation. -->
   <details>
-    <summary>Needs you · {items.total}</summary>
+    <summary tabindex="0">Needs you · {items.total}</summary>
     {#each items.threads as thread (thread.id)}
-      <a href={resolve(`/code?thread=${encodeURIComponent(thread.id)}`)} {@attach press()}>
+      <a tabindex="0" href={resolve(`/code?thread=${encodeURIComponent(thread.id)}`)} {@attach press()}>
         <span>{thread.name} · {isProgram(thread.program) ? programName(thread.program) : thread.program}</span>
         <small>{ago(new Date(thread.activityAt), time)}</small>
         <span class="reason">{thread.title || 'Open request'}</span>
       </a>
     {/each}
     {#each items.alerts as alert (alert.id)}
-      <a href="{resolve('/devices')}/{encodeURIComponent(alert.deviceId)}" {@attach press()}>
+      <a tabindex="0" href="{resolve('/devices')}/{encodeURIComponent(alert.deviceId)}" {@attach press()}>
         <span>{alert.name} · {alert.label}</span>
         {#if alert.at}<small>Checked {ago(new Date(alert.at), time)}</small>{/if}
         <span class="reason">{alert.check}</span>
       </a>
     {/each}
     {#each items.holds as hold (hold.deviceId)}
-      <a href="{resolve('/devices')}/{encodeURIComponent(hold.deviceId)}" {@attach press()}>
+      <a tabindex="0" href="{resolve('/devices')}/{encodeURIComponent(hold.deviceId)}" {@attach press()}>
         <span>{hold.name} · Work paused</span>
         <span class="reason">Jobs refused or lost · Paused until {new Date(hold.until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
       </a>
@@ -36,8 +37,9 @@
   </details>
 {/if}
 
-<details class="history" bind:open={history}>
-  <summary>Failed job history</summary>
+<!-- Keep active requests available immediately. History waits for the first filter row or list error. -->
+<details class="history" hidden={!historyReady} bind:open={history}>
+  <summary tabindex="0">Failed job history</summary>
   {#if history}<FailedJobs names={items.fleetNames} />{/if}
 </details>
 
@@ -60,7 +62,8 @@
   summary {
     cursor: pointer;
     line-height: var(--target-min-touch);
-    padding-inline: var(--space-3);
+    padding-inline: min(var(--space-3), 4vw);
+    text-wrap: balance;
     color: var(--status-degraded-text);
     font-weight: var(--weight-medium);
   }
@@ -69,7 +72,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: var(--space-1) var(--space-2);
-    padding: var(--space-3);
+    padding: var(--space-3) min(var(--space-3), 4vw);
     color: inherit;
     text-decoration: none;
     min-block-size: var(--target-min-touch);

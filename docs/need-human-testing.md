@@ -2106,6 +2106,13 @@ commands on a device: the form of the list (`docker ps --format`) ran only again
 container, and `docker logs` did not run. No person saw the tab or compared it with its mockup
 (`docs/mockup/containers/index.html`).
 
+**H348, open on a released Anima OS image and hub.** With an existing Compose project, connect
+as the appliance admin. Check that plain `docker ps` remains denied. Compare `anima containers list`,
+`storage`, `networks` and `updates` for the device with the inventory from the local operator.
+Check an empty node too. An unavailable reader must give an error, never a successful empty list.
+These readers grant no access to logs, inspection or actions. Test those separately with the
+ordinary Docker account below. The installed guest test is in `os/tests/vm/container_checks.py`.
+
 The check only reads. It starts, stops and changes no container and no server (VPS-005, R-050). The
 hub must be of this build; a local hub is sufficient
 ([setup/local-hub.md](procedures/setup/local-hub.md)). Use a device that runs Docker with at least one

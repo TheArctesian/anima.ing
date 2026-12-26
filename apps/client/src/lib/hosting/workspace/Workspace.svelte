@@ -117,7 +117,8 @@
 {/snippet}
 
 {#snippet preview()}
-  <button class="full-link" type="button" bind:this={link} onclick={show}>
+  <!-- WebKit skips plain buttons in the inspector's Tab order without an explicit tab stop (NAV-005). -->
+  <button class="full-link" type="button" tabindex="0" bind:this={link} onclick={show}>
     Full details <Icon name="carbon:arrow-right" size="sm" />
   </button>
   {@render inspector(false, drawer && expanded)}
