@@ -3,21 +3,20 @@
   import { popover } from '$lib/motion/roles/transitions';
   import CodeIcon from '../../../icons/CodeIcon.svelte';
 
-  const { shown, onclick }: { shown: boolean; onclick: () => void } = $props();
+  const { shown, onclick }: { shown: boolean; onclick: (event: MouseEvent) => void } = $props();
 </script>
 
-<!-- The way back to the newest message, above the composer, when the reader scrolled up. Svelte makes it inert while it leaves.
-     The roles animate `scale` only, so `translate` keeps it centred. -->
+<!-- Keep the reader's focus on pointer presses. Svelte makes the button inert while it leaves. -->
 {#if shown}
-  <button type="button" class="end" {onclick} transition:popover {@attach press()}><CodeIcon name="arrow-down" />Scroll to end</button>
+  <button type="button" class="end" onpointerdown={(event) => event.preventDefault()} {onclick} transition:popover {@attach press()}><CodeIcon name="arrow-down" />Scroll to end</button>
 {/if}
 
 <style>
   .end {
     display: inline-flex;
-    position: absolute;
-    inset-block-end: calc(100% + var(--space-2));
-    inset-inline-start: 50%;
+    flex: none;
+    align-self: center;
+    margin-block-start: var(--space-1);
     gap: var(--space-1);
     align-items: center;
     padding: var(--space-1) var(--space-3);
@@ -28,8 +27,11 @@
     color: var(--text);
     font: inherit;
     font-size: var(--code-text-meta);
-    translate: -50% 0;
     cursor: pointer;
+  }
+
+  @media (any-pointer: coarse), (width < 40rem) {
+    .end { min-block-size: var(--target-min-touch); }
   }
 
   .end:hover { background: var(--surface-hover); }
