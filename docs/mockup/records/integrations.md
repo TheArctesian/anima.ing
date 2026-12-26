@@ -5,6 +5,6 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Mockup: [integrations/index.html](../integrations/index.html)
 - Owner: [extensions-plan.md](../../plans/extensions-plan.md) Section 4.5 (ITG-001 to ITG-013; tasks IT-1 to IT-3), R-NEW-integrationspage
 - Screens: The Settings section [integrations](../../../apps/client/src/lib/integrations)
-- State: Approved (operator, 2026-12-27, in chat: "Yes, build the integrations page")
-- Compared: Not compared
-- Differences: The mockup draws the button "Sign in" for a coding agent, which waits for task IT-3.
+- State: Built, not merged yet (approved by the operator, 2026-12-27, in chat: "Yes, build the integrations page")
+- Compared: `83f30a488a257d1d08537f8c09947d410d36fc30` (2026-12-27). Compared the list, the filters and the details of an agent, GitHub and a cloud with the synthetic hub at 1440 px (dark and light) and 390 px in Chromium; the same checks passed in WebKit and Firefox.
+- Differences: The mockup draws the button "Sign in" for a coding agent, which waits for task IT-3; the application copies a sign-in from a computer until then. The application shows the servers of a cloud with "New server" and "Import server", and the state of the runner for an agent.

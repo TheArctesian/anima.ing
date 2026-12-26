@@ -351,7 +351,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/temporary-permission.md](proposals/temporary-permission.md) | Proposal | Draft |
 | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (501)
+## 4. Checks that only the operator can do (502)
 
 | Check | What |
 | --- | --- |
@@ -820,6 +820,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-527 | A new node hosts from its setup, and Docker is installed |
 | HT-525 | One command on a real device |
 | HT-526 | The question before a destructive action, in a real coding agent |
+| HT-NEW-integrationspage | One page for the accounts of the hub |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |
