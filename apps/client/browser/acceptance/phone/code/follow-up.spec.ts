@@ -176,6 +176,15 @@ for (const width of [320, 390]) {
     await attach.tap();
     await expect(input).toHaveValue('Explain changes');
     await expect(send).toBeEnabled();
+    await expect(attach).toHaveAttribute('aria-expanded', 'false');
+    await expect(input).toBeInViewport({ ratio: 0.99 });
+    await expect(send).toBeInViewport({ ratio: 0.99 });
+    const bar = page.getByRole('navigation', { name: 'Main' });
+    expect(await send.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(
+      await bar.evaluate(el => el.getBoundingClientRect().top),
+    );
+    // Closing the choices must leave conversation text above the draft.
+    await expect(page.locator('.conversation-history')).toBeInViewport({ ratio: 0.99 });
     await page.screenshot({ path: info.outputPath('suggested.png'), animations: 'disabled' });
     expect(watch.pageErrors).toEqual([]);
   });
