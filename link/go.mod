@@ -9,8 +9,8 @@ tool (
 
 require (
 	github.com/coder/websocket v1.8.15
-	github.com/tailscale/tailcat v0.7.1-0.20261105151022-e00cdde6ff78
 	github.com/tailscale/go-winio v0.0.0-20231025203758-c4f33415bf55
+	github.com/tailscale/tailcat v0.7.1-0.20261105151022-e00cdde6ff78
 	golang.org/x/sys v0.48.0
 	tailscale.com v1.105.0-pre.0.20261013225543-fb79793d99f5
 )
@@ -118,3 +118,5 @@ require (
 	gvisor.dev/gvisor v0.0.0-20260915211658-a6f909f08a72 // indirect
 	honnef.co/go/tools v0.8.2 // indirect
 )
+
+replace github.com/tailscale/tailcat => ./third_party/tailcat

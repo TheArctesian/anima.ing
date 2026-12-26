@@ -3,6 +3,7 @@
 
 use std::ffi::OsString;
 use std::net::SocketAddr;
+use std::num::NonZeroU16;
 use std::path::{Path, PathBuf};
 
 use anima_database::Role;
@@ -148,17 +149,14 @@ pub struct LongSocketPath {
 }
 
 /// `anima-link hub` with its state below the hub root and the hub's socket as its target.
-/// `relay` is passed as it is (HMD-076); with none the link keeps its saved relay, or at its
-/// first start takes the nearest shared one. With a `controller` the link reports its keys
-/// there (HMD-094).
+/// `paths` is passed as it is.
 ///
 /// # Errors
 /// [`LongSocketPath`] when a socket that the link or the hub makes cannot have its path.
 pub fn link(
     carried: &Carried,
     folders: &Folders,
-    relay: Option<&str>,
-    controller: Option<&RelayController>,
+    paths: &LinkPaths,
 ) -> Result<Spec, LongSocketPath> {
     for path in [folders.link_control(), folders.link_socket()] {
         let length = path.as_os_str().len();
@@ -170,15 +168,19 @@ pub fn link(
     args.push(folders.link().into());
     args.push("-target".into());
     args.push(folders.link_socket().into());
-    if let Some(relay) = relay {
+    if let Some(relay) = &paths.relay {
         args.push("-relay".into());
         args.push(relay.into());
     }
-    if let Some(controller) = controller {
+    if let Some(controller) = &paths.controller {
         args.push("-relay-keys".into());
         args.push((&controller.address).into());
         args.push("-relay-keys-token-file".into());
         args.push((&controller.token_file).into());
+    }
+    if let Some(port) = paths.udp_port {
+        args.push("-udp-port".into());
+        args.push(port.to_string().into());
     }
     #[cfg(windows)]
     args.push("-stop-with-stdin".into());
@@ -225,6 +227,19 @@ pub struct Pool {
     /// The networks that the hub never reaches (R-030): the other hubs of the pool's bridge and
     /// its host. The hub reads and checks them; the program passes them as they are.
     pub probe_deny: Option<String>,
+}
+
+/// What the link is told about its paths to the devices; empty on the desktop.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct LinkPaths {
+    /// The relay, `HOST[:PORT]` with commas between more than one (HMD-076). With `None` the link
+    /// keeps its saved relay, or at its first start takes the nearest shared one.
+    pub relay: Option<String>,
+    /// The controller that takes the hub's keys (HMD-094); only with a relay that needs one.
+    pub controller: Option<RelayController>,
+    /// The UDP port of the direct paths, which the router or the host opens (DRS-002). With `None`
+    /// the link takes a random one.
+    pub udp_port: Option<NonZeroU16>,
 }
 
 /// The relay controller of a relay that admits only known keys (HMD-094), as the link takes it.

@@ -1,0 +1,53 @@
+--- a/tailcat.go
++++ b/tailcat.go
+@@ -343,6 +343,7 @@
+ 	serverDiscoPub key.DiscoPublic // non-zero if we're a client (server's disco key)
+ 	presharedKey   PresharedKey
+ 	isServer       bool
++	listenPort     uint16 // the server's [Server.ListenPort]; set before createEngine
+ 
+ 	// discoPublic returns the node's disco public key, memoized to
+ 	// avoid redoing the curve25519 derivation for every client that
+@@ -448,6 +449,12 @@
+ 	// process-wide in-memory cache is used.
+ 	DERPMapCache DERPMapCache
+ 
++	// ListenPort, if non-zero, is the UDP port of the server's direct
++	// paths, on IPv4 and IPv6. If zero, or if the port is not free, the
++	// server uses a random port; see [Server.LocalPort].
++	// It must be set before calling Start.
++	ListenPort uint16
++
+ 	// AllowClient, if non-nil, reports whether the client with node
+ 	// key k may connect. It is consulted when a client that is not
+ 	// already connected announces itself. A client it rejects is
+@@ -648,6 +655,7 @@
+ 	lb.dm = &tailcfg.DERPMap{}
+ 	mak.Set(&lb.dm.Regions, reg.RegionID, reg)
+ 	lb.allowClient = s.AllowClient
++	lb.listenPort = s.ListenPort
+ 
+ 	sys := &lb.sys
+ 	bus := eventbus.New()
+@@ -1023,6 +1031,12 @@
+ 	return s.lb.tailcatAddr()
+ }
+ 
++// LocalPort returns the UDP port of the server's direct paths over IPv4. It
++// must only be called after the server has started.
++func (s *Server) LocalPort() uint16 {
++	return s.lb.sys.MagicSock.Get().LocalPort()
++}
++
+ func newLocoBackend(priv key.NodePrivate, psk PresharedKey) *locoBackend {
+ 	pub := priv.Public()
+ 	addr := tcAddrForKey(pub)
+@@ -1885,7 +1899,7 @@
+ func createEngine(logf logger.Logf, lb *locoBackend) (err error) {
+ 	sys := &lb.sys
+ 	conf := wgengine.Config{
+-		ListenPort:    0,
++		ListenPort:    lb.listenPort,
+ 		NetMon:        sys.NetMon.Get(),
+ 		Dialer:        sys.Dialer.Get(),
+ 		SetSubsystem:  sys.Set,

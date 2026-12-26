@@ -1,6 +1,6 @@
 ---
 task: DRS-T5
-plan: docs/proposals/direct-sessions.md
+plan: docs/plans/direct-sessions-plan.md
 machine: pop-os
 agent: Claude Code
 branch: claude/direct-sessions-video
