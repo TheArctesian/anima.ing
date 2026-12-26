@@ -64,3 +64,5 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 - Compared: `e0f1e78c0` (2026-12-25). Compared the tool block styles with the calls frame. The group has rounded corners and keeps the same summary rows and patch colours.
 
 - Compared: `78dbf8a09b6d4e3599cf1412719db09aeb61a1e4` (2026-12-26, PRO-073). The only client changes are keyboard handlers and an import. The thread title and project group controls retain their existing markup, labels and styling. Focused component tests check that cancelling input method composition leaves the editor open.
+
+- Compared: `e4b9a4eb8214841f1ad557dcc1cb7c67efacac3a` (2026-12-26, DS-10). Compared [Find in thread](../agent-threads/index.html#find-in-thread) with WebKit at 1280 × 800 in Graphite and 390 × 844 in Nord, each in both themes. The first and last matches stay visible below the search controls. The highlight uses the warning text colour for a minimum contrast of 4.86 to 1 across these palettes. The code thread tests cover keyboard and touch navigation, wraparound and closing Find.
