@@ -12,7 +12,8 @@
   let result: 'copied' | 'failed' | undefined = $state();
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  const label = $derived(result === 'copied' ? 'Copied' : result === 'failed' ? 'Could not copy' : 'Copy details');
+  const failure = 'Could not copy';
+  const label = $derived(result === 'copied' ? 'Copied' : result === 'failed' ? failure : 'Copy details');
   let attempt = 0;
 
   async function copy() {
@@ -35,7 +36,7 @@
 
 <button type="button" class="copy" aria-label={label} onclick={copy} {@attach press()}>
   <Icon name={result === 'copied' ? 'carbon:checkmark' : 'carbon:copy'} />
-  <span role="status">{label}</span>
+  <span class="label" data-reserve={failure}><span role="status">{label}</span></span>
 </button>
 
 <style>
@@ -53,6 +54,22 @@
     background: var(--surface-overlay);
     color: var(--text);
     font: inherit;
+  }
+
+  /* Keep the retry target in view when the failure message wraps. */
+  .label {
+    display: grid;
+    align-items: center;
+  }
+
+  .label::after,
+  .label > span {
+    grid-area: 1 / 1;
+  }
+
+  .label::after {
+    visibility: hidden;
+    content: attr(data-reserve);
   }
 
   @media (pointer: coarse) {

@@ -75,7 +75,7 @@ for (const [width, height, theme] of [[320, 568, 'dark'], [390, 844, 'light'], [
       expect(await panel.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
       await useAction(copy, touch);
       const failed = session.getByRole('button', { name: 'Could not copy' });
-      await expect(failed).toBeVisible();
+      await expect(failed).toBeInViewport({ ratio: 1 });
       await page.screenshot({ path: info.outputPath('denied.png'), animations: 'disabled', scale: 'css' });
       await useAction(failed, touch);
       await expect(session.getByRole('button', { name: 'Copied' })).toBeVisible();
