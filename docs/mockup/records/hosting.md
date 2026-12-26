@@ -294,3 +294,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `41b6091471b506d4cace54c981646b2b49b1f7e0` (2026-12-27). In WebKit at 320 px, the failed install keeps Log and Dismiss together, the model pull shows its full variant below the selector, and the rollback refusal sits between the actions and Close. Hardware profiles match dev. All 36 recovery cases passed across three engines.
 
 - Compared: `aed19092e3e59cb92d5526777a42a7ea978cc1dd` (2026-12-27). Frame 9a in WebKit. At 320 px with enlarged type the close control sits further inside the sheet, Read again stays on two lines and the endpoint disclosure remains visible. The 390 px file, revision and complete hash match the figure. The background navigation differs. All 15 file recovery checks passed.
+
+- Compared: `3af16cf985e5c39b1c4e391ab0b3e717fc2dc0c0` (2026-12-27). WebKit at 320 px. The failed model pull sits above Cancel and Pull. The rollback refusal wraps before Close with enlarged text. Both use the error text token. Contrast checks failed on both original dialogs and passed at 4.5 or above after the correction across the three engines.
