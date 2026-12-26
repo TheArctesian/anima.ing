@@ -19,7 +19,7 @@
           </li>
         {/each}
       </ul>
-      <p>Files go to the model with this message only. Chat keeps the prompt and reply.</p>
+      <p>Files go with this message only. Chat saves text.</p>
     {/if}
     {#if files.reading}<p role="status">Reading files locally…</p>{/if}
     {#if problem}
@@ -47,7 +47,7 @@
   @container conversation (height < 32rem) {
     .files {
       gap: var(--space-1);
-      padding-block-start: var(--space-2);
+      padding-block-start: var(--space-1);
     }
   }
 
