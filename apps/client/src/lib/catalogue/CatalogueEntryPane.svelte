@@ -262,6 +262,8 @@
     border-block-start: var(--border-thin) solid var(--border-subtle);
   }
 
+  .word.quiet,
+  dt,
   .why {
     color: var(--text-secondary);
   }
@@ -279,10 +281,6 @@
     color: var(--status-down);
   }
 
-  .word.quiet {
-    color: var(--text-secondary);
-  }
-
   .facts {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);
@@ -290,10 +288,6 @@
     inline-size: 100%;
     margin: 0;
     font-size: var(--text-sm);
-  }
-
-  dt {
-    color: var(--text-secondary);
   }
 
   dd {
@@ -326,7 +320,9 @@
       gap: var(--space-1) var(--space-2);
     }
 
-    .why {
+    .word.quiet,
+  dt,
+  .why {
       grid-column: 1 / -1;
       grid-row: 2;
     }
