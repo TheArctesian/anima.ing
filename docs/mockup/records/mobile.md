@@ -162,3 +162,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `61218c8ab685c5bb79a8b6f370102ff9a03112d6` (2026-12-26, MOB-033). In frame 2, Joining, Retry stays below the failure. I checked WebKit at 320 × 480, 390 × 760, 375 × 812 with double text and 600 × 320. The key wraps and the message remains readable. All eight Retry and Sign in captures matched the programme captures. The simulated iOS link accepted the invite only once.
 
 - Compared: `a5550cc2f57ef77f1dbde2af1e563be0cf1537c0` (2026-12-26). WebKit on the 8ef4348c89 integration. The unframed trackpad keeps the wheel centred and the compact keyboard has a visible focus underline at doubled text. Settings and Code mobile sources match 096f9ccf94. The input changes also passed 12 checks on combined b51feac482.
+
+- Compared: `653e856820bb248c84a65ee7e753256943d47221` (2026-12-26). WebKit. The VNC typing cue starts beside the keyboard at 390px. At 320px with doubled text the icon remains visible with a focus mark. Landscape leaves more space for composing text. No changes to desktop attach or file controls. All 6 browser checks passed across three engines.
