@@ -9,10 +9,7 @@ use uuid::Uuid;
 use crate::{
     api_errors::{ErrorCode, FieldError, coded, internal, invalid, pool, schema_dependency},
     clock::Clock,
-    fleet::{
-        access::operator_only,
-        events::{ActorKind, Bus, ClientAddr},
-    },
+    fleet::events::{Bus, ClientAddr},
     ids::JobId,
     work::jobs::{self, Job, Queue},
 };
@@ -102,11 +99,7 @@ pub(super) async fn queue(
     ctx: &Context<'_>,
     input: ApplicationRemoveInput,
 ) -> Result<ApplicationRemoveRequest> {
-    let identity = operator_only(ctx, "queueApplicationRemove")?;
-    let operator = identity
-        .operator()
-        .filter(|operator| operator.actor.kind() == ActorKind::User)
-        .ok_or_else(|| coded("An operator session is required.", ErrorCode::Forbidden))?;
+    let operator = super::apply::managed_operator(ctx, "queueApplicationRemove")?;
     let application = input
         .application_id
         .parse::<Uuid>()
