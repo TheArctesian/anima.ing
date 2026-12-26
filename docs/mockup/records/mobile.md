@@ -142,3 +142,7 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `fef451a99a7807244fcea7afd14f266965e74c17` (2026-12-26, MOB-010). Phone Settings now uses the existing neutral dot and Unknown label when the check is inconclusive. The reachable row at 320 px with double text and 390 px still matches both reviewed WebKit captures byte for byte. All eight state checks passed.
 
 - Compared: `cbef7831e7cf5ecc5037fdc95b76044f4b538562` (2026-12-26, MOB-010). Confirmed the Hub status stays visible above the wrapping bar after resizing at 320 and 390 px. The whole row scrolls clear of navigation and both WebKit captures match the reviewed images.
+
+- Compared: `93e9120f211ad514d66bef52579e6e4c36b56889` (2026-12-26, MOB-021). Reviewed the [VNC dock](../mobile/index.html#remote-dock) at 390px and with double text at 320px and 568px in WebKit. The arrows now mark the active wheel and the tap target stays distinct. Six checks passed. RDP retains its field style. Native keyboard and insets remain unverified.
+
+- Compared: `93e9120f211ad514d66bef52579e6e4c36b56889` (2026-12-26, TH185 and MOB-010). Also reviewed phone History and hub status from 03c905686c with identical History and Settings sources. At 320 and 390px the search and status fit. At 600px scrolling exposes the final bot and the section rows below it. Nine History and six combined Settings and remote checks passed.
