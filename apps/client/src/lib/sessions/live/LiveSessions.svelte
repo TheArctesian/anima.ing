@@ -45,19 +45,24 @@
    */
   function placeBesideBar(node: HTMLElement): () => void {
     document.body.append(node);
-    const edge = (button?.closest('nav') ?? button)?.getBoundingClientRect().right ?? 0;
-    const top = button?.getBoundingClientRect().top ?? 0;
-    node.style.insetInlineStart = `calc(${String(edge)}px + var(--space-2))`;
-    // The rows come after the panel opens, so its height is known only then: each new height places it again, so its
-    // foot stays inside the window. Its layout height, not its box, which is scaled while it grows from the control.
+    const rail = button?.closest('nav');
+    // The panel lives outside the rail. Follow the control as a short rail scrolls.
     const place = (): void => {
+      const edge = (rail ?? button)?.getBoundingClientRect().right ?? 0;
+      const top = button?.getBoundingClientRect().top ?? 0;
       const room = document.documentElement.clientHeight - node.offsetHeight;
-      node.style.insetBlockStart = `max(0px, min(${String(top)}px, ${String(room)}px - var(--space-2)))`;
+      node.style.setProperty('--rail-edge', `${String(edge)}px`);
+      node.style.insetBlockStart = `clamp(var(--safe-block-start), ${String(top)}px, ${String(room)}px - var(--safe-block-end) - var(--space-2))`;
     };
     place();
     const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : undefined;
     watch?.observe(node);
+    if (rail) watch?.observe(rail);
+    rail?.addEventListener('scroll', place);
+    window.addEventListener('resize', place);
     return () => {
+      rail?.removeEventListener('scroll', place);
+      window.removeEventListener('resize', place);
       watch?.disconnect();
     };
   }
@@ -284,9 +289,11 @@
     display: flex;
     flex-direction: column;
     gap: var(--border-focus);
-    min-inline-size: calc(var(--space-16) * 5);
-    max-inline-size: calc(100vw - var(--space-4) * 2);
-    max-block-size: calc(var(--space-16) * 6);
+    --room: calc(100vw - var(--rail-edge) - var(--safe-inline-end) - var(--space-2) * 2);
+    inset-inline-start: calc(var(--rail-edge) + var(--space-2));
+    min-inline-size: min(calc(var(--space-16) * 5), var(--room));
+    max-inline-size: var(--room);
+    max-block-size: min(calc(var(--space-16) * 6), calc(var(--viewport-block-size) - var(--space-2) * 2));
     padding: var(--space-2);
     overflow-y: auto;
     border: var(--border-thin) solid var(--border-strong);
