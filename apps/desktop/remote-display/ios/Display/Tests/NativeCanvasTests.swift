@@ -43,6 +43,44 @@ import UIKit
     #expect(parent.hitTest(CGPoint(x: 110, y: 100), with: nil) === canvas)
   }
 
+  @Test func directInteractionFollowsVisiblePixelsWhenMenusMove() throws {
+    let canvas = try makeCanvas()
+    let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 640, height: 640))
+    let page = UIView(frame: CGRect(x: 9, y: 17, width: 620, height: 620))
+    window.addSubview(page)
+    page.addSubview(canvas)
+    // A menu and its submenu overlap. Translate both with the canvas, then rotate.
+    let frames = [
+      CGRect(x: 0, y: 0, width: 320, height: 568),
+      CGRect(x: 32, y: 40, width: 320, height: 568),
+      CGRect(x: 16, y: 8, width: 568, height: 320),
+    ]
+    for (index, frame) in frames.enumerated() {
+      let menu = CGRect(x: frame.minX + 24, y: frame.minY + 48, width: 164, height: 96)
+      let submenu = menu.offsetBy(dx: 100, dy: 56)
+      canvas.place(at: frame, holes: [menu, submenu])
+      canvas.layoutIfNeeded()
+      let path = try #require(canvas.accessibilityPath)
+      for local in [CGPoint(x: 36, y: 60), CGPoint(x: 146, y: 130),
+                    CGPoint(x: 256, y: 180), CGPoint(x: 8, y: 8),
+                    CGPoint(x: frame.width - 4, y: frame.height - 4)] {
+        let screen = canvas.convert(local, to: window.screen.coordinateSpace)
+        #expect(path.contains(screen) == canvas.point(inside: local, with: nil))
+      }
+      // Draw the direct-interaction region in screen coordinates, with the menu cutouts.
+      let image = UIGraphicsImageRenderer(bounds: window.bounds).image { context in
+        UIColor.systemBackground.setFill()
+        context.fill(window.bounds)
+        UIColor.systemTeal.setFill()
+        path.fill()
+      }
+      Attachment.record(image, named: "direct-interaction-\(index).png")
+    }
+    canvas.place(at: canvas.frame, holes: [])
+    #expect(canvas.accessibilityPath == nil)
+    #expect(canvas.point(inside: CGPoint(x: 36, y: 60), with: nil))
+  }
+
   @Test func aDragAndPinchCannotResumeWhenTheCanvasReturns() throws {
     let canvas = try makeCanvas()
     let window = UIWindow()
