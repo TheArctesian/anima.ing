@@ -80,3 +80,5 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 - Compared: `e127f3de2e56e738563b53b7e545a3c9fd989061` (2026-12-26, DS-10). Compared WebKit Chat options at 320px dark and 1280px dark and failed pin at 390px light. The narrow title has its own row, the provider fits, and the draft stays visible after failure. Thirty header and summary checks passed across three engines.
 
 - Compared: `d13ad31b5fe6b5fc9d291470a71a79633b16459e` (2026-12-26, TH67). Reviewed file preview and selection at 390px in light and dark WebKit and 1280px dark. The failed read shows its path and retry button. Correcting lines clears the old warning and leaves the source visible. All 30 combined Chat and file checks passed.
+
+- Compared: `3e21cbbe06d33f84e4bcaae59c1f09e71b6b9120` (2026-12-26, THR-196). Reviewed queue recovery in WebKit at 320, 390 and 1280 CSS pixels in both themes. All four messages stay visible during an edit. At 320 pixels both status labels wrap and Cancel stays visible. A refused removal leaves the warning and the draft in place. All 18 checks passed in Chromium, Firefox and WebKit against the synthetic runner.
