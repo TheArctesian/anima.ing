@@ -30,7 +30,7 @@
   }
 </script>
 
-<article class="card {summary.tone}" class:prominent class:earlier={attempt !== undefined} aria-label="Release {name}">
+<article data-release={release.id} class="card {summary.tone}" class:prominent class:earlier={attempt !== undefined} aria-label="Release {name}">
   <header>
     <h3>{release.version}{#if attempt !== undefined}<span class="attempt">attempt {attempt}</span>{/if}</h3>
     <StatePill word={summary.word} tone={summary.tone} />
