@@ -81,12 +81,14 @@ for (const chosen of MODES.filter((mode) => !mode.dyslexic && mode.width === 128
         if (each.path === '/hosting/machines') {
           await page.getByRole('link', { name: 'gpu-box', exact: true }).click();
           const heading = page.getByRole('heading', { name: 'gpu-box', exact: true });
+          await expect(page).toHaveURL(/\/hosting\/machines\/0190a000-0000-7000-8012-000000000004$/u);
           await expect(heading).toBeVisible();
+          const stale = page.locator('header').filter({ has: heading }).getByText('Stale metrics', { exact: true });
           await expect(page.getByRole('link', { name: 'Device page' })).toHaveAttribute('href', /\/devices\/0190a000-0000-7000-8012-000000000004$/u);
-          await expect(page.getByText('Stale metrics')).toBeVisible();
+          await expect(stale).toBeVisible();
           await shot(page, `${FOLDER}${chosen.folder}/hosting-4-machine-detail.png`);
           await page.setViewportSize({ width: 390, height: HEIGHT });
-          await expect(page.getByText('Stale metrics')).toBeInViewport();
+          await expect(stale).toBeInViewport();
           await shot(page, `${FOLDER}${chosen.folder}/hosting-4-machine-detail-narrow.png`);
         }
       });

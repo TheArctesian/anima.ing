@@ -161,7 +161,7 @@ const PHONE_SCREENS: readonly { readonly name: string; readonly open: (page: Pag
       await page.getByRole('button', { name: 'New thread' }).click();
       await page.getByRole('button', { name: 'Choose project' }).click();
       await page.getByRole('button', { name: /Anima-Workspaces/ }).click();
-      await page.getByText('Set up a project with the agent').click();
+      await page.getByText('Import from GitHub', { exact: true }).click();
       await page.getByPlaceholder('owner/repository').fill('acme/anima');
       const review = page.getByRole('button', { name: 'Review supervised prompt' });
       await review.scrollIntoViewIfNeeded();
@@ -240,12 +240,18 @@ const PHONE_SCREENS: readonly { readonly name: string; readonly open: (page: Pag
       });
       await page.goto(`${HUB_ORIGIN}/code?thread=attention`);
       const list = page.getByRole('list', { name: 'Recent messages' });
-      await list.getByRole('listitem').first().scrollIntoViewIfNeeded();
+      await expect(list.getByRole('listitem')).toHaveCount(entries.length);
       const jump = page.getByRole('button', { name: /Jump to latest message/ });
+      // The mobile shell can remount the transcript when the layout settles.
+      const scrollBack = async () => {
+        await list.getByRole('listitem').first().scrollIntoViewIfNeeded();
+        expect(await jump.isVisible()).toBe(true);
+      };
+      await expect(scrollBack).toPass({ timeout: 15_000 });
       await jump.click();
       await expect(list.getByRole('listitem').last()).toBeInViewport();
       await expect(jump).toBeHidden();
-      await list.getByRole('listitem').first().scrollIntoViewIfNeeded();
+      await expect(scrollBack).toPass({ timeout: 15_000 });
       await expect(jump).toBeVisible();
       const bottom = await jump.evaluate((node) => node.getBoundingClientRect().bottom);
       expect(bottom).toBeLessThanOrEqual(await list.evaluate((node) => node.getBoundingClientRect().top));
