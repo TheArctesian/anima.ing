@@ -1,3 +1,4 @@
+import { composes } from '../composer/picker/keys';
 import { workspaceKey, type WorkspaceKey } from './workspace/shortcuts';
 import { keyAction, moved, type KeyAction } from '$lib/agent-threads/keys';
 import { DONE_NEXT_NEEDS_YOU, NEXT_NEEDS_YOU, parseChord, pressedIs } from '../palette/keys/keymap';
@@ -32,7 +33,7 @@ function typing(target: EventTarget | null): boolean {
 }
 
 function attentionKey(event: KeyboardEvent, mac: boolean): PageKey | null {
-  if (event.repeat || event.isComposing || typing(event.target)) return null;
+  if (event.repeat || typing(event.target)) return null;
   if (ATTENTION_KEY !== null && pressedIs(event, ATTENTION_KEY, mac)) return { kind: 'nextNeedsYou' };
   return DONE_KEY !== null && pressedIs(event, DONE_KEY, mac) ? { kind: 'doneNextNeedsYou' } : null;
 }
@@ -49,7 +50,7 @@ function ownKey(event: KeyboardEvent, mod: boolean): PageKey | undefined {
  * Mac and Ctrl elsewhere, so Ctrl+N stays "next line" in a Mac text field.
  */
 export function pageKey(event: KeyboardEvent, mac: boolean, doc: Document): PageKey | null {
-  if (event.defaultPrevented || doc.querySelector(MODAL) !== null) return null;
+  if (event.defaultPrevented || composes(event) || doc.querySelector(MODAL) !== null) return null;
   if (event.target instanceof Element && event.target.closest('[data-code-terminal-keys]') !== null) return null;
   const attention = attentionKey(event, mac);
   if (attention !== null) return attention;
