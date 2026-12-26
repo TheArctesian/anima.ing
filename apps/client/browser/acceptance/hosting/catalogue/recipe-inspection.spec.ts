@@ -46,6 +46,37 @@ async function capture(target: Locator, name: string) {
   await target.page().screenshot({ path: test.info().outputPath(name + '.png'), animations: 'disabled', scale: 'css' });
 }
 
+async function closeSheet(page: Page, activate: (control: Locator) => Promise<void>) {
+  const sheet = page.getByRole('dialog');
+  const title = sheet.getByRole('heading', { name: 'PostgreSQL', exact: true });
+  const right = await title.evaluate(node => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    return { end: range.getBoundingClientRect().right, fragments: range.getClientRects().length };
+  });
+  const close = sheet.getByRole('button', { name: 'Close', exact: true });
+  const hit = await close.boundingBox();
+  if (!hit) throw new Error('Missing sheet close action');
+  expect(right.end).toBeLessThanOrEqual(hit.x - 4);
+  expect(right.fragments).toBe(1);
+  expect(Math.min(hit.width, hit.height)).toBeGreaterThanOrEqual(44);
+  await activate(close);
+  await expect(sheet).toHaveCount(0);
+}
+
+async function checkRequirements(overview: Locator, width: number) {
+  if (width === 320) {
+    const stacked = await overview.evaluate(node => Array.from(node.querySelectorAll('dt'), label => {
+      const term = label.getBoundingClientRect();
+      const value = label.nextElementSibling?.getBoundingClientRect();
+      return value !== undefined && value.top >= term.bottom && value.left === term.left;
+    }));
+    expect(stacked).toEqual([true, true, true]);
+  }
+  await expect(overview.locator('dt')).toHaveText(['Published ports', 'Named volumes', 'Bind mounts']);
+  await expect(overview.locator('dd')).toHaveText(['9096/tcp, 17359/udp', 'library', '1']);
+}
+
 for (const width of [320, 390, 1024, 1280, 1440]) {
   const phone = width < 768;
   const activate = (control: Locator) => phone ? control.tap() : control.press('Enter');
@@ -68,16 +99,7 @@ for (const width of [320, 390, 1024, 1280, 1440]) {
         if (enlarged) document.documentElement.style.fontSize = '200%';
         await document.fonts.ready;
       }, width === 320);
-      if (width === 320) {
-        const stacked = await overview.evaluate(node => Array.from(node.querySelectorAll('dt'), label => {
-          const term = label.getBoundingClientRect();
-          const value = label.nextElementSibling?.getBoundingClientRect();
-          return value !== undefined && value.top >= term.bottom && value.left === term.left;
-        }));
-        expect(stacked).toEqual([true, true, true]);
-      }
-      await expect(overview.locator('dt')).toHaveText(['Published ports', 'Named volumes', 'Bind mounts']);
-      await expect(overview.locator('dd')).toHaveText(['9096/tcp, 17359/udp', 'library', '1']);
+      await checkRequirements(overview, width);
       await capture(overview, 'overview');
       const details = about.getByText('Recipe details and image digests', { exact: true });
       await activate(details);
@@ -107,22 +129,7 @@ for (const width of [320, 390, 1024, 1280, 1440]) {
       await expect(unavailable).toContainText('Port and storage requirements unavailable.');
       await expect(unavailable.locator('dd')).toHaveCount(0);
       await capture(unavailable, 'unavailable');
-      if (width <= 1024) {
-        const sheet = page.getByRole('dialog');
-        const title = sheet.getByRole('heading', { name: 'PostgreSQL', exact: true });
-        const right = await title.evaluate(node => {
-          const range = document.createRange();
-          range.selectNodeContents(node);
-          return range.getBoundingClientRect().right;
-        });
-        const close = sheet.getByRole('button', { name: 'Close', exact: true });
-        const hit = await close.boundingBox();
-        if (!hit) throw new Error('Missing sheet close action');
-        expect(right).toBeLessThanOrEqual(hit.x - 4);
-        expect(Math.min(hit.width, hit.height)).toBeGreaterThanOrEqual(44);
-        await activate(close);
-        await expect(sheet).toHaveCount(0);
-      }
+      if (width <= 1024) await closeSheet(page, activate);
       expect(writes).toEqual([]);
       expect(watch.pageErrors).toEqual([]);
     });

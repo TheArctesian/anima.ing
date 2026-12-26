@@ -228,13 +228,14 @@
 
   :global(.surface:has([data-hosting-sheet] [data-recipe-detail]) > h2) {
     overflow-wrap: anywhere;
-    padding-inline-end: max(var(--space-10), var(--target-min-touch));
+    min-block-size: max(var(--target-min-touch), var(--space-8));
+    padding-inline-end: max(var(--space-6), var(--target-min-touch));
   }
 
   :global(.surface:has([data-hosting-sheet] [data-recipe-detail]) > [data-dismiss]) {
     min-inline-size: var(--target-min-touch);
     min-block-size: var(--target-min-touch);
-    inset-block-start: var(--space-3);
+    inset-block-start: var(--space-5);
     inset-inline-end: var(--space-2);
   }
 
