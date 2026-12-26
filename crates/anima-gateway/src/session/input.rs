@@ -42,7 +42,7 @@ pub(super) struct Clipboard {
 impl Clipboard {
     pub(super) fn read(&mut self, instruction: &Instruction) -> Input {
         let args = &instruction.args;
-        let number = |at: usize| args.get(at).and_then(|text| text.parse::<u32>().ok());
+        let number = |at: usize| args.get(at).and_then(|text| decimal(text));
         match instruction.opcode.as_str() {
             "key" => match (number(0), number(1)) {
                 (Some(keysym), Some(pressed)) => Input::Key {
@@ -116,6 +116,13 @@ impl Clipboard {
             }
         }
     }
+}
+
+/// Only digits: `parse` alone takes `+65`, and the relay in front of the gateway then does not know the key
+/// that is down (RA-061).
+fn decimal(text: &str) -> Option<u32> {
+    let digits = text.bytes().all(|byte| byte.is_ascii_digit());
+    text.parse().ok().filter(|_| digits)
 }
 
 fn pointer(x: Option<u32>, y: Option<u32>, mask: Option<u32>) -> Input {

@@ -82,6 +82,27 @@ pub struct Policy {
 }
 
 impl Policy {
+    /// A view-only session moves nothing, whatever the other switches say (RA-061). The relay applies
+    /// this too, so the rule holds at each computer that relays a session.
+    #[must_use]
+    pub const fn settled(self) -> Self {
+        if self.view_only {
+            Self {
+                transfer: Transfer {
+                    upload: false,
+                    download: false,
+                    copy: false,
+                    paste: false,
+                },
+                microphone: false,
+                shared_drive: false,
+                ..self
+            }
+        } else {
+            self
+        }
+    }
+
     /// The same session for a client that decodes the picture itself; `None` when it may not. The
     /// device's clipboard is inside that stream, so it needs copying to be on (RA-033).
     #[must_use]

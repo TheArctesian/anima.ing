@@ -30,6 +30,8 @@ use crate::{
 
 /// The shown device gives its address in this time, or the session goes through the hub.
 const ADDRESS_WAIT: Duration = Duration::from_secs(4);
+/// From the credential to the gateway of the shown device that is ready. The device itself waits 10 s for it.
+const OPENED_WAIT: Duration = Duration::from_secs(15);
 
 /// What the hub decides and records a direct session with.
 #[derive(Clone)]
@@ -39,6 +41,7 @@ pub(in crate::fleet::sessions) struct Direct {
     live: Live,
     pub(super) timing: Timing,
     pub(super) address_wait: Duration,
+    pub(super) opened_wait: Duration,
 }
 
 impl Direct {
@@ -49,6 +52,7 @@ impl Direct {
             live: live.clone(),
             timing: Timing::default(),
             address_wait: ADDRESS_WAIT,
+            opened_wait: OPENED_WAIT,
         }
     }
 

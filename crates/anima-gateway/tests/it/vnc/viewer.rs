@@ -139,3 +139,14 @@ fn what_is_held_is_released_once() {
     assert_eq!(viewer.release(), released);
     assert_eq!(viewer.release(), Vec::<u8>::new());
 }
+
+#[test]
+fn ra_061_a_key_past_the_bound_does_not_reach_the_device() {
+    let mut viewer = Viewer::new(ALL);
+    let keys: Vec<u8> = (0..100)
+        .flat_map(|key| [4, 1, 0, 0, 0, 0, 0, key])
+        .collect();
+    let passed = viewer.receive(&keys).expect("input");
+    assert_eq!(passed, keys[..64 * 8]);
+    assert_eq!(viewer.release().len(), passed.len());
+}

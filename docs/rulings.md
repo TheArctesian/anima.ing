@@ -10771,6 +10771,10 @@ has not read this text, and can refuse each part of it.
 - GW-002 and GW-011 get one exception: for a direct session, a process `anima-gateway direct` on the shown device holds the relay and the gateway of that one session. It opens
   no port, so GW-003 holds. GW-004 and GW-010 to GW-015 do not change for a session through the hub, and the same code applies GW-010 to GW-015 at the device.
 - RA-061 also applies at the shown device: each end of the session, and the end of the control stream, releases the held keys and buttons.
-- These sessions use the hub: with no direct path in 5 seconds, a browser, a computer with no link, RDP with sound, the microphone or the shared drive, and a session
-  after a wake packet. Until the security review of DRS-T6 passes, also each session with view only, or with copy or paste off (OD-DRS3).
+- These sessions use the hub: with no direct path in 5 seconds, a browser, a computer with no link, RDP with sound, the microphone or the shared drive, RDP with
+  the security `rdp` or `vmconnect`, and a session after a wake packet.
+- A session with view only, or with copy or paste off, goes direct too, and the shown device applies the rule (OD-DRS3). The condition was a security review. An
+  agent that did not build the change made it on 2026-12-26, by reading only. It found nothing critical or high. Its six smaller findings are corrected: the relay that the
+  viewer uses, the port of the viewer, the causes that the hub believes, the limit for `opened`, the tests of the rules at the shown device, and the keys that no end could release.
+- For each session, also through the hub: Section 4 now drops a key or a pointer event that the record of held keys cannot hold, so each key that goes down can be released (RA-061).
 - After a start that found no direct path, the client goes through the hub to that device for 5 minutes, and then tries again.

@@ -44,14 +44,34 @@ impl Held {
         }
     }
 
-    /// Records a `key` or a `mouse` instruction that goes to the gateway; each other instruction,
-    /// and one whose numbers do not read, changes nothing.
-    pub(super) fn see(&mut self, instruction: &Instruction) {
-        match (instruction.opcode.as_str(), instruction.args.as_slice()) {
-            ("key", [keysym, pressed, ..]) => self.key(keysym, pressed),
-            ("mouse", [x, y, buttons, ..]) => self.mouse(x, y, buttons),
-            _ => {}
+    /// Records a `key` instruction and gives it back for the gateway. `None` for one that the record
+    /// cannot hold: a key that goes down there and is not here would stay down after the session.
+    pub(super) fn key(&mut self, i: Instruction) -> Option<Instruction> {
+        let keysym = decimal(i.args.first()?, KEYSYM_DIGITS)?;
+        // guacamole-common-js sends `1` for a press and `0` for a release.
+        match i.args.get(1)?.as_str() {
+            "0" => {
+                self.keys.remove(&keysym);
+            }
+            "1" if self.keys.len() < MOST_KEYS || self.keys.contains(&keysym) => {
+                self.keys.insert(keysym);
+            }
+            _ => return None,
         }
+        Some(i)
+    }
+
+    /// Records a `mouse` instruction and gives it back for the gateway, with a place left of the screen
+    /// or above it as 0: a drag can end there, and its release must arrive. `None` for one that does
+    /// not read.
+    pub(super) fn mouse(&mut self, mut i: Instruction) -> Option<Instruction> {
+        let x = place(i.args.first()?)?;
+        let y = place(i.args.get(1)?)?;
+        let buttons = decimal(i.args.get(2)?, MASK_DIGITS)?;
+        i.args[0] = x.to_string();
+        i.args[1] = y.to_string();
+        self.pointer = Some(Pointer { x, y, buttons });
+        Some(i)
     }
 
     /// A release of the buttons that are down, then of each key that is down. The record is empty
@@ -69,24 +89,11 @@ impl Held {
             .map(|keysym| Instruction::new("key", [keysym.to_string(), "0".to_owned()]));
         buttons.into_iter().chain(keys).collect()
     }
+}
 
-    /// guacamole-common-js sends `1` for a press and `0` for a release.
-    fn key(&mut self, keysym: &str, pressed: &str) {
-        let Some(keysym) = decimal(keysym, KEYSYM_DIGITS) else {
-            return;
-        };
-        if pressed == "0" {
-            self.keys.remove(&keysym);
-        } else if self.keys.len() < MOST_KEYS {
-            self.keys.insert(keysym);
-        }
-    }
-
-    fn mouse(&mut self, x: &str, y: &str, buttons: &str) {
-        let read = |text| decimal(text, POINT_DIGITS);
-        if let (Some(x), Some(y), Some(buttons)) = (read(x), read(y), decimal(buttons, MASK_DIGITS))
-        {
-            self.pointer = Some(Pointer { x, y, buttons });
-        }
+fn place(text: &str) -> Option<u32> {
+    match text.strip_prefix('-') {
+        Some(outside) => decimal(outside, POINT_DIGITS).map(|_| 0),
+        None => decimal(text, POINT_DIGITS),
     }
 }

@@ -66,12 +66,50 @@ func TestDRS009OnlyTheKeyOfTheHubConnects(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
 	defer cancel()
 	var out strings.Builder
-	err := directsession.Viewer{Key: tunnel.NewPrivateKey()}.Connect(ctx, device.address, &out)
+	err := directsession.Viewer{Key: tunnel.NewPrivateKey(), Relay: device.address.Relay()}.Connect(ctx, device.address, &out)
 	if !errors.Is(err, directsession.ErrNoDirectPath) || out.Len() != 0 {
 		t.Fatalf("another key: %v and %q, want no path", err, out.String())
 	}
 	view(t, key, device.address)
 	device.says(t, testgateway.Redeem)
+}
+
+func TestTheShownDeviceDoesNotChooseTheRelayOfTheViewer(t *testing.T) {
+	asked := make(chan tunnel.DeviceKey, 16)
+	named := testbed.StartVerifyingRelay(t, func(key tunnel.DeviceKey) bool {
+		asked <- key
+		return true
+	})
+	hostile := tunnel.AddressOn(tunnel.NewPrivateKey(), tunnel.NewPresharedKey(), named)
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
+	defer cancel()
+	viewer := directsession.Viewer{Key: tunnel.NewPrivateKey(), Relay: testbed.StartRelay(t)}
+	if err := viewer.Connect(ctx, hostile, io.Discard); !errors.Is(err, directsession.ErrNoDirectPath) {
+		t.Errorf("Connect gave %v, want no path", err)
+	}
+	if len(asked) != 0 {
+		t.Error("the viewer connected to a relay that the shown device named")
+	}
+	viewer.Relay = tunnel.Relay{}
+	if err := viewer.Connect(ctx, hostile, io.Discard); !errors.Is(err, tunnel.ErrBadAddress) {
+		t.Errorf("a viewer with no relay of its own gave %v, want ErrBadAddress", err)
+	}
+}
+
+func TestTRL037ThePortOfASessionStaysTaken(t *testing.T) {
+	_, client, display := session(t)
+	port := client.RemoteAddr().String()
+	if other, err := net.Listen("tcp", port); err == nil {
+		other.Close()
+		t.Error("another program can take the port of a session that is open")
+	}
+	second, err := net.Dial("tcp", port)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer second.Close()
+	closes(t, second, "a second client")
+	carries(t, client, display, "a key goes down")
 }
 
 func TestDRS009ASessionHasOneStream(t *testing.T) {
@@ -150,7 +188,7 @@ func TestDRS011ARelayedPathIsNoDirectSession(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
 	defer cancel()
 	var out strings.Builder
-	if err := (directsession.Viewer{Key: key}).Connect(ctx, device.address, &out); !errors.Is(err, directsession.ErrNoDirectPath) {
+	if err := (directsession.Viewer{Key: key, Relay: device.address.Relay()}).Connect(ctx, device.address, &out); !errors.Is(err, directsession.ErrNoDirectPath) {
 		t.Fatalf("Connect gave %v, want ErrNoDirectPath", err)
 	}
 	if out.Len() != 0 {

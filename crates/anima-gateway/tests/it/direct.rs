@@ -2,6 +2,7 @@
 //! over the control stream, the rules, and each end.
 
 mod around;
+mod rules;
 
 use std::process::Stdio;
 use std::time::Duration;
@@ -58,19 +59,37 @@ async fn status(asking: Asking) -> u16 {
 }
 
 /// Draws until the client shows the picture of the device: a frame can come before it.
-async fn shows_the_device(client: &mut Client) {
-    let picture = [200, 0, 0].repeat(SIZE.0 * SIZE.1);
+async fn shows_the_device(client: &mut Client) -> Drawn {
     let mut drawn = Drawn::default();
+    draws(client, &mut drawn, [200, 0, 0]).await;
+    drawn
+}
+
+/// Draws until the whole screen has `colour`. Gives the text that the device copied until then.
+async fn draws(client: &mut Client, drawn: &mut Drawn, colour: [u8; 3]) -> Option<String> {
+    let picture = colour.repeat(SIZE.0 * SIZE.1);
+    let mut stream = None;
+    let mut copied = None;
     while drawn.rgb != picture {
         let instruction = client.next().await.expect("the picture of the device");
-        // The tunnel's own instruction has no opcode.
-        if !instruction.opcode.is_empty() {
-            drawn.receive(std::slice::from_ref(&instruction));
-        }
-        if instruction.opcode == "sync" {
-            client.send(&instruction).await;
+        let first = instruction.args.first().cloned();
+        match instruction.opcode.as_str() {
+            // The tunnel's own instruction.
+            "" => {}
+            "clipboard" => stream = first,
+            "blob" if stream.is_some() && first == stream => {
+                copied = Some(instruction.args[1].clone());
+            }
+            "end" if stream.is_some() && first == stream => stream = None,
+            opcode => {
+                drawn.receive(std::slice::from_ref(&instruction));
+                if opcode == "sync" {
+                    client.send(&instruction).await;
+                }
+            }
         }
     }
+    copied
 }
 
 async fn heard(device: &Device, count: usize) -> Vec<String> {
@@ -206,23 +225,6 @@ async fn k4_15_2_a_line_out_of_its_order_ends_the_session() {
             ..
         })
     ));
-}
-
-#[tokio::test]
-async fn drs_009_view_only_and_paste_off_hold_at_the_shown_device() {
-    let device = Device::start(SignIn::Password { accepted: true }).await;
-    let policy = Policy {
-        view_only: true,
-        ..POLICY
-    };
-    let (_shown, mut client) = opened(&device, policy).await;
-    shows_the_device(&mut client).await;
-    client.send(&key("1")).await;
-    client
-        .send(&Instruction::new("mouse", ["10", "10", "1"]))
-        .await;
-    tokio::time::sleep(Duration::from_millis(300)).await;
-    assert_eq!(device.heard(), Vec::<String>::new());
 }
 
 #[tokio::test]

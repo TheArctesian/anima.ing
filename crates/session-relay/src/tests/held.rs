@@ -71,13 +71,53 @@ fn ra_061_a_view_only_session_forwards_no_input_so_it_holds_nothing() {
 }
 
 #[test]
-fn ra_061_input_whose_numbers_do_not_read_and_keys_past_the_bound_are_not_held() {
+fn ra_061_input_whose_numbers_do_not_read_does_not_reach_the_gateway() {
     let mut relay = relay();
-    send(&mut relay, &["3.key,3.abc,1.1;", "5.mouse,1.x,1.0,1.1;"]);
-    assert_eq!(releases(&mut relay), "");
-    for keysym in 0..100 {
-        let key = Instruction::new("key", [keysym.to_string(), "1".to_owned()]);
-        relay.on_client(key);
+    for wire in [
+        "3.key,3.abc,1.1;",
+        "3.key,3.+65,1.1;",
+        "3.key,3. 65,1.1;",
+        "3.key,10.9999999999,1.1;",
+        "3.key,2.65,1.2;",
+        "3.key,2.65,2.+1;",
+        "5.mouse,1.x,1.0,1.1;",
+        "5.mouse,2.+1,1.0,1.1;",
+        "5.mouse,1.1,1.-,1.1;",
+        "5.mouse,1.1,1.0,2.-1;",
+        "5.mouse,3.NaN,1.0,1.1;",
+    ] {
+        assert_eq!(relay.on_client(decoded(wire)), ClientStep::Drop, "{wire}");
     }
-    assert_eq!(relay.releases().len(), 64, "the record is bounded");
+    assert_eq!(releases(&mut relay), "");
+}
+
+#[test]
+fn ra_061_a_key_past_the_bound_does_not_reach_the_gateway() {
+    let mut relay = relay();
+    let key = |keysym: u32, pressed: &str| {
+        Instruction::new("key", [keysym.to_string(), pressed.to_owned()])
+    };
+    let passes = |relay: &mut Relay, i| matches!(relay.on_client(i), ClientStep::Forward(_));
+    let went = (0..100)
+        .filter(|keysym| passes(&mut relay, key(*keysym, "1")))
+        .count();
+    assert_eq!(went, 64);
+    assert!(passes(&mut relay, key(5, "1")), "the repeat of a held key");
+    assert!(passes(&mut relay, key(5, "0")));
+    assert!(passes(&mut relay, key(99, "1")), "there is a place again");
+    assert_eq!(relay.releases().len(), 64);
+}
+
+#[test]
+fn ra_061_a_drag_that_ends_outside_the_screen_releases_its_button_at_the_edge() {
+    let mut relay = relay_for(Desktop::Vnc, |_| {});
+    assert_eq!(
+        relay.on_client(decoded("5.mouse,2.-3,2.40,1.1;")),
+        ClientStep::Forward(decoded("5.mouse,1.0,2.40,1.1;"))
+    );
+    assert_eq!(
+        relay.on_client(decoded("5.mouse,2.30,4.-120,1.0;")),
+        ClientStep::Forward(decoded("5.mouse,2.30,1.0,1.0;"))
+    );
+    assert_eq!(releases(&mut relay), "");
 }

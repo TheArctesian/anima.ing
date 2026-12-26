@@ -106,7 +106,15 @@ async fn session(
     if let Err(lost) = control.tell(&FromHub::Open(Box::new(open))).await {
         return device_lost(&lost, ticket);
     }
-    shown(control, ticket, tunnel, ends).await
+    tokio::select! {
+        signal = tunnel.ended() => return told_to_end(control, signal).await,
+        line = timeout(direct.opened_wait, control.next()) => match line {
+            Ok(Ok(FromDevice::Opened)) => tunnel.went_direct(ends.shown.into()),
+            Ok(line) => return before_open(line, ticket),
+            Err(_) => return no_gateway(ticket.protocol),
+        },
+    }
+    shown(control, ticket, tunnel).await
 }
 
 /// Safe to drop at any await: the credential stays in the hub until the caller sends it (SEC-002).
@@ -118,7 +126,7 @@ async fn opening(direct: &Direct, ticket: &PendingTicket, ends: Ends) -> Result<
         Check::CertificateChanged => return Err(Cause::ServerCertificateMismatch.into()),
     };
     // The record was read again: another host must not get the credential through this stream (SEC-011), and
-    // a rule that was added since the offer is the hub's to apply (OD-DRS3).
+    // the shown device may lack what a changed setting needs.
     if way::ends(ticket, &checked.device) != Ok(ends) {
         return Err(failed(NotOpened::SettingsChanged));
     }
@@ -134,53 +142,69 @@ async fn opening(direct: &Direct, ticket: &PendingTicket, ends: Ends) -> Result<
     Ok(Open::new(port, policy, params))
 }
 
-/// The device has the credential: from here on it says how the session goes.
-async fn shown(
-    control: &mut Control,
-    ticket: &PendingTicket,
-    tunnel: &mut Tunnel,
-    ends: Ends,
-) -> End {
-    let mut opened = false;
+/// The session shows its picture: the device says how it goes.
+async fn shown(control: &mut Control, ticket: &PendingTicket, tunnel: &mut Tunnel) -> End {
     loop {
         let line = tokio::select! {
             signal = tunnel.ended() => return told_to_end(control, signal).await,
             line = control.next() => line,
         };
         match line {
-            Ok(FromDevice::Opened) if !opened => {
-                opened = true;
-                tunnel.went_direct(ends.shown.into());
+            Ok(FromDevice::Client(report)) => tunnel.hear_client(report),
+            Ok(FromDevice::Lag(lag)) => tunnel.hear_gateway(lag),
+            Ok(FromDevice::Ended { cause, detail }) if can_say(cause, detail, ticket.protocol) => {
+                return End::relayed(session_relay::End::detailed(cause, detail), None);
             }
-            Ok(FromDevice::Client(report)) if opened => tunnel.hear_client(report),
-            Ok(FromDevice::Lag(lag)) if opened => tunnel.hear_gateway(lag),
-            Ok(FromDevice::Ended { cause, detail }) if opened => {
-                let ended = session_relay::End::detailed(cause, detail);
-                return End::relayed(ended, tunnel.signalled());
-            }
-            line => return before_open(line, ticket),
+            Ok(_) => return not_believed(ticket),
+            Err(lost) => return device_lost(&lost, ticket),
         }
     }
 }
 
 /// The device ended the session before its gateway was ready, or it is gone, or its line is out of order.
 fn before_open(line: Result<FromDevice, Lost>, ticket: &PendingTicket) -> End {
-    match line {
-        Ok(FromDevice::Ended { cause, detail }) => not_ready(cause, detail, ticket.protocol),
-        Ok(_) => {
-            tracing::warn!(session = %ticket.session, "a line of the shown device is out of its order");
-            Cause::GatewayError.into()
+    let (cause, detail) = match line {
+        Ok(FromDevice::Ended { cause, detail }) if can_say(cause, detail, ticket.protocol) => {
+            (cause, detail)
         }
-        Err(lost) => device_lost(&lost, ticket),
+        Ok(_) => return not_believed(ticket),
+        Err(lost) => return device_lost(&lost, ticket),
+    };
+    match cause {
+        Cause::OperatorClosed => End::worded(cause, CLIENT_LEFT),
+        Cause::GatewayError => no_gateway(ticket.protocol),
+        _ => End::relayed(session_relay::End::detailed(cause, detail), None),
     }
 }
 
-fn not_ready(cause: Cause, detail: Detail, protocol: Protocol) -> End {
-    match cause {
-        Cause::OperatorClosed => End::worded(cause, CLIENT_LEFT),
-        Cause::GatewayError => End::explained(cause, NotOpened::GatewayClosed.message(protocol)),
-        _ => End::relayed(session_relay::End::detailed(cause, detail), None),
-    }
+/// Whether a relay at the shown device can know this. The hub knows the other causes itself, so a device that
+/// names one of them does not put it in the record: it could raise the alarm of a changed host key.
+pub(super) const fn can_say(cause: Cause, detail: Detail, protocol: Protocol) -> bool {
+    let known = match cause {
+        Cause::HostKeyMismatch | Cause::HubShutdown => false,
+        Cause::ServerCertificateMismatch => matches!(protocol, Protocol::Rdp),
+        Cause::VncUserNameNotUsed => matches!(protocol, Protocol::Vnc),
+        Cause::OperatorClosed
+        | Cause::RemoteClosed
+        | Cause::GatewayError
+        | Cause::AuthFailed
+        | Cause::Timeout
+        | Cause::InvalidInstruction => true,
+    };
+    // The hub told it nothing: the answer to `end` is read in `told_to_end`.
+    known && !matches!(detail, Detail::Signalled)
+}
+
+fn not_believed(ticket: &PendingTicket) -> End {
+    tracing::warn!(session = %ticket.session, "a line of the shown device is out of its order, or cannot be true");
+    Cause::GatewayError.into()
+}
+
+const fn no_gateway(protocol: Protocol) -> End {
+    End::explained(
+        Cause::GatewayError,
+        NotOpened::GatewayClosed.message(protocol),
+    )
 }
 
 fn device_lost(lost: &Lost, ticket: &PendingTicket) -> End {

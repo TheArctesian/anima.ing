@@ -13,7 +13,7 @@ use std::{
 use async_graphql::Enum;
 
 use crate::fleet::{
-    devices::Device,
+    devices::{Device, RdpSecurity},
     sessions::{PendingTicket, Protocol},
     targets::on_link,
 };
@@ -25,11 +25,9 @@ pub(in crate::fleet::sessions) enum HubReason {
     ClientNotOnLink,
     DeviceNotOnLink,
     SameDevice,
-    /// The session needs what the gateway of the shown device lacks: sound, the microphone, the shared drive, or
-    /// a device that was just woken.
+    /// The session needs what the gateway of the shown device lacks: sound, the microphone, the shared drive, an
+    /// old RDP security, or a wait for a device that was just woken.
     Settings,
-    /// A rule limits the session. The hub applies it until the shown device may (OD-DRS3).
-    Restricted,
     NotSupported,
     NotAnswered,
 }
@@ -57,13 +55,14 @@ pub(super) fn ends(ticket: &PendingTicket, device: &Device) -> Result<Ends, HubR
     let more = match ticket.protocol {
         Protocol::Ssh => return Err(HubReason::NotSupported),
         Protocol::Vnc => false,
-        Protocol::Rdp => device.rdp.audio_out || device.rdp.microphone || device.rdp.shared_drive,
+        Protocol::Rdp => {
+            let rdp = &device.rdp;
+            let old = matches!(rdp.security, RdpSecurity::Rdp | RdpSecurity::Vmconnect);
+            rdp.audio_out || rdp.microphone || rdp.shared_drive || old
+        }
     };
     if more || ticket.wake_sent {
         return Err(HubReason::Settings);
-    }
-    if ticket.view_only || !device.transfer.copy || !device.transfer.paste {
-        return Err(HubReason::Restricted);
     }
     Ok(Ends { client, shown })
 }

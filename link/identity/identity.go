@@ -108,12 +108,19 @@ func (d Device) WithNextHub(next tunnel.Address) (Device, bool) {
 
 // LoadDevice reads the device's identity; at the first call it makes the key and saves it.
 func LoadDevice(dir *statedir.Dir) (Device, error) {
-	var saved savedDevice
-	err := dir.Read(deviceFile, &saved)
+	device, err := SavedDevice(dir)
 	if errors.Is(err, statedir.ErrAbsent) {
-		device := Device{Key: tunnel.NewPrivateKey()}
+		device = Device{Key: tunnel.NewPrivateKey()}
 		return device, device.Save(dir)
 	}
+	return device, err
+}
+
+// SavedDevice reads the device's identity and never makes one: a program beside the link writes nothing in its
+// directory. It returns statedir.ErrAbsent for a computer that never joined.
+func SavedDevice(dir *statedir.Dir) (Device, error) {
+	var saved savedDevice
+	err := dir.Read(deviceFile, &saved)
 	if err != nil {
 		return Device{}, err
 	}

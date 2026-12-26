@@ -1,6 +1,9 @@
 //! From the client's request to the picture (K4 Section 15.2).
 
-use session_relay::{Cause, ClientReport, Desktop, Detail, GatewayLag, control::FromDevice};
+use session_relay::{
+    Cause, ClientReport, Desktop, Detail, GatewayLag,
+    control::{FromDevice, FromHub},
+};
 use sqlx::PgPool;
 
 use super::bench::{ADDRESS, CLIENT, VNC_PASSWORD, bench, move_shown};
@@ -94,7 +97,7 @@ async fn sec_011_a_device_that_moved_after_the_offer_gets_no_credential(pool: Pg
     migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
-async fn od_drs3_a_rule_that_came_after_the_offer_keeps_the_credential_at_the_hub(pool: PgPool) {
+async fn drs_009_the_shown_device_gets_the_rules_as_they_are_when_the_client_comes(pool: PgPool) {
     let bench = bench(&pool).await;
     let mut shown = bench.offered().await;
     sqlx::query("update devices.devices set transfer_copy = false where id = $1")
@@ -103,12 +106,11 @@ async fn od_drs3_a_rule_that_came_after_the_offer_keeps_the_credential_at_the_hu
         .await
         .unwrap();
     shown.redeems(&bench.token).await;
-    assert_eq!(shown.hears_refusal().await, 503);
-    let ended = ended(&pool, bench.session).await;
-    assert_eq!(
-        ended.events[0].3,
-        "The device's settings changed before the session opened."
-    );
+    let Some(FromHub::Open(open)) = shown.hears().await else {
+        panic!("the hub opens the session");
+    };
+    assert!(!open.policy.transfer.copy && open.policy.transfer.paste);
+    assert_eq!(open.values_here().get("disable-copy"), Some("true"));
 }
 
 #[sqlx::test(

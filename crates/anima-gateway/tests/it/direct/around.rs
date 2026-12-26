@@ -169,6 +169,25 @@ impl Client {
             .expect("sent");
     }
 
+    pub(super) async fn send_bytes(&mut self, bytes: &[u8]) {
+        let message = Message::binary(bytes.to_vec());
+        self.socket.send(message).await.expect("sent");
+    }
+
+    /// The next bytes of a picture that the client decodes itself.
+    pub(super) async fn next_bytes(&mut self) -> Vec<u8> {
+        loop {
+            let message = timeout(WAIT, self.socket.next())
+                .await
+                .expect("the device sends in time");
+            match message {
+                Some(Ok(Message::Binary(bytes))) => return bytes.to_vec(),
+                Some(Ok(Message::Text(_))) => {}
+                other => panic!("no bytes of a picture: {other:?}"),
+            }
+        }
+    }
+
     /// The next instruction, or the close code.
     pub(super) async fn next(&mut self) -> Result<Instruction, u16> {
         loop {
@@ -222,15 +241,25 @@ pub(super) const POLICY: Policy = Policy {
 };
 
 /// What the hub sends. Its `hostname` is of another computer: a direct session must not go there.
+///
+/// The hub also gives the gateway its own switches. They are here only for a passed picture, where the
+/// gateway alone can read the messages: a drawn session shows that the relay of the device is a guard too.
 pub(super) fn open(port: u16, policy: Policy) -> FromHub {
-    let values = [
+    let mut values = vec![
         ("hostname", "192.0.2.1"),
         ("port", "1"),
         ("password", "secret12"),
-    ]
-    .map(|(name, value)| (name.to_owned(), value.to_owned()))
-    .into_iter()
-    .collect();
+    ];
+    if policy.picture == Picture::Passed {
+        values.push(("pass-through", "true"));
+        if !policy.transfer.paste {
+            values.push(("disable-paste", "true"));
+        }
+    }
+    let values = values
+        .into_iter()
+        .map(|(name, value)| (name.to_owned(), value.to_owned()))
+        .collect();
     let params = ConnectParams {
         display: Display {
             width: 800,

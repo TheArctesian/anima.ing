@@ -3,7 +3,7 @@ use std::io::ErrorKind;
 use super::super::way::{Ends, HubReason, ends, refused};
 use super::bench::CLIENT;
 use crate::fleet::{
-    devices::Device,
+    devices::{Device, RdpSecurity},
     sessions::{
         AskedPicture, PendingTicket, Protocol,
         tests::fixture::{address, now, operator},
@@ -89,6 +89,8 @@ fn k4_15_1_a_session_that_needs_more_than_the_device_has_goes_through_the_hub() 
         |device: &mut Device| device.rdp.audio_out = true,
         |device: &mut Device| device.rdp.microphone = true,
         |device: &mut Device| device.rdp.shared_drive = true,
+        |device: &mut Device| device.rdp.security = RdpSecurity::Rdp,
+        |device: &mut Device| device.rdp.security = RdpSecurity::Vmconnect,
     ] {
         let mut device = silent(COMPUTER);
         more(&mut device);
@@ -106,24 +108,15 @@ fn k4_15_1_a_session_that_needs_more_than_the_device_has_goes_through_the_hub() 
 }
 
 #[test]
-fn od_drs3_a_rule_that_limits_the_session_keeps_it_at_the_hub() {
-    let vnc = ticket(Protocol::Vnc);
+fn drs_009_a_rule_that_limits_the_session_does_not_keep_it_at_the_hub() {
     let viewing = PendingTicket {
         view_only: true,
-        ..vnc.clone()
+        ..ticket(Protocol::Vnc)
     };
-    assert_eq!(
-        ends(&viewing, &device(COMPUTER)),
-        Err(HubReason::Restricted)
-    );
-    for limit in [
-        |device: &mut Device| device.transfer.copy = false,
-        |device: &mut Device| device.transfer.paste = false,
-    ] {
-        let mut device = device(COMPUTER);
-        limit(&mut device);
-        assert_eq!(ends(&vnc, &device), Err(HubReason::Restricted));
-    }
+    let mut limited = device(COMPUTER);
+    limited.transfer.copy = false;
+    limited.transfer.paste = false;
+    assert!(ends(&viewing, &limited).is_ok());
 }
 
 #[test]

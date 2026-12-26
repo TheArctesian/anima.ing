@@ -6,13 +6,6 @@ use session_relay::{Desktop, Picture, Policy, Transfer};
 
 use crate::fleet::devices::{Device, TransferPolicy};
 
-const NOTHING: Transfer = Transfer {
-    copy: false,
-    paste: false,
-    upload: false,
-    download: false,
-};
-
 pub(super) const fn policy_of(desktop: Desktop, device: &Device, view_only: bool) -> Policy {
     let TransferPolicy {
         upload,
@@ -25,17 +18,14 @@ pub(super) const fn policy_of(desktop: Desktop, device: &Device, view_only: bool
         desktop,
         view_only,
         picture: Picture::Drawn,
-        transfer: if view_only {
-            NOTHING
-        } else {
-            Transfer {
-                upload,
-                download,
-                copy,
-                paste,
-            }
+        transfer: Transfer {
+            upload,
+            download,
+            copy,
+            paste,
         },
-        microphone: rdp && device.rdp.microphone && !view_only,
-        shared_drive: rdp && device.rdp.shared_drive && !view_only,
+        microphone: rdp && device.rdp.microphone,
+        shared_drive: rdp && device.rdp.shared_drive,
     }
+    .settled()
 }

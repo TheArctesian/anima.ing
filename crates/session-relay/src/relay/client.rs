@@ -18,19 +18,16 @@ const REPORT_DIGITS: usize = 9;
 /// The quality presets the client may switch a session to (RA-069, K4 Section 4).
 const PRESETS: [&str; 4] = ["low", "balanced", "sharp", "lossless"];
 
-const INPUT_ARITY: [(&str, usize); 5] = [
-    ("key", 2),
-    ("mouse", 3),
-    ("touch", 7),
-    ("sync", 1),
-    ("nop", 0),
-];
+const KEY: &str = "key";
+const MOUSE: &str = "mouse";
+const INPUT_ARITY: [(&str, usize); 5] =
+    [(KEY, 2), (MOUSE, 3), ("touch", 7), ("sync", 1), ("nop", 0)];
 
 impl Relay {
     pub(crate) fn on_client(&mut self, i: Instruction) -> ClientStep {
         match i.opcode.as_str() {
             "" => internal(i),
-            "key" | "mouse" | "touch" | "size" if self.policy.view_only => ClientStep::Drop,
+            KEY | MOUSE | "touch" | "size" if self.policy.view_only => ClientStep::Drop,
             "size" => size(&i),
             "display" if self.policy.desktop == Desktop::Vnc => match i.args.as_slice() {
                 [choice] if choice == "all" || decimal(choice, 10).is_some() => {
@@ -56,11 +53,17 @@ impl Relay {
             "blob" => self.on_stream(i, 2, false),
             "end" => self.on_stream(i, 1, true),
             opcode => match INPUT_ARITY.iter().find(|(name, _)| *name == opcode) {
-                Some(&(_, arity)) if i.args.len() >= arity => {
-                    self.held.see(&i);
-                    ClientStep::Forward(i)
-                }
-                _ => invalid(),
+                Some(&(_, arity)) if i.args.len() < arity => invalid(),
+                Some((KEY, _)) => self
+                    .held
+                    .key(i)
+                    .map_or(ClientStep::Drop, ClientStep::Forward),
+                Some((MOUSE, _)) => self
+                    .held
+                    .mouse(i)
+                    .map_or(ClientStep::Drop, ClientStep::Forward),
+                Some(_) => ClientStep::Forward(i),
+                None => invalid(),
             },
         }
     }

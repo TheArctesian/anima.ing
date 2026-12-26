@@ -38,9 +38,9 @@ describe('the way of a session (DRS-008, DRS-011)', () => {
   });
 
   it("DRS-011: the hub's reason is kept, and an older hub that refuses the call is one too", async () => {
-    const restricted = ways({ ask: () => Promise.resolve({ ok: true, value: { address: null, hubReason: 'RESTRICTED' } }) });
-    expect(await restricted.find('d-1', 's-1')).toEqual(through('RESTRICTED'));
-    expect(restricted.open).not.toHaveBeenCalled();
+    const needsHub = ways({ ask: () => Promise.resolve({ ok: true, value: { address: null, hubReason: 'SETTINGS' } }) });
+    expect(await needsHub.find('d-1', 's-1')).toEqual(through('SETTINGS'));
+    expect(needsHub.open).not.toHaveBeenCalled();
     const older = ways({ ask: () => Promise.resolve({ ok: false, error: { code: 'malformed', message: 'Unknown field' } }) });
     expect(await older.find('d-1', 's-1')).toEqual(through('NOT_SUPPORTED'));
   });

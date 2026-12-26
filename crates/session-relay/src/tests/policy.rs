@@ -4,7 +4,7 @@ use guac_protocol::Instruction;
 use proptest::prelude::*;
 
 use super::{decoded, rdp, relay_for};
-use crate::relay::{ClientStep, Relay};
+use crate::relay::{ClientStep, GatewayStep, Relay};
 use crate::{Cause, Desktop};
 
 const CLOSE: ClientStep = ClientStep::End {
@@ -113,6 +113,32 @@ fn ra_021_an_upload_opens_a_stream_for_blob_and_end() {
         "4.file,1.3,10.text/plain;",
     ] {
         assert_eq!(client(&mut rdp(|_| {}), wire), CLOSE, "{wire}");
+    }
+}
+
+#[test]
+fn ra_061_view_only_moves_nothing_also_when_each_other_switch_is_on() {
+    let mut relay = rdp(|policy| policy.view_only = true);
+    assert_eq!(
+        client(&mut relay, "9.clipboard,1.0,10.text/plain;"),
+        ClientStep::Drop
+    );
+    assert_eq!(
+        relay.on_gateway(decoded("9.clipboard,1.1,10.text/plain;")),
+        GatewayStep::Drop
+    );
+    assert!(matches!(
+        relay.on_gateway(decoded("4.file,1.2,10.text/plain,4.a.sh;")),
+        GatewayStep::Refuse(_)
+    ));
+    for wire in [
+        "5.audio,1.1,9.audio/L16;",
+        "4.file,1.0,10.text/plain,4.a.sh;",
+        "3.get,1.0,1./;",
+        "3.put,1.0,1.1,10.text/plain,5./a.sh;",
+    ] {
+        let mut relay = rdp(|policy| policy.view_only = true);
+        assert_eq!(client(&mut relay, wire), CLOSE, "{wire}");
     }
 }
 

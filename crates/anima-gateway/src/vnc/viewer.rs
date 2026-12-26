@@ -99,8 +99,8 @@ impl Viewer {
                 Kind::Clipboard => self.permitted.paste,
             };
             self.left = message.length - self.unread.len();
+            self.passes = self.passes && self.notes_held();
             if self.passes {
-                self.note_held();
                 to_device.extend_from_slice(&self.unread);
             }
             self.unread.clear();
@@ -124,7 +124,8 @@ impl Viewer {
         to_device
     }
 
-    fn note_held(&mut self) {
+    /// `false` for a key past the bound: the end of the session could not release it (RA-061).
+    fn notes_held(&mut self) -> bool {
         if let Ok(pointer) = <[u8; POINTER_BYTES]>::try_from(self.unread.as_slice()) {
             if pointer[0] == 5 {
                 self.pointer = pointer;
@@ -133,10 +134,14 @@ impl Viewer {
             <[u8; KEY_BYTES]>::try_from(self.unread.as_slice())
         {
             self.keys.retain(|held| *held != key);
-            if down != 0 && self.keys.len() < MOST_KEYS_DOWN {
+            if down != 0 {
+                if self.keys.len() == MOST_KEYS_DOWN {
+                    return false;
+                }
                 self.keys.push(key);
             }
         }
+        true
     }
 }
 

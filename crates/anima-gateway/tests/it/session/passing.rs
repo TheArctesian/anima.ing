@@ -15,11 +15,11 @@ use super::base64;
 use super::hub_side::{HubSide, session, session_over, values};
 
 const WAIT: Duration = Duration::from_secs(10);
-const GREETING: &[u8] = b"RFB 003.889\n\x01\x01\0\0\0\0";
-const ANSWER: &[u8] = b"RFB 003.889\n\x01\x81";
+pub(crate) const GREETING: &[u8] = b"RFB 003.889\n\x01\x01\0\0\0\0";
+pub(crate) const ANSWER: &[u8] = b"RFB 003.889\n\x01\x81";
 const PASS: (&str, &str) = ("pass-through", "true");
 const PASSWORD: (&str, &str) = ("password", "secret12");
-const KEY: [u8; 8] = [4, 1, 0, 0, 0, 0, 0, 0x61];
+pub(crate) const KEY: [u8; 8] = [4, 1, 0, 0, 0, 0, 0, 0x61];
 const KEY_UP: [u8; 8] = [4, 0, 0, 0, 0, 0, 0, 0x61];
 
 struct Session {
@@ -29,6 +29,17 @@ struct Session {
 }
 
 /// A device that announces `version` and takes the VNC password; it stops after the sign-in.
+pub(crate) async fn signed_in(listener: &TcpListener, version: &[u8; 12]) -> TcpStream {
+    let (mut mac, _) = listener.accept().await.expect("the gateway");
+    mac.write_all(version).await.expect("the version");
+    mac.write_all(&[1, 2]).await.expect("the method");
+    mac.read_exact(&mut [0; 13]).await.expect("the choice");
+    mac.write_all(&[7; 16]).await.expect("the challenge");
+    mac.read_exact(&mut [0; 16]).await.expect("the answer");
+    mac.write_all(&[0; 4]).await.expect("accepted");
+    mac
+}
+
 async fn opened(version: &[u8; 12], extra: &[(&str, &str)], pipe: usize) -> Session {
     let listener = TcpListener::bind("127.0.0.1:0").await.expect("a port");
     let address = listener.local_addr().expect("an address");
@@ -41,13 +52,7 @@ async fn opened(version: &[u8; 12], extra: &[(&str, &str)], pipe: usize) -> Sess
     hub.open("vnc", values(address, &asked))
         .await
         .expect("ready");
-    let (mut mac, _) = listener.accept().await.expect("the gateway");
-    mac.write_all(version).await.expect("the version");
-    mac.write_all(&[1, 2]).await.expect("the method");
-    mac.read_exact(&mut [0; 13]).await.expect("the choice");
-    mac.write_all(&[7; 16]).await.expect("the challenge");
-    mac.read_exact(&mut [0; 16]).await.expect("the answer");
-    mac.write_all(&[0; 4]).await.expect("accepted");
+    let mac = signed_in(&listener, version).await;
     Session { hub, served, mac }
 }
 

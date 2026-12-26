@@ -68,7 +68,7 @@ pub(crate) struct Relay {
 impl Relay {
     pub(crate) const fn new(policy: Policy) -> Self {
         Self {
-            policy,
+            policy: policy.settled(),
             prompted: BTreeSet::new(),
             client_streams: BTreeSet::new(),
             dropped_client_streams: BTreeSet::new(),

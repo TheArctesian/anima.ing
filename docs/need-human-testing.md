@@ -15159,7 +15159,8 @@ display server at the end of a direct session.
 5. Open the session again, and hold Shift on A. Stop the network of A for one minute. Expected: on B, the Shift key is not held after that time.
 6. Turn on a commercial VPN with a strict NAT on A, and open the session. Expected: the session opens after about 5 seconds, and "Connection" shows "Through the hub" with "no direct
    network path". Close it and open it again. Expected: it opens with no wait.
-7. Set B to view only in its settings, and open the session with no VPN. Expected: "Through the hub" with "the hub applies the rules of this session".
+7. Set B to view only in its settings, and open the session with no VPN. Expected: "Direct", and keys and the pointer of A do nothing on B. Turn view only off and copying off, and copy a
+   line of text on B. Expected: "Direct", and the text does not arrive on A.
 8. Open the session from a browser or a phone. Expected: it works, and "Connection" shows "Through the hub" with "only the desktop app can go direct".
 9. Open an RDP session with sound to a Windows computer. Expected: "Through the hub", because sound needs the hub. Turn the sound off in the settings of the device and open it again.
    Expected: "Direct".

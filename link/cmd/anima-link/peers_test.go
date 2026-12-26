@@ -265,13 +265,13 @@ func TestLNK004TheRevocationOfTheClientEndsItsDirectSession(t *testing.T) {
 
 func TestDRS008TheCommandsCarryADirectSession(t *testing.T) {
 	hub := startHub(t)
-	_, device := connected(t, hub)
+	state, device := connected(t, hub)
 	_, caller := enrolled(t, hub)
 	input, orders := io.Pipe()
 	output, printed := io.Pipe()
 	ended := make(chan int, 1)
 	go func() {
-		ended <- run(t.Context(), []string{"session"}, stdio{input, printed, io.Discard})
+		ended <- run(t.Context(), []string{"session", "-state", state}, stdio{input, printed, io.Discard})
 		printed.Close()
 	}()
 	says := bufio.NewReader(output)

@@ -2451,10 +2451,8 @@ export type SessionHubReason =
   | 'NOT_ANSWERED'
   /** An SSH session, or the link or the gateway of the device is of an earlier release. */
   | 'NOT_SUPPORTED'
-  /** A rule limits the session, and the hub applies it (OD-DRS3). */
-  | 'RESTRICTED'
   | 'SAME_DEVICE'
-  /** The session needs sound, the microphone, the shared drive or a device that was just woken. */
+  /** The session needs sound, the microphone, the shared drive, the RDP security rdp or vmconnect, or a device that was just woken. */
   | 'SETTINGS';
 
 /** Which network carries a remote display session from the hub to its device (TRL-005). */

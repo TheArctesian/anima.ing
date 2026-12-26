@@ -133,7 +133,7 @@ From the client, the hub:
 
 - answers the internal instruction `0.,4.ping,<n>.<ts>;` with the same instruction, and does not forward it;
 - forwards only allow-listed instructions (R-035), each with at least the argument count guacd's handler reads: `key` (2), `mouse` (3), `touch` (7), `size` (2–3), `clipboard` (2), `blob` (2), `end` (1), `ack` (3), `sync` (1), `nop`, `disconnect`, `argv` (3);
-  - records, from each `key` and `mouse` that it forwards, the keys that are down (at most 64) and the buttons that are down with the last place of the pointer (RA-061, R-919); a value that is not a plain decimal number changes no record;
+  - records, from each `key` and `mouse` that it forwards, the keys that are down (at most 64) and the buttons that are down with the last place of the pointer (RA-061, R-919). It drops a `key` or a `mouse` that the record cannot hold, and the session stays: a value that is not a plain decimal number, a key state that is not 0 or 1, and a press of one more key while 64 are down. A place left of the screen or above it (a negative number) goes on as 0, so a drag that ends there still releases its button;
   - `size` is rebuilt from plain decimal numbers and forwarded only when width and height are 1..8192 and DPI, when present, is 48..480 (R-018);
   - `blob` and `end` only on streams the client opened;
   - `argv` only for `color-scheme`, or once per gateway `required` for `username`, `password`, `passphrase` or `domain` (GW-013 before GW-015); (Phase 2) for RDP `username`, `password`, `domain`; for VNC `username`, `password` (GW-015);
@@ -610,7 +610,7 @@ client ─ws─ link of the viewer ══ direct path ══ link of the shown d
 1. The client calls `startSession` as before. Nothing in Section 1 changes.
 2. The link of the client's computer makes a new key for this session. The client calls `openDirectSession(sessionId, viewerKey)`.
 3. The hub answers with the address of the shown device for this session, or with the reason why the session must use the hub.
-4. The link of the client's computer connects to the address, also through a relay at first. When the path is direct, it opens one port on `127.0.0.1`, and the
+4. The link of the client's computer connects to the address, also through a relay at first: the relay of its own hub, not the one that the address names. When the path is direct, it opens one port on `127.0.0.1`, and the
    client opens the request of Section 2 there, with the same query and the same subprotocols.
 5. When that did not happen 5 seconds after step 2, the client opens `/tunnel` of the hub with the same ticket (DRS-011). It then goes through the hub to that device
    for 5 minutes, so that not each start waits for a path that is not there.
@@ -624,9 +624,8 @@ the session goes through the hub; the ticket then stays good. The hub offers a d
 | The request came over the link, from a device that the hub permits | `CLIENT_NOT_ON_LINK` |
 | The host of the shown device is an address of the link | `DEVICE_NOT_ON_LINK` |
 | The two devices are different | `SAME_DEVICE` |
-| The session needs no function that the gateway of the shown device lacks: for RDP, sound, the microphone and the shared drive are off | `SETTINGS` |
+| The session needs no function that the gateway of the shown device lacks: for RDP, sound, the microphone and the shared drive are off, and the security is not `rdp` or `vmconnect` | `SETTINGS` |
 | No packet to wake the device was sent for this ticket | `SETTINGS` |
-| The device has no rule that limits the session: view only is off, and copy and paste are on. This condition goes away when the security review of DRS-T6 passes (OD-DRS3) | `RESTRICTED` |
 | It is an RDP or VNC session (terminal sessions are DRS-T7), and the link of the hub, and the link and the gateway of the shown device, can carry a direct session | `NOT_SUPPORTED` |
 | The shown device gave its address in 4 seconds | `NOT_ANSWERED` |
 
@@ -668,6 +667,10 @@ in each line, with at most 65,536 bytes, in both directions. The hub link carrie
 - The hub closes the stream with no line when the ticket was used at `/tunnel`, ended or expired before `redeem`.
 - `cause` and `detail` are names from a fixed list. The device sends no text of its own, so no text of a device or of a display server reaches the hub this way (D-11).
 - A line that does not read, an unknown `type`, or a line out of its order ends the session with `GATEWAY_ERROR`.
+- When the device does not say `opened` or `ended` in 15 seconds after `open`, the hub ends the session with `GATEWAY_ERROR`.
+- The hub records only a cause that the relay of the device can know. `ended` with `host_key_mismatch` or `hub_shutdown`, with `server_certificate_mismatch` for
+  VNC, with `vnc_user_name_not_used` for RDP, or with the detail `signalled` when the hub sent no `end`, is recorded as `GATEWAY_ERROR`. So a device
+  cannot put the alarm of a changed host key in the record of the hub.
 - `open` holds the credential of the device. It leaves the hub only after the ticket was redeemed (SEC-002), goes only to the device that it belongs to
   (SEC-011), and never to the client (DRS-010, SEC-005). Neither link logs a line.
 - When the control stream closes, the session ends at both ends: at the device at once, with the releases of RA-061, and at the hub with `GATEWAY_ERROR`.
@@ -681,7 +684,10 @@ in each line, with at most 65,536 bytes, in both directions. The hub link carrie
   to the display server.
 - The display server is always the local one. The process ignores a host in `values`, and the link connects only to a port in the list of open ports of that computer
   (HMD-049). So a hub cannot use this way to reach another computer or another port.
-- The rules of the session (Section 4: view only, copy, paste, upload, download, the limits of size and silence, the held keys) come with `open`. The same code as at the hub applies them.
+- The rules of the session (Section 4: view only, copy, paste, upload, download, the limits of size and silence, the held keys) come with `open`. The same code as at the hub applies them. So a session with a rule
+  goes direct as each other session does (DRS-009, OD-DRS3).
+- The port of 15.1 step 4 at the client's computer stays taken until the session ends, so no other program of that computer can take it and answer in place of the device. It gives
+  one stream; a later connection is closed.
 - The credential is in the memory of that process and of the gateway only. It is not in an argument, in the environment or in a file.
 
 ### 15.4 What the client and the hub show
@@ -698,5 +704,7 @@ in each line, with at most 65,536 bytes, in both directions. The hub link carrie
 - Another key gets no answer. A second stream of the right key is refused. A token that is wrong gives 403.
 - `endSession`, the removal of each of the two devices, and the end of the control stream each end the session in 1 second, and each held key is released.
 - A `values` with another host, and a port that is not open on the computer, do not connect.
-- With view only, no input reaches the display server. With copy off, no text of the device's clipboard leaves it.
+- With view only, no input reaches the display server. With paste off, no text of the client reaches it. With copy off, no text of the device's clipboard leaves it.
+- A device that does not say `opened`, and one that names a cause that it cannot know, each get `GATEWAY_ERROR`.
+- A device that names a different relay in its address does not make the client's computer connect there.
 - No line of a log holds the address, the token or the credential.

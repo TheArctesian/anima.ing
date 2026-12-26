@@ -17,7 +17,7 @@ use tokio::{
 };
 use zeroize::Zeroizing;
 
-use super::{LinkError, PROGRAM, environment, from_main};
+use super::{LinkError, PROGRAM, environment, folders, from_main};
 
 const KEY_WAIT: Duration = Duration::from_secs(3);
 /// How long a key waits for the address that the hub gives for it.
@@ -36,8 +36,8 @@ impl Viewers {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    async fn key(&self, program: &Path) -> Result<String, LinkError> {
-        let (key, viewer) = Viewer::start(program).await?;
+    async fn key(&self, program: &Path, folder: &Path) -> Result<String, LinkError> {
+        let (key, viewer) = Viewer::start(program, folder).await?;
         {
             let mut waiting = self.waiting();
             if waiting.len() >= WAITING_LIMIT {
@@ -75,11 +75,13 @@ struct Viewer {
 }
 
 impl Viewer {
-    async fn start(program: &Path) -> Result<(String, Self), LinkError> {
+    /// `folder` is the folder of this computer's own link, which names the relay (K4 Section 15.1).
+    async fn start(program: &Path, folder: &Path) -> Result<(String, Self), LinkError> {
         let mut child = Command::new(program)
             .env_clear()
             .envs(environment(|name| std::env::var_os(name)))
-            .arg("session")
+            .args(["session", "-state"])
+            .arg(folder)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
@@ -142,7 +144,7 @@ pub async fn link_session_key<R: Runtime>(
 ) -> Result<String, LinkError> {
     from_main(webview.label())?;
     let program = crate::carried::program(PROGRAM).ok_or(LinkError::NotCarried)?;
-    viewers.key(&program).await
+    viewers.key(&program, &folders()?.device).await
 }
 
 #[derive(Deserialize)]

@@ -162,7 +162,7 @@ func view(t *testing.T, key tunnel.PrivateKey, address tunnel.Address) (client n
 	read, write := io.Pipe()
 	done := make(chan error, 1)
 	go func() {
-		err := directsession.Viewer{Key: key}.Connect(t.Context(), address, write)
+		err := directsession.Viewer{Key: key, Relay: address.Relay()}.Connect(t.Context(), address, write)
 		write.CloseWithError(io.EOF)
 		done <- err
 	}()

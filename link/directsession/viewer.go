@@ -25,6 +25,9 @@ const (
 type Viewer struct {
 	// Key is made for this session, and the hub gave it to the shown device.
 	Key tunnel.PrivateKey
+	// Relay is the relay of this computer's own hub. The shown device writes the address, and the viewer connects to no
+	// relay that the device names.
+	Relay tunnel.Relay
 	// SameUser checks that a process of the OS user of the link holds the other end of a connection. Nil checks nothing.
 	SameUser func(net.Conn) error
 }
@@ -50,6 +53,10 @@ func (v Viewer) Address(in *bufio.Reader, out io.Writer) (tunnel.Address, error)
 // as one line, joins the first connection of the client to it, and returns when the session has ended. It returns
 // ErrNoDirectPath when the way to the device stays on a relay: the client then goes through the hub (DRS-011).
 func (v Viewer) Connect(ctx context.Context, address tunnel.Address, out io.Writer) error {
+	address, err := address.Through(v.Relay)
+	if err != nil {
+		return err
+	}
 	device, err := tunnel.NewDevice(tunnel.DeviceConfig{Key: v.Key, Hub: address})
 	if err != nil {
 		return err
@@ -77,7 +84,8 @@ func (v Viewer) Connect(ctx context.Context, address tunnel.Address, out io.Writ
 	if err != nil {
 		return err
 	}
-	listener.Close()
+	// The port stays taken until the session ends, or a program of another user could take it and look like the session.
+	go refuse(listener)
 	stop := context.AfterFunc(ctx, func() {
 		near.Close()
 		far.Close()
@@ -85,6 +93,17 @@ func (v Viewer) Connect(ctx context.Context, address tunnel.Address, out io.Writ
 	defer stop()
 	tunnel.Join(near, far)
 	return nil
+}
+
+// refuse closes each connection until the listener closes: a session has one client.
+func refuse(listener net.Listener) {
+	for {
+		more, err := listener.Accept()
+		if err != nil {
+			return
+		}
+		more.Close()
+	}
 }
 
 func direct(ctx context.Context, device *tunnel.Device) bool {
