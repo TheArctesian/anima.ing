@@ -151,6 +151,11 @@
     block-size: auto;
   }
 
+  .viewport:not(.large) img {
+    max-block-size: 100%;
+    object-fit: contain;
+  }
+
   .large img {
     inline-size: 200%;
     max-inline-size: none;
