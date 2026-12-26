@@ -4,7 +4,7 @@
 
   interface Option {
     value: Value;
-    label: string;
+    label: string | Snippet;
     /** How many things this option would show, in tabular figures (UI-025). */
     count?: number;
   }
@@ -55,7 +55,7 @@
       }}
       onkeydown={(event) => onkeydown(event, index)}
     >
-      {@render preview?.(option.value)}{option.label}{#if option.count !== undefined}<span class="count">{option.count}</span>{/if}
+      {@render preview?.(option.value)}{#if typeof option.label === 'string'}{option.label}{:else}{@render option.label()}{/if}{#if option.count !== undefined}<span class="count">{option.count}</span>{/if}
     </button>
   {/each}
 </div>

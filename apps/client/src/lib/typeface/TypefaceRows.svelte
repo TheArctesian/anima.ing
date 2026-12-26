@@ -27,11 +27,14 @@
   }
 </script>
 
+<!-- Keep both halves readable when large text wraps the font name. -->
+{#snippet dyslexic()}<span>Open<wbr />Dyslexic</span>{/snippet}
+
 {#each TEXT_ROLES as role, index (role.id)}
   <SettingRow label={role.label}>
     <Segmented
       label={role.label}
-      options={role.choices.map((typeface) => ({ value: typeface.id, label: typeface.label }))}
+      options={role.choices.map((typeface) => ({ value: typeface.id, label: typeface.id === 'opendyslexic' ? dyslexic : typeface.label }))}
       value={choice[role.id]}
       onchange={(typeface) => { choose(role.id, typeface as Typeface<typeof role.id>); }}
     />
