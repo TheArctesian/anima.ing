@@ -83,7 +83,7 @@
 <svelte:document onpointerdown={onOutside} />
 
 <!-- The project filter (02 section 5.3): a click picks one project; Shift-click or Shift+Enter adds or removes one. -->
-<Tooltip text="Filter threads by project">
+<Tooltip text="Filter threads by project" side="below">
   <button
     type="button"
     class="trigger"

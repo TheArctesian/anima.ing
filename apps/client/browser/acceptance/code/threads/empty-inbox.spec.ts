@@ -37,7 +37,13 @@ for (const large of [false, true]) {
     const reset = page.getByRole('button', { name: 'Show all projects' });
     const label = page.getByText('No active threads in ' + project, { exact: true });
     await expect(label).toBeVisible();
-    await reset.focus();
+    const tip = page.getByRole('tooltip', { name: 'Filter threads by project' });
+    await expect(filter).toBeFocused();
+    for (let i = 0; i < 4 && !await reset.evaluate(el => el === document.activeElement); i++) {
+      await page.keyboard.press('Tab');
+    }
+    await expect(reset).toBeFocused();
+    await expect(tip).toHaveCount(0);
     await page.screenshot({ path: info.outputPath('filtered.png'), scale: 'css' });
     expect(await label.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
     const history = page.getByRole('group', { name: 'History', exact: true });
@@ -50,6 +56,15 @@ for (const large of [false, true]) {
     await expect(reset).toHaveCount(0);
     await expect(active).toBeVisible();
     await expect(filter).toHaveAccessibleName('Filter threads by project');
+    await expect(filter).toBeFocused();
+    await expect(tip).toBeVisible();
+    await expect(tip).toHaveCSS('opacity', '1');
+    const hint = await tip.boundingBox();
+    expect(hint).not.toBeNull();
+    if (arrows && hint) expect(hint.y).toBeGreaterThanOrEqual(arrows.y + arrows.height);
+    await page.screenshot({ path: info.outputPath('tip.png'), scale: 'css' });
+    await page.keyboard.press('Escape');
+    await expect(tip).toHaveCount(0);
     await expect(filter).toBeFocused();
     await page.screenshot({ path: info.outputPath('restored.png'), scale: 'css' });
   });
