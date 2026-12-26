@@ -198,7 +198,7 @@
 {:else if shell !== null}
   {@const { hub, api, clock, sessions, navigate, extensions, publishing } = shell}
   <CommandLineSync />
-  <div class="shell">
+  <div class="shell" class:vnc={sessions.active?.protocol === 'VNC'}>
     <Nav
       pathname={page.url.pathname}
       now={clock.current}
@@ -304,6 +304,18 @@
       --page-gutter: var(--space-5);
       padding-block-start: calc(var(--space-1) + var(--border-focus));
       padding-block-end: calc(var(--space-8) + var(--phone-bar-block-size));
+    }
+  }
+
+  @media (min-width: 768px) {
+    /* Give the viewer the whole stage. Only the native window controls need room. */
+    :global(:root) .shell.vnc > main {
+      padding: var(--titlebar-block-size) 0 0;
+    }
+
+    /* The empty part of the tab strip takes over window dragging on macOS. */
+    :global(:root[data-titlebar='overlay']) .shell.vnc .drag {
+      display: none;
     }
   }
 
