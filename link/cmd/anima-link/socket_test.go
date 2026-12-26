@@ -295,3 +295,14 @@ func TestDRS002AUDPPortOutOfRangeIsRefused(t *testing.T) {
 		t.Errorf("exit %d, want 2 (the usage)", code)
 	}
 }
+
+func TestTheSessionCommandEndsWithItsInput(t *testing.T) {
+	for given, want := range map[string]int{"": 1, "not an address\n": 1} {
+		if code := run(t.Context(), []string{"session"}, stdio{strings.NewReader(given), io.Discard, io.Discard}); code != want {
+			t.Errorf("with the input %q the command ended with %d, want %d", given, code, want)
+		}
+	}
+	if code := run(t.Context(), []string{"session", "address"}, stdio{strings.NewReader(""), io.Discard, io.Discard}); code != 2 {
+		t.Errorf("an address as an argument ended with %d, want wrong use", code)
+	}
+}

@@ -129,25 +129,28 @@ func TestTheDialSocketRefusesALineThatIsNotARequest(t *testing.T) {
 	}
 }
 
-func TestDRS008TheDialSocketTakesTheKeyOfTheViewer(t *testing.T) {
-	asked := make(chan tunnel.DeviceKey, 1)
-	socket := serveSocket(t, dial.Destinations{Session: func(_ context.Context, device netip.Addr, viewer tunnel.DeviceKey) (net.Conn, func(), error) {
-		if device == theDevice {
-			asked <- viewer
-		}
+func TestDRS008TheDialSocketTakesTheTwoDevicesAndTheKeyOfTheViewer(t *testing.T) {
+	asked := make(chan dial.Showing, 1)
+	socket := serveSocket(t, dial.Destinations{Session: func(_ context.Context, showing dial.Showing) (net.Conn, func(), error) {
+		asked <- showing
 		return nil, nil, dial.ErrRefused
 	}})
+	client := netip.MustParseAddr("fd41:4e49:4d41::9")
+	between := "session " + theDevice.String() + " " + client.String() + " "
 	key := tunnel.NewPrivateKey().Public()
 	text, _ := key.MarshalText()
 	for _, wrong := range []string{"nodekey:12", strings.ToUpper(string(text)), strings.TrimPrefix(string(text), "nodekey:"), "nodekey:" + strings.Repeat("0", 64)} {
-		if word, _, _ := request(t, socket, "session "+theDevice.String()+" "+wrong+"\n"); word != "bad_request\n" {
+		if word, _, _ := request(t, socket, between+wrong+"\n"); word != "bad_request\n" {
 			t.Errorf("for the key %q the socket said %q", wrong, word)
 		}
 	}
-	if word, _, _ := request(t, socket, "session "+theDevice.String()+" "+string(text)+"\n"); word != "refused\n" {
+	if word, _, _ := request(t, socket, "session "+theDevice.String()+" "+string(text)+"\n"); word != "bad_request\n" {
+		t.Errorf("with no client the socket said %q", word)
+	}
+	if word, _, _ := request(t, socket, between+string(text)+"\n"); word != "refused\n" {
 		t.Errorf("the socket said %q, want the answer of the device", word)
 	}
-	if got := <-asked; got != key {
-		t.Error("the device was asked for another key")
+	if got, want := <-asked, (dial.Showing{Device: theDevice, Client: client, Viewer: key}); got != want {
+		t.Errorf("the socket asked for %v, want %v", got, want)
 	}
 }

@@ -256,3 +256,22 @@ func loadDevice(t *testing.T, state string) identity.Device {
 	}
 	return device
 }
+
+// enrolled gives a second device of the hub: its key and its link address.
+func enrolled(t *testing.T, hub runningHub) (key, address string) {
+	t.Helper()
+	state, _ := startDevice(t, hub)
+	public, _ := loadDevice(t, state).Key.Public().MarshalText()
+	text, _ := hub.ctl(t, "devices.list")
+	var listed []struct{ Key, Address string }
+	if err := json.Unmarshal([]byte(text), &listed); err != nil {
+		t.Fatal(err)
+	}
+	for _, device := range listed {
+		if device.Key == string(public) {
+			return device.Key, device.Address
+		}
+	}
+	t.Fatal("the hub does not list the device")
+	return "", ""
+}

@@ -8,8 +8,9 @@
 // link writes "wake <id> <mac>" on the reverse port; the device sends the Wake-on-LAN packet and answers on the
 // open port with "<id> ok" or "<id> refused", then closes. An older device ignores the line.
 //
-// A direct session (contracts/tunnel.md Section 15.2): the dial socket takes "session <link address> <viewer key>",
-// and the hub link writes "session <id> <viewer key>" on the reverse port. The stream is then the control stream.
+// A direct session (contracts/tunnel.md Section 15.2): the dial socket takes "session <link address of the shown
+// device> <link address of the client> <viewer key>", and the hub link writes "session <id> <viewer key>" on the
+// reverse port. The stream is then the control stream.
 package dial
 
 import (
@@ -153,6 +154,17 @@ func parseDial(line string) (netip.Addr, uint16, bool) {
 	device, err := netip.ParseAddr(fields[1])
 	port, valid := parsePort(fields[2])
 	return device, port, err == nil && valid
+}
+
+// parseShowing reads the dial socket's "session <link address> <link address of the client> <viewer key>".
+func parseShowing(fields []string) (Showing, bool) {
+	if len(fields) != 4 || fields[0] != "session" {
+		return Showing{}, false
+	}
+	device, deviceErr := netip.ParseAddr(fields[1])
+	client, clientErr := netip.ParseAddr(fields[2])
+	viewer, valid := parseKey(fields[3])
+	return Showing{device, client, viewer}, valid && deviceErr == nil && clientErr == nil
 }
 
 // parseWake reads the dial socket's "wake <link address> <mac>".

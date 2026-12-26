@@ -637,8 +637,8 @@ The address is a secret (LNK-008): it holds the preshared key of the session. It
 
 ### 15.2 The control stream
 
-The hub writes `session <link address> <viewer key>` on the dial socket of its link. The hub link writes `session <id> <viewer key>` on the reverse port of the
-shown device, which answers on the open port with `<id> ok`, or `<id> refused` when it has no gateway (the pattern of HMD-048). Then the stream carries one JSON object
+The hub writes `session <link address of the shown device> <link address of the client> <viewer key>` on the dial socket of its link. The hub link refuses a client
+that it does not permit now. It writes `session <id> <viewer key>` on the reverse port of the shown device, which answers on the open port with `<id> ok`, or `<id> refused` when it has no gateway (the pattern of HMD-048). Then the stream carries one JSON object
 in each line, with at most 65,536 bytes, in both directions. The hub link carries the bytes and does not read them.
 
 | `type` | From | Fields | When |
@@ -662,7 +662,7 @@ in each line, with at most 65,536 bytes, in both directions. The hub link carrie
 - `open` holds the credential of the device. It leaves the hub only after the ticket was redeemed (SEC-002), goes only to the device that it belongs to
   (SEC-011), and never to the client (DRS-010, SEC-005). Neither link logs a line.
 - When the control stream closes, the session ends at both ends: at the device at once, with the releases of RA-061, and at the hub with `GATEWAY_ERROR`.
-  So `endSession`, a restart of the hub and the removal of the shown device each end the session. The hub ends it itself when the device of the client is removed (LNK-004).
+  So `endSession`, a restart of the hub and the removal of the shown device each end the session. The hub link closes the control stream also when the device of the client is removed (LNK-004), as it closes each stream of that device.
 
 ### 15.3 What the shown device permits
 

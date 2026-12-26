@@ -2,9 +2,11 @@ package hublink
 
 import (
 	"errors"
+	"io/fs"
 	"net"
 	"net/netip"
 	"path/filepath"
+	"time"
 
 	"github.com/TheArctesian/anima/link/statedir"
 )
@@ -34,4 +36,23 @@ func (t target) dial() (net.Conn, error) {
 		return statedir.DialOwned(t.socket, targetDialLimit)
 	}
 	return net.DialTimeout("tcp", t.loopback, targetDialLimit)
+}
+
+func named(hub net.Conn, device netip.Addr, stream net.Conn) bool {
+	header := deviceHeader(device, addrPortOf(stream.RemoteAddr()).Port(), addrPortOf(stream.LocalAddr()))
+	_ = hub.SetWriteDeadline(time.Now().Add(targetDialLimit))
+	_, err := hub.Write(header)
+	_ = hub.SetWriteDeadline(time.Time{})
+	return err == nil
+}
+
+// dialFault gives a fixed reason for the log: the error's own text holds a path.
+func dialFault(err error) string {
+	if errors.Is(err, statedir.ErrExposed) {
+		return "other users can reach the hub's socket or its folder"
+	}
+	if errors.Is(err, fs.ErrNotExist) {
+		return "the hub's socket is not there; the hub makes it when it starts"
+	}
+	return "no answer"
 }

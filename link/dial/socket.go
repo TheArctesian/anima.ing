@@ -38,8 +38,15 @@ func ServeWithProviders(listener net.Listener, open Opener, preview PreviewOpene
 // UpdateOpener connects to the fixed OS controller on one enrolled peer.
 type UpdateOpener func(context.Context, netip.Addr) (net.Conn, func(), error)
 
+// Showing is a direct session that the hub asks for (K4 Section 15.2). Viewer is the key that the device Client
+// made for this session.
+type Showing struct {
+	Device, Client netip.Addr
+	Viewer         tunnel.DeviceKey
+}
+
 // SessionOpener opens the control stream of a direct session with one enrolled peer (K4 Section 15.2).
-type SessionOpener func(ctx context.Context, device netip.Addr, viewer tunnel.DeviceKey) (net.Conn, func(), error)
+type SessionOpener func(ctx context.Context, asked Showing) (net.Conn, func(), error)
 
 // Destinations lists the permitted destinations on a private hub socket.
 // A missing opener disables that operation.
@@ -74,7 +81,11 @@ func (s Destinations) dial(ctx context.Context, line string) (net.Conn, func(), 
 	if device, port, ok := parseDial(line); ok && s.Port != nil {
 		return s.Port(ctx, device, port)
 	}
-	return s.addressed(ctx, strings.Split(line, " "))
+	fields := strings.Split(line, " ")
+	if asked, ok := parseShowing(fields); ok && s.Session != nil {
+		return s.Session(ctx, asked)
+	}
+	return s.addressed(ctx, fields)
 }
 
 func (s Destinations) addressed(ctx context.Context, fields []string) (net.Conn, func(), error) {
@@ -86,10 +97,6 @@ func (s Destinations) addressed(ctx context.Context, fields []string) (net.Conn,
 		return nil, nil, ErrBadRequest
 	}
 	switch {
-	case fields[0] == "session" && s.Session != nil:
-		if viewer, valid := parseKey(fields[2]); valid {
-			return s.Session(ctx, address, viewer)
-		}
 	case fields[0] == "provider" && s.Provider != nil:
 		request, decodeErr := workspaceauth.Decode(fields[2])
 		if decodeErr == nil {

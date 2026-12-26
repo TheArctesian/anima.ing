@@ -3,9 +3,7 @@ package hublink
 
 import (
 	"context"
-	"errors"
 	"io"
-	"io/fs"
 	"log/slog"
 	"net"
 	"net/netip"
@@ -19,7 +17,6 @@ import (
 	"github.com/TheArctesian/anima/link/invites"
 	"github.com/TheArctesian/anima/link/presence"
 	"github.com/TheArctesian/anima/link/relaykeys"
-	"github.com/TheArctesian/anima/link/statedir"
 	"github.com/TheArctesian/anima/link/traffic"
 	"github.com/TheArctesian/anima/link/tunnel"
 	"github.com/TheArctesian/anima/link/wake"
@@ -297,25 +294,6 @@ func (l *Link) give(stream net.Conn) {
 	l.asked.Deliver(device, stream)
 }
 
-func named(hub net.Conn, device netip.Addr, stream net.Conn) bool {
-	header := deviceHeader(device, addrPortOf(stream.RemoteAddr()).Port(), addrPortOf(stream.LocalAddr()))
-	_ = hub.SetWriteDeadline(time.Now().Add(targetDialLimit))
-	_, err := hub.Write(header)
-	_ = hub.SetWriteDeadline(time.Time{})
-	return err == nil
-}
-
-// dialFault gives a fixed reason for the log: the error's own text holds a path.
-func dialFault(err error) string {
-	if errors.Is(err, statedir.ErrExposed) {
-		return "other users can reach the hub's socket or its folder"
-	}
-	if errors.Is(err, fs.ErrNotExist) {
-		return "the hub's socket is not there; the hub makes it when it starts"
-	}
-	return "no answer"
-}
-
 // InternetExit binds an operator request to the selected enrolled node.
 func (l *Link) InternetExit(ctx context.Context, target, caller tunnel.DeviceKey) (string, error) {
 	addr, ok := l.devices.AddressOf(target)
@@ -342,13 +320,33 @@ func (l *Link) OpenProvider(ctx context.Context, device netip.Addr, login worksp
 	return l.asked.OpenProvider(ctx, device, login, func(line string) error { return l.present.Write(device, line) })
 }
 
-// OpenSession asks a device to show itself to viewer without this hub (K4 Section 15.2). A relay that admits only
-// reported keys does not know the keys of one session, so with a relay controller the session goes through the hub.
-func (l *Link) OpenSession(ctx context.Context, device netip.Addr, viewer tunnel.DeviceKey) (net.Conn, func(), error) {
-	if l.keys != nil {
+// OpenSession asks a device to show itself to another device without this hub (K4 Section 15.2). A relay that admits
+// only reported keys does not know the keys of one session, so with a relay controller the session goes through the
+// hub. The control stream counts as a stream of the client's device too, so a revocation of each of the two ends the
+// session (LNK-004).
+func (l *Link) OpenSession(ctx context.Context, asked dial.Showing) (net.Conn, func(), error) {
+	client, permitted := l.devices.KeyOf(asked.Client)
+	if l.keys != nil || !permitted || l.devices.ExitOnly(client) || asked.Client == asked.Device {
 		return nil, nil, dial.ErrRefused
 	}
-	return l.asked.OpenSession(ctx, device, viewer, func(line string) error { return l.present.Write(device, line) })
+	control, release, err := l.asked.OpenSession(ctx, asked.Device, asked.Viewer, func(line string) error { return l.present.Write(asked.Device, line) })
+	if err != nil {
+		return nil, nil, err
+	}
+	if !l.streams.add(client, control) {
+		release()
+		return nil, nil, dial.ErrRefused
+	}
+	done := func() {
+		l.streams.remove(client, control)
+		release()
+	}
+	// The list is asked after the stream is recorded, as in forward.
+	if !l.devices.Permits(client) {
+		done()
+		return nil, nil, dial.ErrRefused
+	}
+	return control, done, nil
 }
 
 // OpenUpdate asks the enrolled node for its fixed OS update socket.

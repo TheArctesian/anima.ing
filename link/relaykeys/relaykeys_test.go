@@ -109,7 +109,11 @@ func whileTheControllerIsDown(t *testing.T, s site) {
 
 func TestDRS011ARelayThatKnowsItsKeysCarriesNoDirectSession(t *testing.T) {
 	s := startSite(t)
-	_, _, err := s.link.OpenSession(t.Context(), netip.MustParseAddr("fd41:4e49:4d41::7"), tunnel.NewPrivateKey().Public())
+	s.joined(t)
+	asked := dial.Showing{
+		Device: netip.MustParseAddr("fd41:4e49:4d41::7"), Client: s.devices.All()[0].Address, Viewer: tunnel.NewPrivateKey().Public(),
+	}
+	_, _, err := s.link.OpenSession(t.Context(), asked)
 	if !errors.Is(err, dial.ErrRefused) {
 		t.Fatalf("OpenSession gave %v, want ErrRefused", err)
 	}

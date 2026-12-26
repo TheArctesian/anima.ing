@@ -210,8 +210,11 @@ func placeGateway(t *testing.T) {
 	t.Cleanup(func() { os.Remove(gateway) })
 }
 
+// asked is a direct session as the hub asks for it: two link addresses and the key of the viewer.
+type asked struct{ device, client, viewer string }
+
 // askSession asks the hub's link for a direct session, and gives the word and the control stream after it.
-func askSession(t *testing.T, hub runningHub, device, viewer string) (string, net.Conn, *bufio.Reader) {
+func askSession(t *testing.T, hub runningHub, session asked) (string, net.Conn, *bufio.Reader) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
@@ -221,7 +224,7 @@ func askSession(t *testing.T, hub runningHub, device, viewer string) (string, ne
 	}
 	t.Cleanup(func() { control.Close() })
 	_ = control.SetDeadline(time.Now().Add(40 * time.Second))
-	if _, err := fmt.Fprintf(control, "session %s %s\n", device, viewer); err != nil {
+	if _, err := fmt.Fprintf(control, "session %s %s %s\n", session.device, session.client, session.viewer); err != nil {
 		t.Fatal(err)
 	}
 	lines := bufio.NewReader(control)
@@ -232,9 +235,38 @@ func askSession(t *testing.T, hub runningHub, device, viewer string) (string, ne
 	return strings.TrimSpace(word), control, lines
 }
 
+func TestLNK004TheRevocationOfTheClientEndsItsDirectSession(t *testing.T) {
+	hub := startHub(t)
+	_, device := connected(t, hub)
+	key, client := enrolled(t, hub)
+	placeGateway(t)
+	viewer, _ := tunnel.NewPrivateKey().Public().MarshalText()
+	unknown := asked{device, "fd41:4e49:4d41::7", string(viewer)}
+	for name, session := range map[string]asked{"unknown client": unknown, "same device": {device, device, string(viewer)}} {
+		if word, _, _ := askSession(t, hub, session); word != "refused" {
+			t.Errorf("%s: the dial socket said %q, want refused", name, word)
+		}
+	}
+	word, control, lines := askSession(t, hub, asked{device, client, string(viewer)})
+	if word != "ok" {
+		t.Fatalf("the dial socket said %q, want ok", word)
+	}
+	if _, err := testgateway.Offered(lines); err != nil {
+		t.Fatal(err)
+	}
+	if text, code := hub.ctl(t, "devices.revoke", fmt.Sprintf(`{"key":%q}`, key)); code != 0 {
+		t.Fatalf("devices.revoke: %q", text)
+	}
+	_ = control.SetReadDeadline(time.Now().Add(3 * time.Second))
+	if _, err := io.Copy(io.Discard, lines); err != nil {
+		t.Fatalf("the control stream is open 3 s after the revocation of the client: %v", err)
+	}
+}
+
 func TestDRS008TheCommandsCarryADirectSession(t *testing.T) {
 	hub := startHub(t)
 	_, device := connected(t, hub)
+	_, caller := enrolled(t, hub)
 	input, orders := io.Pipe()
 	output, printed := io.Pipe()
 	ended := make(chan int, 1)
@@ -251,13 +283,13 @@ func TestDRS008TheCommandsCarryADirectSession(t *testing.T) {
 		}
 		return strings.TrimSpace(text)
 	}
-	key := line()
+	session := asked{device, caller, line()}
 
-	if word, _, _ := askSession(t, hub, device, key); word != "refused" {
+	if word, _, _ := askSession(t, hub, session); word != "refused" {
 		t.Fatalf("a device with no gateway program said %q, want refused", word)
 	}
 	placeGateway(t)
-	word, control, lines := askSession(t, hub, device, key)
+	word, control, lines := askSession(t, hub, session)
 	if word != "ok" {
 		t.Fatalf("the dial socket said %q, want ok", word)
 	}
@@ -285,16 +317,5 @@ func TestDRS008TheCommandsCarryADirectSession(t *testing.T) {
 		}
 	case <-time.After(20 * time.Second):
 		t.Fatal("the viewer still runs 20 s after the session")
-	}
-}
-
-func TestTheSessionCommandEndsWithItsInput(t *testing.T) {
-	for given, want := range map[string]int{"": 1, "not an address\n": 1} {
-		if code := run(t.Context(), []string{"session"}, stdio{strings.NewReader(given), io.Discard, io.Discard}); code != want {
-			t.Errorf("with the input %q the command ended with %d, want %d", given, code, want)
-		}
-	}
-	if code := run(t.Context(), []string{"session", "address"}, stdio{strings.NewReader(""), io.Discard, io.Discard}); code != 2 {
-		t.Errorf("an address as an argument ended with %d, want wrong use", code)
 	}
 }
