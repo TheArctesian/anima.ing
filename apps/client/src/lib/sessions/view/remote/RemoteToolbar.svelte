@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../menu/vnc-input.css';
   import Icon from '$lib/icons/Icon.svelte';
   import { press } from '$lib/motion/roles/press';
   import type { NoticeAction } from '../clipboard/notice.svelte';
@@ -57,11 +58,11 @@
   $effect(() => (sessionId === undefined ? undefined : quality.follow({ sessionId, tunnel: { quality: feed } }, port)));
 </script>
 
-<div class="toolbar" class:docked>
+<div class="toolbar" class:docked data-vnc-tools={vnc || undefined}>
   {#if onback !== undefined}
     <button type="button" aria-label="Back to app" onclick={onback}><Icon name="carbon:chevron-left" /></button>
   {/if}
-  {#if onkeys !== undefined}<KeysMenu disabled={!ready} entries={KEY_COMBINATIONS} {onkeys} {onpaste} {pasteOff} />{/if}
+  {#if onkeys !== undefined}<KeysMenu keyboard={vnc} {docked} disabled={!ready} entries={KEY_COMBINATIONS} {onkeys} {onpaste} {pasteOff} />{/if}
   {#if onopenviewer !== undefined}
     <button type="button" aria-label="Open view-only session" title="Open view-only session" onclick={(event) => onopenviewer?.(event.currentTarget)}>
       <Icon name="carbon:screen" />
@@ -69,19 +70,27 @@
   {/if}
   {#if ready && fit !== undefined}
     {#if touchFit}
-      <button type="button" onclick={fit.fit} disabled={!fit.zoomed()}>Fit</button>
+      <button type="button" onclick={fit.fit} disabled={!fit.zoomed()} aria-label="Fit" title="Fit">
+        <Icon name="carbon:fit-to-screen" />
+      </button>
     {:else if vnc}
-      <button class="fit" type="button" onclick={fit.toggleWidthFit} aria-pressed={fit.fittedWidth()} title={fit.fittedWidth() ? 'Option-scroll to pan' : undefined}>Fit width</button>
+      <button class="fit" type="button" aria-label="Fit width" onclick={fit.toggleWidthFit} aria-pressed={fit.fittedWidth()} title={fit.fittedWidth() ? 'Option-scroll to pan' : 'Fit width'}>
+        <span class="fit-label">Fit width</span>
+        <span class="fit-icon"><Icon name="carbon:fit-to-width" /></span>
+      </button>
     {/if}
   {/if}
   {#if ready && displays !== undefined && displays.monitors.length > 1}
     {#if docked}
-      <select aria-label="Displays" value={displays.active} disabled={switching} onchange={(event) => selectDisplay(event.currentTarget.value)}>
-        <option value="all">All displays</option>
-        {#each displays.monitors as id, index (id)}
-          <option value={id}>Display {index + 1}</option>
-        {/each}
-      </select>
+      <div class="picker">
+        <span><Icon name="carbon:split-screen" /></span>
+        <select aria-label="Displays" value={displays.active} disabled={switching} onchange={(event) => selectDisplay(event.currentTarget.value)}>
+          <option value="all">All displays</option>
+          {#each displays.monitors as id, index (id)}
+            <option value={id}>Display {index + 1}</option>
+          {/each}
+        </select>
+      </div>
     {:else}
       <div class="displays" role="group" aria-label="Displays">
         <button type="button" aria-label="All displays" aria-pressed={displays.active === 'all'} disabled={switching} onclick={() => selectDisplay('all')}>All</button>
@@ -121,36 +130,103 @@
   /* Solid and above the display, never over it (MAT-008); a fixed height, so nothing in it moves the display (MOT-007). */
   .toolbar {
     position: relative;
+    container: remote-bar / inline-size;
     box-sizing: border-box;
     display: flex;
     block-size: calc(var(--target-min-desktop) + 2 * var(--space-2) + var(--border-thin));
     line-height: var(--leading-normal);
     flex: none;
     align-items: center;
-    gap: var(--space-3);
+    gap: clamp(var(--border-thin), 1.5%, var(--space-3));
     min-inline-size: 0;
-    padding: var(--space-2) var(--space-3);
+    padding: var(--space-2) min(2%, var(--space-3));
     border-bottom: var(--border-thin) solid var(--border-strong);
     background: var(--surface-raised);
   }
 
   .toolbar.docked {
     block-size: var(--space-12);
-    gap: var(--space-2);
-    padding: var(--space-1) var(--space-2);
+    gap: min(4px, var(--space-1));
+    padding: 0 min(4px, var(--space-1));
     border-block-start: var(--border-thin) solid var(--border-subtle);
     border-block-end: 0;
   }
 
   button,
   select {
-    min-block-size: var(--target-min-touch);
+    min-block-size: var(--remote-target, var(--target-min-touch));
     min-inline-size: var(--target-min-touch);
     padding-inline: var(--space-2);
     border: var(--border-thin) solid var(--border-subtle);
     border-radius: var(--radius-md);
     background-color: var(--surface-base);
     color: var(--text);
+  }
+
+  .docked > button {
+    flex: none;
+    inline-size: var(--target-min-touch);
+    padding-inline: 0;
+  }
+
+  .picker {
+    position: relative;
+    flex: 1;
+    min-inline-size: var(--target-min-touch);
+  }
+
+  .picker span { display: none; }
+  .picker select { box-sizing: border-box; inline-size: 100%; }
+
+  /* Retain the native picker and its option names when the label cannot fit. */
+  @container remote-bar (max-width: 32rem) {
+    .picker {
+      flex: none;
+      inline-size: var(--target-min-touch);
+    }
+
+    .picker span {
+      display: grid;
+      place-items: center;
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .picker select {
+      padding: 0;
+      background-image: none;
+      color: transparent;
+    }
+
+    .picker option { color: var(--text); }
+    .picker:has(:disabled) span { opacity: var(--opacity-disabled); }
+  }
+
+  .fit-icon { display: none; }
+
+  @container remote-bar (max-width: 24rem) {
+    .fit-label { display: none; }
+
+    /* Keep the connection and clipboard details available to assistive technology. */
+    .display-status,
+    .device,
+    .policy {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      clip-path: inset(50%);
+    }
+
+    .fit-icon {
+      display: grid;
+      place-items: center;
+    }
+
+    button {
+      padding-inline: 0;
+      inline-size: var(--target-min-touch);
+    }
   }
 
   .fit[aria-pressed="true"] {

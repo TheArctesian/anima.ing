@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '$lib/icons/Icon.svelte';
   import type { SessionTunnel } from '../../../tunnel/guacamole/tunnel';
 
   const { client }: { client: Pick<SessionTunnel['client'], 'sendKeyEvent'> } = $props();
@@ -42,27 +43,50 @@
   }
 </script>
 
-<input
-  type="text"
-  aria-label="Type on remote computer"
-  placeholder="Type"
-  autocomplete="off"
-  autocapitalize="none"
-  spellcheck="false"
-  onbeforeinput={edit}
-  oninput={entered}
-  onkeydown={control}
-  onpaste={(event) => event.preventDefault()}
-  ondrop={(event) => event.preventDefault()}
-/>
+<div class="typing">
+  <input
+    type="text"
+    aria-label="Type on remote computer"
+    placeholder="Type"
+    autocomplete="off"
+    autocapitalize="none"
+    spellcheck="false"
+    onbeforeinput={edit}
+    oninput={entered}
+    onkeydown={control}
+    onpaste={(event) => event.preventDefault()}
+    ondrop={(event) => event.preventDefault()}
+  />
+  <span><Icon name="carbon:keyboard" /></span>
+</div>
 
 <style>
   /* A field of the bar, not a row of its own. iOS enlarges the page on focus when a field's text is under 16 px. */
+  .typing {
+    position: relative;
+    container-type: inline-size;
+    flex: 1;
+    min-inline-size: var(--target-min-touch);
+  }
+
+  span { display: none; }
+
+  @container (inline-size < 5rem) {
+    input::placeholder { color: transparent; }
+
+    input:placeholder-shown:not(:focus) + span {
+      display: grid;
+      place-items: center;
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+  }
+
   input {
     box-sizing: border-box;
-    flex: 1;
-    min-inline-size: 0;
-    block-size: var(--control-md);
+    inline-size: 100%;
+    block-size: var(--target-min-touch);
     padding-inline: var(--space-2);
     font: inherit;
     font-size: var(--text-lg);

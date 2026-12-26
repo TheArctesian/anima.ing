@@ -52,10 +52,11 @@ export function serveTerminal(parts: TunnelParts, socket: WebSocketRoute): void 
 }
 
 /** Guacamole: the internal open instruction, then a one-colour display and a `sync` (K4 section 4). */
-export function serveGuacamole(parts: TunnelParts, socket: WebSocketRoute): void {
+export function serveGuacamole(parts: TunnelParts, socket: WebSocketRoute, monitors: readonly string[] = []): void {
   if (!redeem(parts, socket, '/tunnel')) return;
   const stamp = String(parts.state.now().getTime());
   socket.send(instruction('', randomUUID()));
+  if (monitors.length) socket.send(instruction('displays', 'all', ...monitors));
   for (const frame of [
     instruction('size', 0, PAGE_WIDTH, PAGE_HEIGHT),
     instruction('rect', 0, 0, 0, PAGE_WIDTH, PAGE_HEIGHT),
