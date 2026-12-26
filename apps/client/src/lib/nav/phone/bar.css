@@ -15,7 +15,10 @@
     inset-block: auto 0;
     inset-inline: 0;
     inline-size: auto;
-    block-size: var(--phone-bar-block-size);
+    block-size: auto;
+    min-block-size: calc(var(--space-16) + var(--safe-block-end));
+    flex-wrap: wrap;
+    container: phone-bar / inline-size;
     flex-direction: row;
     align-items: stretch;
     gap: 0;
@@ -35,8 +38,24 @@
 
   #main-nav > .item {
     display: flex;
+    /* Keep equal columns where possible. A wide label can borrow space
+       from shorter neighbours before it would be ellipsized. */
     flex: 1 1 0;
-    min-inline-size: 0;
+    min-inline-size: max-content;
+  }
+
+  /* Fit the labels at the chosen text size. A narrow row holds at most three. */
+  @container phone-bar (width < 24rem) {
+    #main-nav > .item {
+      flex-basis: max-content;
+      min-inline-size: var(--target-min-touch);
+    }
+  }
+
+  @container phone-bar (width < 19rem) {
+    #main-nav > .item {
+      min-inline-size: max(26%, var(--target-min-touch));
+    }
   }
 
   #main-nav .item {
@@ -45,9 +64,10 @@
     align-items: center;
     justify-content: center;
     gap: var(--space-1);
-    inline-size: 100%;
+    inline-size: auto;
     block-size: auto;
-    padding: 0;
+    min-block-size: var(--target-min-touch);
+    padding: var(--space-1) calc(var(--space-1) / 2);
     border-radius: 0;
     background: none;
     color: var(--phone-bar-text);
@@ -74,12 +94,21 @@
     content: "";
     position: absolute;
     inset: auto;
-    inset-block-start: calc((var(--phone-bar-size) - var(--text-sm) * var(--leading-tight) - var(--space-1) - var(--control-sm)) / 2);
-    inline-size: var(--space-12);
-    block-size: var(--control-sm);
+    /* The icon stays at 22px when text grows. Keep its highlight within this row. */
+    --mark-height: min(var(--control-sm), calc(22px + var(--space-2)));
+    inset-block-start: max(0px, calc((100% - var(--text-sm) * var(--leading-tight) - var(--space-1) - var(--mark-height)) / 2));
+    inline-size: min(100%, var(--space-12));
+    block-size: var(--mark-height);
     border-radius: var(--radius-pill);
     background: var(--phone-bar-selected);
     pointer-events: none;
+  }
+
+  /* Leave room for the count alongside the Code icon when the text grows. */
+  @container phone-bar (width < 24rem) {
+    #main-nav .item:has(.thread-count) .icon {
+      margin-inline-end: var(--space-4);
+    }
   }
 
   /* The bar ends at the edge of the screen, so the ring of the focus is inside the item. */
@@ -91,8 +120,10 @@
   #main-nav .item .words {
     position: static;
     inline-size: auto;
+    max-inline-size: 100%;
     block-size: auto;
-    overflow: visible;
+    overflow: hidden;
+    text-overflow: ellipsis;
     clip-path: none;
   }
 

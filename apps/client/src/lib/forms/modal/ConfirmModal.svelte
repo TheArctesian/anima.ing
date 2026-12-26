@@ -16,23 +16,35 @@
   }
 
   const { open, solid = false, title, body, lines = [], confirmLabel, onConfirm, onCancel }: Props = $props();
+  const descriptionId = $props.id();
   let busy = $state(false);
   let done = $state(false);
   let failure = $state<HubError | null>(null);
 
+  // The request lock survives a close. Only its original showing may display the result.
+  let showing = 0;
+  $effect.pre(() => {
+    if (!open) return;
+    showing += 1;
+    done = false;
+    failure = null;
+  });
+
   async function confirm(): Promise<void> {
-    if (busy || done) return;
+    if (!open || busy || done) return;
+    const started = showing;
     busy = true;
     failure = null;
     const result = await onConfirm();
     busy = false;
+    if (!open || started !== showing) return;
     if (result.ok) done = true;
     else failure = result.error;
   }
 </script>
 
-<Modal {open} {solid} {title} onClose={onCancel} preset="sm" centered icon="carbon:warning">
-  <p>{body}</p>
+<Modal {open} {solid} {title} describedBy={descriptionId} onClose={onCancel} preset="sm" centered icon="carbon:warning">
+  <p id={descriptionId}>{body}</p>
   {#if lines.length > 0}
     <ul>
       {#each lines as line (line)}<li>{line}</li>{/each}

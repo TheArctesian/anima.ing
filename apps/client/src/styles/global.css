@@ -116,7 +116,7 @@ select {
   :root[data-nav="icons"] {
     --nav-inline-size: 0px;
     /* 64 px, the bar of the mockup (docs/mockup/mobile, frame 6). */
-    --phone-bar-size: var(--space-16);
+    --phone-bar-size: var(--measured-phone-bar, var(--space-16));
     --phone-bar-block-size: calc(var(--phone-bar-size) + var(--safe-block-end));
     /* 15 px, the mockups' size for tabs, chips and rows that a thumb taps. */
     --text-phone-row: calc((var(--text-md) + var(--text-lg)) / 2);
