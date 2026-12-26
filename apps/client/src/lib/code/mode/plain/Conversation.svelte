@@ -304,7 +304,7 @@
   }
 
   /* Keep measuring the greeting and its gap while the draft fills the available space. */
-  h2[data-crowded] { visibility: hidden; }
+  h2:global([data-crowded]) { visibility: hidden; }
 
   /* Reserve space for the editor and its actions when the greeting would cover the header. */
   @container conversation (height < 32rem) {
