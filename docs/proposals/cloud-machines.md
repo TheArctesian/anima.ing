@@ -1,7 +1,7 @@
 ---
 kind: Proposal
 state: Draft
-evidence: Version 10 (2026-12-23) adds a new install command for a server that Anima ordered and that did not join (CVM-030, task CVM-T4). Version 9 (2026-12-23) adds CVM-033 (R-930, task CVM-T3): a person imports a server that the account has already. Version 8 (2026-12-23) adds CVM-031 and CVM-032 (R-929, task CVM-T2): the limits of an own cloud account, and servers that the hub deletes by itself. Version 7 (2026-12-23) adds CVM-030 (R-928, task CVM-T1): the hub keeps the account of the person, at six providers, and agents make and delete servers. It replaces CVM-025 to CVM-028. Version 6 records OD-CVM3 (R-676, 2026-12-03): CVM-029 is approved for its metered mode, which is built with the one cap of the account; its fixed mode waits until a machine that Anima.ing rents is approved. Version 5 adds CVM-029 (two billing modes for each rented machine, decided by R-676, 2026-12-03, not built) and OD-CVM2 (how a fixed machine acts, decided the same day). Version 4 records R-614 (OD-CVM1, 2026-12-02): CVM-025 to CVM-028 are approved as changed and not built. Version 3 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers). CVM-001 to CVM-024 are not approved. 2026-11-18: CVM-008 is marked for re-planning, because R-196 withdrew the overload warning AIS-017. 2026-11-20: the section "Supply" was added; it adds no requirement.
+evidence: Version 11 (2026-12-26) adds Microsoft Azure and Google Cloud to CVM-030 (R-971, task CVM-T5). Version 10 (2026-12-23) adds a new install command for a server that Anima ordered and that did not join (CVM-030, task CVM-T4). Version 9 (2026-12-23) adds CVM-033 (R-930, task CVM-T3): a person imports a server that the account has already. Version 8 (2026-12-23) adds CVM-031 and CVM-032 (R-929, task CVM-T2): the limits of an own cloud account, and servers that the hub deletes by itself. Version 7 (2026-12-23) adds CVM-030 (R-928, task CVM-T1): the hub keeps the account of the person, at six providers, and agents make and delete servers. It replaces CVM-025 to CVM-028. Version 6 records OD-CVM3 (R-676, 2026-12-03): CVM-029 is approved for its metered mode, which is built with the one cap of the account; its fixed mode waits until a machine that Anima.ing rents is approved. Version 5 adds CVM-029 (two billing modes for each rented machine, decided by R-676, 2026-12-03, not built) and OD-CVM2 (how a fixed machine acts, decided the same day). Version 4 records R-614 (OD-CVM1, 2026-12-02): CVM-025 to CVM-028 are approved as changed and not built. Version 3 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers). CVM-001 to CVM-024 are not approved. 2026-11-18: CVM-008 is marked for re-planning, because R-196 withdrew the overload warning AIS-017. 2026-11-20: the section "Supply" was added; it adds no requirement.
 ---
 
 # Proposal: cloud computers and GPU add-ons
@@ -12,7 +12,7 @@ From: the planning session of 2026-11-16. The operator asked to offer cloud VMs 
 a person without several devices can add a computer for a monthly fee, including a machine
 with a good GPU (even an H100), as a wrapper around existing GPU rental, with a one-click
 offer when a job can no longer run where it is.
-Version: 10. Date: 2026-12-23. Version 10 adds a new install command for a server that Anima ordered (CVM-030, task CVM-T4). Version 9 adds CVM-033 (R-930, task CVM-T3). Version 8 adds CVM-031 and CVM-032 (R-929, task CVM-T2). Version 7 adds CVM-030, which replaces CVM-025 to CVM-028 (R-928, task CVM-T1).
+Version: 11. Date: 2026-12-26. Version 11 adds Microsoft Azure and Google Cloud to CVM-030 (R-971, task CVM-T5). Version 10 adds a new install command for a server that Anima ordered (CVM-030, task CVM-T4). Version 9 adds CVM-033 (R-930, task CVM-T3). Version 8 adds CVM-031 and CVM-032 (R-929, task CVM-T2). Version 7 adds CVM-030, which replaces CVM-025 to CVM-028 (R-928, task CVM-T1).
 Version 6 records OD-CVM3: CVM-029 is approved for its metered mode only. Version 5 adds CVM-029: each machine that Anima.ing rents to the person
 is metered under the one cap of the account, or a fixed add-on outside it (R-676), and
 OD-CVM2. Version 4 records R-614 (OD-CVM1): the route of the
@@ -21,7 +21,7 @@ and `hcloud` on the person's computer only. Version 3 adds the section "The pers
 account" (CVM-025 to CVM-027) and the section "Open decisions" (OD-CVM1), from the agent multiplexer
 sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers). Version 2 adds the section
 "Supply (checked 2026-11-20)".
-Status: the header of this document holds the state (PLN-020). History: Draft. CVM-030 is approved (R-928, 2026-12-22) and built (task CVM-T1), with a check that waits (HT-517); CVM-031 and CVM-032 are approved (R-929, 2026-12-23) and built (task CVM-T2), with a check that waits (HT-518); CVM-033 is approved (R-930, 2026-12-23) and built (task CVM-T3), with a check that waits (HT-519); CVM-030 replaces CVM-025 to CVM-028 (R-614), which are not in the application; CVM-029 is decided (R-676, 2026-12-03); its metered mode is approved and is built with the one cap of the account, and its fixed mode is not approved (OD-CVM3); CVM-001 to CVM-024 are not approved.
+Status: the header of this document holds the state (PLN-020). History: Draft. CVM-030 is approved (R-928, 2026-12-22) and built (task CVM-T1), with a check that waits (HT-517); Microsoft Azure and Google Cloud are approved (R-971, 2026-12-26) and built (task CVM-T5), with a check that waits (HT-531); CVM-031 and CVM-032 are approved (R-929, 2026-12-23) and built (task CVM-T2), with a check that waits (HT-518); CVM-033 is approved (R-930, 2026-12-23) and built (task CVM-T3), with a check that waits (HT-519); CVM-030 replaces CVM-025 to CVM-028 (R-614), which are not in the application; CVM-029 is decided (R-676, 2026-12-03); its metered mode is approved and is built with the one cap of the account, and its fixed mode is not approved (OD-CVM3); CVM-001 to CVM-024 are not approved.
 Map: [work-plan.md](../work-plan.md), category Use, and the rented-resource rules (ETH-006,
 ETH-007). It also serves jobs and the "Needs attention" list. A rented computer can take a
 machine profile ([machine-profiles.md](machine-profiles.md)) and can keep a bot running when
@@ -378,8 +378,8 @@ only the CLI tool's own context on the person's computer (see "Conflicts that ne
   the client of the person runs `hcloud`; the default of THR-079 (no question inside the allowance)
   does not apply, because an own account has no allowance.
 
-- **CVM-030.** Approved (R-928). A person connects their own account at Hetzner Cloud, DigitalOcean, Vultr,
-  Amazon Web Services, OVHcloud or Proxmox VE. Anima then makes and deletes servers in it.
+- **CVM-030.** Approved (R-928, R-971). A person connects their own account at Hetzner Cloud, DigitalOcean, Vultr,
+  Amazon Web Services, Microsoft Azure, Google Cloud, OVHcloud or Proxmox VE. Anima then makes and deletes servers in it.
   1. The hub checks the credentials at the provider and keeps them sealed (SEC-003). No answer, log line, event or audit
      entry holds them (LOG-007). Only a person connects or disconnects an account: no API key and no MCP tool can
      (D-23, MCP-004).
@@ -458,9 +458,16 @@ only the CLI tool's own context on the person's computer (see "Conflicts that ne
 - **Amazon Web Services.** The list of types and the image releases are fixed in the code. The prices come
   from the price list of AWS (CVM-T2) and need the permission `pricing:GetProducts`; without it the hub shows no price. The disk of 30 GB is
   not in the price. The account needs a default network with public IPv4 addresses.
+- **Microsoft Azure.** An account is one region of a subscription. The person makes an app registration with the role Contributor
+  on the subscription. Each server gets a resource group of its own, with its disk, address and network. A delete removes the
+  whole group, and the hub refuses it when the group holds something that Anima did not make. Azure makes no server without an SSH key:
+  when the person selects none, the server gets the public half of a key that nobody keeps, and port 22 is closed to the internet.
+  The prices come from the public price list. The address and the disk of 30 GB are not in the price.
+- **Google Cloud.** An account is one region of a project. The person makes a service account with the role Compute Instance Admin (v1)
+  and gives its JSON key. The project needs the Compute Engine API and a default network. The prices need the Cloud Billing API;
+  without it the hub shows no price. The address and the disk of 30 GB are not in the price. A server gets no service account.
+- **Azure and Google Cloud.** Only Ubuntu, only x86_64, and at most 16 cores. The hub asks the provider which images it has now.
 - **Not built.** Resize, power, snapshots, load balancers, setup profiles, and the import of an ARM server.
-- **In progress.** Task CVM-T5 adds Microsoft Azure and Google Cloud as providers of an own cloud account (operator,
-  2026-12-26, in chat: "I want support for azure and google cloud").
 
 | Task | What | State |
 | --- | --- | --- |
@@ -468,6 +475,7 @@ only the CLI tool's own context on the person's computer (see "Conflicts that ne
 | CVM-T2 | A monthly limit and a most number of servers for each own cloud account, a time or an idle rule that deletes a server, and the prices of Amazon Web Services (operator, 2026-12-23, in chat: "Build them") | In progress. Built on the branch `cloud/own-limits`, on top of CVM-T1; the check on real accounts is HT-518 |
 | CVM-T3 | The import of servers that an own cloud account has already (CVM-033; operator, 2026-12-23, in chat: "build the import of existing servers next") | In progress. Built on the branch `cloud/own-import`, on top of CVM-T2; the check on a real account is HT-519 |
 | CVM-T4 | A new install command for a server that Anima ordered and that did not join (CVM-030; operator, 2026-12-23, in chat) | In progress. Built on the branch `cloud/own-install-code`, on top of CVM-T3; the check on a real account is step 10 of HT-517 |
+| CVM-T5 | Microsoft Azure and Google Cloud as providers of the person's own cloud accounts (CVM-030, R-971) | In progress. Built on the branch `cloud/own-azure-google`, on top of CVM-T4; the check on real accounts is HT-531 |
 
 Evidence. Omnara lets a person connect the account of a sandbox provider and make a pool of
 machines from it (`docs/machines/pools.mdx@2ef7f95:12-15`). It gives each failure of the check of
