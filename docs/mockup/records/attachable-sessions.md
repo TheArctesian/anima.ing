@@ -26,3 +26,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `2db9c46ccd5a1b4940f04138d2ed0f48347c7516` (2026-12-26, MOB-021). The [phone dock](../mobile/index.html#remote-dock) stays within 48px and keeps 44px targets. Reviewed WebKit 320px and 568px at double text and 390px at default. All 27 session and VNC browser checks passed, including iPhone emulation in both orientations. Native IME remains open.
 
 - Compared: `c072370979e019e94694f738501eec73bf5be062` (2026-12-26, MOB-021). Checked the 48px [phone dock](../mobile/index.html#remote-dock) and the matching remote source in the combined a72c0f8554 build. All three WebKit phone images matched at 320, 390 and 568px. Native keyboard and insets remain unverified.
+
+- Compared: `c383b3c1135f4a9590bf57398b1e0eba9b79c15b` (2026-12-26, MOB-021). At 320px with simulated 24px side insets all six actions fit and retain 44px targets. The 568px and 320px viewport captures matched across d808851f51 and c383b3c113 in WebKit. Each passed 30 browser checks. Device keyboard and safe areas remain open.
