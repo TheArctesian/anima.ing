@@ -160,7 +160,8 @@
   .toolbar.docked[data-vnc-tools] {
     block-size: calc(var(--target-min-touch) + 4px);
     gap: 0;
-    padding: 0 8px;
+    /* Reserve six touch targets and the Back gap before adding outer space. */
+    padding-inline: clamp(0px, 50% - 3 * var(--target-min-touch) - 4px, 8px);
     border-block-start: 0;
     background: var(--surface-base);
     border-block-end: 0;

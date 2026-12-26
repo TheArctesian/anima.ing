@@ -126,7 +126,7 @@
 }
 
 [data-vnc-tools].toolbar.docked > button:first-child {
-  margin-inline-end: min(8px, var(--space-2));
+  margin-inline-end: clamp(0px, 100cqi - 6 * var(--target-min-touch), 8px);
   color: var(--text-secondary);
 }
 
