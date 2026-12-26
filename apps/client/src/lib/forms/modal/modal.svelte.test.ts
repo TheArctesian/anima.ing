@@ -255,6 +255,8 @@ it('SEC-006: the modal shows the algorithm, the SHA-256 fingerprint in mono and 
   hostKey(false, true, () => Promise.resolve(OK));
 
   const text = document.querySelector('[role="dialog"]')?.textContent ?? '';
+  const id = document.querySelector('[role="dialog"]')?.getAttribute('aria-describedby');
+  expect(document.getElementById(id ?? '')?.textContent).toBe('No host key recorded yet. Check the fingerprint is the one you expect.');
   expect(text).toContain('ssh-ed25519');
   expect(text).toContain('2026-11-04T09:00:00Z');
   expect(document.querySelector('.fingerprint')?.textContent).toBe('SHA256:abc123');
@@ -263,6 +265,8 @@ it('SEC-006: the modal shows the algorithm, the SHA-256 fingerprint in mono and 
 it('SEC-007: a changed key is a warning with the fixed text', () => {
   hostKey(true, true, () => Promise.resolve(OK));
 
+  const id = document.querySelector('[role="dialog"]')?.getAttribute('aria-describedby');
+  expect(document.getElementById(id ?? '')).toBe(document.querySelector('[role="alert"]'));
   expect(document.querySelector('[role="alert"]')?.textContent).toBe(
     'The host key changed. Do not trust this device until you check it.',
   );
