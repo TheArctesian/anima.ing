@@ -128,3 +128,36 @@ test('DS-14: keep questions awake and pin a phone thread in landscape', async ({
   await expect(page.getByRole('button', { name: 'Snooze Read the audit' })).toBeFocused();
   expect(watch.pageErrors).toEqual([]);
 });
+
+test('DS-14: correct a past time without losing the selected phone date', async ({ page, watch }, info) => {
+  await showInbox(page, 320);
+  const noon = await page.evaluate(() => new Date().setHours(12, 0, 0, 0));
+  await page.clock.setFixedTime(noon);
+  const writes: string[] = [];
+  page.on('request', request => {
+    if (request.postData()?.includes('MobileMarkThread')) writes.push(request.method());
+  });
+  await reveal(page, 'Snooze');
+  await page.getByRole('dialog', { name: 'Snooze', exact: true }).getByRole('button', { name: /Custom/ }).tap();
+  const custom = page.getByRole('dialog', { name: 'Custom snooze' });
+  const date = custom.locator('input[type=date]');
+  const time = custom.locator('input[type=time]');
+  const original = await date.inputValue();
+  const submit = custom.getByRole('button', { name: 'Snooze', exact: true });
+  await time.fill('11:30');
+  await submit.tap();
+  const alert = custom.getByText('Choose a valid date and time in the future.');
+  await expect(alert).toBeVisible();
+  await page.screenshot({ path: info.outputPath('past.png'), animations: 'disabled', scale: 'css' });
+  await expect(alert).toBeInViewport({ ratio: 0.99 });
+  await expect(date).toHaveValue(original);
+  expect(writes).toEqual([]);
+  await time.fill('13:45');
+  await submit.tap();
+  await expect(custom).toBeHidden();
+  await page.getByRole('button', { name: /^Snoozed/ }).tap();
+  const row = page.getByRole('link', { name: /Read the audit/ });
+  await expect(row.locator('time')).toHaveAttribute('datetime', new Date(noon + 105 * 60_000).toISOString());
+  expect(writes).toHaveLength(1);
+  expect(watch.pageErrors).toEqual([]);
+});
