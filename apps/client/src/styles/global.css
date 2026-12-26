@@ -23,9 +23,12 @@ body {
   --viewport-block-size: calc(100vh - var(--safe-block-start) - var(--safe-block-end));
 }
 
-/* The Android web view gives no inset for the gesture bar at the bottom of the screen; the approved mockup keeps 24 px. */
+/* Older Android WebViews omit system bars. Keep the gesture allowance until the shell reports its insets. */
 :root[data-os="android"] {
-  --safe-block-end: max(env(safe-area-inset-bottom, 0px), var(--space-6));
+  --safe-block-start: max(env(safe-area-inset-top, 0px), var(--android-top, 0px));
+  --safe-block-end: max(env(safe-area-inset-bottom, 0px), var(--android-bottom, var(--space-6)));
+  --safe-inline-start: max(env(safe-area-inset-left, 0px), var(--android-left, 0px));
+  --safe-inline-end: max(env(safe-area-inset-right, 0px), var(--android-right, 0px));
 }
 
 /* The on-screen keyboard covers the gesture bar. The app's keyboard plugin sets `data-keyboard` (mobile plan M4-1). */

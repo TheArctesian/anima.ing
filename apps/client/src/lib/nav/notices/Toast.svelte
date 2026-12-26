@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { focusSibling } from './stack';
   import Icon from '$lib/icons/Icon.svelte';
   import { press } from '$lib/motion/roles/press';
   import { fade } from '$lib/motion/roles/transitions';
@@ -25,8 +26,20 @@
   const id = $props.id();
   let pending = $state(false);
 
-  async function activate() {
+  let keyboardAction = $state<HTMLButtonElement>();
+
+  // An asynchronous action can remove its own card. Preserve keyboard focus
+  // only when the person is still on that action as the notice disappears.
+  $effect.pre(() => {
+    if (title === null && keyboardAction) {
+      focusSibling(keyboardAction);
+      keyboardAction = undefined;
+    }
+  });
+
+  async function activate(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
     if (pending || !action) return;
+    keyboardAction = event.detail === 0 ? event.currentTarget : undefined;
     pending = true;
     try {
       await action.run();
@@ -35,11 +48,33 @@
     }
   }
 
+  // Native focus scrolling can reveal only the close button of a tall card.
+  function revealNotice(button: HTMLButtonElement) {
+    if (button.matches(':active')) return;
+    const card = button.closest('.toast');
+    const viewport = button.closest('.window');
+    const title = card?.querySelector('p');
+    if (!viewport || !title || !card) return;
+    const bounds = viewport.getBoundingClientRect();
+    const heading = title.getBoundingClientRect();
+    if (heading.bottom > bounds.bottom || heading.top < bounds.top) {
+      viewport.scrollTop += card.getBoundingClientRect().top - bounds.top;
+    }
+  }
+
+  function close(event: KeyboardEvent | MouseEvent) {
+    const button = event.currentTarget;
+    if (button instanceof HTMLElement && (event instanceof KeyboardEvent || event.detail === 0)) {
+      focusSibling(button);
+    }
+    dismiss();
+  }
+
   function escape(event: KeyboardEvent) {
     if (event.key !== 'Escape' || event.isComposing || event.repeat) return;
     event.stopPropagation();
     event.preventDefault();
-    dismiss();
+    close(event);
   }
 </script>
 
@@ -59,7 +94,7 @@
           </button>
         {/if}
       </div>
-      <button type="button" class="close" aria-label="Close" aria-describedby={id} title="Close" onclick={dismiss} onkeydown={escape} {@attach press()}>
+      <button type="button" class="close" aria-label="Close" aria-describedby={id} title="Close" onfocus={(event) => revealNotice(event.currentTarget)} onclick={close} onkeydown={escape} {@attach press()}>
         <Icon name="carbon:close" />
       </button>
     </div>
@@ -188,14 +223,30 @@
   }
 
   @media (pointer: coarse), (max-width: 767.98px) {
-    p:first-child:not(:last-child) {
-    margin-block-end: var(--space-1);
-  }
-
-  button { min-block-size: var(--target-min-touch); }
+    button { min-block-size: var(--target-min-touch); }
     .close {
       inline-size: var(--target-min-touch);
       margin: calc(-1 * var(--space-2));
     }
+  }
+
+  /* With enlarged text, reserve the side columns only alongside the title. */
+  [role="status"] { container: notice / inline-size; }
+
+  @container notice (width < 16rem) {
+    .toast { padding-block: var(--space-2); }
+    .symbol { grid-area: 1 / 1; }
+    .close { grid-area: 1 / 3; }
+    .body { grid-area: 1 / 1 / 2 / -1; }
+
+    p:first-child {
+      padding-inline: calc(var(--space-8) + var(--space-2)) var(--target-min-touch);
+      min-block-size: var(--space-8);
+    }
+  }
+
+  @container notice (width < 11rem) {
+    .symbol { display: none; }
+    p:first-child { padding-inline-start: 0; }
   }
 </style>
