@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { getOperationAST, parse } from 'graphql';
 import { expect, test } from '../../test-hub';
 import { installDesktopShell } from '../../gallery/threads/desktop-shell';
@@ -26,6 +26,7 @@ async function mockReleases(page: Page) {
       release('1.2.7', '09', []),
       release('prior', '08', ['FAILED'], '1.2.8'),
       release('retry', '07', ['FAILED'], '1.2.7'),
+      release('1.2.6', '06', ['PUBLISHED']),
     ] } },
     NextReleaseVersion: { nextReleaseVersion: '1.3.1' },
     Builders: { builders: [] },
@@ -71,6 +72,42 @@ async function checkJobFocus(page: Page) {
   await expect(page.getByRole('heading', { name: 'Log: darwin-universal' })).toBeVisible();
 }
 
+async function checkContrast(nav: Locator) {
+  const failures = await nav.locator('button:enabled').evaluateAll(buttons => {
+    const ctx = document.createElement('canvas').getContext('2d')!;
+    function paint(color: string) {
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b] = Array.from(ctx.getImageData(0, 0, 1, 1).data, byte => {
+        const c = byte / 255;
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05;
+    }
+    const issues: string[] = [];
+    for (const button of buttons) {
+      for (const label of button.querySelectorAll('strong, code, .summary > span, .target > span')) {
+        const layers = [];
+        for (let el: Element | null = label; el; el = el.parentElement) layers.push(getComputedStyle(el).backgroundColor);
+        let bg = paint('white');
+        for (const color of layers.reverse()) bg = paint(color);
+        const fg = paint(getComputedStyle(label).color);
+        const ratio = Math.max(bg, fg) / Math.min(bg, fg);
+        if (ratio < 4.5) issues.push(label.textContent + ' ' + ratio.toFixed(2));
+      }
+    }
+    return issues;
+  });
+  expect(failures).toEqual([]);
+}
+
+async function checkPublished(nav: Locator) {
+  const published = nav.getByRole('button', { name: /1[.]2[.]6 Published/ });
+  await published.press('Enter');
+  await expect(published).toHaveAttribute('aria-current', 'true');
+  await checkContrast(nav);
+}
+
 for (const theme of ['dark', 'light']) {
   test('DS-09: release targets have readable states and keyboard selection in ' + theme, async ({ context, page, watch }) => {
     await installDesktopShell(context, EVERY_STATE);
@@ -80,7 +117,9 @@ for (const theme of ['dark', 'light']) {
     const nav = page.getByRole('navigation', { name: 'Choose a release' });
     await expect(nav).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
+    await page.setViewportSize({ width: 1440, height: 1100 });
     await nav.screenshot({ path: test.info().outputPath('releases.png'), scale: 'css', animations: 'disabled' });
+    await page.setViewportSize({ width: 1440, height: 900 });
     const current = nav.getByRole('button', { name: /1\.3\.0/ });
     await expect(current).toHaveAccessibleName(/Linux Published.*macOS Uploading.*Windows Building/);
     const failed = nav.getByRole('button', { name: /1\.2\.9/ });
@@ -89,14 +128,17 @@ for (const theme of ['dark', 'light']) {
     await expect(nav.getByRole('button', { name: /1\.2\.7.*No jobs/ })).toBeDisabled();
     await expect(nav.getByRole('button', { name: /1\.2\.7.*No jobs/ })).toHaveAccessibleName(/No jobs/, { timeout: 1500 });
     const fallback = nav.getByRole('button', { name: /1\.2\.8.*Queued/ });
+    await checkPublished(nav);
     await fallback.press('Enter');
     await expect(fallback).toHaveAttribute('aria-current', 'true');
     await expect(page.getByRole('heading', { name: 'Log: linux-x86_64' })).toBeVisible();
     await current.press('Enter');
     await expect(current).toHaveAttribute('aria-current', 'true');
+    await checkContrast(nav);
     await expect(page.getByRole('heading', { name: 'Log: windows-x86_64' })).toBeVisible();
     await failed.press('Enter');
     await expect(failed).toHaveAttribute('aria-current', 'true');
+    await checkContrast(nav);
     await expect(failed).toBeFocused();
     await expect(page.getByText('Log: darwin-universal', { exact: false })).toBeVisible();
     await expect.poll(() => nav.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);

@@ -98,4 +98,5 @@
   .failed { color: var(--status-down-text); }
   .done { color: var(--status-up-text); }
   .active { color: var(--accent); }
+  button[aria-current] :is(.failed, .done, .active) { color: var(--text); font-weight: 600; }
 </style>
