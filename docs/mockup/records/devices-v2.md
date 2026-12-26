@@ -79,3 +79,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `30cbe24240c02269d8172951176cecbeeb6808a6` (2026-12-26). HSE-015. The narrow expired request wraps its identifier above the phone bar. The new modal uses the shared dev rules. All 15 route checks passed.
 
 - Compared: `ed9389672a8cd28322fa965fb556820594ff5f31` (2026-12-26). WebKit restored the map alongside the device list after phone resizing and kept the enlarged notices clear of the tab bar. The terminal shows No match above the session with previous and next controls, and the light toolbar keeps Keys, Find and Files together. All 39 focused browser checks passed across Chromium, Firefox and WebKit.
+
+- Compared: `c9811d24acce503580494cb7ccb77968eabf611e` (2026-12-27). WebKit. Phone history appears after device rows. Its first read failure offers Reload history without obscuring search or rerunning the job. 27 browser checks passed across three engines.
