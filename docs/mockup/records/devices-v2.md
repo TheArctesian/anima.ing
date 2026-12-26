@@ -86,3 +86,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `7a4df8e97` (2026-12-26, CVM-T5), `cloud/own-azure-google` with `dev` merged, by source. The layout files of `lib/devices` that differ from `027d125d0` are `own-cloud/ConnectAccount.svelte` (a file field for a key that is a file) and `own-cloud/OwnCloud.svelte` (two more provider names in a sentence). The mockup does not draw this dialog. The lists and the bars are as at `027d125d0`.
 
 - Compared: `6cb14ef3bce55c02cce7a72ac7c68e40436ec64e` (2026-12-26). MOB-010. The enlarged phone add dialog wraps QR and cloud actions. Shared forms keep the compact dev styling while guides keep keyboard scrolling. 51 scanner, Agent usage and approval checks passed.
+
+- Compared: `a5403ba52fe2e795918a711d0b696f728ecebfd8` (2026-12-26). CVM-030. The cloud form opts into a solid dialog. The provider and selected filename wrap at enlarged text, with a native file control inside a visible focus ring. The shared Devices route leaves other panels unchanged.
