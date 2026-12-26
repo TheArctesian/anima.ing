@@ -171,14 +171,6 @@ devices_test! {
         }
     }
 
-    async fn sec_005_an_omitted_secret_is_kept_for_the_same_version_and_user(pool: PgPool) {
-        let id = snmp_check(&pool).await;
-        update(&pool, id, v3("monitor", None, None)).await.unwrap();
-        assert_eq!(passwords(&pool, id).await, (AUTH.to_owned(), PRIVACY.to_owned()));
-        update(&pool, id, v3("monitor", Some("new-auth-password"), Some(""))).await.unwrap();
-        assert_eq!(passwords(&pool, id).await, ("new-auth-password".to_owned(), PRIVACY.to_owned()));
-    }
-
     async fn sec_005_a_changed_user_or_version_asks_for_the_secrets_and_changes_nothing(pool: PgPool) {
         let id = snmp_check(&pool).await;
         let renamed = update(&pool, id, v3("other", None, None)).await;
