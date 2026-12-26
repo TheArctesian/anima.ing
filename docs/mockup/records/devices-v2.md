@@ -76,3 +76,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `30cbe24240c02269d8172951176cecbeeb6808a6` (2026-12-26). HSE-015. The narrow expired request wraps its identifier above the phone bar. The new modal uses the shared dev rules. All 15 route checks passed.
 
 - Compared: `9f7a483bfbd2a84ea6ef1baf25473ae83f273f50` (2026-12-26). WebKit kept the GPU facts aligned under hardware profile names, retry visible under unavailable profiles, the enlarged network stack above phone navigation and both notices at the bottom of the light Devices view. All 57 focused browser checks passed across Chromium, Firefox and WebKit.
+
+- Compared: `80fa156789a341aa8c5531c654ca69453558e099` (2026-12-27). WebKit. At 320px Search and Add stay aligned. With doubled text the pencil, test and explain shortcuts remain visible and insert text without sending. At 390px regular labels fit above the composer. 30 browser checks passed across three engines.

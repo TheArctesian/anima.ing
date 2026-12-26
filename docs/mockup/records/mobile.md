@@ -146,3 +146,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `abc1a8b7bc18f4db44ba1ca75e41beb29c31352b` (2026-12-26). WebKit. At 320px with doubled text the placeholder fits one line. After choosing Explain and closing attachments the transcript remains visible and Send clears navigation. At 390px the actions sit below the full text field. 33 browser checks passed across three engines.
 
 - Compared: `1d729d34486893b598149e08be98b21d1a5634a3` (2026-12-26). WebKit. At 390px the message field sits above the attachment and send controls. At 320px with doubled text the three suggestions fit before interaction. A refusal preserves the draft and leaves the action visible. 39 browser checks passed across three engines.
+
+- Compared: `80fa156789a341aa8c5531c654ca69453558e099` (2026-12-27). WebKit. At 320px Search and Add stay aligned. With doubled text the pencil, test and explain shortcuts remain visible and insert text without sending. At 390px regular labels fit above the composer. 30 browser checks passed across three engines.
