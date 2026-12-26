@@ -25,16 +25,16 @@ afterEach(() => {
 });
 
 function confirmation(onConfirm: () => Promise<HubResult<unknown>>, onCancel: () => void, open = true) {
-  const state = $state({ open });
+  const state = $state({ open, target: 'nas' });
   app = mount(ConfirmModal, {
     target: document.body,
     props: {
       get open() {
         return state.open;
       },
-      title: 'Delete nas?',
+      get title() { return `Delete ${state.target}?`; },
       body: 'Its credentials go too.',
-      confirmLabel: 'Delete nas',
+      get confirmLabel() { return `Delete ${state.target}`; },
       onConfirm,
       onCancel,
     },
@@ -169,4 +169,49 @@ it('Modal: Escape is not passed on to listeners outside the dialog', () => {
   document.removeEventListener('keydown', outside);
 
   expect(outside).not.toHaveBeenCalled();
+});
+
+const FAILURE: HubResult<unknown> = { ok: false, error: { code: 'UNAVAILABLE', message: 'The hub is busy.' } };
+
+function reopen(state: { open: boolean; target: string }, target: string): void {
+  state.open = false;
+  flushSync();
+  state.target = target;
+  state.open = true;
+  flushSync();
+}
+
+it.each([OK, FAILURE])('DS-05: a completed confirmation does not carry its result into another showing (ok=$ok)', async (result) => {
+  const onConfirm = vi.fn(() => Promise.resolve(result));
+  const state = confirmation(onConfirm, () => undefined);
+  button('Delete nas').click();
+  await tick();
+  await tick();
+  reopen(state, 'router');
+
+  expect(document.querySelector('[role="alert"]')).toBeNull();
+  button('Delete router').click();
+  expect(onConfirm).toHaveBeenCalledTimes(2);
+  await tick();
+});
+
+it.each([OK, FAILURE])('DS-05: a rapid reopen keeps the pending lock but ignores a late result (ok=$ok)', async (result) => {
+  const pending = Promise.withResolvers<HubResult<unknown>>();
+  const onConfirm = vi.fn(() => pending.promise);
+  const state = confirmation(onConfirm, () => undefined);
+  button('Delete nas').click();
+  reopen(state, 'nas');
+  button('Delete nas').click();
+  reopen(state, 'router');
+  expect(button('Delete router').getAttribute('aria-disabled')).toBe('true');
+  button('Delete router').click();
+  expect(onConfirm).toHaveBeenCalledOnce();
+
+  pending.resolve(result);
+  await tick();
+  await tick();
+  expect(document.querySelector('[role="alert"]')).toBeNull();
+  button('Delete router').click();
+  expect(onConfirm).toHaveBeenCalledTimes(2);
+  await tick();
 });

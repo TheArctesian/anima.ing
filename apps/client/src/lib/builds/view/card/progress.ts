@@ -87,6 +87,7 @@ export interface ReleaseSummary {
 }
 
 function summaryWord(jobs: readonly Pick<JobView, 'state'>[]): { word: string; tone: StateTone } {
+  if (!jobs.length) return { word: 'No jobs', tone: 'stopped' };
   const has = (state: JobView['state']) => jobs.some((job) => job.state === state);
   if (jobs.some((job) => stateTone(job.state) === 'active')) return { word: 'Building', tone: 'active' };
   if (has('QUEUED')) return { word: 'Queued', tone: 'waiting' };

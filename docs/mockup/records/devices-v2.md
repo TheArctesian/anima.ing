@@ -60,3 +60,9 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `1bfbe4fe519d066f13094a8465c0f01bb4b92cc1` (2026-12-26, MOB-015, M2-18). The [390 px phone](../mobile/devices-search-390.png) starts with search and Add. Requests and history follow the list. The [320 px device row](../mobile/devices-connections-320.png) uses the desktop connection icons with individual touch targets. The desktop layout is unchanged.
 
 - Compared: `2eb7e4d8a1043e8eb62d475a4ddb53dd53660617` (2026-12-26, DEV-011 and DEV-028). Checked the device connection editors with the wrapping phone navigation in `f5b57aef5b`. At 320 px with double text the [save warning](../mobile/index.html#secret-refusal) stays above the bar and [sharing instructions](../mobile/sharing-large.png) scroll between the title and Close. At [800 px](../site-language/rdp-medium.png) Set up fits alongside RDP. Other dialogs keep their existing sizing.
+
+- Compared: `053e5ab0909e393e9fbb6d2de1346f59bebcceff` (2026-12-26, MOB-010 and MOB-015). At 320 px with 200% text the [five destinations wrap below the focused request](../mobile/device-request-firefox.png). Checked the request and bottom bar in Firefox, WebKit and Chromium. The desktop rail is unchanged.
+
+- Compared: `2569c9ab80b06be05b0b2cb2880b1a4af9cb87bf` (2026-12-26, MOB-015). The [request summary](../mobile/device-request-firefox.png) uses the small text token and narrower inline padding. At 320 px and double text the count fits one line and its touch target remains at least 44 px high.
+
+- Compared: `abd7803c6f417a84f85ca95065ff00cb0bb2e270` (2026-12-26, MOB-015). The native disclosure uses a separate chevron beside its label in the [collapsed list](../mobile/devices-search-390.png) and [expanded request](../mobile/device-request-firefox.png). The label and its container each fit one line in the local three-engine check.

@@ -118,7 +118,7 @@
   }
 
   .count {
-    color: var(--text-tertiary);
+    color: var(--text-secondary);
     font-variant-numeric: tabular-nums;
     font-weight: var(--weight-regular);
   }

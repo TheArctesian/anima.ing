@@ -8,12 +8,20 @@
   const { items, now, historyReady }: { items: ReturnType<typeof inbox>; now: number; historyReady: boolean } = $props();
   let history = $state(false);
   const time = $derived(new Date(now));
+
+  function revealRequest(event: FocusEvent): void {
+    const link = event.target;
+    if (!(link instanceof HTMLAnchorElement)) return;
+    requestAnimationFrame(() => {
+      if (link.matches(':focus-visible')) link.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    });
+  }
 </script>
 
 {#if items.total > 0}
   <!-- NAV-005: include the disclosure and its links in WebKit keyboard navigation. -->
-  <details>
-    <summary tabindex="0">Needs you · {items.total}</summary>
+  <details onfocusin={revealRequest}>
+    <summary tabindex="0"><span>Needs you · {items.total}</span></summary>
     {#each items.threads as thread (thread.id)}
       <a tabindex="0" href={resolve(`/code?thread=${encodeURIComponent(thread.id)}`)} {@attach press()}>
         <span>{thread.name} · {isProgram(thread.program) ? programName(thread.program) : thread.program}</span>
@@ -39,7 +47,7 @@
 
 <!-- Keep active requests available immediately. History waits for the first filter row or list error. -->
 <details class="history" hidden={!historyReady} bind:open={history}>
-  <summary tabindex="0">Failed job history</summary>
+  <summary tabindex="0"><span>Failed job history</span></summary>
   {#if history}<FailedJobs names={items.fleetNames} />{/if}
 </details>
 
@@ -59,10 +67,30 @@
     background: var(--status-degraded-wash);
   }
 
+  /* Align the indicator separately from the text line box across WebKit ports. */
+  summary::-webkit-details-marker { display: none; }
+
+  summary::before {
+    content: '';
+    flex: none;
+    inline-size: 0.38em;
+    block-size: 0.38em;
+    border-block-start: var(--border-focus) solid;
+    border-inline-end: var(--border-focus) solid;
+    transform: rotate(45deg);
+  }
+
+  details[open] > summary::before { transform: rotate(135deg); }
+
   summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    list-style: none;
     cursor: pointer;
     line-height: var(--target-min-touch);
-    padding-inline: min(var(--space-3), 4vw);
+    font-size: var(--text-sm);
+    padding-inline: min(var(--space-2), 2vw);
     text-wrap: balance;
     color: var(--status-degraded-text);
     font-weight: var(--weight-medium);
@@ -75,6 +103,8 @@
     padding: var(--space-3) min(var(--space-3), 4vw);
     color: inherit;
     text-decoration: none;
+    /* Firefox can scroll a focused request behind the fixed phone bar. */
+    scroll-margin-block-end: calc(var(--phone-bar-block-size) + var(--space-2));
     min-block-size: var(--target-min-touch);
   }
 

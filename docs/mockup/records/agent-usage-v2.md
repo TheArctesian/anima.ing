@@ -14,3 +14,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `e0f1e78c0` (2026-12-25). Compared the dialog styles by source. The desktop surface has softer corners and keeps the 5% inset. Full-screen phone dialogs still have square corners.
 
 - Compared: `2eb7e4d8a1043e8eb62d475a4ddb53dd53660617` (2026-12-26, DEV-011 and DEV-028). Checked the device connection editors with the wrapping phone navigation in `f5b57aef5b`. At 320 px with double text the [save warning](../mobile/index.html#secret-refusal) stays above the bar and [sharing instructions](../mobile/sharing-large.png) scroll between the title and Close. At [800 px](../site-language/rdp-medium.png) Set up fits alongside RDP. Other dialogs keep their existing sizing.
+
+- Compared: `2eadc0db2e02310f4b25b40920cf0fd7c61e8515` (2026-12-26, DS-05). By source. Agent usage still uses the large dialog and scrim. The confirmation and host key descriptions belong to separate dialogs. Neither changes the Agent usage layout.

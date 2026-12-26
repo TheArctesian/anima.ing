@@ -57,6 +57,8 @@ test('DS-07: phone connection actions match the desktop icons and open the selec
   expect(hub.recording.where({ operation: 'StartSession' })).toHaveLength(0);
   await action('SSH to gpu-box').tap();
   await expect.poll(() => hub.recording.where({ operation: 'StartSession' }).length).toBe(1);
+  const starts = hub.recording.where({ operation: 'StartSession' });
+  expect(starts[0]?.variables).toMatchObject({ input: { deviceId: DEVICE_IDS.gpuBox, protocol: 'SSH' } });
   expect(watch.pageErrors).toEqual([]);
 });
 
