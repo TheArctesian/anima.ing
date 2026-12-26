@@ -1,7 +1,7 @@
 <script lang="ts">
   import { usePage } from '$lib/page/workspace/context';
   const panelPage = usePage();
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { resolve } from '$app/paths';
   import FormButton from '$lib/forms/FormButton.svelte';
   import { androidWorkload, type Action, type Recipe, type Run } from '$lib/desktop/runner/workload';
@@ -21,6 +21,25 @@
   const canAdd = $derived(!active || ((local || (active === 'linux' && run?.linuxEnabled)) && run?.state === 'running' && !!run.running));
   const rows = $derived((catalogue ? run?.bundled : run?.installed) ?? []);
   let revision = 0;
+  const id = $props.id();
+  let panel = $state<HTMLElement>();
+
+  async function changeReview(name: Recipe, open: boolean) {
+    review = open ? name : undefined;
+    error = '';
+    await tick();
+    document.getElementById(`${id}-review-${name}`)?.focus();
+  }
+
+  async function confirm(name: Recipe, installed: boolean) {
+    // Keep focus in the panel while the review buttons are gone, unless the user moves on.
+    panel?.focus({ preventScroll: true });
+    await update(installed ? `remove-${name}` : `deploy-${name}`);
+    await tick();
+    if (!panel || document.activeElement !== panel) return;
+    const retry = document.getElementById(`${id}-review-${name}`);
+    (retry ?? panel.querySelector<HTMLElement>('a'))?.focus();
+  }
 
   async function update(action: Action = 'apps') {
     if (busy) return;
@@ -56,7 +75,7 @@
 </script>
 
 {#if run && (run.bundled?.length || run.installed?.length)}
-  <section aria-label="Android applications">
+  <section bind:this={panel} tabindex="-1" aria-label="Android applications">
     <h2>On this Android device</h2>
     <p>Valkey and Caddy can run alongside Alpine jobs. The paired hub can send up to 64 KiB per request on port 47102.</p>
     {#if active}<p role="status">{active === 'remote' ? 'Remote deployments' : local ? 'Local applications' : active === 'linux' ? 'Alpine jobs' : active}{run.running?.length ? ' · ' + run.running.join(', ') : ''}{run.linuxEnabled && active !== 'linux' ? ' · Alpine jobs' : ''} · {run.state} · {run.completed} completed</p>{/if}
@@ -80,17 +99,17 @@
         {:else if catalogue && installed}
           <a href={resolve('/hosting')}>Manage in Applications</a>
         {:else if review === name && (installed ? !active : canAdd)}
-          <p>{installed ? 'Removal deletes all saved data for this app on this device.' : 'Install the bundled program and start it now. Stopping keeps its data on this device.'}</p>
-          <FormButton onclick={() => review = undefined}>Cancel</FormButton>
+          <p id="{id}-warning-{name}">{installed ? 'Removal deletes all saved data for this app on this device.' : 'Install the bundled program and start it now. Stopping keeps its data on this device.'}</p>
+          <FormButton id="{id}-review-{name}" aria-describedby="{id}-warning-{name}" onclick={() => changeReview(name, false)}>Cancel</FormButton>
           <FormButton tone={installed ? 'danger' : 'primary'} disabled={busy}
-            onclick={() => update(installed ? `remove-${name}` : `deploy-${name}`)}>
+            aria-describedby="{id}-warning-{name}" onclick={() => confirm(name, !!installed)}>
             {installed ? 'Delete app and data' : 'Install and start'}
           </FormButton>
         {:else}
           {#if installed && run.bundled?.includes(name)}
             <FormButton disabled={changing || !canAdd} onclick={() => update(`start-${name}`)}>Start</FormButton>
           {/if}
-          <FormButton disabled={changing || (installed ? !!active : !canAdd)} onclick={() => review = name}>{installed ? 'Remove' : 'Review install'}</FormButton>
+          <FormButton id="{id}-review-{name}" disabled={changing || (installed ? !!active : !canAdd)} onclick={() => changeReview(name, true)}>{installed ? 'Remove' : 'Review install'}</FormButton>
         {/if}
       </div>
     {:else}
