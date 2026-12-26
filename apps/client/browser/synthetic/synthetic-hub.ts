@@ -22,10 +22,10 @@ export interface SyntheticHub {
 }
 
 interface Options {
-  /** Opt in for keyboard tests only. The hub never records terminal contents. */
-  readonly onTerminalInput?: (bytes: Uint8Array) => void;
   readonly now?: () => Date;
   readonly fixtures?: (loaded: Fixtures) => Fixtures;
+  /** Opt in for keyboard tests only. The hub never records terminal contents. */
+  readonly onTerminalInput?: (bytes: Uint8Array) => void;
 }
 
 const METHOD_NOT_ALLOWED = 405;
