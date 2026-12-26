@@ -113,12 +113,22 @@ private final class PreviewPage: UIViewController, WKNavigationDelegate {
     navigationItem.rightBarButtonItem?.isEnabled = canReload
     failure?.removeFromSuperview()
     web.isHidden = true
-    let (scroll, heading) = failureView()
+    let (scroll, heading) = PreviewFailure.install(in: view, canReload: canReload)
     failure = scroll
     UIAccessibility.post(notification: .screenChanged, argument: heading)
   }
 
-  private func failureView() -> (UIScrollView, UILabel) {
+  func stop() { browser?.stopLoading(); browser?.navigationDelegate = nil; browser?.removeFromSuperview(); browser = nil; token = nil }
+  func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+    guard let url = action.request.url, url.scheme == "https", origin(url) == origin(destination) else { decisionHandler(.cancel); return }
+    decisionHandler(.allow)
+  }
+  private func origin(_ url: URL) -> String { "https://" + (url.host ?? "") + (url.port.map { ":\($0)" } ?? "") }
+}
+
+@MainActor
+enum PreviewFailure {
+  static func install(in view: UIView, canReload: Bool) -> (UIScrollView, UILabel) {
     let scroll = UIScrollView()
     scroll.translatesAutoresizingMaskIntoConstraints = false
     let icon = UIImageView(image: UIImage(systemName: "exclamationmark.circle", withConfiguration: UIImage.SymbolConfiguration(pointSize: 30)))
@@ -161,12 +171,6 @@ private final class PreviewPage: UIViewController, WKNavigationDelegate {
     ])
     return (scroll, heading)
   }
-  func stop() { browser?.stopLoading(); browser?.navigationDelegate = nil; browser?.removeFromSuperview(); browser = nil; token = nil }
-  func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-    guard let url = action.request.url, url.scheme == "https", origin(url) == origin(destination) else { decisionHandler(.cancel); return }
-    decisionHandler(.allow)
-  }
-  private func origin(_ url: URL) -> String { "https://" + (url.host ?? "") + (url.port.map { ":\($0)" } ?? "") }
 }
 
 @_cdecl("init_plugin_workspace_preview")
