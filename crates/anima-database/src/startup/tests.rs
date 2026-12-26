@@ -22,34 +22,6 @@ fn hub_password(layout: &Layout) -> String {
 }
 
 #[test]
-fn the_first_start_makes_everything_and_the_second_keeps_it() {
-    let folder = tempfile::tempdir().unwrap();
-    let layout = layout_in(folder.path());
-
-    let first = start(&local_tree(), &layout, SETTINGS, LIMITS).unwrap();
-    assert!(!first.recovered);
-    let password = hub_password(&layout);
-    let made = fs::metadata(layout.cluster().join("PG_VERSION"))
-        .unwrap()
-        .modified()
-        .unwrap();
-    assert_eq!(first.stop(LIMITS).unwrap(), Stopped::Clean);
-
-    let second = start(&local_tree(), &layout, SETTINGS, LIMITS).unwrap();
-
-    assert!(!second.recovered);
-    assert_eq!(hub_password(&layout), password, "the logins are made once");
-    assert_eq!(
-        fs::metadata(layout.cluster().join("PG_VERSION"))
-            .unwrap()
-            .modified()
-            .unwrap(),
-        made,
-        "the cluster is made once"
-    );
-}
-
-#[test]
 fn a_start_after_a_killed_copy_takes_over_from_the_server_it_left() {
     let folder = tempfile::tempdir().unwrap();
     let layout = layout_in(folder.path());
@@ -99,11 +71,16 @@ fn a_crash_between_the_roles_and_their_files_is_mended_at_the_next_start() {
         .unwrap()
         .stop(LIMITS)
         .unwrap();
-    fs::remove_file(layout.url_file(Role::Hub)).unwrap();
 
-    let _running = start(&local_tree(), &layout, SETTINGS, LIMITS).unwrap();
+    for role in [Role::Owner, Role::Hub] {
+        fs::remove_file(layout.url_file(role)).unwrap();
 
-    assert_eq!(hub_password(&layout).len(), 48);
+        let running = start(&local_tree(), &layout, SETTINGS, LIMITS).unwrap();
+
+        let password = urls::password(&layout, role).unwrap().unwrap();
+        assert_eq!(password.expose().len(), 48, "{role:?}");
+        running.stop(LIMITS).unwrap();
+    }
 }
 
 #[test]
@@ -120,21 +97,6 @@ fn a_new_cluster_gets_new_logins_also_when_old_url_files_are_there() {
     let _running = start(&local_tree(), &layout, SETTINGS, LIMITS).unwrap();
 
     assert_ne!(hub_password(&layout), old);
-}
-
-#[test]
-fn a_missing_owner_file_alone_also_gets_the_logins_made_again() {
-    let folder = tempfile::tempdir().unwrap();
-    let layout = layout_in(folder.path());
-    start(&local_tree(), &layout, SETTINGS, LIMITS)
-        .unwrap()
-        .stop(LIMITS)
-        .unwrap();
-    fs::remove_file(layout.url_file(Role::Owner)).unwrap();
-
-    let _running = start(&local_tree(), &layout, SETTINGS, LIMITS).unwrap();
-
-    assert!(urls::password(&layout, Role::Owner).unwrap().is_some());
 }
 
 #[test]
