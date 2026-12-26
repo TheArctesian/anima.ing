@@ -132,3 +132,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `bb25073973a27bda340670c3ed17842fc8f323a4` (2026-12-26, TH185). WebKit [phone History](../mobile/index.html#phone-thread-search) matches the 320 px and 390 px images exactly. At 600 px the delivery branch crops the start of the next card more than the programme image. The History action, search and selected thread remain visible. Native gestures are unverified.
 
 - Compared: `b9d8c41c72ba874b2d69cc329cf3223d60f03353` (2026-12-26, TH185). In 600 × 390 WebKit the bottom fade moves with the list. Scrolling reveals the full last bot and both sections beneath it. All three engines passed the actionability check without opening a bot.
+
+- Compared: `aecb425893d9675e6eeb32c1b4317639e4393f75` (2026-12-26, MOB-021). Reviewed the [VNC dock](../mobile/index.html#remote-dock) in WebKit at 320 × 568 and 568 × 320 with enlarged text. Display controls precede the paired shortcuts and keyboard. Tab reaches typing, Escape restores the key and the focus mark fits. Six browser checks passed. Native keyboard and safe areas still need device testing.
