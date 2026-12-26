@@ -264,6 +264,12 @@
   }
 
   @media (min-width: 768px) and (max-height: 680px) {
+    nav {
+      overflow-y: auto;
+      overflow-x: hidden;
+      overscroll-behavior: contain;
+      scroll-padding-block: var(--space-2);
+    }
     .item { block-size: var(--control-md); }
     .brand { padding-block-end: var(--space-2); }
   }
