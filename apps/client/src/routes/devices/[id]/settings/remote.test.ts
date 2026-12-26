@@ -59,6 +59,7 @@ describe('settings tab: RDP and VNC passwords (DEV-011, LOG-007)', () => {
       '?tab=settings&section=rdp',
     );
     await storePassword('rdp', RDP_SECRET);
+    expect(document.activeElement).toBe(button('Replace', '[data-connection="rdp"]'));
     await storePassword('vnc', VNC_SECRET);
     expect(sent(fake, 'SetRdpCredential')).toEqual([
       { operation: 'SetRdpCredential', variables: { deviceId: ID, credential: { password: RDP_SECRET } } },
