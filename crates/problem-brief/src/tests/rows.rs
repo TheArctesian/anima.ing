@@ -71,10 +71,6 @@ fn prb_009_a_metric_that_was_zero_all_day_is_named_and_takes_no_row() {
         readings: vec![Reading { at: ago(5), value }],
     };
     facts.metrics = vec![series("eno1", 0.0), series("wlan0", 7.0)];
-    facts.device.disk = Some(Disk {
-        mount: "/".to_owned(),
-        percent: 97.0,
-    });
     let brief = brief(facts, now());
     assert_eq!(brief.metrics.len(), 1);
     assert_eq!(
@@ -82,4 +78,15 @@ fn prb_009_a_metric_that_was_zero_all_day_is_named_and_takes_no_row() {
         ["1 metrics were 0 for the whole day: NETWORK_IN_BPS eno1"]
     );
     assert!(for_person(&brief).contains("Fullest disk: / is 97.0 % full now"));
+}
+
+#[test]
+fn prb_009_a_device_with_no_disk_space_says_so() {
+    let mut facts = facts();
+    facts.device.disk = None;
+    let brief = brief(facts, now());
+    let gap = "The hub has no disk space of this device: a disk can be full.";
+    assert_eq!(brief.gaps, [gap]);
+    let text = for_person(&brief);
+    assert!(text.contains(gap) && !text.contains("Fullest disk"));
 }
