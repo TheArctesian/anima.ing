@@ -55,8 +55,10 @@
   </div>
   {#if timeAxis}
     <div class="times" aria-hidden="true">
-      {#each times as tick (tick.at)}
-        <span style:inset-inline-start={percentOf(tick.x, PLOT.width)}>{tick.text}</span>
+      {#each times as tick, index (tick.at)}
+        {@const at = percentOf(tick.x, PLOT.width)}
+        {@const half = tick.text.includes(':') ? '2.5ch' : '3.5ch'}
+        <span style:inset-inline-start={index === times.length - 1 ? `min(${at}, 100% - ${half})` : at}>{tick.text}</span>
       {/each}
     </div>
   {/if}
@@ -145,7 +147,11 @@
 
   .times span {
     position: absolute;
-    translate: -50% 0;
+    /* Center on the sample without the untransformed text box increasing scrollWidth.
+       The final label reserves half of the time or date at the plot edge. */
+    display: flex;
+    justify-content: center;
+    inline-size: 0;
     white-space: nowrap;
   }
 
