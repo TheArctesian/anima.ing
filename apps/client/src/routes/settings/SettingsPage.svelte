@@ -331,7 +331,7 @@
   @container settings (max-inline-size: 600px) {
     .settings {
       grid-template-columns: minmax(0, 1fr);
-      gap: var(--space-5);
+      gap: min(var(--space-5), 16px);
     }
   }
 </style>
