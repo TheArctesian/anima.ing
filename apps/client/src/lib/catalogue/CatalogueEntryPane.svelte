@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import Versions from '$lib/updates/compatibility/Versions.svelte';
   import { resolve } from '$app/paths';
   import BrandMark from '$lib/brands/BrandMark.svelte';
@@ -66,6 +67,15 @@
         : 'The recipe allows an install request. The machine still needs to accept it.'),
   );
 
+  let status: HTMLParagraphElement;
+
+  async function hideValues(): Promise<void> {
+    const id = entry.id;
+    installs?.hide(id);
+    await tick();
+    if (entry.id === id && status?.isConnected) status.focus();
+  }
+
   function install(): void {
     if (!off && installTarget !== null) void installs?.start(entry, installTarget.id);
   }
@@ -100,7 +110,7 @@
         {/key}
       {/if}
       <div class="decision">
-        <p class="reason" id="install-reason" role="status"><Icon name="carbon:information" size="sm" />{line}</p>
+        <p class="reason" id="install-reason" role="status" tabindex="-1" bind:this={status}><Icon name="carbon:information" size="sm" />{line}</p>
         {#if progress?.incompatible}<Versions />{/if}
         {#if progress?.apply !== undefined}
           <dl class="facts" aria-label="Install operation">
@@ -112,7 +122,7 @@
             <div><FormButton reflow size="sm" tone="secondary" busy={progress.running} onclick={() => void installs?.retryRead(entry.id)}>Retry status read</FormButton></div>
           {/if}
         {/if}
-        {#if shown !== null}<ShownOnce {shown} onhide={() => installs?.hide(entry.id)} />{/if}
+        {#if shown !== null}<ShownOnce {shown} onhide={hideValues} />{/if}
         <div class="actions">
           {#if configurable}
             <a href={resolve(`/hosting/catalogue/settings/${encodeURIComponent(entry.id)}?machine=${encodeURIComponent(installTarget?.id ?? '')}`)}>Configure</a>
@@ -197,6 +207,11 @@
 
   .decision .reason {
     flex: 1 1 13rem;
+  }
+
+  .decision .reason:focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: var(--space-1);
   }
 
   .actions {
