@@ -35,7 +35,7 @@
   $effect(() => { void load(); });
 </script>
 
-<Modal open solid centered icon="carbon:network-3" title="Ports and networks" {onClose} returnTo={() => opener}>
+<Modal open reflow solid centered icon="carbon:network-3" title="Ports and networks" {onClose} returnTo={() => opener}>
   <div class="heading">
     <b>{container.name} on {machineName}</b>
     <span class="state {container.tone}">{container.state}</span>
@@ -56,7 +56,7 @@
   <section aria-label="Networks" class="facts">
     <h3><Icon name="carbon:network-enterprise" />Networks</h3>
     {#if status === 'reading'}<span role="status" class="muted">Reading networks on {machineName}…</span>
-    {:else if status === 'failed'}<span role="alert">{problem}</span><FormButton size="sm" onclick={() => void load()}>Read again</FormButton>
+    {:else if status === 'failed'}<span role="alert">{problem}</span><FormButton reflow size="sm" onclick={() => void load()}>Read again</FormButton>
     {:else}
       {#if memberships.length > 0}<p class="muted">Docker reports this container name on these networks.</p>{/if}
       <ul>
@@ -67,7 +67,7 @@
     {/if}
   </section>
   <div class="identity"><span class="muted">Container ID</span> <code>{container.id}</code></div>
-  {#snippet footer()}<FormButton onclick={onClose}>Close</FormButton>{/snippet}
+  {#snippet footer()}<FormButton reflow onclick={onClose}>Close</FormButton>{/snippet}
 </Modal>
 
 <style>
@@ -92,6 +92,7 @@
   .warning::before { background: var(--status-warning); }
   .muted { color: var(--text-secondary); }
   .identity, .facts {
+    overflow-wrap: anywhere;
     display: grid;
     gap: var(--space-2);
     padding-block: var(--space-3);
