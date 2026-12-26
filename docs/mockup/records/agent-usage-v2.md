@@ -18,3 +18,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `977b82fa997d7d48220feb1abd2d2de9ac19fb8b` (2026-12-26, AU-14). Checked the screen-size dialog against the mockup. Its phone and desktop sizing rules remain intact. Only Chat opts into reflow. All 12 Agent usage browser checks passed. No new visual sign-off.
 
 - Compared: `c985777730e7400fe4f326df84244050cc5f2070` (2026-12-26, MAT-003, AIS-020). Checked the shared modal by source and exercised Agent usage in WebKit. The screen dialog retains its full layout because it omits the new reflow option. Its totals, daily usage, filters and empty state passed the existing browser checks.
+
+- Compared: `167bcfb7e20d21107097f7d0c589b67911aadb17` (2026-12-26, AU-14, MAT-003). Compared the screen dialog by source. The compact padding rules now apply to direct children of a modal that opts into reflow. Agent usage still uses the full screen preset without that option. All four WebKit checks passed, including repository selection and the empty Devices link.

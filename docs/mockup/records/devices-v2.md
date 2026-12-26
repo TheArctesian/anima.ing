@@ -72,3 +72,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 
 - Compared: `beab1cf818ab0e6a618cceb18d4c140418c7861e` (2026-12-26, NET-004). Compared the folded and expanded warnings in WebKit at 320 px. At 200% OpenDyslexic the address and age fit above the bar at 844 px tall and remain readable at the end of the scroll area at 480 px tall. The retry control clears the folded stack at 125%. All 39 synthetic browser checks passed. Native system bars still require device verification.
+
+- Compared: `167bcfb7e20d21107097f7d0c589b67911aadb17` (2026-12-26, CVM-T5, NET-004). Compared the merged device screens by source. The extra provider choices and file input belong to the cloud account dialog outside the board. In WebKit on Devices at 320 px with enlarged text, the final network address and age are reachable above navigation and the search and add controls remain available.
