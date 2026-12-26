@@ -144,6 +144,18 @@ select {
   --titlebar-block-size: 0px;
 }
 
+/* Desktop VNC uses the entire page column below any native window controls.
+   On macOS the empty part of the tab strip takes over window dragging. */
+@media (min-width: 768px) {
+  :root .shell.vnc > main[data-shell-shift] {
+    padding: var(--titlebar-block-size) 0 0;
+  }
+
+  :root[data-titlebar="overlay"] .shell.vnc > .drag {
+    display: none;
+  }
+}
+
 /* On a Mac the window draws under its title bar (tauri.macos.conf.json). The three window buttons sit at the start of
    the bar's top row: 16 px in, 12 px each, 8 px apart, then a gap. The collapsed bar is the same rail on every page:
    its top row keeps room for the window buttons alone, and its mark opens it (`lib/nav/Nav.svelte`). */

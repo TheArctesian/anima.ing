@@ -307,18 +307,6 @@
     }
   }
 
-  @media (min-width: 768px) {
-    /* Give the viewer the whole stage. Only the native window controls need room. */
-    :global(:root) .shell.vnc > main {
-      padding: var(--titlebar-block-size) 0 0;
-    }
-
-    /* The empty part of the tab strip takes over window dragging on macOS. */
-    :global(:root[data-titlebar='overlay']) .shell.vnc .drag {
-      display: none;
-    }
-  }
-
   .bare > main {
     padding: 0;
   }

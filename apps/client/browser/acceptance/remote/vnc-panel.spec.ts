@@ -1,6 +1,6 @@
-import { expect, test } from '../test-hub';
-import { HUB_ORIGIN } from '../synthetic/access';
-import { instruction } from '../synthetic/tunnels';
+import { expect, test } from '../../test-hub';
+import { HUB_ORIGIN } from '../../synthetic/access';
+import { instruction } from '../../synthetic/tunnels';
 
 test.use({ signedIn: true, reducedMotion: 'reduce' });
 
