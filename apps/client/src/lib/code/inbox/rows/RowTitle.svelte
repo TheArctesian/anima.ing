@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { composes } from '../../composer/picker/keys';
   import { MAX_TITLE, titleOf } from '$lib/agent-threads/listing/listing';
 
   interface Props {
@@ -38,6 +39,7 @@
     }}
     onkeydown={(event) => {
       event.stopPropagation();
+      if (composes(event)) return;
       if (event.key === 'Enter') finish(event.currentTarget.value);
       else if (event.key === 'Escape') finish(null);
     }}

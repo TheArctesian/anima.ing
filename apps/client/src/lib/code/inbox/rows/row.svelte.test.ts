@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ListedRow } from '$lib/agent-threads/listing/listing';
 import type { InboxRow } from '../inbox';
 import Row from './Row.svelte';
+import RowTitle from './RowTitle.svelte';
 
 const NOW = new Date('2026-11-21T15:00:00Z');
 const LISTED: ListedRow = { id: 't1', program: 'claude_code', title: 'Group the account rows', folder: '/w/anima', branch: null, model: null, started: null, last: new Date(NOW.getTime() - 60_000), tail: 'turn_ended', pinned: false, archived: false };
@@ -81,4 +82,21 @@ it('TH183: line two names the node before the project and the branch; a list gro
 it('TH183: a row with no node, as before the page reads the other nodes, shows the project first', () => {
   const where = show({ row: LISTED, state: 'done', status: null, project: 'anima', recedes: true, since: null, wakes: null }, 'card').querySelector('.where');
   expect(where?.textContent?.startsWith('anima')).toBe(true);
+});
+
+it('DS-06: composing a thread title leaves Enter and Escape to the input method', () => {
+  const onRename = vi.fn();
+  app = mount(RowTitle, { target: document.body, props: { title: 'Draft', renaming: true, onRename } });
+  flushSync();
+  const field = document.querySelector('input') ?? expect.fail('missing title');
+  field.value = '東京';
+  for (const ime of [{ isComposing: true }, { keyCode: 229 }]) {
+    for (const key of ['Enter', 'Escape']) {
+      field.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, ...ime }));
+      expect(onRename).not.toHaveBeenCalled();
+    }
+  }
+  field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  field.blur();
+  expect(onRename).toHaveBeenCalledExactlyOnceWith('東京');
 });
