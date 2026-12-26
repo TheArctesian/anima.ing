@@ -8,3 +8,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - State: Proposed
 - Compared: Not compared
 - Differences: None known. The mockup is drawn before the entry exists. It reuses the Catalogue choice of [device-containers-v2](../device-containers-v2/index.html); it is not a new screen type. Frames 1 to 3 show the short authorised-testing-only notice (OD-HOST-63, R-433). Compare it in the light and the dark appearance when task H43 lists the entry, and again when task H6 can install it.
+
+- Compared: `64beece94d0c12211ee105da0d6bb38207a325cf` (2026-12-26). WebKit. At 320px with doubled text, each requirement now sits above its value. The 390px and desktop drawers retain two columns. TCP and UDP values stay distinct. 9 browser checks passed across three engines.
