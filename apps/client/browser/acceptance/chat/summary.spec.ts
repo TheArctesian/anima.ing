@@ -1,0 +1,126 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { installDesktopShell } from '../../gallery/threads/desktop-shell';
+import { EVERY_STATE } from '../../gallery/threads/scenario';
+import { HUB_ORIGIN } from '../../synthetic/access';
+import { installSyntheticHub } from '../../synthetic/synthetic-hub';
+
+const first = {
+  model: 'local-model', metadata: { context: 2048 }, prompt: 'List the readings.',
+  reply: 'Disk readings. ' + 'Readings remained stable. '.repeat(150) + 'No outages.',
+};
+const summary = 'Disk usage remained stable. No outages were recorded.';
+const draft = 'Which reading should I check next?';
+const reply = 'Check the free space first.';
+
+interface Message { role: string; content: string }
+interface Calls { cancelled: number; fragments: string[]; sent: Message[][] }
+
+/** Capture the actual summary and follow-up payloads without sending anything outside the page. */
+function capture({ summary, reply }: { summary: string; reply: string }): void {
+  const shell = Reflect.get(window, '__TAURI_INTERNALS__') as { invoke: (name: string, args?: Record<string, unknown>) => Promise<unknown> };
+  const invoke = shell.invoke;
+  const calls: Calls = { cancelled: 0, fragments: [], sent: [] };
+  Reflect.set(window, 'summaryCalls', calls);
+  shell.invoke = (name, args) => {
+    if (name === 'model_chat_cancel') {
+      calls.cancelled++;
+      return Promise.reject(new Error('No active request to cancel'));
+    }
+    if (name !== 'model_chat_send') return invoke(name, args);
+    const { messages } = args?.['input'] as { messages: Message[] };
+    const channel = args?.['onEvent'] as { onmessage: (event: { text: string }) => void };
+    const part = messages[0]?.content.split('Next transcript fragment: ')[1];
+    if (messages.length === 1 && part !== undefined) {
+      calls.fragments.push(part);
+      channel.onmessage({ text: summary });
+    } else {
+      calls.sent.push(messages);
+      channel.onmessage({ text: reply });
+    }
+    return Promise.resolve(null);
+  };
+}
+
+async function recorded(page: Page): Promise<Calls> {
+  return page.evaluate(() => Reflect.get(window, 'summaryCalls') as Calls);
+}
+
+async function review(page: Page, touch: boolean, composer: Locator): Promise<Locator> {
+  const send = composer.getByRole('button', { name: 'Send', exact: true });
+  if (touch) await send.tap();
+  else await composer.getByRole('textbox', { name: 'Message' }).press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Review conversation summary' });
+  await expect(dialog).toContainText(summary);
+  await expect(dialog).toContainText('replace the first exchange in');
+  const cancel = dialog.getByRole('button', { name: 'Cancel', exact: true });
+  await expect(cancel).toBeInViewport({ ratio: 1 });
+  const confirm = dialog.getByRole('button', { name: 'Use summary and send' });
+  await expect(confirm).toBeInViewport({ ratio: 1 });
+  if (touch) {
+    for (const action of [cancel, confirm]) {
+      const height = await action.evaluate(button => button instanceof HTMLElement ? button.offsetHeight : 0);
+      expect(height).toBeGreaterThanOrEqual(44);
+    }
+  }
+  if (!touch) await expect(cancel).toBeFocused();
+  return dialog;
+}
+
+for (const touch of [false, true]) {
+  const viewport = touch ? { width: 390, height: 844 } : { width: 1280, height: 800 };
+  test.describe(`DS-10: Chat summary at ${String(viewport.width)}px`, () => {
+    test.use({ viewport, hasTouch: touch });
+    for (const theme of ['dark', 'light']) {
+      test(`restore the draft on cancel and send only with consent in ${theme}`, async ({ page, context }, info) => {
+        await installDesktopShell(context, { ...EVERY_STATE, plainChat: first });
+        await (await installSyntheticHub(context)).signIn();
+        await page.addInitScript(choice => localStorage.setItem('anima.theme', choice), theme);
+        await page.emulateMedia({ reducedMotion: theme === 'light' ? 'reduce' : 'no-preference' });
+        await page.goto(`${HUB_ORIGIN}/code`);
+        await page.getByRole('button', { name: 'Chat mode', exact: true }).click();
+        const composer = page.getByRole('form', { name: 'Chat composer' });
+        const message = composer.getByRole('textbox', { name: 'Message' });
+        const send = composer.getByRole('button', { name: 'Send', exact: true });
+        const replies = page.getByRole('article', { name: 'Reply from local-model' });
+        await expect(composer.getByRole('button', { name: 'Model, local-model' })).toBeVisible();
+        await message.fill(first.prompt);
+        await message.press('Enter');
+        await expect(replies).toContainText('No outages.');
+        await expect(send).toBeVisible();
+        await page.evaluate(capture, { summary, reply });
+        await message.fill('Reading. '.repeat(380));
+        await expect(composer.getByRole('alert')).toContainText('This message exceeds the estimated context budget.');
+        await expect(send).toBeDisabled();
+        await message.fill(draft);
+        await expect(composer).toContainText('Review it before sending.');
+        const dialog = await review(page, touch, composer);
+        await page.screenshot({ path: info.outputPath('review.png'), animations: 'disabled' });
+        const pending = await recorded(page);
+        expect(pending.fragments.join('')).toBe('\nUser: ' + first.prompt + '\nAssistant: ' + first.reply);
+        expect(pending.sent).toEqual([]);
+        if (touch) await dialog.getByRole('button', { name: 'Cancel', exact: true }).tap();
+        else await page.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
+        await expect(message).toHaveText(draft);
+        if (!touch) await expect(message).toBeFocused();
+        await expect(send).toBeEnabled();
+        await expect(replies).toHaveCount(1);
+        await page.screenshot({ path: info.outputPath('restored.png'), animations: 'disabled' });
+        expect(await recorded(page)).toEqual(pending);
+        await expect(composer.getByRole('alert')).toHaveCount(0);
+        await review(page, touch, composer);
+        const confirm = dialog.getByRole('button', { name: 'Use summary and send' });
+        if (touch) await confirm.tap();
+        else await confirm.press('Enter');
+        await expect(dialog).toBeHidden();
+        await expect(replies.nth(1)).toContainText(reply);
+        await expect(replies.first()).toContainText('No outages.');
+        await expect(composer).toContainText('You already approved this summary.');
+        expect((await recorded(page)).sent).toEqual([[
+          { role: 'user', content: expect.stringContaining('Recap our earlier conversation for reference.') },
+          { role: 'assistant', content: summary }, { role: 'user', content: draft },
+        ]]);
+      });
+    }
+  });
+}

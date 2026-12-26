@@ -11,6 +11,7 @@
     onsave: (input: ComputePolicyInput) => void;
   } = $props();
 
+  const localHelp = $props.id();
   const initial = untrack(() => policy);
   let memory = $state<number | undefined>(initial.memorySharePercent);
   let disk = $state<number | undefined>(initial.diskSharePercent);
@@ -21,6 +22,14 @@
   let mains = $state(initial.mainsOnly);
   let idle = $state(initial.idleOnly);
   let local = $state(initial.localOnly);
+
+  function revealProblem(alert: HTMLElement): void {
+    // A response can push the focused submit button below the edge of the screen.
+    const active = document.activeElement;
+    if (active instanceof HTMLButtonElement && alert.closest('form') === active.form) {
+      active.scrollIntoView?.({ block: 'nearest' });
+    }
+  }
 
   function save(event: SubmitEvent): void {
     event.preventDefault();
@@ -52,10 +61,10 @@
     {/if}
     <label class="choice"><input type="checkbox" bind:checked={mains} /> Use mains power only</label>
     <label class="choice"><input type="checkbox" bind:checked={idle} /> Wait while the operator is active</label>
-    <label class="choice"><input type="checkbox" bind:checked={local} /> Keep model inference local to this machine</label>
-    <p>Local models can still run. This machine will neither use nor provide memory for a shared model.</p>
+    <label class="choice"><input type="checkbox" bind:checked={local} aria-describedby={localHelp} /> Keep model inference local to this machine</label>
+    <p id={localHelp}>Local models can still run. With this setting on, the machine won’t use or provide memory for a shared model.</p>
   </fieldset>
-  {#if problem !== ''}<p role="alert">{problem}</p>{/if}
+  {#if problem !== ''}<p role="alert" {@attach revealProblem}>{problem}</p>{/if}
   <div class="actions">
     <FormButton size="sm" tone="primary" type="submit" {busy}>Save policy</FormButton>
     <FormButton size="sm" disabled={busy} onclick={oncancel}>Cancel</FormButton>
@@ -112,8 +121,20 @@
     gap: var(--space-2);
   }
 
+  .actions :global(button) {
+    scroll-margin-block-end: calc(var(--phone-bar-block-size, 0px) + var(--space-3));
+  }
+
   p {
     margin: 0;
+    color: var(--text-secondary);
+  }
+
+  [role='alert'] {
     color: var(--status-down-text);
+  }
+
+  @media (pointer: coarse), (max-width: 767.98px) {
+    label.choice { min-block-size: var(--target-min-touch); }
   }
 </style>
