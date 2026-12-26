@@ -32,7 +32,7 @@
           <dd>Not reported</dd>
         {:else}
           <dd class="value"><Odometer value={size(usageRow.size)} /></dd>
-          <dd>Reclaimable <Odometer value={size(usageRow.reclaimable)} /></dd>
+          <dd>Reclaimable <span class="estimate"><Odometer value={size(usageRow.reclaimable)} /></span></dd>
           <dd><Odometer value={usageRow.totalCount} /> total, <Odometer value={usageRow.activeCount} /> active</dd>
         {/if}
       </div>
@@ -90,6 +90,12 @@
 
   dd {
     margin-inline-start: 0;
+  }
+
+  .estimate {
+    display: inline-block;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
   }
 
   .value {

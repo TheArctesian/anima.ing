@@ -10,7 +10,12 @@ import { EVERY_STATE } from '../threads/scenario';
 
 const folder = fileURLToPath(new URL('../../../gallery-shots/code-shell/', import.meta.url));
 
-for (const mode of MODES.filter((each) => !each.dyslexic)) {
+const modes = MODES.filter((each) => !each.dyslexic);
+if (!process.env['GALLERY_WIDTHS']) {
+  for (const theme of ['dark', 'light'] as const) modes.push({ width: 320, theme, dyslexic: false, folder: theme + '-320' });
+}
+
+for (const mode of modes) {
   test.describe(`hosting-storage-${mode.folder}`, () => {
     test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'The pictures of the Code page are made only when asked.');
     test.use({ viewport: { width: mode.width, height: HEIGHT }, colorScheme: mode.theme });
@@ -39,6 +44,7 @@ for (const mode of MODES.filter((each) => !each.dyslexic)) {
       await expect(usage.getByText('921.6MB')).toBeVisible();
       await expect(usage.getByText('Reclaimable 13.6MB (1%)')).toBeVisible();
       await expect(usage.getByText('Build Cache').locator('..')).toContainText('Not reported');
+      await checkEstimates(usage);
       await usage.getByText('Image layers').click();
       await expect(usage.getByText('Shared 120MB')).toBeVisible();
       await expect(usage.getByText('Unique 350MB')).toBeVisible();
@@ -59,6 +65,7 @@ for (const mode of MODES.filter((each) => !each.dyslexic)) {
       await expect(detail.getByText('921.6MB')).toBeVisible();
       await expect(detail.getByText('Docker disk usage')).toBeVisible();
       await detail.scrollIntoViewIfNeeded();
+      await checkEstimates(detail);
       await page.mouse.move(5, HEIGHT - 5);
       await page.screenshot({ animations: 'disabled', scale: 'css', path: `${folder}${mode.folder}/hosting-storage-machine.png` });
     });
@@ -91,4 +98,26 @@ async function inspect(page: Page, group: Locator, output: string): Promise<void
   }
   else await page.getByRole('button', { name: 'Close inspector' }).click();
   await expect(details).toBeHidden();
+}
+
+async function checkEstimates(usage: Locator): Promise<void> {
+  await usage.page().evaluate(() => document.fonts.ready);
+  for (const value of ['13.6MB (1%)', '1.2GB (83%)']) {
+    const estimate = usage.getByText(value, { exact: true });
+    await expect(estimate).toBeVisible();
+    const fits = await estimate.evaluate((element) => {
+      const cell = element.closest('dd');
+      if (!cell) throw new Error('Expected a Docker usage definition.');
+      const bounds = cell.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const parts = Array.from(range.getClientRects()).filter((rect) => rect.width > 0);
+      // Every digit and unit must share a line and fit inside its column.
+      return {
+        oneLine: Math.max(...parts.map((rect) => rect.top)) < Math.min(...parts.map((rect) => rect.bottom)),
+        inside: parts.length > 0 && parts.every((rect) => rect.left >= bounds.left && rect.right <= bounds.right),
+      };
+    });
+    expect(fits, value).toEqual({ oneLine: true, inside: true });
+  }
 }
