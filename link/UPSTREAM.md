@@ -23,7 +23,7 @@ option for it, also in v0.8.0. Do not edit the folder by hand. After a change of
 
 ## Behaviour that the link relies on
 
-Each line has a test in `tunnel/pinning_test.go`, `tunnel/tunnel_test.go` or `tunnel/nat_linux_test.go`. An update that
+Each line has a test in `tunnel/pinning_test.go`, `tunnel/tunnel_test.go` or `tunnel/nat/nat_linux_test.go`. An update that
 changes one must fail there.
 
 | Behaviour | Why the link needs it |
