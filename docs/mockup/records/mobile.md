@@ -168,3 +168,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `8ae17f30086c11392d60a4f6259de363dd5e5ea0` (2026-12-26). In phone WebKit the keyboard stays aligned when Type becomes Typing. At doubled text size the 320px field keeps the icon and the landscape field fits the cue. The VNC bar stays inside the screen.
 
 - Compared: `f897059b38d42259b3ffd4bf525f1ecf1bcdf93c` (2026-12-26). WebKit. With two displays at 356px the OpenDyslexic typing cue keeps 8px clear of the rounded edge. At 390px the light keyboard remains aligned. 21 browser checks passed across three engines.
+
+- Compared: `734badbda0e861bbf5ced34cba15def0b5fcd253` (2026-12-26). WebKit. At 390px the active keyboard key sits beside Typing. At 320px with doubled text the compact keyboard remains visible and aligned beside shortcuts. 18 browser checks passed across three engines.
