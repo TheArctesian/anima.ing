@@ -91,7 +91,17 @@ def rescan_and_cancel(machine, output):
     wait_label(output, 'Choose an installation disk')
 
 
-def graphical_install(machine, output, password):
+def storage_controls(machine, output, baseline_digest):
+    # H350. Only the verified 20261223015109 upgrade ISO has the earlier
+    # storage page. A fresh install must always exercise rescan and reset.
+    if baseline_digest == '2196aea1f173c9778c0b54241604eeefe61ef3bea3af0fb40af4b84f56573114':
+        from console_checks import wait_label
+        wait_label(output, 'Choose an installation disk')
+    else:
+        rescan_and_cancel(machine, output)
+
+
+def graphical_install(machine, output, password, *, baseline_digest=None):
     from gui_actions import locate, tap
     machine.expect(r'root@anima-live:[^\r\n]*#', timeout=240)
     machine.send('stty -echo')
@@ -120,7 +130,7 @@ def graphical_install(machine, output, password):
             qmp(output, 'send-key', {'keys': [{'type': 'qcode', 'data': character}], 'hold-time': 20})
             time.sleep(0.04)
     tap(machine, output, 'Continue')
-    rescan_and_cancel(machine, output)
+    storage_controls(machine, output, baseline_digest)
     tap(machine, output, 'Choose an installation disk')
     machine.command('DISPLAY=:0 XAUTHORITY=/home/anima/.Xauthority xdotool key --delay 150 Home Down Return')
     _, y, _, height = locate(output, '40 GiB')
