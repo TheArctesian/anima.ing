@@ -136,3 +136,9 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `927f7cf68fab39b908cad6b5a034ce76defa6fd4` (2026-12-26). WebKit. At 320px and 390px the follow-up status button clears navigation. Retry and status remain separately reachable with a missing receipt. 12 browser checks passed across three engines.
 
 - Compared: `441e737f18a550d253d05ff9f71149a381c0f2da` (2026-12-26). WebKit. At 320px with doubled text the thread title clears the disclosure. Expanding it shows the whole title and vertically stacked controls. Additional controls require scrolling. 18 browser checks passed across three engines.
+
+- Compared: `737e399ee83ead86e29b91bc938c47434c42c1e4` (2026-12-26, MOB-010). In Settings the Leave hub and Runner actions are at least 44 px high. The Leave button has equal insets. The opaque confirmation keeps a key store error readable. Runner retains the last report if a refresh fails. I checked both error states in WebKit at 320 px dark, 390 px light and 600 px dark with double text. All 18 synthetic Android Leave and iOS Runner cases in `apps/client/browser/acceptance/phone/settings` passed across three engines.
+
+- Compared: `f168141b24485bf827f0f3c0816fb5424e06bf70` (2026-12-26, MOB-010). Reviewed the 320px Runner failure and Leave retry dialogs plus the 390px unavailable state. Stale data stays labelled and retry and cancel remain reachable. All 21 browser checks passed.
+
+- Compared: `786d4b7f2aee5a958e44703c45b51694b23064d2` (2026-12-26). Reviewed the shared phone Settings and confirmation controls on the merged WebKit build. At 320px the cleanup warning wraps above Cancel and Leave hub. The retained runner report remains readable after a failed refresh. The 390px light Leave action fits above navigation. All 18 focused browser checks passed across Chromium, Firefox and WebKit.
