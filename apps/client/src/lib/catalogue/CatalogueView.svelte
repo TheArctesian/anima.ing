@@ -76,7 +76,7 @@
   {:else}
     {#snippet recipe(full: boolean)}
       {#if shown !== null && review}
-        <div class="detail" bind:this={details} tabindex="-1" role="group" aria-label="{shown.name} recipe">
+        <div class="detail" data-recipe-detail bind:this={details} tabindex="-1" role="group" aria-label="{shown.name} recipe">
           {#key shown.id}
             <CatalogueEntryPane entry={shown} workspace={!picker} {full} {review} {machineFits} {machines} fixedPlanTarget={installOn} loadPlan={(entry, device) => store.plan(entry, device)} loadOverrides={(entry) => store.overrideAvailable(entry)} installOn={installTarget(machineFits, installOn)} installs={store.installs} onclose={() => void closeRecipe()} />
           {/key}
@@ -224,6 +224,24 @@
   .detail {
     min-inline-size: 0;
     overflow: auto;
+  }
+
+  :global(.surface:has([data-hosting-sheet] [data-recipe-detail]) > h2) {
+    overflow-wrap: anywhere;
+    padding-inline-end: max(var(--space-10), var(--target-min-touch));
+  }
+
+  :global(.surface:has([data-hosting-sheet] [data-recipe-detail]) > [data-dismiss]) {
+    min-inline-size: var(--target-min-touch);
+    min-block-size: var(--target-min-touch);
+    inset-block-start: var(--space-3);
+    inset-inline-end: var(--space-2);
+  }
+
+  @media (max-width: 390px) {
+    :global(.surface[role="dialog"]:has([data-hosting-sheet] [data-recipe-detail])) {
+      max-inline-size: 100%;
+    }
   }
 
   .detail:focus-visible {

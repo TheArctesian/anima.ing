@@ -107,6 +107,22 @@ for (const width of [320, 390, 1024, 1280, 1440]) {
       await expect(unavailable).toContainText('Port and storage requirements unavailable.');
       await expect(unavailable.locator('dd')).toHaveCount(0);
       await capture(unavailable, 'unavailable');
+      if (width <= 1024) {
+        const sheet = page.getByRole('dialog');
+        const title = sheet.getByRole('heading', { name: 'PostgreSQL', exact: true });
+        const right = await title.evaluate(node => {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          return range.getBoundingClientRect().right;
+        });
+        const close = sheet.getByRole('button', { name: 'Close', exact: true });
+        const hit = await close.boundingBox();
+        if (!hit) throw new Error('Missing sheet close action');
+        expect(right).toBeLessThanOrEqual(hit.x - 4);
+        expect(Math.min(hit.width, hit.height)).toBeGreaterThanOrEqual(44);
+        await activate(close);
+        await expect(sheet).toHaveCount(0);
+      }
       expect(writes).toEqual([]);
       expect(watch.pageErrors).toEqual([]);
     });
