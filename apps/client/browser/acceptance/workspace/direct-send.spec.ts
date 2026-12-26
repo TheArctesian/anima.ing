@@ -92,3 +92,27 @@ for (const [width, theme] of [[320, 'dark'], [390, 'light'], [1280, 'light']] as
     });
   });
 }
+
+test.describe('Held Enter after uncertain delivery', () => {
+  test.use({ signedIn: true, viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+
+  test('send again only after a fresh keypress', async ({ page }) => {
+    const { editor, form } = await openThread(page, false);
+    const calls = await watchSend(page, true);
+    await editor.focus();
+    await page.keyboard.down('Enter');
+    try {
+      await expect(form.getByRole('alert')).toContainText('may already have reached the runner');
+      await expect(editor).toBeFocused();
+      await expect(editor).toHaveText(draft);
+      await page.keyboard.down('Enter');
+      await page.keyboard.down('Enter');
+      await expect(editor).toHaveText(draft);
+      expect(await calls()).toEqual([['send', thread, draft]]);
+    } finally {
+      await page.keyboard.up('Enter');
+    }
+    await page.keyboard.press('Enter');
+    await expect.poll(calls).toEqual([['send', thread, draft], ['send', thread, draft]]);
+  });
+});
