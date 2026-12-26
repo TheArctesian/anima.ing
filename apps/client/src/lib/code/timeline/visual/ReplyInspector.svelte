@@ -89,7 +89,8 @@
     <RegionCrop {image} onCrop={offer} onCancel={stopCropping} />
   {:else}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <div class="viewport" class:large tabindex="0" role="region" aria-label="Enlarged image" data-own-keys>
+    <div class="viewport" class:large tabindex="0" role="region" aria-label="Enlarged image" aria-busy={preview === 'loading'} data-own-keys>
+      <p role="status">{#if preview === 'broken'}Image preview unavailable.{/if}</p>
       {#if preview === 'broken'}
         <Markdown text={presentation.fallback} />
       {:else}
@@ -143,6 +144,11 @@
     padding: var(--space-2);
     background: var(--surface-sunken);
     border-radius: var(--radius-md);
+  }
+
+  .viewport > p:not(:empty) {
+    margin-block-end: var(--space-2);
+    font-weight: var(--weight-medium);
   }
 
   img {
