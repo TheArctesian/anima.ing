@@ -31,3 +31,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 
 - Compared: `977b82fa997d7d48220feb1abd2d2de9ac19fb8b` (2026-12-26, AU-14). Checked the screen-size dialog against the mockup. Its phone and desktop sizing rules remain intact. Only Chat opts into reflow. All 12 Agent usage browser checks passed. No new visual sign-off.
+
+- Compared: `6c1dc1c1750eeaeefcc951dc5d21b35618df57b7` (2026-12-26, AIS-020, MAT-003). Compared the shared modal with 73711740f0. The guide and screen rules are unchanged. All four WebKit Agent usage checks passed, including totals and repository scope.

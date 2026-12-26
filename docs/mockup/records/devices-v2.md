@@ -103,3 +103,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `7a4df8e97` (2026-12-26, CVM-T5), `cloud/own-azure-google` with `dev` merged, by source. The layout files of `lib/devices` that differ from `027d125d0` are `own-cloud/ConnectAccount.svelte` (a file field for a key that is a file) and `own-cloud/OwnCloud.svelte` (two more provider names in a sentence). The mockup does not draw this dialog. The lists and the bars are as at `027d125d0`.
 
 - Compared: `30cbe24240c02269d8172951176cecbeeb6808a6` (2026-12-26). HSE-015. The narrow expired request wraps its identifier above the phone bar. The new modal uses the shared dev rules. All 15 route checks passed.
+
+- Compared: `6c1dc1c1750eeaeefcc951dc5d21b35618df57b7` (2026-12-26, DEV-003). Compared the restored WebKit map with the large-text figure. The mac-mini row, zoom controls and Logs header remain separate on return from VNC. The phone search and add control remain visible above the network notice.

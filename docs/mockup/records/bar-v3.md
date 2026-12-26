@@ -26,3 +26,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 
 - Compared: `beab1cf818ab0e6a618cceb18d4c140418c7861e` (2026-12-26, NET-004). Compared the folded and expanded warnings in WebKit at 320 px. At 200% OpenDyslexic the address and age fit above the bar at 844 px tall and remain readable at the end of the scroll area at 480 px tall. The retry control clears the folded stack at 125%. All 39 synthetic browser checks passed. Native system bars still require device verification.
+
+- Compared: `6c1dc1c1750eeaeefcc951dc5d21b35618df57b7` (2026-12-26, MOB-010, DEV-003). In merged WebKit the expanded navigation fits beside the map at 800 × 600 with doubled text. The phone network notice keeps its address and age above the wrapped navigation at 320px.
