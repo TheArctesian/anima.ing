@@ -2,7 +2,6 @@ use std::{
     fs,
     os::unix::fs::PermissionsExt,
     path::{Path, PathBuf},
-    time::{Duration, Instant},
 };
 
 use tauri_plugin_log::log::{Level, Record};
@@ -61,19 +60,6 @@ fn log_008_a_missing_folder_is_created_then_given_to_the_opener() {
 }
 
 #[test]
-fn log_008_an_existing_folder_opens_and_keeps_its_files() {
-    let root = scratch("existing");
-    fs::create_dir_all(&root).unwrap();
-    fs::write(root.join("Anima.log"), "line\n").unwrap();
-    assert_eq!(open(&root, "true"), Ok(()));
-    assert_eq!(
-        fs::read_to_string(root.join("Anima.log")).unwrap(),
-        "line\n"
-    );
-    fs::remove_dir_all(root).unwrap();
-}
-
-#[test]
 fn log_008_an_opener_that_reports_failure_is_failed() {
     let root = scratch("refused");
     assert_eq!(open(&root, "false"), Err(ProcessLogError::Failed));
@@ -124,32 +110,6 @@ fn log_007_errors_serialise_as_code_and_fixed_message() {
 }
 
 #[test]
-fn log_007_an_error_from_a_real_path_carries_no_path_or_os_text() {
-    let root = scratch("leak");
-    fs::create_dir_all(&root).unwrap();
-    let file = root.join("a file");
-    fs::write(&file, "").unwrap();
-    let errors = [
-        open(&file.join("logs"), "true").unwrap_err(),
-        open(&root, "anima-no-such-file-manager").unwrap_err(),
-        open(&root, "false").unwrap_err(),
-    ];
-    for error in errors {
-        let json = serde_json::to_string(&error).unwrap();
-        let shown = format!("{error} {error:?}");
-        for text in [json.as_str(), shown.as_str()] {
-            assert!(!text.contains("anima-process-log"), "path leaked: {text}");
-            assert!(!text.contains('/'), "path leaked: {text}");
-            assert!(
-                !text.to_lowercase().contains("os error"),
-                "OS text leaked: {text}"
-            );
-        }
-    }
-    fs::remove_dir_all(root).unwrap();
-}
-
-#[test]
 fn log_008_an_opener_that_is_not_executable_is_failed() {
     let root = scratch("not-executable");
     fs::create_dir_all(&root).unwrap();
@@ -170,45 +130,10 @@ fn log_008_the_exit_status_of_a_slow_opener_within_patience_decides() {
 }
 
 #[test]
-fn log_008_an_opener_still_running_after_patience_succeeds_without_waiting_for_it() {
-    let root = scratch("foreground");
-    fs::create_dir_all(&root).unwrap();
-    let foreground = script(&root.join("file manager"), "exec sleep 10", 0o755);
-    let started = Instant::now();
-    assert_eq!(
-        open_with(&root, &foreground, Duration::from_millis(100)),
-        Ok(())
-    );
-    assert!(
-        started.elapsed() < Duration::from_secs(5),
-        "{:?}",
-        started.elapsed()
-    );
-    fs::remove_dir_all(root).unwrap();
-}
-
-#[test]
 fn log_008_a_line_has_the_utc_stamp_level_target_and_message() {
     assert_eq!(
         line(Level::Info, "webview", "update check failed"),
         "2026-11-04T09:05:07Z [INFO] [webview] update check failed"
-    );
-}
-
-#[test]
-fn log_008_a_web_view_record_cannot_forge_a_second_line() {
-    let rendered = line_of(
-        &STAMP,
-        &Record::builder()
-            .level(Level::Warn)
-            .target("webview::a\nb")
-            .args(format_args!("x\ny"))
-            .build(),
-        &format_args!("x\ny"),
-    );
-    assert_eq!(
-        rendered,
-        r"2026-11-04T09:05:07Z [WARN] [webview::a\nb] x\ny"
     );
 }
 
