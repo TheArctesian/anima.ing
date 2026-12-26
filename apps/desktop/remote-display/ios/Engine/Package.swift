@@ -31,6 +31,12 @@ let package = Package(
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
 
+        .testTarget(
+            name: "ClipboardConversionTests",
+            dependencies: ["RFBTransport"],
+            path: "Tests"
+        ),
+
         // MARK: - RFBRendering (VideoToolbox HEVC decode, framebuffer, display)
         .target(
             name: "RFBRendering",
