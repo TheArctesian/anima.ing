@@ -44,7 +44,7 @@
     {/if}
   </div>
 {/if}
-<div class="targets">
+<div class="targets" data-project-targets>
   {#each groups as [device, rows] (device)}
     {@const folders = browsing ? branches(rows, path ?? '') : []}
     {@const matches = browsing ? rows.filter((row) => row.folder === path) : rows}
@@ -61,7 +61,7 @@
           choose(target);
           playHaptic('selection');
         }}>
-          <span>{target.folder}</span>
+          <span>{#each target.folder.split('/') as segment, i (i)}{#if i > 0}/<wbr />{/if}{segment}{/each}</span>
           <small>{programName(target.program)}</small>
           {#if selected === target}<CodeIcon name="circle-check" size="lg" />{/if}
         </button>
@@ -91,7 +91,35 @@
   }
   .browse { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); overflow-wrap: anywhere; }
   .browse button { min-block-size: var(--target-min-touch); font: inherit; color: var(--accent); background: transparent; border: 0; }
-  .targets { min-inline-size: 0; }
+  .targets { min-inline-size: 0; container-type: inline-size; }
+
+  /* Leave the title and dismissal action outside the scrolling project list. */
+  :global(.surface:has([data-project-targets]) > h2) {
+    flex: none;
+    padding-block-end: var(--space-1);
+    min-block-size: max(var(--target-min-touch), var(--space-8));
+    padding-inline-end: max(var(--target-min-touch), var(--space-8));
+    overflow-wrap: anywhere;
+  }
+
+  :global(.surface:has([data-project-targets]) > [data-dismiss]) {
+    min-inline-size: var(--target-min-touch);
+    min-block-size: var(--target-min-touch);
+    inset-inline-end: var(--space-3);
+  }
+
+  @media (max-width: 22rem) {
+    :global(.frame:has([data-project-targets])) {
+      padding-inline: max(var(--safe-inline-start), 2vw) max(var(--safe-inline-end), 2vw);
+    }
+    :global(.surface:has([data-project-targets])) { padding: var(--space-3); }
+    :global(.surface:has([data-project-targets]) > [data-dismiss]) { inset-block-start: var(--space-3); }
+    :global(.body:has([data-project-targets])) {
+      margin-inline: calc(-1 * var(--space-3));
+      padding-inline: var(--space-3);
+    }
+  }
+
   input::placeholder { color: var(--text-secondary); opacity: 1; }
   .name { overflow-wrap: anywhere; padding: var(--space-3) 0 var(--space-2); font-size: var(--text-md); font-weight: var(--weight-medium); }
   .machine button {
@@ -115,4 +143,7 @@
   .machine button + button { margin-block-start: var(--space-1); }
   .machine button[aria-pressed="true"] { background: var(--accent-tint); }
   button :global(.code-icon) { grid-area: 1 / 2 / 3; color: var(--accent); }
+  @container (width < 12rem) {
+    .machine button { padding-inline: var(--space-2); }
+  }
 </style>
