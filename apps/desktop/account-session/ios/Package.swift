@@ -23,6 +23,10 @@ let package = Package(
       dependencies: [
         .byName(name: "Tauri")
       ],
-      path: "Sources")
+      path: "Sources"),
+    .testTarget(
+      name: "AccountSessionTests",
+      dependencies: [.target(name: "tauri-plugin-account-session"), .byName(name: "Tauri")],
+      path: "Tests")
   ]
 )

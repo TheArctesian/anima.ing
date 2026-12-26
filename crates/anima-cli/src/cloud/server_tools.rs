@@ -153,8 +153,8 @@ fn accounts_definition() -> Definition {
         "anima_cloud_accounts",
         READS,
         Effect::Reads,
-        "Lists the operator's own cloud accounts (Hetzner, DigitalOcean, Vultr, AWS, OVHcloud, \
-         Proxmox) that this hub can make servers in. Only the operator connects one, in Anima.ing \
+        "Lists the operator's own cloud accounts (Hetzner, DigitalOcean, Vultr, AWS, Azure, \
+         Google Cloud, OVHcloud, Proxmox) that this hub can make servers in. Only the operator connects one, in Anima.ing \
          or with `anima cloud account connect`; never ask for a credential.",
     )
     .returns(&[(

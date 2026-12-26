@@ -19,7 +19,7 @@ const CloudProviders = graphql(`
     cloudProviders {
       key
       name
-      fields { key label secret required help link choices { value label } }
+      fields { key label secret file required help link choices { value label } }
     }
   }
 `);

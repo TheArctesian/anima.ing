@@ -24,3 +24,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `a82eda404774bf019c8df55ac5c416b635f0f838` (2026-12-26, AIS-020). Checked the shared modal by source. The new compact spacing is opt-in and Agent usage keeps its screen-sized dialog. Four WebKit cases passed for totals, filters, repository selection and the empty state.
 
 - Compared: `f376a34f30b30234eccee993c687ff4a446ab05f` (2026-12-26, MAT-003, AIS-020). The shared compact rules apply to guides and forms that opt in. Agent usage selects the screen size and keeps the AU-14 desktop gutters and full phone layout. Checked the selectors against the mockup and verified totals, filters, repository scope and the empty state in WebKit.
+
+- Compared: `977b82fa997d7d48220feb1abd2d2de9ac19fb8b` (2026-12-26, AU-14). Checked the screen-size dialog against the mockup. Its phone and desktop sizing rules remain intact. Only Chat opts into reflow. All 12 Agent usage browser checks passed. No new visual sign-off.
