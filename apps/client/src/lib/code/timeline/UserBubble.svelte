@@ -24,12 +24,31 @@
     };
     const watch = new ResizeObserver(fold);
     watch.observe(body);
+    if (body.firstElementChild) watch.observe(body.firstElementChild);
     fold();
     return () => {
       watch.disconnect();
     };
   }
 
+  /** Tab skips clipped controls without disabling links still visible in the preview. */
+  function preview(body: HTMLElement): (() => void) | undefined {
+    if (!tall || open) return;
+    const controls = [...body.querySelectorAll<HTMLElement>('a[href], button, [tabindex]')].filter(control => !control.inert);
+    if (!controls.length) return;
+    function update(): void {
+      const bottom = body.getBoundingClientRect().bottom;
+      for (const control of controls) control.inert = control.getBoundingClientRect().bottom > bottom;
+    }
+    const watch = new ResizeObserver(update);
+    watch.observe(body);
+    if (body.firstElementChild) watch.observe(body.firstElementChild);
+    update();
+    return () => {
+      watch.disconnect();
+      for (const control of controls) control.inert = false;
+    };
+  }
 </script>
 
 <!-- The person's message (03 section A.2): right aligned, at most 80 % of the lane, then its actions on hover. -->
@@ -42,7 +61,7 @@
     </Tooltip>
   {/if}
   <div class="bubble">
-    <div class="body" id="{id}-body" class:folded={tall && !open} {@attach measure}>
+    <div class="body" id="{id}-body" class:folded={tall && !open} {@attach measure} {@attach preview}>
       <Prose text={prompt.text} />
     </div>
     {#if tall}
@@ -94,7 +113,7 @@
 
   .folded {
     max-block-size: var(--code-timeline-bubble-fold);
-    overflow: hidden;
+    overflow: clip;
     mask-image: linear-gradient(to bottom, var(--text) calc(100% - var(--code-timeline-bubble-fade)), transparent);
   }
 
