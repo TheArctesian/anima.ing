@@ -25,3 +25,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `5921a6910d931e0385fa62a5296cc3db087bd4bc` (2026-12-26, MAT-003, AIS-020). The shared compact rules apply to guides and forms that opt in. Agent usage selects the screen size and keeps the AU-14 desktop gutters and full phone layout. Checked the selectors against the mockup and verified totals, filters, repository scope and the empty state in WebKit.
 
 - Compared: `977b82fa997d7d48220feb1abd2d2de9ac19fb8b` (2026-12-26, AU-14). Checked the screen-size dialog against the mockup. Its phone and desktop sizing rules remain intact. Only Chat opts into reflow. All 12 Agent usage browser checks passed. No new visual sign-off.
+
+- Compared: `6cb14ef3bce55c02cce7a72ac7c68e40436ec64e` (2026-12-26). MOB-010. The enlarged phone add dialog wraps QR and cloud actions. Shared forms keep the compact dev styling while guides keep keyboard scrolling. 51 scanner, Agent usage and approval checks passed.

@@ -84,3 +84,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `8a2c4e551eb343672d3207ba9e690cf0518c8491` (2026-12-26, MOB-044). Reviewed the phone scanner camera fallback and renewed invite at 320px. All 30 scanner and invite checks passed after adding the authenticated synthetic shell. The combined dialog and phone navigation dependencies passed 17 WebKit checks across Agent Usage, phone Hub and connection editors. Native camera access remains unverified.
 
 - Compared: `7a4df8e97` (2026-12-26, CVM-T5), `cloud/own-azure-google` with `dev` merged, by source. The layout files of `lib/devices` that differ from `027d125d0` are `own-cloud/ConnectAccount.svelte` (a file field for a key that is a file) and `own-cloud/OwnCloud.svelte` (two more provider names in a sentence). The mockup does not draw this dialog. The lists and the bars are as at `027d125d0`.
+
+- Compared: `6cb14ef3bce55c02cce7a72ac7c68e40436ec64e` (2026-12-26). MOB-010. The enlarged phone add dialog wraps QR and cloud actions. Shared forms keep the compact dev styling while guides keep keyboard scrolling. 51 scanner, Agent usage and approval checks passed.
