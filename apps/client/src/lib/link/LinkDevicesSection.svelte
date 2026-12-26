@@ -107,7 +107,7 @@
 {/if}
 
 {#if inviting}
-  <Modal open title="Invite device" preset="md" closeOnScrim={false} dismissible onClose={() => { inviting = false; void load(); }}>
+  <Modal open title="Invite device" preset="md" solid reflow size="guide" closeOnScrim={false} dismissible onClose={() => { inviting = false; void load(); }}>
     <InviteMaker {api} now={clock.current} />
   </Modal>
 {/if}

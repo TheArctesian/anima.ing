@@ -37,7 +37,7 @@
     <button type="button" tabindex="0" class="toggle" aria-expanded={open} aria-controls={bodyId} onclick={() => (open = !open)}>
       <span class="chevron" class:turned={open}><Icon name="carbon:chevron-right" size="sm" /></span>
       <Icon name={icon} size="sm" />
-      <span class="name">{name}</span>
+      <span class="name">{#if protocol === 'rdp'}<span class="full">Remote Desktop (</span>RDP<span class="full">)</span>{:else}{name}{/if}</span>
       <span class="summary">{@render summary()}</span>
     </button>
     <SaveMark {mark} />
@@ -71,8 +71,8 @@
     align-items: center;
     gap: var(--space-2);
     min-inline-size: 0;
-    block-size: var(--space-12);
-    padding: 0;
+    min-block-size: var(--space-12);
+    padding: var(--space-2) 0;
     border: 0;
     background: none;
     color: var(--text);
@@ -102,7 +102,7 @@
 
   .name {
     font-weight: var(--weight-medium);
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
 
   /* An off protocol's name and icon step back; its chevron and summary keep their own colours. */
@@ -123,13 +123,66 @@
     padding: var(--space-1) var(--space-1) var(--space-5) calc(var(--space-8) - var(--border-focus));
   }
 
-  @media (max-width: 767.98px) {
-    .summary {
-      display: none;
+  /* A refusal can be wider than the field label at enlarged text sizes. */
+  .body :global(.label) {
+    flex-wrap: wrap;
+    column-gap: var(--space-2);
+    overflow-wrap: anywhere;
+  }
+
+  .connection :global(.mark) {
+    margin-inline-start: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  @container (max-width: 32rem) {
+    .summary { display: none; }
+    .body { padding-inline-start: var(--space-1); }
+    .head { gap: var(--space-2); }
+    .toggle { gap: var(--space-1); }
+    .name { text-wrap: balance; }
+  }
+
+  @container (max-width: 22rem) {
+    .full { display: none; }
+    .body :global(button:not([role="switch"])) {
+      max-inline-size: 100%;
+      block-size: auto;
+      min-block-size: var(--target-min-touch);
+      padding-block: var(--space-1);
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  @container (max-width: 14rem) {
+    .head {
+      flex-wrap: wrap;
+      padding-block-end: var(--space-2);
     }
 
-    .body {
-      padding-inline-start: var(--space-1);
+    .connection { margin-inline: calc(-1 * var(--space-1)); }
+    .body, .head { padding-inline: 0; }
+    .body :global(button:not([role="switch"])) { padding-inline: var(--space-1); }
+    .toggle { flex-basis: 100%; }
+    .toggle > :global(svg) { display: none; }
+  }
+
+  @media (max-width: 767.98px), (pointer: coarse) {
+    .head :global(button:not([role="switch"])) {
+      min-block-size: var(--target-min-touch);
+      max-inline-size: 100%;
+      white-space: normal;
+    }
+
+    .head :global(button[role="switch"]::before) {
+      content: '';
+      position: absolute;
+      inset: 50% auto auto 50%;
+      translate: -50% -50%;
+      min-inline-size: max(100%, var(--target-min-touch));
+      min-block-size: max(100%, var(--target-min-touch));
     }
   }
 

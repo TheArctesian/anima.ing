@@ -1,11 +1,12 @@
 <script lang="ts">
+  import CertificateDetails from '$lib/devices/form/remote/CertificateDetails.svelte';
   import type { FieldError } from '$lib/hub/hub';
   import FormButton from '../../../forms/FormButton.svelte';
   import type { EditedValues } from '../form/editing';
   import Field from '../form/Field.svelte';
   import type { ServerCertificate } from '$lib/sessions/api';
   import { RDP_RESIZE as RESIZE, RDP_SECURITY as SECURITY } from './choices';
-  import { rdpWarnings, validUntil } from './warnings';
+  import { rdpWarnings } from './warnings';
 
   interface Props {
     values: EditedValues;
@@ -83,18 +84,7 @@
     <p class="warning" role="note">{warning}</p>
   {/each}
   {#if serverCertificate !== null}
-    <dl class="certificate" aria-label="Server certificate">
-      <dt>Fingerprint (SHA-256)</dt>
-      <dd>{serverCertificate.fingerprintSha256}</dd>
-      {#if serverCertificate.subject}
-        <dt>Subject</dt>
-        <dd>{serverCertificate.subject}</dd>
-      {/if}
-      {#if serverCertificate.notAfter}
-        <dt>Valid until</dt>
-        <dd>{validUntil(serverCertificate.notAfter)}</dd>
-      {/if}
-    </dl>
+    <CertificateDetails certificate={serverCertificate} />
   {/if}
 {/if}
 
@@ -122,23 +112,4 @@
     color: var(--status-warning);
   }
 
-  .certificate {
-    display: grid;
-    grid-template-columns: max-content 1fr;
-    gap: var(--space-1) var(--space-3);
-    margin: 0;
-    color: var(--text-secondary);
-    font-size: var(--text-sm);
-  }
-
-  dt {
-    color: var(--text-secondary);
-  }
-
-  dd {
-    margin: 0;
-    color: var(--text);
-    font-family: var(--font-mono);
-    overflow-wrap: anywhere;
-  }
 </style>

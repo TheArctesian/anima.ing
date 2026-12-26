@@ -77,7 +77,7 @@
       <TextCell {draft} key="ssh.username" label="User name" />
       <div class="wide">
         <span class="label">Sign in with<SaveMark mark={draft.marks['ssh.auth']} /></span>
-        <Segmented label="Sign in with" options={AUTH} bind:value={draft.values.ssh.auth} onchange={() => void draft.commit('ssh.auth')} />
+        <Segmented reflow label="Sign in with" options={AUTH} bind:value={draft.values.ssh.auth} onchange={() => void draft.commit('ssh.auth')} />
       </div>
       <SecretRow
         label={saved.ssh.auth === 'PASSWORD' ? 'Password' : 'Private key'}
@@ -173,5 +173,21 @@
 
   .foot {
     margin-block-start: var(--space-4);
+  }
+
+  @container (max-width: 24rem) {
+    .fields { grid-template-columns: minmax(0, 1fr); }
+
+    .key {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: var(--space-1);
+      padding-block: var(--space-2);
+    }
+
+    .fingerprint {
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
   }
 </style>

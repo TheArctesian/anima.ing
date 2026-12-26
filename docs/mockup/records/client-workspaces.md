@@ -55,4 +55,10 @@
 
 - Compared: `78dbf8a09b6d4e3599cf1412719db09aeb61a1e4` (2026-12-26, PRO-073). The only client changes are keyboard handlers and an import. The thread title and project group controls retain their existing markup, labels and styling. Focused component tests check that cancelling input method composition leaves the editor open.
 
+- Compared: `2eb7e4d8a1043e8eb62d475a4ddb53dd53660617` (2026-12-26, DEV-011 and DEV-028). Checked the device connection editors with the wrapping phone navigation in `f5b57aef5b`. At 320 px with double text the [save warning](../mobile/index.html#secret-refusal) stays above the bar and [sharing instructions](../mobile/sharing-large.png) scroll between the title and Close. At [800 px](../site-language/rdp-medium.png) Set up fits alongside RDP. Other dialogs keep their existing sizing.
+
 - Compared: `6fc28827b3246d9b47e16357e0227320c75410a0` (2026-12-26, BLD-080). After the rename keyboard changes landed, both WebKit captures of the release navigator still match the dark and light references byte for byte. All six keyboard cases passed in WebKit, Chromium and Firefox.
+
+- Compared: `01541e4b706e9ec37b9aee70198dce1ccaa2ffa3` (2026-12-26, DEV-011). Reviewed the protocol editors after the Builds changes. The refusal message clears both rows of phone navigation. No change to the release navigator.
+
+- Compared: `8a2c4e551eb343672d3207ba9e690cf0518c8491` (2026-12-26, MOB-044). Reviewed the phone scanner camera fallback and renewed invite at 320px. All 30 scanner and invite checks passed after adding the authenticated synthetic shell. The combined dialog and phone navigation dependencies passed 17 WebKit checks across Agent Usage, phone Hub and connection editors. Native camera access remains unverified.

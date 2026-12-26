@@ -14,6 +14,32 @@ export function visibleCount(heights: readonly number[], gap: number, room: numb
   return count;
 }
 
+const leaving = new WeakMap<HTMLElement, HTMLElement>();
+
+/** Keyboard dismissal moves to a safe close control, never an update action. */
+export function focusSibling(button: HTMLElement) {
+  const row = button.closest<HTMLElement>('.toast');
+  const cards = row?.closest<HTMLElement>('.cards');
+  if (!cards || !row?.contains(button.ownerDocument.activeElement)) return;
+  const buttons = [...cards.querySelectorAll<HTMLButtonElement>('.toast:not([inert]) .close')]
+    .filter((other) => getComputedStyle(other).visibility !== 'hidden');
+  const index = buttons.findIndex((other) => row.contains(other));
+  if (index < 0) return;
+  const target = buttons[index + 1] ?? buttons[index - 1];
+  if (target) target.focus();
+  else if (cards.querySelector('[data-folded]')) leaving.set(cards, row);
+}
+
+/** The next row can be hidden until the outgoing transition has finished. */
+function focusUnfolded(cards: HTMLElement) {
+  const row = leaving.get(cards);
+  if (!row || cards.contains(row)) return;
+  leaving.delete(cards);
+  const doc = cards.ownerDocument;
+  if (doc.activeElement !== doc.body) return;
+  cards.querySelector<HTMLButtonElement>('[role="status"]:not([data-folded]) .toast:not([inert]) .close')?.focus();
+}
+
 function fold(cards: HTMLElement, rows: HTMLElement[], room: number): number {
   const gap = Number.parseFloat(getComputedStyle(cards).rowGap);
   const heights = rows.map((row) => row.getBoundingClientRect().height);
@@ -64,19 +90,48 @@ function move(cards: HTMLElement, rows: HTMLElement[], offsets: Map<HTMLElement,
 
 export function stack(cards: HTMLElement, limit: HTMLElement, report: (count: number) => void) {
   if (typeof ResizeObserver === 'undefined') return;
+  const panel = cards.closest<HTMLElement>('.toasts');
+  const root = cards.ownerDocument.documentElement;
+  // A keyboard can pan the visible window without changing the size of any card.
+  const area = cards.ownerDocument.defaultView?.visualViewport;
+  const clearance = () => {
+    if (!panel?.querySelector('.toast')) {
+      root.style.removeProperty('--toast-clearance');
+      return;
+    }
+    const inset = Number.parseFloat(getComputedStyle(panel).bottom) || 0;
+    root.style.setProperty('--toast-clearance', String(panel.offsetHeight + inset) + 'px');
+  };
+  let frame = 0;
+  const schedule = () => {
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      clearance();
+    });
+  };
+  area?.addEventListener('scroll', schedule);
+  area?.addEventListener('resize', schedule);
   let offsets = new Map<HTMLElement, number>();
   const layout = () => {
     const rows = [...cards.querySelectorAll<HTMLElement>(':scope > [role="status"]:has(.toast)')].reverse();
     report(fold(cards, rows, limit.offsetHeight));
+    focusUnfolded(cards);
     offsets = move(cards, rows, offsets);
+    clearance();
   };
   const observer = new ResizeObserver(layout);
+  if (panel) observer.observe(panel);
   observer.observe(cards);
   const mutations = new MutationObserver(layout);
   mutations.observe(cards, { childList: true, subtree: true });
   observer.observe(limit);
   return () => {
+    area?.removeEventListener('scroll', schedule);
+    area?.removeEventListener('resize', schedule);
+    if (frame) cancelAnimationFrame(frame);
     observer.disconnect();
+    root.style.removeProperty('--toast-clearance');
     mutations.disconnect();
   };
 }

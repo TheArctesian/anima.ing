@@ -70,4 +70,12 @@
     color: var(--text-tertiary);
     font-size: var(--text-xs);
   }
+
+  @media (max-width: 767.98px), (pointer: coarse) {
+    .cell > :global(input) { min-block-size: var(--target-min-touch); }
+  }
+
+  @container (max-width: 14rem) {
+    .cell > :global(input) { padding-inline: var(--space-1); }
+  }
 </style>

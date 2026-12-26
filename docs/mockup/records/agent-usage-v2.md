@@ -14,5 +14,16 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `e0f1e78c0` (2026-12-25). Compared the dialog styles by source. The desktop surface has softer corners and keeps the 5% inset. Full-screen phone dialogs still have square corners.
 
 - Compared: `2eadc0db2e02310f4b25b40920cf0fd7c61e8515` (2026-12-26, DS-05). By source. Agent usage still uses the large dialog and scrim. The confirmation and host key descriptions belong to separate dialogs. Neither changes the Agent usage layout.
+- Compared: `c985777730e7400fe4f326df84244050cc5f2070` (2026-12-26, MAT-003, AIS-020). Checked the shared modal by source and exercised Agent usage in WebKit. The screen dialog retains its full layout because it omits the new reflow option. Its totals, daily usage, filters and empty state passed the existing browser checks.
+
+- Compared: `2eb7e4d8a1043e8eb62d475a4ddb53dd53660617` (2026-12-26, DEV-011 and DEV-028). Checked the device connection editors with the wrapping phone navigation in `f5b57aef5b`. At 320 px with double text the [save warning](../mobile/index.html#secret-refusal) stays above the bar and [sharing instructions](../mobile/sharing-large.png) scroll between the title and Close. At [800 px](../site-language/rdp-medium.png) Set up fits alongside RDP. Other dialogs keep their existing sizing.
+
+- Compared: `01541e4b706e9ec37b9aee70198dce1ccaa2ffa3` (2026-12-26, DEV-011). The connection sharing dialog uses the common modal. Checked the scope by source and exercised dismissal. Agent usage retains its original layout.
+
+- Compared: `8a2c4e551eb343672d3207ba9e690cf0518c8491` (2026-12-26, MOB-044). Reviewed the phone scanner camera fallback and renewed invite at 320px. All 30 scanner and invite checks passed after adding the authenticated synthetic shell. The combined dialog and phone navigation dependencies passed 17 WebKit checks across Agent Usage, phone Hub and connection editors. Native camera access remains unverified.
+
+- Compared: `5921a6910d931e0385fa62a5296cc3db087bd4bc` (2026-12-26, MAT-003, AIS-020). The shared compact rules apply to guides and forms that opt in. Agent usage selects the screen size and keeps the AU-14 desktop gutters and full phone layout. Checked the selectors against the mockup and verified totals, filters, repository scope and the empty state in WebKit.
 
 - Compared: `977b82fa997d7d48220feb1abd2d2de9ac19fb8b` (2026-12-26, AU-14). Checked the screen-size dialog against the mockup. Its phone and desktop sizing rules remain intact. Only Chat opts into reflow. All 12 Agent usage browser checks passed. No new visual sign-off.
+
+- Compared: `6cb14ef3bce55c02cce7a72ac7c68e40436ec64e` (2026-12-26). MOB-010. The enlarged phone add dialog wraps QR and cloud actions. Shared forms keep the compact dev styling while guides keep keyboard scrolling. 51 scanner, Agent usage and approval checks passed.
