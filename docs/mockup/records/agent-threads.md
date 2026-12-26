@@ -86,3 +86,5 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 - Compared: `d13ad31b5fe6b5fc9d291470a71a79633b16459e` (2026-12-26, TH67). Reviewed file preview and selection at 390px in light and dark WebKit and 1280px dark. The failed read shows its path and retry button. Correcting lines clears the old warning and leaves the source visible. All 30 combined Chat and file checks passed.
 
 - Compared: `f08b66926aa14994a61bb16610d7a8043629ab08` (2026-12-26). THR-218. On the narrow Code list the Woke action stays next to the thread, separate from Snoozed. All 18 checks passed.
+
+- Compared: `fdd41a5d327b80f7f83c3c83899f373141015801` (2026-12-26, TC3, TH67). Reviewed WebKit on the combined Code branch. At 320 px in dark mode, [wrapped code](../agent-threads/index.html#code-block-copy) stays inside its block and Chat options remain visible. At 390 px in light mode, failed copy and failed pin messages leave their controls and draft readable. File preview shows the failed path and retry control. In dark mode the selected lines 2–3 appear in the draft at both 390 and 1280 px. The 1280 px inbox shows the action group inside the focused row.
