@@ -80,10 +80,8 @@
 
   .status {
     min-inline-size: 0;
-    overflow: hidden;
     color: var(--text-secondary);
     font-variant-numeric: tabular-nums;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
 </style>
