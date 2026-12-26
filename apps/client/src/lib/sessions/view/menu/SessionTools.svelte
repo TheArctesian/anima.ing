@@ -23,28 +23,24 @@
 </script>
 
 <!-- The tools of an SSH session's bar on a computer: Keys, Find, Files, the device and the clipboard policy. -->
-<div class="tools">
-  <KeysMenu disabled={!ready} entries={KEY_SEQUENCES} {onkeys} {onpaste} {pasteOff} />
-  <button
-    type="button"
-    class="find"
-    aria-label="Find"
-    disabled={!ready}
-    title="Find (Cmd+F, Ctrl+Shift+F)"
-    onclick={onfind}
-    {@attach press()}
-  >
-    <Icon name="carbon:search" />
-    <span>Find</span>
-  </button>
-  <button type="button" class="find" aria-label="Files" aria-expanded={filing} disabled={!ready} title="Files on the device" onclick={onfiles} {@attach press()}><Icon name="carbon:folder" /><span>Files</span></button>
-  <span class="device" title={name}>{name}</span>
-  {#if ready && policy !== undefined}<span class="policy" data-policy title={policy}>{policy}</span>{/if}
-</div>
+<KeysMenu disabled={!ready} entries={KEY_SEQUENCES} {onkeys} {onpaste} {pasteOff} />
+<button
+  type="button"
+  class="find"
+  aria-label="Find"
+  disabled={!ready}
+  title="Find (Cmd+F, Ctrl+Shift+F)"
+  onclick={onfind}
+  {@attach press()}
+>
+  <Icon name="carbon:search" />
+  <span>Find</span>
+</button>
+<button type="button" class="find" aria-label="Files" aria-expanded={filing} disabled={!ready} title="Files on the device" onclick={onfiles} {@attach press()}><Icon name="carbon:folder" /><span>Files</span></button>
+<span class="device" title={name}>{name}</span>
+{#if ready && policy !== undefined}<span class="policy" data-policy title={policy}>{policy}</span>{/if}
 
 <style>
-  .tools { display: contents; }
-
   /* The bar never sets the pane's width: the name and the policy give way first, and the controls keep their size (UI-009). */
   .device,
   .policy {
@@ -97,17 +93,6 @@
     .find span { display: none; }
   }
   @container ssh-session (max-width: 17rem) {
-    .tools {
-      display: grid;
-      flex: 1;
-      min-inline-size: 0;
-      align-self: stretch;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      grid-template-rows: var(--target-min-touch) minmax(0, 1fr);
-      place-items: center;
-      column-gap: var(--space-1);
-    }
-
     .device {
       grid-column: 1 / -1;
       justify-self: stretch;
