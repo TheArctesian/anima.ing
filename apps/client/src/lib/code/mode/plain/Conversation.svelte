@@ -163,7 +163,7 @@
   }
 </script>
 
-{#snippet notices()}<Notices {chat} temporary={key === null} />{/snippet}
+{#snippet notices()}<Notices {chat} temporary={key === null} focusMessage={() => composer?.focus()} />{/snippet}
 
 <section class="chat" class:empty aria-label="Conversation" data-switch-room={inset ? '' : undefined}>
   <Header {title} cloud={cloud ? cloudLabel(cloud) : ''} {entries} onChoose={choose} />

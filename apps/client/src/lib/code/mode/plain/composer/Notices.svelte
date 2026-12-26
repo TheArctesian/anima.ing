@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import { resolve } from '$app/paths';
   import CodeIcon from '../../../icons/CodeIcon.svelte';
   import Review from '../context/Review.svelte';
@@ -6,20 +7,33 @@
   import { cloudModel } from '../cloud';
   import Fold from '../view/Fold.svelte';
 
-  const { chat, temporary }: { chat: PlainConversation; temporary: boolean } = $props();
+  const { chat, temporary, focusMessage }: { chat: PlainConversation; temporary: boolean; focusMessage: () => void } = $props();
+  let notices = $state<HTMLDivElement>();
+  let retry = $state<HTMLButtonElement>();
   const plans = $derived([...new Set(chat.models.flatMap((id) => cloudModel(id)?.plan ?? []))]);
   const unavailable = $derived(!chat.listing && (chat.models.length === 0 || chat.listProblem !== ''));
+
+  /** Refresh removes its own trigger. Return keyboard users to a useful action unless they moved on. */
+  async function refresh(event: MouseEvent): Promise<void> {
+    const keyboard = event.detail === 0 && document.activeElement === event.currentTarget;
+    await chat.loadModels();
+    if (!keyboard) return;
+    await tick();
+    if (!notices?.isConnected || document.activeElement !== document.body) return;
+    if (retry) retry.focus();
+    else focusMessage();
+  }
 </script>
 
 <!-- What stands in the way of a message, beside the composer. With nothing to say it takes no room. -->
-<div class="notices">
+<div class="notices" bind:this={notices}>
   {#if unavailable}
     <div class="missing">
       <div class="line">
         <CodeIcon name={chat.listProblem === '' ? 'info' : 'triangle-alert'} />
         {#if chat.listProblem !== ''}<p role="alert">{chat.listProblem}</p>
         {:else}<p>No chat models are available on this computer.</p>{/if}
-        <button type="button" disabled={chat.pending !== null || chat.cancelling} onclick={() => { void chat.loadModels(); }}><CodeIcon name="refresh-cw" />Refresh models</button>
+        <button type="button" disabled={chat.pending !== null || chat.cancelling} bind:this={retry} onclick={refresh}><CodeIcon name="refresh-cw" />Refresh models</button>
       </div>
       <div class="setup">
         <Fold label="Connect a local model">
