@@ -137,9 +137,29 @@
     background: var(--surface-base);
   }
 
-  .chat :global([data-switch-room] > [data-code-band]),
-  .modes.visible :global([data-code-page] .inbox [data-code-band]) {
+  .chat :global([data-switch-room] > [data-code-band]) {
     padding-inline-start: calc(var(--space-3) * 2 + var(--control-sm) + var(--code-mode-space));
+  }
+
+  /* Reserve the overlaid toggle and mode switch on the first line only. The
+     node and history controls can then move below them as the type grows. */
+  .modes.visible :global([data-code-page] > .inbox > [data-code-band]) {
+    block-size: auto;
+    padding-inline-start: var(--space-3);
+    flex-wrap: wrap;
+    gap: 0;
+  }
+
+  .modes.visible :global([data-code-page] > .inbox > [data-code-band])::before {
+    content: '';
+    flex: 0 0 calc(var(--space-3) + var(--control-sm) + var(--code-mode-space));
+    block-size: var(--code-band);
+  }
+
+  .modes.visible :global([data-code-page] > .inbox > [data-code-band] > .middle) {
+    flex-basis: max-content;
+    flex-wrap: wrap;
+    row-gap: var(--space-1);
   }
 
   .chat[hidden] {
