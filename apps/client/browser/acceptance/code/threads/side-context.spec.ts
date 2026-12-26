@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from '../../test-hub';
-import { installDesktopShell } from '../../gallery/threads/desktop-shell';
-import { CHILD, PARENT } from '../../gallery/code-shell/reply-workspace';
-import { HUB_ORIGIN } from '../../synthetic/access';
+import { expect, test } from '../../../test-hub';
+import { installDesktopShell } from '../../../gallery/threads/desktop-shell';
+import { CHILD, PARENT } from '../../../gallery/code-shell/reply-workspace';
+import { HUB_ORIGIN } from '../../../synthetic/access';
 
 const turn = 'completed-source';
 const parent = {
