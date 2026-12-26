@@ -64,3 +64,5 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 - Compared: `e0f1e78c0` (2026-12-25). Compared the tool block styles with the calls frame. The group has rounded corners and keeps the same summary rows and patch colours.
 
 - Compared: `78dbf8a09b6d4e3599cf1412719db09aeb61a1e4` (2026-12-26, PRO-073). The only client changes are keyboard handlers and an import. The thread title and project group controls retain their existing markup, labels and styling. Focused component tests check that cancelling input method composition leaves the editor open.
+
+- Compared: `ca018b6acd38188d0803270093517646cf8d362f` (2026-12-26, DS-10). Compared the [Plain Chat frame](../agent-threads/index.html#plain-chat-conversation) with dark and light WebKit captures at 1280 and 390 px. The reply and its usage details stay above the composer. The floating Scroll to end button covers part of one line when reading earlier text. The change only disables browser scroll anchoring so a fast reply stays in view while the prompt rises.
