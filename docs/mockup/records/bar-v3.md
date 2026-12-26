@@ -22,3 +22,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `bffcef7aa` (2026-12-25, H32), the merge of `dev` into this work. In WebKit in dark at 1280 px, the notice of a failed hosting setup sits in the bottom stack beside the rail with its reason, Set up hosting and Dismiss, as the grouped notices of frame 5. The capture set its text by hand; the desktop app was not run.
 
 - Compared: `053e5ab0909e393e9fbb6d2de1346f59bebcceff` (2026-12-26, MOB-010 and MOB-015). At 320 px with 200% text the [five destinations wrap below the focused request](../mobile/device-request-firefox.png). Checked the request and bottom bar in Firefox, WebKit and Chromium. The desktop rail is unchanged.
+
+- Compared: `540e20883c9a7dc725ebc19bfa1c85c5cfe3bf24` (2026-12-26, DS-02). At 320 × 480 the warning stays above phone navigation. With 125% OpenDyslexic the full address and age fit below the outage message. Try again scrolls clear of the folded stack. Expanded notices temporarily cover content until Show fewer is pressed. 39 browser checks passed with simulated insets and keyboard.
