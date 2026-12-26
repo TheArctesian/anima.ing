@@ -30,6 +30,7 @@
       event.preventDefault();
       return;
     }
+    if (event.isComposing) return;
     if (event.inputType === 'deleteContentBackward' || event.inputType === 'insertLineBreak') {
       event.preventDefault();
       key(event.inputType === 'deleteContentBackward' ? BACKSPACE : ENTER);
