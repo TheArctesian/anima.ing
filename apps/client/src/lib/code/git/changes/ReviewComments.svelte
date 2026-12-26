@@ -37,7 +37,9 @@
       if (anchor?.id !== id) return;
       body = '';
       onClose();
-      if (document.activeElement === document.body) messageEditor?.focus();
+      // Let the line editor unmount before deciding whether focus needs a new home.
+      await tick();
+      if (messageEditor?.isConnected && document.activeElement === document.body) messageEditor.focus();
     }
   }
 

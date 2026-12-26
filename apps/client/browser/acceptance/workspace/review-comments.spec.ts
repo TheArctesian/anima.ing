@@ -75,7 +75,7 @@ async function release(page: Page): Promise<void> {
   await page.evaluate(() => window.dispatchEvent(new Event('release-review')));
 }
 
-async function add(review: Locator): Promise<void> {
+async function add(review: Locator, revisitLine = false): Promise<void> {
   const editor = review.getByRole('textbox', { name: 'Line comment' });
   const save = review.getByRole('button', { name: 'Add comment' });
   await expect(editor).toBeFocused();
@@ -88,6 +88,11 @@ async function add(review: Locator): Promise<void> {
   await expect(editor).not.toBeEditable();
   await expect(review).toHaveAttribute('aria-busy', 'true');
   await expect(review.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+  // A reader can still focus and copy the submitted line while the runner saves it.
+  if (revisitLine) {
+    await editor.focus();
+    await expect(editor).toBeFocused();
+  }
   await release(review.page());
   await expect(review.getByText(text, { exact: true })).toBeVisible();
   await expect(review.getByRole('button', { name: 'Remove draft' })).toBeEnabled();
@@ -146,3 +151,9 @@ for (const width of [1280, 900]) {
     }
   });
 }
+
+test('move focus from a closing read-only line editor to the review message', async ({ page }) => {
+  const review = await openReview(page, 'dark');
+  await add(review, true);
+  await expect(review.getByRole('textbox', { name: 'Message with the review' })).toBeFocused();
+});
