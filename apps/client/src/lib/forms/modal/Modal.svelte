@@ -14,6 +14,8 @@
 
   interface Props {
     open: boolean;
+    /** Let a long title and footer fit narrow screens without shrinking the touch controls. */
+    reflow?: boolean;
     title: string;
     /** Called for Escape and for a click on the scrim; the owner sets `open` to false. */
     onClose: () => void;
@@ -39,7 +41,7 @@
     children: Snippet;
   }
 
-  const { open: requested, title, onClose, size = 'content', warning = false, describedBy, closeOnScrim = true, returnTo, width = 8, preset, footer, headerActions, lowered = false, centered = false, icon, dismissible = false, solid = false, children }: Props = $props();
+  const { open: requested, reflow = false, title, onClose, size = 'content', warning = false, describedBy, closeOnScrim = true, returnTo, width = 8, preset, footer, headerActions, lowered = false, centered = false, icon, dismissible = false, solid = false, children }: Props = $props();
   const open = $derived(requested && panelPage.active);
   const PRESET_WIDTH = { sm: 6, md: 8, lg: 12 } as const;
   const span = $derived(preset === undefined ? width : PRESET_WIDTH[preset]);
@@ -134,6 +136,7 @@
     <div
       class="frame"
       role="presentation"
+      data-form-reflow={reflow || undefined}
       class:lowered
       class:centered
       class:screened={size === 'screen'}
@@ -283,6 +286,30 @@
 
   .body:global([data-more-above][data-more-below]) {
     mask-image: linear-gradient(to bottom, transparent, var(--text) var(--space-6), var(--text) calc(100% - var(--space-6)), transparent);
+  }
+
+  [data-form-reflow] > .surface > :global(h2) { overflow-wrap: anywhere; }
+
+  @media (max-width: 36rem), (max-height: 28rem) {
+    .frame[data-form-reflow] {
+      padding-block: var(--safe-block-start) var(--safe-block-end);
+      padding-inline: max(var(--safe-inline-start), 2vw) max(var(--safe-inline-end), 2vw);
+    }
+
+    [data-form-reflow] > .surface {
+      padding: var(--space-3);
+      gap: var(--space-2);
+    }
+
+    [data-form-reflow] > .surface > .body {
+      margin-inline: calc(-1 * var(--space-3));
+      padding-inline: var(--space-3);
+    }
+
+    [data-form-reflow] > .surface > :global(.mark:not(.caution)) { display: none; }
+    [data-form-reflow] > .surface > :global(h2.marked:has(+ .mark:not(.caution))) { padding-inline-start: 0; }
+    [data-form-reflow] > .surface > .actions { flex-wrap: wrap; }
+    [data-form-reflow] > .surface > .actions > :global(button) { flex: 1 1 auto; }
   }
 
   /* Below the body and outside it, so the actions never scroll, never move and never cover a field. */
