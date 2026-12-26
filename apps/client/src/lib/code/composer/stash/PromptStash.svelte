@@ -15,27 +15,36 @@
   let key = $state<string | null>(null);
   let saved = $state<readonly SavedPrompt[]>([]);
   let busy = $state(false);
+  let readFailed = $state(false);
   let notice = $state('');
   let status = $state('');
   let box = $state<HTMLDetailsElement>();
 
   async function read(): Promise<void> {
     if (!open || busy) return;
+    key = null;
+    saved = [];
+    readFailed = false;
     busy = true;
     notice = '';
     status = '';
     try {
       const current = await scope();
       if (!open || !active) return;
-      key = current;
       saved = current === null ? [] : savedPrompts(current);
+      key = current;
       if (current === null) notice = 'Sign in to use saved prompts.';
     } catch {
-      saved = [];
+      readFailed = true;
       notice = 'Could not read saved prompts on this device.';
     } finally {
       busy = false;
     }
+  }
+
+  function retry(): void {
+    box?.querySelector('summary')?.focus();
+    void read();
   }
 
   async function act(action: (key: string) => void, words: string): Promise<void> {
@@ -85,6 +94,7 @@
         onclick={() => { const chosen = draft; void act((owner) => savePrompt(owner, chosen), 'Draft text saved.'); }}>Save draft text</FormButton>
       {#if busy}<p role="status">Checking saved prompts…</p>{/if}
       {#if notice !== ''}<p role="alert">{notice}</p>{/if}
+      {#if readFailed}<FormButton size="sm" onclick={retry}>Try again</FormButton>{/if}
       {#if status !== ''}<p role="status">{status}</p>{/if}
       {#if saved.length === 0 && key !== null && !busy && notice === ''}<p>No saved prompts.</p>{/if}
       <ul aria-label="Saved prompt text">
