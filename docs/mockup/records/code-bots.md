@@ -27,3 +27,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `bba2f0dbd` (2026-12-24, MA-8), the merge of `dev` and of `bots/th233-draft-card` into `ux/odometer`, by source and by the WebKit pictures of the desktop Code page at 1280 px, dark and light. The sections Bots and Sessions are in the same places. The one form of a bot is now in the Code page that stays mounted.
 
 - Compared: `78dbf8a09b6d4e3599cf1412719db09aeb61a1e4` (2026-12-26, PRO-073). The only client changes are keyboard handlers and an import. The thread title and project group controls retain their existing markup, labels and styling. Focused component tests check that cancelling input method composition leaves the editor open.
+
+- Compared: `a82eda404774bf019c8df55ac5c416b635f0f838` (2026-12-26, MOB-010). Checked the Code inbox against the phone captures. Needs you remains above Bots, and Working, Settled and Snoozed follow the conversations. A pending question has no Snooze action. The desktop inbox keeps its original custom dialog.

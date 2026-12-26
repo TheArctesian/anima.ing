@@ -91,3 +91,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `5bccd1f9186a284639fb3cc910856d946f6dc61e` (2026-12-26, DEV-003). At 800 × 600 and double text size, the WebKit view after VNC now keeps the device row above the map and the Logs header in view. The list and map scroll independently. The phone History, keyboard and retained map checks passed across three engines.
 
 - Compared: `5573d16d260b0ba64a6ba84129d6560f47373a61` (2026-12-26, DEV-011). Reviewed the 320px RDP and VNC editor warnings and the 640 × 320 Screen Sharing dialog. Warnings wrap and the close action remains visible. All 54 browser checks passed.
+
+- Compared: `a82eda404774bf019c8df55ac5c416b635f0f838` (2026-12-26, DEV-003). Compared the map, device rows, sidebar and Logs strip in WebKit after resizing and returning from a VNC session. The map returns beside the list on a wide screen. Navigation and Logs remain accessible when text is enlarged. Both retained map cases passed.

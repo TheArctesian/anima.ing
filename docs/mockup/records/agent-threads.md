@@ -70,3 +70,5 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 - Compared: `ca018b6acd38188d0803270093517646cf8d362f` (2026-12-26, DS-10). Compared the [Plain Chat frame](../agent-threads/index.html#plain-chat-conversation) with dark and light WebKit captures at 1280 and 390 px. The reply and its usage details stay above the composer. The floating Scroll to end button covers part of one line when reading earlier text. The change only disables browser scroll anchoring so a fast reply stays in view while the prompt rises.
 
 - Compared: `ffd82dad9ea7a8b9b664cf954c27783da17585e2` (2026-12-26, DS-10). Compared the combined search and Chat captures in WebKit at 390 and 1280 px, light and dark. The first search match stays below the Find panel. Scroll to end now sits below the readable transcript in both views. Keyboard focus returns to the transcript.
+
+- Compared: `a82eda404774bf019c8df55ac5c416b635f0f838` (2026-12-26, MOB-010). Compared the desktop Snooze action and the custom dialog call in InboxColumn by source. The new phone layout defaults to off. Desktop keeps its original segmented choice, date and time pair and action row.
