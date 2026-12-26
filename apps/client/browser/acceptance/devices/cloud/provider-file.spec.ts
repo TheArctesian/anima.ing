@@ -1,5 +1,5 @@
-import { expect, test } from '../../test-hub';
-import { HUB_ORIGIN } from '../../synthetic/access';
+import { expect, test } from '../../../test-hub';
+import { HUB_ORIGIN } from '../../../synthetic/access';
 
 test.use({ signedIn: true });
 
