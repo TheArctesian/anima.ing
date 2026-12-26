@@ -54,6 +54,7 @@
 
   /* A choice of a few words (Theme) puts its name on a line of its own and fills the width under it (mockup 7). */
   :root [data-settings-page] .rows .line:has(.segmented) {
+    container: setting-choice / inline-size;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
   }
@@ -72,6 +73,13 @@
     block-size: auto;
     padding: var(--border-focus);
     box-shadow: none;
+  }
+
+  /* Give each label a full row before large text splits a word across lines. */
+  @container setting-choice (width < 13rem) {
+    :root [data-settings-page] .rows .control .segmented {
+      grid-auto-flow: row;
+    }
   }
 
   :root [data-settings-page] .rows .control .segmented button {
