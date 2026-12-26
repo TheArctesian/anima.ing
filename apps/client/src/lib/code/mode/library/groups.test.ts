@@ -3,7 +3,7 @@ import type { Entry } from './catalog';
 import { grouped } from './groups';
 
 function entry(key: string, updated: Date | null, pinned = false, model = 'local'): Entry {
-  return { key, raw: null, title: key, model, text: '', details: { title: '', folder: '', archived: false, pinned, updated: updated?.getTime() ?? 0 } };
+  return { key, record: null, raw: null, title: key, model, text: '', details: { title: '', folder: '', archived: false, pinned, updated: updated?.getTime() ?? 0 } };
 }
 
 it('groups chats by calendar day, with pinned chats first and no empty group', () => {

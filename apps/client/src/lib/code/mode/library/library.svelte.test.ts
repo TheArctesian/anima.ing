@@ -120,6 +120,20 @@ it('deletes a chat that is not open only while its text is the text in the list'
   expect(localStorage.getItem(base)).toBeNull();
 });
 
+it('preserves newer changes that do not affect the searchable text of a closed chat', () => {
+  const first = writeChat(base, null, { draft: 'Deploy to staging', turns: [] });
+  const listed = load(base)[0] ?? expect.fail('Missing chat');
+  const revised = writeChat(base, first.raw, { draft: 'Deploy to STAGING', turns: [] });
+  const updated = load(base)[0] ?? expect.fail('Missing chat');
+  expect(listed.text).toBe(updated.text);
+  expect(erase(listed)).toBe(false);
+  const withSettings = writeChat(base, revised.raw, {
+    draft: 'Deploy to STAGING', turns: [], settings: { system: 'Use local data', temperature: null },
+  });
+  expect(erase(updated)).toBe(false);
+  expect(localStorage.getItem(base)).toBe(withSettings.raw);
+});
+
 it('moves the rows for a new chat, but not on first load, on a search or on opening another chat', () => {
   const rowsPlayed = () => played.splice(0).filter(({ element }) => element.matches('[data-thread]')).length;
   writeChat(base, null, { draft: '', turns: [turn] });

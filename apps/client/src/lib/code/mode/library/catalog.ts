@@ -11,6 +11,8 @@ export interface Details {
 export interface Entry {
   key: string;
   details: Details;
+  /** Exact stored conversation when listed. Search text omits settings and folds case. */
+  record: string | null;
   raw: string | null;
   title: string;
   model: string;
@@ -44,13 +46,13 @@ function headline(prompt: string): string {
   return Array.from(first).slice(0, 60).join('');
 }
 
-export function describe(key: string, draft: string, turns: readonly Turn[]): Entry {
+export function describe(key: string, draft: string, turns: readonly Turn[], record = localStorage.getItem(key)): Entry {
   const raw = localStorage.getItem(key + SUFFIX);
   const details = decode(raw);
   const title = details.title || headline(turns[0]?.prompt ?? draft) || 'New chat';
   const model = turns.at(-1)?.model ?? '';
   const text = [title, draft, ...turns.flatMap(({ prompt, answer }) => [prompt, answer])].join('\n').toLowerCase();
-  return { key, details, raw, title, model, text };
+  return { key, details, record, raw, title, model, text };
 }
 
 export function order(entries: Entry[]): Entry[] {
@@ -68,8 +70,8 @@ export function load(base: string): Entry[] {
   }
   if (!keys.size) keys.add(base);
   return order([...keys].map((key) => {
-    const { saved } = readChat(key);
-    return describe(key, saved?.draft ?? '', saved?.turns ?? []);
+    const { raw, saved } = readChat(key);
+    return describe(key, saved?.draft ?? '', saved?.turns ?? [], raw);
   }));
 }
 
@@ -88,9 +90,7 @@ export function forget(entry: Entry, clear: () => boolean): void {
   localStorage.removeItem(name);
 }
 
-/** Removes the saved text of a chat that is not open. Text that changed since the chat was listed stays. */
+/* Compare the original record at the point of removal, as for a write in the open chat. */
 export function erase(entry: Entry): boolean {
-  const { raw, saved } = readChat(entry.key);
-  if (describe(entry.key, saved?.draft ?? '', saved?.turns ?? []).text !== entry.text) return false;
-  return writeChat(entry.key, raw, { draft: '', turns: [] }).issue === undefined;
+  return writeChat(entry.key, entry.record, { draft: '', turns: [] }).issue === undefined;
 }
