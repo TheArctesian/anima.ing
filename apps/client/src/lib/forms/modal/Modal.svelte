@@ -317,7 +317,6 @@
   }
 
   @media (max-width: 36rem), (max-height: 28rem) {
-    [data-form-reflow] > .surface,
     .guide {
       padding: var(--space-3);
       gap: var(--space-2);
@@ -328,7 +327,6 @@
       padding-inline-end: max(var(--target-min-touch), var(--space-10));
     }
 
-    [data-form-reflow] > .surface > .body,
     .guide .body {
       margin-inline: calc(-1 * var(--space-3));
       padding-inline: var(--space-3);
@@ -341,7 +339,6 @@
       min-block-size: var(--target-min-touch);
     }
 
-    [data-form-reflow] > .surface > .actions,
     .guide .actions {
       flex-wrap: wrap;
     }

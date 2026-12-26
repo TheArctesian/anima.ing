@@ -28,6 +28,12 @@
 </nav>
 
 <style>
-  nav :global(.select) { display: block; }
+  nav { container-type: inline-size; }
+  nav :global(.select) { display: block; block-size: max(var(--target-min-touch), var(--space-8)); }
   nav :global(select) { font-weight: var(--weight-medium); }
+
+  @container (width < 17rem) {
+    nav :global(.select select) { padding-inline: var(--space-1) calc(var(--icon-sm) + var(--space-2)); }
+    nav :global(.select .chevron) { inset-inline-end: var(--space-1); }
+  }
 </style>

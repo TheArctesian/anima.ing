@@ -18,7 +18,7 @@ const MAX_CREDENTIALS: usize = 64 * 1024;
 
 #[derive(Debug, clap::Args)]
 pub struct ConnectArgs {
-    /// hetzner, digitalocean, vultr, aws, ovhcloud or proxmox.
+    /// hetzner, digitalocean, vultr, aws, azure, google, ovhcloud or proxmox.
     provider: String,
     /// A name of your own; the hub takes one from the provider when you leave it out.
     #[arg(long, default_value = "")]
@@ -27,7 +27,7 @@ pub struct ConnectArgs {
     #[arg(long)]
     replaces: Option<String>,
     /// A JSON object with the values of the form, from a file or - for standard input. Without it
-    /// the command asks for each value. A credential is never an argument.
+    /// the command asks for each value, and for a file it asks for the path. A credential is never an argument.
     #[arg(long, value_name = "PATH")]
     credentials: Option<PathBuf>,
 }
@@ -131,9 +131,27 @@ fn answer(invocation: &Invocation, field: &Field) -> Result<Zeroizing<String>, F
     if !field.required {
         question.push_str(" (optional)");
     }
+    if field.file {
+        let path =
+            (invocation.prompter).ask(&format!("{question}, path of the file"), "--credentials")?;
+        return text_of(invocation, std::path::Path::new(path.trim()), &field.label);
+    }
     if field.secret {
         invocation.prompter.ask_secret(&question, "--credentials")
     } else {
         (invocation.prompter.ask(&question, "--credentials")).map(Zeroizing::new)
     }
+}
+
+fn text_of(
+    invocation: &Invocation,
+    path: &std::path::Path,
+    what: &str,
+) -> Result<Zeroizing<String>, Failure> {
+    let bytes = input::read(invocation.prompter, path, what, MAX_CREDENTIALS)?;
+    let text = std::str::from_utf8(&bytes).map_err(|_| Failure::Input {
+        what: what.to_owned(),
+        reason: "it is not a text file".to_owned(),
+    })?;
+    Ok(Zeroizing::new(text.to_owned()))
 }

@@ -31,6 +31,7 @@ pub const FIELDS: &[Field] = &[
         link: None,
         choices: &[],
         longest: 270,
+        file: false,
     },
     Field::secret(
         "token",
@@ -47,6 +48,7 @@ pub const FIELDS: &[Field] = &[
         link: None,
         choices: &[],
         longest: 95,
+        file: false,
     },
 ];
 
