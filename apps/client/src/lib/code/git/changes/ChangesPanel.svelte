@@ -64,12 +64,13 @@
 
   $effect(() => {
     const target = showingMatch ? match : undefined;
-    if (target !== undefined) void reveal(target);
+    if (target !== undefined) void reveal(target, wrap);
   });
 
-  async function reveal(target: typeof match): Promise<void> {
+  // The same match can move across both axes when wrapping changes.
+  async function reveal(target: typeof match, wrapped: boolean): Promise<void> {
     await tick();
-    if (showingMatch && target === match && body !== undefined) revealPatchMatch(body);
+    if (showingMatch && target === match && wrapped === wrap && body !== undefined) revealPatchMatch(body);
   }
 
   function closeFind(): void {
@@ -90,7 +91,7 @@
     index = (selected + by + total) % total;
     showingMatch = true;
     // The current DOM is already available when there is only one occurrence.
-    if (total === 1) void reveal(match);
+    if (total === 1) void reveal(match, wrap);
   }
 
   const marks = $derived(new Map(viewed?.map((file) => [file.path, file])));
