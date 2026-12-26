@@ -757,8 +757,8 @@ Each function of the page has its hub API and its `anima` command already, so CM
 
 | Task | Content | State | Commits |
 | --- | --- | --- | --- |
-| IT-1 | Client: the list, the search, the filters and the detail (ITG-001, ITG-009, ITG-010, ITG-013) with GitHub, Dawarich, the clouds (ITG-011) and the coding agents (ITG-012) | In progress | |
-| IT-2 | Client: the links from Devices and from the page of a bot (ITG-011, ITG-012) | In progress | |
+| IT-1 | Client: the list, the search, the filters and the detail (ITG-001, ITG-009, ITG-010, ITG-013) with GitHub, Dawarich, the clouds (ITG-011) and the coding agents (ITG-012) | Built on the branch `design/integrations-page`, not merged yet; check HT-NEW-integrationspage | |
+| IT-2 | Client: the links from Devices and from the page of a bot (ITG-011, ITG-012) | Built on the branch `design/integrations-page`, not merged yet; check HT-NEW-integrationspage | |
 | IT-3 | The sign-in of the hub itself for a coding agent: the contract text, then the hub, the command and the button "Sign in" | Not started: waits for the contract text | |
 
 ### 4.6 People

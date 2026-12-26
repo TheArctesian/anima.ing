@@ -31,7 +31,7 @@
   import SettingRow from '$lib/settings/SettingRow.svelte';
   import SettingsSection from '$lib/settings/SettingsSection.svelte';
   import Icon from '$lib/icons/Icon.svelte';
-  import SourcesSection from '$lib/sources/SourcesSection.svelte';
+  import IntegrationsSection from '$lib/integrations/IntegrationsSection.svelte';
   import StayAwakeRows from '$lib/stay-awake/StayAwakeRows.svelte';
   import ThemeRow from '$lib/theme/ThemeRow.svelte';
   import TypefaceRows from '$lib/typeface/TypefaceRows.svelte';
@@ -85,7 +85,7 @@
   </PageHeader>
 </div>
 
-<div class="settings">
+<div class="settings" class:wide={active === SECTIONS.integrations.id}>
 <SettingsNavigation entries={index} current={active} onselect={selection.select} {query} />
 <div class="page">
 
@@ -236,7 +236,9 @@
 
   <!-- Connections (R-224). -->
   <div class="panel" hidden={active !== SECTIONS.integrations.id}>
-    <SettingsSection {...SECTIONS.integrations}><SourcesSection /></SettingsSection>
+    <SettingsSection {...SECTIONS.integrations} open>
+      {#if active === SECTIONS.integrations.id}<IntegrationsSection asked={panelPage.url.searchParams.get('integration')} />{/if}
+    </SettingsSection>
   </div>
 
   <div class="panel" hidden={active !== SECTIONS.apiKeys.id}>
@@ -278,6 +280,11 @@
     grid-template-columns: calc(var(--space-16) * 3 + var(--space-4)) minmax(0, calc(var(--space-16) * 11));
     gap: var(--space-12);
     align-items: start;
+  }
+
+  /* A list with its detail beside it uses the width of the page (ITG-010). */
+  .wide {
+    grid-template-columns: calc(var(--space-16) * 3 + var(--space-4)) minmax(0, 1fr);
   }
 
   .panel[hidden] { display: none; }

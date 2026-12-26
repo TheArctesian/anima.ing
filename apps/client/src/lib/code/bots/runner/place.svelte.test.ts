@@ -5,7 +5,9 @@ import { useScreen } from '../../screen.fixture';
 import type { BotsApi, HubRunner, SignInSource } from '../api';
 import { NOW } from '../bots.fixture';
 import { BotsState } from '../bots.svelte';
+import AgentSignIn from './AgentSignIn.svelte';
 import HubPlace from './HubPlace.svelte';
+import { HubSignIns } from './sign-ins.svelte';
 
 vi.mock('motion', async (original) => (await import('../../screen.fixture')).fakeMotion(original));
 
@@ -17,7 +19,7 @@ function source(deviceId: string, copy: SignInSource['copy']): SignInSource {
   return { deviceId, program: 'claude_code', state: 'SIGNED_IN', copy, reportedAt: '2026-12-08T07:00:00Z' };
 }
 
-function show(api: Partial<BotsApi>): void {
+function botsWith(api: Partial<BotsApi>): BotsState {
   const bots = new BotsState({
     bots: () => Promise.resolve({ ok: true, value: { bots: [], nodes: new Map() } }),
     runner: () => Promise.resolve({ ok: true, value: RUNNER }),
@@ -25,7 +27,14 @@ function show(api: Partial<BotsApi>): void {
     ...api,
   } as BotsApi, () => NOW, 'UTC');
   bots.nodes = new Map([['d-1', 'studio-mac'], ['d-2', 'build-box']]);
-  showScreen(HubPlace, { bots, program: 'claude_code' as const });
+  return bots;
+}
+
+function show(api: Partial<BotsApi>): void {
+  const bots = botsWith(api);
+  const signIns = new HubSignIns(bots);
+  void signIns.load();
+  showScreen(AgentSignIn, { bots, signIns, program: 'claude_code' as const });
 }
 
 function rows(): HTMLLIElement[] {
@@ -57,4 +66,31 @@ it('TH207: Copy asks first, then the hub copies from the chosen node', async () 
   const confirm = [...dialog.querySelectorAll('button')].find((each) => each.textContent.trim() === 'Copy') ?? expect.fail('no Copy');
   confirm.click();
   await vi.waitFor(() => expect(copySignIn).toHaveBeenCalledWith('claude_code', 'd-2'));
+});
+
+it('ITG-012: a copy that the hub has can be copied again or removed, and Remove asks first', async () => {
+  const removeSignIn = vi.fn(() => Promise.resolve({ ok: true as const, value: true }));
+  const sources = vi.fn(() => Promise.resolve({ ok: true as const, value: [source('d-2', 'PERMITTED')] }));
+  const copy = { program: 'claude_code' as const, deviceId: 'd-2', copiedAt: '2026-12-08T08:00:00Z' };
+  show({ sources, removeSignIn, signIns: () => Promise.resolve({ ok: true as const, value: [copy] }) });
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Copied from build-box'));
+  expect(sources).not.toHaveBeenCalled();
+  const press = (label: string, within: ParentNode = document) => {
+    const found = [...within.querySelectorAll('button')].find((each) => each.textContent.trim() === label) ?? expect.fail(`no ${label}`);
+    found.click();
+    flushSync();
+  };
+  press('Copy again');
+  await vi.waitFor(() => expect(rows()).toHaveLength(1));
+  press('Remove the copy');
+  expect(removeSignIn).not.toHaveBeenCalled();
+  press('Remove the copy', document.querySelector('[role="dialog"], [role="alertdialog"]') ?? expect.fail('no question'));
+  await vi.waitFor(() => expect(removeSignIn).toHaveBeenCalledWith('claude_code'));
+});
+
+it('ITG-012: the page of a bot says if the hub has the sign-in and links to its place in Settings', async () => {
+  showScreen(HubPlace, { bots: botsWith({}), program: 'claude_code' as const });
+  await vi.waitFor(() => expect(document.body.textContent).toContain('no copy of the Claude Code sign-in'));
+  expect(document.body.textContent).toContain('The runner of the hub is ready');
+  expect(document.querySelector('a')?.getAttribute('href')).toBe('/settings?integration=agent-claude_code#settings-integrations');
 });

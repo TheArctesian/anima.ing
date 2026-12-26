@@ -218,13 +218,15 @@ const S=[
  {id:'do',g:'Clouds',n:'DigitalOcean',kind:'cloud',on:true,bad:'DigitalOcean refused the credentials.',acc:'Side projects',cost:'$12.00 a month for 1 server, no limit',srv:[['blog','s-1vcpu-2gb, New York 3, running']],f:token('API token','In the DigitalOcean Control Panel, open API and Tokens. Make a token that can read and write droplets and read SSH keys.')},
  {id:'vultr',g:'Clouds',n:'Vultr',kind:'cloud',f:token('API key','In the Vultr portal, open Account and API, and enable the API. If Access Control limits the addresses, add the address of your hub.')},
  {id:'aws',g:'Clouds',n:'Amazon Web Services',kind:'cloud',f:[['Access key ID','In the IAM console, make a user with a policy for EC2 servers and prices. Then make an access key for the user.',0],['Secret access key','AWS shows it one time, when the access key is made.',1],['Region','Servers are made in this region. Connect the account again for a different region.',0]]},
+ {id:'azure',g:'Clouds',n:'Microsoft Azure',kind:'cloud',f:[['Application credentials','The fields of the provider, from the hub.',1]]},
+ {id:'google',g:'Clouds',n:'Google Cloud',kind:'cloud',f:[['Key file','The JSON key of a service account.',1]]},
  {id:'ovh',g:'Clouds',n:'OVHcloud',kind:'cloud',f:[['Account region','Where the OVHcloud account was made.',0,['Europe','Canada and Asia-Pacific','United States']],['Application key','Made on the createToken page.',0],['Application secret','',1],['Consumer key','',1],['Project ID (optional)','Only for an account with more than one Public Cloud project.',0]]},
  {id:'proxmox',g:'Clouds',n:'Proxmox VE',i:'proxmox',kind:'cloud',f:[['Address','The https address of Proxmox VE, for example https://pve.example.com:8006.',0],['API token','In Proxmox, open Datacenter, Permissions, API Tokens and add one.',1],['Certificate fingerprint (optional)','Leave it empty for a certificate of a public authority.',0]]},
  {id:'dawarich',g:'Location',n:'Dawarich',kind:'plain',f:[['Address','The address of your own Dawarich.',0],['API key','',1]]},
 ];
 let cur='claude',filter='all',find='',flow='';
 const state=s=>s.bad?['bad','Needs attention']:s.on?['up','Connected']:['off','Not connected'];
-const sub=s=>s.bad?s.bad:!s.on?(s.kind==='cloud'?'Your own account':s.kind==='agent'?'Bots on the hub need it':'Not connected'):s.kind==='agent'?s.how:s.kind==='source'?s.acc.length+' accounts':s.kind==='cloud'?(s.srv||[]).length+' server'+((s.srv||[]).length===1?'':'s'):'Connected';
+const sub=s=>s.bad?s.bad:!s.on?(s.kind==='cloud'?'Your own account':s.kind==='agent'?'For bots and sessions on the hub':'Not connected'):s.kind==='agent'?s.how:s.kind==='source'?s.acc.length+' accounts':s.kind==='cloud'?(s.srv||[]).length+' server'+((s.srv||[]).length===1?'':'s'):'Connected';
 const mark=s=>`<span class="mark">${s.i?ICONS[s.i]:s.n[0]}</span>`;
 function list(){const seen=S.filter(s=>(filter==='all'||(filter==='on'?s.on:s.bad))&&s.n.toLowerCase().includes(find.toLowerCase()));
  $('filter').innerHTML=[['all','All',S.length],['on','Connected',S.filter(s=>s.on).length],['bad','Needs attention',S.filter(s=>s.bad).length]].map(([k,t,n])=>`<button data-filter="${k}" aria-pressed="${filter===k}">${t} ${n}</button>`).join('');

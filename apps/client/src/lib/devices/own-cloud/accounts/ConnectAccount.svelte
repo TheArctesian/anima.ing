@@ -4,23 +4,25 @@
   import Input from '$lib/forms/input/Input.svelte';
   import Select from '$lib/forms/input/Select.svelte';
   import type { HubError } from '$lib/hub/hub';
-  import type { Account, CloudApi, Provider } from './api';
+  import type { Account, CloudApi, Provider } from '../api';
 
   interface Props {
     api: Pick<CloudApi, 'providers' | 'connect'>;
+    /** The key of the provider of the account. */
+    provider: string;
     replaces: Account | null;
     ondone: () => void;
-    oncancel: () => void;
+    /** Without it the form is the first thing of its page, and there is nothing to go back to. */
+    oncancel?: () => void;
   }
 
-  const { api, replaces, ondone, oncancel }: Props = $props();
+  const { api, provider: key, replaces, ondone, oncancel }: Props = $props();
   let providers = $state.raw<readonly Provider[]>([]);
-  let chosen = $state('');
   let label = $state('');
   let values = $state<Record<string, string>>({});
   let problem = $state<HubError | null>(null);
   let busy = $state(false);
-  const provider = $derived(providers.find((one) => one.key === (replaces?.provider.key ?? chosen)) ?? providers[0]);
+  const provider = $derived(providers.find((one) => one.key === key));
   const valueOf = (field: Provider['fields'][number]) => values[field.key] ?? field.choices[0]?.value ?? '';
   const complete = $derived(provider?.fields.every((field) => !field.required || valueOf(field).trim() !== '') ?? false);
 
@@ -60,15 +62,7 @@
 
 <form onsubmit={connect} novalidate autocomplete="off">
   {#if provider !== undefined}
-    {#if replaces === null}
-      <Field label="Provider">
-        {#snippet children(link)}
-          <Select {...link} value={provider.key} onchange={(event) => { chosen = event.currentTarget.value; values = {}; problem = null; }}>
-            {#each providers as one (one.key)}<option value={one.key}>{one.name}</option>{/each}
-          </Select>
-        {/snippet}
-      </Field>
-    {:else}
+    {#if replaces !== null}
       <p>New credentials for {replaces.label}. The old ones are forgotten when {provider.name} takes these.</p>
     {/if}
     {#each provider.fields as field (field.key)}
@@ -100,7 +94,7 @@
   {/if}
   {#if problem !== null}<p role="alert">{problem.message}</p>{/if}
   <div class="actions">
-    <FormButton aria-disabled={busy} onclick={oncancel}>Back</FormButton>
+    {#if oncancel !== undefined}<FormButton aria-disabled={busy} onclick={oncancel}>Back</FormButton>{/if}
     <FormButton type="submit" tone="primary" {busy} aria-disabled={!complete}>{replaces === null ? 'Connect' : 'Save credentials'}</FormButton>
   </div>
 </form>

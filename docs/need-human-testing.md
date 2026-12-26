@@ -15113,3 +15113,18 @@ Make a check with the name `Delete me` on a device for each of steps 2 and 4.
 4. Turn the switch on, start a new session, and give the same order. Expect a question that names the tool and the
    check. Decline it. Expect that the check stays.
 5. Turn the switch off. Expect "Saved. Ask before destructive actions: off."
+
+## HT-NEW-integrationspage — One page for the accounts of the hub
+
+Status: Open. Tasks IT-1 and IT-2 of [extensions-plan.md](plans/extensions-plan.md), R-NEW-integrationspage.
+
+Built: Settings, Integrations lists the coding agents, GitHub, each cloud and Dawarich, with a detail for each. The tests
+use a hub with sample answers, so no real account was connected, copied or removed. Use a hub that has your accounts.
+
+1. Open Settings, then Integrations. Expect a row for each account that you have, "Connected", and the other rows with "Connect".
+2. Open GitHub and select "Sync now" on one account. Expect the time of the sync to change.
+3. Open a cloud that you use. Expect its account, its cost of the month and its servers. Do not disconnect it.
+4. Open Codex. If the hub has no copy, copy the sign-in from a computer. Expect "Connected" in the row.
+5. Open Devices, Add device, then "Server in your own cloud". Expect your servers, and "Manage accounts", which opens Integrations.
+6. In Code, open a bot that runs on the hub. Expect one line about the sign-in, with a link that opens its agent in Integrations.
+7. Open Integrations on a phone. Expect the list; a row opens its detail in place of the list, and Back returns to the list.

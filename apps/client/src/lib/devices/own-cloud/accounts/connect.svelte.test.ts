@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { flushSync, mount, unmount } from 'svelte';
 import { expect, it, vi } from 'vitest';
-import type { CloudApi, Provider } from './api';
+import type { CloudApi, Provider } from '../api';
 import ConnectAccount from './ConnectAccount.svelte';
 
 const GOOGLE: Provider = {
@@ -19,7 +19,7 @@ it('reads the key file that a provider gives, and a file that is taken away agai
   const connect = vi.fn<CloudApi['connect']>(() => Promise.resolve({ ok: true, value: 'a1' }));
   const target = document.createElement('div');
   document.body.append(target);
-  const app = mount(ConnectAccount, { target, props: { api: { providers, connect }, replaces: null, ondone: vi.fn(), oncancel: vi.fn() } });
+  const app = mount(ConnectAccount, { target, props: { api: { providers, connect }, provider: 'google', replaces: null, ondone: vi.fn(), oncancel: vi.fn() } });
   await settle();
   const field = target.querySelector<HTMLInputElement>('input[type="file"]');
   if (field === null) throw new Error('no file field');

@@ -91,12 +91,12 @@
 
   li.off .node,
   .reason {
-    color: var(--code-quiet-text);
+    color: var(--text-secondary);
   }
 
   .reason {
     grid-column: 1;
-    font-size: var(--code-text-meta);
+    font-size: var(--text-sm);
   }
 
   li :global(button) {
@@ -107,6 +107,6 @@
   .problem {
     margin: 0;
     color: var(--status-down-text);
-    font-size: var(--code-text-meta);
+    font-size: var(--text-sm);
   }
 </style>

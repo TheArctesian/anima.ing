@@ -4,7 +4,7 @@
   import Field from '$lib/forms/field/Field.svelte';
   import Input from '$lib/forms/input/Input.svelte';
   import type { HubError } from '$lib/hub/hub';
-  import type { Account, CloudApi } from './api';
+  import type { Account, CloudApi } from '../api';
 
   interface Props {
     account: Account;
