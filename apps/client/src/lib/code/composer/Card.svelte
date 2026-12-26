@@ -183,9 +183,7 @@
 
   export function unsentText(): string { return card.editing === null ? card.prompt : ''; }
 
-  export function addReplyImage(target: string, selection: ReplyImageSelection): boolean {
-    return attachReplyImage(card, engine, target, selection);
-  }
+  export function addReplyImage(target: string, selection: ReplyImageSelection): boolean { return attachReplyImage(card, engine, target, selection); }
 
   export function addContext(thread: string, context: DraftContext): boolean { return card.addContext(thread, context); }
 
