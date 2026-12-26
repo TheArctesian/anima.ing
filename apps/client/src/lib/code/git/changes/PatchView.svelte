@@ -14,7 +14,7 @@
     wrap?: boolean;
     match?: PatchMatch | undefined;
     onHunk?: ((hunk: string, text: string) => void) | undefined;
-    onComment?: ((side: Side, line: number) => void) | undefined;
+    onComment?: ((side: Side, line: number, trigger: HTMLButtonElement) => void) | undefined;
   }
 
   const { path, patch, wrap = false, match, onComment, onHunk }: Props = $props();
@@ -41,7 +41,7 @@
 
 {#snippet coordinate(side: Side, number: number | undefined)}
   {#if number !== undefined && onComment !== undefined}
-    <button type="button" class="coordinate" aria-label={`Comment on ${side} line ${String(number)} of ${path}`} onclick={() => onComment(side, number)}>{number}</button>
+    <button type="button" class="coordinate" aria-label={`Comment on ${side} line ${String(number)} of ${path}`} onclick={(event) => onComment(side, number, event.currentTarget)}>{number}</button>
   {:else}
     {number ?? ''}
   {/if}
@@ -160,8 +160,12 @@
     user-select: none;
   }
 
+  .number:has(.coordinate) { padding-inline: 0; }
+
   .coordinate {
-    padding: 0;
+    inline-size: 100%;
+    padding: 0 var(--space-2);
+    text-align: inherit;
     border: 0;
     background: none;
     color: inherit;
@@ -184,6 +188,7 @@
 
   .coordinate:focus-visible {
     outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: calc(var(--border-focus) * -1);
   }
 
   .sign {
