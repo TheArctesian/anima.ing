@@ -15,3 +15,7 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `2eadc0db2e02310f4b25b40920cf0fd7c61e8515` (2026-12-26, DS-05). By source. Agent usage still uses the large dialog and scrim. The confirmation and host key descriptions belong to separate dialogs. Neither changes the Agent usage layout.
 - Compared: `c985777730e7400fe4f326df84244050cc5f2070` (2026-12-26, MAT-003, AIS-020). Checked the shared modal by source and exercised Agent usage in WebKit. The screen dialog retains its full layout because it omits the new reflow option. Its totals, daily usage, filters and empty state passed the existing browser checks.
+
+- Compared: `2eb7e4d8a1043e8eb62d475a4ddb53dd53660617` (2026-12-26, DEV-011 and DEV-028). Checked the device connection editors with the wrapping phone navigation in `f5b57aef5b`. At 320 px with double text the [save warning](../mobile/index.html#secret-refusal) stays above the bar and [sharing instructions](../mobile/sharing-large.png) scroll between the title and Close. At [800 px](../site-language/rdp-medium.png) Set up fits alongside RDP. Other dialogs keep their existing sizing.
+
+- Compared: `01541e4b706e9ec37b9aee70198dce1ccaa2ffa3` (2026-12-26, DEV-011). The connection sharing dialog uses the common modal. Checked the scope by source and exercised dismissal. Agent usage retains its original layout.

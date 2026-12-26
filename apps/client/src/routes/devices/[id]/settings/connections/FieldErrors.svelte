@@ -28,7 +28,8 @@
 
   p {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
+    overflow-wrap: anywhere;
     gap: var(--space-2);
     margin: 0;
     color: var(--status-down-text);

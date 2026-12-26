@@ -1,11 +1,12 @@
 <script lang="ts">
+  import CertificateDetails from '$lib/devices/form/remote/CertificateDetails.svelte';
   import { tick } from 'svelte';
   import type { DeviceDetail } from '$lib/devices/api';
   import { inputId } from '$lib/devices/form/form/errors';
   import { RDP_FLAGS, RDP_RESIZE, RDP_SECURITY } from '$lib/devices/form/remote/choices';
   import RemoteTest from '$lib/devices/form/remote/test/RemoteTest.svelte';
   import type { RemoteTestInput, RemoteTestResult } from '$lib/devices/form/remote/test/remote-test';
-  import { rdpWarnings, validUntil } from '$lib/devices/form/remote/warnings';
+  import { rdpWarnings } from '$lib/devices/form/remote/warnings';
   import type { DeviceFormValues } from '$lib/devices/form/values';
   import SaveMark from '$lib/forms/feedback/SaveMark.svelte';
   import Select from '$lib/forms/input/Select.svelte';
@@ -95,7 +96,7 @@
       {#each RDP_FLAGS as flag (flag.key)}
         <span class="flag">
           <Switch labelledby="device-rdp-{flag.key}" bind:checked={draft.values.rdp[flag.key]} onchange={() => void draft.commit(`rdp.${flag.key}`)} />
-          <span id="device-rdp-{flag.key}">{flag.label}</span><SaveMark mark={draft.marks[`rdp.${flag.key}`]} />
+          <span class="flag-name" id="device-rdp-{flag.key}">{flag.label}</span><SaveMark mark={draft.marks[`rdp.${flag.key}`]} />
         </span>
       {/each}
     </div>
@@ -103,12 +104,7 @@
       <p class="warning" role="note">{warning}</p>
     {/each}
     {#if certificate !== null}
-      <dl class="certificate" aria-label="Server certificate">
-        <dt>Fingerprint (SHA-256)</dt>
-        <dd>{certificate.fingerprintSha256}</dd>
-        {#if certificate.subject}<dt>Subject</dt><dd>{certificate.subject}</dd>{/if}
-        {#if certificate.notAfter}<dt>Valid until</dt><dd>{validUntil(certificate.notAfter)}</dd>{/if}
-      </dl>
+      <div class="certificate"><CertificateDetails {certificate} /></div>
     {/if}
     {#if draft.values.rdp.enabled}
       <div class="foot">
@@ -164,6 +160,7 @@
   }
 
   .flag {
+    overflow-wrap: anywhere;
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
@@ -177,31 +174,15 @@
     font-size: var(--text-sm);
   }
 
-  .certificate {
-    display: grid;
-    grid-template-columns: max-content 1fr;
-    gap: var(--space-1) var(--space-3);
-    margin: var(--space-4) 0 0;
-    font-size: var(--text-sm);
-  }
-
-  dt {
-    color: var(--text-secondary);
-  }
-
-  dd {
-    margin: 0;
-    font-family: var(--font-mono);
-    overflow-wrap: anywhere;
-  }
+  .certificate { margin-block-start: var(--space-4); }
 
   .foot {
     margin-block-start: var(--space-4);
   }
 
-  @media (max-width: 767.98px) {
+  @container (max-width: 32rem) {
     .fields {
-      grid-template-columns: calc(var(--space-16) * 1.5) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .cell,
@@ -209,8 +190,25 @@
       grid-column: 1 / -1;
     }
 
+    .flag {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .flag :global(.mark:not(:empty)) { grid-column: 1 / -1; }
+    .flag :global(.mark:empty) { position: absolute; }
+
     .flags {
       grid-template-columns: minmax(0, 1fr);
     }
+  }
+
+  @container (max-width: 14rem) {
+    .flag-name { grid-area: 1 / 1 / 2 / -1; }
+  }
+
+  @media (max-width: 767.98px), (pointer: coarse) {
+    .cell :global(.select) { min-block-size: var(--target-min-touch); }
+    .flag { min-block-size: var(--target-min-touch); }
   }
 </style>

@@ -19,8 +19,8 @@
     title: string;
     /** Called for Escape and for a click on the scrim; the owner sets `open` to false. */
     onClose: () => void;
-    /** `form` has a fixed block size, so its edge never moves while sections open and close. `screen` takes most of the window, as a full view in a dialog (AU-14). */
-    size?: 'content' | 'form' | 'screen';
+    /** `form` has a fixed block size, so its edge never moves while sections open and close. `screen` takes most of the window, as a full view in a dialog (AU-14). A guide keeps its instructions keyboard-scrollable between the title and actions. */
+    size?: 'content' | 'form' | 'screen' | 'guide';
     warning?: boolean;
     describedBy?: string;
     closeOnScrim?: boolean;
@@ -150,6 +150,7 @@
     >
       <div
         class="surface frosted-host"
+        class:guide={size === 'guide'}
         class:form={size === 'form'}
         class:screen={size === 'screen'}
         class:warning
@@ -168,7 +169,7 @@
         <!-- The glass sits behind the content, not on the surface: a backdrop filter would make the surface the containing block of a fixed HelpTip (MAT-010). -->
         <div class="glass-layer material-overlay" data-solid={solid || undefined} aria-hidden="true"></div>
         <ModalTitle id={titleId} {title} {warning} {icon} {dismissible} {onClose} actions={headerActions} />
-        <div class="body" {@attach edgeFade}>
+        <div class="body" role={size === 'guide' ? 'region' : undefined} aria-label={size === 'guide' ? 'Instructions' : undefined} {@attach node => edgeFade(node, size === 'guide')}>
           {@render children()}
         </div>
         {#if footer}
@@ -326,6 +327,52 @@
   /* A scrollbar that comes and goes as sections open does not change the width of the fields. */
   .form .body {
     scrollbar-gutter: stable;
+  }
+
+  .guide > :global(h2) {
+    flex: none;
+    overflow-wrap: anywhere;
+  }
+
+  .guide .body:focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: calc(-1 * var(--border-focus));
+  }
+
+  @media (max-width: 36rem), (max-height: 28rem) {
+    .guide {
+      padding: var(--space-3);
+      gap: var(--space-2);
+    }
+
+    .guide > :global(h2) {
+      min-block-size: var(--target-min-touch);
+      padding-inline-end: max(var(--target-min-touch), var(--space-10));
+    }
+
+    .guide .body {
+      margin-inline: calc(-1 * var(--space-3));
+      padding-inline: var(--space-3);
+    }
+
+    .guide :global([data-dismiss]) {
+      inset-block-start: var(--space-2);
+      inset-inline-end: var(--space-2);
+      min-inline-size: var(--target-min-touch);
+      min-block-size: var(--target-min-touch);
+    }
+
+    .guide .actions {
+      flex-wrap: wrap;
+    }
+
+    .guide .actions :global(button) {
+      min-block-size: var(--target-min-touch);
+      block-size: auto;
+      padding-block: var(--space-1);
+      max-inline-size: 100%;
+      white-space: normal;
+    }
   }
 
   .surface:focus {
