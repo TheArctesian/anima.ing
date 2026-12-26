@@ -329,7 +329,7 @@
     .head { position: static; }
     .inventory .groups { flex: none; max-block-size: none; overflow: visible; }
     .entry { line-height: var(--leading-tight); }
-    .inventory .entry { gap: var(--space-2); }
+    .inventory .entry { gap: var(--space-1); padding-block: var(--space-2); }
     .entry, .inventory .entry { grid-template-columns: minmax(0, 1fr); }
     .list:not(.inventory) .entry > :global(:first-child) { display: none; }
     .entry > .mark, .line { grid-column: 1; }
