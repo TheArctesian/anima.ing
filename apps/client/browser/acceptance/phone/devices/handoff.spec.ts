@@ -71,6 +71,14 @@ for (const [width, theme] of [[320, 'dark'], [390, 'light']] as const) {
     const attempts = await scanner(page);
     if (width === 320) await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
     await scan(page, discarded);
+    const readable = await page.getByLabel('Invite', { exact: true }).evaluate(field => {
+      const style = getComputedStyle(field);
+      const width = field.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      const height = field.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+      return { ems: width / parseFloat(style.fontSize), lines: height / parseFloat(style.lineHeight) };
+    });
+    expect(readable.ems).toBeGreaterThanOrEqual(5);
+    expect(readable.lines).toBeGreaterThanOrEqual(1.98);
     await checkStorage(page);
     await page.screenshot({ path: test.info().outputPath('review.png'), scale: 'css' });
     await page.getByRole('link', { name: 'Back' }).tap();

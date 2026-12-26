@@ -206,9 +206,13 @@ code { font-family: var(--font-mono); font-size: .92em; }
 .area { display: flex; flex-direction: column; block-size: 148px; padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: 4px; outline: 2px solid var(--accent); outline-offset: 2px; font: 400 16px/1.45 var(--font-mono); color: var(--text); word-break: break-all; }
 .area .fade { color: var(--text-tertiary); }
 .stack { display: grid; gap: 16px; }
-.invite-field { position: relative; }
+.invite-field { position: relative; container: invite-field / inline-size; }
 .invite-field .area { block-size: 96px; padding-inline-end: 84px; }
 .paste-in { position: absolute; top: 12px; right: 12px; display: flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 14px; }
+@container invite-field (inline-size < 16rem) {
+  .invite-field .area { padding-inline-end: 14px; min-block-size: calc(2lh + 26px); }
+  .invite-field .paste-in { position: static; justify-self: end; min-block-size: 44px; }
+}
 .paste .stack .back { justify-self: center; display: flex; align-items: center; gap: 4px; min-block-size: 44px; border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 14px; }
 .grow { flex: 1; }
 .fine { margin: 0; color: var(--text-secondary); font-size: 14px; line-height: 1.45; }
@@ -569,7 +573,7 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
         </div>
         <div class="kb flush" data-kb="qwerty"></div>
       </div></div></div>
-        <figcaption><b>Paste invite</b><span class="tag">dark, iOS</span><p>16 px machine text, so no zoom. A fine line under the help names the phone as the hub will list it; iOS gives the model name (iPhone 17e). Paste sits inside the field; "Join hub" is the one filled button and "Scan QR code" the outlined one; Back is last.</p></figcaption></figure>
+        <figcaption><b>Paste invite</b><span class="tag">dark, iOS</span><p>16 px machine text, so no zoom. A fine line under the help names the phone as the hub will list it; iOS gives the model name (iPhone 17e). Paste sits inside the field and moves below it when fewer than 16 rem are available. “Join hub” is filled and “Scan QR code” is outlined. Back is last.</p></figcaption></figure>
 
       <figure class="shot"><div class="phone gd ios"><div class="screen"><div class="body join">
         <div class="navrow"><span></span></div>

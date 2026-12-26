@@ -48,6 +48,25 @@
     resize: none;
   }
 
+  /* Let the invite keep two readable lines when enlarged text leaves little room beside Paste. */
+  :root [data-join] .field {
+    container: invite-field / inline-size;
+  }
+
+  @container invite-field (inline-size < 16rem) {
+    :root [data-join] .field textarea {
+      min-block-size: calc(2lh + 2 * (var(--space-3) + var(--border-thin)));
+      padding-inline-end: calc(var(--space-3) + var(--border-focus));
+    }
+
+    :root [data-join] .field .paste {
+      position: static;
+      display: flex;
+      justify-content: flex-end;
+      margin-block-start: var(--space-1);
+    }
+  }
+
   :root [data-join] button {
     gap: calc(var(--space-2) + var(--border-focus));
     block-size: var(--space-12);
