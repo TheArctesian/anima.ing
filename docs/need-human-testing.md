@@ -15118,7 +15118,7 @@ Make a check with the name `Delete me` on a device for each of steps 2 and 4.
 
 ## HT-NEW-sessionvideo — The picture of a VNC session as video (DRS-004 to DRS-007)
 
-Status: Open. Task DRS-T5 of [direct-sessions-plan.md](plans/direct-sessions-plan.md); R-NEW-directsessions, R-NEW-sessionvideo.
+Status: Open. Task DRS-T5 of [direct-sessions-plan.md](plans/direct-sessions-plan.md); R-972, R-NEW-sessionvideo.
 
 What is built: the gateway of Anima sends large changes of the screen as H.264 (`crates/anima-gateway/src/frames/`, `crates/session-video/`), and copies
 the parts that moved (`crates/anima-gateway/src/screen/moving.rs`). The client decodes it in its window (`apps/client/src/lib/sessions/tunnel/video/`).

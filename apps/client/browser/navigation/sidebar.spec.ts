@@ -52,3 +52,46 @@ test.describe('Phone destinations', () => {
     await expect(page.getByRole('combobox', { name: 'Hosting section' })).toBeVisible();
   });
 });
+
+test.describe('Landscape navigation', () => {
+  test.use({ viewport: { width: 915, height: 320 }, hasTouch: true, reducedMotion: 'reduce' });
+
+  test('MOB-010: Settings stays reachable on a short touch screen', async ({ page }) => {
+    await page.goto('/devices');
+    const nav = page.getByRole('navigation', { name: 'Main', exact: true });
+    const settings = nav.getByRole('link', { name: 'Settings' });
+    await expect(settings).toBeAttached();
+    await page.evaluate(() => {
+      const root = document.documentElement;
+      root.dataset['os'] = 'android';
+      // Supply the resolved insets synthetic browsers lack. Keep Android's gesture bar.
+      root.style.setProperty('--safe-block-start', '29px');
+      root.style.setProperty('--safe-inline-end', '48px');
+    });
+    const live = nav.getByRole('button', { name: /^Live sessions/ });
+    await live.tap();
+    const panel = page.getByRole('group', { name: 'Live sessions' });
+    await expect(panel).toBeInViewport({ ratio: 1 });
+    await nav.evaluate(node => { node.scrollTop = node.scrollHeight; });
+    await expect.poll(() => panel.evaluate(node => {
+      const button = document.querySelector('[aria-controls="' + node.id + '"]');
+      if (!button) return Infinity;
+      const expected = Math.min(button.getBoundingClientRect().top, innerHeight - node.getBoundingClientRect().height - 24 - 8);
+      return Math.abs(node.getBoundingClientRect().top - Math.max(29, expected));
+    })).toBeLessThan(1);
+    expect(await panel.evaluate(node => node.getBoundingClientRect().right)).toBeLessThanOrEqual(915 - 48);
+    await expect.poll(() => panel.evaluate(node => node.getBoundingClientRect().top)).toBeGreaterThanOrEqual(29);
+    expect(await panel.evaluate(node => node.getBoundingClientRect().bottom)).toBeLessThanOrEqual(320 - 24);
+    await page.screenshot({ path: test.info().outputPath('landscape.png'), animations: 'disabled', scale: 'css' });
+    await expect(panel).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    await settings.scrollIntoViewIfNeeded();
+    await expect(settings).toBeInViewport({ ratio: 1 });
+    expect(await settings.evaluate(node => node.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+    expect(await nav.evaluate(node => node.scrollTop)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    await settings.tap();
+    await expect(settings).toHaveAttribute('aria-current', 'page');
+  });
+});

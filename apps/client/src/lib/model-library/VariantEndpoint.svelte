@@ -90,6 +90,12 @@
     border-block-start: var(--border-thin) solid var(--border-subtle);
   }
 
+  @container (max-width: 20rem) {
+    .endpoint {
+      padding-inline: var(--space-2);
+    }
+  }
+
   summary {
     font-weight: var(--font-weight-medium);
     cursor: pointer;

@@ -128,4 +128,8 @@
     padding-inline-end: var(--aside-room);
     transition: padding-inline-end var(--spring-default);
   }
+  /* At large text sizes the draft can crowd out every match. Keep it mounted while finding. */
+  @container code-workspace (width < 22rem) {
+    .composer:has(+ :global([data-thread-find])) { display: none; }
+  }
 </style>

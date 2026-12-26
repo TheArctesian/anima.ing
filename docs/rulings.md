@@ -10730,7 +10730,7 @@ Operator, 2026-12-26, in chat, after the session listed the six providers of CVM
   Azure when the person selects no key, and no service account on a server at Google Cloud. The operator can change each one.
 - The K1 member `CloudProviderField.file` comes in under this ruling (CON-001, CON-004): the key of Google Cloud is a whole file.
 
-## R-NEW-directsessions — Direct sessions: a fixed port, video, and node to node as the default
+## R-972 — Direct sessions: a fixed port, video, and node to node as the default
 
 Operator, 2026-12-26, first-hand in the session that records it. Their remote display sessions had a round trip of 400 to 1,000 ms, on a shared
 relay. The session wrote [direct-sessions-plan.md](plans/direct-sessions-plan.md) as a proposal, and asked: "Want me to build the fixed-port change for the
@@ -10749,7 +10749,7 @@ node should be the default rather than node to hub to node node being any device
 
 ## R-NEW-sessionvideo — The text of the tunnel contract for video
 
-2026-12-26. The operator asked for video in place of pictures (R-NEW-directsessions: "changing it to video instead of photo the response can by
+2026-12-26. The operator asked for video in place of pictures (R-972: "changing it to video instead of photo the response can by
 lossy"). The session wrote the text of the contract, and used the working rule of R-919, item 3, for it: the session chooses the small details of a
 contract, records them and lists them in its report. R-919 says this for a different plan. The operator has not read this text, and can refuse each part of it.
 
