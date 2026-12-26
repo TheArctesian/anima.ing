@@ -42,12 +42,14 @@
   <Files files={chat.files} problem={chat.draftTooLong ? '' : chat.attachmentProblem} disabled={held} />
   <div class="body">
     <!-- A drop goes on to the card's own drop zone, which takes it one time. -->
-    <Editor bind:this={editor} bind:value={chat.draft} label="Message" placeholder="Message…" disabled={chat.pending !== null}
+    <Editor bind:this={editor} bind:value={chat.draft} label="Message" placeholder="Write a message…" disabled={chat.pending !== null}
       {onKey} onFiles={(files, how) => how === 'drop' || take(files)} />
   </div>
   <div class="footer">
-    <Attach files={chat.files} disabled={held} />
-    <Settings {chat} />
+    <div class="tools">
+      <Attach files={chat.files} disabled={held} />
+      <Settings {chat} />
+    </div>
     <div class="actions">
       <ModelPicker chatOnly align="end" catalogue={chat.catalogue}
         value={{ provider: chat.cloud ? 'cloud' : 'local', model: chat.model, effort: null, speed: null, toggles: [], mode: '' }}
@@ -66,7 +68,7 @@
 <style>
   .card {
     border: var(--border-thin) solid var(--code-composer-line);
-    border-radius: var(--space-4);
+    border-radius: var(--space-5);
     background: var(--code-composer-surface);
     box-shadow: var(--elevation-1);
   }
@@ -83,12 +85,17 @@
 
   .body { padding: var(--code-composer-pad-start) var(--code-composer-pad-inline) var(--code-composer-pad-end); }
 
+  .tools {
+    display: flex;
+    align-items: center;
+  }
+
   .footer {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-1);
     align-items: center;
-    padding: 0 var(--code-composer-footer-pad) var(--code-composer-footer-pad);
+    padding: var(--space-1) var(--space-2);
   }
 
   @media (any-pointer: coarse), (width < 40rem) {
@@ -108,12 +115,19 @@
     max-inline-size: 100%;
   }
 
+  .actions :global(.root > .anchor > .chip) { min-inline-size: var(--target-min-touch); }
+
   .actions :global(.root > .anchor > .chip::after) {
     min-inline-size: var(--target-min-touch);
     min-block-size: var(--target-min-touch);
   }
 
   @container conversation (width < 30rem) {
+    .body {
+      --code-composer-pad-start: var(--space-2);
+      --code-composer-pad-end: var(--space-2);
+    }
+
     .body :global(.code-editor-page) {
       min-block-size: max(var(--target-min-touch), calc(1lh + var(--code-composer-editor-pad) * 2));
     }
@@ -127,6 +141,10 @@
     }
 
     .body { --code-composer-editor-max: min(13rem, 28cqh); }
+  }
+
+  .actions :global(.send[aria-disabled='true']) {
+    background: var(--surface-raised);
   }
 
   .actions {
