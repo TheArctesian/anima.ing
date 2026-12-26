@@ -128,3 +128,10 @@ test('DS-14: only test files contribute native clipboard conversion scenarios', 
   const rows = namedScenarios([file, engine + 'Sources/ExampleTests.swift'], () => sample);
   expect(rows.map(row => row.id)).toEqual(['swift:' + file + ':ClipboardConversionTests%2FtextMayPrecedeTheFirstTag()']);
 });
+
+test('DS-14: workspace preview recovery layouts are discoverable by suite and state', () => {
+  const file = 'apps/desktop/workspace-preview/ios/Tests/PreviewFailureTests.swift';
+  const sample = '@MainActor struct PreviewFailureTests { @Test func compact() {} @Test func expanded() {} }';
+  const rows = namedScenarios([file], () => sample);
+  expect(rows.map(row => row.title).sort()).toEqual(['PreviewFailureTests/compact()', 'PreviewFailureTests/expanded()']);
+});

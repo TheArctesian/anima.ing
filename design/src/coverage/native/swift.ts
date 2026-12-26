@@ -3,6 +3,7 @@
 export const swiftTests = [
   new Bun.Glob('apps/desktop/remote-display/ios/Display/Tests/**/*.swift'),
   new Bun.Glob('apps/desktop/remote-display/ios/Engine/Tests/**/*.swift'),
+  new Bun.Glob('apps/desktop/workspace-preview/ios/Tests/**/*.swift'),
   new Bun.Glob('apps/desktop/account-session/ios/Tests/**/*.swift'),
 ];
 
