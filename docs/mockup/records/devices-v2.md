@@ -102,3 +102,7 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `9f7a483bfbd2a84ea6ef1baf25473ae83f273f50` (2026-12-26). WebKit kept the GPU facts aligned under hardware profile names, retry visible under unavailable profiles, the enlarged network stack above phone navigation and both notices at the bottom of the light Devices view. All 57 focused browser checks passed across Chromium, Firefox and WebKit.
 
 - Compared: `515dc69786143ec061e8eb6d6ab0abb0af7e7ec6` (2026-12-26). WebKit. The separate retained map check shows the device row and map controls above Logs after returning. The sidebar stays in its own column. The devices, events and nav directories are unchanged since bd1bede6f3. 18 browser checks passed across three engines.
+
+- Compared: `1e8c99993a363ee3d4e1eddd239c4a6a7f22e551` (2026-12-26, DEV-003). Restoring the covered map after enlarged SSH and VNC no longer raises invalid coordinates. The enlarged inventory itself still clips at 800 px on this isolated branch. Map layout review stays open.
+
+- Compared: `ed9389672a8cd28322fa965fb556820594ff5f31` (2026-12-26). WebKit restored the map alongside the device list after phone resizing and kept the enlarged notices clear of the tab bar. The terminal shows No match above the session with previous and next controls, and the light toolbar keeps Keys, Find and Files together. All 39 focused browser checks passed across Chromium, Firefox and WebKit.

@@ -321,4 +321,14 @@
     border: 0;
     border-top: var(--border-thin) solid var(--border-strong);
   }
+  @container ssh-session (max-width: 24rem) {
+    .trigger:not(.phone) {
+      justify-content: center;
+      min-inline-size: var(--target-min-touch);
+      min-block-size: var(--target-min-touch);
+      padding: 0;
+    }
+
+    .trigger:not(.phone) span { display: none; }
+  }
 </style>

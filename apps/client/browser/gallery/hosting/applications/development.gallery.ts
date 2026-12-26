@@ -52,11 +52,19 @@ for (const theme of ['dark', 'light'] as const) {
       const rows = page.locator('button.columns');
       await rows.first().click();
       await expect(page.getByText('Recent builds')).toBeVisible();
+      if (width === 390) await expect(page.getByRole('dialog')).toHaveCSS('opacity', '1');
       await page.screenshot({ path: path + '-project.png' });
       await page.goto(`${HUB_ORIGIN}/hosting/builds`);
       await rows.first().click();
       await expect(page.getByText('Artifact evidence')).toBeVisible();
       if (width > 1000) {
+        // Hosting starts with the main rail folded for this visit, independently of its section list.
+        const rail = page.getByRole('navigation', { name: 'Main', exact: true });
+        const expand = rail.getByRole('button', { name: 'Expand sidebar', exact: true });
+        await expect(expand).toHaveAttribute('aria-expanded', 'false');
+        await aligned(page);
+        await expand.click();
+        await expect(rail.getByRole('button', { name: 'Collapse sidebar', exact: true })).toHaveAttribute('aria-expanded', 'true');
         await aligned(page);
         await page.getByRole('button', { name: 'Collapse Hosting sidebar' }).click();
         await aligned(page);
@@ -67,10 +75,12 @@ for (const theme of ['dark', 'light'] as const) {
         await page.locator('.drawer button').first().click();
         await expect(page.getByText('Synthetic build output')).toBeVisible();
       }
+      if (width === 390) await expect(page.getByRole('dialog')).toHaveCSS('opacity', '1');
       await page.screenshot({ path: path + '-attempt.png' });
       await page.getByRole('button', { name: 'Full details', exact: true }).click();
       await expect(page.getByRole('button', { name: 'Back to list' })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Back to list' })).toBeFocused();
+      await expect(page.locator('[data-hosting-sheet]')).toHaveCount(0);
       await page.screenshot({ path: path + '-full.png' });
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     });

@@ -40,3 +40,7 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `f897059b38d42259b3ffd4bf525f1ecf1bcdf93c` (2026-12-26). WebKit. With two displays at 356px the OpenDyslexic typing cue keeps 8px clear of the rounded edge. At 390px the light keyboard remains aligned. 21 browser checks passed across three engines.
 
 - Compared: `734badbda0e861bbf5ced34cba15def0b5fcd253` (2026-12-26). WebKit. The VNC shortcut stays directly beside the keyboard. Typing focus highlights the right segment alone. 18 browser checks passed across three engines.
+
+- Compared: `1e8c99993a363ee3d4e1eddd239c4a6a7f22e551` (2026-12-26, RA-003). Search stays in the toolbar with a named field and full no-match message. In the 320 px phone and narrow 800 px desktop with doubled text, match navigation and close stay visible. The terminal retained its bounds and regained focus. The desktop tab clipping remains tracked by the remote tabs batch.
+
+- Compared: `9c02479357ad59f9188e4c62177ce15493fa0898` (2026-12-26, RA-003). The toolbar, terminal view and search field match the reviewed baacbc2436 sources. WebKit at 800px with doubled text showed three separate icon controls beside the device name. Search kept the no-match text visible and the terminal in place across all three engines.
