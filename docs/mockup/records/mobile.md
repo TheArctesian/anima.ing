@@ -122,3 +122,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `2569c9ab80b06be05b0b2cb2880b1a4af9cb87bf` (2026-12-26, MOB-015). The [request summary](../mobile/device-request-firefox.png) uses the small text token and narrower inline padding. At 320 px and double text the count fits one line and its touch target remains at least 44 px high.
 
 - Compared: `abd7803c6f417a84f85ca95065ff00cb0bb2e270` (2026-12-26, MOB-015). The native disclosure uses a separate chevron beside its label in the [collapsed list](../mobile/devices-search-390.png) and [expanded request](../mobile/device-request-firefox.png). The label and its container each fit one line in the local three-engine check.
+
+- Compared: `604615033005c35b07b1ad058daedba0366c678d` (2026-12-26, RA-006, RA-067, MOB-021). Reviewed the [phone shortcuts](../mobile/index.html#vnc-keys), [typing dock](../mobile/index.html#remote-dock) and [compact controls](../mobile/index.html#remote-controls) in WebKit. The 390 px Keys image matches the previous design capture. At 200% text the narrow menu scrolls, and the typing field expands in landscape in a simulated Android shell.

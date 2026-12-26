@@ -66,3 +66,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `abd7803c6f417a84f85ca95065ff00cb0bb2e270` (2026-12-26, MOB-015). The native disclosure uses a separate chevron beside its label in the [collapsed list](../mobile/devices-search-390.png) and [expanded request](../mobile/device-request-firefox.png). The label and its container each fit one line in the local three-engine check.
 
 - Compared: `5d3e81112588e0360ca182eee82577bf0414146d` (2026-12-26, TRL-032). Reviewed the WebKit desktop VNC panel against the previous inset viewer. At 1440 and 1024 pixels the viewer reaches both edges beside navigation. Chromium, WebKit and Firefox checked the tab position, window control clearance, bottom edge and page restoration on close.
+
+- Compared: `604615033005c35b07b1ad058daedba0366c678d` (2026-12-26, RA-006, RA-067, MOB-021). Compared the [updated toolbar](../devices-v2/index.html#vnc-tools) with the earlier edge-to-edge viewer. The session keeps its full width next to navigation. The 1024 px [Keys menu](../devices-v2/index.html#vnc-input) matches the previous WebKit design capture and shows the focused action beside its shortcut.
