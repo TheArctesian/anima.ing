@@ -13,6 +13,7 @@
   }
 
   const { onread, label = 'Scan QR code', embedded = false, disabled = false }: Props = $props();
+  const trigger = $props.id();
   let open = $state(false);
   let video = $state<HTMLVideoElement>();
   let file = $state<HTMLInputElement>();
@@ -35,6 +36,12 @@
   function close(): void {
     stop();
     open = false;
+  }
+
+  async function dismiss(): Promise<void> {
+    close();
+    await tick();
+    document.getElementById(trigger)?.focus();
   }
 
   function received(text: string | null): boolean {
@@ -111,7 +118,7 @@
 </script>
 
 {#snippet preview()}
-  <div class="scanner">
+  <div class="scanner" class:embedded>
     {#if active}
       <video bind:this={video} muted playsinline aria-label="QR camera preview"></video>
     {/if}
@@ -119,17 +126,17 @@
     <input type="file" accept="image/*" hidden bind:this={file} onchange={(event) => void image(event)} />
     {#if !active && isMobile(navigator)}
       <input type="file" accept="image/*" capture="environment" hidden bind:this={photo} onchange={(event) => void image(event)} />
-      <FormButton onclick={() => photo?.click()}>Take QR photo</FormButton>
+      <FormButton reflow={embedded} fill={embedded} onclick={() => photo?.click()}>Take QR photo</FormButton>
     {/if}
-    <FormButton onclick={() => file?.click()}>Choose QR image</FormButton>
+    <FormButton reflow={embedded} fill={embedded} onclick={() => file?.click()}>Choose QR image</FormButton>
   </div>
 {/snippet}
 
 {#if embedded && open}
   {@render preview()}
-  <FormButton tone="ghost" onclick={close}>Close scanner</FormButton>
+  <FormButton tone="ghost" reflow onclick={() => void dismiss()}>Close scanner</FormButton>
 {:else}
-  <FormButton tone={embedded ? 'primary' : 'secondary'} size={embedded ? 'lg' : 'md'} fill={embedded} aria-disabled={disabled} onclick={() => void start()}>{label}</FormButton>
+  <FormButton id={trigger} reflow={embedded} tone={embedded ? 'primary' : 'secondary'} size={embedded ? 'lg' : 'md'} fill={embedded} aria-disabled={disabled} onclick={() => void start()}>{label}</FormButton>
   {#if !embedded}
     <Modal {open} title={label} preset="md" dismissible onClose={close}>
       {@render preview()}
@@ -139,6 +146,7 @@
 
 <style>
   .scanner { display: grid; gap: var(--space-3); justify-items: start; }
+  .scanner.embedded { justify-items: stretch; grid-template-columns: minmax(0, 1fr); gap: min(var(--space-3), 12px); overflow-wrap: anywhere; }
   .scanner p { margin: 0; }
   video { display: block; inline-size: 100%; max-block-size: calc(var(--space-16) * 6); object-fit: contain; }
 </style>

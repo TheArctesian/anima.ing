@@ -109,7 +109,9 @@ code { font-family: var(--font-mono); font-size: .92em; }
 .body { flex: 1; min-block-size: 0; display: flex; flex-direction: column; padding: var(--sat) 20px var(--sab); }
 .body.tabsroom { padding-bottom: 0; }
 .screen:has(.tabs) { background: var(--surface-sunken); }
-.body.enrollment { padding-block-start: calc(var(--sat) + 16px); }
+.body.enrollment { padding-block-start: calc(var(--sat) + 16px); overflow-y: auto; }
+.enrollment .stack { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.enrollment .btn { min-block-size: 44px; padding: 4px 8px; overflow-wrap: anywhere; }
 .safe-on .screen::before, .safe-on .screen::after { content: ""; position: absolute; inset-inline: 0; z-index: 20; pointer-events: none; background: repeating-linear-gradient(135deg, rgb(208 135 112 / .42) 0 6px, rgb(208 135 112 / .14) 6px 12px); }
 .safe-on .screen::before { top: 0; block-size: var(--sat); }
 .safe-on .screen::after { bottom: 0; block-size: var(--sab); }
@@ -618,7 +620,19 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
       <figure class="shot"><div class="phone gd ios"><div class="screen"><div class="body join enrollment">
         <h2>Add device</h2>
         <div class="stack"><button class="btn pri">Scan enrollment QR</button><button class="btn line">Enroll this iPhone</button><button class="btn line">Create an invite</button><button class="btn line">Server in your own cloud</button></div>
-        </div></div></div><figcaption><b>Device enrollment</b><span class="tag">dark, iOS</span><p>Scan opens the Join with an invite screen for review before the link changes. Enrolling this Android device starts memory and storage reporting while Anima is open. The name field on a new invite is optional.</p></figcaption></figure>
+        </div></div></div><figcaption><b>Device enrollment</b><span class="tag">dark, iOS</span><p>Search the device list and tap Add device. A valid enrollment QR code opens Join with an invite for review. The name field on a new invite is optional. On Android, enrollment starts memory and storage reporting while the app is open.</p></figcaption></figure>
+      <figure class="shot"><div class="phone gl ios"><div class="screen"><div class="body join enrollment">
+        <h2>Add device</h2>
+        <div class="stack">
+          <p role="status">Camera unavailable. Choose an image of the QR code.</p>
+          <button class="btn line">Take QR photo</button>
+          <button class="btn line">Choose QR image</button>
+          <button class="btn ghost">Close scanner</button>
+          <button class="btn line">Enroll this iPhone</button>
+          <button class="btn line">Create an invite</button>
+          <button class="btn line">Server in your own cloud</button>
+        </div>
+        </div></div></div><figcaption><b>Camera unavailable</b><span class="tag">light, iOS</span><p>Choose an image or close the scanner. Closing returns focus to Scan enrollment QR. The device search stays in place.</p></figcaption></figure>
       <figure class="shot"><img src="devices-search-390.png" width="390" alt="Search and Add above the list, with history below it."><figcaption>Search and Add above the list, with history below it.</figcaption></figure>
       <figure class="shot"><img src="devices-connections-320.png" width="320" alt="Terminal and screen actions use separate icons with accessible names."><figcaption>Terminal and screen actions use separate icons with accessible names.</figcaption></figure>
       <figure class="shot"><img src="devices-search-600.png" width="600" alt="Search fills the available space beside Add in the light theme."><figcaption>Search fills the available space beside Add in the light theme.</figcaption></figure>

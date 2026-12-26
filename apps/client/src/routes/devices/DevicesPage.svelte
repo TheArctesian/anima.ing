@@ -77,6 +77,7 @@
     os: android ? 'ANDROID' : deviceName === 'iPad' ? 'IPADOS' : 'OTHER',
   } as const;
   let panel = $state<'choose' | 'invite' | 'cloud' | null>(null);
+  const enrollmentLayout = $derived(panel === 'invite' || (panel === 'choose' && canScan));
   let busy = $state(false);
   let result = $state<DeviceEnrolment | null>(null);
   let listVersion = $state(0);
@@ -206,7 +207,7 @@
   <DeviceScreen {active} listVersion={listVersion + (hub.status.current.copyEnds ?? 0)} {query} onQueryChange={changeQuery} onAddDevice={() => { result = null; panel = 'choose'; }} onConnect={connect} onOpenWeb={openWeb} {wake} {screenSharing} />
 </section>
 
-<Modal open={panel !== null} title={panel === 'invite' ? 'Enroll another device' : panel === 'cloud' ? 'Your cloud servers' : 'Add device'} preset="md" solid={panel === 'invite'} reflow={panel === 'invite'} size={panel === 'invite' ? 'guide' : 'content'} dismissible onClose={close}>
+<Modal open={panel !== null} title={panel === 'invite' ? 'Enroll another device' : panel === 'cloud' ? 'Your cloud servers' : 'Add device'} preset="md" solid={enrollmentLayout} reflow={enrollmentLayout} size={enrollmentLayout ? 'guide' : 'content'} dismissible onClose={close}>
   {#if panel === 'invite'}
     <div class="choices invite">
       <InviteMaker api={link} now={clock.current} />
@@ -215,19 +216,19 @@
   {:else if panel === 'cloud'}
     <OwnCloud api={cloud} onchanged={() => { listVersion += 1; }} />
   {:else if panel === 'choose'}
-    <div class="choices" class:mobile={canScan}>
+    <div class="choices" class:mobile={canScan} data-reflow-content={canScan || undefined}>
       {#if canScan}<QrReader embedded disabled={busy} label="Scan enrollment QR" onread={scannedInvite} />{/if}
       {#if platform.thisMachine}
         <FormButton tone="secondary" onclick={toggleEnrollment}>{enabled ? 'Turn off automatic enrollment' : 'Turn on automatic enrollment'}</FormButton>
         {#if !enabled}<p role="status">Automatic enrollment is off. To end existing access, revoke this computer in Devices.</p>{/if}
       {/if}
       {#if canEnrolHere}
-        <FormButton tone={canScan ? 'secondary' : 'primary'} fill={canScan} size={canScan ? 'lg' : 'md'} {busy} onclick={() => void enroll()}>{selfLabel}</FormButton>
+        <FormButton tone={canScan ? 'secondary' : 'primary'} fill={canScan} reflow={canScan} size={canScan ? 'lg' : 'md'} {busy} onclick={() => void enroll()}>{selfLabel}</FormButton>
       {:else}
         <p>Open the Anima app on the device you want to enroll.</p>
       {/if}
-      <FormButton fill={canScan} size={canScan ? 'lg' : 'md'} aria-disabled={busy} onclick={() => (panel = 'invite')}>{canScan ? 'Create an invite' : 'Enroll another device'}</FormButton>
-      <FormButton fill={canScan} size={canScan ? 'lg' : 'md'} aria-disabled={busy} onclick={() => { if (!busy) panel = 'cloud'; }}>Server in your own cloud</FormButton>
+      <FormButton fill={canScan} reflow={canScan} size={canScan ? 'lg' : 'md'} aria-disabled={busy} onclick={() => (panel = 'invite')}>{canScan ? 'Create an invite' : 'Enroll another device'}</FormButton>
+      <FormButton fill={canScan} reflow={canScan} size={canScan ? 'lg' : 'md'} aria-disabled={busy} onclick={() => { if (!busy) panel = 'cloud'; }}>Server in your own cloud</FormButton>
       {#if result === 'added'}<p role="status">Added to Devices.</p>
       {:else if result === 'already-added'}<p role="status">This device is already in Devices.</p>
       {:else if result === 'not-linked'}<p role="alert">Connect this device to this hub before enrolling it.</p>
@@ -241,10 +242,10 @@
 <style>
   section { min-inline-size: 0; }
   .choices { display: grid; gap: var(--space-3); justify-items: start; }
-  .choices.invite { grid-template-columns: minmax(0, 1fr); }
+  .choices.invite, .choices.mobile { grid-template-columns: minmax(0, 1fr); }
   @media (pointer: coarse), (max-width: 767.98px) {
     .choices.invite > :global(button) { min-block-size: var(--target-min-touch); }
   }
-  .choices.mobile { justify-items: stretch; }
+  .choices.mobile { justify-items: stretch; gap: min(var(--space-3), 12px); }
   .choices p { margin: 0; }
 </style>
