@@ -87,6 +87,8 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 
 - Compared: `54ed2fb9ea4c081e22fc6a706c97be5dfdf6a90a` (2026-12-26, DS-10). Reviewed folded prompts and failed link opening in light and dark WebKit. Tab reaches the first visible link and Show full message without revealing hidden lines. Expanded code and the final link are reachable. The failure text sits below the link focus outline. The system browser was stubbed.
 
+- Compared: `730cff1dee2523de1723ff82ae3904babf51e45a` (2026-12-27). WebKit. At 320px with doubled text the field spans the first row and the active result clears navigation. At 390px the controls stay inline and the composer keeps its draft. The desktop match remains visible. 9 browser checks passed across three engines.
+
 - Compared: `c600c5217bbdf46efc53aba39d3826b39831b916` (2026-12-26, DS-10). Reviewed the [Plain Chat frame](../agent-threads/index.html#plain-chat-conversation) against synthetic WebKit at 900 × 600 and 1280 × 800 in light and dark. The fixture starts with an unsent draft and no replies. The connection notice and expanded setup help fit below the composer. Keyboard focus returns to Refresh models after an empty result and to the draft when a model becomes available. If the user resumes typing while the list loads, the notice leaves focus in the draft.
 
 - Compared: `03cd04b86c05f6c21e24f6d920c94faa60f7c94f` (2026-12-26, DS-10). Reviewed the light empty catalogue and recovered draft and the dark offline help in WebKit after the header merge. Help wraps below the composer. Refresh keeps the draft intact and focus returns to the message when models become available. All 33 header and discovery checks passed in Chromium, Firefox and WebKit.

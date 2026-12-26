@@ -8,7 +8,7 @@
   import { reorderMotion } from '$lib/motion/roles/reorder.svelte';
   import { phoneLayout } from '$lib/nav/phone/layout.svelte';
   import { coverWhile } from '$lib/overlay/overlay.svelte';
-  import { liveLabel, nextTabStop } from './live';
+  import { liveLabel, matchingStarts, nextTabStop, placeBesideBar } from './live';
   import SessionRow from './row/SessionRow.svelte';
   import { watchLiveSessions } from './live.svelte';
 
@@ -22,6 +22,7 @@
   // The hub is one for the window's life (the root layout provides it once).
   // svelte-ignore state_referenced_locally
   const live = watchLiveSessions(hub);
+  const precise = $derived(matchingStarts(live.sessions));
   const id = $props.id();
   let open = $state(false);
   coverWhile(() => open);
@@ -37,29 +38,6 @@
     open = !open;
     // The subscription may be unserved: opening is what refreshes the list.
     if (open) void live.refresh();
-  }
-
-  /**
-   * Moves the panel out of the bar to the body, whose blur the bar's own backdrop filter would otherwise hide
-   * (MAT-002), and places it at the bar's outer edge, level with the control; it still grows from the control (MOT-005).
-   */
-  function placeBesideBar(node: HTMLElement): () => void {
-    document.body.append(node);
-    const edge = (button?.closest('nav') ?? button)?.getBoundingClientRect().right ?? 0;
-    const top = button?.getBoundingClientRect().top ?? 0;
-    node.style.insetInlineStart = `calc(${String(edge)}px + var(--space-2))`;
-    // The rows come after the panel opens, so its height is known only then: each new height places it again, so its
-    // foot stays inside the window. Its layout height, not its box, which is scaled while it grows from the control.
-    const place = (): void => {
-      const room = document.documentElement.clientHeight - node.offsetHeight;
-      node.style.insetBlockStart = `max(0px, min(${String(top)}px, ${String(room)}px - var(--space-2)))`;
-    };
-    place();
-    const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : undefined;
-    watch?.observe(node);
-    return () => {
-      watch?.disconnect();
-    };
   }
 
   const inside = (target: EventTarget | null): boolean =>
@@ -160,7 +138,7 @@
       tabindex="-1"
       bind:this={panel}
       transition:popover={{ from: button }}
-      {@attach placeBesideBar}
+      {@attach node => placeBesideBar(node, () => button)}
     >
       <p class="heading" aria-hidden="true">Live sessions<span class="heading-count"><Odometer value={live.sessions.length} /></span></p>
       {#if live.loadFailure !== null}
@@ -169,7 +147,7 @@
       {#each live.sessions as session, index (session.id)}
         {@const failure = live.stopFailure(session.id)}
         <div class="row" transition:listRow={{ index }} {@attach track(session.id)}>
-          <SessionRow {session} {failure} stopping={live.isStopping(session.id)} onstop={() => void stop(session.id)} />
+          <SessionRow {session} seconds={precise.has(session)} {failure} stopping={live.isStopping(session.id)} onstop={() => void stop(session.id)} />
         </div>
       {:else}
         {#if live.loadFailure === null}
@@ -284,9 +262,11 @@
     display: flex;
     flex-direction: column;
     gap: var(--border-focus);
-    min-inline-size: calc(var(--space-16) * 5);
-    max-inline-size: calc(100vw - var(--space-4) * 2);
-    max-block-size: calc(var(--space-16) * 6);
+    --room: calc(100vw - var(--rail-edge) - var(--safe-inline-end) - var(--space-2) * 2);
+    inset-inline-start: calc(var(--rail-edge) + var(--space-2));
+    min-inline-size: min(calc(var(--space-16) * 5), var(--room));
+    max-inline-size: var(--room);
+    max-block-size: min(calc(var(--space-16) * 6), calc(var(--viewport-block-size) - var(--space-2) * 2));
     padding: var(--space-2);
     overflow-y: auto;
     border: var(--border-thin) solid var(--border-strong);

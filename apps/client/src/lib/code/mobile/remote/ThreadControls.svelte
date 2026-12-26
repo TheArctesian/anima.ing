@@ -27,6 +27,11 @@
   }
 
   const { native = false, api, scope, thread, connection, children, transcript }: Props = $props();
+  const suggestions = [
+    ['Continue', 'Continue', 'play'],
+    ['Run tests', 'Run tests', 'flask-conical'],
+    ['Explain', 'Explain changes', 'message-circle-question'],
+  ] as const;
   let sessionOpen = $state(false);
   type StopTarget = ControlOffer['stopTargets'][number];
   let offer = $state.raw<ControlOffer | null>(null);
@@ -224,8 +229,14 @@
     {#if hasComposer && answers.length === 0}
       {#if draft === '' && canPrompt && !prompt.blocked}
         <div class="suggestions">
-          {#each ['Continue', 'Run tests', 'Explain changes'] as suggestion (suggestion)}
-            <FormButton tone="ghost" onclick={() => { draft = suggestion; }}>{suggestion === 'Explain changes' ? 'Explain' : suggestion}</FormButton>
+          {#each suggestions as [label, text, icon] (text)}
+            <FormButton tone="ghost" aria-label={label} title={label} onclick={(event) => {
+              draft = text;
+              if (event.detail === 0) event.currentTarget.closest('section')?.querySelector('textarea')?.focus();
+            }}>
+              <span class="word">{label}</span>
+              <span class="symbol"><CodeIcon name={icon} size="md" /></span>
+            </FormButton>
           {/each}
         </div>
       {/if}
@@ -264,8 +275,14 @@
 </Modal>
 
 <style>
-  .suggestions { display: flex; gap: var(--space-1); overflow-x: auto; scrollbar-width: none; }
+  .suggestions { display: flex; gap: var(--space-1); container: suggestions / inline-size; }
   .suggestions :global(button) { flex: none; min-block-size: var(--target-min-touch); padding-inline: var(--space-2); border: var(--border-thin) solid var(--border-subtle); font-size: var(--text-sm); }
+  .symbol { display: none; }
+  @container suggestions (width < 18rem) {
+    .word { display: none; }
+    .symbol { display: grid; --icon-md: min(1.25rem, 24px); }
+    .suggestions :global(button) { flex: 1; min-inline-size: var(--target-min-touch); padding-inline: 0; }
+  }
   .conversation-actions { grid-template-columns: minmax(0, 1fr); display: grid; gap: var(--space-2); flex-shrink: 0; padding-block-start: var(--space-2); min-inline-size: 0; }
   .session-menu { min-inline-size: var(--target-min-touch); min-block-size: var(--target-min-touch); padding: 0; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--text-secondary); font: inherit; font-size: var(--text-xl); cursor: pointer; }
 </style>
