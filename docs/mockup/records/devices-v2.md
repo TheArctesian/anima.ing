@@ -64,4 +64,7 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `2569c9ab80b06be05b0b2cb2880b1a4af9cb87bf` (2026-12-26, MOB-015). The [request summary](../mobile/device-request-firefox.png) uses the small text token and narrower inline padding. At 320 px and double text the count fits one line and its touch target remains at least 44 px high.
 
 - Compared: `abd7803c6f417a84f85ca95065ff00cb0bb2e270` (2026-12-26, MOB-015). The native disclosure uses a separate chevron beside its label in the [collapsed list](../mobile/devices-search-390.png) and [expanded request](../mobile/device-request-firefox.png). The label and its container each fit one line in the local three-engine check.
+
+- Compared: `a0efa9e9aee64bda58b8f00ccf34510d227410f2` (2026-12-26, DEV-003). Reviewed the WebKit map after returning to Devices. The existing 1280 px layout and zoom controls remain. After opening VNC at 800 px and doubling text, the camera recovers without an invalid location. The enlarged device list still clips in the narrow space beside navigation. Track that separately from camera recovery.
+
 - Compared: `e0cc3c767e901b8d03b40719083fa0a46f83c2a0` (2026-12-26, DEV-003). The WebKit view at 800 × 600 with text at 200% matches the new figure after closing VNC and scrolling to mac-mini and World. The list and globe scroll separately above the Logs header. At 1280 × 720 the restored globe is beside the list.
