@@ -35,7 +35,7 @@ const SIZE = { cores: 2, memoryMb: 4096, diskGb: 40 };
 const cloud: Answers = {
   CloudAccounts: () => ({ cloudAccounts: [HETZNER, HOME] }),
   CloudServers: () => ({ cloudServers: [server('s1', 'web-1', 'JOINED'), server('s2', 'build-2', 'JOINED', { deleteAt: ago(-60 * 20) }), server('s3', 'worker-3', 'CREATED', { takesInstall: true })] }),
-  CloudProviders: () => ({ cloudProviders: [{ key: 'hetzner', name: 'Hetzner Cloud', fields: [{ key: 'token', label: 'API token', secret: true, required: true, help: 'A Read & Write token.', link: 'https://console.hetzner.com/', choices: [] }] }] }),
+  CloudProviders: () => ({ cloudProviders: [{ key: 'hetzner', name: 'Hetzner Cloud', fields: [{ key: 'token', label: 'API token', secret: true, file: false, required: true, help: 'A Read & Write token.', link: 'https://console.hetzner.com/', choices: [] }] }] }),
   CloudAccountOptions: () => ({ cloudAccountOptions: {
     currency: 'EUR', locations: [{ id: 'fsn1', name: 'Falkenstein' }, { id: 'ash', name: 'Ashburn' }],
     types: [{ ...SIZE, id: 'cx23', name: 'CX23', prices: [{ location: 'fsn1', hourly: 0.0066, monthly: 4 }] }, { ...SIZE, id: 'cx33', name: 'CX33', cores: 4, prices: [{ location: 'fsn1', hourly: 0.012, monthly: 8 }] }],
