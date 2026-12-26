@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
-import { onOperations } from '../../gallery/steps';
-import { expect, test } from '../../test-hub';
+import { onOperations } from '../../../gallery/steps';
+import { expect, test } from '../../../test-hub';
 
 test.use({ signedIn: true, reducedMotion: 'reduce' });
 
