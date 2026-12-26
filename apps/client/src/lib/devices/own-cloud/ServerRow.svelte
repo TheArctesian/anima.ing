@@ -7,7 +7,7 @@
   import { endOf, KEEP, type Ending } from './ending';
   import EndingField from './EndingField.svelte';
   import InstallCommand from './import/InstallCommand.svelte';
-  import { needsInstall, stateOf } from './offer';
+  import { stateOf } from './offer';
 
   interface Props {
     server: Server;
@@ -91,7 +91,7 @@
     {#if asking === 'no' && install === null}
       {#if problem !== null}<p role="alert" class="fault">{problem.message}</p>{/if}
       <div class="actions">
-        {#if needsInstall(server)}<FormButton size="sm" aria-label="Install command for {server.name}" aria-disabled={busy} onclick={renew}>Install command</FormButton>{/if}
+        {#if server.takesInstall}<FormButton size="sm" aria-label="Install command for {server.name}" aria-disabled={busy} onclick={renew}>Install command</FormButton>{/if}
         <FormButton size="sm" aria-label="Automatic delete of {server.name}" onclick={() => { problem = null; ending = KEEP; asking = 'end'; }}>Automatic delete</FormButton>
         <FormButton size="sm" aria-label="Delete server {server.name}" onclick={() => { problem = null; asking = 'delete'; }}>Delete</FormButton>
         {#if server.imported}<FormButton size="sm" tone="ghost" aria-label="Remove {server.name} from this list" aria-disabled={busy} onclick={forget}>Remove from list</FormButton>{/if}

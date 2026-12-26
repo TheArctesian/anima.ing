@@ -15,7 +15,7 @@ use cloud_server_import::ImportCloudServerInput;
 #[derive(Debug, clap::Args)]
 pub struct ImportArgs {
     /// The name or ID that the server has at the provider (`anima cloud account servers`). For a
-    /// server that still waits for its install this gives a new code.
+    /// server in `anima cloud server list` that did not join, this gives a new code.
     server: String,
     /// The label or ID of the account. Leave it out when you have one account.
     #[arg(long)]
@@ -75,7 +75,7 @@ impl ImportArgs {
     }
 }
 
-/// The ID at the provider of a server that is not in Anima, or that waits for its install.
+/// The ID at the provider of a server that is not in Anima, or that takes a new install code.
 async fn provider_id(hub: &Hub, account: &str, wanted: &str) -> Result<String, Failure> {
     let found = found::read(hub, account.to_owned()).await?;
     let mut ids: Vec<String> = (found.into_iter())
@@ -87,7 +87,7 @@ async fn provider_id(hub: &Hub, account: &str, wanted: &str) -> Result<String, F
         let waits = known.cloud_servers.into_iter().filter(|one| {
             let named = [&one.id, &one.name, &one.provider_name].contains(&&wanted.to_owned())
                 || one.provider_id.as_deref() == Some(wanted);
-            named && one.imported && one.account.id == account
+            named && one.takes_install && one.account.id == account
         });
         ids.extend(waits.filter_map(|one| one.provider_id));
     }
@@ -95,7 +95,9 @@ async fn provider_id(hub: &Hub, account: &str, wanted: &str) -> Result<String, F
     match (ids.pop(), ids.is_empty()) {
         (Some(id), true) => Ok(id),
         (None, _) => Err(Failure::NotFound {
-            message: format!("The account has no server {wanted} that Anima can import."),
+            message: format!(
+                "The account has no server {wanted} that Anima can import or install again."
+            ),
             hint,
         }),
         _ => Err(Failure::Usage {

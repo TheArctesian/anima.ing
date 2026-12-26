@@ -1,3 +1,4 @@
+import { breakpoint } from '../../src/lib/motion/tokens';
 import { expect, test } from '../test-hub';
 import { openDevices } from './screens';
 
@@ -5,10 +6,6 @@ import { openDevices } from './screens';
 
 const MENU = { name: 'Web interfaces of nas' };
 const STAYS_OPEN_MS = 500;
-/** The narrowest window whose list has the menu: the phone rows below it have none (DEF-026). */
-const WIDTH_PX = 768;
-/** Room for the menu under its button, so that the shorter window cuts the menu and not the button. */
-const OPENS_BELOW_PX = 900;
 
 test.use({ signedIn: true });
 
@@ -53,18 +50,28 @@ test('WEB-011: a resize that keeps the width keeps the menu open, and a width ch
 });
 
 test('WEB-011: a height-only resize that cuts the panel keeps the open menu inside the window and next to its button', async ({ page }) => {
-  await page.setViewportSize({ width: WIDTH_PX, height: OPENS_BELOW_PX });
+  // The phone list omits the Web menu. Use the narrowest viewport that offers it.
+  const width = breakpoint.compact.maxPx;
+  // Leave room below the button so the cut hides part of the panel, never its anchor.
+  await page.setViewportSize({ width, height: 1000 });
   await openDevices(page);
   const button = page.getByRole('button', MENU);
   await button.click();
   const menu = page.getByRole('group', MENU);
   await expect(menu).toBeVisible();
 
+  // Measure the full panel after its opening animation and the font-dependent layout settle.
+  await page.evaluate(async () => { await document.fonts.ready; });
+  await expect(menu).toHaveCSS('scale', 'none');
   const opened = await menu.boundingBox();
   if (opened === null) throw new Error('menu has no box');
+  const initialAnchor = await button.boundingBox();
+  if (initialAnchor === null) throw new Error('button has no box');
+  expect(opened.y).toBeGreaterThanOrEqual(initialAnchor.y + initialAnchor.height);
   const CUT_PX = 40;
   const shorter = Math.floor(opened.y + opened.height) - CUT_PX;
-  await page.setViewportSize({ width: WIDTH_PX, height: shorter });
+  expect(shorter).toBeGreaterThan(initialAnchor.y + initialAnchor.height);
+  await page.setViewportSize({ width, height: shorter });
   await page.waitForTimeout(STAYS_OPEN_MS);
   await expect(menu).toBeVisible();
 

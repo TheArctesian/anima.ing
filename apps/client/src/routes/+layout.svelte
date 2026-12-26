@@ -198,7 +198,7 @@
 {:else if shell !== null}
   {@const { hub, api, clock, sessions, navigate, extensions, publishing } = shell}
   <CommandLineSync />
-  <div class="shell">
+  <div class="shell" class:vnc={sessions.active?.protocol === 'VNC'}>
     <Nav
       pathname={page.url.pathname}
       now={clock.current}

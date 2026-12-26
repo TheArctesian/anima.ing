@@ -334,6 +334,13 @@ code { font-family: var(--font-mono); font-size: .92em; }
 .kv { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-block-size: 48px; border-bottom: 1px solid var(--border-subtle); font-size: 16px; }
 .kv .v { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); min-inline-size: 0; font-size: 15px; }
 .kv .v span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kv.hub-row { container-type: inline-size; flex-wrap: wrap; row-gap: 0; }
+.kv.hub-row .v { flex-direction: column; align-items: flex-end; gap: 4px; max-inline-size: 100%; padding-block: 8px; text-align: end; }
+.kv.hub-row .v span { white-space: normal; overflow-wrap: anywhere; max-inline-size: 100%; }
+.kv.hub-row [role="status"] { display: flex; align-items: center; gap: 4px; font-size: 13px; }
+@container (inline-size < 12rem) {
+  .kv.hub-row .v { inline-size: 100%; align-items: flex-start; text-align: start; }
+}
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 2px; border-radius: 4px; background: var(--surface-sunken); margin: 8px 0; }
 .seg span { display: grid; place-items: center; block-size: 44px; border-radius: 3px; color: var(--text-secondary); font-size: 15px; }
 .seg span.on { background: var(--surface-overlay); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
@@ -679,7 +686,7 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
             <div class="kv"><span>Sign out</span><span class="v"><svg class="i sm"><use href="#i-right"/></svg></span></div>
           </div>
           <div class="set" hidden><span class="cap">Hub</span>
-            <div class="kv"><span>Hub</span><span class="v"><i class="dot up"></i><span>home-hub</span></span></div>
+            <div class="kv hub-row"><span>Hub</span><span class="v"><span>hub.<wbr>anima.<wbr>ing</span><span role="status"><i class="dot up"></i> Reachable</span></span></div>
             <div class="kv"><span>Link</span><span class="v"><span>2 s ago</span></span></div>
             <div class="kv"><span>This device</span><span class="v"><span>okita-iphone</span><svg class="i sm"><use href="#i-right"/></svg></span></div>
           </div>

@@ -2106,6 +2106,14 @@ commands on a device: the form of the list (`docker ps --format`) ran only again
 container, and `docker logs` did not run. No person saw the tab or compared it with its mockup
 (`docs/mockup/containers/index.html`).
 
+**H349 and H350, open on released builds.** Start with the signed 20261223015109 image.
+Verify installation from the older Storage page, upgrade and rollback in a disposable guest.
+On the upgraded hub and two nodes, sample `anima containers apply-targets` across model and
+runner claims. Both targets should stay present while their hosting claims continue. Queue
+a short-lived Compose health check with the app-linked CLI on each machine. Confirm healthy
+receipts, remove only those two applications and check the removal receipts. On the earlier
+hub, desktop submissions on both Intel and AMD nodes reached healthy but the linked CLI was refused.
+
 **H348, open on a released Anima OS image and hub.** With an existing Compose project, connect
 as the appliance admin. Check that plain `docker ps` remains denied. Compare `anima containers list`,
 `storage`, `networks` and `updates` for the device with the inventory from the local operator.
@@ -14821,6 +14829,10 @@ Hetzner Cloud. Do steps 2 to 7 again for each other provider that you use. Each 
    delete the server. Expected: it asks first, and the server is gone.
 9. Remove the token at the provider and open "New server". Expected: a refusal, and the account shows the fault.
    Select "New credentials". Expected: the account works again.
+10. Make one more server. When the row says "Installing Anima and joining this hub", restart the hub at once. When the server
+   joins all the same, delete it and try again. Expected: after 30 minutes the row says that the server did not join. Select
+   "Install command", sign in to the server as root, run the command and give it the code. Expected: "In Devices" in less
+   than 5 minutes, and the price of the account did not change.
 
 ## HT-516 — A Mac on the native screen of the iPhone app (M4-6)
 
