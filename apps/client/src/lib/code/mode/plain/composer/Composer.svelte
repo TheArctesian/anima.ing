@@ -113,6 +113,12 @@
     min-block-size: var(--target-min-touch);
   }
 
+  @container conversation (width < 30rem) {
+    .body :global(.code-editor-page) {
+      min-block-size: max(var(--target-min-touch), calc(1lh + var(--code-composer-editor-pad) * 2));
+    }
+  }
+
   @container conversation (height < 32rem) {
     .card:has(:global(.files)) {
       --code-composer-pad-inline: var(--space-2);

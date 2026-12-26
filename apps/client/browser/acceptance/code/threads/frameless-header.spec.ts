@@ -5,7 +5,7 @@ import { EVERY_STATE } from '../../../gallery/threads/scenario';
 
 test.use({ signedIn: true, userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/145.0.0.0 Safari/537.36' });
 
-async function checkChatLayout(page: Page, width: number): Promise<void> {
+async function checkChatLayout(page: Page, width: number, scale: number): Promise<void> {
   const panel = page.getByRole('region', { name: 'Conversation', exact: true });
   const heading = panel.locator('h1');
   const form = panel.getByRole('form', { name: 'Chat composer' });
@@ -13,11 +13,23 @@ async function checkChatLayout(page: Page, width: number): Promise<void> {
   await expect(form.getByRole('textbox')).toBeVisible();
   const picker = form.getByRole('button', { name: /^Model, / });
   await expect(picker).toBeVisible();
-  if (width === 320 && await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize) >= 32)) {
+  if (width === 320 && scale === 200) {
     await expect(picker.locator('.compact')).toBeVisible();
     await expect(picker.locator('.name')).toBeHidden();
   } else if (width === 1280) {
     await expect(picker.locator('.name')).toBeVisible();
+  }
+  if (width === 320) {
+    const field = form.getByRole('textbox');
+    const height = () => field.evaluate(node => node.getBoundingClientRect().height);
+    const initial = await height();
+    expect(initial).toBeGreaterThanOrEqual(44);
+    await field.click();
+    await page.keyboard.insertText('This message has enough words to wrap onto several lines in a small window.');
+    await expect.poll(height).toBeGreaterThan(initial);
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.press('Backspace');
+    await expect.poll(height).toBe(initial);
   }
   const headingBottom = await heading.evaluate(node => node.getBoundingClientRect().bottom);
   const firstLine = form.locator('h2:visible, [role="textbox"]').first();
@@ -61,7 +73,7 @@ for (const width of [320, 390, 1280]) {
         const toggle = page.getByRole('button', { name: mode === 'Code' ? /^Toggle the thread list/ : 'Toggle the chat list' });
         await expect(toggle).toBeVisible();
         await page.screenshot({ path: info.outputPath(mode + '.png'), animations: 'disabled', scale: 'css' });
-        if (mode === 'Chat') await checkChatLayout(page, width);
+        if (mode === 'Chat') await checkChatLayout(page, width, scale);
         const buttons = toggle.or(modes.getByRole('button')).or(frame.getByRole('button'));
         await expect(buttons).toHaveCount(6);
         const boxes = await buttons.evaluateAll(nodes => nodes.map(node => {
