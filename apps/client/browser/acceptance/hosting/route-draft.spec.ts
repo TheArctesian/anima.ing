@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { route } from '../../../src/lib/application-routes/tests/routes.fixture';
+import inventory from '../../../../../crates/anima-cli/tests/it/containers/routes.json' with { type: 'json' };
 import { onOperations } from '../../gallery/steps';
 import { HUB_ORIGIN } from '../../synthetic/access';
 import { expect, test } from '../../test-hub';
@@ -23,7 +23,7 @@ async function fixture(page: Page, hosted: boolean) {
   const loading = gate();
   const sending = gate();
   const atlas = { id: deviceId, name: 'atlas', ssh: { enabled: true } };
-  const list = hosted ? [route({})] : [];
+  const list = hosted ? [{ ...inventory.routes[0], deviceId }] : [];
   await page.addInitScript(({ hosted, origin }) => {
     if (hosted) localStorage.setItem('anima.hostedHub', origin);
   }, { hosted, origin: HUB_ORIGIN });
@@ -60,6 +60,15 @@ async function capture(target: Locator, label: string) {
   await target.evaluate(el => el.scrollIntoView({ block: 'center' }));
   await target.page().screenshot({ path: test.info().outputPath(label + '.png'), scale: 'css', animations: 'disabled' });
   expect(await target.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth)).toBe(true);
+}
+
+async function tapSubmit(submit: Locator) {
+  await capture(submit, 'actions');
+  expect(await submit.evaluate(el => {
+    const { x, top, bottom, width, height } = el.getBoundingClientRect();
+    return height >= 44 && [top + 2, bottom - 2].every(y => el.contains(document.elementFromPoint(x + width / 2, y)));
+  })).toBe(true);
+  await submit.tap();
 }
 
 async function openForm(page: Page, hosted: boolean) {
@@ -118,7 +127,7 @@ for (const [width, kind] of [[320, 'UDP stream'], [390, 'Redirect'], [1280, 'TCP
       await capture(panel, 'review');
       expect(writes).toEqual([]);
       const submit = page.getByRole('button', { name: 'Add route', exact: true });
-      if (width < 768) await submit.tap();
+      if (width < 768) await tapSubmit(submit);
       else await submit.press('Enter');
       await expect(submit).toHaveAttribute('aria-busy', 'true');
       await expect(page.getByRole('button', { name: 'Routes', exact: true })).toBeDisabled();

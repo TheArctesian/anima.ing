@@ -1,4 +1,4 @@
-import { route } from '../../../src/lib/application-routes/tests/routes.fixture';
+import inventory from '../../../../../crates/anima-cli/tests/it/containers/routes.json' with { type: 'json' };
 import { onOperations } from '../../gallery/steps';
 import { expect, test } from '../../test-hub';
 
@@ -29,8 +29,9 @@ for (const [width, mode] of [[320, 'hosted'], [390, 'sole'], [1280, 'missing'], 
         } });
         Reflect.set(window, 'testCopies', copied);
       }, width === 320 || mode === 'missing' ? 'dark' : 'light');
-      const item = route({ proof: 'WAITING', waitsFor: 'PROOF', certificateNotAfter: null,
-        proofRecordName: sole ? null : proof, proofRecordValue: mode === 'hosted' ? token : null });
+      const item = { ...inventory.routes[0], name: 'vault.example.com', deviceId: 'device-atlas',
+        access: 'PRIVATE', failedReads: 0, proof: 'WAITING', waitsFor: 'PROOF', certificateNotAfter: null,
+        proofRecordName: sole ? null : proof, proofRecordValue: mode === 'hosted' ? token : null };
       await onOperations(page, ['ApplicationRoutes'], request => request.fulfill({ json: { data: {
         applicationRoutes: [item], devices: { edges: [{ node: { id: item.deviceId, name: 'atlas' } }] },
       } } }));
