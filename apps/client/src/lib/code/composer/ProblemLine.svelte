@@ -45,6 +45,13 @@
     cursor: pointer;
   }
 
+  @media (any-pointer: coarse), (width < 40rem) {
+    .retry {
+      min-block-size: var(--target-min-touch);
+      min-inline-size: var(--target-min-touch);
+    }
+  }
+
   .retry:hover {
     background: var(--surface-hover);
   }
