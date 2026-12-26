@@ -40,7 +40,7 @@ for (const large of [false, true]) {
     const tip = page.getByRole('tooltip', { name: 'Filter threads by project' });
     await expect(filter).toBeFocused();
     for (let i = 0; i < 4 && !await reset.evaluate(el => el === document.activeElement); i++) {
-      await page.keyboard.press('Tab');
+      await page.keyboard.press(info.project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
     }
     await expect(reset).toBeFocused();
     await expect(tip).toHaveCount(0);
