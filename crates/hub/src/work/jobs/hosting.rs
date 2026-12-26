@@ -80,7 +80,7 @@ pub async fn enqueue_application_remove(
     use events::TokenKind;
     if !matches!(
         asker.0.actor.token(),
-        Some(TokenKind::Login | TokenKind::Browser)
+        Some(TokenKind::Login | TokenKind::Browser | TokenKind::CommandLine)
     ) {
         return Err(Error::Invalid("a removal requires an operator session"));
     }
@@ -138,8 +138,15 @@ pub(super) async fn admit<'a>(
         {
             None
         }
-        // The `anima` command may ask for an adopted project (R-823).
-        Some(TokenKind::CommandLine) if job.asked.work_type == WorkType::AdoptedApply => None,
+        // Managed files and removal require the linked operator at the API (H349).
+        Some(TokenKind::CommandLine)
+            if matches!(
+                job.asked.work_type,
+                WorkType::AdoptedApply | WorkType::ApplicationApply | WorkType::ApplicationRemove
+            ) =>
+        {
+            None
+        }
         Some(TokenKind::ApiKey) => Some(
             operator
                 .actor
