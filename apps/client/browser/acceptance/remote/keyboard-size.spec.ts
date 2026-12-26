@@ -46,6 +46,7 @@ for (const { id: palette } of PALETTES) {
         if (!control || !text) throw new Error('Missing typing cue');
         expect.soft(text.x + text.width).toBeLessThanOrEqual(control.x + control.width - 8);
       }
+      expect(hub.recording.where({ operation: 'StartSession' })).toHaveLength(1);
       expect(watch.pageErrors).toEqual([]);
     });
   }
