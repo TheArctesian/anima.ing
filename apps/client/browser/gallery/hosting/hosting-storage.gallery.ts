@@ -55,7 +55,7 @@ for (const mode of MODES.filter((each) => !each.dyslexic)) {
       const machinePath = await machine.getAttribute('href');
       await machine.click();
       await expect(page).toHaveURL(new URL(machinePath ?? '', HUB_ORIGIN).href);
-      const detail = page.locator('details.usage[open]');
+      const detail = page.getByRole('region', { name: 'Volumes', exact: true }).locator('details.usage[open]');
       await expect(detail.getByText('921.6MB')).toBeVisible();
       await expect(detail.getByText('Docker disk usage')).toBeVisible();
       await detail.scrollIntoViewIfNeeded();
