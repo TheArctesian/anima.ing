@@ -47,3 +47,23 @@ for (const theme of ['dark', 'light']) {
     await expect(message).toHaveText('Review /model');
   });
 }
+
+test.describe('Code on a narrow touch screen', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  test('DS-10: tap a slash command on a narrow screen', async ({ page }, info) => {
+    await page.goto(`${HUB_ORIGIN}/code`);
+    await page.getByRole('button', { name: 'Toggle the thread list' }).tap();
+    const newThread = page.getByRole('button', { name: 'New thread', exact: true });
+    await newThread.tap();
+    await expect(newThread).not.toBeInViewport();
+    const message = page.getByRole('form', { name: 'Composer', exact: true }).getByRole('textbox');
+    await message.tap();
+    await page.keyboard.type('/model');
+    const model = page.getByRole('option', { name: /^\/model / });
+    await expect(model).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: info.outputPath('phone-command.png') });
+    await model.tap();
+    await expect(page.getByRole('dialog', { name: 'Model', exact: true })).toBeVisible();
+  });
+});
