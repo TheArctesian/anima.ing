@@ -83,7 +83,12 @@ for (const [width, height, theme] of [[320, 740, 'dark'], [390, 844, 'light'], [
     await expect(bar.locator('small')).not.toHaveText('SSH 00:00');
     await bar.getByRole('button', { name: 'Hide keyboard' }).tap();
     await expect(input).not.toBeFocused();
+    const screen = page.locator('.xterm-screen');
+    await expect(screen).toBeInViewport({ ratio: 1 });
+    const rowsHeight = await screen.evaluate(el => el.clientHeight);
     await page.setViewportSize({ width, height });
+    if (height > 400) await expect.poll(() => screen.evaluate(el => el.clientHeight)).toBeGreaterThan(rowsHeight);
+    await expect(screen).toBeInViewport({ ratio: 1 });
     await page.screenshot({ path: test.info().outputPath('terminal.png'), animations: 'disabled' });
     await bar.getByRole('button', { name: 'Back to devices' }).tap();
     await expect(page.locator('.phone-devices')).toBeVisible();
