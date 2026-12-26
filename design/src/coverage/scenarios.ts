@@ -1,12 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
+import { displayTests, swiftDeclarations } from './swift-scenarios.ts';
 import { screenNames } from './screen-names.ts';
 
 const browser = 'apps/client/browser/';
 const files = new Bun.Glob(browser + '**/*.{spec,gallery}.ts');
 const design = new Bun.Glob(browser + 'design/**/{capture,*.scene}.ts');
 const screens = new Bun.Glob(browser + 'gallery/**/screens{,-*}.ts');
+const sources = [files, screens, design, displayTests];
 
 /**
  * DS-00 source inventory, never execution or design evidence. A screen is a named gallery or board
@@ -18,9 +20,9 @@ export interface Scenario {
   id: string;
   path: string;
   line: number;
-  kind: 'screen' | 'gallery' | 'browser' | 'unresolved';
+  kind: 'screen' | 'gallery' | 'browser' | 'swift' | 'unresolved';
   title: string;
-  /** A template or loop that still needs a runtime test listing to enumerate its cases. */
+  /** A template, loop or parameterized test that needs a runtime listing to enumerate its cases. */
   dynamic: boolean;
   /** Names of switches referenced in the module. Never read their values. */
   switches: string[];
@@ -87,6 +89,7 @@ function tests(file: ts.SourceFile): Declaration[] {
 }
 
 function catalogue(path: string, source: string): Scenario[] {
+  if (displayTests.match(path)) return identify(path, [], swiftDeclarations(source));
   const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true);
   const kind: Scenario['kind'] = path.endsWith('.gallery.ts') ? 'gallery' : path.endsWith('.spec.ts') ? 'browser' : 'screen';
   const keys = switches(file);
@@ -96,6 +99,10 @@ function catalogue(path: string, source: string): Scenario[] {
   if (rows.length === 0) {
     return [{ id: 'unresolved:' + path, path, kind: 'unresolved', switches: keys, dynamic: true, title: path, line: 1, captures: captures(file) }];
   }
+  return identify(path, keys, rows);
+}
+
+function identify(path: string, keys: string[], rows: Omit<Scenario, 'id' | 'path' | 'switches'>[]): Scenario[] {
   const counts = new Map<string, number>();
   return rows.map((row) => {
     const key = row.kind + ':' + path + ':' + encodeURIComponent(row.title);
@@ -108,11 +115,11 @@ function catalogue(path: string, source: string): Scenario[] {
 /** Static discovery only. Never import a test or start the synthetic hub while scanning an incoming tree. */
 export function scenarios(root: string): Scenario[] {
   const options = { cwd: root, onlyFiles: true, followSymlinks: false };
-  const paths = new Set([...files.scanSync(options), ...screens.scanSync(options), ...design.scanSync(options)]);
+  const paths = new Set(sources.flatMap(pattern => [...pattern.scanSync(options)]));
   return namedScenarios([...paths], path => readFileSync(join(root, path), 'utf8'));
 }
 
 export function namedScenarios(paths: string[], read: (path: string) => string): Scenario[] {
-  return paths.filter(path => files.match(path) || screens.match(path) || design.match(path))
+  return paths.filter(path => sources.some(pattern => pattern.match(path)))
     .sort().flatMap(path => catalogue(path, read(path)));
 }
