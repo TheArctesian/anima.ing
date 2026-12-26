@@ -134,3 +134,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `b9d8c41c72ba874b2d69cc329cf3223d60f03353` (2026-12-26, TH185). In 600 × 390 WebKit the bottom fade moves with the list. Scrolling reveals the full last bot and both sections beneath it. All three engines passed the actionability check without opening a bot.
 
 - Compared: `aecb425893d9675e6eeb32c1b4317639e4393f75` (2026-12-26, MOB-021). Reviewed the [VNC dock](../mobile/index.html#remote-dock) in WebKit at 320 × 568 and 568 × 320 with enlarged text. Display controls precede the paired shortcuts and keyboard. Tab reaches typing, Escape restores the key and the focus mark fits. Six browser checks passed. Native keyboard and safe areas still need device testing.
+
+- Compared: `2b629c469eb1fc358f8a8e2f6aec281fdc4785f6` (2026-12-26, MOB-021). Reviewed the [phone VNC controls](../mobile/index.html#remote-dock) in WebKit at 390 × 844 and with doubled text at 320 × 568 and 568 × 320. The trackpad keeps the gesture icons and wheel clear. Shortcuts and typing share one edge with distinct touch targets. Six browser checks passed. Device keyboard and safe areas remain open.
