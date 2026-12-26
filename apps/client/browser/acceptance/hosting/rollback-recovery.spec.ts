@@ -104,9 +104,11 @@ for (const [width, theme] of [[320, 'dark'], [390, 'light'], [800, 'light'], [12
 }
 
 test('H91 an uncertain queue receipt cannot be resubmitted by cancelling and reopening review', async ({ page }) => {
-  const { open, queue, cancel, writes, reads } = await start(page, true);
+  const { panel, open, queue, cancel, writes, reads } = await start(page, true);
   await open.press('Enter');
   await queue.press('Enter');
+  await expect(panel.getByRole('alert')).toContainText('different rollback receipt');
+  await expect(cancel).toBeEnabled();
   await expect(queue).toBeDisabled();
   await cancel.press('Enter');
   await expect(open).toBeFocused();
