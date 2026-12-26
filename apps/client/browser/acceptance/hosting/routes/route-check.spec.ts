@@ -208,3 +208,90 @@ test.describe('H111 narrow pending review', () => {
     expect(watch.pageErrors).toEqual([]);
   });
 });
+
+type FinalState = 'NOT_APPLIED' | 'INDETERMINATE';
+
+async function lostStreamReply(page: Page, state: FinalState) {
+  const stream = {
+    ...request, name: 'stream.example.test', kind: 'TCP_STREAM', port: 25465,
+    listenPort: 25466, protocol: 'TCP', rule: 'CONFIGURED_PUBLIC_ADDRESS',
+  };
+  let reads = 0;
+  let attempts = 0;
+  await onOperations(page, ['ReviewHostingRouteCheck'], route => {
+    expect(route.request().postDataJSON()).toMatchObject({ variables: { id: stream.id } });
+    reads++;
+    const blocker = state === 'NOT_APPLIED' ? 'REVIEW_STALE' : 'CHECK_OUTCOME_UNAVAILABLE';
+    const review = attempts === 0 ? stream : { ...stream, state, blocker };
+    return route.fulfill({ json: { data: { hostingRouteCheckReview: review } } });
+  });
+  await onOperations(page, ['SavedProofForReview'], route => {
+    const current = { ...stream, id: stream.routeId, proof: 'WAITING', checkedAt: null };
+    return route.fulfill({ json: { data: { applicationRoute: current } } });
+  });
+  // Only a synthetic lost reply. Never forward a check or a code to a server.
+  await onOperations(page, ['ApproveHostingRouteCheck'], route => {
+    attempts++;
+    expect(route.request().postDataJSON()).toMatchObject({ variables: { input: {
+      id: stream.id, revision: stream.revision, totpCode: '000000',
+    } } });
+    return route.abort();
+  });
+  return () => ({ reads, attempts });
+}
+
+for (const [state, message] of [
+  ['NOT_APPLIED', 'Route changed before the result could be saved'],
+  ['INDETERMINATE', 'No observation was committed'],
+] as const) {
+  for (const width of [320, 390, 1280]) {
+    const phone = width < 768;
+    test.describe('H111 stream outcome ' + state + ' at ' + String(width) + 'px', () => {
+      test.use({ viewport: { width, height: 844 }, hasTouch: phone });
+
+      test('recover a lost response without replaying the check or claiming a receipt', async ({ page, hub, watch }) => {
+        const counts = await lostStreamReply(page, state);
+        await page.addInitScript(size => {
+          localStorage.setItem('anima.theme', size === 390 ? 'light' : 'dark');
+          if (size === 320) localStorage.setItem('anima.typeface.ui', 'opendyslexic');
+        }, width);
+        await page.goto(path);
+        const panel = page.getByRole('region', { name: 'Review route DNS check' });
+        await expect(panel.getByText('TCP stream', { exact: true })).toBeVisible();
+        await expect(panel.getByText('Configured public address')).toBeVisible();
+        await expect(panel.getByText('Application port').locator('..')).toContainText('25465');
+        await expect(panel.getByText('Listen port').locator('..')).toContainText('25466');
+        if (width === 320) await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+        const code = panel.getByLabel('Authenticator code');
+        const submit = panel.getByRole('button', { name: 'Approve DNS check' });
+        await code.fill('000000');
+        if (phone) await submit.tap();
+        else await submit.press('Enter');
+        const problem = panel.getByRole('alert');
+        await expect(problem).toContainText('The Hub did not confirm the result.');
+        await expect(code).toHaveValue('');
+        await expect(code).toBeDisabled();
+        await expect(submit).toBeDisabled();
+        if (phone) {
+          await expect(page.locator('.toast').filter({ hasText: 'reach your hub' })).toBeVisible();
+          await expect.poll(() => problem.evaluate(node => {
+            const { top, bottom, left, width } = node.getBoundingClientRect();
+            return top >= 0 && [top + 2, bottom - 2].every(y => node.contains(document.elementFromPoint(left + width / 2, y)));
+          })).toBe(true);
+        } else await expect(problem).toBeFocused();
+        await capture(page, 'problem.png');
+        await readAgain(panel.getByRole('button', { name: 'Read again' }), phone);
+        await expect(panel.getByText(message)).toBeVisible();
+        await expect(panel).toContainText('Prepare a new request for another check of this route.');
+        await expect(panel.getByRole('region', { name: 'DNS check receipt' })).toHaveCount(0);
+        await expect(problem).toHaveCount(0);
+        await expect(code).toHaveCount(0);
+        await expect(submit).toHaveCount(0);
+        await capture(page, state + '.png');
+        expect(counts()).toEqual({ reads: 3, attempts: 1 });
+        expect(hub.recording.where({ operation: 'ApproveHostingRouteCheck' })).toHaveLength(0);
+        expect(watch.pageErrors).toEqual([]);
+      });
+    });
+  }
+}

@@ -20,6 +20,7 @@
   let saved = $state.raw<SavedProof | null>(null);
   let code = $state<string | number | null>('');
   let problem = $state('');
+  let issue = $state<HTMLParagraphElement>();
   let submitting = $state(false);
   let readRevision = $state(0);
   let keyboardRetry = false;
@@ -87,10 +88,20 @@
     readRevision += 1;
   }
 
+  // A disabled submit button loses focus. Keep the recovery message above the phone toast.
+  async function revealIssue(target: string, revision: number, previous: Element | null): Promise<void> {
+    await tick();
+    if (!current(target, revision) || !issue) return;
+    if (document.activeElement !== previous && document.activeElement !== document.body) return;
+    issue.focus({ preventScroll: true });
+    issue.scrollIntoView({ block: 'start' });
+  }
+
   async function approve(event: SubmitEvent, proposal: Review): Promise<void> {
     event.preventDefault();
     if (submitting || problem !== '' || saved === null || typeof code !== 'string' || !/^[0-9]{6}$/u.test(code)) return;
     const revision = readRevision;
+    const previous = document.activeElement;
     submitting = true;
     const result = calls.approve({ id: proposal.id, revision: proposal.revision, totpCode: code });
     code = '';
@@ -107,6 +118,7 @@
         problem = !answer.ok && answer.error.code === 'FORBIDDEN'
           ? 'Approval was refused. Read the request again before using another code.'
           : 'The Hub did not confirm the result. Read this request again to see its saved state.';
+        await revealIssue(proposal.id, revision, previous);
       }
     } finally {
       if (current(proposal.id, revision)) submitting = false;
@@ -178,7 +190,7 @@
     {:else if proposal.state === 'EXPIRED' || proposal.state === 'NOT_APPLIED' || proposal.state === 'INDETERMINATE' || proposal.blocker === 'REVIEW_STALE'}
       <p>Prepare a new request for another check of this route.</p>
     {/if}
-    {#if problem !== ''}<p role="alert">{problem}</p>{/if}
+    {#if problem !== ''}<p role="alert" tabindex="-1" bind:this={issue}>{problem}</p>{/if}
     <footer>
       <div>Request <code>{proposal.id}</code> · Revision {proposal.revision}</div>
       {#if proposal.state === 'PENDING_REVIEW'}<div>Approve by <time datetime={proposal.expiresAt}>{date.format(new Date(proposal.expiresAt))}</time></div>{/if}
@@ -191,6 +203,14 @@
   .route-review a {
     display: inline-block;
     max-inline-size: 100%;
+  }
+
+  .route-review [role='alert'] {
+    padding-inline-start: var(--space-2);
+    border-inline-start: var(--border-focus) solid var(--status-warning);
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+    scroll-margin-block-start: var(--space-2);
   }
 
   /* Allow longer actions to wrap without shrinking their touch targets. */
