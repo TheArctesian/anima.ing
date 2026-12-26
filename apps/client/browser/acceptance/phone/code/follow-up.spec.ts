@@ -261,7 +261,7 @@ test('DS-14: session and draft controls reflow without collisions at double text
     document.documentElement.style.fontSize = '200%';
     await document.fonts.ready;
   });
-  const footer = actions.locator('.composer-footer');
+  const footer = page.locator('.composer-footer');
   const inset = await actions.evaluate(el => el.clientWidth) - await footer.evaluate(el => el.clientWidth);
   for (const width of [296, 304, 320]) {
     await actions.evaluate((el, size) => { el.style.inlineSize = String(size) + 'px'; }, inset + width);
