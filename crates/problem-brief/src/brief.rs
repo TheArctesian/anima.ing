@@ -89,6 +89,9 @@ pub fn brief(facts: Facts, now: DateTime<Utc>) -> Brief {
     let changes = repeats(facts.changes.iter().map(tidy_change).collect());
     let events = repeats(facts.events.iter().map(tidy_event).collect());
     let metrics = metrics(&facts.metrics, &mut gaps);
+    if facts.device.disk.is_none() {
+        gaps.push("The hub has no disk space of this device: a disk can be full.".to_owned());
+    }
     let Device {
         id,
         name,

@@ -1,0 +1,1 @@
+docker network ls --no-trunc --format '{"kind":"network","id":{{json .ID}},"name":{{json .Name}},"driver":{{json .Driver}},"scope":{{json .Scope}},"internal":{{json .Internal}}}' && docker ps -a --no-trunc --format '{"kind":"container","names":{{json .Names}},"image":{{json .Image}},"mounts":{{json .Mounts}},"networks":{{json .Networks}}}'

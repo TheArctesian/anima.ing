@@ -1,0 +1,1 @@
+docker ps -a --no-trunc --format '{"kind":"container","id":{{json .ID}},"names":{{json .Names}},"image":{{json .Image}}}' && docker image ls --no-trunc --digests --format '{"kind":"image","repository":{{json .Repository}},"tag":{{json .Tag}},"digest":{{json .Digest}}}'
