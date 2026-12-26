@@ -33,3 +33,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `98a16a3ef5d52341890de4a4f724de58632e814c` (2026-12-26, DS-10). The 320px WebKit Woke capture matched the reviewed 169ab373b3 image. A long thread title leaves the dismissal target clear. All 45 browser checks passed, including keyboard focus after dismissal, persistence after retry and independent Snoozed rows.
 
 - Compared: `fdd41a5d327b80f7f83c3c83899f373141015801` (2026-12-26, THR-218). In WebKit at 320 px dark, the long thread title truncates before Woke. At 390 px light the expanded Snoozed shelf shows its independent thread above navigation. At 1280 px light after dismissal and reload, Woke is gone and the Snoozed count remains one.
+
+- Compared: `421cde1a25e9f9ec8e799ec53ded6eb03792188e` (2026-12-26, THR-218). Reviewed WebKit on the updated shell. At 320 px dark the Woke action is visible beyond the shortened title. At 390 px light the Snoozed row and time remain above navigation. At 1280 px light, after dismissal and reload, the shelf retains its count and visible keyboard focus.
