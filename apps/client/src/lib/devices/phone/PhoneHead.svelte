@@ -48,7 +48,7 @@
       />
     </label>
     <!-- tabindex="0": WebKit skips plain buttons when Tab is pressed unless they are focusable (NAV-005). -->
-    <button type="button" class="phone-head-button" tabindex="0" aria-label="Add device" onclick={onAddDevice} {@attach press()}><Icon name="carbon:add" size="lg" /></button>
+    <button type="button" class="phone-head-button" tabindex="0" aria-label="Add device" title="Add device" onclick={onAddDevice} {@attach press()}><Icon name="carbon:add" size="lg" /></button>
   </div>
   {#if tally.parts.length > 1 || only !== null}
     <div class="tally" role="group" aria-label="Show devices by status">

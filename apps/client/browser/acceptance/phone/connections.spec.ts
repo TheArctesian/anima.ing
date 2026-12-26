@@ -91,6 +91,7 @@ for (const width of [320, 390, 600]) {
     await search.focus();
     await page.keyboard.press('Tab');
     await expect(add).toBeFocused();
+    await expect(add).toHaveAttribute('title', 'Add device');
     await add.tap();
     await expect(page.getByRole('dialog', { name: 'Add device' })).toBeVisible();
     expect(watch.pageErrors).toEqual([]);

@@ -43,6 +43,17 @@ async function followUps(page: Page, loseResponse = false) {
   return state;
 }
 
+async function insertContinue(actions: Locator, input: Locator, send: Locator, sent: Submission[]) {
+  const resume = actions.getByRole('button', { name: 'Continue', exact: true });
+  await expect(resume).toHaveAttribute('title', 'Insert “Continue” into the draft');
+  await resume.tap();
+  await expect(input).toHaveValue('Continue');
+  await expect(input).not.toBeFocused();
+  await expect(send).toBeEnabled();
+  expect(sent).toEqual([]);
+  await input.fill('');
+}
+
 async function touchTarget(button: Locator) {
   await button.scrollIntoViewIfNeeded();
   await expect(button).toBeInViewport({ ratio: 0.99 });
@@ -68,6 +79,7 @@ for (const width of [320, 390]) {
     const send = actions.getByRole('button', { name: 'Send follow-up' });
     const status = actions.getByRole('status');
     await expect(send).toBeDisabled();
+    await expect(send).toHaveAttribute('title', 'Send follow-up');
     await actions.getByRole('button', { name: 'Run tests' }).tap();
     await expect(input).toHaveValue('Run tests');
     await touchTarget(send);
@@ -140,6 +152,7 @@ for (const width of [320, 390]) {
     await installDesktopShell(context, EVERY_STATE);
     await installCodeAnswers(context);
     await page.addInitScript(theme => localStorage.setItem('anima.theme', theme), width === 320 ? 'dark' : 'light');
+    const state = await followUps(page);
     await page.goto('/code?thread=attention');
     const actions = page.getByRole('region', { name: 'Thread actions' });
     const input = actions.getByRole('textbox', { name: 'Follow-up' });
@@ -167,6 +180,7 @@ for (const width of [320, 390]) {
       );
     }
     if (width === 390) await expect(actions.getByText('Run tests', { exact: true })).toBeVisible();
+    await insertContinue(actions, input, send, state.sent);
     const explain = actions.getByRole('button', { name: 'Explain', exact: true });
     await touchTarget(explain);
     await explain.tap();

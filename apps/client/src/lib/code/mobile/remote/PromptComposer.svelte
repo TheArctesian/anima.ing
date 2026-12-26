@@ -32,7 +32,7 @@
     {#if leading}<div class="leading">{@render leading()}</div>{/if}
     {#if files}<Files draft={files} {locked} inline={!expanded} />{/if}
     <div class="context">{#if children}{@render children()}{/if}</div>
-    <button class:start type="submit" disabled={!ready} aria-label={action}>
+    <button class:start type="submit" disabled={!ready} aria-label={action} title={start ? undefined : action}>
       {#if start}{resume ? 'Open' : 'Start'}{:else}<span class="sr-only">{action}</span><CodeIcon name="arrow-up" size="md" />{/if}
     </button>
   </div>

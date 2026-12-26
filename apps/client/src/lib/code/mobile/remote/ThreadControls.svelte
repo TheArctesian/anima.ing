@@ -28,7 +28,7 @@
 
   const { native = false, api, scope, thread, connection, children, transcript }: Props = $props();
   const suggestions = [
-    ['Continue', 'Continue', 'play'],
+    ['Continue', 'Continue', 'pencil'],
     ['Run tests', 'Run tests', 'flask-conical'],
     ['Explain', 'Explain changes', 'message-circle-question'],
   ] as const;
@@ -230,7 +230,7 @@
       {#if draft === '' && canPrompt && !prompt.blocked}
         <div class="suggestions">
           {#each suggestions as [label, text, icon] (text)}
-            <FormButton tone="ghost" aria-label={label} title={label} onclick={(event) => {
+            <FormButton tone="ghost" aria-label={label} title={`Insert “${text}” into the draft`} onclick={(event) => {
               draft = text;
               if (event.detail === 0) event.currentTarget.closest('section')?.querySelector('textarea')?.focus();
             }}>
