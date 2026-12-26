@@ -264,3 +264,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `261d7825717334282fc5970028687d97e2d209f7` (2026-12-26, H71, H106, HOST-036). At 320 px in WebKit the wrong-machine warning leaves Save policy and Cancel visible, the cleanup receipt warning keeps both selected classes, and limited history sits above the phone bar. The 18 combined browser checks passed.
 
 - Compared: `8987fc7101484f744e668d39199da43e17a675e1` (2026-12-26, H79). Frame 2b at 320 px in WebKit shows the complete Machines label and the full retry control above navigation with text doubled. This combined delivery build passed 33 policy, cleanup, history and container summary checks.
+
+- Compared: `89e05bd8b56e7916c6732a5e556ad2484b4f4b62` (2026-12-26). H55. The narrow machine picker fits at 320 px after restoring compact dialog padding. The outage action and usage overlay remain available. The combined run passed 57 checks.
