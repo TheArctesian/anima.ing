@@ -12,6 +12,7 @@
 
 mod bench;
 mod desktop;
+mod dragging;
 mod gateway;
 mod held_keys;
 mod hub;

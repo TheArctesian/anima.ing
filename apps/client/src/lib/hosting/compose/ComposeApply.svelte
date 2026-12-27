@@ -7,6 +7,7 @@
   import KeyValueList from '$lib/page/KeyValueList.svelte';
   import { composeName } from '../installs/installs';
   import type { Source } from './RepositorySource.svelte';
+  import ComposeActions from './deployment/ComposeActions.svelte';
   import ComposeDraftForm from './deployment/ComposeDraftForm.svelte';
   import ComposeReview from './deployment/ComposeReview.svelte';
   import { applyBinding, canonicalUuid, queueReceipt, readReceipt, type ComposeDraft } from './deployment/receipt';
@@ -89,6 +90,12 @@
     if (sending) return;
     clearTimeout(timer);
     open = false;
+    // Cancelling a pasted draft must not carry an update ID or discard policy into a new deployment.
+    if (!fromRepository && status === null && unconfirmed === null) {
+      applicationId = '';
+      pull = true;
+      keepPrevious = true;
+    }
     clearDraft();
   }
 
@@ -241,7 +248,7 @@
 <FormButton size="sm" tone="primary" icon="carbon:add" onclick={(event) => void openFrom(event.currentTarget)}>Deploy Compose</FormButton>
 
 {#if open}
-  <Modal open solid title="Deploy Compose" preset="lg" onClose={close} returnTo={() => returnFocus}>
+  <Modal open solid reflow={status !== null} title="Deploy Compose" preset="lg" onClose={close} returnTo={() => returnFocus}>
     {#if status !== null}
       <ApplyReceipt {status} machine={targets?.find((option) => option.id === status?.deviceId)?.name}
         back={nothingKept ? undefined : calls.back} focusOnOpen={directReceipt} {onApplied} />
@@ -278,23 +285,9 @@
     {/if}
     {#if problem !== ''}<p class="error" role="alert">{problem}</p>{/if}
     {#snippet footer()}
-      <FormButton aria-disabled={sending} onclick={close}>Close</FormButton>
-      {#if review !== null}
-        <FormButton aria-disabled={sending} onclick={() => void editDraft()}>Edit draft</FormButton>
-        <FormButton tone="primary" busy={sending} onclick={() => void queueDirect()}>Queue apply</FormButton>
-      {:else if status === null && unconfirmed !== null}
-        <FormButton aria-disabled={reading} onclick={newApply}>Prepare a different apply</FormButton>
-      {:else if status === null}
-        {#if fromRepository}
-          <FormButton tone="primary" busy={sending} aria-disabled={!ready || reading} onclick={() => void queueRepository()}>Queue apply</FormButton>
-        {:else}
-          <FormButton tone="primary" aria-disabled={!ready || reading} onclick={reviewDirect}>Review deployment</FormButton>
-        {/if}
-      {:else if ended(status)}
-        <FormButton tone={status.state === 'done' ? 'secondary' : 'primary'} onclick={newApply}>{status.reason === 'secret_failed' ? 'Prepare fresh apply' : 'New apply'}</FormButton>
-      {:else if problem !== ''}
-        <FormButton busy={reading} onclick={() => { if (status !== null) void readStatus(status.id); }}>Check status</FormButton>
-      {/if}
+      <ComposeActions {status} reviewing={review !== null} unconfirmed={unconfirmed !== null}
+        {fromRepository} {ready} {sending} {reading} {problem}
+        {close} {editDraft} {queueDirect} {queueRepository} {reviewDirect} {newApply} {readStatus} />
     {/snippet}
   </Modal>
 {/if}

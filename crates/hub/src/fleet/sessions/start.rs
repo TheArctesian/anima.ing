@@ -17,7 +17,7 @@ use super::{
     live::Live,
     model::{EndReason, FieldError, Protocol, Session, SessionEnd},
     store::{self, NewSession},
-    tickets::{LIFETIME, PendingTicket, TOKEN_BYTES, Ticket, TicketToken},
+    tickets::{AskedPicture, LIFETIME, PendingTicket, TOKEN_BYTES, Ticket, TicketToken},
 };
 use crate::{
     clock::Clock,
@@ -241,7 +241,7 @@ pub async fn start(
         wake_sent: matches!(woken, Woken::Sent(_)),
         view_only: req.view_only,
         command,
-        pass_through: false,
+        picture: AskedPicture::default(),
     };
     let mut tx = db.begin().await?;
     limit::check_locked(&mut tx, device.id).await?;

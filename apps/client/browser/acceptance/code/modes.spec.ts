@@ -106,6 +106,9 @@ test('restores completed turns and an unsent draft, sends their exact history an
   await composer.getByRole('textbox', { name: 'Message' }).fill(fixture.prompt);
   await composer.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.getByRole('table').getByRole('cell', { name: 'Ready' })).toBeVisible();
+  // The last words can be visible while the reply still streams. Only a completed turn offers Copy reply.
+  const replies = page.getByRole('article', { name: 'Reply from ' + fixture.model });
+  await expect(replies.getByRole('button', { name: 'Copy reply' })).toBeVisible();
   const message = composer.getByRole('textbox', { name: 'Message' });
   await message.fill(fixture.followup.prompt);
   await page.reload();
@@ -115,6 +118,7 @@ test('restores completed turns and an unsent draft, sends their exact history an
   const submit = shortcut + '+Enter';
   await message.press(submit);
   await expect(page.getByText(fixture.followup.reply)).toBeVisible();
+  await expect(replies.filter({ hasText: fixture.followup.reply }).getByRole('button', { name: 'Copy reply' })).toBeVisible();
   await page.reload();
   await expect(page.getByText(fixture.followup.reply)).toBeVisible();
   await expect(message).toHaveText('');

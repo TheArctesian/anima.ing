@@ -19,7 +19,7 @@
           </li>
         {/each}
       </ul>
-      <p>Files go to the model with this message only. Chat keeps the prompt and reply.</p>
+      <p>Files go with this message only. Chat saves text.</p>
     {/if}
     {#if files.reading}<p role="status">Reading files locally…</p>{/if}
     {#if problem}
@@ -44,17 +44,27 @@
     overflow-wrap: anywhere;
   }
 
+  @container conversation (height < 32rem) {
+    .files {
+      gap: var(--space-1);
+      padding-block-start: var(--space-1);
+    }
+  }
+
   ul {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
     margin: 0;
     padding: 0;
+    overflow: auto;
     list-style: none;
   }
 
   li {
     display: flex;
+    box-sizing: border-box;
+    min-inline-size: 0;
     gap: var(--space-2);
     align-items: center;
     max-inline-size: 100%;
@@ -89,6 +99,15 @@
     cursor: pointer;
   }
 
+  @media (any-pointer: coarse), (width < 40rem) {
+    .files { max-block-size: 14rem; }
+
+    button {
+      inline-size: var(--target-min-touch);
+      block-size: var(--target-min-touch);
+    }
+  }
+
   button:hover:not(:disabled) {
     background: var(--surface-hover);
     color: var(--text);
@@ -99,7 +118,7 @@
   .problem {
     display: flex;
     gap: var(--space-2);
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
   }
 

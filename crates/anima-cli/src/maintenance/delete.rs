@@ -4,7 +4,7 @@ use super::documents::{MaintenanceDelete, maintenance_delete};
 use super::list::find;
 use crate::failure::Failure;
 use crate::invocation::Invocation;
-use crate::output::Table;
+use crate::output::{Phrase, Table};
 
 #[derive(Debug, clap::Args)]
 pub struct DeleteArgs {
@@ -21,8 +21,10 @@ impl DeleteArgs {
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         let hub = invocation.hub()?;
         let window = find(&hub, &self.window).await?;
-        let question = format!("Delete maintenance window {}?", window.name);
-        invocation.prompter.confirm(&question)?;
+        let question = Phrase::from("Delete maintenance window ")
+            .strong(&window.name)
+            .plain("?");
+        invocation.prompter.confirm(question)?;
         let answer = hub
             .run::<MaintenanceDelete>(maintenance_delete::Variables { id: window.id })
             .await?;

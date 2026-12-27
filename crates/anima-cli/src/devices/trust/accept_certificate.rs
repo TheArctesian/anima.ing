@@ -45,7 +45,7 @@ impl CertificateArgs {
                     })
                     .await?
                     .accept_server_certificate;
-                invocation.output.note(&format!(
+                invocation.output.done(&format!(
                     "Accepted the server certificate of {}.",
                     self.device
                 ));
@@ -66,7 +66,7 @@ impl CertificateArgs {
                     })
                     .await?
                     .accept_vnc_server_certificate;
-                invocation.output.note(&format!(
+                invocation.output.done(&format!(
                     "Accepted the server certificate of {}.",
                     self.device
                 ));

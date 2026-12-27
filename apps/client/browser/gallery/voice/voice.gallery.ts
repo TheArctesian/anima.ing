@@ -2,53 +2,19 @@ import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import type { VoiceStatus } from '../../../src/lib/desktop/voice/shell';
-import { COPIES } from '../../../src/lib/model-copies/fixtures/copies';
 import { HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
 import { HEIGHT, MODES, storedSettings, type Mode } from '../shots';
-import { DEVICE_IDS, onOperations, openDevice, openSettings, section } from '../steps';
-import { installDesktopShell } from '../threads/desktop-shell';
-import { EVERY_STATE } from '../threads/scenario';
-import { installVoice } from './desktop-voice';
+import { DEVICE_IDS, openDevice, openSettings, section } from '../steps';
+import { NEW, ON, READY, prepareVoice, speech, type Copy } from './fixture';
 
 const FOLDER = fileURLToPath(new URL('../../../gallery-shots/voice/', import.meta.url));
-/** `SPEECH_SOURCE` of the client; its file reads `$lib`, which these tests cannot. */
-const SPEECH_SOURCE = 'csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8';
-const MAC_ADDRESS = '100.64.0.4';
-
-const NEW: VoiceStatus = {
-  talk: false,
-  key: 'option_space',
-  keyProblem: null,
-  microphone: 'not_asked',
-  accessibility: false,
-  models: { on: false, speech: { copy: null, state: 'off', reason: null } },
-};
-const ON: VoiceStatus = { ...NEW, talk: true, microphone: 'allowed', models: { on: true, speech: { copy: 'speech', state: 'ready', reason: null } } };
-
-type Copy = Record<string, unknown> | null;
-const speech = (more: Record<string, unknown>): Copy => ({
-  ...COPIES[0],
-  id: 'speech',
-  place: { kind: 'MACHINE', id: DEVICE_IDS.macMini, name: 'mac-mini' },
-  repository: SPEECH_SOURCE,
-  progress: null,
-  reason: null,
-  ...more,
-});
-const READY = speech({ state: 'VALIDATED' });
-
 async function prepare(page: Page, mode: Mode, status: VoiceStatus, copy: Copy): Promise<void> {
   await page.context().addInitScript((settings) => {
     for (const [key, value] of Object.entries(settings)) localStorage.setItem(key, value);
   }, storedSettings(mode));
-  await installDesktopShell(page.context(), EVERY_STATE);
-  await installVoice(page.context(), { status, address: MAC_ADDRESS });
   const hub = await installSyntheticHub(page.context());
-  await onOperations(page, ['HostingModelCopies'], (route) => route.fulfill({ json: { data: { modelCopies: copy === null ? [] : [copy] } } }));
-  // This Mac is mac-mini; the client finds it by its VPN address.
-  await onOperations(page, ['VpnLoginServer'], (route) => route.fulfill({ json: { data: { vpnLoginServer: 'https://vpn.example' } } }));
-  await onOperations(page, ['DeviceHosts'], (route) => route.fulfill({ json: { data: { devices: { edges: [{ node: { id: DEVICE_IDS.macMini, name: 'mac-mini', host: MAC_ADDRESS, metricsSource: 'DAEMON' } }], pageInfo: { hasNextPage: false, endCursor: null } } } } }));
+  await prepareVoice(page, status, copy);
   await hub.signIn();
 }
 

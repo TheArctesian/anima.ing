@@ -85,7 +85,7 @@ where
             let sends = self.hub.sends_frame();
             tokio::select! {
                 heard = self.hub.turn() => match heard {
-                    Heard::Instruction(instruction) => {
+                    Heard::Instruction(instruction, _) => {
                         if let Err(ended) = self.on_hub(&instruction).await {
                             return ended;
                         }
