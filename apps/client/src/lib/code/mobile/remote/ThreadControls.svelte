@@ -276,12 +276,6 @@
 </Modal>
 
 <style>
-  /* Let short patches and their decisions fit together; longer offers scroll inside the card. */
-  .remote-control.requests.approval {
-    gap: var(--space-2);
-    max-block-size: 52dvh;
-  }
-
   .suggestions { display: flex; gap: var(--space-1); container: suggestions / inline-size; justify-content: space-evenly; }
   .suggestions :global(button) { flex: none; min-block-size: var(--target-min-touch); min-inline-size: var(--target-min-touch); padding-inline: var(--space-1); border: 0; font-size: var(--text-sm); }
   .symbol { display: none; }

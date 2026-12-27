@@ -100,6 +100,12 @@
 }
 
 .code-project.setup-fields select { border: 0; padding-inline: var(--space-3); border-radius: var(--space-3); }
+/* Let short patches and their decisions fit together; longer offers scroll inside the card. */
+.remote-control.requests.approval {
+  gap: var(--space-2);
+  max-block-size: 52dvh;
+}
+
 .code-project.setup-fields .remote-actions { flex-direction: row-reverse; }
 .code-project.setup-fields .remote-actions button { flex: 1; min-block-size: var(--target-min-touch); }
 
