@@ -1,7 +1,7 @@
 # K4 — Remote access tunnel
 
 Status: **frozen for Phase 3** (change only through a programme ruling, CON-001). R-062 split SSH onto the terminal tunnel and added Section 8. Phase 2 additions are marked (Phase 2); Section 9 is new. Phase 3 additions are marked (Phase 3); Sections 10 to 12 are new. R-432 approves a change of behaviour in Section 8.6 for holder-backed SSH sessions on enrolled machines; the exact sentences come with tasks TH128 and TH126. R-822 (operator, 2026-12-10, CON-001; R-795) adds Section 14, the container terminal tunnel (HOST-024, task H12); the text is Section 20 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md), with the corrections of the separate read of 2026-12-10 ("Read of the contract text (2026-12-10)" in [security-findings.md](../docs/security-findings.md); the addendum to R-822 and R-821) and of the re-read of those corrections ("Re-read of the corrections (2026-12-10)"; the second addendum to R-822: the approval is checked last, and on a hosted hub no automatic reconnect). Nothing of it is built yet. R-911 (operator, 2026-12-18, CON-001) changes the sentence of Section 1 about the wake: the packet goes through a device of the link first (TRL-004, task TRL-T3 of [connectivity-lessons-plan.md](../docs/plans/connectivity-lessons-plan.md)).
- R-936 (operator, 2026-12-24, CON-001) adds Section 8.8, a session that runs one command. R-NEW-sessionvideo adds the picture as video to Sections 2 to 4 (DRS-004). R-NEW-directtunnel adds Section 15, the direct session from device to device (DRS-008).
+ R-936 (operator, 2026-12-24, CON-001) adds Section 8.8, a session that runs one command. R-973 adds the picture as video to Sections 2 to 4 (DRS-004). R-NEW-directtunnel adds Section 15, the direct session from device to device (DRS-008).
 
 The remote access stream does not use GraphQL (API-009). The client gets a ticket from the `startSession` mutation (K1), then opens one WebSocket to the hub. Owners: hub side WP-10 (`sessions`), protocol codec WP-08 (`guac-protocol`), client side WP-14; the terminal tunnel WP-18.
 
@@ -53,7 +53,7 @@ Sec-WebSocket-Protocol: guacamole
 ```
 
 - The client uses `guacamole-common-js` `Guacamole.WebSocketTunnel(wssBase + "/tunnel")` and calls `client.connect("token=" + token)`. The library appends the connect data as the query string.
-- (R-NEW-sessionvideo) A client that decodes video adds `&video=h264` to the connect data (Section 4, "The picture as video"). The hub ignores another value, and the pair in a request with the subprotocol `anima-vnc`. A hub older than R-NEW-sessionvideo ignores the pair.
+- (R-973) A client that decodes video adds `&video=h264` to the connect data (Section 4, "The picture as video"). The hub ignores another value, and the pair in a request with the subprotocol `anima-vnc`. A hub older than R-973 ignores the pair.
 - The route sits behind `access::permitted_networks_layer` (NET-002). It does not use the bearer token: the ticket is the authentication (SEC-002).
 - Refusals happen **before** the upgrade, with HTTP status and no body detail:
 
@@ -74,7 +74,7 @@ The hub, not the client, does the handshake with the `guac-protocol` `Handshake`
 
 1. `select` with `ssh`.
 2. Read `args`. The first arg is the protocol version (`VERSION_1_5_0` or later). The hub answers with `VERSION_1_5_0`, the newest version it implements, not the version guacd sends (R-018).
-3. Send `size` (width, height, DPI from `DisplayInput`), `audio` (empty), `video` (empty; `video/h264` when the client asked for video, R-NEW-sessionvideo), `image` (`image/png`, `image/jpeg`, `image/webp`), `timezone` (from `DisplayInput` when it is an IANA zone name, else UTC; sites have no zone in Phase 1, R-032), `name` (operator username).
+3. Send `size` (width, height, DPI from `DisplayInput`), `audio` (empty), `video` (empty; `video/h264` when the client asked for video, R-973), `image` (`image/png`, `image/jpeg`, `image/webp`), `timezone` (from `DisplayInput` when it is an IANA zone name, else UTC; sites have no zone in Phase 1, R-032), `name` (operator username).
 4. Send `connect` with one value per name in `args`, in the same order. Values come only from the database and the credential store (GW-012). Unknown names get an empty value. The client never supplies `hostname`, `port`, credentials or any path (GW-013).
 5. Read `ready`. Its argument is the gateway connection ID. The hub keeps it with the session and never sends it to the client (GW-014).
 
@@ -181,7 +181,7 @@ next frame; the effects of RDP stay as the device signed in with them. guacd ign
 
 The hub sends a `nop` to the client when the gateway has sent nothing for 5 seconds. If the client sends nothing for 15 seconds (no ping, no input), the hub ends the session with `TIMEOUT`.
 
-### The picture as video (R-NEW-sessionvideo, DRS-004 to DRS-007)
+### The picture as video (R-973, DRS-004 to DRS-007)
 
 The gateway of Anima can send large changes of the screen as H.264. Small changes and still parts stay pictures (`img`),
 and the client keeps one screen for both. guacd ignores the `video` of the handshake and sends pictures only.
@@ -290,7 +290,7 @@ On every end the hub: closes both sockets; sets `ended_at` and `end_reason` on t
 (Phase 3) Add:
 
 - `startSession` beyond the limit gives CONFLICT, and two parallel starts at the limit give one ticket.
-- (R-NEW-sessionvideo) The handshake lists `video/h264` only for a client that asked; `video` with `off` reaches the gateway and `video`
+- (R-973) The handshake lists `video/h264` only for a client that asked; `video` with `off` reaches the gateway and `video`
   with another value does not; the gateway sends pictures after `off`; the client answers `sync` only after the picture before it is drawn.
 - (RA-061, R-919) A fake guacd hears the release of a key and of a button that are down before `disconnect`, both when the client sends `disconnect` and when the client drops.
 

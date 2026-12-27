@@ -821,7 +821,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-527 | A new node hosts from its setup, and Docker is installed |
 | HT-525 | One command on a real device |
 | HT-526 | The question before a destructive action, in a real coding agent |
-| HT-NEW-sessionvideo | The picture of a VNC session as video (DRS-004 to DRS-007) |
+| HT-532 | The picture of a VNC session as video (DRS-004 to DRS-007) |
 | HT-NEW-directtunnel | A remote desktop session from device to device (DRS-008 to DRS-011) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |

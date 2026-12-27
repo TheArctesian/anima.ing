@@ -34,7 +34,8 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
 | HT-NEW-directtunnel | A remote desktop session goes from device to device, and through the hub when it cannot (DRS-T6) | Two computers with the desktop application of this change on two different networks, a hub of this change, and a phone or a browser | Open |
-| HT-NEW-sessionvideo | The picture of a VNC session as video, on a slow path and in each window (DRS-T5) | A Mac or a Linux computer that is shown, a second computer far from it with the app of this change (macOS, and Windows if you have it), a hub of this change that uses the gateway of Anima | Open |
+| HT-532 | The picture of a VNC session as video, on a slow path and in each window (DRS-T5) | A Mac or a Linux computer that is shown, a second computer far from it with the app of this change (macOS, and Windows if you have it), a hub of this change that uses the gateway of Anima | Open |
+| HT-532 | The picture of a VNC session as video, on a slow path and in each window (DRS-T5) | A Mac or a Linux computer that is shown, a second computer far from it with the app of this change (macOS, and Windows if you have it), a hub of this change that uses the gateway of Anima | Open |
 | HT-528 | A computer stays awake by its device setting, with no desktop application (R-939) | A MacBook, a Linux desktop and a Linux server with the system unit, each with the daemon of this change, a hub of this change | Open |
 | HT-519 | The import of a server that an own cloud account has already (CVM-T3) | An account at one provider with a server that Anima did not make (some cents), a hub with this change and a link | Open |
 | HT-518 | The limits of an own cloud account, the automatic delete and the prices of Amazon Web Services (CVM-T2) | An account at Hetzner Cloud and one at Amazon Web Services (some cents each), a hub with this change and a link | Open |
@@ -15116,9 +15117,9 @@ Make a check with the name `Delete me` on a device for each of steps 2 and 4.
    check. Decline it. Expect that the check stays.
 5. Turn the switch off. Expect "Saved. Ask before destructive actions: off."
 
-## HT-NEW-sessionvideo — The picture of a VNC session as video (DRS-004 to DRS-007)
+## HT-532 — The picture of a VNC session as video (DRS-004 to DRS-007)
 
-Status: Open. Task DRS-T5 of [direct-sessions-plan.md](plans/direct-sessions-plan.md); R-972, R-NEW-sessionvideo.
+Status: Open. Task DRS-T5 of [direct-sessions-plan.md](plans/direct-sessions-plan.md); R-972, R-973.
 
 What is built: the gateway of Anima sends large changes of the screen as H.264 (`crates/anima-gateway/src/frames/`, `crates/session-video/`), and copies
 the parts that moved (`crates/anima-gateway/src/screen/moving.rs`). The client decodes it in its window (`apps/client/src/lib/sessions/tunnel/video/`).

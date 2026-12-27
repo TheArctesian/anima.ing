@@ -10747,7 +10747,7 @@ node should be the default rather than node to hub to node node being any device
 - The session chose, under R-919: the encoder is in `anima-gateway` (OD-DRS2); the shown device enforces the rules of the session after a security review
   (OD-DRS3); terminal sessions follow the same rule after the remote display (DRS-012).
 
-## R-NEW-sessionvideo — The text of the tunnel contract for video
+## R-973 — The text of the tunnel contract for video
 
 2026-12-26. The operator asked for video in place of pictures (R-972: "changing it to video instead of photo the response can by
 lossy"). The session wrote the text of the contract, and used the working rule of R-919, item 3, for it: the session chooses the small details of a
@@ -10762,7 +10762,7 @@ contract, records them and lists them in its report. R-919 says this for a diffe
 ## R-NEW-directtunnel — The text of the tunnel contract for a session from device to device
 
 2026-12-26. The operator asked for it (R-972: "connecting node to node should be the default rather than node to hub to node node being any
-device on the network"). The session wrote the text of the contract, and used the working rule of R-919, item 3, for it, as in R-NEW-sessionvideo. The operator
+device on the network"). The session wrote the text of the contract, and used the working rule of R-919, item 3, for it, as in R-973. The operator
 has not read this text, and can refuse each part of it.
 
 - [The tunnel contract](../contracts/tunnel.md) (K4, CON-001) gets Section 15. K1 gets the mutation `openDirectSession` and the field `SessionQuality.direct` (CON-004).

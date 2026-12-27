@@ -28,7 +28,7 @@
 
   const { native = false, api, scope, thread, connection, children, transcript }: Props = $props();
   const suggestions = [
-    ['Continue', 'Continue', 'play'],
+    ['Continue', 'Continue', 'pencil'],
     ['Run tests', 'Run tests', 'flask-conical'],
     ['Explain', 'Explain changes', 'message-circle-question'],
   ] as const;
@@ -227,26 +227,25 @@
       <FormButton size="lg" disabled={stopDisabled(target)} onclick={() => { sendStop(target); }}>Stop the turn</FormButton>
     {/each}
     {#if hasComposer && answers.length === 0}
-      {#if draft === '' && canPrompt && !prompt.blocked}
-        <div class="suggestions">
-          {#each suggestions as [label, text, icon] (text)}
-            <FormButton tone="ghost" aria-label={label} title={label} onclick={(event) => {
-              draft = text;
-              if (event.detail === 0) event.currentTarget.closest('section')?.querySelector('textarea')?.focus();
-            }}>
-              <span class="word">{label}</span>
-              <span class="symbol"><CodeIcon name={icon} size="md" /></span>
-            </FormButton>
-          {/each}
-        </div>
-      {/if}
       <PromptComposer files={native ? files : undefined} bind:value={draft} label="Follow-up" action="Send follow-up" locked={prompt.blocked}
         leading={endTargets.length > 0 ? sessionMenu : undefined}
         ready={canPrompt && !prompt.blocked && draft.trim() !== ''} submit={sendPrompt}>
+        {#if draft === '' && !upload.message && connected && canPrompt && !prompt.blocked}
+          <div class="suggestions">
+            {#each suggestions as [label, text, icon] (text)}
+              <FormButton tone="ghost" aria-label={label} title={`Insert “${text}” into the draft`} onclick={(event) => {
+                draft = text;
+                if (event.detail === 0) event.currentTarget.closest('section')?.querySelector('textarea')?.focus();
+              }}>
+                <span class="word">{label}</span>
+                <span class="symbol"><CodeIcon name={icon} size="md" /></span>
+              </FormButton>
+            {/each}
+          </div>
+        {/if}
         {#if upload.message}<span role="status">{upload.message}</span>
         {:else if !connected}Reconnecting · your draft stays here
         {:else if !canPrompt}Waiting for the computer to allow another message
-        {:else if prompt.blocked}Checking your last message…
         {/if}
       </PromptComposer>
     {/if}
@@ -275,13 +274,13 @@
 </Modal>
 
 <style>
-  .suggestions { display: flex; gap: var(--space-1); container: suggestions / inline-size; }
-  .suggestions :global(button) { flex: none; min-block-size: var(--target-min-touch); padding-inline: var(--space-2); border: var(--border-thin) solid var(--border-subtle); font-size: var(--text-sm); }
+  .suggestions { display: flex; gap: var(--space-1); container: suggestions / inline-size; justify-content: space-evenly; }
+  .suggestions :global(button) { flex: none; min-block-size: var(--target-min-touch); min-inline-size: var(--target-min-touch); padding-inline: var(--space-1); border: 0; font-size: var(--text-sm); }
   .symbol { display: none; }
-  @container suggestions (width < 18rem) {
+  @container suggestions (width < 13.5rem) {
     .word { display: none; }
     .symbol { display: grid; --icon-md: min(1.25rem, 24px); }
-    .suggestions :global(button) { flex: 1; min-inline-size: var(--target-min-touch); padding-inline: 0; }
+    .suggestions :global(button) { inline-size: var(--target-min-touch); min-inline-size: var(--target-min-touch); padding-inline: 0; }
   }
   .conversation-actions { grid-template-columns: minmax(0, 1fr); display: grid; gap: var(--space-2); flex-shrink: 0; padding-block-start: var(--space-2); min-inline-size: 0; }
   .session-menu { min-inline-size: var(--target-min-touch); min-block-size: var(--target-min-touch); padding: 0; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--text-secondary); font: inherit; font-size: var(--text-xl); cursor: pointer; }
