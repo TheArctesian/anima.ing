@@ -10,7 +10,7 @@ use crate::cloud::documents::{
 use crate::failure::{Failure, Hint};
 use crate::hub::{Hub, HubError};
 use crate::invocation::Invocation;
-use crate::output::Table;
+use crate::output::{Phrase, Table};
 use cloud_server_create::{
     CloudServerCreateCreateCloudServer as Ordered, CloudServerEndInput, CloudServerSizeInput,
     CreateCloudServerInput,
@@ -132,7 +132,7 @@ impl CreateArgs {
             self.order.cost(&offer)?,
             account.provider.name,
         ));
-        (invocation.prompter).confirm(&format!("Make {}?", self.order.name))?;
+        (invocation.prompter).confirm(Phrase::from("Make ").strong(&self.order.name).plain("?"))?;
         let ordered = self.order.send(&hub, account.id).await?;
         if self.no_wait {
             return invocation.output.data(&ordered, |ordered| {

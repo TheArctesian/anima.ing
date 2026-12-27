@@ -41,3 +41,9 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `512528bea104f2fb96ab0b1cdbc5737cd0c4240e` (2026-12-27). WebKit 390px file disclosure and 320px large text summary show compact chevrons and visible counts. Nine browser checks passed across three engines.
 
 - Compared: `33b16209866e98dcac8228e8febddb355dcd9212` (2026-12-27). Verified the enlarged Android file focus and final patch line above the phone bar with simulated system insets. All 18 checks passed on three engines.
+
+- Compared: `00115d314e6b1be6217ddd00c0be297c5de17fdb` (2026-12-27). Reviewed Chat source and signed patches at 1280 and 390 and the dark workspace viewer in WebKit. Source tokens stay legible, patch signs and red and green tints distinguish lines, and the unknown fence stays literal. Chromium, Firefox and WebKit passed 39 checks including text selection and narrow layouts.
+
+- Compared: `289ff3a12dee61ed873a549ac01d310888a0155b` (2026-12-27). After the Chat settings and project draft merges, checked signed red and green rows and TypeScript in the Chromium desktop transcript and dark WebKit file viewer. Literal markup remains inert. All 39 browser and 71 unit cases passed.
+
+- Compared: `f79a044227036e687cda0a576cf2d0dbb5505017` (2026-12-27). At 390px WebKit labels the inferred diff and colors each changed line. Desktop keeps both filename pairs neutral and signed hunk content colored. All 18 checks passed after restoring the inferred label.

@@ -86,11 +86,21 @@ for (const mode of MODES) {
     else await page.getByRole('combobox', { name: 'Machine' }).selectOption(TARGET);
     expect(observed).toEqual([]);
     await page.getByRole('button', { name: 'Look for newer images' }).press('Enter');
-    const table = page.getByRole('table', { name: 'The applications and the containers of each machine' });
-    await expect(table).toContainText('Newer image');
-    await expect(table).toContainText('Registry did not answer');
-    await expect(table).toContainText('Up to date');
-    await page.getByRole('button', { name: 'Ports and networks for paper-web' }).press('Enter');
+    const table = page.getByRole('table', {
+      name: isMachinePage ? 'The applications and the containers of each machine' : 'Containers across machines',
+      exact: true,
+    });
+    await expect(table.getByRole('row', { name: /paper-web/ })).toContainText('Newer image');
+    await expect(table.getByRole('row', { name: /paper-cache/ })).toContainText('Registry did not answer');
+    await expect(table.getByRole('row', { name: /paper-worker/ })).toContainText('Up to date');
+    // The compact fleet puts secondary controls in the selected container's inspector.
+    if (mode.width === 320) {
+      await table.getByRole('button', { name: 'paper-web on atlas', exact: true }).press('Enter');
+      await expect(page.getByRole('table', { name: 'Details for paper-web on atlas' })).toBeVisible();
+    }
+    const networks = page.getByRole('button', { name: 'Ports and networks for paper-web', exact: true });
+    await expect(networks).toBeVisible();
+    await networks.press('Enter');
     const dialog = page.getByRole('dialog', { name: 'Ports and networks' });
     await expect(dialog).toContainText(`Container ID ${inventory.containers[0]?.id}`);
     await expect(dialog).toContainText('0.0.0.0:8080->80/tcp');

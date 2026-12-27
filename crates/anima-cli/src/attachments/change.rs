@@ -3,7 +3,7 @@ use super::documents::{
 };
 use crate::failure::Failure;
 use crate::invocation::Invocation;
-use crate::output::Table;
+use crate::output::{Phrase, Table};
 
 #[derive(Debug, clap::Args)]
 pub struct RemoveArgs {
@@ -42,10 +42,11 @@ impl RemoveArgs {
     /// [`Failure::Declined`]; the hub's refusal: `NOT_FOUND` when no file has this ID.
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         let hub = invocation.hub()?;
-        invocation.prompter.confirm(&format!(
-            "Remove the file {}? It cannot be undone.",
-            self.id
-        ))?;
+        invocation.prompter.confirm(
+            Phrase::from("Remove the file ")
+                .strong(&self.id)
+                .plain("? It cannot be undone."),
+        )?;
         let variables = attachment_remove::Variables { id: self.id };
         let answer = hub.run::<AttachmentRemove>(variables).await?;
         let id = answer.delete_attachment;

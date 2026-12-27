@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SourceCode from '$lib/code/syntax/SourceCode.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import { askTitle, chosenAnswer, DECLINED } from '../live/drive';
   import type { CallResult } from '../live/live.svelte';
@@ -45,7 +46,7 @@
 <div class="ask" class:question={ask.kind === 'question'} aria-busy={busy} role="group" aria-label="Request" data-request={open.request}>
   <b>{askTitle(program, ask)}</b>
   {#if ask.subject !== ''}<code class="subject">{ask.subject}</code>{/if}
-  {#if ask.diff !== null}<pre class="diff">{ask.diff}</pre>{/if}
+  {#if ask.diff !== null}<pre class="diff"><SourceCode text={ask.diff} language="diff" /></pre>{/if}
   {#each ask.questions as question (question.key)}
     <fieldset disabled={busy}>
       <legend>{question.header ?? question.text}</legend>
