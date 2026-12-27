@@ -32,7 +32,11 @@ for (const mode of ['multiple', 'written'] as const) {
     await input.fill(note);
     await page.setViewportSize({ width: 390, height: 390 });
     await input.press('End');
-    await input.scrollIntoViewIfNeeded();
+    await expect(input).toBeFocused();
+    await expect.poll(() => input.evaluate(field => {
+      const box = field.getBoundingClientRect();
+      return [box.top + 2, box.bottom - 2].every(y => document.elementFromPoint(box.left + box.width / 2, y) === field);
+    })).toBe(true);
     await expect(input).toBeInViewport({ ratio: 0.99 });
     await page.setViewportSize({ width: 600, height: 320 });
     await expect(input).toHaveValue(note);
@@ -53,3 +57,40 @@ for (const mode of ['multiple', 'written'] as const) {
     expect(watch.pageErrors).toEqual([]);
   });
 }
+
+test('DS-14: identify each missing answer and preserve the completed fields on a phone', async ({ page, watch }, info) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await installDesktopShell(page.context(), EVERY_STATE);
+  await installCodeAnswers(page.context());
+  const state = await questions(page, false, 'grouped');
+  await page.goto('/code?thread=attention');
+  const submit = page.getByRole('button', { name: 'Send answer' });
+  const version = page.getByRole('radio', { name: /Review the latest/ });
+  const lint = page.getByRole('checkbox', { name: 'Lint' });
+  const notes = page.getByRole('textbox', { name: 'Write an answer' });
+  for (const [control, label] of [[version, 'Which version'], [lint, 'Which checks'], [notes, 'Any other instructions']] as const) {
+    await submit.tap();
+    await expect(control).toBeFocused();
+    await expect(control).toHaveAttribute('aria-invalid', 'true');
+    await expect(control).toHaveAccessibleDescription(new RegExp(label));
+    const error = page.getByRole('status').filter({ hasText: label });
+    await expect(error).toBeInViewport({ ratio: 0.99 });
+    expect(state.sent).toHaveLength(0);
+    if (control === notes) await notes.fill('Keep changes local.');
+    else {
+      if (control === lint) await page.screenshot({ path: info.outputPath('validation.png') });
+      await control.press('Space');
+      await expect(control).toBeChecked();
+    }
+    await expect(error).toHaveCount(0);
+    await expect(control).toHaveAccessibleDescription('');
+  }
+  await submit.tap();
+  await expect.poll(() => state.sent.length).toBe(1);
+  expect(state.sent[0]?.answer).toEqual({ kind: 'question', answers: [
+    { key: 'review', values: [{ kind: 'choice', id: '0' }] },
+    { key: 'checks', values: [{ kind: 'choice', id: 'lint' }] },
+    { key: 'notes', values: [{ kind: 'free_text', text: 'Keep changes local.' }] },
+  ] });
+  expect(watch.pageErrors).toEqual([]);
+});

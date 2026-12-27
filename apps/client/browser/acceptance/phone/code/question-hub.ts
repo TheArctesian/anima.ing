@@ -24,9 +24,14 @@ interface Submission {
   answer: unknown;
 }
 
-export async function questions(page: Page, freeText = false, mode: 'single' | 'multiple' | 'written' = 'single') {
+export async function questions(page: Page, freeText = false, mode: 'single' | 'multiple' | 'written' | 'grouped' = 'single') {
   const current = { ...offer, requests: offer.requests.map(request => ({
-    ...request, questions: request.questions.map(question => ({
+    ...request, questions: mode === 'grouped' ? request.questions.flatMap(question => [
+      question,
+      { ...question, key: 'checks', text: 'Which checks should I run?', many: true,
+        choices: [{ id: 'lint', label: 'Lint' }, { id: 'unit', label: 'Unit tests' }] },
+      { ...question, key: 'notes', text: 'Any other instructions?', choices: [], freeText: true },
+    ]) : request.questions.map(question => ({
       ...question, freeText, many: mode === 'multiple', choices: mode === 'written' ? [] : question.choices,
     })),
   })) };
