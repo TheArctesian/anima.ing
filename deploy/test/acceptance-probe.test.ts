@@ -4,7 +4,6 @@ import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { PERMISSION_GATED_ROOTS, REFUSED_ROOTS } from "../acceptance/refused-roots.ts";
-import { operationOf } from "../acceptance/refusals.ts";
 import * as refusals from "../acceptance/refusals.ts";
 import { startFakeHub, type FakeHub, type Fault } from "./acceptance-probe-hub.ts";
 import { finish } from "./finished-process.ts";
@@ -88,7 +87,7 @@ const FAULTS: [Fault, string[]][] = [
   ["root-deleteDevice-allowed", ["refused-root-deleteDevice"]],
   ["socket-down", ["socket-foreign-cookie"]],
   ["cookie-set", ["graphql-foreign-cookie"]],
-  ["roots-read-only", [...REFUSED_ROOTS, ...PERMISSION_GATED_ROOTS].filter((root) => operationOf(root) === "mutation").map((root) => `refused-root-${root}`)],
+  ["roots-read-only", [...REFUSED_ROOTS, ...PERMISSION_GATED_ROOTS].filter((root) => refusals.operationOf(root) === "mutation").map((root) => `refused-root-${root}`)],
 ];
 
 describe("spawned probe against a hub that answers wrong", () => {
