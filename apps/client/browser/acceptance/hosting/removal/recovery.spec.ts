@@ -203,6 +203,8 @@ test('H59: a lost removal response stays unverified when the dialog reopens', as
     await submit.press('Enter');
     await expect.poll(() => fixture.requests).toEqual(expected);
     await page.keyboard.press('Escape');
+    await expect(dialog).toBeVisible();
+    await expect(opener).not.toBeFocused();
     await page.keyboard.press('Enter');
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeDisabled();
