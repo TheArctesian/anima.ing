@@ -32,7 +32,7 @@
     position: sticky;
     inset-block-end: calc(var(--below) * (var(--code-shelf) + var(--border-thin)));
     /* Over the rows and their actions, which pass under it. */
-    z-index: 1;
+    z-index: var(--layer-sticky);
     flex: none;
     block-size: var(--code-shelf);
     margin: 0 calc(var(--space-2) * -1);
