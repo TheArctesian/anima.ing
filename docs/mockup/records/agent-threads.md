@@ -136,3 +136,5 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 - Compared: `f79a044227036e687cda0a576cf2d0dbb5505017` (2026-12-27). At 390px WebKit labels the inferred diff and colors each changed line. Desktop keeps both filename pairs neutral and signed hunk content colored. All 18 checks passed after restoring the inferred label.
 
 - Compared: `f86ecaab858864ece645aad8831d179f77c60bc1` (2026-12-27). Reviewed the TypeScript block and tinted signed rows against the diff mockup at 390 and 1280 px in WebKit. At doubled text in narrow desktop windows, checked the model search and local controls at 320 px in Chromium and cloud results at 390 px in WebKit. All 33 source and file checks and 12 picker checks passed.
+
+- Compared: `4a33ddf619a46a45bcb6a95e8538404fa1447931` (2026-12-27). At 390 px in WebKit the inferred patch has a diff label and distinct red and green rows beneath the TypeScript block. The wider two-file example preserves the second file heading and the signs of its changes. All 30 browser checks passed including the shared model picker.
