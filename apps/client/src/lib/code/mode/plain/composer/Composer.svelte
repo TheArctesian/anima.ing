@@ -14,6 +14,7 @@
 
   const { chat, onask }: { chat: PlainConversation; onask: () => void } = $props();
   let editor: Editor | undefined = $state();
+  let actions: HTMLDivElement;
   let over = $state(false);
   const held = $derived(chat.pending !== null || chat.cancelling);
   const tip = $derived(chat.canSend ? 'Send'
@@ -23,6 +24,12 @@
 
   export function focus(): void {
     editor?.focus();
+  }
+
+  function send(): void {
+    // Send preserves the editor caret. After closing the picker, Enter must not reopen it.
+    actions.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]:focus')?.blur();
+    onask();
   }
 
   function onKey(event: KeyboardEvent): boolean {
@@ -51,7 +58,7 @@
       <span class="divider" aria-hidden="true"></span>
       <Settings {chat} />
     </div>
-    <div class="actions">
+    <div class="actions" bind:this={actions}>
       <ModelPicker chatOnly align="end" catalogue={chat.catalogue}
         value={{ provider: chat.cloud ? 'cloud' : 'local', model: chat.model, effort: null, speed: null, toggles: [], mode: '' }}
         can={held ? cannot('Wait for the reply to finish.') : CAN}
@@ -60,7 +67,7 @@
       {#if held}
         <StopButton pending={chat.cancelling} onStop={() => { void chat.stop(); }} />
       {:else}
-        <SendButton face={{ action: 'send', icon: 'arrow', label: 'Send', tip, disabled: !chat.canSend }} onPress={onask} />
+        <SendButton face={{ action: 'send', icon: 'arrow', label: 'Send', tip, disabled: !chat.canSend }} onPress={send} />
       {/if}
     </div>
   </div>
