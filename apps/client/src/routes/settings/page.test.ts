@@ -3,8 +3,9 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { failure, fakeHub, ok } from '$lib/access/access.fixture';
 import { TOKEN_KEPT_AFTER_LOGOUT } from '$lib/access/sign-out';
+import { markHosted } from '$lib/hosted/mark';
 import { SETTINGS } from '$lib/nav/nav';
-import { BROWSER, DESKTOP_MAC } from '$lib/platform/answers.fixture';
+import { BROWSER, DESKTOP_MAC, MOBILE, MOBILE_APPLE } from '$lib/platform/answers.fixture';
 import type { Capabilities } from '$lib/platform/platform';
 import Page from './+page.svelte';
 
@@ -83,6 +84,35 @@ it('SET-001: the nav link to Settings is /settings and the page renders the h1 "
   const target = await open({ Me: ok({ me: { username: 'ann' } }) });
   expect(SETTINGS.href).toBe('/settings');
   expect(target.querySelector('h1')?.textContent).toBe(SETTINGS.label);
+});
+
+it('R-701: the iPhone app offers Delete account on a hosted hub only, and a computer and Android do not', async () => {
+  const agent = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone; CPU iPhone OS 27_0 like Mac OS X)');
+  const account = async (platform: Capabilities, hosted: boolean): Promise<string> => {
+    mocks.platform = platform;
+    localStorage.clear();
+    if (hosted) markHosted(localStorage, hub.hub.address.origin);
+    const text = (await open({ Me: ok({ me: { username: 'ann' } }) })).querySelector('section[aria-labelledby="settings-account"]')?.textContent ?? '';
+    if (app !== undefined) await unmount(app);
+    app = undefined;
+    return text;
+  };
+  try {
+    hub = fakeHub({});
+    const apple = await account(MOBILE_APPLE, true);
+    expect(apple).toContain('Delete account');
+    expect(apple).toContain('Privacy policy');
+    const ownHub = await account(MOBILE_APPLE, false);
+    expect(ownHub).not.toContain('Delete account');
+    expect(ownHub).toContain('Privacy policy');
+    expect(await account(MOBILE, true)).not.toContain('Delete account');
+    agent.mockReturnValue('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)');
+    const computer = await account(DESKTOP_MAC, true);
+    expect(computer).not.toContain('Delete account');
+    expect(computer).not.toContain('Privacy policy');
+  } finally {
+    agent.mockRestore();
+  }
 });
 
 function sections(target: HTMLElement): HTMLElement[] {

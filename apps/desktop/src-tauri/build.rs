@@ -13,6 +13,7 @@ const APP_COMMANDS: &[&str] = &[
     "mobile_metrics_enrol",
     "mobile_metrics_push",
     "cloud_sign_in_session",
+    "cloud_account_delete_page",
     "cloud_hub",
     "cloud_hub_access",
     "cloud_hub_usage",

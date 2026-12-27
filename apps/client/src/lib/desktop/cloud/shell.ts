@@ -43,6 +43,11 @@ export function cloudHubUsage(): Promise<Answer<unknown>> {
   return command('cloud_hub_usage', (value) => (value === undefined ? undefined : value));
 }
 
+/** Shows the page that deletes the account inside the iPhone app; it answers when the page is gone (mobile plan M3-11, R-701). */
+export function showDeletePage(): Promise<Answer<true>> {
+  return command('cloud_account_delete_page', (value) => (value === null ? true : undefined));
+}
+
 export async function clearCloudSession(): Promise<void> {
   await invoke('cloud_sign_out');
 }

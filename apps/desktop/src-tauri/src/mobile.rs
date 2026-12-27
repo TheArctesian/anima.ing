@@ -51,6 +51,7 @@ pub fn run() {
             metrics::mobile_metrics_enrol,
             metrics::mobile_metrics_push,
             cloud::in_app::cloud_sign_in_session,
+            cloud::in_app::cloud_account_delete_page,
             cloud::cloud_hub,
             cloud::cloud_hub_access,
             cloud::cloud_hub_usage,
