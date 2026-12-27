@@ -103,6 +103,10 @@
     cursor: pointer;
   }
 
+  @media (any-pointer: coarse), (width < 40rem) {
+    summary { min-block-size: var(--target-min-touch); }
+  }
+
   .short { display: none; }
 
   @container conversation (height < 32rem) {

@@ -105,3 +105,40 @@ test('a slow model refresh leaves focus in the draft when the user resumes typin
   await expect(message).toBeFocused();
   await expect(message).toHaveText(draft);
 });
+
+for (const [width, theme] of [[390, 'light'], [1024, 'dark']] as const) {
+  test.describe('Chat touch recovery at ' + String(width) + 'px', () => {
+    test.use({ viewport: { width, height: 750 }, hasTouch: true });
+    test('open setup help and recover a local model without sending the draft', async ({ page }) => {
+      await arrange(page, theme);
+      const message = page.getByRole('textbox', { name: 'Message' });
+      await message.fill(draft);
+      await answer(page);
+      const refresh = page.getByRole('button', { name: 'Refresh models', exact: true });
+      const toggle = page.getByText('Connect a local model', { exact: true });
+      const link = page.getByRole('link', { name: 'Hosting → Models' });
+      await expect(refresh).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({ path: test.info().outputPath('offline.png'), animations: 'disabled' });
+      for (const control of [toggle, refresh]) {
+        const box = await control.boundingBox();
+        expect(box?.height).toBeGreaterThanOrEqual(44);
+        await expect(control).toBeInViewport({ ratio: 1 });
+      }
+      await toggle.tap();
+      await expect(link).toHaveAttribute('href', '/hosting/models');
+      await link.tap({ trial: true });
+      await expect(link).toBeInViewport({ ratio: 1 });
+      await toggle.tap();
+      await expect(link).toBeHidden();
+      await refresh.tap();
+      await answer(page);
+      await expect(page.getByText('No chat models are available on this computer.')).toBeVisible();
+      await refresh.tap();
+      await answer(page);
+      await expect(page.getByRole('button', { name: 'Model, local-model' })).toBeVisible();
+      await expect(message).toHaveText(draft);
+      expect(await page.evaluate(() => Reflect.get(window, '__discovery'))).toEqual({ lists: 3, messages: 0 });
+    });
+  });
+}

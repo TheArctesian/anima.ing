@@ -116,6 +116,15 @@
     outline-offset: calc(var(--border-focus) * -1);
   }
 
+  @media (any-pointer: coarse), (width < 40rem) {
+    button { min-block-size: var(--target-min-touch); }
+  }
+
+  @media (width < 30rem) {
+    .line { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; }
+    .line button { grid-column: 2; justify-self: start; margin-inline-start: calc(-1 * var(--space-2)); }
+  }
+
   a { color: var(--accent); }
   p { margin: 0; }
   .setup p { margin-block-start: var(--space-1); }
