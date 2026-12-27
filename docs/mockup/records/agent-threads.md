@@ -154,3 +154,5 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 - Compared: `59e30329a3e83cd9a4b6a65d51f7cc1fbcf057ea` (2026-12-27, R-538). Compared again after the Code scrolling merge. At 1280 px the light WebKit capture shows the focus outline around the proposed summary and the dark capture shows the final warning after End. The summary dialog adds no actions to the thread toolbar. Escape restores the draft. The merged keyboard scrolling checks also passed at 320 and 390 px.
 
 - Compared: `591fa8f61e0ef9dd69e38b80ea800c7fe1203ac6` (2026-12-28, DS-10). Compared the Chat reply and composer with agent-threads at 1280 px in WebKit with doubled text. The compact Reply details control expands below the long model name. Keyboard focus and the next draft remain visible in both themes.
+
+- Compared: `6d78cbb5c2b78d44d0b48352d231d7926a372c74` (2026-12-28, DS-10). Rechecked the Chat composer and reply in WebKit after the summary review merge. Timing opens below the model name at doubled text. The separate summary dialog gives Cancel initial focus and displays its proposed text before sending.
