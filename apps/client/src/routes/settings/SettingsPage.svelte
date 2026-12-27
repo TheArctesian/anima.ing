@@ -52,15 +52,13 @@
   import PhoneHub from './phone/PhoneHub.svelte';
   import PhoneLeave from './phone/PhoneLeave.svelte';
   import PhoneRunner from './phone/PhoneRunner.svelte';
-  import DeleteAccount from './app/DeleteAccount.svelte';
-  import PolicyRows from './app/PolicyRows.svelte';
-  import { isMobile } from '$lib/platform/mobile';
+  import PhoneAppRows from './app/PhoneAppRows.svelte';
   import './phone/settings.css';
 
   // The desktop rows decide each row themselves; the page only leaves out the section when none can show (UPD-006, LOG-008,
   // BLD-020).
   // The Hub section is desktop only: a browser talks only to the hub that served it (CLI-002, D-5).
-  const { updates, commandLine, processLog, builds, keyStore, mcpPermissions, stayAwake, voiceControl, localHub, localModels, runnerReport, agentThreads, accountSession } = capabilities();
+  const { updates, commandLine, processLog, builds, keyStore, mcpPermissions, stayAwake, voiceControl, localHub, localModels, runnerReport, agentThreads } = capabilities();
   // The hub on this computer: its section, and its origin for the Stay awake notice (FRN-006, AWK-005, FRN-008).
   // A hub that Anima.ing hosts has no VPN, so the page has no VPN section for it (R-222).
   let linkDevicesShown = $state(false);
@@ -106,9 +104,7 @@
       </SettingRow>
       {/if}
       <BuilderSettings />
-      <!-- The app of a phone or a tablet; an iPad has the wide layout, so the layout does not decide (R-701). -->
-      {#if keyStore && isMobile(navigator)}<PolicyRows />{/if}
-      {#if hosted && accountSession}<DeleteAccount />{/if}
+      <PhoneAppRows {hosted} />
     </SettingsSection>
   </div>
 
