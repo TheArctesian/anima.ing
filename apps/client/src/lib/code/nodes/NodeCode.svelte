@@ -27,6 +27,7 @@
   import { commandStorage, NodeSession } from './session.svelte';
   import { continuationIntent, words, workspaces, type Workspace } from './receipts';
   import '../kit/code.css';
+  import ComposerChoice from './mobile/ComposerChoice.svelte';
   import './nodes.css';
 
   import type { OpenNode } from './workspace/phone';
@@ -72,6 +73,7 @@
   const observed = $derived(continuationIntent(device, workspace));
   const continuing = $derived(continuation && (!continuation.delivery || thread === continuation.request));
   const loginProvider = $derived(continuing ? continuation?.provider ?? provider : provider);
+  const fixedProgram = $derived((projectNode && !showSettings) || (thread && (phone || continuing)));
   const activeProgram = $derived(workspace?.session?.program ?? (thread && continuing ? loginProvider : provider));
   const hubThread = $derived(thread ? session.hubThread(thread) : continuation?.sourceThread ?? session.hubThread(formerThread));
   const machineNames = $derived(new Map(machines.map((item) => [item.id, item.name])));
@@ -293,7 +295,25 @@
         {/if}
         {#if progress}<p role="status">{progress}</p>{/if}
         <textarea onpaste={(event) => files.paste(event)} aria-label={thread ? 'Message the agent' : 'Describe the coding task'} placeholder={thread ? 'Message the agent…' : phone ? 'Describe your task' : 'What would you like to build?'} bind:value={draft.text} maxlength={32000} disabled={!workspace?.enabled || sending}></textarea>
-        <div class="node-composer-foot"><Files draft={files} locked={sending || !workspace?.enabled} /><ProgramMark program={activeProgram} />{#if projectNode && !showSettings}<span>{activeProgram === 'codex' ? 'Codex' : 'Claude'}</span>{:else}{#if thread && continuing}<span>{activeProgram === 'codex' ? 'Codex' : 'Claude'}</span>{:else}<select aria-label="Agent program" bind:value={provider} disabled={thread !== null || sending}><option value="codex">Codex</option><option value="claude_code">Claude</option></select>{/if}<select aria-label="Agent permissions" bind:value={mode} disabled={thread !== null || sending}><option value="full_access">Full access</option><option value="accept_edits">Accept edits</option><option value="ask">Ask first</option></select>{/if}<button type="submit" class="node-primary" disabled={!canSend}>{session.busy ? 'Sending…' : thread ? 'Send' : phone ? 'Start' : 'Start session'}</button></div>
+        <div class="node-composer-foot">
+          <Files draft={files} locked={sending || !workspace?.enabled} />
+          {#if !phone || fixedProgram}<ProgramMark program={activeProgram} />{/if}
+          {#if fixedProgram}
+            <span>{activeProgram === 'codex' ? 'Codex' : 'Claude'}</span>
+          {:else}
+            <ComposerChoice {phone} label="Agent program" bind:value={provider} disabled={thread !== null || sending}
+              choices={{ codex: 'Codex', claude_code: 'Claude' }} />
+          {/if}
+          {#if (!projectNode || showSettings) && !(phone && thread)}
+            <ComposerChoice {phone} label="Agent permissions" bind:value={mode} disabled={thread !== null || sending}
+              choices={{ full_access: 'Full access', accept_edits: 'Accept edits', ask: 'Ask first' }} />
+          {/if}
+          <button type="submit" class="node-primary" disabled={!canSend}
+            aria-label={phone ? session.busy ? 'Sending…' : thread ? 'Send' : 'Start' : undefined}>
+            {#if phone && !session.busy}<CodeIcon name="arrow-up" size="lg" />
+            {:else}{session.busy ? 'Sending…' : thread ? 'Send' : 'Start session'}{/if}
+          </button>
+        </div>
       </form>
       {/if}
     </div>
