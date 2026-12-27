@@ -10,9 +10,9 @@ export function requestFocus() {
   }
   onDestroy(cancel);
   return {
-    remember(event: MouseEvent | undefined) {
+    remember(keyboard: boolean) {
       cancel();
-      if (event?.detail !== 0) return;
+      if (!keyboard) return;
       pending = new AbortController();
       const { signal } = pending;
       document.addEventListener('focusin', cancel, { signal });

@@ -141,9 +141,9 @@
   }
 
   const focus = requestFocus();
-  function sendAnswer(current: ControlOffer, request: string, payload: AgentThreadAnswerPayload, event?: MouseEvent): void {
+  function sendAnswer(current: ControlOffer, request: string, payload: AgentThreadAnswerPayload, keyboard: boolean): void {
     if (live !== current || answerDisabled(current.process, request)) return;
-    focus.remember(event);
+    focus.remember(keyboard);
     offeredAnswer = answerKey(current.process, request);
     const input = { thread, process: current.process, revision: current.revision, request, answer: payload };
     void answer.start((command, reentry) => submitCommand(
@@ -194,30 +194,30 @@
     {@const disabled = answerDisabled(current.process, request.id)}
     <section class="remote-control requests" class:approval={request.kind === 'approval'} aria-labelledby="remote-answer-title">
       <h2 class:single={answers.length === 1} id="remote-answer-title">Needs you{answers.length > 1 ? " · " + String(answers.length - 1) + " more" : ""}</h2>
-      <h3>{request.kind === 'approval' ? 'Approval request' : 'Question from the agent'}</h3>
-      <pre tabindex="-1" {@attach focus.subject}>{request.subject}</pre>
+      <h3 tabindex="-1" {@attach request.subject ? undefined : focus.subject}>{request.kind === 'approval' ? 'Approval request' : 'Question from the agent'}</h3>
+      {#if request.subject}<pre tabindex="-1" {@attach focus.subject}>{request.subject}</pre>{/if}
       {#if request.details}
         <RequestDetails subject={request.subject} details={request.details} />
       {/if}
       {#if request.kind === 'approval'}
         <div class="remote-actions">
           {#if request.decisions?.includes('allow_once')}
-            <FormButton size="lg" reflow {disabled} onclick={(event) => { sendAnswer(current, request.id, { kind: 'approval', decision: 'allow_once' }, event); }}>Allow once</FormButton>
+            <FormButton size="lg" reflow {disabled} onclick={(event) => { sendAnswer(current, request.id, { kind: 'approval', decision: 'allow_once' }, event.detail === 0); }}>Allow once</FormButton>
           {/if}
           {#if request.decisions?.includes('decline')}
-            <FormButton size="lg" reflow {disabled} onclick={(event) => { sendAnswer(current, request.id, { kind: 'approval', decision: 'decline' }, event); }}>Decline</FormButton>
+            <FormButton size="lg" reflow {disabled} onclick={(event) => { sendAnswer(current, request.id, { kind: 'approval', decision: 'decline' }, event.detail === 0); }}>Decline</FormButton>
           {/if}
           {#if request.decisions?.includes('allow_session')}
             {#each request.rules ?? [] as rule (rule.selector)}
               <FormButton size="lg" reflow {disabled} onclick={(event) => {
-                sendAnswer(current, request.id, { kind: 'approval', decision: 'allow_session', selector: rule.selector }, event);
+                sendAnswer(current, request.id, { kind: 'approval', decision: 'allow_session', selector: rule.selector }, event.detail === 0);
               }}><span class="remote-rule">Allow for this session · {rule.label}</span></FormButton>
             {/each}
           {/if}
         </div>
       {:else}
         {#key current.revision}
-          <QuestionAnswer {request} {disabled} send={(values) => { sendAnswer(current, request.id, { kind: 'question', answers: values }); }} />
+          <QuestionAnswer {request} {disabled} send={(values, keyboard) => { sendAnswer(current, request.id, { kind: 'question', answers: values }, keyboard); }} />
         {/key}
       {/if}
     </section>

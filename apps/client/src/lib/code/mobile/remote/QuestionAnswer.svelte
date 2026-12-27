@@ -6,14 +6,17 @@
   interface Props {
     request: ControlOffer['requests'][number];
     disabled: boolean;
-    send: (answers: AgentThreadQuestionAnswer[]) => void;
+    send: (answers: AgentThreadQuestionAnswer[], keyboard: boolean) => void;
   }
 
   const { request, disabled, send }: Props = $props();
   const formId = $props.id();
 
+  let keyboardSubmit = false;
   function answer(event: SubmitEvent & { currentTarget: HTMLFormElement }): void {
     event.preventDefault();
+    const keyboard = keyboardSubmit;
+    keyboardSubmit = false;
     if (disabled) return;
     const form = new FormData(event.currentTarget);
     const answers = (request.questions ?? []).map((question, index) => {
@@ -34,7 +37,7 @@
       return;
     }
     error = '';
-    send(answers);
+    send(answers, keyboard);
   }
 
   let error = $state('');
@@ -68,6 +71,6 @@
   {/each}
   {#if error !== ''}<p role="status">{error}</p>{/if}
   <div class="remote-actions">
-    <FormButton size="lg" tone="primary" type="submit" {disabled}>Send answer</FormButton>
+    <FormButton size="lg" tone="primary" type="submit" {disabled} onclick={(event) => { keyboardSubmit = event.detail === 0; }}>Send answer</FormButton>
   </div>
 </form>

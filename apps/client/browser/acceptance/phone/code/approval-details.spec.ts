@@ -19,6 +19,7 @@ interface Submission {
 interface Queue {
   reply: Promise<'recorded' | 'refused'>;
   reordered: boolean;
+  question?: boolean;
 }
 
 async function approval(page: Page, subject: string, details: string, queued: boolean | Queue = false) {
@@ -36,6 +37,10 @@ async function approval(page: Page, subject: string, details: string, queued: bo
     id: '876a042a-d955-4456-9bb4-c9918ec8a0b8', kind: 'approval', subject: 'Review the second request', details: command,
     decisions: ['allow_once', 'decline'], rules: [], questions: null,
   });
+  const requests = typeof queued === 'object' && queued.question ? [offer.requests[0], {
+    id: '876a042a-d955-4456-9bb4-c9918ec8a0b9', kind: 'question', subject: '', details: null, decisions: null, rules: null,
+    questions: [{ key: 'review', text: 'Which version?', many: false, freeText: false, choices: [{ id: '1', label: 'Latest' }] }],
+  }, offer.requests[1]] : offer.requests;
   await page.route(HUB_ORIGIN + '/graphql', async route => {
     const { query, variables } = route.request().postDataJSON() as { query: string; variables: { input: Submission } };
     if (query.includes('MobileRemoteAnswer')) {
@@ -46,7 +51,7 @@ async function approval(page: Page, subject: string, details: string, queued: bo
     }
     if (!query.includes('MobileRemoteControl')) return route.fallback();
     const current = typeof queued === 'object' && queued.reordered
-      ? { ...offer, revision: 2, requests: [...offer.requests].reverse() } : offer;
+      ? { ...offer, revision: 2, requests: [...requests].reverse() } : { ...offer, requests };
     return route.fulfill({ json: { data: { agentThreadControl: { thread: 'attention', offer: current } } } });
   });
   await page.goto('/code?thread=attention');
@@ -191,6 +196,28 @@ test.describe('Pending mobile Code approvals', () => {
   test.use({ signedIn: true, hasTouch: true, reducedMotion: 'reduce', viewport: { width: 320, height: 760 }, userAgent: phones[0][2] });
 
   delayedAnswers();
+
+  test('move through mixed requests by keyboard without triggering the next action', async ({ page, watch }) => {
+    const sent = await approval(page, 'Update the greeting', patch, {
+      reply: Promise.resolve('recorded'), reordered: false, question: true,
+    });
+    const region = page.getByRole('region', { name: /Needs you/ });
+    await region.getByRole('button', { name: 'Decline' }).press('Enter');
+    const heading = region.getByRole('heading', { name: 'Question from the agent' });
+    await expect(heading).toBeFocused({ timeout: 2000 });
+    await expect(heading).toBeInViewport();
+    await page.keyboard.press('Enter');
+    expect(sent).toHaveLength(1);
+    await region.getByRole('radio', { name: 'Latest' }).press('Space');
+    await region.getByRole('button', { name: 'Send answer' }).press('Enter');
+    const next = region.getByText('Review the second request', { exact: true });
+    await expect(next).toBeFocused({ timeout: 2000 });
+    await page.keyboard.press('Enter');
+    await expect(next).toBeFocused();
+    expect(sent).toHaveLength(2);
+    expect(sent[1]).toMatchObject({ answer: { kind: 'question', answers: [{ key: 'review', values: [{ id: '1' }] }] } });
+    expect(watch.pageErrors).toEqual([]);
+  });
 
   test('keep decisions separate when two live requests arrive before the thread refresh', async ({ page, watch }, info) => {
     const sent = await approval(page, 'Update the greeting', patch, true);
