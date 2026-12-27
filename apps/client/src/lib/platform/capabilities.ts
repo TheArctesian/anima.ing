@@ -36,6 +36,8 @@ export interface Capabilities {
   readonly cloudAccount: boolean;
   /** The shell shows the account sign-in page inside the app, with no code to compare (mobile plan M3-5). */
   readonly accountSession: boolean;
+  /** The App Store sells the plan of a hosted hub, and no text or link sends the person to pay elsewhere (mobile plan M5-10). */
+  readonly storePurchases: boolean;
   /** The shell reads the sessions of Claude Code and Codex of this computer as threads (THR-011). */
   readonly agentThreads: boolean;
   readonly localModels: boolean;
