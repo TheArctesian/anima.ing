@@ -93,6 +93,8 @@ for (const [width, theme, userAgent] of phones) for (const enlarged of (width ==
       await expect(source).toBeHidden();
       await expectPhoneFrame(page);
       await page.screenshot({ path: info.outputPath('closed.png'), animations: 'disabled', scale: 'css' });
+      await expect(page.locator('.conversation-heading summary')).toContainText('Needs you', { timeout: 2000 });
+      await expect(summary).toBeInViewport({ ratio: 0.99 });
       await reach(summary);
       await expect(summary).toHaveCSS('list-style-type', 'none');
       await expect(marker).toHaveCSS('transform', 'none');
@@ -124,6 +126,7 @@ for (const [width, theme, userAgent] of phones) for (const enlarged of (width ==
       await summary.tap();
       await expect(source).toBeHidden();
       for (const name of ['Allow once', 'Decline']) await reach(region.getByRole('button', { name }));
+      await page.screenshot({ path: info.outputPath('decisions.png'), animations: 'disabled', scale: 'css' });
       expect(sent).toEqual([]);
       expect(watch.pageErrors).toEqual([]);
     });

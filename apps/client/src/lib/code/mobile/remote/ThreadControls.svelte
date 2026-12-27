@@ -59,6 +59,7 @@
   const connected = $derived(connection === 'connected');
   const live = $derived(connected ? offer : null);
   const answers = $derived(live?.actions.includes('answer') === true ? live.requests.filter((request) => !answered.has(answerKey(live.process, request.id))) : []);
+  export function awaitingAnswer(): boolean { return answers.length > 0; }
   const canPrompt = $derived(live?.actions.includes('prompt') === true);
   const stopTargets = $derived(live?.actions.includes('stop') === true ? live.stopTargets : []);
   const endTargets = $derived(stopTargets.filter((target) => target.kind === 'end'));
@@ -186,7 +187,7 @@
   {#each answers.slice(0, 1) as request (answerKey(current.process, request.id))}
     {@const disabled = answerDisabled(current.process, request.id)}
     <section class="remote-control requests" class:approval={request.kind === 'approval'} aria-labelledby="remote-answer-title">
-      <h2 id="remote-answer-title">Needs you{answers.length > 1 ? " · " + String(answers.length - 1) + " more" : ""}</h2>
+      <h2 class:single={answers.length === 1} id="remote-answer-title">Needs you{answers.length > 1 ? " · " + String(answers.length - 1) + " more" : ""}</h2>
       <h3>{request.kind === 'approval' ? 'Approval request' : 'Question from the agent'}</h3>
       <pre>{request.subject}</pre>
       {#if request.details}
@@ -221,7 +222,7 @@
   <button class="session-menu" type="button" aria-label="Session controls" onclick={() => { sessionOpen = true; }}><CodeIcon name="ellipsis" size="lg" /></button>
 {/snippet}
 
-{#if hasComposer || stopTargets.length > 0 || prompt.blocked || prompt.receipt !== null || prompt.error !== null
+{#if (hasComposer && answers.length === 0) || stopTargets.length > 0 || prompt.blocked || prompt.receipt !== null || prompt.error !== null
   || answer.blocked || answer.receipt !== null || answer.error !== null || stop.blocked || stop.receipt !== null || stop.error !== null}
   <section class="conversation-actions" aria-label="Thread actions">
     {#each stopTargets.filter((target) => target.kind === 'interrupt') as target (stopKey(target))}
