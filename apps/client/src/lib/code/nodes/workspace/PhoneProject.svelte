@@ -111,17 +111,20 @@
     }
   }
 
-  async function attach(row: Workspace) {
-    if (!scope.files.files.length) return {};
-    const upload = await transfer({
-      api, device, workspace: row, thread: row.session?.request ?? null, signal: stop.signal, progress: setup.progress,
-    }, scope.files.files);
-    const fresh = await current(setup, row.workspace, row.generation);
-    if (!await setup.authorize() || !fresh?.enabled || fresh.session?.request !== row.session?.request) {
-      throw new Error('Access changed during upload. Return to Code and try again.');
+  async function revalidate(row: Workspace) {
+    const fresh = await checkWorkspace(row);
+    if (!await setup.authorize() || stop.signal.aborted) {
+      throw new Error('Your account changed. Return to Code and try again.');
     }
     verifyDelivery(row, fresh);
-    return upload;
+  }
+
+  async function attach(row: Workspace) {
+    if (!scope.files.files.length) return {};
+    return transfer({
+      api, device, workspace: row, thread: row.session?.request ?? null, signal: stop.signal, progress: setup.progress,
+      verifyUpload: () => revalidate(row),
+    }, scope.files.files);
   }
 
   async function authorizedSession(fresh: Workspace) {
@@ -130,7 +133,10 @@
     if (session.error || !await setup.authorize() || stop.signal.aborted) {
       throw new Error(session.error || 'Your account changed. Return to Code and try again.');
     }
-    if (fresh.session || scope.files.files.length) await api.messageTerms({ device, program });
+    if (fresh.session || scope.files.files.length) {
+      await api.messageTerms({ device, program });
+      await revalidate(fresh);
+    }
     return session;
   }
 

@@ -12,6 +12,8 @@ interface Target {
   signal: AbortSignal;
   progress: (text: string) => void;
   current?: () => boolean;
+  /** Keep uploaded files eligible for cleanup until the caller verifies the destination. */
+  verifyUpload?: () => Promise<void>;
 }
 
 function matches(value: unknown, request: string, target: Target) {
@@ -69,6 +71,10 @@ export async function transfer(target: Target, files: readonly File[]) {
       attachments.push(result.id);
     }
     target.signal.throwIfAborted();
+    if (target.verifyUpload) {
+      await target.verifyUpload();
+      target.signal.throwIfAborted();
+    }
     return { attachments, ...(!target.thread && attachments.length ? { draft: key } : {}) };
   } catch (error) {
     for (const attachment of attachments) void send({ call: 'unattach', attachment }).catch(() => undefined);
