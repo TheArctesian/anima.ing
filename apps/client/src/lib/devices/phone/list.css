@@ -11,6 +11,16 @@
   padding-block-start: max(var(--space-1), var(--visual-block-start, 0px));
 }
 
+/* With the keyboard up, keep the no-match heading and reset action together.
+   The search icon and repeated instruction can return when editing ends. */
+:root[data-keyboard] .phone-devices-head:has(input:not(:placeholder-shown)) ~ .results.phone .empty {
+  padding: var(--space-2) 0;
+}
+
+:root[data-keyboard] .phone-devices-head:has(input:not(:placeholder-shown)) ~ .results.phone .empty > :is(span, p) {
+  display: none;
+}
+
 .phone-devices-head .device-actions {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
