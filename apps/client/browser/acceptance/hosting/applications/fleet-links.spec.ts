@@ -41,13 +41,14 @@ for (const width of [320, 390]) {
       await host.focus();
       await page.keyboard.press('Tab');
       await expect(inspect).toBeFocused();
-      await page.screenshot({ path: test.info().outputPath('connections.png'), scale: 'css', animations: 'disabled' });
       for (const link of [host, inspect]) {
         await expect.poll(() => link.evaluate(node => {
           const { x, width, height, top, bottom } = node.getBoundingClientRect();
           return height >= 44 && [top + 2, bottom - 2].every(y => node.contains(document.elementFromPoint(x + width / 2, y)));
         })).toBe(true);
       }
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({ path: test.info().outputPath('connections.png'), scale: 'css', animations: 'disabled' });
       if (width === 320) {
         await page.keyboard.press('Enter');
         await expect(page).toHaveURL(details);
