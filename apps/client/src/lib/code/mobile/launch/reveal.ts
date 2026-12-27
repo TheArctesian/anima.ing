@@ -12,7 +12,12 @@ export function revealDraft(field: HTMLTextAreaElement) {
   observer.observe(field);
 
   const fit = () => {
-    if (document.activeElement === field) field.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    if (document.activeElement !== field) return;
+    // Keep the actions in reach when possible. A tall draft still needs the caret in view.
+    const height = window.visualViewport?.height ?? window.innerHeight;
+    const form = field.form;
+    const target = form && form.getBoundingClientRect().height <= height ? form : field;
+    target.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   };
   window.visualViewport?.addEventListener('resize', fit);
   return () => {

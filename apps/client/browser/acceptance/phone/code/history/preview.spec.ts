@@ -74,7 +74,9 @@ async function uncovered(input: Locator) {
 async function resumeDraft(page: Page, input: Locator, width: number, path: string) {
   await uncovered(input);
   await expect(input).not.toBeFocused();
-  await uncovered(page.getByRole('button', { name: 'Start thread', exact: true }));
+  const send = page.getByRole('button', { name: 'Start thread', exact: true });
+  const agent = page.getByRole('button', { name: 'Choose agent and access' });
+  await uncovered(send);
   await input.tap();
   const caret = await input.evaluate(el => (el as HTMLTextAreaElement).selectionStart);
   await page.setViewportSize({ width, height: 440 });
@@ -83,7 +85,22 @@ async function resumeDraft(page: Page, input: Locator, width: number, path: stri
   const draft = 'Check the billing page';
   await input.press('!');
   await expect(input).toHaveValue(draft.slice(0, caret) + '!' + draft.slice(caret));
-  await page.screenshot({ path: path, scale: 'css', animations: 'disabled' });
+  await uncovered(agent);
+  await uncovered(send);
+  await page.screenshot({ path, scale: 'css', animations: 'disabled' });
+  // Prioritise the draft when there is less space than the full composer needs.
+  await page.setViewportSize({ width, height: 240 });
+  await uncovered(input);
+  await expect(input).toBeFocused();
+  await page.setViewportSize({ width, height: 440 });
+  await uncovered(input);
+  await uncovered(agent);
+  await uncovered(send);
+  await page.setViewportSize({ width, height: 800 });
+  await uncovered(input);
+  await uncovered(send);
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue(draft.slice(0, caret) + '!' + draft.slice(caret));
 }
 
 async function target(button: Locator) {
