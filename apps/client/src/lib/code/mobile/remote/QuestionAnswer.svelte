@@ -68,31 +68,36 @@
 
 <form onsubmit={answer} onfocusin={revealAnswer}>
   {#each request.questions ?? [] as question, index (question.key)}
-    <fieldset {disabled} oninput={(event) => { edit(event, index); }} aria-describedby={invalid === index ? formId : undefined}>
+    {@const errorId = invalid === index ? formId + '-error-' + String(index) : undefined}
+    {@const validation = { 'aria-describedby': errorId, 'aria-invalid': invalid === index }}
+    <fieldset {disabled} oninput={(event) => { edit(event, index); }}>
       <legend>{question.text}</legend>
+      {#if errorId}
+        <p role="status" id={errorId}>Answer each question before sending. Still unanswered — {question.text}</p>
+      {/if}
       {#each question.choices as choice, choiceIndex (choice.id)}
         <label class="remote-choice">
           {#if question.many}
-            <input type="checkbox" name="choice-{index}" value={String(choiceIndex)} />
+            <input {...validation} type="checkbox" name="choice-{index}" value={String(choiceIndex)} />
           {:else}
-            <input type="radio" name="choice-{index}" value={String(choiceIndex)} />
+            <input {...validation} type="radio" name="choice-{index}" value={String(choiceIndex)} />
           {/if}
           {choice.label}
         </label>
       {/each}
       {#if question.freeText}
         {#if !question.many && question.choices.length > 0}
-          <label class="remote-choice"><input type="radio" name="choice-{index}" value="free-text" /> Write an answer</label>
-          <textarea aria-describedby={invalid === index ? formId : undefined} aria-invalid={invalid === index} aria-label="Written answer for {question.text}" name="text-{index}" rows="2"></textarea>
+          <label class="remote-choice"><input {...validation} type="radio" name="choice-{index}" value="free-text" /> Write an answer</label>
+          <textarea {...validation} aria-label="Written answer for {question.text}" name="text-{index}" rows="2"></textarea>
         {:else}
           <label for="{formId}-{index}">Write an answer
-            <textarea aria-describedby={invalid === index ? formId : undefined} aria-invalid={invalid === index} id="{formId}-{index}" name="text-{index}" rows="2"></textarea>
+            <textarea {...validation} id="{formId}-{index}" name="text-{index}" rows="2"></textarea>
           </label>
         {/if}
       {/if}
     </fieldset>
   {/each}
-  {#if invalid !== null}<p id={formId} role="status">Answer each question. Choose one answer when the question only accepts one.</p>{/if}
+  {#if invalid === -1}<p role="status">No questions are available to answer.</p>{/if}
   <div class="remote-actions">
     <FormButton reflow size="lg" tone="primary" type="submit" {disabled}>Send answer</FormButton>
   </div>
