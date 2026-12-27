@@ -47,6 +47,14 @@
     void tick().then(() => controls?.querySelector<HTMLElement>(target)?.focus());
   });
 
+  function clearFilters(event: MouseEvent): void {
+    store.machine = '';
+    store.show = 'all';
+    store.search = '';
+    // The reset button disappears. Return keyboard users to the field without opening a touch keyboard.
+    if (event.detail === 0) controls?.querySelector<HTMLInputElement>('input[type="search"]')?.focus();
+  }
+
   function step(offset: number): void {
     key = resources[index + offset]?.row.key ?? '';
   }
@@ -78,7 +86,7 @@
     <div class="empty">
       <span role="status">{store.places.length === 0 ? 'No machines found.' : 'No resources match in the available reports.'}</span>
       {#if store.search !== '' || store.machine !== '' || store.show !== 'all'}
-        <FormButton size="sm" onclick={() => { store.machine = ''; store.show = 'all'; store.search = ''; }}>Clear filters</FormButton>
+        <FormButton size="sm" onclick={clearFilters}>Clear filters</FormButton>
       {/if}
     </div>
   {/if}
