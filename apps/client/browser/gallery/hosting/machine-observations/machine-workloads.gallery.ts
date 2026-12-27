@@ -191,13 +191,19 @@ for (const mode of modes) {
     await expect(compare.getByText(target.name, { exact: true })).toBeVisible();
     await compare.getByLabel('Context tokens').fill('4096');
     await compare.getByRole('button', { name: 'Estimate' }).click();
-    if (withStorage) await expect(compare.getByText('4,096 tokens', { exact: true })).toBeVisible();
-    else await expect(compare.getByText('The hub has no hardware estimate for this machine.')).toBeVisible();
+    const estimate = withStorage
+      ? compare.getByText('4,096 tokens', { exact: true })
+      : compare.getByText('The hub has no hardware estimate for this machine.');
+    await expect(estimate).toBeVisible();
+    const sheet = page.getByRole('dialog', { name: model.name, exact: true });
+    if (mode.width === 390) {
+      await expect(sheet).toBeVisible();
+      await expect(sheet).toHaveCSS('opacity', '1');
+    }
     await compare.scrollIntoViewIfNeeded();
+    await expect(estimate).toBeInViewport({ ratio: 1 });
     await page.screenshot({ animations: 'disabled', path: `${FOLDER}${mode.folder}-fit.png` });
     if (mode.width === 390) {
-      const sheet = page.getByRole('dialog', { name: model.name, exact: true });
-      await expect(sheet).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(sheet).toBeHidden();
     }
