@@ -15,6 +15,7 @@ for (const width of [320, 390]) {
     test.use({ signedIn: true, hasTouch: true, reducedMotion: 'reduce', viewport: { width, height: 740 } });
     test('H129: keyboard and touch open the matching machine and route from application details', async ({ page, watch }) => {
       await page.addInitScript(value => localStorage.setItem('anima.theme', value), width === 320 ? 'dark' : 'light');
+      let routeReads = 0;
       await onOperations(page, ['Containers'], request => {
         const { variables } = request.request().postDataJSON() as { variables: { deviceId: string } };
         if (variables.deviceId !== deviceId) return request.fallback();
@@ -24,10 +25,13 @@ for (const width of [320, 390]) {
           composeAdoptedWorkingDir: null, composeService: 'web', composeProjectState: 'RUNNING', actionsAvailable: false }];
         return request.fulfill({ json: { data: { containers } } });
       });
-      await onOperations(page, ['ApplicationRoutes'], request => request.fulfill({ json: { data: {
-        applicationRoutes: [route, { ...route, id: 'other', name: 'wrong.example.test', deviceId: DEVICE_IDS.nas }],
-        devices: { edges: [{ node: { id: deviceId, name: 'gpu-box' } }] },
-      } } }));
+      await onOperations(page, ['ApplicationRoutes'], request => {
+        routeReads += 1;
+        return request.fulfill({ json: { data: {
+          applicationRoutes: [route, { ...route, id: 'other', name: 'wrong.example.test', deviceId: DEVICE_IDS.nas }],
+          devices: { edges: [{ node: { id: deviceId, name: 'gpu-box' } }] },
+        } } });
+      });
       await page.goto('/hosting');
       const open = page.getByRole('button', { name: 'photos on gpu-box', exact: true });
       await expect(open).toBeVisible();
@@ -48,6 +52,7 @@ for (const width of [320, 390]) {
         })).toBe(true);
       }
       await page.evaluate(() => document.fonts.ready);
+      expect(routeReads).toBe(1);
       await page.screenshot({ path: test.info().outputPath('connections.png'), scale: 'css', animations: 'disabled' });
       if (width === 320) {
         await page.keyboard.press('Enter');

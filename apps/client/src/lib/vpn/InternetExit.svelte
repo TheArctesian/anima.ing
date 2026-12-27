@@ -75,7 +75,7 @@
     return local.value.publicKey;
   }
 
-  async function connect(key: string): Promise<void> {
+  async function connect(key: string, byOperator = true): Promise<void> {
     const node = nodes.find((item) => item.key === key);
     if (busy || ordering || !node || (active && status.options?.target === key)) return;
     const cancelled = pendingAttempt();
@@ -89,7 +89,7 @@
       const secret = await requestExit(hub, key, source);
       if (disposed || cancelled()) return;
       status = await changeExit('connect', secret, {
-        session: '', ...options, node: node.name, target: key, caller: source, hub: hub.address.origin,
+        session: '', ...options, node: node.name, target: key, caller: source, hub: hub.address.origin, ...(byOperator ? { startedBy: 'operator' as const } : {}),
       });
       remember(origin, status);
       write(origin, '.pause', '');
@@ -153,7 +153,7 @@
       : '';
     const added = pending && nodes.find((item) => item.name === pending);
     if (added) {
-      await connect(added.key);
+      await connect(added.key, false);
     } else if (pending && Date.now() > deadline) {
       pending = '';
       error = 'Node has not joined yet. Check the order with your provider. Charges continue until deleted.';

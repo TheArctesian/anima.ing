@@ -145,6 +145,10 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 
 - Compared: `08732322752321eb5e758406625d79973d0ded65` (2026-12-27). WebKit at 390 px shows a highlighted TypeScript example followed by signed green additions and red deletions. At doubled text the selected model and search stay readable. The desktop workspace file keeps line numbers and distinct syntax colours on the dark background. All 45 source, picker and workspace checks passed.
 
+- Compared: `6e33647e686264900e639581763307409d8b1a2b` (2026-12-27, R-538). The thread mockup shows focus rings on inbox controls but has no summary confirmation frame. In light and dark WebKit at 1280 px, the overflowing summary has the same focus color and weight, with the ring outside the text. End reveals the last warning. Escape restores the draft and focus without sending. Short text adds no Tab stop.
+
 - Compared: `69d980e0b25915bc650477f4ba6c0167ee487d92` (2026-12-27, DS-10). Reviewed keyboard return in narrow WebKit at 320 px doubled text and 390 px default text. Both show the final reply, focus ring and unchanged draft. The transient title tooltip stays in the header. Home and End now move the focused transcript even when its composer resizes.
 
 - Compared: `477b546e527c10388513f9601054d22bf11ffcfc` (2026-12-27, DS-10). Verified the extracted focus handler in narrow WebKit at 320 px with doubled text and 390 px with normal text. Home reveals the first prompt and the return control clears the draft with a visible keyboard ring. The header tooltip remains outside the transcript. All three repetitions passed in each browser.
+
+- Compared: `59e30329a3e83cd9a4b6a65d51f7cc1fbcf057ea` (2026-12-27, R-538). Compared again after the Code scrolling merge. At 1280 px the light WebKit capture shows the focus outline around the proposed summary and the dark capture shows the final warning after End. The summary dialog adds no actions to the thread toolbar. Escape restores the draft. The merged keyboard scrolling checks also passed at 320 and 390 px.

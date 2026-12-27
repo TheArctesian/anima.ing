@@ -67,7 +67,7 @@ it('offers only live peers and connects without displaying the credential', asyn
     click('Quick Connect');
     await vi.waitFor(() => expect(document.body.textContent).toContain('Disconnect'));
     expect(request).toHaveBeenCalledWith(expect.anything(), { target: 'peer', caller: 'test-device' }, 45000);
-    expect(shell.invoke).toHaveBeenCalledWith('link_exit', { action: 'connect', value: 'synthetic-code', options: expect.objectContaining({ node: 'Paris', killSwitch: true, publicIp: false }) });
+    expect(shell.invoke).toHaveBeenCalledWith('link_exit', { action: 'connect', value: 'synthetic-code', options: expect.objectContaining({ node: 'Paris', killSwitch: true, publicIp: false, startedBy: 'operator' }) });
     expect(document.body.textContent).not.toContain('synthetic-code');
     expect(document.body.textContent).toContain('2.0 KiB received');
     expect(document.body.textContent).toContain('00:01:05');
@@ -134,7 +134,7 @@ it('enrolls a rented node and connects when it reports presence', async () => {
     flushSync();
     click('Rent and connect');
     await vi.waitFor(() => expect(purchased).toBe(true));
-    await vi.waitFor(() => expect(shell.invoke).toHaveBeenCalledWith('link_exit', { action: 'connect', value: 'private', options: expect.objectContaining({ node: label }) }), { timeout: 6500 });
+    await vi.waitFor(() => expect(shell.invoke).toHaveBeenCalledWith('link_exit', { action: 'connect', value: 'private', options: expect.not.objectContaining({ startedBy: 'operator' }) }), { timeout: 6500 });
     expect(document.body.textContent).not.toMatch(/one-use|private|SSH/);
   } finally {
     await unmount(app);

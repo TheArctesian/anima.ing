@@ -66,34 +66,41 @@ async function review(page: Page, touch: boolean, composer: Locator): Promise<Lo
   return dialog;
 }
 
+async function openDraft(page: Page, theme: string, recap: string) {
+  const context = page.context();
+  await installDesktopShell(context, { ...EVERY_STATE, plainChat: first });
+  await (await installSyntheticHub(context)).signIn();
+  await page.addInitScript(choice => localStorage.setItem('anima.theme', choice), theme);
+  await page.emulateMedia({ reducedMotion: theme === 'light' ? 'reduce' : 'no-preference' });
+  await page.goto(`${HUB_ORIGIN}/code`);
+  await page.getByRole('button', { name: 'Chat mode', exact: true }).click();
+  const composer = page.getByRole('form', { name: 'Chat composer' });
+  const message = composer.getByRole('textbox', { name: 'Message' });
+  const send = composer.getByRole('button', { name: 'Send', exact: true });
+  const replies = page.getByRole('article', { name: 'Reply from local-model' });
+  await expect(composer.getByRole('button', { name: 'Model, local-model' })).toBeVisible();
+  await message.fill(first.prompt);
+  await message.press('Enter');
+  await expect(replies).toContainText('No outages.');
+  await expect(send).toBeVisible();
+  await page.evaluate(capture, { summary: recap, reply });
+  return { composer, message, send, replies };
+}
+
 for (const touch of [false, true]) {
   const viewport = touch ? { width: 390, height: 844 } : { width: 1280, height: 800 };
   test.describe(`DS-10: Chat summary at ${String(viewport.width)}px`, () => {
     test.use({ viewport, hasTouch: touch });
     for (const theme of ['dark', 'light']) {
-      test(`restore the draft on cancel and send only with consent in ${theme}`, async ({ page, context }, info) => {
-        await installDesktopShell(context, { ...EVERY_STATE, plainChat: first });
-        await (await installSyntheticHub(context)).signIn();
-        await page.addInitScript(choice => localStorage.setItem('anima.theme', choice), theme);
-        await page.emulateMedia({ reducedMotion: theme === 'light' ? 'reduce' : 'no-preference' });
-        await page.goto(`${HUB_ORIGIN}/code`);
-        await page.getByRole('button', { name: 'Chat mode', exact: true }).click();
-        const composer = page.getByRole('form', { name: 'Chat composer' });
-        const message = composer.getByRole('textbox', { name: 'Message' });
-        const send = composer.getByRole('button', { name: 'Send', exact: true });
-        const replies = page.getByRole('article', { name: 'Reply from local-model' });
-        await expect(composer.getByRole('button', { name: 'Model, local-model' })).toBeVisible();
-        await message.fill(first.prompt);
-        await message.press('Enter');
-        await expect(replies).toContainText('No outages.');
-        await expect(send).toBeVisible();
-        await page.evaluate(capture, { summary, reply });
+      test(`restore the draft on cancel and send only with consent in ${theme}`, async ({ page }, info) => {
+        const { composer, message, send, replies } = await openDraft(page, theme, summary);
         await message.fill('Reading. '.repeat(380));
         await expect(composer.getByRole('alert')).toContainText('This message exceeds the estimated context budget.');
         await expect(send).toBeDisabled();
         await message.fill(draft);
         await expect(composer).toContainText('Review it before sending.');
         const dialog = await review(page, touch, composer);
+        if (!touch) expect(await dialog.locator('pre').evaluate(node => node.tabIndex)).toBe(-1);
         await page.screenshot({ path: info.outputPath('review.png'), animations: 'disabled' });
         const pending = await recorded(page);
         expect(pending.fragments.join('')).toBe('\nUser: ' + first.prompt + '\nAssistant: ' + first.reply);
@@ -122,5 +129,56 @@ for (const touch of [false, true]) {
         ]]);
       });
     }
+  });
+}
+
+function warningVisible(region: Locator, warning: string) {
+  return region.evaluate((node, text) => {
+    const content = node.firstChild;
+    if (!(content instanceof Text) || !content.data.endsWith(text)) return false;
+    const range = document.createRange();
+    range.setStart(content, content.length - text.length);
+    range.setEnd(content, content.length);
+    const bounds = node.getBoundingClientRect();
+    const rects = [...range.getClientRects()];
+    return rects.length > 0 && rects.every(rect =>
+      rect.top >= bounds.top && rect.bottom <= bounds.bottom &&
+      node.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)));
+  }, warning);
+}
+
+for (const theme of ['light', 'dark']) {
+  test('Keyboard review reaches the final summary warning before cancelling in ' + theme, async ({ page }, info) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    const warning = 'Warning: backup missing.';
+    const lines = Array.from({ length: 28 }, (_, i) => 'Disk ' + String(i + 1) + ': OK');
+    const recap = [summary, ...lines, warning].join('\n');
+    const { composer, message, send, replies } = await openDraft(page, theme, recap);
+    await message.fill(draft);
+    const dialog = await review(page, false, composer);
+    const region = dialog.locator('pre');
+    await expect(region).toHaveText(recap);
+    expect(await region.evaluate(node => node.scrollHeight > node.clientHeight)).toBe(true);
+    expect(await warningVisible(region, warning)).toBe(false);
+    await page.keyboard.press('Shift+Tab');
+    await page.screenshot({ path: info.outputPath('focus.png'), animations: 'disabled', scale: 'css' });
+    await expect(region).toBeFocused();
+    await expect(region).toHaveAccessibleName('Proposed summary');
+    await expect(region).toHaveRole('region');
+    await expect(region).toHaveCSS('outline-style', 'solid');
+    await page.keyboard.press('End');
+    await expect.poll(() => warningVisible(region, warning)).toBe(true);
+    await expect(region).toBeFocused();
+    await page.screenshot({ path: info.outputPath('warning.png'), animations: 'disabled', scale: 'css' });
+    const pending = await recorded(page);
+    expect(pending.sent).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(message).toBeFocused();
+    await expect(message).toHaveText(draft);
+    await expect(send).toBeEnabled();
+    await expect(replies).toHaveCount(1);
+    expect(await recorded(page)).toEqual(pending);
+    await page.screenshot({ path: info.outputPath('restored.png'), animations: 'disabled', scale: 'css' });
   });
 }
