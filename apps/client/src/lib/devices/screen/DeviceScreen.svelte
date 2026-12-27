@@ -235,7 +235,8 @@
 </div>
 </div>
 
-{#if mapShown}
+<!-- The workspace reserves the map area. Only a resolved list can say how many devices are mapped. -->
+{#if mapShown && list !== null}
   <DeviceAtlas {active} devices={shownDevices} {currentId} hubOrigin={hub.address.origin} scoped={scope !== null} onScope={(ids) => { scope = ids; }} />
 {/if}
 

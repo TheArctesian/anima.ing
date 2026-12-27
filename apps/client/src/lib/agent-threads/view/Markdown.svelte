@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SourceCode from '$lib/code/syntax/SourceCode.svelte';
   import { markdownBlocks } from './markdown';
   import InlineText from './markdown/InlineText.svelte';
   import MarkdownTable from './markdown/MarkdownTable.svelte';
@@ -17,7 +18,7 @@
 <div class="markdown">
   {#each blocks as block, index (index)}
     {#if block.kind === 'code'}
-      <pre data-language={block.language === '' ? undefined : block.language}><code>{block.text}</code></pre>
+      <pre data-language={block.language === '' ? undefined : block.language}><code><SourceCode text={block.text} language={block.language} /></code></pre>
     {:else if block.kind === 'heading'}
       <p class="heading" role="heading" aria-level={Math.min(block.level + 2, 6)}><InlineText parts={block.inline} /></p>
     {:else if block.kind === 'list'}

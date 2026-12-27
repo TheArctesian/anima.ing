@@ -1,3 +1,4 @@
+import { expectPhoneFrame } from '../../../gallery/code-phone/phone-frame';
 import { expect, test } from '../../../test-hub';
 import { installDesktopShell } from '../../../gallery/threads/desktop-shell';
 import { EVERY_STATE } from '../../../gallery/threads/scenario';
@@ -18,8 +19,7 @@ for (const [device, width, theme, userAgent] of devices) {
       const messages = page.getByRole('list', { name: 'Recent messages' });
       await expect(messages).toBeVisible();
       await expect(page.getByRole('textbox', { name: 'Follow-up' })).toBeVisible();
-      await expect(page.locator('html[data-titlebar], [role="group"][aria-label="Window"]')).toHaveCount(0);
-      await expect(page.getByRole('button', { name: /^(Minimise|Maximise|Restore|Close) window$/ })).toHaveCount(0);
+      await expectPhoneFrame(page);
       await page.evaluate(() => document.fonts.ready);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       const toolbar = page.getByRole('navigation', { name: 'Code thread' });
@@ -27,6 +27,14 @@ for (const [device, width, theme, userAgent] of devices) {
       await expect(toolbar.getByRole('link', { name: 'New thread' })).toBeInViewport({ ratio: 1 });
       expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(844);
       await page.screenshot({ path: info.outputPath('mobile.png'), scale: 'css', animations: 'disabled' });
+      await page.setViewportSize({ width: 844, height: width });
+      await expectPhoneFrame(page);
+      const history = toolbar.getByRole('button', { name: 'History', exact: true });
+      await expect(history).toBeInViewport({ ratio: 1 });
+      await history.tap();
+      await expect(page.getByRole('dialog', { name: 'History' })).toBeVisible();
+      await expectPhoneFrame(page);
+      await page.screenshot({ path: info.outputPath('landscape-history.png'), scale: 'css', animations: 'disabled' });
       expect(watch.pageErrors).toEqual([]);
     });
   });

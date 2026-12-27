@@ -11,7 +11,7 @@ const PAUSED = 'Just-in-time use, such as compute, is paused until 1 December. Y
 function rows(budget: Record<string, unknown>): (string | null)[][] {
   const usage = parseMonthly(withBudget(budget).budget);
   if (usage === null) throw new Error('the budget is given');
-  return monthlyRows(usage, 'en-US').map((row) => [row.label, row.value, row.hint]);
+  return monthlyRows(usage, false, 'en-US').map((row) => [row.label, row.value, row.hint]);
 }
 
 describe('the monthly usage of the account (R-906, HM-T69, contracts/account-usage.md Section 2.1)', () => {
