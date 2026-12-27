@@ -41,8 +41,10 @@ for (const phone of [true, false]) {
       await expect(messages.locator('pre code')).toHaveText('bun install');
       const lists = messages.locator('ol');
       await expect(lists).toHaveCount(3);
-      expect(await lists.evaluateAll(nodes => nodes.map(node => [node.start, node.children.length]))).toEqual([[1, 1], [2, 2], [4, 1]]);
-      await expect(messages.locator('ul').filter({ hasText: 'Keep the terminal' })).not.toHaveAttribute('start');
+      expect(await lists.evaluateAll(nodes => nodes.map(node => [node instanceof HTMLOListElement ? node.start : null, node.children.length]))).toEqual([[1, 1], [2, 2], [4, 1]]);
+      const bullets = messages.locator('ul').filter({ hasText: 'Keep the terminal' });
+      await expect(bullets).toBeVisible();
+      await expect(bullets).not.toHaveAttribute('start');
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({ path: info.outputPath('steps.png'), scale: 'css', animations: 'disabled' });
       expect(watch.pageErrors).toEqual([]);
