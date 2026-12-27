@@ -35,6 +35,8 @@
     shortcut?: string;
     /** Open from the start, for the specimen page; a shortcut of the composer can set it too. */
     open?: boolean;
+    /** A keyboard command can open the picker without going through the footer chip. */
+    onEscape?: (() => void) | undefined;
     /** The edge of the trigger the popup lines up with: `end` in the wide footer, `start` in the resting row (03 B.6.4). */
     align?: 'start' | 'end';
     /** The footer's chip, or the small chip of the resting row. */
@@ -47,7 +49,7 @@
     onAsk?: (() => void) | undefined;
   }
 
-  let { draft, chatOnly = false, catalogue, value, onChange, can, shortcut, open = $bindable(false), align = 'start', size = 'sm', effortDisplay = 'label', onFavourite, onAsk }: Props = $props();
+  let { draft, chatOnly = false, catalogue, value, onChange, can, shortcut, onEscape, open = $bindable(false), align = 'start', size = 'sm', effortDisplay = 'label', onFavourite, onAsk }: Props = $props();
   const id = $props.id();
   const desktop = localPicker();
   const offeredHandoff = getContext<(() => Handoff | undefined) | undefined>(HANDOFF);
@@ -158,7 +160,11 @@
     if (intent.to === 'pass' || (chatOnly && intent.to === 'tab')) return;
     event.preventDefault();
     event.stopPropagation();
-    if (intent.to === 'close') close();
+    if (intent.to === 'close' && onEscape) {
+      const resume = onEscape;
+      open = false;
+      resume();
+    } else if (intent.to === 'close') close();
     else if (intent.to === 'tab') {
       query = '';
       toTab(nextTab(catalogue, tab, intent.direction));
@@ -188,7 +194,7 @@
     /* In Chat the width follows the lit row, so the popup holds on to the edge that meets its trigger. */
     if (chatOnly && align === 'end') element.style.insetInlineEnd = `${String(document.documentElement.clientWidth - spot.left - element.offsetWidth)}px`;
     else element.style.insetInlineStart = `${String(spot.left)}px`;
-    element.style.insetBlockStart = `${String(spot.top)}px`;
+    element.style.insetBlockStart = `max(var(--code-composer-picker-titlebar), ${String(spot.top)}px)`;
   }
 </script>
 
@@ -294,7 +300,7 @@
     z-index: var(--layer-popover);
     flex-direction: column;
     max-inline-size: calc(100vw - var(--space-8));
-    max-block-size: calc(100vh - var(--space-8));
+    max-block-size: calc(100vh - max(var(--space-8), var(--code-composer-picker-titlebar)));
     margin-block-end: var(--space-1);
     border: var(--border-thin) solid var(--border-strong);
     border-radius: var(--radius-md);
