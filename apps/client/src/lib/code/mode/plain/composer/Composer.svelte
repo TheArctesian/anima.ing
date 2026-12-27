@@ -1,5 +1,6 @@
 <script lang="ts">
   import '../../../composer/composer.css';
+  import './phone-picker.css';
   import { dropZone } from '../../../composer/attachments/drop';
   import { CAN, cannot } from '../../../composer/draft';
   import Editor from '../../../composer/editor/Editor.svelte';

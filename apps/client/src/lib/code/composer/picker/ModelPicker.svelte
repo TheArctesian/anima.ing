@@ -8,6 +8,7 @@
   import { popover } from '$lib/motion/roles/transitions';
   import { isMac } from '$lib/platform/mac';
   import Control from '../Control.svelte';
+  import IconButton from '../../kit/IconButton.svelte';
   import type { Can } from '../draft';
   import { EVERY, FAVOURITES, chosenModel, describeEffort, jumpKeys, litRow, modelKey, nextRow, nextTab, openingTab, pickModel, rowsOf } from './catalogue';
   import type { Catalogue, Choice, Model, Row } from './catalogue';
@@ -164,22 +165,20 @@
     } else activate(rows.find((row) => row.key === jumpKeys(rows)[intent.index]));
   }
 
-  function onOutside(event: PointerEvent): void {
-    if (open && root !== undefined && event.target instanceof Node && !root.contains(event.target)) open = false;
-  }
-
-  /* Focus went on, out of the trigger and the popup, as after Tab: the popup would stay open where Escape cannot reach it. */
-  function onFocusOut(event: FocusEvent): void {
-    if (open && event.relatedTarget instanceof Node && root?.contains(event.relatedTarget) === false) open = false;
-  }
-
-  function onTrigger(): void {
-    if (can.can) open = !open;
+  // A pointer press or a Tab out of the picker dismisses it. Keep it open across internal focus changes.
+  function onOutside(event: PointerEvent | FocusEvent): void {
+    const target = event.type === 'focusout' ? event.relatedTarget : event.target;
+    if (open && target instanceof Node && root?.contains(target) === false) open = false;
   }
 
   function place(element: HTMLElement): void {
     panel = element;
     if (trigger === undefined) return;
+    if (chatOnly && matchMedia('(width < 40rem)').matches) {
+      element.style.insetInlineEnd = '';
+      element.style.insetBlockStart = '';
+      return;
+    }
     const spot = menuPlace(
       trigger.getBoundingClientRect(),
       { width: element.offsetWidth, height: element.offsetHeight },
@@ -194,11 +193,7 @@
 </script>
 
 <svelte:document onpointerdown={onOutside} />
-<svelte:window
-  onresize={() => {
-    if (open && panel !== undefined) place(panel);
-  }}
-/>
+<svelte:window onresize={() => { if (open && panel !== undefined) place(panel); }} />
 
 {#snippet chip()}
   <Control
@@ -211,7 +206,7 @@
     aria-disabled={can.can ? undefined : 'true'}
     aria-describedby={can.can ? undefined : `${id}-why`}
     bind:element={trigger}
-    onclick={onTrigger}
+    onclick={() => { if (can.can) open = !open; }}
   >
     <ChoiceLabel {chatOnly} {provider} {name} {summary} {size} unavailable={model?.can.can === false} />
   </Control>
@@ -219,13 +214,14 @@
 
 <!-- The model and effort trigger of the composer and its popup (03 A.2, A.3, B.6.4): the rail of providers, the search
      and the list, the effort column, and a foot with the speed and the permissions. It opens over the trigger. -->
-<span class="root" bind:this={root} onfocusout={onFocusOut}>
+<span class="root" bind:this={root} onfocusout={onOutside}>
   <!-- The reason on the control itself: a tip describes its wrapper, and only while it shows. -->
   {#if !can.can}<span id="{id}-why" hidden>{can.reason}</span>{/if}
   <!-- T3 Code `ProviderModelPicker.tsx:275-281`: the model, the effort and the shortcut; ours gives the reason when it cannot open. -->
   <Tooltip text={can.can ? [name, summary.detail, shortcut ?? ''].filter((part) => part !== '').join(' · ') : can.reason}>{@render chip()}</Tooltip>
   {#if open && can.can}
-    <div class="popup" id="{id}-popup" role="dialog" aria-label="Model" tabindex="-1" onkeydown={onPopupKey} transition:popover={{ from: trigger }} {@attach place}>
+    <div class="popup" data-chat-model={chatOnly || undefined} id="{id}-popup" role="dialog" aria-label="Model" tabindex="-1" onkeydown={onPopupKey} transition:popover={{ from: trigger }} {@attach place}>
+      {#if chatOnly}<span class="dismiss"><IconButton label="Close model picker" icon="x" onclick={close} /></span>{/if}
       <div class="body" class:local={local !== undefined}>
         <div class="models">
           {#if !chatOnly && !searching && catalogue.providers.length > 0}
