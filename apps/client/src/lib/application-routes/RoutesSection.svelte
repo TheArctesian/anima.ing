@@ -30,7 +30,10 @@
     const frame = requestAnimationFrame(() => {
       announced = note;
       const active = document.activeElement;
-      if (active !== document.body && !status.parentElement?.contains(active)) return;
+      if (store.selected && store.selected !== store.removalRouteId) return;
+      const returned = active instanceof HTMLElement && active.dataset.routeId === store.removalRouteId
+        && status.parentElement?.contains(active);
+      if (active !== document.body && active !== status && !returned) return;
       status.focus({ preventScroll: true });
       if (document.activeElement === status) status.scrollIntoView?.({ block: 'center' });
     });

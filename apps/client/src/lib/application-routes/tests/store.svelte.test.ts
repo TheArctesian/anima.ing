@@ -99,3 +99,26 @@ it('H113: only a fresh read confirms that the exact route was removed', async ()
   expect(store.removalNote).toBe('Removed the route for vault.example.com (route-vault).');
   expect(store.routes.map((route) => route.id)).toEqual(expect.arrayContaining(['route-tracks', 'route-replacement']));
 });
+
+it('H113: a second confirmation cannot submit the same ID, and refusal allows a deliberate retry', async () => {
+  const { calls, store } = make();
+  await store.open();
+  const requested: string[] = [];
+  let release!: () => void;
+  const waiting = new Promise<void>(resolve => { release = resolve; });
+  calls.remove = async id => {
+    requested.push(id);
+    await waiting;
+    return { ok: false, error: KEY_REFUSED };
+  };
+  const first = store.remove('route-vault');
+  const duplicate = store.remove('route-vault');
+  expect(requested).toEqual(['route-vault']);
+  expect(store.removing.has('route-vault')).toBe(true);
+  release();
+  expect(await first).toEqual({ ok: false, error: KEY_REFUSED });
+  expect(await duplicate).toMatchObject({ ok: false, error: { code: 'CONFLICT' } });
+  expect(store.removing.has('route-vault')).toBe(false);
+  await store.remove('route-vault');
+  expect(requested).toEqual(['route-vault', 'route-vault']);
+});

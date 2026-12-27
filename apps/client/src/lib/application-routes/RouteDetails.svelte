@@ -100,7 +100,7 @@
 <section class="card" aria-label="Remove">
   <div class="toolbar">
     <div class="grow"><b>Remove this route</b><p class="note">Review the link that ends here and the application it reaches.</p></div>
-    <FormButton reflow tone="danger" disabled={store.pendingRemovals.has(route.id)} onclick={() => { removing = true; }}>Remove route</FormButton>
+    <FormButton reflow tone="danger" disabled={store.removing.has(route.id) || store.pendingRemovals.has(route.id)} onclick={() => { removing = true; }}>Remove route</FormButton>
   </div>
 </section>
 

@@ -41,6 +41,8 @@ export class RoutesStore {
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- replaced whole at each add, never changed in place
   sameSiteAsHub = $state.raw<ReadonlySet<string>>(new Set());
   removalNote = $state('');
+  removalRouteId = $state<string | null>(null);
+  readonly removing = new SvelteSet<string>();
   readonly pendingRemovals = new SvelteMap<string, { readonly name: string; readonly submitted: boolean }>();
   #generation = 0;
 
@@ -73,9 +75,10 @@ export class RoutesStore {
     return filterCounts(this.viewRoutes, this.now());
   }
 
-  async load(): Promise<void> {
+  async load(keepInventory = false): Promise<void> {
     const generation = ++this.#generation;
-    this.status = 'loading';
+    // A late removal receipt must not tear down an unrelated inspector or search field.
+    if (!keepInventory || this.status !== 'ready') this.status = 'loading';
     const result = await this.calls.list();
     if (generation !== this.#generation) return;
     this.olderHub = !result.ok && result.error.code === 'unserved';
@@ -130,6 +133,18 @@ export class RoutesStore {
   }
 
   async remove(id: string): Promise<HubResult<string>> {
+    if (this.removing.has(id) || this.pendingRemovals.has(id)) {
+      return { ok: false, error: { code: 'CONFLICT', message: 'This route already has a removal in progress.' } };
+    }
+    this.removing.add(id);
+    try {
+      return await this.#remove(id);
+    } finally {
+      this.removing.delete(id);
+    }
+  }
+
+  async #remove(id: string): Promise<HubResult<string>> {
     const route = this.routes.find((each) => each.id === id);
     const result = await this.calls.remove(id);
     if (result.ok && result.value !== id) {
@@ -138,15 +153,17 @@ export class RoutesStore {
     if (result.ok || result.error.code === 'NOT_FOUND') {
       const name = route?.name ?? id;
       this.pendingRemovals.set(id, { name, submitted: result.ok });
+      this.removalRouteId = id;
       this.removalNote = `Checking whether ${name} is still registered.`;
       if (this.selected === id) this.selected = null;
-      await this.load();
+      await this.load(true);
     }
     return result;
   }
 
   #observeRemovals(routes: readonly ApplicationRoute[]): void {
     for (const [id, pending] of this.pendingRemovals) {
+      this.removalRouteId = id;
       if (routes.some((route) => route.id === id)) {
         this.removalNote = `The Hub still lists ${pending.name}. Refresh the routes to check again.`;
         continue;
