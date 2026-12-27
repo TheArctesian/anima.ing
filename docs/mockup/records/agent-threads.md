@@ -150,3 +150,5 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 - Compared: `3ae63aa3a5e4c4012a1bb29a584f3828955f6364` (2026-12-27). Compared invalid duration in WebKit and the reopened next-day picker in Chromium after the dev sync. Focus stays visible and the form opens with a fresh date. Three browser checks passed.
 
 - Compared: `e5512e9cca217172c095f397b31770e1b67a7446` (2026-12-27). Compared invalid duration in WebKit and the reopened next-day picker in Chromium after the device and Chat train. Focus stays visible and the form opens with a fresh date. Three browser checks passed.
+
+- Compared: `803bfbb0d6264d731bfd16fd98b9728bd4820a26` (2026-12-27). In narrow WebKit the greeting stays above the rounded composer. The attachment, text and send control remain visible while the empty file message is dismissed and the model warning replaces it. All 93 browser checks passed.
