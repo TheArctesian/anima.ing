@@ -37,6 +37,7 @@
     min-block-size: var(--target-min-touch);
     margin-inline: calc(-1 * var(--space-2));
     padding: var(--border-focus) var(--space-1);
+    scroll-margin-block: var(--space-1);
     line-height: var(--leading-tight);
     overflow-wrap: anywhere;
   }

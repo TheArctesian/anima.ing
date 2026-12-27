@@ -295,10 +295,12 @@
 
   /* Stack the toolbar when its controls would squeeze the title into a few letters. */
   @container phone-thread (inline-size < 20rem) {
-    nav.with-heading { position: static; margin-block-end: var(--space-2); }
+    /* Leave room for a focused multi-line path when large type stacks the toolbar. */
+    nav.with-heading { position: static; margin-block-end: var(--space-1); }
     nav.with-heading + .conversation-heading:has(h1) {
       --heading-side: 0px;
       --heading-end: 0px;
+      padding-block-end: var(--space-2);
     }
   }
 </style>
