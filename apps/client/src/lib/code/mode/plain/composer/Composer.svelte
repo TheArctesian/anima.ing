@@ -46,7 +46,7 @@
 </script>
 
 <div class="card" class:over {@attach dropZone({ onOver: (now) => { over = now && !held; }, onFiles: take })}>
-  <Files files={chat.files} problem={chat.draftTooLong ? '' : chat.attachmentProblem} disabled={held} />
+  <Files focusMessage={focus} files={chat.files} problem={chat.draftTooLong ? '' : chat.attachmentProblem} disabled={held} />
   <div class="body">
     <!-- A drop goes on to the card's own drop zone, which takes it one time. -->
     <Editor bind:this={editor} bind:value={chat.draft} label="Message" placeholder="Write a message…" disabled={chat.pending !== null}

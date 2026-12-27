@@ -1,21 +1,41 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import CodeIcon from '../../../icons/CodeIcon.svelte';
   import { sizeWords } from '../../../composer/attachments/attach';
   import type { Attachments } from './attachments.svelte';
 
-  const { files, disabled, problem }: { files: Attachments; disabled: boolean; problem: string } = $props();
+  const { files, disabled, problem, focusMessage }: {
+    files: Attachments;
+    disabled: boolean;
+    problem: string;
+    focusMessage: () => void;
+  } = $props();
+  let tray = $state<HTMLDivElement>();
+
+  /** Return keyboard focus to the next control, the previous one at the end, or the draft when the tray closes. */
+  async function remove(event: MouseEvent, index?: number): Promise<void> {
+    const keyboard = event.detail === 0 && document.activeElement === event.currentTarget;
+    if (index === undefined) files.problem = '';
+    else files.items = files.items.filter((_, at) => at !== index);
+    if (!keyboard) return;
+    await tick();
+    if (document.activeElement !== document.body) return;
+    const controls = tray?.querySelectorAll<HTMLButtonElement>('button:enabled');
+    if (controls?.length) controls[Math.min(index ?? controls.length, controls.length - 1)]?.focus();
+    else focusMessage();
+  }
 </script>
 
 {#if files.items.length || files.reading || problem}
-  <div class="files">
+  <div class="files" bind:this={tray}>
     {#if files.items.length}
       <ul>
-        {#each files.items as item (item)}
+        {#each files.items as item, index (item)}
           <li>
             <CodeIcon name={item.image ? 'image' : 'file-text'} />
             <bdi title={item.name}>{item.name}</bdi>
             <span>{sizeWords(item.size)}</span>
-            <button type="button" {disabled} aria-label={'Remove ' + item.name} onclick={() => { files.items = files.items.filter((file) => file !== item); }}><CodeIcon name="x" /></button>
+            <button type="button" {disabled} aria-label={'Remove ' + item.name} onclick={(event) => void remove(event, index)}><CodeIcon name="x" /></button>
           </li>
         {/each}
       </ul>
@@ -25,7 +45,7 @@
     {#if problem}
       <div class="problem">
         <p role="alert">{problem}</p>
-        {#if files.problem}<button type="button" aria-label="Dismiss file error" onclick={() => { files.problem = ''; }}><CodeIcon name="x" /></button>{/if}
+        {#if files.problem}<button type="button" aria-label="Dismiss file error" onclick={(event) => void remove(event)}><CodeIcon name="x" /></button>{/if}
       </div>
     {/if}
   </div>
