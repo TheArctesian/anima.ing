@@ -1,0 +1,2 @@
+2026-12-27T12:36:04.510Z
+`bun run quality:documents` failed on the merge commit: docs/mockup/records/routes.md: screen-changed-after-mockup apps/client/src/lib/application-routes has 4 layout file(s) that changed after 62d9c58ea49f21b964ca76394a8029afd5b41306; compare [routes/index.html](routes/index.html) again
