@@ -152,4 +152,27 @@
     min-inline-size: 0;
     margin-inline: auto;
   }
+
+  :global(.surface:has(.code-history) > h2) {
+    min-block-size: max(var(--space-8), var(--target-min-touch));
+  }
+
+  :global(.surface:has(.code-history) > [data-dismiss]) {
+    min-inline-size: var(--target-min-touch);
+    min-block-size: var(--target-min-touch);
+  }
+
+  /* Preserve both system insets while giving the list room for a whole row at large text. */
+  @media (height <= 28rem) {
+    :global(.frame:has(.code-history)) {
+      padding-block: calc(var(--safe-block-start) + var(--space-1)) calc(var(--safe-block-end) + var(--space-1));
+    }
+
+    :global(.surface:has(.code-history)) {
+      padding-block: var(--space-2);
+      gap: var(--space-2);
+    }
+
+    :global(.surface:has(.code-history) > [data-dismiss]) { inset-block-start: var(--space-2); }
+  }
 </style>
