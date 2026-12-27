@@ -303,7 +303,7 @@
   h2 {
     position: absolute;
     inset-block-end: 100%;
-    padding-block-end: var(--space-3);
+    padding-block-end: var(--space-5);
     inset-inline: var(--space-4);
     margin: 0;
     font-size: var(--text-2xl);
@@ -311,13 +311,15 @@
     display: flex;
     gap: var(--space-2);
     align-items: center;
-    justify-content: space-between;
+    flex-direction: column-reverse;
+    text-align: center;
     text-wrap: balance;
   }
 
   h2 svg {
     flex: none;
-    inline-size: min(25cqi, 8rem);
+    inline-size: min(25cqi, 7rem);
+    background: radial-gradient(ellipse closest-side, var(--accent-tint), transparent);
     color: var(--accent);
   }
 

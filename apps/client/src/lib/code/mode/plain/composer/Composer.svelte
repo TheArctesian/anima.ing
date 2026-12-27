@@ -79,14 +79,12 @@
     border: var(--border-thin) solid var(--code-composer-line);
     --corner: min(var(--space-5), 22px);
     border-radius: var(--corner);
-    background: var(--surface-toolbar);
+    background: var(--code-composer-surface);
     box-shadow: var(--elevation-soft);
   }
 
   .body {
     border-radius: calc(var(--corner) - var(--border-thin));
-    border-block-end: var(--border-thin) solid var(--border-subtle);
-    background: var(--code-composer-surface);
     padding: var(--code-composer-pad-start) var(--code-composer-pad-inline) var(--code-composer-pad-end);
   }
 
@@ -107,6 +105,8 @@
   }
 
   .tools {
+    border-radius: var(--radius-pill);
+    background: var(--surface-toolbar);
     display: flex;
     align-items: center;
   }
@@ -116,7 +116,7 @@
     flex-wrap: wrap;
     gap: var(--space-1);
     align-items: center;
-    padding: var(--space-1) var(--space-2);
+    padding: 0 var(--space-2) var(--space-2);
   }
 
   @media (any-pointer: coarse), (width < 40rem) {
@@ -136,7 +136,14 @@
     max-inline-size: 100%;
   }
 
-  .actions :global(.root > .anchor > .chip) { min-inline-size: var(--target-min-touch); }
+  .actions :global(.root > .anchor > .chip) {
+    min-inline-size: var(--target-min-touch);
+    border-radius: var(--radius-pill);
+  }
+
+  @container conversation (width > 416px) and (width >= 15rem) {
+    .actions { --code-composer-chip-pad: min(var(--space-3), 12px); }
+  }
 
   .actions :global(.root > .anchor > .chip::after) {
     min-inline-size: var(--target-min-touch);
@@ -169,8 +176,9 @@
     .body { --code-composer-editor-max: min(13rem, 28cqh); }
   }
 
+  .actions :global(.root > .anchor > .chip:not(:hover, [aria-expanded='true'])),
   .actions :global(.send[aria-disabled='true']) {
-    background: var(--code-composer-surface);
+    background: var(--surface-toolbar);
   }
 
   .actions {
