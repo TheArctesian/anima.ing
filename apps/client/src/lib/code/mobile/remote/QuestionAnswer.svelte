@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import type { AgentThreadQuestionAnswer } from '$lib/hub/generated/graphql';
   import type { ControlOffer } from '../api';
@@ -28,21 +29,33 @@
         ],
       };
     });
-    if (answers.length === 0 || answers.some(({ values }, index) =>
-      values.length === 0 || (values.length > 1 && request.questions?.[index]?.many === false))) {
-      error = 'Answer each question. Choose one answer when the question only accepts one.';
+    const missing = answers.findIndex(({ values }, index) =>
+      values.length === 0 || (values.length > 1 && request.questions?.[index]?.many === false));
+    if (answers.length === 0 || missing !== -1) {
+      invalid = missing;
+      const field = event.currentTarget.querySelectorAll('fieldset')[missing];
+      const target = field?.querySelector<HTMLTextAreaElement>('textarea') ?? field?.querySelector('input');
+      void tick().then(() => { target?.focus(); });
       return;
     }
-    error = '';
+    invalid = null;
     send(answers);
   }
 
-  let error = $state('');
+  let invalid = $state<number | null>(null);
+
+  function edit(event: Event & { currentTarget: HTMLFieldSetElement }, index: number): void {
+    if (event.target instanceof HTMLTextAreaElement) {
+      const written = event.currentTarget.querySelector<HTMLInputElement>('input[value="free-text"]');
+      if (written) written.checked = true;
+    }
+    if (invalid === index) invalid = null;
+  }
 </script>
 
 <form onsubmit={answer}>
   {#each request.questions ?? [] as question, index (question.key)}
-    <fieldset {disabled}>
+    <fieldset {disabled} oninput={(event) => { edit(event, index); }} aria-describedby={invalid === index ? formId : undefined}>
       <legend>{question.text}</legend>
       {#each question.choices as choice, choiceIndex (choice.id)}
         <label class="remote-choice">
@@ -57,17 +70,17 @@
       {#if question.freeText}
         {#if !question.many && question.choices.length > 0}
           <label class="remote-choice"><input type="radio" name="choice-{index}" value="free-text" /> Write an answer</label>
-          <textarea aria-label="Written answer for {question.text}" name="text-{index}" rows="2"></textarea>
+          <textarea aria-describedby={invalid === index ? formId : undefined} aria-invalid={invalid === index} aria-label="Written answer for {question.text}" name="text-{index}" rows="2"></textarea>
         {:else}
           <label for="{formId}-{index}">Write an answer
-            <textarea id="{formId}-{index}" name="text-{index}" rows="2"></textarea>
+            <textarea aria-describedby={invalid === index ? formId : undefined} aria-invalid={invalid === index} id="{formId}-{index}" name="text-{index}" rows="2"></textarea>
           </label>
         {/if}
       {/if}
     </fieldset>
   {/each}
-  {#if error !== ''}<p role="status">{error}</p>{/if}
+  {#if invalid !== null}<p id={formId} role="status">Answer each question. Choose one answer when the question only accepts one.</p>{/if}
   <div class="remote-actions">
-    <FormButton size="lg" tone="primary" type="submit" {disabled}>Send answer</FormButton>
+    <FormButton reflow size="lg" tone="primary" type="submit" {disabled}>Send answer</FormButton>
   </div>
 </form>

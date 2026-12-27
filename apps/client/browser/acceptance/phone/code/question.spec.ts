@@ -187,3 +187,37 @@ test('DS-14: a phone without an operator or a choice cannot send an answer', asy
   expect(state.sent).toEqual([]);
   expect(watch.pageErrors).toEqual([]);
 });
+
+for (const width of [320, 390]) {
+  test('DS-14: send the edited phone answer or an explicitly reselected preset at ' + String(width) + 'px', async ({ page, watch }) => {
+    await phone(page, width);
+    const state = await questions(page, true);
+    await page.goto('/code?thread=attention');
+    const preset = page.getByRole('radio', { name: /Review the latest/ });
+    const custom = page.getByRole('radio', { name: 'Write an answer' });
+    const text = page.getByRole('textbox', { name: 'Written answer for ' + prompt.text });
+    const submit = page.getByRole('button', { name: 'Send answer' });
+    await preset.check();
+    await text.fill('  ');
+    await expect(custom).toBeChecked();
+    await submit.tap();
+    await expect(text).toBeFocused();
+    await expect(text).toHaveAccessibleDescription(/Answer each question/);
+    expect(state.sent).toEqual([]);
+    const reply = 'Check the signed release only.';
+    await text.fill(reply);
+    await expect(custom).toBeChecked();
+    await expect(text).toHaveAccessibleDescription('');
+    await preset.check();
+    await expect(text).toHaveValue(reply);
+    if (width === 320) { await text.press('End'); await text.press('!'); }
+    await expect(width === 320 ? custom : preset).toBeChecked();
+    await readable(submit);
+    await capture(page, 'written-answer');
+    await submit.tap();
+    await expect.poll(() => state.sent.length).toBe(1);
+    const value = width === 320 ? { kind: 'free_text', text: reply + '!' } : { kind: 'choice', id: '0' };
+    expect(state.sent[0]?.answer).toEqual({ kind: 'question', answers: [{ key: 'review', values: [value] }] });
+    expect(watch.pageErrors).toEqual([]);
+  });
+}

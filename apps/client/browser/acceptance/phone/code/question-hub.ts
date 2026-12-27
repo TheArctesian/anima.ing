@@ -24,7 +24,10 @@ interface Submission {
   answer: unknown;
 }
 
-export async function questions(page: Page) {
+export async function questions(page: Page, freeText = false) {
+  const current = { ...offer, requests: offer.requests.map(request => ({
+    ...request, questions: request.questions.map(question => ({ ...question, freeText })),
+  })) };
   const sent: Submission[] = [];
   const checked: string[] = [];
   const state = { confirmed: false, sent, checked, changed: false };
@@ -33,7 +36,7 @@ export async function questions(page: Page) {
       nodes: [summary(state.confirmed ? 'idle' : 'needs_you')],
       pageInfo: { endCursor: null, hasNextPage: false },
     } }),
-    MobileRemoteControl: () => ({ agentThreadControl: { thread: 'attention', offer: state.changed ? null : offer } }),
+    MobileRemoteControl: () => ({ agentThreadControl: { thread: 'attention', offer: state.changed ? null : current } }),
     MobileRemoteAnswer: ({ input }) => {
       const submission = input as Submission;
       sent.push(submission);
