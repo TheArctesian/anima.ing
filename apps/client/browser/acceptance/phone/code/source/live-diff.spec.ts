@@ -1,13 +1,14 @@
+import { ANDROID, expectPhoneFrame, IPHONE } from '../../../../gallery/code-phone/phone-frame';
 import type { Page } from '@playwright/test';
-import { expect, test } from '../../../test-hub';
-import { installDesktopShell } from '../../../gallery/threads/desktop-shell';
-import { EVERY_STATE } from '../../../gallery/threads/scenario';
-import { installCodeAnswers, THREAD } from '../../../gallery/code-phone/answers';
-import { HUB_ORIGIN } from '../../../synthetic/access';
+import { expect, test } from '../../../../test-hub';
+import { installDesktopShell } from '../../../../gallery/threads/desktop-shell';
+import { EVERY_STATE } from '../../../../gallery/threads/scenario';
+import { installCodeAnswers, THREAD } from '../../../../gallery/code-phone/answers';
+import { HUB_ORIGIN } from '../../../../synthetic/access';
 
 test.use({
   hasTouch: true, signedIn: true, reducedMotion: 'reduce',
-  userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148',
+  userAgent: IPHONE,
 });
 
 const PATCH = [
@@ -44,7 +45,9 @@ async function openThread(page: Page) {
   return { sent, reveal, next: answer(entries.length + 1, REPLY) };
 }
 
-for (const width of [320, 390]) {
+for (const width of [320, 390]) checkDiff(width);
+
+function checkDiff(width: number) {
   test('DS-10: read a panned diff through a live reply and jump back with the draft intact at ' + String(width) + 'px', async ({ page, hub, watch }, info) => {
     await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
     await page.addInitScript(theme => localStorage.setItem('anima.theme', theme), width === 320 ? 'dark' : 'light');
@@ -61,16 +64,17 @@ for (const width of [320, 390]) {
       reveal();
     }
     await expect(input).toBeVisible();
+    await expectPhoneFrame(page);
     await page.screenshot({ path: info.outputPath('opened.png'), scale: 'css' });
     await expect(last).toBeInViewport({ ratio: 0.99 });
     await expect(jump).toHaveCount(0);
     await input.fill(DRAFT);
     await expect(diff.locator('.removed')).toContainText('-const total');
     await expect(diff.locator('.added')).toContainText('+const total');
-    await diff.evaluate(el => {
-      el.scrollIntoView({ block: 'center', behavior: 'instant' });
-      el.scrollLeft = el.scrollWidth;
-    });
+    await diff.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await expectPhoneFrame(page);
+    await page.screenshot({ path: info.outputPath('diff.png'), animations: 'disabled', scale: 'css' });
+    await diff.evaluate(el => { el.scrollLeft = el.scrollWidth; });
     await expect(jump).toHaveAccessibleName('Jump to latest message');
     await expect(diff).toBeInViewport({ ratio: 0.99 });
     const position = () => diff.evaluate(el => ({ top: el.getBoundingClientRect().top, left: el.scrollLeft }));
@@ -82,14 +86,21 @@ for (const width of [320, 390]) {
     expect(await position()).toEqual(reading);
     await expect(input).toBeFocused();
     await expect(input).toHaveValue(DRAFT);
+    await expectPhoneFrame(page);
     await page.screenshot({ path: info.outputPath('reading.png'), scale: 'css' });
     await jump.tap();
     await expect(jump).toHaveCount(0);
     await expect(messages.getByText(REPLY)).toBeInViewport({ ratio: 0.99 });
     await expect(input).toHaveValue(DRAFT);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await expectPhoneFrame(page);
     await page.screenshot({ path: info.outputPath('latest.png'), scale: 'css' });
     expect(sent).toEqual([]);
     expect(watch.pageErrors).toEqual([]);
   });
 }
+
+test.describe('Android', () => {
+  test.use({ userAgent: ANDROID });
+  checkDiff(360);
+});

@@ -2,12 +2,16 @@ import { expect, test } from '../../../../test-hub';
 import { installDesktopShell } from '../../../../gallery/threads/desktop-shell';
 import { EVERY_STATE } from '../../../../gallery/threads/scenario';
 import { installCodeAnswers } from '../../../../gallery/code-phone/answers';
-import { expectPhoneFrame, IPHONE } from '../../../../gallery/code-phone/phone-frame';
+import { ANDROID, expectPhoneFrame, IPHONE } from '../../../../gallery/code-phone/phone-frame';
 
 test.use({ signedIn: true, hasTouch: true, reducedMotion: 'reduce', userAgent: IPHONE });
 const message = 'Check the cart.\nReview the discount.\nKeep the receipt.\nShow the total.\nConfirm the tax.';
 
 for (const [width, height, scale] of [[320, 640, 200], [375, 667, 200], [390, 844, 100]] as const) {
+  checkDraft(width, height, scale);
+}
+
+function checkDraft(width: number, height: number, scale: number) {
   test('keep Send above navigation with a long draft at ' + width + 'px and ' + scale + '% text', async ({ page, context, watch }, info) => {
     await page.setViewportSize({ width, height });
     await installDesktopShell(context, EVERY_STATE);
@@ -37,3 +41,8 @@ for (const [width, height, scale] of [[320, 640, 200], [375, 667, 200], [390, 84
     expect(watch.pageErrors).toEqual([]);
   });
 }
+
+test.describe('Android', () => {
+  test.use({ userAgent: ANDROID });
+  checkDraft(360, 800, 100);
+});
