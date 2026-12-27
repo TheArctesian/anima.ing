@@ -11,6 +11,8 @@ test('AIS-020: an inactive source has seven zero days and no model rows', async 
   await expect(days).toHaveCount(7);
   await expect(days.locator('.sr')).toHaveText(Array<RegExp>(7).fill(/: 0 sessions$/u));
   await expect(usage.getByRole('table', { name: 'By model' })).toHaveCount(0);
+  const labels = usage.locator('.day-chart .values span');
+  await expect.poll(async () => (await labels.allTextContents()).filter(Boolean)).toEqual(['0', '1']);
   await usage.screenshot({ path: info.outputPath('inactive.png') });
 });
 

@@ -56,6 +56,8 @@
   /** An axis label is short: whole dollars from $10, cents below. */
   function axisValue(value: number): string {
     if (count === 'cost') return value >= 10 || value === 0 ? `$${whole(value)}` : costText({ estimatedCostUsd: value });
+    // Small ranges use fractional grid steps. Rounding these would label several lines with the same count.
+    if (!Number.isInteger(value)) return '';
     return count === 'tokens' ? tokens(value) : whole(value);
   }
 
