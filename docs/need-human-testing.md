@@ -283,6 +283,8 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-294 | The site reads no hub as gone while the server for paid hubs does not answer | A test pool service with a server for paid hubs that can be stopped | Open |
 | HT-195 | The haptics of the trackpad wheel and of a session start on an iPhone | See the entry | Open |
 | HT-192 | A remote desktop on an iPhone fills the screen and shows the pointer | See the entry | Open |
+| HT-533 | Delete account, the privacy policy and support in the iPhone application, and the permission texts (M3-11, R-701) | See the entry | Open |
+| HT-534 | Solo bought, restored, cancelled and refunded through Apple in the iPhone and iPad application (M5-10) | See the entry | Open |
 | HT-451 | The notice of a newer version on an iPhone and an Android phone with an older build (UPD-017, task U20) | See the entry | Open |
 | HT-166 | The application updates the daemon on each build (R-437, HMD-055) | See the entry | Open |
 | HT-064 | Read the native capability report in Anima.ing Settings | See the entry | Open |
@@ -615,6 +617,54 @@ Do not use a subscription sign-in for this check until the operator decides OD-S
 - Open a VNC session. Switch to a different app for 5 seconds and come back. Expected: the session is still connected, and the pointer moves.
 - Turn Wi-Fi off, so that the iPhone uses the mobile network. Switch to a different app for 1 minute and come back. Expected: the same result as after the lock.
 - If the banner shows, read it. Expected: "Hosted by Anima.ing", not an address such as 127.0.0.1, and "Check this device's network".
+
+### HT-534: Solo through Apple in the iPhone and iPad application (M5-10, R-974)
+
+Built: on the branch `mobile/apple-solo`. Plan and billing in Settings of a hosted hub sells Solo with StoreKit
+(`apps/client/src/lib/hosted/apple/`, `apps/desktop/account-session/ios/Sources/Purchases.swift`,
+`apps/desktop/src-tauri/src/cloud/apple.rs`). The tests cover the rows, the states and the form of the answers. They do not
+cover StoreKit, the App Store, the account site or the hub.
+
+Before: the product of M5-11 is in App Store Connect, the half of the account site is deployed with the test account as a
+sandbox account, and the iPhone is signed in to a sandbox Apple Account. Use a throwaway Anima.ing account with a free hub.
+
+1. Open Settings, Plan and billing. Expected: the row "Solo" shows the price of the App Store "a month", the renewal,
+   "Terms", "Privacy policy" and "Subscribe". "Restore purchases" is below it. No link opens the account page.
+2. Select "Subscribe" and close the payment sheet. Expected: no message, and the plan stays Free.
+3. Select "Subscribe" and pay. Expected: "Your hub is on Solo.", the plan is Solo, and the row names the day of the renewal.
+4. Delete the application, install it again and sign in. Expected: Plan and billing shows Solo with no new purchase.
+5. Sign in with a second Anima.ing account on the same iPhone and select "Restore purchases". Expected: the text says that
+   the subscription belongs to another account, and the plan of the second account does not change.
+6. With the first account, select "Manage subscription" and cancel. Expected: the row says until when Solo runs. After that
+   time (minutes in the sandbox) the plan is Free and "Subscribe" shows again.
+7. Subscribe again, then ask for a refund in the sandbox. Expected: the plan becomes Free.
+8. Turn the network off directly after the payment. Turn it on and open Plan and billing again. Expected: the plan is Solo.
+9. Do steps 1 and 3 on an iPad.
+
+Result: Open.
+
+### HT-533: Delete account, the privacy policy and support in the iPhone application (M3-11, R-701)
+
+Built: on the branch `mobile/app-store-readiness`. Account in Settings shows "Privacy policy", "Support" and, on a hosted
+hub, "Delete account" (`apps/client/src/routes/settings/app/`). The shell shows the delete page of the account in the web
+authentication session of iOS (`cloud_account_delete_page`, `apps/desktop/src-tauri/src/cloud/in_app.rs`). The texts of the
+camera, the microphone and the local network are in `apps/desktop/src-tauri/ios/camera.plist`. The tests cover the calls to
+the shell and which hub and device show the rows. They do not cover the page of iOS, a real account or a permission dialog.
+
+Use a throwaway Anima.ing account, never the account of the operator.
+
+1. On an iPhone with a build that has this change, sign in with the throwaway account. Open Settings, Account. Expected:
+   "Privacy policy", "Support" and "Delete account" show.
+2. Select Open beside "Privacy policy", then beside "Support". Expected: Safari shows each page.
+3. Select "Delete account". Expected: iOS asks to use cloud.anima.ing, then the delete page shows over the application.
+4. Close the page. Expected: Settings shows again with no message, and the account still works.
+5. Select "Delete account" again and confirm on the page. Expected: the account page names the day of the deletion, and an
+   email with a link to undo it arrives.
+6. In a chat, attach a file and record a video. Expected: iOS asks for the camera and the microphone with a text that names
+   the attachment, and the application does not close.
+7. Do steps 1 and 3 on an iPad. Expected: the same rows and the same page.
+
+Result: Open.
 
 ### HT-451: the notice of a newer version on an iPhone and an Android phone with an older build (UPD-017, RLS-006, R-896; task U20)
 

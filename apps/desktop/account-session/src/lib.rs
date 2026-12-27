@@ -7,8 +7,12 @@ use tauri::plugin::{Builder, TauriPlugin};
 #[cfg(target_os = "ios")]
 tauri::ios_plugin_binding!(init_plugin_account_session);
 
+#[cfg(target_os = "ios")]
+mod purchases;
 #[cfg(any(target_os = "ios", target_os = "android"))]
 mod tokens;
+#[cfg(target_os = "ios")]
+pub use purchases::{Bought, NotSold, Price, Purchase, Purchases};
 #[cfg(any(target_os = "ios", target_os = "android"))]
 pub use tokens::{SecureTokens, StoreError};
 
@@ -59,6 +63,8 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
                     .register_android_plugin("ing.anima.accountsession", "AccountSessionPlugin")?;
                 #[cfg(target_os = "ios")]
                 app.manage(AccountSession(handle.clone()));
+                #[cfg(target_os = "ios")]
+                app.manage(Purchases::new(handle.clone()));
                 app.manage(SecureTokens::new(handle));
             }
             #[cfg(not(any(target_os = "ios", target_os = "android")))]
