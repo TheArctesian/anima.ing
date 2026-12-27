@@ -13,19 +13,11 @@
   const label = $derived(chat.customized ? 'Chat settings, custom' : 'Chat settings');
   let open = $state(false);
   let root = $state<HTMLElement>();
-  /** It opens under its button when there is room, so that it does not cover the message; else over it. */
-  let under = $state(false);
-  const ROOM_REM = 18;
+  const systemId = $props.id();
 
-  function toggle(): void {
-    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    under = root !== undefined && window.innerHeight - root.getBoundingClientRect().bottom > ROOM_REM * rem;
-    open = !open;
-  }
-
-  /** The desktop composer can be narrower than the panel, especially with larger text. */
+  /** Keep the panel outside the scrolling composer, including when the keyboard reduces its height. */
   function place(panel: HTMLElement): void {
-    if (!root || getComputedStyle(panel).position !== 'fixed') return;
+    if (!root || matchMedia('(width < 40rem)').matches) return;
     const gap = Number.parseFloat(getComputedStyle(panel).marginBlockEnd) || 0;
     const spot = menuPlace(
       root.getBoundingClientRect(),
@@ -40,7 +32,7 @@
   function opened(panel: HTMLElement): void {
     place(panel);
     // A desktop dialog starts at the first field. A touch opening should not summon the software keyboard.
-    if (getComputedStyle(panel).position === 'fixed' && !matchMedia('(pointer: coarse)').matches) {
+    if (!matchMedia('(any-pointer: coarse)').matches) {
       panel.querySelector<HTMLTextAreaElement>('textarea:enabled')?.focus();
     }
   }
@@ -69,15 +61,18 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <span class="root" bind:this={root} {onkeydown} onfocusout={(event) => { if (event.relatedTarget instanceof Node && root?.contains(event.relatedTarget) === false) open = false; }}>
   <span class="trigger" class:custom={chat.customized}>
-    <Tooltip text={label}><IconButton {label} icon="sliders-horizontal" pressed={open} onclick={toggle} /></Tooltip>
+    <Tooltip text={label}><IconButton {label} icon="sliders-horizontal" pressed={open} onclick={() => (open = !open)} /></Tooltip>
   </span>
   {#if open}
-    <div class="panel" class:under {@attach opened} role="dialog" aria-label="Chat settings" tabindex="-1" transition:popover={{ from: root }}>
-      <label class="system">
-        System prompt
-        <textarea rows="4" maxlength={MAX_SYSTEM} bind:value={chat.system} {disabled}
+    <div class="panel" {@attach opened} role="dialog" aria-label="Chat settings" tabindex="-1" transition:popover={{ from: root }}>
+      <div class="system">
+        <div class="heading">
+          <label for={systemId}>System prompt</label>
+          <span class="close"><IconButton label="Close Chat settings" icon="x" onclick={close} /></span>
+        </div>
+        <textarea id={systemId} rows="4" maxlength={MAX_SYSTEM} bind:value={chat.system} {disabled}
           placeholder="Instructions for every reply in this chat"></textarea>
-      </label>
+      </div>
       <label class="temperature">
         <span>Temperature<small>{chat.cloud ? `${chat.cloud.name} sets its own.` : 'Lower values make replies more predictable.'}</small></span>
         <span class="choice">
@@ -115,31 +110,21 @@
   }
 
   .panel {
-    position: absolute;
+    position: fixed;
     z-index: var(--layer-popover);
-    inset-block-end: calc(100% + var(--space-2));
-    inset-inline-start: 0;
+    inset-block-start: var(--settings-top);
+    inset-inline-start: var(--settings-left);
+    max-block-size: calc(100dvh - var(--space-4));
+    margin-block-end: var(--space-2);
+    overflow: auto;
     box-sizing: border-box;
-    inline-size: min(24rem, 80vw);
+    inline-size: min(24rem, 100vw - var(--space-4));
     border: var(--border-thin) solid var(--border-subtle);
     border-radius: var(--space-3);
     background: var(--surface-raised);
     box-shadow: var(--elevation-2);
     color: var(--text);
     font-size: var(--code-text-small);
-  }
-
-  .panel.under { inset-block: calc(100% + var(--space-2)) auto; }
-
-  @media (width >= 40rem) {
-    .panel, .panel.under {
-      position: fixed;
-      inset-block: var(--settings-top) auto;
-      inset-inline-start: var(--settings-left);
-      max-block-size: calc(100dvh - var(--space-4));
-      margin-block-end: var(--space-2);
-      overflow: auto;
-    }
   }
 
   /* The fields have no fill and no frame: the panel is the one surface, and a line parts its two rows. */
@@ -223,5 +208,43 @@
     block-size: var(--code-icon-small);
     color: var(--text-secondary);
     pointer-events: none;
+  }
+
+  .close { display: none; }
+
+  @media (any-pointer: coarse), (width < 40rem) {
+    .heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-1);
+    }
+    .close {
+      display: flex;
+      --code-control-dense: var(--target-min-touch);
+    }
+    select { min-block-size: var(--target-min-touch); }
+  }
+
+  @media (width < 40rem) {
+    :global([data-frameless-modes]) .panel { --window-strip: var(--code-band); }
+
+    /* Follow the visible part of the screen while the phone keyboard moves it. */
+    .panel {
+      --visible: var(--visual-block-size, 100dvh);
+      --top: var(--visual-block-start, 0px);
+      inset-block: calc(var(--top) + var(--window-strip, 0px)) calc(100dvh - var(--visible) - var(--top));
+      inset-inline: 0;
+      margin: auto;
+      block-size: fit-content;
+      max-block-size: calc(var(--visible) - var(--window-strip, 0px) - var(--space-4));
+    }
+    .system, .temperature { padding: var(--space-2); }
+    textarea { max-block-size: calc(var(--visible) * 0.24); }
+    .temperature {
+      flex-wrap: wrap;
+      gap: var(--space-1);
+    }
+    .temperature > span:first-child { flex: 1 1 10rem; }
   }
 </style>
