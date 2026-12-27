@@ -143,3 +143,5 @@
 
   .conversation-history:has(+ .requests.approval) { min-block-size: var(--target-min-touch); }
 }
+
+.requests pre[tabindex]:focus-visible { outline: var(--border-focus) solid var(--focus-ring); }

@@ -10,10 +10,16 @@ const path = 'src/components/notifications/WelcomeMessage.ts';
 const patch = ['--- a/' + path, '+++ b/' + path, '@@ -1 +1 @@', '-return "Hello";', '+return "Welcome";'].join('\n');
 const command = 'diff --git a b\n-old\n+<button>Change</button>';
 
-async function approval(page: Page, subject: string, details: string) {
+interface Submission {
+  command: string;
+  request: string;
+  answer: { decision: string };
+}
+
+async function approval(page: Page, subject: string, details: string, queued = false) {
   await installDesktopShell(page.context(), EVERY_STATE);
   await installCodeAnswers(page.context());
-  const sent: string[] = [];
+  const sent: Submission[] = [];
   const offer = {
     process: 'p1', revision: 1, actions: ['answer'], stopTargets: [],
     requests: [{
@@ -21,9 +27,18 @@ async function approval(page: Page, subject: string, details: string) {
       decisions: ['allow_once', 'decline'], rules: [], questions: null,
     }],
   };
+  if (queued) offer.requests.push({
+    id: '876a042a-d955-4456-9bb4-c9918ec8a0b8', kind: 'approval', subject: 'Review the second request', details: command,
+    decisions: ['allow_once', 'decline'], rules: [], questions: null,
+  });
   await page.route(HUB_ORIGIN + '/graphql', async route => {
-    const { query } = route.request().postDataJSON() as { query: string };
-    if (query.includes('MobileRemoteAnswer')) sent.push(query);
+    const { query, variables } = route.request().postDataJSON() as { query: string; variables: { input: Submission } };
+    if (query.includes('MobileRemoteAnswer')) {
+      sent.push(variables.input);
+      return route.fulfill({ json: { data: { answerAgentThreadRequest: {
+        command: variables.input.command, state: 'recorded', cause: null,
+      } } } });
+    }
     if (!query.includes('MobileRemoteControl')) return route.fallback();
     return route.fulfill({ json: { data: { agentThreadControl: { thread: 'attention', offer } } } });
   });
@@ -149,3 +164,37 @@ for (const [width, theme, userAgent] of phones) for (const enlarged of (width ==
     }
   });
 }
+
+test.describe('Pending mobile Code approvals', () => {
+  test.use({ signedIn: true, hasTouch: true, reducedMotion: 'reduce', viewport: { width: 320, height: 760 }, userAgent: phones[0][2] });
+
+  test('keep decisions separate when two live requests arrive before the thread refresh', async ({ page, watch }, info) => {
+    const sent = await approval(page, 'Update the greeting', patch, true);
+    const header = page.locator('.conversation-heading summary');
+    const region = page.getByRole('region', { name: /Needs you/ });
+    await expect(header).toContainText('Needs you');
+    await expect(region).toHaveAccessibleName('Needs you · 1 more');
+    await region.locator('summary').tap();
+    await checkPatch(region.locator('details pre'));
+    await expectPhoneFrame(page);
+    await region.getByRole('button', { name: 'Decline' }).press('Enter');
+    await expect(region).toHaveAccessibleName('Needs you');
+    await expect(region).toContainText('Review the second request');
+    await expect(header).toContainText('Needs you');
+    await expect(region.getByText('Review the second request', { exact: true })).toBeFocused({ timeout: 2000 });
+    await expect(region.locator('details')).not.toHaveAttribute('open');
+    await expect(region.locator('details pre')).toBeHidden();
+    await page.keyboard.press('Enter');
+    await expect(region).toContainText('Review the second request');
+    await page.screenshot({ path: info.outputPath('next-request.png'), scale: 'css', animations: 'disabled' });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ request: '876a042a-d955-4456-9bb4-c9918ec8a0b7', answer: { decision: 'decline' } });
+    await region.getByRole('button', { name: 'Decline' }).tap();
+    await expect(region).toHaveCount(0);
+    await expect(header).toContainText('Done');
+    expect(sent).toHaveLength(2);
+    expect(sent[1]).toMatchObject({ request: '876a042a-d955-4456-9bb4-c9918ec8a0b8', answer: { decision: 'decline' } });
+    expect(sent[1]?.command).not.toBe(sent[0]?.command);
+    expect(watch.pageErrors).toEqual([]);
+  });
+});

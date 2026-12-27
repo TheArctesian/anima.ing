@@ -10,6 +10,7 @@
   import { transferStatus, recoverFirst } from '../files/transfers.svelte';
   import PromptComposer from './PromptComposer.svelte';
   import CommandStatus from './CommandStatus.svelte';
+  import { requestFocus } from '../requests/focus';
   import RequestDetails from '../requests/RequestDetails.svelte';
   import QuestionAnswer from './QuestionAnswer.svelte';
   import type { RecoveryScope } from './recovery';
@@ -136,8 +137,11 @@
     return answer.blocked || answered.has(answerKey(process, request));
   }
 
-  function sendAnswer(current: ControlOffer, request: string, payload: AgentThreadAnswerPayload): void {
+  const focus = requestFocus();
+  function sendAnswer(current: ControlOffer, request: string, payload: AgentThreadAnswerPayload, event?: MouseEvent): void {
     if (live !== current || answerDisabled(current.process, request)) return;
+    const next = answers[1];
+    focus.remember(event, next?.kind === 'approval' ? answerKey(current.process, next.id) : undefined);
     offeredAnswer = answerKey(current.process, request);
     const input = { thread, process: current.process, revision: current.revision, request, answer: payload };
     void answer.start((command, reentry) => submitCommand(
@@ -189,22 +193,22 @@
     <section class="remote-control requests" class:approval={request.kind === 'approval'} aria-labelledby="remote-answer-title">
       <h2 class:single={answers.length === 1} id="remote-answer-title">Needs you{answers.length > 1 ? " · " + String(answers.length - 1) + " more" : ""}</h2>
       <h3>{request.kind === 'approval' ? 'Approval request' : 'Question from the agent'}</h3>
-      <pre>{request.subject}</pre>
+      <pre tabindex="-1" {@attach focus.subject(answerKey(current.process, request.id))}>{request.subject}</pre>
       {#if request.details}
         <RequestDetails subject={request.subject} details={request.details} />
       {/if}
       {#if request.kind === 'approval'}
         <div class="remote-actions">
           {#if request.decisions?.includes('allow_once')}
-            <FormButton size="lg" reflow {disabled} onclick={() => { sendAnswer(current, request.id, { kind: 'approval', decision: 'allow_once' }); }}>Allow once</FormButton>
+            <FormButton size="lg" reflow {disabled} onclick={(event) => { sendAnswer(current, request.id, { kind: 'approval', decision: 'allow_once' }, event); }}>Allow once</FormButton>
           {/if}
           {#if request.decisions?.includes('decline')}
-            <FormButton size="lg" reflow {disabled} onclick={() => { sendAnswer(current, request.id, { kind: 'approval', decision: 'decline' }); }}>Decline</FormButton>
+            <FormButton size="lg" reflow {disabled} onclick={(event) => { sendAnswer(current, request.id, { kind: 'approval', decision: 'decline' }, event); }}>Decline</FormButton>
           {/if}
           {#if request.decisions?.includes('allow_session')}
             {#each request.rules ?? [] as rule (rule.selector)}
-              <FormButton size="lg" reflow {disabled} onclick={() => {
-                sendAnswer(current, request.id, { kind: 'approval', decision: 'allow_session', selector: rule.selector });
+              <FormButton size="lg" reflow {disabled} onclick={(event) => {
+                sendAnswer(current, request.id, { kind: 'approval', decision: 'allow_session', selector: rule.selector }, event);
               }}><span class="remote-rule">Allow for this session · {rule.label}</span></FormButton>
             {/each}
           {/if}
