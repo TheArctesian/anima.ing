@@ -13,7 +13,7 @@ const action = 'https://' + endpoint.replaceAll('-', '') + '.preview.invalid/.an
 const token = 'A'.repeat(43);
 test.use({ hasTouch: true, signedIn: true, reducedMotion: 'reduce' });
 
-async function installPreview(context: BrowserContext) {
+async function installPreview(context: BrowserContext, readable = () => true) {
   await installDesktopShell(context, EVERY_STATE);
   await installCodeAnswers(context);
   await context.route(HUB_ORIGIN + '/graphql', async route => {
@@ -22,6 +22,7 @@ async function installPreview(context: BrowserContext) {
       return route.fulfill({ json: { data: { managedCodeWorkspaces: [workspace] } } });
     }
     if (query.includes('CodeNodePreviews')) {
+      if (!readable()) return route.fulfill({ json: { data: { managedCodePreviews: {} } } });
       const grant = { ...workspace, endpoint, device: variables.device, port: 3000, revoked: false, expiresAt: '2030-01-01T00:00:00Z' };
       return route.fulfill({ json: { data: { managedCodePreviews: [grant] } } });
     }
@@ -33,13 +34,19 @@ async function installPreview(context: BrowserContext) {
 }
 
 interface Invocation { command: string; args: { id?: string } }
-async function interceptPreview(page: Page) {
+async function interceptPreview(page: Page, refuseOnce = false) {
   const calls: Invocation[] = [];
   let release!: () => void;
   const opening = new Promise<void>(resolve => { release = resolve; });
   await page.exposeFunction('previewRequest', (call: Invocation) => {
     calls.push(call);
-    if (call.command === 'mobile_preview_open') return opening;
+    if (call.command === 'mobile_preview_open') {
+      if (refuseOnce) {
+        refuseOnce = false;
+        throw new Error('Synthetic launch failure');
+      }
+      return opening;
+    }
     return Promise.resolve();
   });
   await page.evaluate(() => {
@@ -153,3 +160,45 @@ for (const [device, userAgent, width] of [['iPhone', IPHONE, 320], ['Android', a
     });
   });
 }
+
+test.describe('Phone preview recovery', () => {
+  test.use({ userAgent: IPHONE, viewport: { width: 390, height: 844 } });
+  test('resolve only the recovered preview error and retry with a fresh window', async ({ page, context, watch, hub }, info) => {
+    let readable = false;
+    let reads = 0;
+    await installPreview(context, () => { reads++; return readable; });
+    await page.goto('/code?new');
+    const { calls, release } = await interceptPreview(page, true);
+    await page.getByRole('button', { name: 'History', exact: true }).tap();
+    await page.getByRole('button', { name: 'Code on a node' }).tap();
+    const node = page.getByRole('region', { name: 'Code on a node' });
+    await expect(node.getByRole('textbox', { name: 'Describe the coding task' })).toBeEnabled();
+    await node.locator('button.node-settings[aria-expanded="false"]').tap();
+    const panel = node.getByRole('region', { name: 'Workspace previews' });
+    const alert = panel.getByRole('alert');
+    await expect(alert).toHaveText('The preview list could not be read.');
+    readable = true;
+    const prepare = panel.getByRole('button', { name: 'Prepare preview on port 3000' });
+    await expect(prepare).toBeVisible({ timeout: 10000 });
+    await page.screenshot({ path: info.outputPath('list-recovered.png'), scale: 'css', animations: 'disabled' });
+    await expect(alert).toHaveCount(0);
+    await prepare.tap();
+    const open = panel.getByRole('button', { name: 'Open preview on port 3000' });
+    await open.tap();
+    await expect(alert).toContainText('The preview could not open.');
+    const attempts = reads;
+    await expect.poll(() => reads, { timeout: 10000 }).toBeGreaterThan(attempts);
+    await expect(alert).toContainText('The preview could not open.');
+    await page.screenshot({ path: info.outputPath('launch-failed.png'), scale: 'css', animations: 'disabled' });
+    await prepare.tap();
+    await expect(alert).toHaveCount(0);
+    release();
+    await open.tap();
+    await expect.poll(() => calls.map(call => call.command)).toEqual(['mobile_preview_open', 'mobile_preview_close', 'mobile_preview_open']);
+    expect(calls[1]?.args.id).toBe(calls[0]?.args.id);
+    expect(calls[2]?.args.id).not.toBe(calls[0]?.args.id);
+    await expectPhoneFrame(page);
+    expect(hub.recording.foreignRequests).toBe(0);
+    expect(watch.pageErrors).toEqual([]);
+  });
+});
