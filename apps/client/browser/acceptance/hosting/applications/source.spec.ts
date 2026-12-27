@@ -225,7 +225,16 @@ function lateProof(width: number, phone: boolean) {
       if (width === 320) await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
       await page.evaluate(() => document.fonts.ready);
       await capture(page, reason, 'history-hold', false);
-      await activate(refresh);
+      if (phone) await refresh.tap();
+      else {
+        // Entering via Tab gives Firefox the same keyboard focus indication as the desktop.
+        const tab = test.info().project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+        await refresh.focus();
+        await page.keyboard.press('Shift+' + tab);
+        await page.keyboard.press(tab);
+        await expect(refresh).toBeFocused();
+        await page.keyboard.press('Enter');
+      }
       await expect(proof.locator('code')).toHaveText(saved.commit);
       await expect(reason).toHaveCount(0);
       late = page.waitForResponse(response => response.request().postData()?.includes('query HostingAppliedRepositorySource') === true);
@@ -240,6 +249,7 @@ function lateProof(width: number, phone: boolean) {
     await expect(source).not.toContainText('Pending commit');
     await expect(source.getByText('Last queued commit').locator('..').locator('code')).toHaveText(saved.pending);
     await capture(page, proof, 'latest-applied', false);
+    if (!phone) await expect(refresh).toHaveCSS('outline-style', 'solid');
     await capture(page, refresh, 'refreshed-source', phone);
     expect(reads).toEqual({ saved: 2, applied: 2 });
     expect(watch.pageErrors).toEqual([]);
