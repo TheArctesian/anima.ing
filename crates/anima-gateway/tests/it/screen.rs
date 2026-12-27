@@ -1,4 +1,4 @@
-mod moves;
+pub(crate) mod moves;
 pub(crate) mod props;
 
 use anima_gateway::screen::{

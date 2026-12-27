@@ -32,7 +32,7 @@
     {#if leading}<div class="leading">{@render leading()}</div>{/if}
     {#if files}<Files draft={files} {locked} inline={!expanded} />{/if}
     <div class="context">{#if children}{@render children()}{/if}</div>
-    <button class:start type="submit" disabled={!ready} aria-label={action}>
+    <button class:start type="submit" disabled={!ready} aria-label={action} title={start ? undefined : action}>
       {#if start}{resume ? 'Open' : 'Start'}{:else}<span class="sr-only">{action}</span><CodeIcon name="arrow-up" size="md" />{/if}
     </button>
   </div>
@@ -70,8 +70,17 @@
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr) var(--target-min-touch);
     gap: var(--space-1);
+    --icon-lg: min(1.25rem, 24px);
+    container: composer-actions / inline-size;
   }
 
+  .stacked .context:has(:global(.suggestions)) { grid-column: -3; grid-row: 1; }
+  @container composer-actions (width < calc(220px + 1rem)) {
+    .stacked .composer-footer .context:has(:global(.suggestions)) { grid-column: 1 / -1; grid-row: auto; }
+  }
+  @container composer-actions (width < calc(264px + 1.25rem)) {
+    .stacked.with-leading .composer-footer .context:has(:global(.suggestions)) { grid-column: 1 / -1; grid-row: auto; }
+  }
   .stacked.with-leading .composer-footer { grid-template-columns: repeat(2, max-content) minmax(0, 1fr) var(--target-min-touch); }
   .leading { grid-column: 1; grid-row: 1; }
   .stacked button { grid-column: -2; grid-row: 1; }

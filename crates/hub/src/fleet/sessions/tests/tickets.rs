@@ -13,7 +13,9 @@ use crate::{
         sessions::{
             Protocol,
             live::{Live, MAX_PENDING, Refused, Unavailable},
-            tickets::{LIFETIME, PendingTicket, TOKEN_BYTES, Ticket, TicketToken, hash_of},
+            tickets::{
+                AskedPicture, LIFETIME, PendingTicket, TOKEN_BYTES, Ticket, TicketToken, hash_of,
+            },
         },
     },
     ids::{DeviceId, OperatorId, SessionId},
@@ -60,7 +62,7 @@ pub(super) fn pending(n: u128) -> PendingTicket {
         wake_sent: false,
         view_only: false,
         command: None,
-        pass_through: false,
+        picture: AskedPicture::default(),
     }
 }
 
