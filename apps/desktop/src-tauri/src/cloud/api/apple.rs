@@ -1,15 +1,18 @@
 //! The two calls of `contracts/apple-subscription.md`.
 
+#[cfg(target_os = "ios")]
 use reqwest::{Client, header::CONTENT_TYPE};
 use serde::Deserialize;
+#[cfg(target_os = "ios")]
 use zeroize::Zeroizing;
 
+#[cfg(target_os = "ios")]
 use super::{CloudError, refusal};
 
 /// The token ties a purchase to the account, so no `Debug`.
 #[derive(Deserialize)]
 #[serde(tag = "state", rename_all = "lowercase")]
-#[cfg_attr(test, derive(PartialEq, Eq))]
+#[cfg_attr(test, derive(Debug, PartialEq, Eq))]
 pub enum Answer {
     Off,
     Card,
@@ -34,6 +37,7 @@ pub enum Taken {
     Card,
 }
 
+#[cfg(target_os = "ios")]
 #[derive(Deserialize)]
 struct TakenAnswer {
     state: Taken,
@@ -46,11 +50,13 @@ impl Taken {
     }
 }
 
+#[cfg(target_os = "ios")]
 pub async fn solo(http: &Client, base: &str, access: &str) -> Result<Answer, CloudError> {
     let body = post(http, format!("{base}/v1/hub/apple"), access, "{}".into()).await?;
     serde_json::from_slice(&body).map_err(|_| CloudError::Refused)
 }
 
+#[cfg(target_os = "ios")]
 pub async fn purchase(
     http: &Client,
     base: &str,
@@ -64,6 +70,7 @@ pub async fn purchase(
         .map_err(|_| CloudError::Refused)
 }
 
+#[cfg(target_os = "ios")]
 async fn post(
     http: &Client,
     address: String,
