@@ -127,6 +127,11 @@
       aria-valuemax={snaps[2]}
       aria-valuenow={Math.round(placement.height)}
       bind:this={edge}
+      onpointerdown={(event) => {
+        // Keep a resize from selecting map labels and log text in WebKit.
+        if (event.button !== 0) return;
+        event.preventDefault();
+      }}
       onkeydown={(event) => {
         if (placement.press(event.key)) event.preventDefault();
       }}
@@ -152,7 +157,9 @@
         }}
       />
     </header>
-    <div class="content" bind:this={content} inert={!placement.open}>
+    <!-- Only the visible height is scrollable. Reserve the translated portion once per stop, never per drag frame. -->
+    <div class="content" bind:this={content} inert={!placement.open}
+      style:margin-block-end="{placement.scrollInset}px">
       <LogFilters filter={feed.filter} {devices} shown={feed.log === null ? null : rows.length} onChange={(next) => { feed.setFilter(next); }} />
       <div class="list">
         {#if feed.waiting.length > 0}
@@ -197,6 +204,11 @@
     box-shadow: var(--elevation-2);
   }
 
+  /* On the map, the open drawer must clear the floating inventory. */
+  :global(.logs-beside) > .panel {
+    z-index: var(--layer-popover);
+  }
+
   .edge {
     position: absolute;
     inset-block-start: calc(var(--space-1) * -1);
@@ -221,7 +233,7 @@
     display: flex;
     flex: 1;
     flex-direction: column;
-    min-block-size: 0;
+    min-block-size: min(100%, calc(var(--space-16) * 2));
   }
 
   /* Over the top of the list, so it moves nothing when it comes (MOT-007). */
@@ -263,6 +275,8 @@
     gap: 0;
     min-block-size: 0;
     min-inline-size: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
     padding: 0 var(--space-4);
   }
 
@@ -270,7 +284,6 @@
     flex: 1;
     min-block-size: 0;
     overflow-y: auto;
-    overscroll-behavior: contain;
   }
 
   .scroll:focus-visible {
