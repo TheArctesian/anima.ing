@@ -138,6 +138,7 @@ for (const [width, height, scale] of [
       await expect(field).toHaveValue(name);
       const submit = dialog.getByRole('button', { name: 'Review repository' });
       await page.screenshot({ path: test.info().outputPath('form.png'), scale: 'css', animations: 'disabled' });
+      if (height <= 430) await expect(dialog.locator('.body')).toHaveCSS('mask-image', 'none');
       await fits(dialog.getByRole('button', { name: 'Cancel' }));
       await fits(submit);
       await submit.tap();

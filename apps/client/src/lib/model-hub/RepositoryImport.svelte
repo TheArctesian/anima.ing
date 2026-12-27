@@ -188,6 +188,11 @@
     :global(.frame[data-form-reflow] > .surface):has(form) { max-block-size: none; }
   }
 
+  /* A short landscape body can fit just a label and a single input. */
+  @media (max-height: 28rem) {
+    :global(.surface[role="dialog"] > .body):has(form, .review) { mask-image: none; }
+  }
+
   /* Keep the publisher warning legible at both edges of the scrolling review. */
   :global(.surface[role="dialog"] > .body):has(.warning) { mask-image: none; }
 
