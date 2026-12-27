@@ -39,3 +39,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `bba2f0dbd` (2026-12-24, MA-8), the merge of `dev` and of `bots/th233-draft-card` into `ux/odometer`, by source and component tests. The numbers of the list roll when they change, and the page keeps its view when the reader comes back. The layout did not change.
 
 - Compared: `78dbf8a09b6d4e3599cf1412719db09aeb61a1e4` (2026-12-26, PRO-073). The only client changes are keyboard handlers and an import. The thread title and project group controls retain their existing markup, labels and styling. Focused component tests check that cancelling input method composition leaves the editor open.
+- Compared: `a9acdff66bf9bb38840e631699772eef84f185bb` (2026-12-27, ITG-010), by source. Only the address of the link to GitHub in the empty Projects page changed. The layout stays the same.

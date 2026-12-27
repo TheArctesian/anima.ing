@@ -57,3 +57,4 @@
 
 - Compared: `6fc28827b3246d9b47e16357e0227320c75410a0` (2026-12-26, BLD-080). After the rename keyboard changes landed, both WebKit captures of the release navigator still match the dark and light references byte for byte. All six keyboard cases passed in WebKit, Chromium and Firefox.
 - Compared: `83f30a488a257d1d08537f8c09947d410d36fc30` (2026-12-27, IT-1, IT-2), by source. This mockup draws no dialog of your own cloud. The Devices page passes the state of the clouds to that dialog; its layout stays the same.
+- Compared: `a9acdff66bf9bb38840e631699772eef84f185bb` (2026-12-27, ITG-010), by source. Only the address of the link to GitHub in the empty Projects page changed. The layout stays the same.

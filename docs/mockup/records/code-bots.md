@@ -31,3 +31,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `e2cc2d5e541b6ab21ab976395c33cb684f2e0f25` (2026-12-27). The empty filtered list keeps the Bots and Settled shelves in place. A long project name wraps above Show all projects. Reset reveals the active threads and preserves keyboard navigation.
 
 - Compared: `83f30a488a257d1d08537f8c09947d410d36fc30` (2026-12-27, IT-2), by source and component tests. For a bot on the hub, the place says if the hub has the sign-in and links to Integrations; the copy and "Remove the copy" are there now. The text of the mockup says this.
+- Compared: `a9acdff66bf9bb38840e631699772eef84f185bb` (2026-12-27, IT-2), by source. The place of a bot reads the sign-in again when its page returns. The layout stays the same. The other changed files came with the merge of `dev`, which compared them in the lines above.
