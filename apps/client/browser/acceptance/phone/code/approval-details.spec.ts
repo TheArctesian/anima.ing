@@ -69,7 +69,7 @@ async function checkLiteral(page: Page, subject: string, details: string, enlarg
   expect(sent).toEqual([]);
 }
 
-async function checkInitialView(page: Page, summary: Locator, enlarged: boolean) {
+async function checkInitialView(page: Page, summary: Locator, source: Locator, enlarged: boolean) {
   await expect(summary).toBeVisible();
   if (enlarged) await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
   await page.evaluate(() => document.fonts.ready);
@@ -98,7 +98,7 @@ for (const [width, theme, userAgent] of phones) for (const enlarged of (width ==
       const summary = region.locator('summary').filter({ hasText: 'View details' });
       const source = region.locator('details pre');
       const marker = summary.locator('.chevron[aria-hidden="true"]');
-      await checkInitialView(page, summary, enlarged);
+      await checkInitialView(page, summary, source, enlarged);
       await expectPhoneFrame(page);
       await page.screenshot({ path: info.outputPath('closed.png'), animations: 'disabled', scale: 'css' });
       await expect(page.locator('.conversation-heading summary')).toContainText('Needs you', { timeout: 2000 });
