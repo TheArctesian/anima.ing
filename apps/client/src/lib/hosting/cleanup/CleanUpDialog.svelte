@@ -92,6 +92,11 @@
     reveal(node);
   }
 
+  function recoverFooterFocus(node: HTMLElement): void {
+    // Replacing the action buttons can drop focus. Leave readers elsewhere in the dialog in place.
+    if (document.activeElement === document.body) focusResult(node);
+  }
+
   async function queue(): Promise<void> {
     if (busy || receiptUnavailable || chosen.length === 0) return;
     delayed = false;
@@ -140,7 +145,7 @@
       {/each}
     </fieldset>
     {#if busy}
-      <p class="impact" role="status" tabindex="-1" {@attach delayed ? focusResult : reveal}>{delayed ? 'Still waiting. Closing won’t cancel cleanup. Check the machine before submitting again.' : 'Waiting for the Hub to confirm cleanup…'}</p>
+      <p class="impact" role="status" tabindex="-1" {@attach delayed ? recoverFooterFocus : reveal}>{delayed ? 'Still waiting. Closing won’t cancel cleanup. Check the machine before submitting again.' : 'Waiting for the Hub to confirm cleanup…'}</p>
     {:else}
       <p class="impact" aria-live="polite">{chosen.length === 0 ? 'Select at least one class.' : 'Cleanup permanently removes eligible items in the selected classes.'}</p>
     {/if}

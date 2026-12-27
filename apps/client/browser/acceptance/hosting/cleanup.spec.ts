@@ -223,7 +223,20 @@ for (const outcome of ['receipt', 'refusal', 'timeout']) {
   });
 }
 
-for (const width of [320, 1280]) {
+async function holdTokenRead(page: Page) {
+  await page.evaluate(() => {
+    const bridge = Reflect.get(window, '__TAURI_INTERNALS__') as { invoke: (command: string, args: unknown) => Promise<unknown> };
+    const invoke = bridge.invoke;
+    const stalled = new Promise<void>(resolve => window.addEventListener('release-token', () => resolve(), { once: true }));
+    bridge.invoke = async (command, args) => {
+      if (command === 'access_token_read') await stalled;
+      return invoke(command, args);
+    };
+  });
+  return () => page.evaluate(() => window.dispatchEvent(new Event('release-token')));
+}
+
+for (const width of [320, 390, 1280]) {
   test('H106: leave a stalled cleanup before the Hub request starts at ' + String(width) + 'px', async ({ page, watch }) => {
     await page.setViewportSize({ width, height: 740 });
     await page.clock.install();
@@ -238,15 +251,7 @@ for (const width of [320, 1280]) {
     const networks = dialog.getByRole('checkbox', { name: /Unused networks/ });
     await networks.uncheck();
     await expect(dialog.getByText('Reading Docker usage…')).toHaveCount(0);
-    await page.evaluate(() => {
-      const bridge = Reflect.get(window, '__TAURI_INTERNALS__') as { invoke: (command: string, args: unknown) => Promise<unknown> };
-      const invoke = bridge.invoke;
-      const stalled = new Promise<void>(resolve => window.addEventListener('release-token', () => resolve(), { once: true }));
-      bridge.invoke = async (command, args) => {
-        if (command === 'access_token_read') await stalled;
-        return invoke(command, args);
-      };
-    });
+    const releaseToken = await holdTokenRead(page);
     const submit = dialog.getByRole('button', { name: 'Clean up', exact: true });
     const status = dialog.getByRole('status');
     await submit.press('Enter');
@@ -255,15 +260,28 @@ for (const width of [320, 1280]) {
     await page.keyboard.press('Escape');
     await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeDisabled();
     await expect(networks).toBeDisabled();
+    const reviewing = width === 390;
+    const machine = dialog.getByText(/Machine ID/);
+    if (reviewing) {
+      await dialog.getByRole('heading', { name: 'Clean up gpu-box' }).click();
+      await expect(dialog).toBeFocused();
+      await machine.scrollIntoViewIfNeeded();
+      await expect(machine).toBeInViewport({ ratio: 1 });
+    }
     await page.clock.fastForward(3000);
     await expect(status).toContainText('Closing won’t cancel cleanup');
     await expect(submit).toHaveCount(0);
     const close = dialog.getByRole('button', { name: 'Close', exact: true });
     await expect(close).toBeEnabled();
-    await expect(status).toBeFocused();
-    await expect(status).toHaveCSS('outline-style', 'solid');
+    if (reviewing) {
+      await expect(dialog).toBeFocused();
+      await expect(machine).toBeInViewport({ ratio: 1 });
+    } else {
+      await expect(status).toBeFocused();
+      await expect(status).toHaveCSS('outline-style', 'solid');
+      await expect(status).toBeInViewport({ ratio: 1 });
+    }
     await page.screenshot({ path: test.info().outputPath('warning.png'), scale: 'css', animations: 'disabled' });
-    await expect(status).toBeInViewport({ ratio: 1 });
     await page.keyboard.press('Tab');
     await expect(close).toBeFocused();
     await page.screenshot({ path: test.info().outputPath('stalled.png'), scale: 'css', animations: 'disabled' });
@@ -273,7 +291,7 @@ for (const width of [320, 1280]) {
     await expect(open).toBeFocused();
     // Closing cannot cancel an authorized operation. Only the original selection may arrive later.
     const receiptResponse = page.waitForResponse(response => response.request().postData()?.includes('mutation HostingQueuePrune') === true);
-    await page.evaluate(() => window.dispatchEvent(new Event('release-token')));
+    await releaseToken();
     await (await receiptResponse).finished();
     await expect.poll(() => submissions).toEqual([{ deviceId: receipt.deviceId, what: receipt.what }]);
     await expect(open).toBeFocused();
