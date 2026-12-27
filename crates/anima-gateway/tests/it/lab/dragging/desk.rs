@@ -148,18 +148,20 @@ pub(super) fn pointer_of(number: usize, width: usize) -> usize {
     (2 * number * APART + APART) * width / (2 * WIDTH)
 }
 
-/// What a client with a view of this size shows of a screen.
-pub(super) fn picture_of(screen: &[u8], view: (usize, usize)) -> Vec<u8> {
+/// What a client with a view of this size shows when the device shows the pointer with this `number`.
+pub(super) fn picture_at(number: usize, view: (usize, usize)) -> Vec<u8> {
+    let mut desk = Desk::new();
+    desk.follow(number);
     let mut device = Screen::new(WIDTH, HEIGHT).expect("a valid size");
-    device.write(ALL, screen).expect("inside");
+    device.write(ALL, &desk.shown).expect("inside");
     let mut view = View::new(&device, view);
     let (shown, _) = view.take_changes(&mut device, Moves::Exact);
     whole(shown)
 }
 
 /// The device sends a change when the gateway asked for one, as a VNC server does.
-/// Gives the device and its screen when it has shown the `last` one.
-pub(super) async fn follow_the_pointer(device: Device, last: usize) -> (Device, Vec<u8>) {
+/// Gives the device when it has shown the `last` one.
+pub(super) async fn follow_the_pointer(device: Device, last: usize) -> Device {
     let mut desk = Desk::new();
     let count = |note: &str| device.asked().iter().filter(|asked| *asked == note).count();
     let resized = rfb::update(&[rfb::desktop_size(WIDTH, HEIGHT)]);
@@ -190,5 +192,5 @@ pub(super) async fn follow_the_pointer(device: Device, last: usize) -> (Device, 
         let change = Tell::Bytes(desk.update(&areas));
         device.tell.send(change).await.expect("told");
     }
-    (device, desk.shown)
+    device
 }

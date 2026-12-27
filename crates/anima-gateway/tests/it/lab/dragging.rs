@@ -7,7 +7,7 @@ mod desk;
 
 use std::collections::VecDeque;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use anima_gateway::session::{Settings, serve};
@@ -15,7 +15,7 @@ use guac_protocol::Instruction;
 use tokio::net::{TcpListener, TcpStream};
 use tokio::time::{Instant, MissedTickBehavior, interval, sleep_until};
 
-use desk::{HEIGHT, WIDTH, follow_the_pointer, number_on, picture_of, pointer_of};
+use desk::{HEIGHT, WIDTH, follow_the_pointer, number_on, picture_at, pointer_of};
 
 use super::slow_link::{Profile, SlowLink, profiles};
 use super::{is_up, measure, number, record, text};
@@ -31,8 +31,9 @@ const MEASURED: usize = 300;
 /// medians of the client in `WebKitGTK`, which played the frames of these tests.
 const DRAWS_PICTURES: Duration = Duration::from_millis(12);
 const DRAWS_VIDEO: Duration = Duration::from_millis(28);
-/// No frame comes for this time once the picture is still and exact.
-const QUIET: Duration = Duration::from_secs(1);
+/// The picture is exact at the latest this long after the last input. It needs about half a second, but a computer that
+/// stops for a moment must not count as a wrong picture.
+const EXACT: Duration = Duration::from_secs(10);
 
 /// A path, and the size of the client's view.
 #[derive(Clone, Copy)]
@@ -78,20 +79,20 @@ async fn open(device: &Device, scene: Scene) -> (HubSide<TcpStream>, SlowLink) {
 type Frame = (Vec<Instruction>, Instant);
 
 /// Draws the frames beside the session, as the slow decoder of the tests must not make the client slow: the client,
-/// and each number with the time when it was shown in a picture of this `width`.
+/// and each number with the time when it was shown in a picture of this `width`. `exact` says whether the client shows
+/// `wanted`.
 fn watch(
     frames: &std::sync::mpsc::Receiver<Frame>,
-    width: usize,
-    newest: &AtomicUsize,
+    (wanted, width): (&[u8], usize),
+    exact: &AtomicBool,
 ) -> (Drawn, Vec<(usize, Instant)>) {
     let mut client = Drawn::default();
     let mut shown = Vec::new();
     for (frame, at) in frames {
         client.receive(&frame);
         if client.width == width {
-            let number = number_on(&client);
-            shown.push((number, at));
-            newest.store(number, Ordering::Relaxed);
+            shown.push((number_on(&client), at));
+            exact.store(client.rgb == wanted, Ordering::Relaxed);
         }
     }
     (client, shown)
@@ -105,12 +106,12 @@ struct Client {
     drawn: Instant,
 }
 
-/// Moves the pointer, answers each frame when it is drawn, and gives the frames to `frames`, until the last number is
-/// shown and nothing comes any more.
+/// Moves the pointer, answers each frame when it is drawn, and gives the frames to `frames`, until the picture is
+/// exact after the last input.
 async fn move_pointer(
     (mut hub, link): (HubSide<TcpStream>, SlowLink),
     (scene, last): (Scene, usize),
-    (frames, newest): (std::sync::mpsc::Sender<Frame>, &AtomicUsize),
+    (frames, exact): (std::sync::mpsc::Sender<Frame>, &AtomicBool),
 ) -> Client {
     let mut ticks = interval(EACH);
     ticks.set_missed_tick_behavior(MissedTickBehavior::Delay);
@@ -122,7 +123,9 @@ async fn move_pointer(
     let mut frame = Vec::new();
     let mut answers: VecDeque<(Instant, Instruction)> = VecDeque::new();
     let mut begun = false;
-    while newest.load(Ordering::Relaxed) < last || client.drawn.elapsed() < QUIET {
+    while client.sent.len() < last
+        || !exact.load(Ordering::Relaxed) && client.sent[last - 1].elapsed() < EXACT
+    {
         let answer = answers.front().map_or_else(Instant::now, |(at, _)| *at);
         tokio::select! {
             _ = ticks.tick() => if begun && client.sent.len() < last {
@@ -152,22 +155,36 @@ async fn move_pointer(
     client
 }
 
+/// Where the client does not show `wanted`, as column and row.
+fn wrong_pixels(client: &Drawn, wanted: &[u8]) -> Vec<(usize, usize)> {
+    let pixels = client.rgb.chunks(3).zip(wanted.chunks(3)).enumerate();
+    pixels
+        .filter(|(_, (shown, wanted))| shown != wanted)
+        .map(|(at, _)| (at % client.width, at / client.width))
+        .collect()
+}
+
 async fn drag(scene: Scene) -> Dragged {
     let device = Device::start(SignIn::None).await;
     let connection = open(&device, scene).await;
     let last = SETTLING + MEASURED;
     let following = tokio::spawn(follow_the_pointer(device, last));
     let (frames, drawing) = std::sync::mpsc::channel::<Frame>();
-    let newest = Arc::new(AtomicUsize::new(0));
-    let seen = Arc::clone(&newest);
-    let watching = std::thread::spawn(move || watch(&drawing, scene.view.0, &seen));
-    let client = move_pointer(connection, (scene, last), (frames, &newest)).await;
+    let wanted = Arc::new(picture_at(last, scene.view));
+    let exact = Arc::new(AtomicBool::new(false));
+    let (seen, compared) = (Arc::clone(&exact), Arc::clone(&wanted));
+    let watching = std::thread::spawn(move || watch(&drawing, (&compared, scene.view.0), &seen));
+    let client = move_pointer(connection, (scene, last), (frames, &exact)).await;
 
-    let (_device, screen) = following.await.expect("the device");
+    let _device = following.await.expect("the device");
     let (picture, shown) = watching.join().expect("the client drew");
+    let wrong = wrong_pixels(&picture, &wanted);
     assert!(
-        picture.rgb == picture_of(&screen, scene.view),
-        "the picture is exact when it is still"
+        wrong.is_empty(),
+        "the picture is exact when it is still: {} pixels are not, from {:?} to {:?}",
+        wrong.len(),
+        wrong.first(),
+        wrong.last()
     );
     let of = |number: usize| shown.iter().find(|(shown, _)| *shown >= number);
     let first = |number| of(number).expect("each input is shown").1;
