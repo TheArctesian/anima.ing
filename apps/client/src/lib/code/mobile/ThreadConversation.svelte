@@ -303,16 +303,7 @@
       padding-block-end: var(--space-2);
     }
   }
-  /* Give a narrow transcript the space left after the measured navigation bar. */
-  @media (width <= 24rem) {
-    .conversation:not(.embedded) {
-      --thread-clearance: var(--space-3);
-      /* Account for the room used from the shell's bottom padding so the toolbar stays in view. */
-      margin-block-end: calc(var(--thread-clearance) - var(--space-8));
-    }
-  }
   @container phone-thread (inline-size < 12rem) {
-    nav.with-heading { margin-block-end: var(--space-1); }
-    .conversation-heading { padding-block-end: var(--space-1); }
+    nav.with-heading + .conversation-heading:has(h1) { padding-block-end: var(--space-1); }
   }
 </style>
