@@ -2,14 +2,14 @@
  * to that draft without focusing it or raising the software keyboard. */
 export function revealDraft(field: HTMLTextAreaElement) {
   let hidden = false;
-  const observer = new ResizeObserver(() => {
+  const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
     const returning = hidden;
     hidden = field.getClientRects().length === 0;
     if (returning && !hidden && field.value) {
       field.form?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     }
   });
-  observer.observe(field);
+  observer?.observe(field);
 
   const fit = () => {
     if (document.activeElement !== field) return;
@@ -21,7 +21,7 @@ export function revealDraft(field: HTMLTextAreaElement) {
   };
   window.visualViewport?.addEventListener('resize', fit);
   return () => {
-    observer.disconnect();
+    observer?.disconnect();
     window.visualViewport?.removeEventListener('resize', fit);
   };
 }
