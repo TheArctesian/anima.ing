@@ -131,16 +131,18 @@
     screen?.focus();
   }
 
-  function pasteFromClipboard() {
-    navigator.clipboard.readText().then(
-      (text) => {
-        screen?.paste(text);
-        screen?.focus();
-      },
-      () => {
-        notice = PASTE_FAILED;
-      },
-    );
+  async function pasteFromClipboard() {
+    const tunnel = connection.tunnel;
+    const terminal = screen;
+    if (!wanted || !tunnel || !terminal || !rules.paste) return;
+    const text = await navigator.clipboard?.readText().catch(() => undefined);
+    // The permission prompt can outlive the shell that requested the paste.
+    if (!wanted || connection.tunnel !== tunnel || screen !== terminal || !rules.paste) return;
+    if (text === undefined) notice = PASTE_FAILED;
+    else {
+      terminal.paste(text);
+      terminal.focus();
+    }
   }
 
   function closeFind() {
@@ -198,9 +200,7 @@
     else screen?.blur();
   });
 
-  $effect(() => () => {
-    connection.close();
-  });
+  $effect(() => () => connection.close());
 </script>
 
 <section class="session" class:phone-session={phone} hidden={!visible} aria-label="SSH session on {device.name}">
