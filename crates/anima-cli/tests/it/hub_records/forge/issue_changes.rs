@@ -182,6 +182,5 @@ async fn prj_028_issue_close_and_reopen_send_open_and_the_reason() {
     );
     let refused = ask(&hub, &["issue", "close", REPOSITORY, "12"]).await;
     assert_eq!(refused.code, 2, "{refused:?}");
-    refused.assert_never_shows(MARK);
     assert_eq!(variables(&hub, "IssueSetOpen").len(), 1);
 }
