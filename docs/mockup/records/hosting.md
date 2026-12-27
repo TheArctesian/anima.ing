@@ -328,3 +328,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `acc6fd62516fa6951a69de46a59f35b0d0f07ac3` (2026-12-27). Checked narrow WebKit receipt mismatch and desktop busy-state captures after the device train. The selected cleanup classes, warning, receipt and dismissal remain readable. All 12 browser cases passed across three engines.
 
 - Compared: `dac127663c3d6168ad0341f9b7a0d203a6804cde` (2026-12-27). Compared Deploy Compose with Frame 18. At 320 px WebKit shows the unavailable original device warning, a visible Refresh devices focus ring and a disabled review action. At 390 px a delayed response keeps Apply ID visible above the footer and preserves the typed identifier.
+
+- Compared: `e31121b48ad85e462381a38be5453513e2d7210d` (2026-12-27). After extracting ApplyTracking the WebKit 320 px missing-device view and 390 px active Apply ID field matched the preceding Frame 18 comparison byte for byte. All 21 browser checks and 20 Compose unit tests passed.
