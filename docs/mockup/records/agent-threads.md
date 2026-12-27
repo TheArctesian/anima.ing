@@ -146,3 +146,5 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 - Compared: `e5512e9cca217172c095f397b31770e1b67a7446` (2026-12-27). Compared invalid duration in WebKit and the reopened next-day picker in Chromium after the device and Chat train. Focus stays visible and the form opens with a fresh date. Three browser checks passed.
 
 - Compared: `08732322752321eb5e758406625d79973d0ded65` (2026-12-27). WebKit at 390 px shows a highlighted TypeScript example followed by signed green additions and red deletions. At doubled text the selected model and search stay readable. The desktop workspace file keeps line numbers and distinct syntax colours on the dark background. All 45 source, picker and workspace checks passed.
+
+- Compared: `c353dfcea990844f895fd248c651b6c6e3ae9106` (2026-12-27, DS-10). Reviewed Chat code blocks in WebKit against the transcript reference. At 390 px the unlabelled patch has a diff heading and signed red and green changes. Across two files without git separators, filenames stay neutral and signed source within the second hunk keeps its colour.
