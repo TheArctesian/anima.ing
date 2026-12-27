@@ -72,6 +72,7 @@ fn get(path: &str) -> Request<Body> {
     Request::get(path).body(Body::empty()).unwrap()
 }
 
+/// Also the contract of the liveness probe itself: no token, no database (R-026).
 #[tokio::test]
 async fn d_2_health_still_answers_ok_with_a_web_root() {
     let root = web_root();
