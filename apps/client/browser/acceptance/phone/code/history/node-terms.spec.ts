@@ -11,18 +11,18 @@ const first = { request: '0190a000-0000-7000-8002-000000000099', program: 'claud
 const second = { ...first, request: '0190a000-0000-7000-8002-000000000098', program: 'codex' };
 const prompt = 'Review this session only';
 
-async function workspace(page: Page) {
+async function workspace(page: Page, fresh: boolean) {
   await installDesktopShell(page.context(), EVERY_STATE);
   await installCodeAnswers(page.context());
   const row = { workspace: '0190a000-0000-7000-8002-000000000003', generation: 1, ready: true, enabled: true };
   const terms = {
-    program: first.program, vendor: 'Anthropic', verdict: 'restricted', checkedOn: '2026-11-29',
+    program: fresh ? 'codex' : first.program, vendor: fresh ? 'OpenAI' : 'Anthropic', verdict: 'restricted', checkedOn: '2026-11-29',
     url: HUB_ORIGIN + '/synthetic-terms', revision: 'phone-fixture', confirmedAt: null as string | null,
   };
   const submissions: unknown[] = [];
   const answers: string[] = [];
   let device = '';
-  let session: typeof first | null = first;
+  let session: typeof first | null = fresh ? null : first;
   await page.route(HUB_ORIGIN + '/graphql', async route => {
     const { query, variables } = route.request().postDataJSON() as {
       query: string; variables: { device: string; request: string; input: { answer: string; action: unknown; request: string } };
@@ -55,14 +55,14 @@ async function workspace(page: Page) {
   } };
 }
 
-async function openDraft(page: Page, attach = false) {
-  const state = await workspace(page);
+async function openDraft(page: Page, attach = false, fresh = false) {
+  const state = await workspace(page, fresh);
   await page.goto('/code?new');
   await page.getByRole('button', { name: 'History', exact: true }).tap();
   await page.getByRole('button', { name: 'Code on a node' }).tap();
   await expectPhoneFrame(page);
   const node = page.getByRole('region', { name: 'Code on a node' });
-  const field = node.getByRole('textbox', { name: 'Message the agent' });
+  const field = node.getByRole('textbox', { name: fresh ? 'Describe the coding task' : 'Message the agent' });
   await field.fill(prompt);
   if (attach) {
     await node.getByRole('button', { name: 'Add attachment' }).tap();
@@ -71,9 +71,9 @@ async function openDraft(page: Page, attach = false) {
     await (await picker).setFiles({ name: 'review.txt', mimeType: 'text/plain', buffer: Buffer.from('Review only') });
     await expect(node.getByRole('button', { name: 'Remove review.txt' })).toBeVisible();
   }
-  const send = node.getByRole('button', { name: 'Send', exact: true });
+  const send = node.getByRole('button', { name: fresh ? 'Start' : 'Send', exact: true });
   await send.tap();
-  const dialog = page.getByRole('dialog', { name: /Claude.*build-box/ });
+  const dialog = page.getByRole('dialog', { name: fresh ? /Codex.*build-box/ : /Claude.*build-box/ });
   await expect.poll(async () => state.submissions.length ? state.submissions : dialog.isVisible()).toBe(true);
   expect(state.submissions).toEqual([]);
   return { ...state, field, node, send, dialog };
@@ -114,15 +114,17 @@ test('retain a declined draft and send it once after confirming the same session
   expect(watch.pageErrors).toEqual([]);
 });
 
-test('declining the resumed agent leaves attachments local and editable', async ({ page, watch }) => {
-  const { dialog, node, field, answers, submissions } = await openDraft(page, true);
-  await dialog.getByRole('button', { name: 'Not now' }).tap();
-  await expect(node.getByRole('alert')).toContainText('Nothing was sent');
-  await expect(field).toHaveValue(prompt);
-  const remove = node.getByRole('button', { name: 'Remove review.txt' });
-  await remove.tap();
-  await expect(remove).toHaveCount(0);
-  expect(answers).toEqual(['not_now']);
-  expect(submissions).toEqual([]);
-  expect(watch.pageErrors).toEqual([]);
-});
+for (const fresh of [false, true]) {
+  test('declining the ' + (fresh ? 'new' : 'resumed') + ' agent leaves attachments local and editable', async ({ page, watch }) => {
+    const { dialog, node, field, answers, submissions } = await openDraft(page, true, fresh);
+    await dialog.getByRole('button', { name: 'Not now' }).tap();
+    await expect(node.getByRole('alert')).toContainText('Nothing was sent');
+    await expect(field).toHaveValue(prompt);
+    const remove = node.getByRole('button', { name: 'Remove review.txt' });
+    await remove.tap();
+    await expect(remove).toHaveCount(0);
+    expect(answers).toEqual(['not_now']);
+    expect(submissions).toEqual([]);
+    expect(watch.pageErrors).toEqual([]);
+  });
+}
