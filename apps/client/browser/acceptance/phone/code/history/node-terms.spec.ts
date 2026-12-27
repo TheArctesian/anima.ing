@@ -55,7 +55,7 @@ async function workspace(page: Page) {
   } };
 }
 
-async function openDraft(page: Page) {
+async function openDraft(page: Page, attach = false) {
   const state = await workspace(page);
   await page.goto('/code?new');
   await page.getByRole('button', { name: 'History', exact: true }).tap();
@@ -64,10 +64,17 @@ async function openDraft(page: Page) {
   const node = page.getByRole('region', { name: 'Code on a node' });
   const field = node.getByRole('textbox', { name: 'Message the agent' });
   await field.fill(prompt);
+  if (attach) {
+    await node.getByRole('button', { name: 'Add attachment' }).tap();
+    const picker = page.waitForEvent('filechooser');
+    await node.getByRole('button', { name: 'Files', exact: true }).tap();
+    await (await picker).setFiles({ name: 'review.txt', mimeType: 'text/plain', buffer: Buffer.from('Review only') });
+    await expect(node.getByRole('button', { name: 'Remove review.txt' })).toBeVisible();
+  }
   const send = node.getByRole('button', { name: 'Send', exact: true });
   await send.tap();
   const dialog = page.getByRole('dialog', { name: /Claude.*build-box/ });
-  await expect(dialog).toBeVisible();
+  await expect.poll(async () => state.submissions.length ? state.submissions : dialog.isVisible()).toBe(true);
   expect(state.submissions).toEqual([]);
   return { ...state, field, node, send, dialog };
 }
@@ -104,5 +111,18 @@ test('retain a declined draft and send it once after confirming the same session
   await expect(field).toHaveValue('');
   expect(submissions).toEqual([expect.objectContaining({ call: 'send', thread: first.request, text: prompt })]);
   expect(answers).toEqual(['not_now', 'confirm']);
+  expect(watch.pageErrors).toEqual([]);
+});
+
+test('declining the resumed agent leaves attachments local and editable', async ({ page, watch }) => {
+  const { dialog, node, field, answers, submissions } = await openDraft(page, true);
+  await dialog.getByRole('button', { name: 'Not now' }).tap();
+  await expect(node.getByRole('alert')).toContainText('Nothing was sent');
+  await expect(field).toHaveValue(prompt);
+  const remove = node.getByRole('button', { name: 'Remove review.txt' });
+  await remove.tap();
+  await expect(remove).toHaveCount(0);
+  expect(answers).toEqual(['not_now']);
+  expect(submissions).toEqual([]);
   expect(watch.pageErrors).toEqual([]);
 });
