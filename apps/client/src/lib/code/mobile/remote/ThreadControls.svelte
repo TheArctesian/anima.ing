@@ -10,6 +10,7 @@
   import { transferStatus, recoverFirst } from '../files/transfers.svelte';
   import PromptComposer from './PromptComposer.svelte';
   import CommandStatus from './CommandStatus.svelte';
+  import type { AgentPlace } from '$lib/code/terms/place';
   import QuestionAnswer from './QuestionAnswer.svelte';
   import type { RecoveryScope } from './recovery';
   import { followReceipt, watchRemote } from './receipt.svelte';
@@ -22,11 +23,13 @@
     scope: RecoveryScope;
     thread: string;
     connection: Connection;
+    /** The agent of the thread and its place, for the terms confirmation. */
+    agent?: AgentPlace | undefined;
     children: Snippet;
     transcript: Snippet;
   }
 
-  const { native = false, api, scope, thread, connection, children, transcript }: Props = $props();
+  const { native = false, api, scope, thread, connection, agent, children, transcript }: Props = $props();
   const suggestions = [
     ['Continue', 'Continue', 'pencil'],
     ['Run tests', 'Run tests', 'flask-conical'],
@@ -122,7 +125,7 @@
     const input = { thread, prompt: draft };
     const transfer = native ? upload.take(files) : undefined;
     void prompt.start((command, reentry) => submitCommand(
-      reentry, (current) => current.actions.includes('prompt'), () => api.prompt({ ...input, command }, transfer),
+      reentry, (current) => current.actions.includes('prompt'), () => api.prompt({ ...input, command }, transfer, agent),
     ));
   }
 

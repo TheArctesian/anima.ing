@@ -41,6 +41,8 @@
   import { applyTypefaces, storedTypefaces } from '$lib/typeface/typeface';
   import { provideDesktopUpdates } from '$lib/updates/desktop.svelte';
   import WindowStrip from '$lib/code/shell/WindowStrip.svelte';
+  import TermsDialog from '$lib/code/terms/TermsDialog.svelte';
+  import { asking } from '$lib/code/terms/gate.svelte';
   import AgentUsageModal from '$lib/agent-usage/modal/AgentUsageModal.svelte';
 
   const { children: routeContent }: { children: Snippet } = $props();
@@ -203,6 +205,8 @@
     <ToastStack now={clock.current} />
     <!-- Agent usage opens over any page, from the Limits panel, the palette and a thread (AU-14). -->
     <AgentUsageModal />
+    <!-- The terms of an agent are confirmed once on each device, over the page that starts it (THR-233). -->
+    {#if asking.question}<TermsDialog question={asking.question} />{/if}
   </div>
 {:else if start.kind === 'refused'}
   <p class="refused" role="alert">{start.message}</p>

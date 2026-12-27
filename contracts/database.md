@@ -287,3 +287,7 @@ disables automatic network and cloud estimates. Absence enables them for existin
 new enrollments. Changing policy and accepting a fix serialize on the device row.
 Disabling deletes the current estimate in the same transaction. Manual settings,
 groups and system or GPS observations remain independent. Device deletion cascades.
+
+Migration 2238 adds agent_threads.terms_confirmations (BOT-038, THR-233, R-NEW-agentterms). One row for each
+agent program on a device, or on the hub (device_id null), holds the revision of the vendor terms that a person confirmed and the time.
+No row means not confirmed. The person is only in the audit log. Device deletion cascades.
