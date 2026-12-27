@@ -334,3 +334,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `88c87353b3096c2a02dabe9e5eb91a7eceda4b18` (2026-12-27, H129). At 320 and 390 px in WebKit, the machine and route links in Connections have separate touch targets of at least 44 px. The route focus ring fits inside the sheet. Keyboard activation opens the correct route and touch opens the selected machine.
 
 - Compared: `306cd717286164d03c5dcbfcf244ed6a887086dd` (2026-12-27, H129). Compared the WebKit Applications view with Frame 27 of hosting/index.html. In the 320 px dark and 390 px light sheets the machine and route links are distinct targets and the route receives a visible keyboard outline. A single route inventory read populates the page before either link opens.
+
+- Compared: `d082793c3b9c0f356be7cb2047fa31848338568d` (2026-12-28, H196). Checked the Catalogue rows and inspector against the Hosting reference. WebKit at 1280 px in the light theme keeps the selected jellyfin row visible. Refresh has a complete focus outline after a denied read.
