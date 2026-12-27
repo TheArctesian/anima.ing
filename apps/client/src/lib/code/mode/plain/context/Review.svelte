@@ -1,6 +1,7 @@
 <script lang="ts">
   import FormButton from '$lib/forms/FormButton.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
+  import { edgeFade } from '$lib/scroll/edges';
   import type { PlainConversation } from '../chat.svelte';
 
   const { chat }: { chat: PlainConversation } = $props();
@@ -32,7 +33,7 @@
 
 <Modal reflow solid open={summary.review !== null} title="Review conversation summary" preset="sm" onClose={cancel}>
   <p>This summary will replace {exchanges(summary.review?.count ?? 0)} in the model’s context. The full chat stays here.</p>
-  <pre>{summary.review?.text}</pre>
+  <pre role="region" aria-label="Proposed summary" {@attach node => edgeFade(node, true)}>{summary.review?.text}</pre>
   {#snippet footer()}
     <FormButton data-autofocus onclick={cancel}>Cancel</FormButton>
     <FormButton tone="primary" onclick={() => summary.decide(true)}>Use summary and send</FormButton>
@@ -42,4 +43,8 @@
 <style>
   p, pre { overflow-wrap: anywhere; white-space: pre-wrap; font-size: var(--text-sm); }
   pre { max-block-size: 40vh; overflow: auto; }
+  pre:focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: var(--border-focus);
+  }
 </style>

@@ -36,6 +36,7 @@
 <div class="filters" role="group" aria-label="Log filters">
   <Segmented
     label="Time"
+    reflow
     size="sm"
     options={SINCE_CHOICES}
     value={filter.since}
@@ -95,6 +96,7 @@
 
   .chips {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-1);
   }
 
