@@ -1,7 +1,9 @@
 import { expect, type Page } from '@playwright/test';
 import type { Screen } from './shots';
-import type { Fixtures } from '../synthetic/fixtures';
-import { openDevices, openedDialog } from './steps';
+import type { DevicesQuery, DevicesQueryVariables, EventsQueryVariables } from '../../src/lib/hub/generated/graphql';
+import { loadFixtures, type Fixtures } from '../synthetic/fixtures';
+import { connection, eventRows, newHubState } from '../synthetic/model';
+import { onOperations, openDevices, openedDialog } from './steps';
 
 function withProblems(loaded: Fixtures): Fixtures {
   const down = loaded.devices.find((device) => device.name === 'mac-mini');
@@ -18,16 +20,104 @@ function withProblems(loaded: Fixtures): Fixtures {
 
 const toolbar = (page: Page) => page.getByRole('search', { name: 'Filter devices' });
 
-async function chooseFirst(page: Page, name: string): Promise<void> {
-  await toolbar(page).getByRole('button', { name, exact: true }).click();
-  const panel = page.getByRole('group', { name, exact: true });
-  await expect(panel).toBeVisible();
-  await panel.locator('input').first().click({ force: true });
+// The synthetic hub paginates these lists but does not filter or sort them. Reuse its
+// first, unfiltered result so the applied gallery shows the rows the UI requested.
+async function openFilterDevices(page: Page): Promise<void> {
+  const [response] = await Promise.all([
+    page.waitForResponse(reply => reply.url().endsWith('/graphql') && /query\s+Devices\b/.test(reply.request().postData() ?? '')),
+    openDevices(page),
+  ]);
+  const { data } = await response.json() as { data: DevicesQuery };
+  const devices = data.devices.edges.map(edge => edge.node);
+  await onOperations(page, ['Devices'], async route => {
+    const { variables: { filter, sort } } = route.request().postDataJSON() as { variables: DevicesQueryVariables };
+    const rows = devices.filter(device =>
+      (!filter?.status || filter.status.includes(device.status))
+      && (!filter?.siteId || filter.siteId === device.site.id)
+      && (!filter?.tags || filter.tags.every(tag => device.tags.includes(tag))));
+    if (sort === 'NAME') rows.sort((a, b) => a.name.localeCompare(b.name, 'en'));
+    await route.fulfill({ json: { data: { devices: connection(rows) } } });
+  });
 }
 
-async function openMenu(page: Page, name: string): Promise<void> {
-  await toolbar(page).getByRole('button', { name, exact: true }).click();
-  await expect(page.getByRole('group', { name, exact: true })).toBeVisible();
+async function filterLogEvents(page: Page): Promise<void> {
+  const events = eventRows(newHubState(loadFixtures(), () => new Date()));
+  await onOperations(page, ['Events'], async route => {
+    const { variables: { filter } } = route.request().postDataJSON() as { variables: EventsQueryVariables };
+    const rows = events.filter(event => !filter?.severity || filter.severity.some(level => event.severity === level));
+    await route.fulfill({ json: { data: { events: connection(rows) } } });
+  });
+}
+
+const filters = ['Status', 'Tags', 'Site', 'Sort'] as const;
+
+async function showFilter(page: Page, name: typeof filters[number], apply: boolean): Promise<void> {
+  if (apply) await openFilterDevices(page);
+  else await openDevices(page);
+  const rows = page.getByRole('table', { name: 'Devices' }).getByRole('rowheader');
+  // D18 keeps the status choices on the count line. Keep the gallery slot for its unfiltered state.
+  if (name === 'Status') {
+    const counts = page.getByRole('group', { name: 'Show devices by status' });
+    const all = counts.getByRole('button', { name: /^8\s*devices$/ });
+    const down = counts.getByRole('button', { name: /^1\s*down$/ });
+    await expect(all).toHaveAttribute('aria-pressed', 'true');
+    await expect(down).toHaveAttribute('aria-pressed', 'false');
+    await down.focus();
+    await expect(down).toBeFocused();
+    if (apply) {
+      await down.press('Space');
+      await expect(down).toHaveAttribute('aria-pressed', 'true');
+      await expect(all).toHaveAttribute('aria-pressed', 'false');
+      await expect(page).toHaveURL(/\?status=DOWN$/);
+      await expect(rows).toHaveCount(1);
+      await expect(rows.getByRole('link', { name: 'mac-mini' })).toBeVisible();
+    }
+    return;
+  }
+
+  const label = name === 'Sort' ? 'Sort: Status' : name;
+  await toolbar(page).getByRole('button', { name: label, exact: true }).click();
+  const panel = toolbar(page).getByRole('group', { name, exact: true });
+  await expect(panel).toBeVisible();
+  // Names and metrics in the table must not show through the open menu.
+  await expect(panel).toHaveAttribute('data-solid', 'true');
+  await expect.poll(() => panel.evaluate(element => {
+    const context = document.createElement('canvas').getContext('2d');
+    if (!context) throw new Error('Cannot sample the menu background');
+    context.fillStyle = getComputedStyle(element).backgroundColor;
+    context.fillRect(0, 0, 1, 1);
+    return context.getImageData(0, 0, 1, 1).data[3];
+  })).toBe(255);
+  const option = panel.getByRole(name === 'Tags' ? 'checkbox' : 'radio', {
+    name: { Tags: 'windows', Site: 'lab', Sort: 'Name' }[name], exact: true,
+  });
+  await expect(option).toBeVisible();
+  await expect(option).not.toBeChecked();
+  if (apply) {
+    await option.check();
+    await expect(option).toBeChecked();
+    const chosen = { Tags: 'Tags (1)', Site: 'Site: lab', Sort: 'Sort: Name' }[name];
+    const trigger = toolbar(page).getByRole('button', { name: chosen, exact: true });
+    await expect(trigger).toBeVisible();
+    await option.press('Escape');
+    await expect(panel).toBeHidden();
+    await expect(trigger).toBeFocused();
+    if (name === 'Sort') await expect(rows.first()).toContainText('amd-box');
+    else await expect(rows).toHaveCount(name === 'Tags' ? 2 : 7);
+  }
+}
+
+async function expandLogs(page: Page) {
+  await openDevices(page);
+  // Capture the full-width Logs panel, including the latest event when collapsed.
+  const map = toolbar(page).getByRole('button', { name: 'Map', exact: true });
+  await expect(map).toHaveAttribute('aria-pressed', 'true');
+  await map.click();
+  await expect(map).toHaveAttribute('aria-pressed', 'false');
+  const logs = page.getByRole('region', { name: 'Logs', exact: true });
+  await logs.getByRole('button', { name: 'Expand', exact: true }).click();
+  await expect(logs.getByRole('button', { name: 'Collapse', exact: true })).toHaveAttribute('aria-expanded', 'true');
+  return logs;
 }
 
 async function openAddDevice(page: Page): Promise<void> {
@@ -94,35 +184,43 @@ export const DEVICE_LIST_SCREENS: readonly Screen[] = [
     },
     windowOnly: true,
   },
-  ...['Status', 'Tags', 'Site', 'Sort'].map((name): Screen => ({
+  ...filters.map((name): Screen => ({
     name: `filter-${name.toLowerCase()}-menu`,
-    open: async (page) => {
-      await openDevices(page);
-      await openMenu(page, name);
-    },
+    ...(name === 'Status' ? { fixtures: withProblems } : {}),
+    open: (page) => showFilter(page, name, false),
     windowOnly: true,
   })),
-  ...['Status', 'Tags', 'Site', 'Sort'].map((name): Screen => ({
+  ...filters.map((name): Screen => ({
     name: `filter-${name.toLowerCase()}-applied`,
-    open: async (page) => {
-      await openDevices(page);
-      await chooseFirst(page, name);
-    },
+    ...(name === 'Status' ? { fixtures: withProblems } : {}),
+    open: (page) => showFilter(page, name, true),
     windowOnly: true,
   })),
   {
     name: 'devices-logs-collapsed',
     open: async (page) => {
-      await openDevices(page);
-      await page.getByRole('region', { name: 'Logs' }).getByRole('button', { name: 'Collapse' }).click();
+      const logs = await expandLogs(page);
+      await logs.getByRole('button', { name: 'Collapse', exact: true }).click();
+      await expect(logs.getByRole('button', { name: 'Expand', exact: true })).toHaveAttribute('aria-expanded', 'false');
+      await expect(logs.getByText('win-desktop · Check recovered', { exact: true })).toBeVisible();
     },
     windowOnly: true,
   },
   {
     name: 'devices-logs-filter-severity',
     open: async (page) => {
-      await openDevices(page);
-      await page.getByRole('group', { name: 'Log filters' }).getByRole('button', { name: 'Severity' }).click();
+      const logs = await expandLogs(page);
+      const severity = logs.getByRole('group', { name: 'Log filters' }).getByRole('group', { name: 'Severity' });
+      const info = severity.getByRole('button', { name: 'Info' });
+      await expect(info).toHaveAttribute('aria-pressed', 'true');
+      await filterLogEvents(page);
+      await info.click();
+      await expect(info).toHaveAttribute('aria-pressed', 'false');
+      await expect(severity.getByRole('button', { pressed: true })).toHaveCount(2);
+      const events = logs.getByRole('list', { name: 'Log events' });
+      await expect(events.getByText('Check recovered')).toHaveCount(0);
+      await expect(events.getByText('Sign-in refused')).toBeVisible();
+      await expect(events.getByText('Device entered maintenance')).toBeVisible();
     },
     windowOnly: true,
   },
