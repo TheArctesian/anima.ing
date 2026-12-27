@@ -167,6 +167,10 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `06d3a53dd35e95bcbd85a2a622228ca7183e3f72` (2026-12-27). MOB-021. With the updated tunnel client and compact Devices list, all four WebKit VNC phone images match the typing and shortcuts figures byte for byte. At 320 px and double text the keyboard remains separate from Keys. At 390 px it shows Typing. At 568 px the trackpad sits beside the display. These checks used a synthetic tunnel. Hardware checks remain open under HT-171-touch.
 
+- Compared: `7c027f8a27f27d498df8a2cab0b1ffbf8e18f5b5` (2026-12-27). Checked the hub address editor against the compact sign-in controls. At 320 px with double text in dark WebKit, the invalid host explanation wraps beneath the focused field and Save and Cancel remain visible. At 390 px in light Chromium both actions remain clear of the error. Browser viewport resizing simulates the keyboard. Physical devices remain open.
+
+- Compared: `3a898a4969269c48daf9411144df98718a0e473f` (2026-12-27). Rechecked the 320 WebKit editor after the dev refresh. Focus and validation stay distinct, the host name example wraps and both actions remain visible. All 42 sign-in, recovery and navigation checks passed.
+
 - Compared: `8195eafc7b7174df3dbf942b07979ecb16a43c97` (2026-12-27). Compared the phone review card with Chromium and WebKit at 320 and 390 pixels. With text doubled, the file path and counts wrap to four lines. The focus outline stays inside the transcript above navigation, and the expanded patch remains readable without sending an approval.
 
 - Compared: `2b35b15a302ea91f33a0ec6a9e81a6b6964b033e` (2026-12-27). Reviewed the incoming VNC typing and shortcut frames at 320 pixels. The keyboard shares an outline with Keys and the secure attention keycaps wrap above their label. The remote controls match dev 01ead62199. In the separate Code view, WebKit keeps the four-line file focus outline above the same navigation at doubled text.
@@ -180,3 +184,7 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `512528bea104f2fb96ab0b1cdbc5737cd0c4240e` (2026-12-27). WebKit 390px file disclosure and 320px large text summary show compact chevrons and visible counts. Nine browser checks passed across three engines.
 
 - Compared: `33b16209866e98dcac8228e8febddb355dcd9212` (2026-12-27). Verified the enlarged Android file focus and final patch line above the phone bar with simulated system insets. All 18 checks passed on three engines.
+
+- Compared: `218b02881517fe6179dd3aa1c5a3656e7854635a` (2026-12-27). Compared 360 and 390 phone conversations in Chromium and the 390 WebKit thread on dev 81affeb048. The toolbar has no window controls. At 320 the refused message and retry guidance stay above navigation. All 57 phone checks passed. The separate direct sessions toolbar from cancelled train 406cf45ba1 is absent from this revision.
+
+- Compared: `bc9d0c25ae97f22e8ec7ee58d65a8f8896609079` (2026-12-27). Compared the 320 px WebKit offline hub slot at doubled text. Change hub address and Retry stack beneath the message. At 320 the refused Code draft remains above navigation, and at 360 and 390 the thread header has no desktop controls. All 69 phone checks passed on the refreshed client.

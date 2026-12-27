@@ -1,0 +1,102 @@
+[data-chat-model] > .dismiss { display: none; }
+
+@media (width < 40rem) {
+  /* Keep the model search and dismissal in reach while the list and local controls scroll together. */
+  [data-frameless-modes] [data-chat-model] { --window-strip: var(--code-band); }
+
+  .popup[data-chat-model] {
+    --visible: var(--visual-block-size, 100dvh);
+    --top: var(--visual-block-start, 0px);
+    --strip: max(var(--safe-block-start), var(--window-strip, 0px));
+    --search-size: var(--target-min-touch);
+    --search-room: calc(var(--search-size) + var(--space-2) * 2);
+
+    box-sizing: border-box;
+    inset-block-start: calc(var(--top) + var(--strip) + var(--space-1));
+    inset-inline: var(--space-1);
+    inline-size: auto;
+    max-inline-size: none;
+    max-block-size: calc(var(--visible) - var(--strip) - var(--safe-block-end) - var(--space-2));
+    margin: 0;
+    border-radius: var(--radius-lg);
+  }
+
+  .popup[data-chat-model] > .dismiss {
+    --code-control-dense: var(--search-size);
+    display: flex;
+    position: absolute;
+    z-index: var(--layer-nav);
+    inset-block-start: var(--space-2);
+    inset-inline-end: var(--space-1);
+  }
+
+  .popup[data-chat-model] > .body {
+    overflow: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block-start: var(--search-room);
+    border-radius: inherit;
+  }
+
+  [data-chat-model] .body > .models,
+  [data-chat-model] .models > .column { display: contents; }
+
+  [data-chat-model] .column > .list,
+  [data-chat-model] .list > .area {
+    flex: none;
+    block-size: auto;
+    inline-size: 100%;
+  }
+
+  [data-chat-model] .column > .search {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: var(--layer-sticky);
+    background: var(--code-composer-picker-surface);
+    padding: var(--space-2) calc(var(--search-size) + var(--space-2)) var(--space-2) var(--space-2);
+    border-block-end: var(--border-thin) solid var(--code-composer-picker-line);
+  }
+
+  [data-chat-model] .search > .field { padding: 0; border: 0; }
+  [data-chat-model] .field > input { block-size: var(--search-size); }
+  [data-chat-model] .list > .area { overflow: visible; }
+  [data-chat-model] .area > .rows { padding: var(--space-1); }
+  [data-chat-model] .rows .row {
+    min-block-size: var(--target-min-touch);
+    padding: var(--space-1);
+    gap: var(--space-1);
+    flex-wrap: wrap;
+  }
+  [data-chat-model] .row > .name { flex: 1 1 50%; }
+  [data-chat-model] .row > .end:has(kbd:only-child) { display: none; }
+  [data-chat-model] .row > .name,
+  [data-chat-model] .row > .sub,
+  [data-chat-model] section > strong {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  [data-chat-model] .body section {
+    flex: none;
+    border-inline: 0;
+    border-block-start: var(--border-thin) solid var(--code-composer-picker-line);
+    max-block-size: none;
+    padding: var(--space-2);
+    overflow: visible;
+  }
+
+  [data-chat-model] section > label,
+  [data-chat-model] section > label > input { flex-basis: 100%; }
+
+  [data-chat-model] section :is(input, select, button) {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    min-block-size: var(--target-min-touch);
+    box-sizing: border-box;
+  }
+}
+
+@container conversation (width < 12rem) {
+  .popup[data-chat-model] { inset-inline: var(--border-focus); }
+  [data-chat-model] .column > .search { padding-inline-start: var(--space-1); }
+  [data-chat-model] .field > .code-icon { display: none; }
+}

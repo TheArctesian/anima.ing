@@ -72,6 +72,7 @@ for (const width of [1280, 320, 390]) {
     test.use({ viewport: { width, height: 844 }, hasTouch: phone });
 
     recovery(width, phone);
+    dismissPending(width, phone);
 
     test('switching containers clears previous ports, image status and network memberships', async ({ page, watch }) => {
       const activate = await inventory(page, width);
@@ -142,6 +143,61 @@ function recovery(width: number, phone: boolean) {
     else await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await expect(opener).toBeFocused();
+    expect(reads()).toBe(2);
+    expect(hub.recording.where({ operation: 'ContainerDetail' })).toHaveLength(0);
+    expect(watch.pageErrors).toEqual([]);
+  });
+}
+
+function dismissPending(width: number, phone: boolean) {
+  test('a late network error cannot replace a different open container or steal its focus', async ({ page, hub, watch }) => {
+    const { resume, reads } = await failFirstRead(page);
+    const activate = await inventory(page, width);
+    const opener = (name: string) => page.getByRole('button', { name: 'Ports and networks for ' + name, exact: true });
+    const dialog = page.getByRole('dialog', { name: 'Ports and networks' });
+    const networks = dialog.getByRole('region', { name: 'Networks' });
+    const close = dialog.getByRole('button', { name: 'Close', exact: true });
+    const focused = await page.evaluate(() => matchMedia('(pointer: coarse)').matches) ? dialog : close;
+    const open = async (name: string) => {
+      if (phone) return opener(name).tap();
+      await page.getByRole('button', { name: 'Log of ' + name, exact: true }).focus();
+      await page.keyboard.press('Tab');
+      await expect(opener(name)).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(close).toHaveCSS('outline-style', 'solid');
+    };
+    let failed;
+    try {
+      await open('recorder');
+      await expect(networks.getByRole('status')).toContainText('Reading networks on nas');
+      await expect.poll(reads).toBe(1);
+      await networks.scrollIntoViewIfNeeded();
+      await expect(networks.getByRole('status')).toBeInViewport({ ratio: 1 });
+      await page.screenshot({ path: test.info().outputPath('pending.png'), animations: 'disabled', scale: 'css' });
+      if (phone) await close.tap();
+      else await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(opener('recorder')).toBeFocused();
+      await open('tracks-app-1');
+      await expect(networks.getByText('tracks_default')).toBeVisible();
+      await expect(focused).toBeFocused();
+      failed = page.waitForResponse(response => response.request().postData()?.includes('query ContainerNetworks') === true);
+    } finally {
+      resume();
+    }
+    const late = await failed;
+    expect(await late.text()).toContain('Network inventory unavailable.');
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    await expect(focused).toBeFocused();
+    await expect(dialog).toContainText('tracks-app-1 on nas');
+    await expect(dialog).toContainText('0.0.0.0:3000->3000/tcp');
+    await expect(dialog.getByRole('alert')).toHaveCount(0);
+    await expect(networks.getByRole('listitem')).toHaveCount(1);
+    await networks.getByText('tracks_default').scrollIntoViewIfNeeded();
+    await expect(networks.getByText('tracks_default')).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: test.info().outputPath('still-selected.png'), animations: 'disabled', scale: 'css' });
+    await activate(close);
+    await expect(opener('tracks-app-1')).toBeFocused();
     expect(reads()).toBe(2);
     expect(hub.recording.where({ operation: 'ContainerDetail' })).toHaveLength(0);
     expect(watch.pageErrors).toEqual([]);

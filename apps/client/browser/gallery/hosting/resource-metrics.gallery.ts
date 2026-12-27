@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
 import { HEIGHT, MODES, storedSettings } from '../shots';
@@ -12,8 +12,7 @@ const FOLDER = fileURLToPath(new URL('../../../gallery-shots/code-shell/h67/', i
 const MACHINE = '0190a000-0000-7000-8012-000000000004';
 const GPU = { index: 0, name: 'RTX 4090', vendor: 'NVIDIA', hasVram: true };
 
-function deviceMetrics(range: string) {
-  const last = Date.now();
+function deviceMetrics(range: string, last: number) {
   const minute = range === 'WEEK' ? 60 : range === 'DAY' ? 10 : 1;
   const buckets = range === 'WEEK' ? 168 : range === 'DAY' ? 144 : 60;
   const points = (values: readonly number[]) => Array.from({ length: buckets }, (_, index) => {
@@ -30,13 +29,16 @@ function deviceMetrics(range: string) {
   ] };
 }
 
-for (const chosen of MODES.filter((mode) => !mode.dyslexic && [430, 1280].includes(mode.width))) {
+for (const chosen of MODES.filter((mode) => [430, 1280].includes(mode.width))) {
   test.describe(`resource-metrics-${chosen.folder}`, () => {
     test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'The Hosting pictures are made only when asked.');
     test.use({ viewport: { width: chosen.width, height: HEIGHT }, colorScheme: chosen.theme, reducedMotion: 'reduce' });
     test.beforeAll(() => mkdirSync(FOLDER, { recursive: true }));
 
-    test('H67 selects a period and reveals series for the same machine', async ({ page }) => {
+    test('H67 selects a period and reveals series for the same machine', async ({ page }, info) => {
+      // Put the final 6-hour tick one minute from the end of the day in the viewer's time zone.
+      let now = await page.evaluate(() => new Date(2026, 10, 12, 12, 1).getTime());
+      await page.clock.setFixedTime(now);
       await page.context().addInitScript((settings) => {
         for (const [key, value] of Object.entries(settings)) localStorage.setItem(key, value);
       }, storedSettings(chosen));
@@ -52,7 +54,7 @@ for (const chosen of MODES.filter((mode) => !mode.dyslexic && [430, 1280].includ
         const { variables } = route.request().postDataJSON() as { variables: { id: string; range: string } };
         expect(variables.id).toBe(MACHINE);
         ranges.push(variables.range);
-        return route.fulfill({ json: { data: { device: deviceMetrics(variables.range) } } });
+        return route.fulfill({ json: { data: { device: deviceMetrics(variables.range, now) } } });
       });
       await hub.signIn();
       await page.goto(`${HUB_ORIGIN}/hosting/machines/${MACHINE}`);
@@ -68,10 +70,46 @@ for (const chosen of MODES.filter((mode) => !mode.dyslexic && [430, 1280].includ
       await expect(panel.getByText('Network eth0', { exact: true })).toBeVisible();
       await expect(panel.getByText('146 W', { exact: true })).toBeVisible();
       expect(ranges).toEqual(['HOUR', 'DAY']);
-      expect(await panel.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
-      await panel.getByRole('radio', { name: '24 hours' }).scrollIntoViewIfNeeded();
       await page.evaluate(() => document.fonts.ready);
+      await checkAxes(panel, 'last', '12:00');
+      await panel.getByRole('radio', { name: '24 hours' }).scrollIntoViewIfNeeded();
       await page.screenshot({ path: `${FOLDER}${chosen.folder}.png`, animations: 'disabled' });
+      // A local midnight one minute from the start or end exercises the wider date labels.
+      const start = chosen.theme === 'dark';
+      now = await page.evaluate(left => new Date(2026, 10, 19, left ? 23 : 0, left ? 59 : 1).getTime(), start);
+      await page.clock.setFixedTime(now);
+      await panel.getByRole('radio', { name: '7 days' }).click();
+      await expect(panel.getByRole('list', { name: 'The last 7 days' })).toBeVisible();
+      expect(ranges.at(-1)).toBe('WEEK');
+      await panel.locator('summary').press('Enter');
+      await expect(panel.getByText('Network eth0', { exact: true })).toBeVisible();
+      await panel.getByRole('radio', { name: '7 days' }).scrollIntoViewIfNeeded();
+      await page.screenshot({ path: info.outputPath('week.png'), animations: 'disabled' });
+      await checkAxes(panel, start ? 'first' : 'last', start ? 'Fri 13' : 'Thu 19');
     });
   });
+}
+
+async function checkAxes(panel: Locator, edge: 'first' | 'last', text: string): Promise<void> {
+  expect(await panel.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+  const plots = panel.locator('svg.lines:visible');
+  await expect(plots).toHaveCount(5);
+  for (const plot of await plots.all()) await expect(plot.locator('polyline, path.line')).toHaveCount(2);
+  const axes = panel.locator('.times:visible');
+  expect(await axes.count()).toBeGreaterThan(0);
+  for (const axis of await axes.all()) {
+    const labels = await axis.evaluate(node => {
+      const box = node.getBoundingClientRect();
+      const range = document.createRange();
+      return [...node.querySelectorAll('span')].map(span => {
+        range.selectNodeContents(span);
+        const rect = range.getBoundingClientRect();
+        return { text: span.textContent, left: rect.left - box.left, right: rect.right - box.left, width: box.width };
+      });
+    });
+    expect(labels.at(edge === 'first' ? 0 : -1)?.text).toBe(text);
+    expect(labels.every(label => label.left >= -0.5), JSON.stringify(labels)).toBe(true);
+    expect(labels.every(label => label.right <= label.width + 0.5)).toBe(true);
+    expect(labels.every((label, index) => index === 0 || label.left >= (labels[index - 1]?.right ?? 0)), JSON.stringify(labels)).toBe(true);
+  }
 }
