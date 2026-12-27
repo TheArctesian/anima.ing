@@ -186,6 +186,12 @@ for (const [width, height, scale, userAgent] of phones) {
       const start = node.getByRole('button', { name: 'Start', exact: true });
       await start.scrollIntoViewIfNeeded();
       await visible(start);
+      const mode = node.getByRole('combobox', { name: 'Agent permissions' });
+      const center = (target: Locator) => target.evaluate(el => {
+        const box = el.getBoundingClientRect();
+        return box.top + box.height / 2;
+      });
+      expect(Math.abs(await center(mode) - await center(start))).toBeLessThan(1);
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({ path: info.outputPath('launch.png'), scale: 'css', animations: 'disabled' });
       await start.tap();

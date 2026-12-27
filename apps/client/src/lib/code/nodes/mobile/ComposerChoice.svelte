@@ -49,7 +49,7 @@
     text-align: center;
   }
   .choice :global(.code-icon) { color: var(--text-secondary); }
-  @container node-prompt (inline-size < 17rem) {
+  @container node-prompt (inline-size < max(310px, 19rem)) {
     .choice { padding-inline: var(--space-1); border-radius: var(--space-3); }
   }
   .choice.disabled { opacity: var(--opacity-disabled); }
