@@ -337,3 +337,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `31de3d8cf92319a97e9709f9332d05f79edaa9a7` (2026-12-28, H59), by source and in WebKit at 320 px. The impact retry and confirmation controls wrap at doubled text. The synthetic hub loses the submission response after recording both deletion options. Escape leaves the pending dialog open. Reopening after failure offers only Close and directs the operator to History. All 27 checks passed across Chromium, WebKit and Firefox.
 
 - Compared: `d082793c3b9c0f356be7cb2047fa31848338568d` (2026-12-28, H196). Checked the Catalogue rows and inspector against the Hosting reference. WebKit at 1280 px in the light theme keeps the selected jellyfin row visible. Refresh has a complete focus outline after a denied read.
+
+- Compared: `3e457c9bc941f549b2c7c8f4ce81d8f9beffb7af` (2026-12-28, H59). Rechecked the removal flow after Catalogue integration. In WebKit the name and both confirmation actions wrap at 320 px, while the retention receipt fits at 390 px. When the response is lost the reopened desktop dialog offers Close and points to History without offering a second submission.
