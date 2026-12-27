@@ -89,3 +89,36 @@ for (const width of [320, 1280]) {
     expect(watch.pageErrors).toEqual([]);
   });
 }
+
+for (const restored of [true, false]) {
+  test('H85: preserve Apply ID focus when device refresh returns ' + (restored ? 'a device' : 'empty'), async ({ page, watch }, info) => {
+    let reads = 0;
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    await onOperations(page, ['HostingApplyTargets'], async route => {
+      if (++reads === 2) await pending;
+      const applicationApplyTargets = restored && reads === 2 ? [atlas] : [];
+      return route.fulfill({ json: { data: { applicationApplyTargets } } });
+    });
+    await page.setViewportSize({ width: restored ? 390 : 1280, height: 810 });
+    await page.goto('/hosting');
+    await page.getByRole('button', { name: 'Deploy Compose' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Deploy Compose' });
+    const refresh = dialog.getByRole('button', { name: 'Refresh devices' });
+    await refresh.press('Enter');
+    await expect(dialog.getByText('Finding devices ready for Compose…')).toBeVisible();
+    await dialog.getByText('Track an apply', { exact: true }).press('Enter');
+    const field = dialog.getByRole('textbox', { name: 'Apply ID' });
+    await field.fill('draft-');
+    release();
+    if (restored) await expect(dialog.getByRole('combobox', { name: 'Target device' })).toHaveValue(atlas.id);
+    else await expect(refresh).toBeVisible();
+    await expect(field).toBeFocused();
+    await page.keyboard.type('next');
+    await expect(field).toHaveValue('draft-next');
+    await expect(field).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: info.outputPath('track.png'), animations: 'disabled' });
+    expect(reads).toBe(2);
+    expect(watch.pageErrors).toEqual([]);
+  });
+}
