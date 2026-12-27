@@ -84,6 +84,34 @@ async function checkLiteral(page: Page, subject: string, details: string, enlarg
   expect(sent).toEqual([]);
 }
 
+async function checkKeyboard(region: Locator, summary: Locator, engine: string, path: string) {
+  const page = region.page();
+  const source = region.locator('details pre');
+  const reverse = engine === 'webkit' && process.platform === 'darwin' ? 'Shift+Alt+Tab' : 'Shift+Tab';
+  await page.keyboard.press(reverse);
+  await expect(summary).toBeFocused();
+  await expect(summary).toBeInViewport({ ratio: 0.99 });
+  await expect(summary).toHaveCSS('outline-style', 'solid');
+  await summary.press('Space');
+  await expect(region.locator('details[open]')).toHaveCount(0);
+  await expect(source).toBeHidden();
+  await expect(summary).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(source).toBeVisible();
+  await expect(summary).toBeFocused();
+  await expect(summary).toHaveCSS('outline-style', 'solid');
+  await expectPhoneFrame(page);
+  await page.screenshot({ path, animations: 'disabled', scale: 'css' });
+}
+
+async function expandedActions(region: Locator, allow: Locator, path: string) {
+  await reach(region.getByRole('button', { name: 'Decline' }));
+  await expect(allow).toBeInViewport({ ratio: 0.99 });
+  await allow.tap({ trial: true });
+  await expect(region.locator('details[open]')).toHaveCount(1);
+  await region.page().screenshot({ path, animations: 'disabled', scale: 'css' });
+}
+
 async function checkInitialView(page: Page, summary: Locator, source: Locator, enlarged: boolean) {
   await expect(summary).toBeVisible();
   if (enlarged) await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
@@ -130,22 +158,9 @@ for (const [width, theme, userAgent] of phones) for (const enlarged of (width ==
       if (width === 320) await expect(allow).toBeInViewport({ ratio: 1 });
       await expectPhoneFrame(page);
       await page.screenshot({ path: info.outputPath('patch.png'), animations: 'disabled', scale: 'css' });
+      await expandedActions(region, allow, info.outputPath('expanded-actions.png'));
       await allow.focus();
-      const reverse = info.project.name === 'webkit' && process.platform === 'darwin' ? 'Shift+Alt+Tab' : 'Shift+Tab';
-      await page.keyboard.press(reverse);
-      await expect(summary).toBeFocused();
-      await expect(summary).toBeInViewport({ ratio: 0.99 });
-      await expect(summary).toHaveCSS('outline-style', 'solid');
-      await summary.press('Space');
-      await expect(region.locator('details[open]')).toHaveCount(0);
-      await expect(source).toBeHidden();
-      await expect(summary).toBeFocused();
-      await page.keyboard.press('Enter');
-      await expect(source).toBeVisible();
-      await expect(summary).toBeFocused();
-      await expect(summary).toHaveCSS('outline-style', 'solid');
-      await expectPhoneFrame(page);
-      await page.screenshot({ path: info.outputPath('keyboard.png'), animations: 'disabled', scale: 'css' });
+      await checkKeyboard(region, summary, info.project.name, info.outputPath('keyboard.png'));
       await summary.tap();
       await expect(source).toBeHidden();
       for (const name of ['Allow once', 'Decline']) await reach(region.getByRole('button', { name }));
@@ -186,6 +201,7 @@ test.describe('Pending mobile Code approvals', () => {
     await expect(region.locator('details pre')).toBeHidden();
     await page.keyboard.press('Enter');
     await expect(region).toContainText('Review the second request');
+    await expect(page.getByRole('status').filter({ hasText: 'Previous answer' })).toBeVisible();
     await page.screenshot({ path: info.outputPath('next-request.png'), scale: 'css', animations: 'disabled' });
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({ request: '876a042a-d955-4456-9bb4-c9918ec8a0b7', answer: { decision: 'decline' } });

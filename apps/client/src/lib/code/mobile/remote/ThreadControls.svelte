@@ -101,7 +101,10 @@
 
   $effect(() => {
     if (prompt.receipt?.state === 'recorded') { draft = ''; untrack(() => files.clear()); }
-    if (answer.receipt?.state === 'recorded') answered.add(offeredAnswer);
+    if (answer.receipt?.state === 'recorded') {
+      focus.recorded();
+      answered.add(offeredAnswer);
+    } else if (answer.receipt?.state === 'refused' || answer.error !== null) focus.cancel();
     if (stop.receipt?.state === 'recorded') stopped.add(offeredStop);
   });
 
@@ -140,8 +143,7 @@
   const focus = requestFocus();
   function sendAnswer(current: ControlOffer, request: string, payload: AgentThreadAnswerPayload, event?: MouseEvent): void {
     if (live !== current || answerDisabled(current.process, request)) return;
-    const next = answers[1];
-    focus.remember(event, next?.kind === 'approval' ? answerKey(current.process, next.id) : undefined);
+    focus.remember(event);
     offeredAnswer = answerKey(current.process, request);
     const input = { thread, process: current.process, revision: current.revision, request, answer: payload };
     void answer.start((command, reentry) => submitCommand(
@@ -193,7 +195,7 @@
     <section class="remote-control requests" class:approval={request.kind === 'approval'} aria-labelledby="remote-answer-title">
       <h2 class:single={answers.length === 1} id="remote-answer-title">Needs you{answers.length > 1 ? " · " + String(answers.length - 1) + " more" : ""}</h2>
       <h3>{request.kind === 'approval' ? 'Approval request' : 'Question from the agent'}</h3>
-      <pre tabindex="-1" {@attach focus.subject(answerKey(current.process, request.id))}>{request.subject}</pre>
+      <pre tabindex="-1" {@attach focus.subject}>{request.subject}</pre>
       {#if request.details}
         <RequestDetails subject={request.subject} details={request.details} />
       {/if}
@@ -259,7 +261,7 @@
       <FormButton onclick={() => { sessionOpen = true; }}>Session controls</FormButton>
     {/if}
     <CommandStatus action={prompt} label="Follow-up" offered={canPrompt} hasDraft={hasComposer && answers.length === 0 && draft.trim() !== ''} />
-    <CommandStatus action={answer} label="Answer" offered={answers.length > 0} />
+    <CommandStatus action={answer} label={answers.length > 0 && answer.receipt?.state === 'recorded' ? 'Previous answer' : 'Answer'} offered={answers.length > 0} />
     <CommandStatus action={stop} label="Stop" offered={stopTargets.length > 0} />
   </section>
 {/if}

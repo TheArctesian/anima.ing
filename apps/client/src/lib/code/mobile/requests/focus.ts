@@ -1,22 +1,42 @@
-import { tick } from 'svelte';
+import { onDestroy, tick } from 'svelte';
 
-/** After a keyboard decision, read the next subject without putting another action under Enter. */
+/** Only hand off keyboard focus when the computer confirms the visible request. */
 export function requestFocus() {
-  let pending: { key: string; origin: EventTarget | null } | undefined;
+  let current: HTMLElement | undefined;
+  let pending: AbortController | undefined;
+  function cancel() {
+    pending?.abort();
+    pending = undefined;
+  }
+  onDestroy(cancel);
   return {
-    remember(event: MouseEvent | undefined, key: string | undefined) {
-      pending = event?.detail === 0 && key ? { key, origin: event.currentTarget } : undefined;
+    remember(event: MouseEvent | undefined) {
+      cancel();
+      if (event?.detail !== 0) return;
+      pending = new AbortController();
+      const { signal } = pending;
+      document.addEventListener('focusin', cancel, { signal });
+      document.addEventListener('pointerdown', cancel, { signal });
     },
-    subject(key: string) {
-      return (node: HTMLElement) => {
-        if (!pending || pending.key !== key) return;
-        const { origin } = pending;
-        pending = undefined;
-        void tick().then(() => {
-          if (!node.isConnected || node.closest('[hidden], [inert]')) return;
-          if (document.activeElement === document.body || document.activeElement === origin) node.focus();
-        });
+    recorded() {
+      const handoff = pending;
+      if (!handoff) return;
+      pending = undefined;
+      const previous = current;
+      void tick().then(() => {
+        const moved = handoff.signal.aborted;
+        handoff.abort();
+        if (moved || current === previous || !current?.isConnected || current.closest('[hidden], [inert]')) return;
+        if (document.activeElement === document.body) current.focus();
+      });
+    },
+    subject(node: HTMLElement) {
+      current = node;
+      return () => {
+        if (current === node) current = undefined;
+        cancel();
       };
     },
+    cancel,
   };
 }
