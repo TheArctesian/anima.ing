@@ -66,7 +66,7 @@ async function pin(page: Page, touch: boolean): Promise<void> {
   await expect(menu).toBeHidden();
 }
 
-async function checkCloudTitle(page: Page, touch: boolean): Promise<void> {
+async function selectCloud(page: Page, touch: boolean): Promise<void> {
   const cloud = page.getByText('Cloud · Anthropic', { exact: true });
   await expect(cloud).toHaveCount(0);
   await activate(page.getByRole('button', { name: 'Model, local-model' }), touch);
@@ -80,6 +80,11 @@ async function checkCloudTitle(page: Page, touch: boolean): Promise<void> {
   }
   await expect(picker).toBeHidden();
   await expect(cloud).toBeInViewport({ ratio: 1 });
+}
+
+async function checkCloudTitle(page: Page, touch: boolean): Promise<void> {
+  await selectCloud(page, touch);
+  const cloud = page.getByText('Cloud · Anthropic', { exact: true });
   const heading = page.getByRole('heading', { level: 1, name: draft });
   await expect(heading).toHaveAttribute('title', draft);
   await expect(heading).toBeInViewport({ ratio: 1 });
@@ -99,10 +104,43 @@ async function checkCloudTitle(page: Page, touch: boolean): Promise<void> {
   expect(label.x + label.width).toBeLessThanOrEqual(trigger.x);
 }
 
+async function checkEnlargedHeader(page: Page): Promise<void> {
+  const title = page.getByRole('heading', { level: 1, name: draft });
+  const cloud = page.getByText('Cloud · Anthropic', { exact: true });
+  const options = page.getByRole('button', { name: 'Chat options', exact: true });
+  await expect(title).toBeInViewport({ ratio: 1 });
+  await expect(cloud).toBeInViewport({ ratio: 1 });
+  await expect(options).toBeInViewport({ ratio: 1 });
+  const room = await title.evaluate(node => node.clientWidth / Number.parseFloat(getComputedStyle(node).fontSize));
+  expect(room).toBeGreaterThanOrEqual(6);
+  const top = await cloud.evaluate(node => node.getBoundingClientRect().top);
+  for (const control of [title, options]) {
+    expect(await control.evaluate(node => node.getBoundingClientRect().bottom)).toBeLessThanOrEqual(top);
+  }
+  await options.tap();
+  await expect(page.getByRole('menuitem', { name: 'Pin', exact: true })).toBeInViewport();
+}
+
 for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }, { width: 320, height: 680 }]) {
   const touch = viewport.width < 640;
   test.describe(`DS-10: Chat options at ${String(viewport.width)}px`, () => {
     test.use({ viewport, hasTouch: touch });
+    if (touch) {
+      test('keep the cloud provider and title readable at double text size', async ({ page, context }, info) => {
+        await installDesktopShell(context, { ...EVERY_STATE, plainChat });
+        await (await installSyntheticHub(context)).signIn();
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.goto(`${HUB_ORIGIN}/code`);
+        await activate(page.getByRole('button', { name: 'Chat mode', exact: true }), touch);
+        await page.getByRole('textbox', { name: 'Message' }).fill(draft);
+        await selectCloud(page, touch);
+        await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+        await page.evaluate(() => document.fonts.ready);
+        await page.screenshot({ path: info.outputPath('provider.png'), animations: 'disabled' });
+        await checkEnlargedHeader(page);
+      });
+    }
+
     for (const theme of ['dark', 'light']) {
       test(`recover from a failed pin without losing the draft in ${theme}`, async ({ page, context }, info) => {
         await installDesktopShell(context, { ...EVERY_STATE, plainChat });

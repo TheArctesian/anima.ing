@@ -101,4 +101,22 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 
 - Compared: `c98721d2fea7f5b21cc384bd006cf7a80da3a674` (2026-12-27). Compared clear-chat-retry with the recovery flow on the short Chat layout. Inspected the enlarged 320px conflict in WebKit, Chromium and Firefox. The greeting no longer overlaps the title, Cancel has focus, and clearing is unavailable until the newer edit is reviewed. A transient storage failure still permits retry. All 60 mode, composer and recovery checks passed. Native testing remains open.
 
+- Compared: `ccd6d88958408fd7e1767c3c8c1fbe339cea6876` (2026-12-27). Compared the Chat composer with the thread mockup. Attach and Settings share a quiet background, separate from the model and Send. The editor uses less vertical space on a phone. Checked the 320 px draft and the 390 px empty state in WebKit. All 39 browser checks passed across three engines. Native verification remains open.
+
+- Compared: `2be4608e919bcb2671b269b3cf49d8fc0c9cba17` (2026-12-27). Compared Chat with the thread mockup. The message sits above one inset toolbar. Attach and Settings sit beside the model picker. Send stays at the right. Reviewed the 390 px phone and 1280 px desktop drafts. All 45 browser checks passed across three engines, including scrolling a long draft. Native verification remains open.
+
+- Compared: `6dfcfd1568525f1053640ee67654c339806aab33` (2026-12-27). Compared the Chat draft with the thread mockup. Attach and Settings sit at the left of one writing surface. The model menu and Send align at the right. Checked 320, 390 and 1280 px in WebKit. All 45 browser checks passed, including enlarged text and attachment recovery. Native review remains open.
+
+- Compared: `1b808e9f2b6a5247d9031b4a70d23ed18d4ae47f` (2026-12-27). Compared Plain Chat at 1280 by 528 with six attached notes and twenty lines. The greeting previously crossed into the header in all three engines. It now hides while the editor occupies the available area and returns when cleared. Removing files preserves every line. Send stays visible. All 57 isolated checks passed.
+
+- Compared: `d401082bea1ee73eab8e0d875cd264945ddc9e57` (2026-12-27). Rechecked the crowded greeting with a guarded observer mounted only while the heading is present. With six notes and a deep draft the greeting stays clear of the band and returns after clearing. All 60 Plain Chat unit tests and 57 browser cases passed.
+
+- Compared: `35951e3f98824e8af0c969821a64ae0e586a8cb9` (2026-12-27). Reviewed the combined Chat greeting and four controls against the Chat frame. WebKit at 390px shows a left-aligned prompt with a paper plane above the draft. At 320px with double text and on a short desktop with six files, the greeting yields to the draft. The actions remain available. At 1280px the model name is visible. Chromium, WebKit and Firefox passed 57 composer, attachment and mode checks.
+
+- Compared: `4b81b239a2a90c5142ce85457a6295922815a60d` (2026-12-27). Checked the Chat frame with the empty field and a growing draft. At 320px with doubled text, the previous field clipped the prompt after “Write a”. The full prompt now fits before typing and after sending. The four touch targets remain separate. Reviewed the light welcome at 390px and the dark draft at 1280px in Chromium and WebKit.
+
+- Compared: `24c2de8f634534ca3b77a66e1193d08a81757ce1` (2026-12-27). Compared the thread header at 320px and 390px with text doubled. The previous 320px cloud view showed one letter of the title. The opening words and Chat options now share a row with the provider beneath them. At standard size the 390px welcome retains its single header row. Verified the WebKit views and 39 composer and header checks across Chromium, Firefox and WebKit.
+
 - Compared: `e2cc2d5e541b6ab21ab976395c33cb684f2e0f25` (2026-12-27). Compared Frame 6 and Code mode at 1280px. The keyboard filter reset restores focus and returns active rows. At enlarged type the history buttons wrap below the mode switch and the filter hint stays below both arrows. Escape dismisses it. Removal retains the selection on refusal.
+
+- Compared: `58c2b970aed1a4d405feb72544d5d0a9bc820539` (2026-12-27). Rechecked Chat and the inbox after integrating dev 171c496f55. Compared the 390px WebKit draft and 1280px writing surface with their earlier captures. The 320px enlarged cloud header keeps the provider on its own line. Reviewed the restored filtered inbox and phone follow-up toolbar in Chromium. All 111 focused checks passed.
