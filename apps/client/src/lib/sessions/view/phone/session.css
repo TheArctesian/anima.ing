@@ -36,6 +36,36 @@
     background: var(--surface-base);
   }
 
+  /* Keep the connection step legible at enlarged text sizes. Reserve the same
+     caption space through each step so the progress indicator stays put. */
+  :root .phone-session .panel:has(.connection) {
+    padding-inline: min(var(--space-6), 5vw);
+  }
+
+  @container (max-width: 17rem) {
+    :root .phone-session .connection .step {
+      gap: var(--space-2);
+      font-size: var(--text-xl);
+    }
+
+    :root .phone-session .connection .caption,
+    :root .phone-session .connection .progress {
+      margin-block-start: var(--space-2);
+    }
+
+    :root .phone-session .connection .caption {
+      block-size: 3lh;
+      text-align: center;
+    }
+
+    :root .phone-session .connection .line {
+      align-self: center;
+      overflow-wrap: anywhere;
+      white-space: normal;
+      text-wrap: balance;
+    }
+  }
+
   /* The terminal runs to the screen's edges: the room around the text is inside the terminal, which paints it with its
      own background (RA-010), and the fit measures inside it. */
   :root .phone-session .pane {
