@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { online } from 'svelte/reactivity/window';
   import FormButton from '$lib/forms/FormButton.svelte';
   import type { Connection, HubResult } from '$lib/hub/hub';
   import type { CommandReceipt, RemoteCodeApi, ThreadSummary } from './api';
@@ -25,7 +26,7 @@
     (id) => remote.command(id), { waiting: commandWaiting }, { scope, key: scope.key(['answer', thread]) },
   ));
   let sent: ChoiceAnswer | null = null;
-  const ready = $derived(answer !== null && connection === 'connected' && !answer.blocked);
+  const ready = $derived(answer !== null && online.current !== false && connection === 'connected' && !answer.blocked);
 
   $effect(() => {
     if (answer === null) return;
@@ -66,24 +67,28 @@
         <FormButton size="md" tone={at === question.choices.length - 1 ? 'primary' : 'secondary'} disabled={!ready} onclick={() => { choose(label); }}>{label}</FormButton>
       {/each}
     </div>
-    <CommandStatus action={answer} label="Answer" offered />
+    {#if online.current === false && !answer.blocked}
+      <p role="status">Reconnect to answer.</p>
+    {/if}
+    <CommandStatus action={answer} label="Answer" offered={online.current !== false} />
   {/if}
 </div>
 
 <style>
   .question {
+    container: question / inline-size;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
     min-inline-size: 0;
     padding-block-end: var(--space-3);
-    padding-inline-start: calc(var(--control-sm) + var(--space-3));
+    padding-inline-start: clamp(0px, 100% - 16rem, var(--control-sm) + var(--space-3));
   }
 
   p {
     margin: 0;
     color: var(--text-secondary);
     font-size: var(--text-md);
-    overflow-wrap: anywhere;
   }
 
   .choices {
@@ -92,13 +97,20 @@
     gap: var(--space-2);
   }
 
-  /* A button 32 px high keeps the touch target of 44 px (mockup code-bots, version 6). */
-  .choices :global(button) { position: relative; }
+  /* Leave separate touch targets when a long choice wraps onto a second row. */
+  .question :global(button) {
+    min-block-size: var(--target-min-touch);
+    block-size: auto;
+    max-inline-size: 100%;
+    padding: var(--space-1) var(--space-2);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 
-  .choices :global(button)::after {
-    position: absolute;
-    inset: calc((var(--target-min-touch) - var(--control-md)) / -2) 0;
-    content: '';
+  .question :global(p) { overflow-wrap: anywhere; }
+
+  @container question (inline-size < 18rem) {
+    .choices :global(button) { inline-size: 100%; }
   }
 
   .question :global(p[role='status']) {
