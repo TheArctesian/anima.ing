@@ -194,3 +194,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `8089d1ac11c9a2b3add12bd1236e8c9c4c8fe65c` (2026-12-27, M5-10), by source, after the merge of `dev`. The sign-in screens are the files of `dev` at `7ed3e61e139738b6367eb3e3a343b8237b81f338`, which the comparisons above cover, and the other screens are the files of this branch before the merge.
 
 - Compared: `bf67d65c448cb930c1766223cb6193340a9257c2` (2026-12-27, TH226). In WebKit the phone toolbar has a History clock and New thread at opposite ends. The clock opens the History drawer in landscape. Checked the phone shell for desktop window controls before and after rotation. Narrow desktop previews have their own gallery folder.
+
+- Compared: `9ab4da77e5296a8d6cd83d5a3e427a3fa3dac161` (2026-12-27, DS-10). Compared mobile Code with the checkout thread in mobile/index.html. WebKit showed both decisions with text doubled and a compact signed patch at 320 px. After a confirmed keyboard decision the second subject has a visible focus ring and the previous receipt is separate. Delayed, reordered and mixed question queues were exercised in all three browser engines.
