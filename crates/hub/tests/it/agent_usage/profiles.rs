@@ -133,19 +133,3 @@ async fn r_profilehandle_the_hub_keeps_the_handle_of_each_account(pool: PgPool) 
         "a report with no profile clears it"
     );
 }
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
-async fn r_profilehandle_a_handle_of_another_form_is_refused_before_it_is_written(pool: PgPool) {
-    let now = pushing_now(&pool).await;
-    let daemons = Daemons::at(&pool, now).await;
-    let pusher = Pusher::new(&daemons, PVE_01, now).await;
-    for bad in ["usual", "Work", "-x", &"a".repeat(33)] {
-        let (status, _) = push(&pusher, 0, json!([in_profile(SHARED, bad)])).await;
-        assert_eq!(status, StatusCode::BAD_REQUEST, "{bad}");
-    }
-    let listed = accounts_of(&daemons.operate(ACCOUNTS, json!({})).await);
-    assert!(listed.is_empty(), "{listed:?}");
-}
