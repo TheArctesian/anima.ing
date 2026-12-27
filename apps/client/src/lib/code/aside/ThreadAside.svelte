@@ -25,7 +25,7 @@
   const { row, live, shown, related = [], onOpen }: Props = $props();
   let frame = $state<HTMLElement>();
   /** The width of the canvas, in px, as last measured. */
-  let width = $state(0);
+  let width = $state<number>();
   const open = $derived(shown.open(row.id));
   const mayOpenPullRequest = $derived(live != null && row.lineage == null && row.workspace?.kind === 'worktree');
   const details = $derived({ ...detailsOf(row), related, threadUsage: threadUsage(row, related) });
@@ -65,7 +65,7 @@
   $effect(() => {
     const canvas = frame?.parentElement;
     const inline = shown.mode === 'inline' && open;
-    shown.room = inline && canvas ? laneRoom(width, laneMax(canvas)) : 0;
+    shown.room = inline && canvas && width !== undefined ? laneRoom(width, laneMax(canvas)) : 0;
     return () => {
       shown.room = 0;
     };
@@ -111,7 +111,8 @@
 
 <!-- T3 Code's thread details card over the top end of the canvas: inline beside the lane, or a popover from the toggle. -->
 <div class="frame" bind:this={frame}>
-  {#if open}
+  <!-- Measure before mounting the card. Its Git controls read status on mount. -->
+  {#if open && width !== undefined}
     <div class="place" class:popover={shown.mode === 'popover'} {@attach (node) => (shown.mode === 'popover' ? dismiss(node) : undefined)}>
       <DetailsCard
         {details}
