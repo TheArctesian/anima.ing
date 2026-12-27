@@ -90,3 +90,19 @@ for (const next of [second, null]) {
     expect(watch.pageErrors).toEqual([]);
   });
 }
+
+test('retain a declined draft and send it once after confirming the same session', async ({ page, watch }, info) => {
+  const { field, send, dialog, node, answers, submissions } = await openDraft(page);
+  await dialog.getByRole('button', { name: 'Not now' }).tap();
+  await expect(node.getByRole('alert')).toContainText('Nothing was sent');
+  await expect(field).toHaveValue(prompt);
+  await expect(field).toBeEditable();
+  expect(submissions).toEqual([]);
+  await page.screenshot({ path: info.outputPath('declined.png'), animations: 'disabled', scale: 'css' });
+  await send.tap();
+  await dialog.getByRole('button', { name: 'Confirm', exact: true }).tap();
+  await expect(field).toHaveValue('');
+  expect(submissions).toEqual([expect.objectContaining({ call: 'send', thread: first.request, text: prompt })]);
+  expect(answers).toEqual(['not_now', 'confirm']);
+  expect(watch.pageErrors).toEqual([]);
+});

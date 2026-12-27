@@ -61,6 +61,7 @@
   $effect(() => { conversations.settle(session.receipts); });
   const stop = new AbortController();
   let progress = $state('');
+  let sendError = $state('');
   const sending = $derived(session.busy || !!progress);
   const fixed = $derived(sending || (!!workspace && (!!files.files.length || !!draft.text)));
   const movedHere = $derived(moved?.destination === device && moved.workspace === (requestedWorkspace || chosen) ? moved : null);
@@ -156,6 +157,8 @@
     const prompt = original.text;
     const current = thread;
     const dest = device;
+    const program = activeProgram;
+    sendError = '';
     problem = '';
     try {
       if (mismatch) throw new Error('Use the selected agent and Ask first permissions with this local model.');
@@ -167,7 +170,15 @@
       if (changed(dest, current, row)) {
         throw new Error('The project changed. Check the destination and try again.');
       }
-      await api.messageTerms(thread, { device, program: activeProgram });
+      if (current) {
+        progress = 'Checking agent terms…';
+        await api.messageTerms(current, { device: dest, program });
+        if (stop.signal.aborted) return;
+        if (changed(dest, current, row) || program !== activeProgram || original !== draft || prompt !== draft.text
+          || pending || access?.available === false) {
+          throw new Error('The session changed. Nothing was sent. Check the destination and try again.');
+        }
+      }
       const action = thread ? { call:'send', thread, text:prompt, attachments:[], skills:[] }
         : { call:'start', program:provider, folder:'/home/agent/workspace', mode, model:selectedModel, effort:null, prompt, worktree:false };
       if (await session.send(device, workspace, { ...action, ...upload })) {
@@ -177,7 +188,7 @@
         original.files.clear();
       }
     } catch (cause) {
-      problem = cause instanceof Error ? cause.message : 'Could not send your message. Try again.';
+      sendError = cause instanceof Error ? cause.message : 'Could not send your message. Try again.';
     } finally { progress = ''; }
   }
   async function answer(request: string, value: Record<string, unknown>): Promise<void> {
@@ -285,13 +296,13 @@
           <ProviderLogin {api} {device} {workspace} provider={activeProgram} source={access.source} reconnect={machineNames.get(access.source) ?? 'your source computer'} onready={() => void refresh()} />
         {/key}
       {/if}
-      {#if problem || session.error}<p role="alert" class="node-problem">{problem || session.error}</p>{/if}
+      {#if problem || sendError || session.error}<p role="alert" class="node-problem">{problem || sendError || session.error}</p>{/if}
       <form class="node-composer" {@attach phone ? reveal : undefined} onsubmit={(event) => { event.preventDefault(); void send(); }}>
         {#if draft.failed(session.receipts)}
           <button class="node-secondary" type="button" disabled={!!draft.text || !!files.files.length} onclick={() => draft.restore(session.receipts)}>Restore unsent message</button>
         {/if}
         {#if progress}<p role="status">{progress}</p>{/if}
-        <textarea onpaste={(event) => files.paste(event)} aria-label={thread ? 'Message the agent' : 'Describe the coding task'} placeholder={thread ? 'Message the agent…' : phone ? 'Describe your task' : 'What would you like to build?'} bind:value={draft.text} maxlength={32000} disabled={!workspace?.enabled || sending}></textarea>
+        <textarea oninput={() => { sendError = ''; }} onpaste={(event) => files.paste(event)} aria-label={thread ? 'Message the agent' : 'Describe the coding task'} placeholder={thread ? 'Message the agent…' : phone ? 'Describe your task' : 'What would you like to build?'} bind:value={draft.text} maxlength={32000} disabled={!workspace?.enabled || sending}></textarea>
         <div class="node-composer-foot">
           <Files draft={files} locked={sending || !workspace?.enabled} />
           <ComposerControls {phone} {activeProgram} bind:provider bind:mode {sending} canSend={!!canSend}
