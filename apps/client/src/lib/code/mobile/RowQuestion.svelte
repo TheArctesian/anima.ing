@@ -26,10 +26,11 @@
     (id) => remote.command(id), { waiting: commandWaiting }, { scope, key: scope.key(['answer', thread]) },
   ));
   let sent: ChoiceAnswer | null = null;
-  const ready = $derived(answer !== null && online.current !== false && connection === 'connected' && !answer.blocked);
+  const offline = $derived(online.current === false);
+  const ready = $derived(answer !== null && !offline && connection === 'connected' && !answer.blocked);
 
   $effect(() => {
-    if (answer === null) return;
+    if (answer === null || offline) return;
     untrack(() => { void answer.refresh(); });
     return watchRemote(() => { void answer.refresh(); });
   });
@@ -67,10 +68,10 @@
         <FormButton size="md" tone={at === question.choices.length - 1 ? 'primary' : 'secondary'} disabled={!ready} onclick={() => { choose(label); }}>{label}</FormButton>
       {/each}
     </div>
-    {#if online.current === false && !answer.blocked}
-      <p role="status">Reconnect to answer.</p>
+    {#if offline}
+      <p role="status">{answer.pending ? 'Reconnect to check your answer.' : 'Reconnect to answer.'}</p>
     {/if}
-    <CommandStatus action={answer} label="Answer" offered={online.current !== false} />
+    <CommandStatus action={answer} label="Answer" offered={!offline} {offline} />
   {/if}
 </div>
 

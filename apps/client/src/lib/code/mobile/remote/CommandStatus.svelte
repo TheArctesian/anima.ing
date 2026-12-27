@@ -8,10 +8,11 @@
     action: ReturnType<typeof followReceipt<CommandReceipt>>;
     label: string;
     offered: boolean;
+    offline?: boolean;
     hasDraft?: boolean;
   }
 
-  const { action, label, offered, hasDraft = false }: Props = $props();
+  const { action, label, offered, offline = false, hasDraft = false }: Props = $props();
 </script>
 
 {#if action.receipt !== null}
@@ -27,11 +28,11 @@
   <p role="status">{label} · {remoteError(action.error)}</p>
 {/if}
 {#if action.canRetry}
-  <FormButton size="lg" reflow onclick={() => { void action.retry(); }}>Retry same {label.toLowerCase()}</FormButton>
+  <FormButton size="lg" reflow disabled={offline} onclick={() => { void action.retry(); }}>Retry same {label.toLowerCase()}</FormButton>
 {/if}
 
 {#if action.pending}
-  <FormButton size="lg" reflow disabled={action.busy} onclick={() => { void action.refresh(); }}>Check {label.toLowerCase()} status</FormButton>
+  <FormButton size="lg" reflow disabled={offline || action.busy} onclick={() => { void action.refresh(); }}>Check {label.toLowerCase()} status</FormButton>
 {/if}
 
 {#if action.canReenter && offered}
