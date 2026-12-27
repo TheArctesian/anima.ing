@@ -12,6 +12,7 @@
   const detail = volumeDetailApi(useHub());
   const machine = $derived(page.params.machine ?? '');
   const name = $derived(page.url.searchParams.get('volume') ?? '');
+  let header: HTMLElement;
   let volume = $state<ObservedVolume | null>(null);
   let problem = $state('');
   let requiresUpdate = $state(false);
@@ -43,6 +44,11 @@
     return () => abort.abort();
   });
 
+  function retry(event?: MouseEvent): void {
+    if (event?.detail === 0) header.querySelector('button')?.focus();
+    refresh();
+  }
+
   function refresh(): void {
     request += 1;
   }
@@ -53,7 +59,7 @@
     <a href={resolve('/hosting/storage')}>Back to Storage</a>
     <a href={resolve('/hosting/machines/[machine]', { machine })}>View machine</a>
   </nav>
-  <header>
+  <header bind:this={header}>
     <h2>{name || 'Volume details'}</h2>
     <FormButton size="sm" icon="carbon:renew" onclick={refresh} {busy}>Refresh</FormButton>
   </header>
@@ -63,7 +69,7 @@
   {:else if requiresUpdate}
     <p>Update the Hub to read volume details and consumer identities. Machine totals are still available in Storage.</p>
   {:else if problem !== ''}
-    <ErrorState message={problem} onRetry={refresh} />
+    <ErrorState message={problem} onRetry={retry} />
   {:else if volume === null}
     <p>No matching volume on this machine.</p>
   {:else}
