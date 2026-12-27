@@ -6975,6 +6975,8 @@ type Query {
   job(id: ID!): WorkJobDetail
   "List remote Code start targets. Requires a person login, never an API key."
   agentThreadStartTargets: [AgentThreadStartTarget!]!
+  "The vendor terms of each agent program that Code starts, and whether a person confirmed them on this device (BOT-038, THR-233). A null device is the hub itself."
+  agentTerms(device: ID): [AgentTerms!]!
   "Installed model IDs shared by this computer for a fresh Code offer. Use a signed-in operator token, never an API key."
   agentThreadLocalModels(device: ID!): [String!]!
   "Missing pinned packages advertised by the current personal runner. Login or browser token only."
@@ -7382,6 +7384,8 @@ type Mutation {
   setProjectWorkMachine(projectId: ID!, deviceId: ID): Boolean!
   "Exclude a device from work that names no device. Requires a person login, never an API key."
   setDeviceWorkExcluded(deviceId: ID!, excluded: Boolean!): Boolean!
+  "Confirm the terms of an agent program on a device, answer not now, or withdraw a confirmation (THR-233 to THR-235). Each answer writes one audit entry. revision must be the one the person read, or CONFLICT. Requires a person login, never an API key or a request that declares an AI agent. While there is no confirmation, a start is refused with the code TERMS_NOT_CONFIRMED and the members program and device (null for the hub)."
+  answerAgentTerms(input: AgentTermsInput!): AgentTerms!
   "Start a remote Code thread. Requires a person login, never an API key."
   startAgentThread(input: AgentThreadStartInput!): AgentThreadLaunchReceipt!
   "Stage one encrypted part for a native prompt. Login or browser token only."
@@ -8195,6 +8199,34 @@ type RemoteAuthPayload {
   token: String!
   expiresAt: DateTime
   operator: Operator!
+}
+
+enum AgentTermsProgram { claude_code codex grok }
+
+enum AgentTermsVerdict { allowed restricted unclear }
+
+enum AgentTermsAnswer { confirm not_now withdraw }
+
+"The terms of one agent program, and their confirmation on one device or on the hub (BOT-038)."
+type AgentTerms {
+  program: AgentTermsProgram!
+  "Who receives the messages of the agent."
+  vendor: String!
+  verdict: AgentTermsVerdict!
+  "The day of the last check, YYYY-MM-DD."
+  checkedOn: String!
+  url: String!
+  "Names the terms row. A changed row asks again."
+  revision: String!
+  "Null while a person must confirm the row of now."
+  confirmedAt: DateTime
+}
+
+input AgentTermsInput {
+  device: ID
+  program: AgentTermsProgram!
+  revision: String!
+  answer: AgentTermsAnswer!
 }
 
 type AgentThreadTool {

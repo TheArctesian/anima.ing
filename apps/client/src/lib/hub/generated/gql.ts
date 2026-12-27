@@ -184,6 +184,10 @@ type Documents = {
     "mutation CodeSessionImport($reference: ID!) { importAgentSession(reference: $reference) { ...CodeSessionFields } }": typeof types.CodeSessionImportDocument,
     "mutation CodeSessionForget($reference: ID!) { removeAgentSessionImport(reference: $reference) }": typeof types.CodeSessionForgetDocument,
     "\n  mutation CodeSessionStart($input: AgentSessionStartInput!) { startAgentSession(input: $input) { launch state cause thread } }\n": typeof types.CodeSessionStartDocument,
+    "\n  fragment AgentTermsFields on AgentTerms { program vendor verdict checkedOn url revision confirmedAt }\n": typeof types.AgentTermsFieldsFragmentDoc,
+    "\n  query AgentTermsOn($device: ID) { agentTerms(device: $device) { ...AgentTermsFields } }\n": typeof types.AgentTermsOnDocument,
+    "\n  query AgentTermsOnDevice($device: ID!) {\n    agentTerms(device: $device) { ...AgentTermsFields }\n    device(id: $device) { name }\n  }\n": typeof types.AgentTermsOnDeviceDocument,
+    "\n  mutation AgentTermsAnswer($input: AgentTermsInput!) { answerAgentTerms(input: $input) { ...AgentTermsFields } }\n": typeof types.AgentTermsAnswerDocument,
     "\n  mutation QueueContainerAction($input: ContainerActionInput!) {\n    queueContainerAction(input: $input) { id state reason }\n  }\n": typeof types.QueueContainerActionDocument,
     "\n  query ContainerActionStatus($id: ID!) {\n    containerAction(id: $id) { id state reason }\n  }\n": typeof types.ContainerActionStatusDocument,
     "\n  query Containers($deviceId: ID!) {\n    containers(deviceId: $deviceId) {\n      ...ContainerInventory\n    }\n  }\n\n  fragment ContainerInventory on Container {\n    id\n    actionsAvailable\n    managedApplicationId\n    name\n    image\n    state\n    status\n    health\n    ports\n    createdAt\n    composeProject\n    composeService\n    composeWorkingDir\n    composeFiles\n    composeProjectState\n    composeAdopted\n    composeAdoptedWorkingDir\n    composeAdoptedFiles\n  }\n": typeof types.ContainersDocument,
@@ -691,6 +695,10 @@ const documents: Documents = {
     "mutation CodeSessionImport($reference: ID!) { importAgentSession(reference: $reference) { ...CodeSessionFields } }": types.CodeSessionImportDocument,
     "mutation CodeSessionForget($reference: ID!) { removeAgentSessionImport(reference: $reference) }": types.CodeSessionForgetDocument,
     "\n  mutation CodeSessionStart($input: AgentSessionStartInput!) { startAgentSession(input: $input) { launch state cause thread } }\n": types.CodeSessionStartDocument,
+    "\n  fragment AgentTermsFields on AgentTerms { program vendor verdict checkedOn url revision confirmedAt }\n": types.AgentTermsFieldsFragmentDoc,
+    "\n  query AgentTermsOn($device: ID) { agentTerms(device: $device) { ...AgentTermsFields } }\n": types.AgentTermsOnDocument,
+    "\n  query AgentTermsOnDevice($device: ID!) {\n    agentTerms(device: $device) { ...AgentTermsFields }\n    device(id: $device) { name }\n  }\n": types.AgentTermsOnDeviceDocument,
+    "\n  mutation AgentTermsAnswer($input: AgentTermsInput!) { answerAgentTerms(input: $input) { ...AgentTermsFields } }\n": types.AgentTermsAnswerDocument,
     "\n  mutation QueueContainerAction($input: ContainerActionInput!) {\n    queueContainerAction(input: $input) { id state reason }\n  }\n": types.QueueContainerActionDocument,
     "\n  query ContainerActionStatus($id: ID!) {\n    containerAction(id: $id) { id state reason }\n  }\n": types.ContainerActionStatusDocument,
     "\n  query Containers($deviceId: ID!) {\n    containers(deviceId: $deviceId) {\n      ...ContainerInventory\n    }\n  }\n\n  fragment ContainerInventory on Container {\n    id\n    actionsAvailable\n    managedApplicationId\n    name\n    image\n    state\n    status\n    health\n    ports\n    createdAt\n    composeProject\n    composeService\n    composeWorkingDir\n    composeFiles\n    composeProjectState\n    composeAdopted\n    composeAdoptedWorkingDir\n    composeAdoptedFiles\n  }\n": types.ContainersDocument,
@@ -1722,6 +1730,22 @@ export function graphql(source: "mutation CodeSessionForget($reference: ID!) { r
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation CodeSessionStart($input: AgentSessionStartInput!) { startAgentSession(input: $input) { launch state cause thread } }\n"): (typeof documents)["\n  mutation CodeSessionStart($input: AgentSessionStartInput!) { startAgentSession(input: $input) { launch state cause thread } }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment AgentTermsFields on AgentTerms { program vendor verdict checkedOn url revision confirmedAt }\n"): (typeof documents)["\n  fragment AgentTermsFields on AgentTerms { program vendor verdict checkedOn url revision confirmedAt }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query AgentTermsOn($device: ID) { agentTerms(device: $device) { ...AgentTermsFields } }\n"): (typeof documents)["\n  query AgentTermsOn($device: ID) { agentTerms(device: $device) { ...AgentTermsFields } }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query AgentTermsOnDevice($device: ID!) {\n    agentTerms(device: $device) { ...AgentTermsFields }\n    device(id: $device) { name }\n  }\n"): (typeof documents)["\n  query AgentTermsOnDevice($device: ID!) {\n    agentTerms(device: $device) { ...AgentTermsFields }\n    device(id: $device) { name }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AgentTermsAnswer($input: AgentTermsInput!) { answerAgentTerms(input: $input) { ...AgentTermsFields } }\n"): (typeof documents)["\n  mutation AgentTermsAnswer($input: AgentTermsInput!) { answerAgentTerms(input: $input) { ...AgentTermsFields } }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

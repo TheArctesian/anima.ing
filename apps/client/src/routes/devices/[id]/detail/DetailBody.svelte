@@ -20,7 +20,6 @@
   import { screenSharingCalls } from '$lib/devices/screen-sharing/calls';
   import { readiness } from '$lib/code/mobile/setup/readiness';
   import { osUpdatesApi } from '$lib/os-updates/api';
-  import { machineWorkApi } from '$lib/devices/work/api';
   import { WORK_CARD } from '$lib/devices/work/place';
   import { readKept } from '$lib/hosted/kept/api';
   import { metricsApi } from '$lib/metrics/api';
@@ -62,7 +61,6 @@
   // The panels take data and callbacks; `Detail` and `detailCalls` reach the hub (D-1).
   const hub = useHub();
   const osUpdates = osUpdatesApi(hub);
-  const work = machineWorkApi(hub);
   const sessions = useSessions();
   const screenSharing = { calls: screenSharingCalls(hub), onEnabled: (next: DeviceDetail) => { detail.setDevice(next); } };
   const now = () => new Date();
@@ -237,7 +235,8 @@
             onOpenWeb={openWeb}
             onSection={settings}
             readKept={() => readKept(hub)}
-            {work}
+            work={calls.work}
+            agentTerms={calls.agentTerms}
             revealWork={page.url.hash === `#${WORK_CARD}`}
             readCode={['MACOS', 'LINUX', 'WINDOWS'].includes(device.os ?? '') ? () => readiness(hub, id, device.os === 'LINUX') : undefined}
             osUpdates={device.os === 'LINUX' && device.host.toLowerCase().startsWith('fd41:4e49:4d41:') ? osUpdates : undefined}

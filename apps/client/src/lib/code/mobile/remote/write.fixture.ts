@@ -1,6 +1,12 @@
 import { flushSync } from 'svelte';
 import { vi } from 'vitest';
 
+/** Adds the answers that each test needs: the operator, and an agent with no terms to confirm. */
+export function answered(answers: Record<string, unknown>): void {
+  answers['MobileRemoteOperator'] ??= { me: { id: 'operator-a' } };
+  answers['AgentTermsOnDevice'] ??= { agentTerms: [], device: null };
+}
+
 export function button(text: string): HTMLButtonElement {
   const target = [...document.querySelectorAll('button')].find((element) => element.getAttribute('aria-label') === text || element.textContent?.trim() === text);
   if (target === undefined) throw new Error(`Missing button: ${text}`);
