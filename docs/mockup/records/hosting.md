@@ -328,3 +328,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `acc6fd62516fa6951a69de46a59f35b0d0f07ac3` (2026-12-27). Checked narrow WebKit receipt mismatch and desktop busy-state captures after the device train. The selected cleanup classes, warning, receipt and dismissal remain readable. All 12 browser cases passed across three engines.
 
 - Compared: `bd48b212f1a93eb13e74370753252845fa76150f` (2026-12-27). Compared the unavailable repository list and replacement review at phone widths in WebKit with the original stale review. The disabled apply action stays visible below the retry, and the review shows the selected replacement after recovery. All 36 source, repository and Compose checks passed on synthetic data.
+
+- Compared: `8f0286774b38ba16341c4ddec6bfaa668e149085` (2026-12-27). Checked the Clean up dialog at 320 px against the Hosting mockup. A mismatched receipt leaves the selected classes visible with an error and Close. At 1280 px the polling error keeps the receipt identifier and Retry status. The repository picker receives focus after a successful read. All 48 browser checks passed.

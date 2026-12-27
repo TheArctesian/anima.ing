@@ -172,3 +172,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `3a898a4969269c48daf9411144df98718a0e473f` (2026-12-27). Rechecked the 320 WebKit editor after the dev refresh. Focus and validation stay distinct, the host name example wraps and both actions remain visible. All 42 sign-in, recovery and navigation checks passed.
 
 - Compared: `bd48b212f1a93eb13e74370753252845fa76150f` (2026-12-27). Compared the unavailable repository list and replacement review at phone widths in WebKit with the original stale review. The disabled apply action stays visible below the retry, and the review shows the selected replacement after recovery. All 36 source, repository and Compose checks passed on synthetic data.
+
+- Compared: `8f0286774b38ba16341c4ddec6bfaa668e149085` (2026-12-27). The sign-in files match the reviewed mobile Code candidate f4ef352423. At 320 px with doubled text WebKit shows the offline hub message with Change hub address above Retry, and the actions fit within the phone slot.
