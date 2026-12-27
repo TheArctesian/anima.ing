@@ -158,9 +158,17 @@ function dismissPending(width: number, phone: boolean) {
     const networks = dialog.getByRole('region', { name: 'Networks' });
     const close = dialog.getByRole('button', { name: 'Close', exact: true });
     const focused = await page.evaluate(() => matchMedia('(pointer: coarse)').matches) ? dialog : close;
+    const open = async (name: string) => {
+      if (phone) return opener(name).tap();
+      await page.getByRole('button', { name: 'Log of ' + name, exact: true }).focus();
+      await page.keyboard.press('Tab');
+      await expect(opener(name)).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(close).toHaveCSS('outline-style', 'solid');
+    };
     let failed;
     try {
-      await activate(opener('recorder'));
+      await open('recorder');
       await expect(networks.getByRole('status')).toContainText('Reading networks on nas');
       await expect.poll(reads).toBe(1);
       await networks.scrollIntoViewIfNeeded();
@@ -170,7 +178,7 @@ function dismissPending(width: number, phone: boolean) {
       else await page.keyboard.press('Escape');
       await expect(dialog).toBeHidden();
       await expect(opener('recorder')).toBeFocused();
-      await activate(opener('tracks-app-1'));
+      await open('tracks-app-1');
       await expect(networks.getByText('tracks_default')).toBeVisible();
       await expect(focused).toBeFocused();
       failed = page.waitForResponse(response => response.request().postData()?.includes('query ContainerNetworks') === true);
