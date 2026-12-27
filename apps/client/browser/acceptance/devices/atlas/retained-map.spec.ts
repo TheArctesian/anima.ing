@@ -117,7 +117,16 @@ test('DEV-003: without WebGL, manual coordinates and device navigation remain av
   await page.getByLabel('Location name').fill('Lab');
   await page.getByLabel('Latitude').fill('53.35');
   await page.getByLabel('Longitude').fill('-6.26');
-  await expect(page.getByRole('button', { name: 'Save to hub' })).toBeEnabled();
+  const save = page.getByRole('button', { name: 'Save to hub' });
+  await expect(save).toBeEnabled();
+  await save.focus();
+  await expect(save).toBeFocused();
+  await expect(save).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => save.evaluate(node => {
+    const box = node.getBoundingClientRect();
+    return [0.1, 0.9].every(x => [0.1, 0.9].every(y =>
+      node.contains(document.elementFromPoint(box.x + x * box.width, box.y + y * box.height))));
+  })).toBe(true);
   await page.screenshot({ path: info.outputPath('manual.png'), animations: 'disabled', scale: 'css' });
   await editor.press('Enter');
   await device.press('Enter');
