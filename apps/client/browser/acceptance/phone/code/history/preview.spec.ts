@@ -180,6 +180,7 @@ test.describe('Phone preview recovery', () => {
     readable = true;
     const prepare = panel.getByRole('button', { name: 'Prepare preview on port 3000' });
     await expect(prepare).toBeVisible({ timeout: 10000 });
+    await target(prepare);
     await page.screenshot({ path: info.outputPath('list-recovered.png'), scale: 'css', animations: 'disabled' });
     await expect(alert).toHaveCount(0);
     await prepare.tap();
