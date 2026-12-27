@@ -1,8 +1,34 @@
+import type { Locator } from '@playwright/test';
 import { expect, test } from '../../test-hub';
 import { installDesktopShell } from '../../gallery/threads/desktop-shell';
 import { EVERY_STATE } from '../../gallery/threads/scenario';
 
 test.use({ signedIn: true, hasTouch: true });
+
+async function checkPlaceholder(form: Locator) {
+  const prompt = form.locator('.code-editor-placeholder');
+  await expect(prompt).toHaveText('Write a message…');
+  await expect(prompt).toBeInViewport({ ratio: 1 });
+  expect(await prompt.evaluate(node =>
+    node.scrollWidth <= node.clientWidth && node.scrollHeight <= node.clientHeight
+  ), 'The full Chat prompt fits inside the empty editor').toBe(true);
+}
+
+async function checkTouchTargets(form: Locator, width: number) {
+  const buttons = form.getByRole('button');
+  await expect(buttons).toHaveCount(4);
+  const bounds = await buttons.evaluateAll(nodes => nodes.map(node => {
+    const { left, right, top, width, height } = node.getBoundingClientRect();
+    const clear = [0.1, 0.5, 0.9].every(part => node.contains(document.elementFromPoint(left + width * part, top + height / 2)));
+    return { left, right, width, height, clear };
+  }));
+  for (const [index, box] of bounds.entries()) {
+    expect(box.left).toBeGreaterThanOrEqual(bounds[index - 1]?.right ?? 0);
+    expect(box.right).toBeLessThanOrEqual(width);
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+    expect(box.clear).toBe(true);
+  }
+}
 
 const plainChat = {
   model: 'local-model-with-a-long-display-name',
@@ -25,23 +51,12 @@ for (const [width, height, size] of [[320, 680, 200], [390, 844, 200], [320, 680
     await expect(picker).toBeVisible();
     await page.evaluate(scale => { document.documentElement.style.fontSize = scale + '%'; }, size);
     await page.evaluate(() => document.fonts.ready);
+    await checkPlaceholder(form);
     await form.getByRole('textbox', { name: 'Message' }).fill(plainChat.prompt);
     await expect(form).toHaveCSS('translate', 'none');
     await expect(send).toHaveAttribute('aria-disabled', 'false');
     await page.screenshot({ path: info.outputPath('draft.png'), scale: 'css', animations: 'disabled' });
-    const buttons = form.getByRole('button');
-    await expect(buttons).toHaveCount(4);
-    const bounds = await buttons.evaluateAll(nodes => nodes.map(node => {
-      const { left, right, top, width, height } = node.getBoundingClientRect();
-      const clear = [0.1, 0.5, 0.9].every(part => node.contains(document.elementFromPoint(left + width * part, top + height / 2)));
-      return { left, right, width, height, clear };
-    }));
-    for (const [index, box] of bounds.entries()) {
-      expect(box.left).toBeGreaterThanOrEqual(bounds[index - 1]?.right ?? 0);
-      expect(box.right).toBeLessThanOrEqual(width);
-      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
-      expect(box.clear).toBe(true);
-    }
+    await checkTouchTargets(form, width);
     await picker.tap();
     const dialog = page.getByRole('dialog', { name: 'Model', exact: true });
     await expect(dialog).toBeVisible();
@@ -64,6 +79,7 @@ for (const [width, height, size] of [[320, 680, 200], [390, 844, 200], [320, 680
       return node.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
     })).toBe(true);
     await page.screenshot({ path: info.outputPath('reply.png'), scale: 'css' });
+    await checkPlaceholder(form);
     if (size === 200) {
       await article.getByText('Reply details').tap();
       await expect(article.getByText(plainChat.model, { exact: true })).toBeVisible();
@@ -96,6 +112,7 @@ for (const width of [390, 1280]) {
     if (!heading || !sheet) throw new Error('Chat greeting or composer is missing');
     expect(Math.abs(heading.x - sheet.x)).toBeLessThan(1);
     expect(heading.y + heading.height).toBeLessThanOrEqual(sheet.y + 1);
+    await checkPlaceholder(form);
     await page.screenshot({ path: info.outputPath('welcome.png'), animations: 'disabled', scale: 'css' });
     await field.fill('Help me plan the next release. Include a short summary for the team and flag any changes that need a closer look.');
     await expect(send).toBeEnabled();

@@ -146,6 +146,11 @@
     }
   }
 
+  /* Keep the one-line prompt and its caret aligned when large type leaves little room. */
+  @container conversation (width < 12rem) {
+    .body { --code-composer-pad-inline: var(--space-1); }
+  }
+
   @container conversation (height < 32rem) {
     .card:has(:global(.files)) {
       --code-composer-pad-inline: var(--space-2);
