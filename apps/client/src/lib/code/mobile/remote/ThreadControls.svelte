@@ -10,6 +10,7 @@
   import { transferStatus, recoverFirst } from '../files/transfers.svelte';
   import PromptComposer from './PromptComposer.svelte';
   import CommandStatus from './CommandStatus.svelte';
+  import RequestDetails from './RequestDetails.svelte';
   import QuestionAnswer from './QuestionAnswer.svelte';
   import type { RecoveryScope } from './recovery';
   import { followReceipt, watchRemote } from './receipt.svelte';
@@ -184,24 +185,24 @@
   {@const current = live}
   {#each answers.slice(0, 1) as request (answerKey(current.process, request.id))}
     {@const disabled = answerDisabled(current.process, request.id)}
-    <section class="remote-control requests" aria-labelledby="remote-answer-title">
+    <section class="remote-control requests" class:approval={request.kind === 'approval'} aria-labelledby="remote-answer-title">
       <h2 id="remote-answer-title">Needs you{answers.length > 1 ? " · " + String(answers.length - 1) + " more" : ""}</h2>
       <h3>{request.kind === 'approval' ? 'Approval request' : 'Question from the agent'}</h3>
       <pre>{request.subject}</pre>
       {#if request.details}
-        <details><summary>View details</summary><pre>{request.details}</pre></details>
+        <RequestDetails subject={request.subject} details={request.details} />
       {/if}
       {#if request.kind === 'approval'}
         <div class="remote-actions">
           {#if request.decisions?.includes('allow_once')}
-            <FormButton size="lg" {disabled} onclick={() => { sendAnswer(current, request.id, { kind: 'approval', decision: 'allow_once' }); }}>Allow once</FormButton>
+            <FormButton size="lg" reflow {disabled} onclick={() => { sendAnswer(current, request.id, { kind: 'approval', decision: 'allow_once' }); }}>Allow once</FormButton>
           {/if}
           {#if request.decisions?.includes('decline')}
-            <FormButton size="lg" {disabled} onclick={() => { sendAnswer(current, request.id, { kind: 'approval', decision: 'decline' }); }}>Decline</FormButton>
+            <FormButton size="lg" reflow {disabled} onclick={() => { sendAnswer(current, request.id, { kind: 'approval', decision: 'decline' }); }}>Decline</FormButton>
           {/if}
           {#if request.decisions?.includes('allow_session')}
             {#each request.rules ?? [] as rule (rule.selector)}
-              <FormButton size="lg" {disabled} onclick={() => {
+              <FormButton size="lg" reflow {disabled} onclick={() => {
                 sendAnswer(current, request.id, { kind: 'approval', decision: 'allow_session', selector: rule.selector });
               }}><span class="remote-rule">Allow for this session · {rule.label}</span></FormButton>
             {/each}
@@ -274,6 +275,12 @@
 </Modal>
 
 <style>
+  /* Let short patches and their decisions fit together; longer offers scroll inside the card. */
+  .remote-control.requests.approval {
+    gap: var(--space-2);
+    max-block-size: 52dvh;
+  }
+
   .suggestions { display: flex; gap: var(--space-1); container: suggestions / inline-size; justify-content: space-evenly; }
   .suggestions :global(button) { flex: none; min-block-size: var(--target-min-touch); min-inline-size: var(--target-min-touch); padding-inline: var(--space-1); border: 0; font-size: var(--text-sm); }
   .symbol { display: none; }

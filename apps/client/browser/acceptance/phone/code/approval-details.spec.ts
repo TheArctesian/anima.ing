@@ -1,0 +1,128 @@
+import type { Locator, Page } from '@playwright/test';
+import { expect, test } from '../../../test-hub';
+import { installDesktopShell } from '../../../gallery/threads/desktop-shell';
+import { EVERY_STATE } from '../../../gallery/threads/scenario';
+import { installCodeAnswers } from '../../../gallery/code-phone/answers';
+import { HUB_ORIGIN } from '../../../synthetic/access';
+
+const path = 'src/components/notifications/WelcomeMessage.ts';
+const patch = ['--- a/' + path, '+++ b/' + path, '@@ -1 +1 @@', '-return "Hello";', '+return "Welcome";'].join('\n');
+const command = 'diff --git a b\n-old\n+<button>Change</button>';
+
+async function approval(page: Page, subject: string, details: string) {
+  await installDesktopShell(page.context(), EVERY_STATE);
+  await installCodeAnswers(page.context());
+  const sent: string[] = [];
+  const offer = {
+    process: 'p1', revision: 1, actions: ['answer'], stopTargets: [],
+    requests: [{
+      id: '876a042a-d955-4456-9bb4-c9918ec8a0b7', kind: 'approval', subject, details,
+      decisions: ['allow_once', 'decline'], rules: [], questions: null,
+    }],
+  };
+  await page.route(HUB_ORIGIN + '/graphql', async route => {
+    const { query } = route.request().postDataJSON() as { query: string };
+    if (query.includes('MobileRemoteAnswer')) sent.push(query);
+    if (!query.includes('MobileRemoteControl')) return route.fallback();
+    return route.fulfill({ json: { data: { agentThreadControl: { thread: 'attention', offer } } } });
+  });
+  await page.goto('/code?thread=attention');
+  return sent;
+}
+
+async function reach(control: Locator) {
+  await control.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expect(control).toBeInViewport({ ratio: 0.99 });
+  expect(await control.evaluate(node => node.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+  await control.tap({ trial: true });
+}
+
+async function checkPatch(source: Locator) {
+  expect(await source.textContent()).toBe(patch);
+  await expect(source.locator('.file')).toHaveCount(2);
+  for (const [kind, channel] of [['added', 1], ['removed', 0]] as const) {
+    const row = source.locator('.' + kind);
+    await row.scrollIntoViewIfNeeded();
+    await expect(row).toBeInViewport({ ratio: 0.99 });
+    const rgb = await row.evaluate(node => getComputedStyle(node).color.match(/\d+/gu)?.map(Number));
+    expect(rgb?.[channel]).toBeGreaterThan(rgb?.[1 - channel] ?? 255);
+  }
+}
+
+async function checkLiteral(page: Page, subject: string, details: string) {
+  const sent = await approval(page, subject, details);
+  const region = page.getByRole('region', { name: 'Needs you' });
+  await region.locator('summary').tap();
+  const source = region.locator('details pre');
+  await expect(source).toBeVisible();
+  expect(await source.textContent()).toBe(details);
+  await expect(source.locator('*')).toHaveCount(0);
+  expect(sent).toEqual([]);
+}
+
+const phones = [
+  [320, 'dark', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148'],
+  [390, 'light', 'Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 Mobile Safari/537.36'],
+] as const;
+
+for (const [width, theme, userAgent] of phones) {
+  test.describe('Live Code approvals at ' + String(width) + 'px', () => {
+    test.use({ signedIn: true, hasTouch: true, reducedMotion: 'reduce', viewport: { width, height: 760 }, userAgent });
+    test.beforeEach(async ({ page }) => {
+      await page.addInitScript(value => localStorage.setItem('anima.theme', value), theme);
+    });
+
+    test('review a signed patch by touch and keyboard without answering', async ({ page, watch }, info) => {
+      const sent = await approval(page, 'Update the greeting', patch);
+      const region = page.getByRole('region', { name: 'Needs you' });
+      const summary = region.locator('summary').filter({ hasText: 'View details' });
+      const source = region.locator('details pre');
+      const marker = summary.locator('.chevron[aria-hidden="true"]');
+      await expect(summary).toBeVisible();
+      if (width === 390) await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+      await page.evaluate(() => document.fonts.ready);
+      await expect(source).toBeHidden();
+      await page.screenshot({ path: info.outputPath('closed.png'), animations: 'disabled', scale: 'css' });
+      await reach(summary);
+      await expect(summary).toHaveCSS('list-style-type', 'none');
+      await expect(marker).toHaveCSS('transform', 'none');
+      await summary.tap();
+      await expect(source).toBeVisible();
+      await expect(marker).not.toHaveCSS('transform', 'none');
+      await checkPatch(source);
+      expect(await region.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+      const allow = region.getByRole('button', { name: 'Allow once' });
+      if (width === 320) await expect(allow).toBeInViewport({ ratio: 1 });
+      await page.screenshot({ path: info.outputPath('patch.png'), animations: 'disabled', scale: 'css' });
+      await allow.focus();
+      const reverse = info.project.name === 'webkit' && process.platform === 'darwin' ? 'Shift+Alt+Tab' : 'Shift+Tab';
+      await page.keyboard.press(reverse);
+      await expect(summary).toBeFocused();
+      await expect(summary).toBeInViewport({ ratio: 0.99 });
+      await expect(summary).toHaveCSS('outline-style', 'solid');
+      await summary.press('Space');
+      await expect(region.locator('details[open]')).toHaveCount(0);
+      await expect(source).toBeHidden();
+      await expect(summary).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(source).toBeVisible();
+      await expect(summary).toBeFocused();
+      await expect(summary).toHaveCSS('outline-style', 'solid');
+      await page.screenshot({ path: info.outputPath('keyboard.png'), animations: 'disabled', scale: 'css' });
+      await summary.tap();
+      await expect(source).toBeHidden();
+      for (const name of ['Allow once', 'Decline']) await reach(region.getByRole('button', { name }));
+      expect(sent).toEqual([]);
+      expect(watch.pageErrors).toEqual([]);
+    });
+
+    for (const [name, subject, details] of [
+      ['command', command, command],
+      ['tool input', 'Review request', JSON.stringify({ message: '+draft <b>exact</b> and **unformatted**' })],
+    ] as const) {
+      test('keep ' + name + ' literal when reviewing an approval', async ({ page }) => {
+        await checkLiteral(page, subject, details);
+      });
+    }
+  });
+}
