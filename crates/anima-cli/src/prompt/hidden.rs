@@ -9,9 +9,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use tokio::signal::unix::{SignalKind, signal};
 use zeroize::Zeroizing;
 
+use super::choice::Choice;
 use super::line::{Ending, Key, Keys, Line};
 use super::{MAX_ANSWER, prompt_text, terminal_failure};
 use crate::failure::Failure;
+use crate::output::Look;
 use crate::raw_mode::RawMode;
 
 static ON_SCREEN: AtomicBool = AtomicBool::new(false);
@@ -20,16 +22,18 @@ static SIGNALS: Once = Once::new();
 pub struct Hidden {
     keys: Keys,
     raw: Option<RawMode>,
+    look: Look,
 }
 
 impl Hidden {
-    pub(super) fn start() -> io::Result<Self> {
+    pub(super) fn start(look: Look) -> io::Result<Self> {
         watch_signals();
         let raw = RawMode::enter()?;
         ON_SCREEN.store(true, Ordering::SeqCst);
         Ok(Self {
             keys: Keys::default(),
             raw: Some(raw),
+            look,
         })
     }
 
@@ -48,6 +52,39 @@ impl Hidden {
         self.line(&prompt_text(what), false)
     }
 
+    /// The index of the answer that the person chose.
+    ///
+    /// # Errors
+    /// As [`Hidden::ask`].
+    pub fn choose(&mut self, mut choice: Choice) -> Result<usize, Failure> {
+        let mut screen = screen();
+        let ending = self.list(&mut choice, &mut screen);
+        if !matches!(ending, Ok(Ending::Answered)) {
+            let _ended = write!(screen, "\r\n").and_then(|()| screen.flush());
+        }
+        answered(ending.map_err(|error| terminal_failure(&error))?)?;
+        Ok(choice.at())
+    }
+
+    fn list(&mut self, choice: &mut Choice, screen: &mut impl Write) -> io::Result<Ending> {
+        let mut show = |text: String| write!(screen, "{text}").and_then(|()| screen.flush());
+        show(choice.drawn(self.look))?;
+        loop {
+            let Some(key) = self.key()? else {
+                return Ok(Ending::Ended);
+            };
+            let from = choice.at();
+            match choice.apply(key) {
+                None => show(choice.moved(from, self.look))?,
+                Some(Ending::Answered) => {
+                    show(choice.chosen(self.look))?;
+                    return Ok(Ending::Answered);
+                }
+                Some(ending) => return Ok(ending),
+            }
+        }
+    }
+
     fn line(&mut self, prompt: &str, shown: bool) -> Result<Zeroizing<String>, Failure> {
         let mut screen = screen();
         let wrote = write!(screen, "{prompt}").and_then(|()| screen.flush());
@@ -55,20 +92,9 @@ impl Hidden {
         let mut line = Line::new(MAX_ANSWER);
         let ending = self.read(&mut line, &mut screen, shown.then_some(prompt));
         let ended = write!(screen, "\r\n").and_then(|()| screen.flush());
-        match ending.map_err(|error| terminal_failure(&error))? {
-            Ending::Answered => ended
-                .map(|()| line.into_text())
-                .map_err(|error| terminal_failure(&error)),
-            Ending::Interrupted => Err(Failure::Cancelled),
-            Ending::TooLong => Err(Failure::Input {
-                what: "the answer".to_owned(),
-                reason: format!("it is longer than {MAX_ANSWER} bytes"),
-            }),
-            Ending::Ended => Err(Failure::Input {
-                what: "the terminal".to_owned(),
-                reason: "the input ended before an answer".to_owned(),
-            }),
-        }
+        answered(ending.map_err(|error| terminal_failure(&error))?)?;
+        ended.map_err(|error| terminal_failure(&error))?;
+        Ok(line.into_text())
     }
 
     fn read(
@@ -77,17 +103,9 @@ impl Hidden {
         screen: &mut impl Write,
         shown: Option<&str>,
     ) -> io::Result<Ending> {
-        let mut stdin = io::stdin().lock();
-        let mut byte = [0_u8; 1];
         loop {
-            match stdin.read(&mut byte) {
-                Ok(0) => return Ok(Ending::Ended),
-                Ok(_) => {}
-                Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
-                Err(error) => return Err(error),
-            }
-            let Some(key) = self.keys.push(byte[0]) else {
-                continue;
+            let Some(key) = self.key()? else {
+                return Ok(Ending::Ended);
             };
             let before = line.text().len();
             if let Some(ending) = line.apply(key) {
@@ -98,11 +116,43 @@ impl Hidden {
             };
             let added = match key {
                 Key::Char(character) if line.text().len() > before => Some(character),
-                Key::Char(_) => continue,
+                Key::Char(_) | Key::Up | Key::Down => continue,
                 _ => None,
             };
             show(screen, prompt, line.text(), added)?;
         }
+    }
+
+    /// The next key; none when the input ended.
+    fn key(&mut self) -> io::Result<Option<Key>> {
+        let mut stdin = io::stdin().lock();
+        let mut byte = [0_u8; 1];
+        loop {
+            match stdin.read(&mut byte) {
+                Ok(0) => return Ok(None),
+                Ok(_) => {}
+                Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+                Err(error) => return Err(error),
+            }
+            if let Some(key) = self.keys.push(byte[0]) {
+                return Ok(Some(key));
+            }
+        }
+    }
+}
+
+fn answered(ending: Ending) -> Result<(), Failure> {
+    match ending {
+        Ending::Answered => Ok(()),
+        Ending::Interrupted => Err(Failure::Cancelled),
+        Ending::TooLong => Err(Failure::Input {
+            what: "the answer".to_owned(),
+            reason: format!("it is longer than {MAX_ANSWER} bytes"),
+        }),
+        Ending::Ended => Err(Failure::Input {
+            what: "the terminal".to_owned(),
+            reason: "the input ended before an answer".to_owned(),
+        }),
     }
 }
 

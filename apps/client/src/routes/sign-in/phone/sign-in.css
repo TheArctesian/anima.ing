@@ -9,7 +9,11 @@
 @media (max-width: 767.98px) {
   :root [data-sign-in].screen {
     place-items: start stretch;
-    padding: 0 var(--space-6) var(--space-6);
+    /* Keep six touch targets and five focus gaps inside the viewport, even at 200% text. */
+    --digit-gap: calc(3 * var(--border-focus));
+    --digit-row: calc(6 * var(--target-min-touch) + 5 * var(--digit-gap));
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 clamp(var(--space-1), (100% - var(--digit-row)) / 2, var(--space-6)) var(--space-6);
   }
 
   /* The doors are the desktop's; a phone has the form alone. */
@@ -17,12 +21,21 @@
     display: none;
   }
 
+  :root [data-sign-in] .panel,
+  :root [data-sign-in] form,
+  :root [data-sign-in] .group,
+  :root [data-sign-in] .field,
+  :root [data-sign-in] .step {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
+  }
+
   :root [data-sign-in] .panel {
     inline-size: 100%;
     gap: var(--space-4);
   }
 
-  :root [data-sign-in] .mark {
+  :root [data-sign-in] .panel > img.mark {
     margin-block-start: calc(var(--space-6) + var(--border-focus));
   }
 
@@ -63,10 +76,11 @@
 
   :root [data-sign-in] .boxes {
     justify-content: space-between;
-    gap: 0;
+    gap: var(--digit-gap);
   }
 
   :root [data-sign-in] .boxes input {
+    min-inline-size: 0;
     inline-size: var(--space-12);
     block-size: calc(var(--space-12) + var(--space-2) + var(--border-focus));
     font-size: var(--text-2xl);
@@ -78,15 +92,15 @@
   }
 
   :root [data-sign-in] .links {
-    flex-wrap: nowrap;
-    margin-inline: calc(var(--space-2) * -1);
+    flex-wrap: wrap;
+    margin-inline: calc(min(var(--space-2), 3vw) * -1);
   }
 
   :root [data-sign-in] .links button {
     min-block-size: var(--target-min-touch);
-    padding: 0 var(--space-2);
+    padding: 0 min(var(--space-2), 3vw);
     color: var(--text-secondary);
-    font-size: 15px;
+    font-size: 0.9375rem;
     text-decoration: underline;
     text-decoration-color: var(--border-strong);
     text-underline-offset: 3px;

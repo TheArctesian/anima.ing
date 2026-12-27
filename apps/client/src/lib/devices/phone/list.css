@@ -6,16 +6,21 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* A panned phone viewport can otherwise cut through Search and Add. */
+:root[data-keyboard] .phone-devices-head {
+  padding-block-start: max(var(--space-1), var(--visual-block-start, 0px));
+}
+
 .phone-devices-head .device-actions {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--target-min-touch);
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: var(--target-min-touch);
   align-items: center;
   gap: var(--space-2);
 }
 
-.phone-devices-head .search-icon {
-  display: inline-flex;
-}
+.phone-devices-head .search-icon { display: inline-flex; }
 
 .phone-devices-head .phone-head-button,
 .phone-devices-head .phone-search {
@@ -87,6 +92,12 @@
 }
 
 @container (width < 12rem) {
+  /* At large text sizes borrow the outer gutter before clipping the search field. */
+  .phone-devices-head .device-actions:has(.requests) {
+    margin-inline: min(0px, calc(4vw - var(--space-5)));
+    gap: var(--space-1);
+  }
+
   .phone-devices-head .search-icon { display: none; }
 
   .phone-devices-head .phone-search {
@@ -152,6 +163,12 @@
   letter-spacing: var(--tracking-small);
 }
 
+/* Let the group label set the height so the filtered shortcuts stay above the keyboard. */
+:root[data-keyboard] .phone-devices .group {
+  block-size: auto;
+  padding-block-end: var(--space-1);
+}
+
 .phone-devices .group .count {
   margin-inline-start: var(--space-2);
   color: var(--text-quiet);
@@ -199,7 +216,8 @@
   text-decoration: none;
 }
 
-.phone-devices .identity {
+.phone-devices .identity,
+.phone-devices .condition {
   display: grid;
   gap: var(--space-1);
 }
@@ -316,8 +334,31 @@
   }
 
   .phone-devices .identity > .name,
-  .phone-devices .identity > .why {
+  .phone-devices .condition > .why {
     overflow-wrap: anywhere;
     white-space: normal;
+  }
+
+  /* At large text sizes, put the shortcuts after the device status, before the meter rows. */
+  .phone-devices .dev:has(.meters):has(.actions:not(:empty)) {
+    row-gap: var(--space-1);
+  }
+
+  .phone-devices .dev:has(.meters):has(.actions:not(:empty)) .what {
+    grid-column: 1;
+    grid-row: 1 / span 4;
+    grid-template-rows: subgrid;
+    row-gap: inherit;
+  }
+
+  .phone-devices .dev:has(.actions:not(:empty)) .identity > .meters {
+    grid-row: 4;
+  }
+
+  .phone-devices .dev:has(.meters) .actions.row {
+    grid-column: 1;
+    grid-row: 3;
+    justify-content: space-evenly;
+    margin-inline-start: 0;
   }
 }

@@ -252,12 +252,21 @@ fn has_option(help: &str, flag: &str) -> bool {
 
 async fn command_children(anima: &Anima, path: &str) -> Vec<String> {
     let help = help(anima, path).await;
-    let Some((_, entries)) = help.split_once("Commands:\n") else {
-        return Vec::new();
+    let entries: Vec<&str> = if path.is_empty() {
+        // `anima --help` lists the commands under one heading for each group.
+        let (commands, _) = help.split_once("\nOptions:\n").expect("the options");
+        commands.lines().collect()
+    } else {
+        let Some((_, entries)) = help.split_once("Commands:\n") else {
+            return Vec::new();
+        };
+        entries
+            .lines()
+            .take_while(|line| !line.trim().is_empty())
+            .collect()
     };
     entries
-        .lines()
-        .take_while(|line| !line.trim().is_empty())
+        .into_iter()
         .filter_map(|line| {
             let rest = line.strip_prefix("  ")?;
             if rest.starts_with(' ') {
