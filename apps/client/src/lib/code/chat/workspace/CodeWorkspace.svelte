@@ -232,7 +232,7 @@
 </script>
 
 {#snippet toggles()}
-  <span data-details-toggle class="panels">
+  <span class="panels">
     {#if thread !== null}
       <Tooltip text={mac ? 'Find in thread (⌘F)' : 'Find in thread (Ctrl+F)'} side="below">
         <IconButton label="Find in thread" icon="text-search" pressed={finding} onclick={() => { if (thread !== null) void find.open(thread, document.activeElement); }} />

@@ -37,9 +37,11 @@
 -->
 <div class="toggles" role="group" aria-label="Panels">
   {#if parts.includes('details')}
-    <Tooltip text={named('Toggle thread details', keys.details)} side="below">
-      <IconButton label="Toggle thread details" icon="square-menu" pressed={open.details} onclick={() => ontoggle('details')} />
-    </Tooltip>
+    <span data-details-toggle>
+      <Tooltip text={named('Toggle thread details', keys.details)} side="below">
+        <IconButton label="Toggle thread details" icon="square-menu" pressed={open.details} onclick={() => ontoggle('details')} />
+      </Tooltip>
+    </span>
   {/if}
   {#if parts.includes('terminal')}
     <Tooltip text={named('Toggle terminal drawer', keys.terminal)} side="below">
@@ -59,6 +61,10 @@
 </div>
 
 <style>
+  [data-details-toggle] {
+    display: contents;
+  }
+
   .toggles {
     display: flex;
     flex: none;
