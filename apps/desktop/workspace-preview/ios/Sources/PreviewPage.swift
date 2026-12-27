@@ -5,6 +5,7 @@ final class PreviewPage: UIViewController, WKNavigationDelegate {
   private var preview: PreviewNavigation
   private var browser: WKWebView?
   private var failure: (scroll: UIScrollView, recovery: PreviewNavigation.Recovery)?
+  private var readingFraction: CGFloat?
   var dismissPreview: (() -> Void)?
   init(preview: PreviewNavigation, browser: WKWebView) {
     self.preview = preview
@@ -25,10 +26,35 @@ final class PreviewPage: UIViewController, WKNavigationDelegate {
     view.addSubview(web)
     NSLayoutConstraint.activate([web.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor), web.bottomAnchor.constraint(equalTo: view.bottomAnchor), web.leadingAnchor.constraint(equalTo: view.leadingAnchor), web.trailingAnchor.constraint(equalTo: view.trailingAnchor)])
   }
+
+  // A taller viewport can clamp the old offset to zero before the narrower labels reflow.
+  override func viewWillLayoutSubviews() {
+    super.viewWillLayoutSubviews()
+    guard let scroll = failure?.scroll, scroll.bounds.width != view.safeAreaLayoutGuide.layoutFrame.width else { return }
+    let distance = scroll.contentSize.height - scroll.bounds.height
+    if distance > 0, scroll.contentOffset.y > 0 {
+      readingFraction = min(1, scroll.contentOffset.y / distance)
+    }
+  }
+
+  override func viewDidLayoutSubviews() {
+    super.viewDidLayoutSubviews()
+    guard let fraction = readingFraction else { return }
+    readingFraction = nil
+    guard let scroll = failure?.scroll else { return }
+    scroll.layoutIfNeeded()
+    let distance = max(0, scroll.contentSize.height - scroll.bounds.height)
+    scroll.setContentOffset(CGPoint(x: 0, y: distance * fraction), animated: false)
+  }
+
   @objc private func done() { dismissPreview?() }
   @objc private func refresh() {
-    guard preview.canReload(browser?.url) else { return }
-    browser?.reload()
+    guard let browser, preview.canReload(browser.url) else { return }
+    // A refused reload starts no navigation, so no delegate callback will replace the recovery message.
+    if browser.reload() == nil, failure != nil {
+      preview.commit(nil)
+      showFailure()
+    }
   }
 
   func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
