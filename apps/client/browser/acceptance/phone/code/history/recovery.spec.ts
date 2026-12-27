@@ -44,12 +44,13 @@ test('History distinguishes unavailable from empty and keeps keyboard focus thro
   await expect(status).toBeInViewport({ ratio: 0.99 });
   await expect(empty).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('failure.png'), scale: 'css', animations: 'disabled' });
-  await retry.press('Enter');
+  await tabToRefresh(sheet, retry);
+  await page.keyboard.press('Enter');
   try {
     await expect(status).toHaveText('Loading threads…');
     await expect(retry).toBeDisabled();
     await page.screenshot({ path: info.outputPath('pending.png'), scale: 'css', animations: 'disabled' });
-    await expect(retry).toBeFocused();
+    await expectFocusRing(retry);
     await page.keyboard.press('Enter');
   } finally {
     release();
@@ -58,7 +59,7 @@ test('History distinguishes unavailable from empty and keeps keyboard focus thro
   expect(reads).toBe(2);
   await page.screenshot({ path: info.outputPath('empty.png'), scale: 'css', animations: 'disabled' });
   await expect(empty).toBeInViewport({ ratio: 0.99 });
-  await expect(retry).toBeFocused();
+  await expectFocusRing(retry);
   await expectToolbarTargets(sheet);
   await retry.tap();
   await expect(sheet.getByRole('link', { name: /Review checkout/ })).toBeVisible();
@@ -88,4 +89,21 @@ async function expectToolbarTargets(sheet: Locator) {
     expect(button.x - previous.x - previous.width).toBeGreaterThanOrEqual(4);
     return button;
   });
+}
+
+async function tabToRefresh(sheet: Locator, retry: Locator) {
+  const keyboard = sheet.page().keyboard;
+  const search = sheet.getByRole('button', { name: 'Find a conversation' });
+  for (let i = 0; i < 3 && !(await search.evaluate(node => node === document.activeElement)); i++) {
+    await keyboard.press('Tab');
+  }
+  await expectFocusRing(search);
+  await keyboard.press('Tab');
+  await expectFocusRing(retry);
+}
+
+async function expectFocusRing(button: Locator) {
+  await expect(button).toBeFocused();
+  await expect(button).toHaveCSS('outline-style', 'solid');
+  await expect(button).not.toHaveCSS('outline-width', '0px');
 }
