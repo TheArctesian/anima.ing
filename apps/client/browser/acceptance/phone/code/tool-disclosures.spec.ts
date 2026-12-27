@@ -67,7 +67,9 @@ test('Android Code keeps offline, computer and package disclosures independent',
   await summary(tools).tap();
   await check(details, false);
   await check(tools, true);
-  await summary(details).press('Space');
+  await page.getByRole('link', { name: 'Provider terms' }).press('Tab');
+  await expect(summary(details)).toBeFocused();
+  await page.keyboard.press('Space');
   await check(details, true);
   await expect(summary(details)).toBeFocused();
   expect(await summary(details).evaluate(node => Number.parseFloat(getComputedStyle(node).outlineOffset))).toBeLessThan(0);
