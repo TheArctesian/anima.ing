@@ -39,6 +39,10 @@ for (const mode of ['multiple', 'written'] as const) {
     await input.press('Tab');
     await expect(submit).toBeFocused();
     await expect(submit).toBeInViewport({ ratio: 0.99 });
+    await expect.poll(() => submit.evaluate(button => {
+      const box = button.getBoundingClientRect();
+      return button.contains(document.elementFromPoint(box.left + box.width / 2, box.bottom - 2));
+    })).toBe(true);
     await page.screenshot({ path: info.outputPath('landscape.png') });
     await submit.press('Enter');
     await expect.poll(() => state.sent.length).toBe(1);

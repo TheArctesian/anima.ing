@@ -44,6 +44,19 @@
 
   let invalid = $state<number | null>(null);
 
+  // The phone bar can cover a focused reply after rotation. Keep visible controls stationary.
+  function revealAnswer(event: FocusEvent): void {
+    const control = event.target;
+    if (!(control instanceof HTMLElement)) return;
+    requestAnimationFrame(() => {
+      if (document.activeElement !== control) return;
+      const box = control.getBoundingClientRect();
+      const x = box.left + box.width / 2;
+      const visible = [box.top + 2, box.bottom - 2].every(y => control.contains(document.elementFromPoint(x, y)));
+      if (!visible) control.scrollIntoView({ block: 'center', behavior: 'instant' });
+    });
+  }
+
   function edit(event: Event & { currentTarget: HTMLFieldSetElement }, index: number): void {
     if (event.target instanceof HTMLTextAreaElement) {
       const written = event.currentTarget.querySelector<HTMLInputElement>('input[value="free-text"]');
@@ -53,7 +66,7 @@
   }
 </script>
 
-<form onsubmit={answer}>
+<form onsubmit={answer} onfocusin={revealAnswer}>
   {#each request.questions ?? [] as question, index (question.key)}
     <fieldset {disabled} oninput={(event) => { edit(event, index); }} aria-describedby={invalid === index ? formId : undefined}>
       <legend>{question.text}</legend>
