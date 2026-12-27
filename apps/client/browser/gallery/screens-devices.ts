@@ -79,6 +79,15 @@ async function showFilter(page: Page, name: typeof filters[number], apply: boole
   await toolbar(page).getByRole('button', { name: label, exact: true }).click();
   const panel = toolbar(page).getByRole('group', { name, exact: true });
   await expect(panel).toBeVisible();
+  // Names and metrics in the table must not show through the open menu.
+  await expect(panel).toHaveAttribute('data-solid', 'true');
+  await expect.poll(() => panel.evaluate(element => {
+    const context = document.createElement('canvas').getContext('2d');
+    if (!context) throw new Error('Cannot sample the menu background');
+    context.fillStyle = getComputedStyle(element).backgroundColor;
+    context.fillRect(0, 0, 1, 1);
+    return context.getImageData(0, 0, 1, 1).data[3];
+  })).toBe(255);
   const option = panel.getByRole(name === 'Tags' ? 'checkbox' : 'radio', {
     name: { Tags: 'windows', Site: 'lab', Sort: 'Name' }[name], exact: true,
   });
