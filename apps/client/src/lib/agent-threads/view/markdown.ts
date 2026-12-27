@@ -16,7 +16,9 @@ export type Block =
   | { readonly kind: 'code'; readonly language: string; readonly text: string; readonly unterminated?: true }
   | { readonly kind: 'table'; readonly head: Cells; readonly rows: readonly Cells[]; readonly align: readonly Alignment[] };
 
-const FENCE = /^\s{0,3}(`{3,}|~{3,})\s*([\w+#.-]*)\s*$/;
+// Keep the language only. Optional titles and line hints are never rendered or copied.
+const FENCE = /^\s{0,3}(`{3,}|~{3,})[ \t]*(?:([\w+#.-]+)(?:[ \t][^`]*)?)?$/;
+const FENCE_END = /^\s{0,3}(`{3,}|~{3,})[ \t]*$/;
 const HEADING = /^\s{0,3}(#{1,6})\s+(.*)$/;
 const ITEM = /^\s*(?:([-*+])|(\d{1,9})[.)])\s+(.*)$/;
 const CODE = /(`+)([^`]|[^`].*?[^`])\1(?!`)/u;
@@ -96,8 +98,8 @@ function fenced(lines: readonly string[], at: number, fence: string): { readonly
   let index = at + 1;
   for (; index < lines.length; index += 1) {
     const line = lines[index] ?? '';
-    const close = FENCE.exec(line);
-    if (close?.[1] !== undefined && close[1].startsWith(fence) && close[2] === '') return { text: body.join('\n'), next: index + 1 };
+    const close = FENCE_END.exec(line);
+    if (close?.[1] !== undefined && close[1].startsWith(fence)) return { text: body.join('\n'), next: index + 1 };
     body.push(line);
   }
   return { text: body.join('\n'), next: index, unterminated: true };
