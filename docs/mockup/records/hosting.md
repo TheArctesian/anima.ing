@@ -321,4 +321,10 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `0d1b9dc0d0597fb45e778e229b41a417ba2cd6a1` (2026-12-27, H67). Compared the machine resource charts with the prior 24-hour and seven-day views. A Friday label ran 15.5 pixels past the left edge. The final Thursday label overlapped Tuesday on a 216 px plot. Tested both edges against the actual text bounds and checked 430 px dark and 1280 px light and OpenDyslexic captures. Each visible week plot now keeps its dates separate inside the axis. The 24-hour noon tick remains visible.
 
+- Compared: `87903084fda0e6adf79f696b927720f5958faa74` (2026-12-27). Reviewed the cleanup receipt flow at 1024 × 540 in light WebKit and 1280 × 800 in dark Chromium. The mismatched receipt notice and Retry status control are visible together. A busy result takes focus when Retry disappears and still shows the original receipt ID. No live cleanup was submitted.
+
+- Compared: `0dd7f601cd0194e1ad8cd3da3075116437d0a8b3` (2026-12-27). Checked the 320 dark mismatch warning and the wide light retry view after updating from dev. Both keep selected classes and the recovery action readable. All 12 cleanup checks passed.
+
+- Compared: `acc6fd62516fa6951a69de46a59f35b0d0f07ac3` (2026-12-27). Checked narrow WebKit receipt mismatch and desktop busy-state captures after the device train. The selected cleanup classes, warning, receipt and dismissal remain readable. All 12 browser cases passed across three engines.
+
 - Compared: `bd48b212f1a93eb13e74370753252845fa76150f` (2026-12-27). Compared the unavailable repository list and replacement review at phone widths in WebKit with the original stale review. The disabled apply action stays visible below the retry, and the review shows the selected replacement after recovery. All 36 source, repository and Compose checks passed on synthetic data.
