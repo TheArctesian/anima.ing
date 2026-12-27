@@ -4,7 +4,7 @@ use super::documents::{BuilderList, BuilderRevoke, builder_list, builder_revoke}
 use crate::failure::{Failure, Hint};
 use crate::hub::Hub;
 use crate::invocation::Invocation;
-use crate::output::Table;
+use crate::output::{Phrase, Table};
 
 #[derive(Debug, clap::Args)]
 pub struct RevokeArgs {
@@ -20,10 +20,11 @@ impl RevokeArgs {
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         let hub = invocation.hub()?;
         let id = resolve(&hub, &self.builder).await?;
-        invocation.prompter.confirm(&format!(
-            "Revoke builder {}? Its token stops working.",
-            self.builder
-        ))?;
+        invocation.prompter.confirm(
+            Phrase::from("Revoke builder ")
+                .strong(&self.builder)
+                .plain("? Its token stops working."),
+        )?;
         let answer = hub
             .run::<BuilderRevoke>(builder_revoke::Variables { id })
             .await?;
