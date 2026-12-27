@@ -47,3 +47,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `3ae63aa3a5e4c4012a1bb29a584f3828955f6364` (2026-12-27). Compared invalid duration in WebKit and the reopened next-day picker in Chromium after the dev sync. Focus stays visible and the form opens with a fresh date. Three browser checks passed.
 
 - Compared: `e5512e9cca217172c095f397b31770e1b67a7446` (2026-12-27). Compared invalid duration in WebKit and the reopened next-day picker in Chromium after the device and Chat train. Focus stays visible and the form opens with a fresh date. Three browser checks passed.
+
+- Compared: `84e757291f5d4f9991e094e4a86ffb3e739409f1` (2026-12-27). The History clock replaces the desktop panel symbol in mobile Code. Android Chromium dark at 360 px and iPhone WebKit light at 390 px match the inspected programme previews byte for byte. Syntax colours and signed change lines are visible without desktop window controls. Physical device review remains open.
