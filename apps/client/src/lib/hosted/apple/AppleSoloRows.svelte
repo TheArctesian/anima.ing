@@ -15,6 +15,7 @@
   let solo = $state<AppleSolo | null>(null);
   let busy = $state<'subscribe' | 'restore' | 'manage' | null>(null);
   let message = $state('');
+  let restoring = $state(false);
   let failed = $state(false);
 
   async function load(): Promise<void> {
@@ -34,28 +35,36 @@
   async function run(what: 'subscribe' | 'restore', ask: () => Promise<Answer<Ended>>, failure: string): Promise<void> {
     if (busy !== null) return;
     busy = what;
+    restoring = what === 'restore';
     say('', false);
     const ended = await ask();
-    busy = null;
     if (ended.ok) {
       say(endedText(ended.value), ended.value === 'other_account' || ended.value === 'card');
       await load();
       onchange();
     } else if (ended.problem !== 'cancelled') say(failure, true);
+    busy = null;
   }
 
   async function manage(): Promise<void> {
     if (busy !== null) return;
     busy = 'manage';
+    restoring = false;
     say('', false);
     const shown = await store.manage();
     busy = null;
     if (!shown.ok) say(MANAGE_FAILED, true);
     await load();
   }
+
+  function showResult(node: HTMLElement): void {
+    const active = document.activeElement;
+    if (active !== document.body && !node.parentElement?.contains(active)) return;
+    if (node.getBoundingClientRect().top < innerHeight) node.scrollIntoView?.({ block: 'nearest' });
+  }
 </script>
 
-{#snippet said()}{#if message !== ''}<p role={failed ? 'alert' : 'status'}>{message}</p>{/if}{/snippet}
+{#snippet said()}{#if message !== ''}<p role={failed ? 'alert' : 'status'} {@attach showResult}>{message}</p>{/if}{/snippet}
 
 <!-- The plan, its length, its price and its terms before the purchase, and a way to restore one (Guidelines 3.1.1 and 3.1.2). -->
 {#if solo?.state === 'offer'}
@@ -67,11 +76,12 @@
         <a href="https://www.anima.ing/privacy" target="_blank" rel="noopener noreferrer">Privacy policy</a>
       </p>
     {/snippet}
-    <FormButton reflow tone="primary" busy={busy === 'subscribe'} onclick={() => void run('subscribe', store.subscribe, SUBSCRIBE_FAILED)}>Subscribe</FormButton>
-    {#snippet message()}{@render said()}{/snippet}
+    <FormButton reflow tone="primary" aria-disabled={busy !== null} busy={busy === 'subscribe'} onclick={() => void run('subscribe', store.subscribe, SUBSCRIBE_FAILED)}>Subscribe</FormButton>
+    {#snippet message()}{#if !restoring}{@render said()}{/if}{/snippet}
   </SettingRow>
   <SettingRow label="Already subscribed?">
-    <FormButton reflow busy={busy === 'restore'} onclick={() => void run('restore', store.restore, RESTORE_FAILED)}>Restore purchases</FormButton>
+    <FormButton reflow aria-disabled={busy !== null} busy={busy === 'restore'} onclick={() => void run('restore', store.restore, RESTORE_FAILED)}>Restore purchases</FormButton>
+    {#snippet message()}{#if restoring}{@render said()}{/if}{/snippet}
   </SettingRow>
 {:else if solo?.state === 'apple'}
   <SettingRow label="Solo">
@@ -80,3 +90,9 @@
     {#snippet message()}{@render said()}{/snippet}
   </SettingRow>
 {/if}
+
+<style>
+  p[role] {
+    scroll-margin-block-end: calc(var(--phone-bar-block-size, 0px) + var(--space-2));
+  }
+</style>
