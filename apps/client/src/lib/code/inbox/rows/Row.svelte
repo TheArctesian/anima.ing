@@ -37,7 +37,15 @@
   }
 
   const { item, kind, shelf, now, open, selected, renaming, marksOff, onclick, onMenu, onAct, onRename, onDismiss, onToggleBranch, showNode = true }: Props = $props();
+  let main: HTMLElement | undefined;
   let actionsWidth = $state(0);
+
+  function dismiss(event: MouseEvent): void {
+    // Transfer keyboard focus before the notification button leaves the row.
+    if (event.detail === 0) main?.focus();
+    onDismiss();
+  }
+
   const { row, lineage } = $derived(item);
   const indent = $derived(lineage === undefined ? 0 : Math.min(lineage.depth, 3) + 1);
   const waiting = $derived(lineage?.waiting ?? 0);
@@ -82,6 +90,7 @@
   {/if}
   <svelte:element
     this={renaming ? 'div' : 'button'}
+    bind:this={main}
     class="main"
     type={renaming ? undefined : 'button'}
     aria-current={open ? 'true' : undefined}
@@ -101,7 +110,7 @@
         {#if row.pinned}<span class="pin-room" aria-hidden="true"></span><span class="hidden">Pinned.</span>{/if}
         <RowTitle {title} {renaming} {onRename} />
         {@render waitCount()}
-        <span class="slot" aria-hidden="true">{#if item.status !== null}<StatusMark status={item.status} text={age === '' ? undefined : age} />{:else}<span class="age">{age}</span>{/if}</span>
+        <span class="slot" aria-hidden="true">{#if item.status !== null}<StatusMark status={item.status} text={item.status === 'woke' || age === '' ? undefined : age} />{:else}<span class="age">{age}</span>{/if}</span>
         {#if said !== ''}<span class="hidden">{said}.</span>{/if}
       </span>
       <span class="line two">
@@ -124,7 +133,7 @@
     {#if kind === 'card' && row.pinned}
       <RowPin onclick={() => onAct('unpin')} />
     {/if}
-    <RowActions {kind} {shelf} marks={item.marked !== false} snoozes={item.state !== 'asks'} woke={item.status === 'woke'} {marksOff} {onAct} {onMenu} {onDismiss} bind:width={actionsWidth} />
+    <RowActions {kind} {shelf} marks={item.marked !== false} snoozes={item.state !== 'asks'} woke={item.status === 'woke'} {marksOff} {onAct} {onMenu} onDismiss={dismiss} bind:width={actionsWidth} />
   {/if}
 </li>
 
@@ -269,6 +278,9 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* Reserve the same padding as the persistent Woke button, even before hover. */
+  .woke .slot { padding-inline: calc(var(--space-1) * 1.5); }
+
   /* The hover actions sit over the end of the first line: its slot makes room for them only while they show. */
   .row:hover .slot,
   .row:has(:focus-visible) .slot {
@@ -348,5 +360,9 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+
+  @media (any-pointer: coarse), (width < 40rem) {
+    .slim .main { min-block-size: var(--target-min-touch); }
   }
 </style>

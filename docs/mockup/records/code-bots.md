@@ -28,6 +28,14 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `78dbf8a09b6d4e3599cf1412719db09aeb61a1e4` (2026-12-26, PRO-073). The only client changes are keyboard handlers and an import. The thread title and project group controls retain their existing markup, labels and styling. Focused component tests check that cancelling input method composition leaves the editor open.
 
+- Compared: `6e9124d180a822d11efa02e103d2518f160bac9f` (2026-12-26, TC3). Reviewed the desktop inbox action row and the 390px wrapped code block after a copy failure. Actions fit and the failure stays beside the retry control. The delivery branch passed 27 browser checks including pointer, keyboard and touch.
+
+- Compared: `98a16a3ef5d52341890de4a4f724de58632e814c` (2026-12-26, DS-10). The 320px WebKit Woke capture matched the reviewed 169ab373b3 image. A long thread title leaves the dismissal target clear. All 45 browser checks passed, including keyboard focus after dismissal, persistence after retry and independent Snoozed rows.
+
+- Compared: `fdd41a5d327b80f7f83c3c83899f373141015801` (2026-12-26, THR-218). In WebKit at 320 px dark, the long thread title truncates before Woke. At 390 px light the expanded Snoozed shelf shows its independent thread above navigation. At 1280 px light after dismissal and reload, Woke is gone and the Snoozed count remains one.
+
+- Compared: `421cde1a25e9f9ec8e799ec53ded6eb03792188e` (2026-12-26, THR-218). Reviewed WebKit on the updated shell. At 320 px dark the Woke action is visible beyond the shortened title. At 390 px light the Snoozed row and time remain above navigation. At 1280 px light, after dismissal and reload, the shelf retains its count and visible keyboard focus.
+
 - Compared: `e2cc2d5e541b6ab21ab976395c33cb684f2e0f25` (2026-12-27). The empty filtered list keeps the Bots and Settled shelves in place. A long project name wraps above Show all projects. Reset reveals the active threads and preserves keyboard navigation.
 
 - Compared: `69593c5ab41628e51b8d9b844119a5e6b56becf0` (2026-12-27, TH180, DS-10). Compared [the inbox toolbar](../code-bots/index.html#thread-search) in WebKit at 1280 px in dark mode with 100% and 200% text and at 960 px in light mode with 150% text. At enlarged sizes the field uses a raised surface in place of its decorative icon. Search, Filter and New thread stay in one row. The footer limit still wraps on this base revision and has a separate correction.

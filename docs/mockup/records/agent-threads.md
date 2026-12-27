@@ -75,6 +75,10 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 
 - Compared: `ffd82dad9ea7a8b9b664cf954c27783da17585e2` (2026-12-26, DS-10). Compared the combined search and Chat captures in WebKit at 390 and 1280 px, light and dark. The first search match stays below the Find panel. Scroll to end now sits below the readable transcript in both views. Keyboard focus returns to the transcript.
 
+- Compared: `6e9124d180a822d11efa02e103d2518f160bac9f` (2026-12-26, TC3). Reviewed the desktop inbox action row and the 390px wrapped code block after a copy failure. Actions fit and the failure stays beside the retry control. The delivery branch passed 27 browser checks including pointer, keyboard and touch.
+
+- Compared: `98a16a3ef5d52341890de4a4f724de58632e814c` (2026-12-26, DS-10). The 320px WebKit Woke capture matched the reviewed 169ab373b3 image. A long thread title leaves the dismissal target clear. All 45 browser checks passed, including keyboard focus after dismissal, persistence after retry and independent Snoozed rows.
+
 - Compared: `8bdea17b9d6c65d6d183916d31ed3c5bee8342eb` (2026-12-26, DS-10). Reviewed [File change approval](../agent-threads/index.html#approval-context) in WebKit at 390 × 844 and 1280 × 800 in dark and light. At phone width the waiting status has a separate line and the controls have 44 px touch targets. The expanded patch shows the direction mark as U+202E. Keyboard focus stays visible during patch review. Escape returns focus from the menu without answering. Declining sends one answer to the synthetic runner and returns keyboard focus to the conversation.
 
 - Compared: `534fc3b7b4269d8b37aaaaa01265d4809e2c8739` (2026-12-26, DS-10). Reviewed [Question retry](../agent-threads/index.html#question-retry) in WebKit in light and dark at 390 × 844 and 1280 × 800. The neutral question card keeps the error beside the actions. Keyboard focus remains on Send after a refusal. Phone labels and actions provide 44 px touch targets. The selected answers stay visible and locked during submission. The next question opens with no selections.
@@ -84,6 +88,12 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 - Compared: `e127f3de2e56e738563b53b7e545a3c9fd989061` (2026-12-26, DS-10). Compared WebKit Chat options at 320px dark and 1280px dark and failed pin at 390px light. The narrow title has its own row, the provider fits, and the draft stays visible after failure. Thirty header and summary checks passed across three engines.
 
 - Compared: `d13ad31b5fe6b5fc9d291470a71a79633b16459e` (2026-12-26, TH67). Reviewed file preview and selection at 390px in light and dark WebKit and 1280px dark. The failed read shows its path and retry button. Correcting lines clears the old warning and leaves the source visible. All 30 combined Chat and file checks passed.
+
+- Compared: `f08b66926aa14994a61bb16610d7a8043629ab08` (2026-12-26). THR-218. On the narrow Code list the Woke action stays next to the thread, separate from Snoozed. All 18 checks passed.
+
+- Compared: `fdd41a5d327b80f7f83c3c83899f373141015801` (2026-12-26, TC3, TH67). Reviewed WebKit on the combined Code branch. At 320 px in dark mode, [wrapped code](../agent-threads/index.html#code-block-copy) stays inside its block and Chat options remain visible. At 390 px in light mode, failed copy and failed pin messages leave their controls and draft readable. File preview shows the failed path and retry control. In dark mode the selected lines 2–3 appear in the draft at both 390 and 1280 px. The 1280 px inbox shows the action group inside the focused row.
+
+- Compared: `421cde1a25e9f9ec8e799ec53ded6eb03792188e` (2026-12-26, TC3). Reviewed WebKit after the shared shell and button update. At 320 px light the failed copy message fits beside both [code controls](../agent-threads/index.html#code-block-copy). At 390 px dark, wrapped lines end inside the code block and the composer sits above the phone bar. At 1280 px dark, focusing a thread exposes actions inside the highlighted row.
 
 - Compared: `54ed2fb9ea4c081e22fc6a706c97be5dfdf6a90a` (2026-12-26, DS-10). Reviewed folded prompts and failed link opening in light and dark WebKit. Tab reaches the first visible link and Show full message without revealing hidden lines. Expanded code and the final link are reachable. The failure text sits below the link focus outline. The system browser was stubbed.
 
