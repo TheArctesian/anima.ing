@@ -41,11 +41,12 @@
 >
   <div class="surface">
     <span class="part pad">
-      <span class="name"><Icon name="carbon:cursor-1" size="lg" />Trackpad</span>
+      <span class="name"><Icon name="carbon:cursor-1" size="lg" /><span>Trackpad</span></span>
       <span class="hint"><span>Slide to move</span><span>Tap to click</span><span>Two-finger tap to right-click</span></span>
     </span>
     <span class="part roll">
-      <span class="name">Wheel</span>
+      <span class="name"><span>Wheel</span></span>
+      <span class="tap"><Icon name="carbon:circle-dash" size="lg" /></span>
       <span class="hint"><span>Roll to scroll</span></span>
     </span>
   </div>
@@ -57,6 +58,7 @@
     style:inset-inline-start="{wheel.x - region.x}px"
   >
     <span class="ridges" style:translate="0 {turned}px"></span>
+    <span class="direction"><Icon name="carbon:arrows-vertical" /></span>
   </div>
 </div>
 
@@ -64,7 +66,6 @@
   .trackpad {
     position: absolute;
     box-sizing: border-box;
-    padding: var(--space-3);
     pointer-events: none;
   }
 
@@ -72,14 +73,13 @@
   .surface {
     box-sizing: border-box;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) calc(var(--wheel-inline) + var(--space-8)) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) calc(var(--wheel-inline) + min(var(--space-8), 16px)) minmax(0, 1fr);
     grid-template-areas: 'pad wheel roll';
     align-items: center;
     block-size: 100%;
-    padding: var(--space-3);
-    border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-lg);
-    background: var(--surface-raised);
+    padding: min(var(--space-3), 8px);
+    background: var(--surface-base);
+    position: relative;
     /* The hints teach the gestures, so they are text-secondary: text-tertiary is for placeholders only (5.1, UI-002). */
     color: var(--text-secondary);
     font-size: var(--text-sm);
@@ -87,14 +87,25 @@
     user-select: none;
   }
 
+  /* Fade the grid into the controls without drawing a second panel. */
+  .surface::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    color: var(--border-subtle);
+    background: radial-gradient(circle, currentColor 0.75px, transparent 1px) center / 12px 12px;
+    mask-image: linear-gradient(to bottom, transparent, var(--text) 32%, var(--text) 68%, transparent);
+  }
+
   .tall .surface {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) calc(var(--wheel-block) + var(--space-4)) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) calc(var(--wheel-block) + min(var(--space-4), 16px)) minmax(0, 1fr);
     grid-template-areas: 'pad' 'wheel' 'roll';
   }
 
   /* Each side of the wheel is as large as its cell, so it can drop its hints when they do not fit. */
   .part {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -130,6 +141,38 @@
     gap: var(--space-1) var(--space-4);
   }
 
+  .tap { display: none; }
+
+  @container (inline-size < 13rem) {
+    .name, .tap {
+      place-items: center;
+      justify-content: center;
+      inline-size: var(--target-min-touch);
+      block-size: var(--target-min-touch);
+      border-radius: var(--radius-pill);
+      background: var(--surface-base);
+      color: var(--text-secondary);
+    }
+
+    .roll .name, .name span, .hint { display: none; }
+    .tap { position: relative; display: grid; }
+    .tap::after {
+      inset: 0;
+      margin: auto;
+      position: absolute;
+      inline-size: 6px;
+      block-size: 6px;
+      border-radius: var(--radius-pill);
+      background: currentColor;
+      content: '';
+    }
+  }
+
+  /* Leave the wheel alone if its adjacent cells cannot fit even the gesture icons. */
+  @container (inline-size < 1.25rem) or (block-size < 1.25rem) {
+    .name, .tap, .hint { display: none; }
+  }
+
   /* A short side keeps its name: in the least pad, and above and below the wheel beside a landscape display. */
   @container (block-size < 100px) {
     .hint { display: none; }
@@ -142,11 +185,25 @@
     inline-size: var(--wheel-inline);
     block-size: var(--wheel-block);
     overflow: hidden;
-    border: var(--border-thin) solid var(--border-strong);
+    border: var(--border-thin) solid var(--border-subtle);
     border-radius: var(--radius-pill);
     background: var(--surface-sunken);
     transition: scale var(--spring-snappy), border-color var(--duration-fast) var(--ease-enter);
   }
+
+  .direction {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    display: grid;
+    place-items: center;
+    block-size: 36px;
+    background: var(--surface-sunken);
+    color: var(--accent);
+    --icon-md: 18px;
+  }
+
+  .wheel[data-held='true'] .direction { display: none; }
 
   .wheel[data-held='true'] {
     border-color: var(--accent);
@@ -155,7 +212,7 @@
 
   .ridges {
     position: absolute;
-    inset: calc(var(--ridge) * -1) var(--space-2);
+    inset: calc(var(--ridge) * -1) 10px;
     background: repeating-linear-gradient(to bottom, var(--border-strong) 0 var(--border-thin), transparent var(--border-thin) var(--ridge));
   }
 
