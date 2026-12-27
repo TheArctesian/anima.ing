@@ -28,6 +28,7 @@
   let native = $state(false);
   let forward = $state<PreviewGrant | null>(null);
   const canForward = capabilities().webViewTabs;
+  let listError = $state('');
   let error = $state('');
   let notice = $state('');
   let prepared = $state<{ endpoint: string; handoff: Handoff } | null>(null);
@@ -60,9 +61,10 @@
     const result = await api.previews(scope.device, scope.workspace);
     reading = false;
     if (!alive || revision !== grantsRevision) return;
-    if (!result.ok) { error = result.error.message; return; }
+    if (!result.ok) { listError = result.error.message; return; }
     const value: unknown = result.value.managedCodePreviews;
-    if (!Array.isArray(value)) { error = 'The preview list could not be read.'; return; }
+    if (!Array.isArray(value)) { listError = 'The preview list could not be read.'; return; }
+    listError = '';
     const previous = rows;
     rows = value.flatMap((item) => {
       const row = previewGrant(item, scope);
@@ -210,7 +212,7 @@
   {/if}
   {#if prepared}<p role="status">Ready to open in a private preview window.</p>
   {:else if notice}<p role="status">{notice}</p>{/if}
-  {#if error}<p role="alert">{error}</p>{/if}
+  {#if error || listError}<p role="alert">{error || listError}</p>{/if}
 </section>
 
 <style>
