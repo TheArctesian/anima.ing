@@ -3,7 +3,7 @@
   import { HANDOFF, type Handoff } from '../run/handoff';
   import './picker.css';
   import ChoiceLabel from './popup/ChoiceLabel.svelte';
-  import { menuPlace } from '../../kit/menu';
+  import { placePicker } from './popup/place';
   import Tooltip from '../../kit/Tooltip.svelte';
   import { popover } from '$lib/motion/roles/transitions';
   import { isMac } from '$lib/platform/mac';
@@ -179,22 +179,7 @@
 
   function place(element: HTMLElement): void {
     panel = element;
-    if (trigger === undefined) return;
-    if (chatOnly && matchMedia('(width < 40rem)').matches) {
-      element.style.insetInlineEnd = '';
-      element.style.insetBlockStart = '';
-      return;
-    }
-    const spot = menuPlace(
-      trigger.getBoundingClientRect(),
-      { width: element.offsetWidth, height: element.offsetHeight },
-      { width: document.documentElement.clientWidth, height: document.documentElement.clientHeight },
-      { side: 'above', align, gap: Number.parseFloat(getComputedStyle(element).marginBlockEnd) || 0 },
-    );
-    /* In Chat the width follows the lit row, so the popup holds on to the edge that meets its trigger. */
-    if (chatOnly && align === 'end') element.style.insetInlineEnd = `${String(document.documentElement.clientWidth - spot.left - element.offsetWidth)}px`;
-    else element.style.insetInlineStart = `${String(spot.left)}px`;
-    element.style.insetBlockStart = `max(var(--code-composer-picker-titlebar), ${String(spot.top)}px)`;
+    if (trigger !== undefined) placePicker(element, trigger, align, chatOnly);
   }
 </script>
 
@@ -309,6 +294,8 @@
     color: var(--text);
     font-family: var(--font-ui);
   }
+
+  .popup[data-chat-model] { box-sizing: border-box; }
 
   /* One height, so a model with more options never changes the size of the popup; a short window makes it smaller
      and keeps the foot (03 A.2.2). */
