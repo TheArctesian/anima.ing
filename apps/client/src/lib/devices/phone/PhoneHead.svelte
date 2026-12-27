@@ -1,4 +1,7 @@
 <script lang="ts">
+  import NeedsYou from './NeedsYou.svelte';
+  import type { inbox } from './attention';
+  import { statusNow } from '../status/clock.svelte';
   import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import { press } from '$lib/motion/roles/press';
@@ -8,14 +11,17 @@
   import '$lib/nav/phone/head.css';
   import './list.css';
 
+
   interface Props {
+    items: ReturnType<typeof inbox> | undefined;
     tally: Tally;
     query: ListQuery;
     onQueryChange: (query: ListQuery) => void;
     onAddDevice: () => void;
   }
 
-  const { tally, query, onQueryChange, onAddDevice }: Props = $props();
+  let add = $state<HTMLButtonElement>();
+  const { items, tally, query, onQueryChange, onAddDevice }: Props = $props();
   const only = $derived(query.statuses.length === 1 ? query.statuses[0] : null);
   let text = $state('');
   const send = debounced(() => {
@@ -29,6 +35,7 @@
   });
   $effect(() => send.cancel);
 </script>
+
 
 <!-- Keep the page heading available to screen readers without a separate title row. -->
 <div class="phone-devices-head">
@@ -48,7 +55,8 @@
       />
     </label>
     <!-- tabindex="0": WebKit skips plain buttons when Tab is pressed unless they are focusable (NAV-005). -->
-    <button type="button" class="phone-head-button" tabindex="0" aria-label="Add device" onclick={onAddDevice} {@attach press()}><Icon name="carbon:add" size="lg" /></button>
+    <button type="button" class="phone-head-button" tabindex="0" bind:this={add} aria-label="Add device" title="Add device" onclick={onAddDevice} {@attach press()}><Icon name="carbon:add" size="lg" /></button>
+    {#if items}<NeedsYou {items} now={statusNow()} fallback={() => add} />{/if}
   </div>
   {#if tally.parts.length > 1 || only !== null}
     <div class="tally" role="group" aria-label="Show devices by status">

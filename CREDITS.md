@@ -52,8 +52,9 @@ Each of these has its licence notice beside the files that use it.
   [xterm.js](https://github.com/xtermjs/xterm.js) and [Motion](https://github.com/motiondivision/motion).
 - **Remote screens and networks:** [Apache Guacamole](https://github.com/apache/guacamole-server),
   [FreeRDP](https://github.com/FreeRDP/FreeRDP), [Tailscale](https://github.com/tailscale/tailscale),
-  [tailcat](https://github.com/tailscale/tailcat), [Headscale](https://github.com/juanfont/headscale) and
-  [Go](https://github.com/golang/go).
+  [tailcat](https://github.com/tailscale/tailcat) (with a small patch, in `link/third_party/`), [Headscale](https://github.com/juanfont/headscale) and
+  [Go](https://github.com/golang/go). [OpenH264](https://github.com/cisco/openh264) by Cisco makes the video of a remote screen
+  ([notice](crates/session-video/LICENSE-OpenH264)), through [openh264-rs](https://github.com/ralfbiedert/openh264-rs) by Ralf Biedert.
 - **The tools that check each change:** [Bun](https://github.com/oven-sh/bun),
   [cargo-nextest](https://github.com/nextest-rs/nextest), [sccache](https://github.com/mozilla/sccache),
   [Playwright](https://github.com/microsoft/playwright) and [Vitest](https://github.com/vitest-dev/vitest).

@@ -32,6 +32,7 @@
 
   position: relative;
   isolation: isolate;
+  container: atlas-workspace / inline-size;
   overflow: clip;
   block-size: var(--viewport-block-size);
   margin-block: calc(-1 * var(--space-8)) calc(-1 * var(--space-16));
@@ -66,7 +67,7 @@ main:has(> .strip-frame > .strip:not([hidden], .leaving)) .devices-workspace.map
   margin-inline: var(--space-4);
 }
 
-.devices-workspace.map .head {
+.devices-workspace.map .inventory > .head {
   padding-block: var(--space-4) var(--space-1);
 }
 
@@ -233,25 +234,141 @@ main:has(> .strip-frame > .strip:not([hidden], .leaving)) .devices-workspace.map
   }
 }
 
+/* Keep both panes reachable with enlarged text. The controls flow around the globe
+   so they never cover it. Leave a scrollable margin beside the interactive map. */
+@container atlas-workspace (width < 33rem) {
+  .devices-workspace.map .inventory {
+    --map-gap: var(--space-1);
+
+    inset-inline: var(--map-gap);
+    inline-size: auto;
+    overflow: auto;
+    inset-block-end: 55%;
+    inset-block-start: var(--map-top);
+  }
+
+  .devices-workspace.map .inventory > .head:not(.results) {
+    margin-inline: var(--space-2);
+  }
+
+  .devices-workspace.map .logs-beside .panel header {
+    overflow-x: auto;
+  }
+
+  .devices-workspace.map .inventory .results {
+    flex: none;
+    overflow: visible;
+  }
+
+  .devices-workspace.map .atlas {
+    --map-gap: var(--space-1);
+    --map-bottom: calc(var(--logs-header-size) + var(--map-gap));
+
+    position: absolute;
+    inset: calc(45% + var(--map-gap)) var(--map-gap) var(--map-bottom);
+    overflow: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: max-content;
+    gap: var(--map-gap);
+  }
+
+  .devices-workspace.map .atlas-tools,
+  .devices-workspace.map .atlas-surface,
+  .devices-workspace.map .atlas-zoom,
+  .devices-workspace.map .atlas-foot {
+    position: relative;
+    inset: auto;
+    max-block-size: none;
+  }
+
+  .devices-workspace.map .atlas-tools {
+    grid-row: 1;
+    justify-items: stretch;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .devices-workspace.map .atlas-toolbar {
+    justify-content: space-between;
+    gap: 0;
+    line-height: var(--leading-tight);
+  }
+
+  .devices-workspace.map .atlas-locations > div {
+    min-inline-size: 0;
+    inline-size: min(9rem, 90cqi);
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+  }
+
+  .devices-workspace.map .atlas-location {
+    max-block-size: none;
+    overflow-wrap: anywhere;
+  }
+
+  .devices-workspace.map .atlas-surface {
+    block-size: min(50vh, 12rem);
+    margin-inline: var(--space-3);
+    scroll-padding-inline-start: 0;
+  }
+
+  .devices-workspace.map .atlas-zoom {
+    grid-auto-flow: column;
+    inline-size: auto;
+    justify-self: end;
+  }
+
+  .devices-workspace.map .atlas-foot {
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+    line-height: var(--leading-tight);
+  }
+}
+
+@container atlas-workspace (width < 20rem) {
+  .devices-workspace.map .device-rows .device {
+    grid-template:
+      'name name' auto
+      'status connect' auto
+      'checks uptime' auto
+      'detail detail' auto / minmax(0, 1fr) minmax(0, 1.2fr);
+    padding-inline: var(--space-2);
+  }
+
+  .devices-workspace.map .device-rows .device .c-connect {
+    grid-row: connect;
+  }
+
+  .devices-workspace.map .device-rows .device .c-uptime {
+    justify-self: end;
+  }
+
+  .devices-workspace.map .results .meters {
+    grid-template-columns: repeat(auto-fit, minmax(min(4rem, 100%), 1fr));
+  }
+}
+
 /*
  * Over the map the logs are a card between the devices and the zoom buttons. The box clips the panel, which moves by a
  * translate, and its paint containment makes the panel's fixed position count from the box.
  */
 @media (min-width: 1200px) {
-  .logs-beside {
-    position: fixed;
-    inset-block: 0 var(--map-gap);
-    inset-inline: calc(var(--nav-inline-size) + var(--map-panel) + var(--map-gap) * 2) calc(var(--map-zoom) + var(--map-gap) * 2);
-    z-index: var(--layer-sticky);
-    contain: paint;
-    border-radius: var(--radius-md);
-    pointer-events: none;
-  }
+  @container atlas-workspace (width >= 33rem) {
+    .logs-beside {
+      position: fixed;
+      inset-block: 0 var(--map-gap);
+      inset-inline: calc(var(--nav-inline-size) + var(--map-panel) + var(--map-gap) * 2) calc(var(--map-zoom) + var(--map-gap) * 2);
+      z-index: var(--layer-sticky);
+      contain: paint;
+      border-radius: var(--radius-md);
+      pointer-events: none;
+    }
 
-  :root .logs-beside > .panel {
-    inset-inline: 0;
-    border: var(--border-thin) solid var(--border-strong);
-    border-radius: var(--radius-md);
-    pointer-events: auto;
+    :root .logs-beside > .panel {
+      inset-inline: 0;
+      border: var(--border-thin) solid var(--border-strong);
+      border-radius: var(--radius-md);
+      pointer-events: auto;
+    }
   }
 }

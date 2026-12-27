@@ -62,12 +62,12 @@
         </select>
       </label>
       {#if target !== ''}
-        <FormButton size="sm" tone="ghost" {busy} pendingLabel="Reading endpoint" onclick={() => void read()}>Read again</FormButton>
+        <FormButton size="sm" tone="ghost" reflow {busy} pendingLabel="Reading endpoint" onclick={() => void read()}>Read again</FormButton>
       {/if}
     </div>
     {#if machinesError !== ''}
       <p role="alert">{machinesError}</p>
-      <FormButton size="sm" tone="ghost" onclick={() => void list()}>Read machines again</FormButton>
+      <FormButton size="sm" tone="ghost" reflow onclick={() => void list()}>Read machines again</FormButton>
     {:else if listed && machines.length === 0}
       <p>The Hub listed no machines.</p>
     {/if}
@@ -86,16 +86,24 @@
 
 <style>
   .endpoint {
+    overflow-wrap: anywhere;
     padding: var(--space-3) var(--space-4);
     border-block-start: var(--border-thin) solid var(--border-subtle);
   }
 
+  @container (max-width: 20rem) {
+    .endpoint {
+      padding-inline: var(--space-2);
+    }
+  }
+
   summary {
-    font-weight: var(--font-weight-medium);
+    font-weight: var(--weight-medium);
     cursor: pointer;
   }
 
   .body {
+    grid-template-columns: minmax(0, 1fr);
     display: grid;
     gap: var(--space-3);
     padding-block-start: var(--space-3);
@@ -116,13 +124,25 @@
   }
 
   select {
+    box-sizing: border-box;
+    min-inline-size: 0;
     inline-size: 100%;
     min-block-size: var(--control-md);
     padding-inline: var(--space-2);
     border: var(--border-thin) solid var(--border-strong);
     border-radius: var(--radius-sm);
     background: var(--surface-base);
-    color: var(--text-primary);
+    color: var(--text);
+  }
+
+  @media (max-width: 767.98px) {
+    summary {
+      box-sizing: border-box;
+      min-block-size: var(--target-min-touch);
+      padding-block: var(--space-2);
+    }
+
+    select { min-block-size: max(var(--control-md), var(--target-min-touch)); }
   }
 
   dl {

@@ -12,3 +12,11 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `1e8c99993a363ee3d4e1eddd239c4a6a7f22e551` (2026-12-26, RA-003). Search stays in the toolbar with a named field and full no-match message. In the 320 px phone and narrow 800 px desktop with doubled text, match navigation and close stay visible. The terminal retained its bounds and regained focus. The desktop tab clipping remains tracked by the remote tabs batch.
 
 - Compared: `9c02479357ad59f9188e4c62177ce15493fa0898` (2026-12-26, RA-003). The toolbar, terminal view and search field match the reviewed baacbc2436 sources. WebKit at 800px with doubled text showed three separate icon controls beside the device name. Search kept the no-match text visible and the terminal in place across all three engines.
+
+- Compared: `144e5c5af951df425af1374f26479f2d883e2802` (2026-12-27). WebKit. The 800px rail keeps Live sessions accessible at double text size. Duplicate VNC sessions show seconds only when needed. Landscape Stop targets are at least 44px high. The map and device list restore after resizing. 30 browser checks passed across three engines.
+
+- Compared: `c8b69183b764b9d7fde4c6232dc165c2eb09cad1` (2026-12-27). Compared the SSH toolbar under the shared session strip at 800 px and double text in WebKit. Files remains visible next to Search after switching back from VNC. The synthetic run covered session switching and the terminal toolbar. It did not exercise SFTP or the proposed drop target.
+
+- Compared: `06d3a53dd35e95bcbd85a2a622228ca7183e3f72` (2026-12-27). The shared 800 px WebKit session strip matches the figure at double text. After switching from VNC to SSH, the Files icon remains beside Search above the terminal. This comparison covers the toolbar only. File transfers remain outside this check.
+
+- Compared: `0eb3e069879cac1639b70b64b5cc3d1340858b70` (2026-12-27). Compared the shared session toolbar after the VNC status change. At 800 px and double text in WebKit, the Files button remains beside Search after switching from VNC back to SSH. The synthetic session test covers the toolbar only.
