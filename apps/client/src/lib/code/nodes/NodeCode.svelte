@@ -7,6 +7,7 @@
   import ThreadConversation from '../mobile/ThreadConversation.svelte';
   import { mobileCodeApi } from '../mobile/api';
   import Approval from './Approval.svelte';
+  import { reveal } from './mobile/reveal';
   import MobileInventory from './mobile/MobileInventory.svelte';
   import Previews from './preview/Previews.svelte';
   import ProviderLogin from './ProviderLogin.svelte';
@@ -300,12 +301,12 @@
         {/key}
       {/if}
       {#if problem || session.error}<p role="alert" class="node-problem">{problem || session.error}</p>{/if}
-      <form class="node-composer" onsubmit={(event) => { event.preventDefault(); void send(); }}>
+      <form class="node-composer" {@attach phone ? reveal : undefined} onsubmit={(event) => { event.preventDefault(); void send(); }}>
         {#if draft.failed(session.receipts)}
           <button class="node-secondary" type="button" disabled={!!draft.text || !!files.files.length} onclick={() => draft.restore(session.receipts)}>Restore unsent message</button>
         {/if}
         {#if progress}<p role="status">{progress}</p>{/if}
-        <textarea onpaste={(event) => files.paste(event)} aria-label={thread ? 'Message the agent' : 'Describe the coding task'} placeholder={thread ? 'Message the agent…' : 'What would you like to build?'} bind:value={draft.text} maxlength={32000} disabled={!workspace?.enabled || sending}></textarea>
+        <textarea onpaste={(event) => files.paste(event)} aria-label={thread ? 'Message the agent' : 'Describe the coding task'} placeholder={thread ? 'Message the agent…' : phone ? 'Describe your task' : 'What would you like to build?'} bind:value={draft.text} maxlength={32000} disabled={!workspace?.enabled || sending}></textarea>
         <div class="node-composer-foot"><Files draft={files} locked={sending || !workspace?.enabled} /><ProgramMark program={activeProgram} />{#if projectNode && !showSettings}<span>{activeProgram === 'codex' ? 'Codex' : 'Claude'}</span>{:else}{#if thread && continuing}<span>{activeProgram === 'codex' ? 'Codex' : 'Claude'}</span>{:else}<select aria-label="Agent program" bind:value={provider} disabled={thread !== null || sending}><option value="codex">Codex</option><option value="claude_code">Claude</option></select>{/if}<select aria-label="Agent permissions" bind:value={mode} disabled={thread !== null || sending}><option value="full_access">Full access</option><option value="accept_edits">Accept edits</option><option value="ask">Ask first</option></select>{/if}<button type="submit" class="node-primary" disabled={!canSend}>{session.busy ? 'Sending…' : thread ? 'Send' : phone ? 'Start' : 'Start session'}</button></div>
       </form>
       {/if}

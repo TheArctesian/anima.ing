@@ -64,7 +64,13 @@
 @container node-toolbar (inline-size < 18rem) {
   .node-settings span { position: absolute; inline-size: 1px; block-size: 1px; clip-path: inset(50%); }
 }
-.node-code.phone .node-composer textarea { resize: none; min-block-size: var(--target-min-touch); block-size: 4rem; }
+.node-code.phone .node-empty > .code-icon { display: none; }
+.node-code.phone .node-composer-foot .node-primary { min-inline-size: var(--target-min-touch); }
+.node-code.phone .node-empty { margin: var(--space-1) auto; }
+.node-code.phone .node-empty :is(h2, p) { margin-block: var(--space-1); }
+.node-code.phone .node-composer-foot { padding: var(--space-1); gap: var(--space-1); }
+.node-code.phone .node-composer-foot :is(select, .node-primary) { padding-inline: var(--space-1); }
+.node-code.phone .node-composer textarea { display: block; padding: var(--space-2); resize: none; min-block-size: var(--target-min-touch); block-size: 4rem; }
 .node-code.phone .node-deliveries { min-block-size: 0; overflow-wrap: anywhere; }
 .node-code.phone .node-conversation { overflow: auto; }
 .node-code.phone .node-composer { flex-shrink: 0; }
@@ -85,3 +91,8 @@
 .node-disclosure::-webkit-details-marker { display: none; }
 .node-disclosure > .code-icon { color: var(--text-secondary); --icon-sm: min(var(--icon-lg), 24px); }
 details[open] > .node-disclosure > .code-icon { transform: rotate(180deg); }
+
+/* Leave scroll room when the keyboard overlays the page without resizing the layout viewport. */
+:root[data-keyboard] .node-code.phone .node-composer {
+  margin-block-end: max(0px, 100dvh - var(--visual-block-size, 100dvh) - var(--visual-block-start, 0px));
+}
