@@ -88,13 +88,17 @@
       await tick();
       // The tracking field stays available while the device list refreshes.
       if (!open || request !== targetRead) return;
-      const active = document.activeElement;
-      if (tracking?.contains(active) && active instanceof HTMLElement) {
-        // The editor appears above the tracking field. Leave the focus ring clear of the footer.
-        active.scrollIntoView?.({ block: 'center', inline: 'nearest' });
-      } else if (active === initialFocus || active === document.body) {
-        (editor?.querySelector('select') ?? refresh?.querySelector('button'))?.focus();
-      }
+      restoreTargetFocus(initialFocus);
+    }
+  }
+
+  function restoreTargetFocus(initialFocus: Element | null): void {
+    const active = document.activeElement;
+    if (tracking?.contains(active) && active instanceof HTMLElement) {
+      // The editor appears above the tracking field. Leave the focus ring clear of the footer.
+      active.scrollIntoView?.({ block: 'center', inline: 'nearest' });
+    } else if (active === initialFocus || active === document.body) {
+      (editor?.querySelector('select') ?? refresh?.querySelector('button'))?.focus();
     }
   }
 
