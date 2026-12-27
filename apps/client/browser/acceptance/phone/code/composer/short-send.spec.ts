@@ -7,7 +7,7 @@ import { expectPhoneFrame, IPHONE } from '../../../../gallery/code-phone/phone-f
 test.use({ signedIn: true, hasTouch: true, reducedMotion: 'reduce', userAgent: IPHONE });
 const message = 'Check the cart.\nReview the discount.\nKeep the receipt.\nShow the total.\nConfirm the tax.';
 
-for (const [width, height, scale] of [[320, 640, 200], [375, 667, 200], [390, 844, 100]]) {
+for (const [width, height, scale] of [[320, 640, 200], [375, 667, 200], [390, 844, 100]] as const) {
   test('keep Send above navigation with a long draft at ' + width + 'px and ' + scale + '% text', async ({ page, context, watch }, info) => {
     await page.setViewportSize({ width, height });
     await installDesktopShell(context, EVERY_STATE);
