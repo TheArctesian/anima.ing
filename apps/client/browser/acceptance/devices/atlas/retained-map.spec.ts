@@ -128,6 +128,12 @@ test('DEV-003: without WebGL, manual coordinates and device navigation remain av
       node.contains(document.elementFromPoint(box.x + x * box.width, box.y + y * box.height))));
   })).toBe(true);
   await page.screenshot({ path: info.outputPath('manual.png'), animations: 'disabled', scale: 'css' });
+  const form = page.locator('form').filter({ has: page.getByLabel('Longitude') });
+  const credits = page.locator('.atlas-foot');
+  await expect.poll(async () => {
+    const [panel, footer] = await Promise.all([form.boundingBox(), credits.boundingBox()]);
+    return panel && footer && panel.y + panel.height <= footer.y;
+  }).toBe(true);
   await editor.press('Enter');
   await device.press('Enter');
   await expect(page).toHaveURL(/\/devices\/.+/);
