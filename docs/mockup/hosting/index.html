@@ -550,6 +550,9 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .host-contents th { font-weight:500; color:var(--text-secondary); }
 .v2 .host-contents td:first-child { font-weight:500; }
 .v2 .host-contents .host-mark { margin-right:var(--space-3); width:var(--icon-lg); height:var(--icon-lg); vertical-align:middle; stroke-width:var(--space-1); }
+.v2.host-compact { display:block; width:504px; font-size:var(--t-sm); }
+.v2.host-compact table { width:100%; border-collapse:collapse; text-align:left; }
+.v2.host-compact :is(td,th) { padding:var(--space-3) var(--space-2); border-bottom:var(--border-thin) solid var(--border-subtle); }
 </style>
 </head>
 <body>
@@ -726,6 +729,21 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 <ul style="list-style:none;margin:0;padding:0;font-size:var(--t-sm)"><li style="display:grid;grid-template-columns:32px minmax(0,1fr) auto auto;gap:0 8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border-subtle)"><span class="tag" aria-hidden="true" style="width:32px;height:32px;display:grid;place-items:center">i</span><b>immich</b><span class="st up">Running</span><span aria-hidden="true">›</span><span class="sec" style="grid-column:2/-1">pop-os</span><span class="sec" style="grid-column:2/-1">CPU 5.1 % &nbsp; Memory 257 MiB</span><a class="link" style="grid-column:2/-1;line-height:44px" href="#hosting-section-7">photos.example.net</a></li><li style="display:grid;grid-template-columns:32px minmax(0,1fr) auto auto;gap:0 8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border-subtle)"><span class="tag" aria-hidden="true" style="width:32px;height:32px;display:grid;place-items:center">s</span><b>samba</b><span class="st unk">Exited</span><span aria-hidden="true">›</span><span class="sec" style="grid-column:2/-1">nas</span></li></ul>
 </div>
 <figcaption>Frame 27a, light, 390 px (HSE-012). One choice names the section and opens the others. The tools fill whole rows, each at least 44 px high. A row has its name, machine, state, readings and routes; a tap opens its details. A row of Containers keeps Log and Actions at its end.</figcaption>
+</figure>
+<figure>
+<div class="v2 host-compact" data-theme="dark">
+  <table aria-label="Filtered applications across machines">
+    <thead class="sec"><tr><th>Application</th><th>Machine</th><th>State</th><th>Route</th></tr></thead>
+    <tbody>
+      <tr><td colspan="4">
+        <div class="sec" style="display:flex;align-items:center;gap:var(--space-3)">
+          No matching applications. <button type="button" class="btn">Clear filters</button>
+        </div>
+      </td></tr>
+    </tbody>
+  </table>
+</div>
+<figcaption>Frame 27c, dark, Applications after a search with no matches (HSE-021). Clear filters restores all machines and returns focus to search. It keeps the current view and sort order. An unavailable inventory or a fleet without machines keeps its own explanation.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="width: 1280px; height: 1340px;">

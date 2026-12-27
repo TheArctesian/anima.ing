@@ -130,3 +130,42 @@ it('H129: a failed machine read leaves install receipts operable, without stale 
   expect(rows()).toHaveLength(1);
   expect(document.querySelector('[data-value="all"]')?.textContent).toContain('1');
 });
+
+it('HSE-021: clearing active filters restores the same view and sort and focuses its own search', async () => {
+  const { store } = await open();
+  store.view = 'containers';
+  store.sort.value = 'state';
+  store.search = 'missing';
+  store.machine = 'm-pop';
+  store.show = 'needs-you';
+  flushSync();
+  const clear = buttons().find(button => button.textContent.trim() === 'Clear filters');
+  expect(clear).toBeDefined();
+  clear?.click();
+  flushSync();
+  expect([store.search, store.machine, store.show]).toEqual(['', '', 'all']);
+  expect([store.view, store.sort.value]).toEqual(['containers', 'state']);
+  expect(document.activeElement).toBe(document.querySelector('input[type=search]'));
+  expect(rows()).toHaveLength(4);
+  expect(document.querySelector('.empty')).toBeNull();
+});
+
+it('HSE-021: an unavailable inventory is not a search miss', async () => {
+  const calls = fakeHosting();
+  calls.containers = () => Promise.resolve({ ok: false, error: UNSERVED });
+  const { store } = await open(calls);
+  store.search = 'missing';
+  flushSync();
+  expect(document.querySelector('.empty')?.textContent).toContain('Inventory unavailable for this selection.');
+  expect(buttons().some(button => button.textContent.includes('Clear filters'))).toBe(false);
+});
+
+it('HSE-021: an empty fleet keeps the no-machines explanation even with a search', async () => {
+  const calls = fakeHosting();
+  calls.machines = () => Promise.resolve({ ok: true, value: [] });
+  const { store } = await open(calls);
+  store.search = 'missing';
+  flushSync();
+  expect(document.querySelector('.empty')?.textContent).toContain('No machines available.');
+  expect(buttons().some(button => button.textContent.includes('Clear filters'))).toBe(false);
+});
