@@ -103,3 +103,53 @@ test('VNC fills the 768px desktop beside a collapsed sidebar and restores Device
   await expect.poll(() => add.boundingBox()).toEqual(position);
   await page.screenshot({ path: info.outputPath('devices-restored-768.png'), animations: 'disabled', scale: 'css' });
 });
+
+for (const [state, message] of [
+  ['paste-off', 'Paste to the device is off.'],
+  ['unanswered', 'Copy and paste are off: the hub did not answer.'],
+] as const) {
+  test('RA-033: show the whole VNC policy at 768px, ' + state, async ({ page }, info) => {
+    await page.setViewportSize({ width: 768, height: 768 });
+    if (state === 'unanswered') {
+      await page.addInitScript(() => localStorage.setItem('anima.theme', 'light'));
+      await page.route(HUB_ORIGIN + '/graphql', async route => {
+        const { query } = route.request().postDataJSON() as { query: string };
+        if (!query.includes('query DeviceTransfer')) return route.fallback();
+        await route.fulfill({ json: { errors: [{ message: 'Policy unavailable' }] } });
+      });
+    }
+    await page.goto('/devices');
+    await page.evaluate(() => { document.documentElement.dataset.titlebar = 'overlay'; });
+    await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+    await page.getByRole('button', { name: 'VNC to mac-mini' }).click();
+    const bar = page.locator('[data-vnc-tools]');
+    const policy = bar.locator('[data-policy]');
+    const layout = bar.getByText('Display layout unavailable', { exact: true });
+    await expect(policy).toHaveText(message);
+    await expect(policy).toHaveAttribute('title', message);
+    await expect(layout).toHaveAttribute('title', 'The remote session did not report its monitor layout.');
+    await page.evaluate(() => document.fonts.ready);
+    const display = page.locator('[data-display]');
+    await expect(display).toBeVisible();
+    const top = await display.evaluate(el => el.getBoundingClientRect().top);
+    for (const mode of ['collapsed', 'expanded']) {
+      if (mode === 'expanded') await page.getByRole('button', { name: 'Expand sidebar' }).click();
+      await expect(bar.getByRole('button', { name: 'Session quality' })).toBeInViewport({ ratio: 1 });
+      await page.screenshot({ path: info.outputPath(mode + '.png'), scale: 'css', animations: 'disabled' });
+      for (const item of [policy, layout]) {
+        await expect(item).toBeInViewport({ ratio: 1 });
+        expect(await item.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
+      }
+      await expect(bar.getByRole('button', { name: 'Fit width' })).toBeInViewport({ ratio: 1 });
+      const keys = bar.getByRole('button', { name: 'Keys', exact: true });
+      await keys.press('ArrowDown');
+      await expect(bar.getByRole('menuitem').first()).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(keys).toBeFocused();
+      expect((await display.boundingBox())?.y).toBe(top);
+    }
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await expect(bar.getByText('Fit width', { exact: true })).toBeVisible();
+    expect((await display.boundingBox())?.y).toBe(top);
+  });
+}
