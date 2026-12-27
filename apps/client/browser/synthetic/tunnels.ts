@@ -52,10 +52,11 @@ export function serveTerminal(parts: TunnelParts, socket: WebSocketRoute): void 
 }
 
 /** Guacamole: the internal open instruction, then a one-colour display and a `sync` (K4 section 4). */
-export function serveGuacamole(parts: TunnelParts, socket: WebSocketRoute): void {
+export function serveGuacamole(parts: TunnelParts, socket: WebSocketRoute, monitors: readonly string[] = [], onKey?: (frame: string) => void): void {
   if (!redeem(parts, socket, '/tunnel')) return;
   const stamp = String(parts.state.now().getTime());
   socket.send(instruction('', randomUUID()));
+  if (monitors.length) socket.send(instruction('displays', 'all', ...monitors));
   for (const frame of [
     instruction('size', 0, PAGE_WIDTH, PAGE_HEIGHT),
     instruction('rect', 0, 0, 0, PAGE_WIDTH, PAGE_HEIGHT),
@@ -65,6 +66,7 @@ export function serveGuacamole(parts: TunnelParts, socket: WebSocketRoute): void
     socket.send(frame);
   }
   socket.onMessage((message) => {
+    if (typeof message === 'string' && message.startsWith('3.key,')) onKey?.(message);
     // The hub answers the internal `ping` with the same instruction and forwards nothing else here.
     if (typeof message === 'string' && message.startsWith('0.,4.ping')) socket.send(message);
   });
