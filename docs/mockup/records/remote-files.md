@@ -22,3 +22,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `0eb3e069879cac1639b70b64b5cc3d1340858b70` (2026-12-27). Compared the shared session toolbar after the VNC status change. At 800 px and double text in WebKit, the Files button remains beside Search after switching from VNC back to SSH. The synthetic session test covers the toolbar only.
 
 - Compared: `ade90cc3b29edc115e85746f761da06d97bf7c66` (2026-12-27). Reviewed the live SSH toolbar against frame 2. At 800 px with double text in WebKit, switching from VNC back to SSH keeps Files beside Search above the terminal. The phone connection styles apply only below 768 px. The proposed drop inbox was outside this comparison.
+
+- Compared: `84ed43770f6fcd357139a5fa806030921f0e2425` (2026-12-27, RA-033). Compared with the live SSH workspace in Frame 2 of remote-files/index.html. The file panel and its connection to the active terminal are unchanged. The phone session disables keyboard dismissal on disconnect and discards a clipboard result that belongs to an earlier tunnel. Browser tests used a synthetic clipboard and a synthetic hub.
