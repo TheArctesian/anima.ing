@@ -80,8 +80,10 @@ for (const [device, userAgent] of [['Android', android], ['iPhone', IPHONE]] as 
     test('manage nodes from a launch dialog and History without losing the draft', async ({ page, context, watch }, info) => {
       await installDesktopShell(context, EVERY_STATE);
       await installCodeAnswers(context);
+      let workspaceReads = 0;
       await context.route(`${HUB_ORIGIN}/graphql`, async route => {
         const body = route.request().postDataJSON() as { query?: string };
+        if (/^\s*query\s+CodeNodeWorkspaces\b/.test(body.query ?? '')) workspaceReads++;
         if (/^\s*query\s+CodeMobileInventory\b/.test(body.query ?? '')) {
           await route.fulfill({ json: { data: { capabilities: [] } } });
         } else await route.fallback();
@@ -122,9 +124,27 @@ for (const [device, userAgent] of [['Android', android], ['iPhone', IPHONE]] as 
         const settings = node.getByRole('button', { name: 'Close settings' });
         await touch(settings);
         if (!viaHistory) await disclosures(node);
+        await expect(settings).toHaveAttribute('aria-expanded', 'true');
         await settings.tap();
         await expect(node.getByRole('complementary', { name: 'Execution location' })).toHaveCount(0);
         await expectPhoneFrame(page);
+        const collapsed = node.locator('button.node-settings');
+        await expect(collapsed).toHaveAttribute('aria-expanded', 'false');
+        await expect(node.locator('[data-tauri-drag-region]')).toHaveCount(0);
+        await touch(collapsed);
+        await touch(back);
+        await touch(refresh);
+        const reads = workspaceReads;
+        await refresh.tap();
+        await expect.poll(() => workspaceReads).toBeGreaterThan(reads);
+        await expect(refresh).toBeEnabled();
+        await expect(collapsed).toHaveAttribute('aria-expanded', 'false');
+        await page.screenshot({ path: info.outputPath(viaHistory ? 'history-closed.png' : 'project-closed.png'), scale: 'css', animations: 'disabled' });
+        await collapsed.tap();
+        await expect(settings).toHaveAttribute('aria-expanded', 'true');
+        await expect(workspace).toBeVisible();
+        await settings.tap();
+        await expect(collapsed).toHaveAttribute('aria-expanded', 'false');
         await back.tap();
         await expect(input).toHaveValue(draft);
         await expectPhoneFrame(page);
