@@ -97,7 +97,11 @@ async function showFilter(page: Page, name: typeof filters[number], apply: boole
     await option.check();
     await expect(option).toBeChecked();
     const chosen = { Tags: 'Tags (1)', Site: 'Site: lab', Sort: 'Sort: Name' }[name];
-    await expect(toolbar(page).getByRole('button', { name: chosen, exact: true })).toBeVisible();
+    const trigger = toolbar(page).getByRole('button', { name: chosen, exact: true });
+    await expect(trigger).toBeVisible();
+    await option.press('Escape');
+    await expect(panel).toBeHidden();
+    await expect(trigger).toBeFocused();
     if (name === 'Sort') await expect(rows.first()).toContainText('amd-box');
     else await expect(rows).toHaveCount(name === 'Tags' ? 2 : 7);
   }
