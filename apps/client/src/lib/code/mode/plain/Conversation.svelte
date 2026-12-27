@@ -5,6 +5,7 @@
   import Modal from '$lib/forms/modal/Modal.svelte';
   import { localPicker } from '../local.svelte';
   import type { MenuEntry } from '../../kit/menu';
+  import GreetingArt from './composer/GreetingArt.svelte';
   import Starters from './composer/Starters.svelte';
   import Composer from './composer/Composer.svelte';
   import Notices from './composer/Notices.svelte';
@@ -184,12 +185,7 @@
   <form class="composer" bind:this={form} aria-label="Chat composer" onsubmit={(event) => { event.preventDefault(); ask(); }}>
     {#if empty}<h2 {@attach (heading) => fitGreeting(heading, scroller)} transition:headingFade>
       What can I help with?
-      <svg aria-hidden="true" viewBox="0 0 128 52" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
-        <path d="M3 38C23 49 55 39 50 26C45 15 27 33 48 41Q64 47 84 30" stroke-width="1.5" stroke-dasharray="3 5" />
-        <path d="M78 20L120 5L108 43L96 30L90 37V25Z" fill="var(--accent-tint)" stroke-width="2" />
-        <path d="M90 37V25L120 5L96 30Z" fill="currentColor" />
-        <path d="M69 8V16M65 12H73M118 37V43M115 40H121" stroke-width="1.5" />
-      </svg>
+      <GreetingArt />
     </h2>{/if}
     <ToEnd shown={!follow.following && !empty} onclick={jump} />
     {#if !empty}{@render notices()}{/if}
@@ -325,15 +321,7 @@
     text-wrap: balance;
   }
 
-  h2 svg {
-    flex: none;
-    inline-size: min(25cqi, 7rem);
-    background: radial-gradient(ellipse closest-side, var(--accent-tint), transparent);
-    color: var(--accent);
-  }
-
   @container conversation (width < 22rem) {
-    h2 svg { display: none; }
     h2 { padding-block-end: var(--space-2); }
   }
 
