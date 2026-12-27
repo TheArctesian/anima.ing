@@ -35,7 +35,7 @@
     <div class="foot">
       {#if !streaming}
         <div class="facts" transition:fade>
-          <CopyButton text={turn.answer} label="Copy reply" />
+          <CopyButton text={turn.answer} label="Copy reply" inlineFailure />
           <span class="model">{cloud ? `${cloud.name} · ${cloudLabel(cloud)}` : turn.model}</span>
           {#if stats}
             <Fold label={stats.timing} compact="Reply details"><p>{stats.details}</p></Fold>
@@ -105,6 +105,15 @@
     flex-wrap: wrap;
     gap: var(--space-1) var(--space-2);
     align-items: flex-start;
+  }
+
+  /* Keep the retry target in place when a clipboard write is refused. */
+  .facts :global(.failure) { order: 0; }
+
+  @media (any-pointer: coarse), (width < 40rem) {
+    .exchange { --code-timeline-icon-slot: var(--target-min-touch); }
+    .copy, .foot { min-block-size: var(--target-min-touch); }
+    .facts { align-items: center; }
   }
 
   /* On short screens keep the answer above the editor. Opening the disclosure restores all facts. */
