@@ -34,6 +34,14 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `435a0e1db8b3bbcc5705f71ee88ce49a3387731d` (2026-12-27, MOB-019). Following WebKit CI 52053270560, compared the focus outline of the first expanded file in a pending patch. At 320 px with double text the stacked toolbar leaves space on both sides of the four-line focus ring in local WebKit. Chromium at 390 and Firefox at 600 also show a complete outline. All 48 local patch, context and follow-up checks passed with the original clearance assertion. Linux WebKit verification remains with CI.
 
+- Compared: `64f7c3459dbd10e6e684831e1337b3c30f43ab5a` (2026-12-27). Checked the 390 WebKit patch with both sections open. The file name wraps without losing its signed counts or keyboard outline. All nine checks at 320, 390 and 600 passed. Body syntax is tracked separately.
+
+- Compared: `672015296a2883e3e1ba6127b8c9f87b94045597` (2026-12-27). Reviewed iPhone and Android Code conversations at 390 and 360 using mobile user agents. The thread toolbar clears the screen edge, with no desktop frame. Checked refusal recovery and doubled text against the phone bar. All 57 checks passed on the refreshed candidate.
+
+- Compared: `512528bea104f2fb96ab0b1cdbc5737cd0c4240e` (2026-12-27). WebKit 390px file disclosure and 320px large text summary show compact chevrons and visible counts. Nine browser checks passed across three engines.
+
+- Compared: `33b16209866e98dcac8228e8febddb355dcd9212` (2026-12-27). Verified the enlarged Android file focus and final patch line above the phone bar with simulated system insets. All 18 checks passed on three engines.
+
 - Compared: `672015296a2883e3e1ba6127b8c9f87b94045597` (2026-12-27). Reviewed iPhone and Android Code conversations at 390 and 360 using mobile user agents. The thread toolbar clears the screen edge, with no desktop frame. Checked refusal recovery and doubled text against the phone bar. All 57 checks passed on the refreshed candidate.
 
 - Compared: `218b02881517fe6179dd3aa1c5a3656e7854635a` (2026-12-27). Compared 360 and 390 phone conversations in Chromium and the 390 WebKit thread on dev 81affeb048. The toolbar has no window controls. At 320 the refused message and retry guidance stay above navigation. All 57 phone checks passed. The separate direct sessions toolbar from cancelled train 406cf45ba1 is absent from this revision.
@@ -44,4 +52,7 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `e5512e9cca217172c095f397b31770e1b67a7446` (2026-12-27). Compared invalid duration in WebKit and the reopened next-day picker in Chromium after the device and Chat train. Focus stays visible and the form opens with a fresh date. Three browser checks passed.
 
+
 - Compared: `bf67d65c448cb930c1766223cb6193340a9257c2` (2026-12-27, TH226). In WebKit the phone toolbar has a History clock and New thread at opposite ends. The clock opens the History drawer in landscape. Checked the phone shell for desktop window controls before and after rotation. Narrow desktop previews have their own gallery folder.
+
+- Compared: `34086d654882b38486228398d594c6f61f9756d5` (2026-12-27, MOB-019). Compared the nested file summary with the signed patch reference in code-bots/index.html. The 320 px and 390 px captures preserve the signed green and red counts and a focus ring around the filename. Body syntax colours are tracked separately.
