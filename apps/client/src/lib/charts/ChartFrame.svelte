@@ -22,7 +22,8 @@
   const { span, scale, format, threshold, timeAxis, quiet = false, legend, label, zone = 'local', children }: Props = $props();
   const values = $derived.by(() => {
     const ticks = valueTicks(scale);
-    if (!quiet) return ticks;
+    // A formatter can omit fractional counts. Keep the skeleton grid when there is no formatter.
+    if (!quiet) return format === undefined ? ticks : ticks.filter((tick) => format(tick.value) !== '');
     const spaced = ticks.filter((_tick, index) => index % 2 === 0);
     if (format === undefined) return spaced;
     return [...new Map(spaced.map((tick) => [format(tick.value), tick])).values()];
