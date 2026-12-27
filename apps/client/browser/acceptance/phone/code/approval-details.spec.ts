@@ -1,3 +1,4 @@
+import { expectPhoneFrame } from '../../../gallery/code-phone/phone-frame';
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../../../test-hub';
 import { installDesktopShell } from '../../../gallery/threads/desktop-shell';
@@ -82,6 +83,7 @@ for (const [width, theme, userAgent] of phones) {
       if (width === 390) await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
       await page.evaluate(() => document.fonts.ready);
       await expect(source).toBeHidden();
+      await expectPhoneFrame(page);
       await page.screenshot({ path: info.outputPath('closed.png'), animations: 'disabled', scale: 'css' });
       await reach(summary);
       await expect(summary).toHaveCSS('list-style-type', 'none');
@@ -93,6 +95,7 @@ for (const [width, theme, userAgent] of phones) {
       expect(await region.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
       const allow = region.getByRole('button', { name: 'Allow once' });
       if (width === 320) await expect(allow).toBeInViewport({ ratio: 1 });
+      await expectPhoneFrame(page);
       await page.screenshot({ path: info.outputPath('patch.png'), animations: 'disabled', scale: 'css' });
       await allow.focus();
       const reverse = info.project.name === 'webkit' && process.platform === 'darwin' ? 'Shift+Alt+Tab' : 'Shift+Tab';
@@ -108,6 +111,7 @@ for (const [width, theme, userAgent] of phones) {
       await expect(source).toBeVisible();
       await expect(summary).toBeFocused();
       await expect(summary).toHaveCSS('outline-style', 'solid');
+      await expectPhoneFrame(page);
       await page.screenshot({ path: info.outputPath('keyboard.png'), animations: 'disabled', scale: 'css' });
       await summary.tap();
       await expect(source).toBeHidden();
