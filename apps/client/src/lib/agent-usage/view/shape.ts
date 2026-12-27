@@ -26,8 +26,8 @@ export interface DayValue {
   /** `YYYY-MM-DD`, UTC. */
   readonly day: string;
   readonly at: number;
-  readonly value: number;
-  readonly parts: readonly number[];
+  readonly value: number | null;
+  readonly parts: readonly (number | null)[];
 }
 
 export interface DayLines {
@@ -57,20 +57,31 @@ function programRank(source: string): number {
   return rank === -1 ? PROGRAM_ORDER.length : rank;
 }
 
+// An absent day has no use. An active day without any priced models has an unknown cost.
+function addCount(prior: number | null | undefined, value: number | null): number | null {
+  return value === null ? prior ?? null : (prior ?? 0) + value;
+}
+
 /** The lines of the chart (AIS-020): one for each program with use in the view, or the picked program and model only. */
 export function dayLines(view: Pick<AgentUsageView, 'firstDay' | 'lastDay' | 'days'>, count: Count, picked: Picked | null, pickedName = ''): DayLines {
   const days = utcDays(view.firstDay, view.lastDay);
-  const sums = new Map<string, Map<string, number>>();
+  const sums = new Map<string, Map<string, number | null>>();
+  const totals = new Map<string, number | null>();
   for (const row of view.days) {
     if (picked !== null && (row.source !== picked.source || row.model !== picked.model)) continue;
     const key = row.source ?? '';
-    const line = sums.get(key) ?? new Map<string, number>();
-    line.set(row.day, (line.get(row.day) ?? 0) + countOf(row, count));
+    const line = sums.get(key) ?? new Map<string, number | null>();
+    const value = count === 'cost' ? row.estimatedCostUsd : countOf(row, count);
+    line.set(row.day, addCount(line.get(row.day), value));
+    totals.set(row.day, addCount(totals.get(row.day), value));
     sums.set(key, line);
   }
   const keys = [...sums.keys()].toSorted((one, other) => programRank(one) - programRank(other) || one.localeCompare(other));
   const dayText = (at: number) => new Date(at).toISOString().slice(0, 10);
-  const valueOf = (key: string, at: number) => sums.get(key)?.get(dayText(at)) ?? 0;
+  const valueOf = (key: string, at: number) => {
+    const value = sums.get(key)?.get(dayText(at));
+    return value === undefined ? 0 : value;
+  };
   const series = keys.map((key) => ({
     label: picked === null || pickedName === '' ? sourceName(key === '' ? null : (key as AgentSource)) : pickedName,
     colour: PROGRAM_COLOURS[key] ?? OTHER_COLOUR,
@@ -79,7 +90,8 @@ export function dayLines(view: Pick<AgentUsageView, 'firstDay' | 'lastDay' | 'da
   return {
     days: days.map((at) => {
       const parts = keys.map((key) => valueOf(key, at));
-      return { day: dayText(at), at, value: parts.reduce((all, part) => all + part, 0), parts };
+      const total = totals.get(dayText(at));
+      return { day: dayText(at), at, value: total === undefined ? 0 : total, parts };
     }),
     series,
     span: { start: days[0] ?? 0, end: days.at(-1) ?? 0 },
@@ -88,19 +100,23 @@ export function dayLines(view: Pick<AgentUsageView, 'firstDay' | 'lastDay' | 'da
 
 export interface ProgramTotal {
   readonly source: AgentSource | null;
-  readonly value: number;
-  /** 0 to 1 of the sum of every program. */
-  readonly share: number;
+  /** Null when no model in the program has a known price. */
+  readonly value: number | null;
+  readonly share: number | null;
 }
 
-/** The count of each program over its models, largest first (AU-12). */
+/** Count only known estimates, keeping a real zero distinct from missing prices (AIS-021). */
 export function programTotals(models: readonly (UsageSums & { readonly source: AgentSource | null })[], count: Count): ProgramTotal[] {
-  const sums = new Map<AgentSource | null, number>();
-  for (const row of models) sums.set(row.source, (sums.get(row.source) ?? 0) + countOf(row, count));
-  const all = [...sums.values()].reduce((sum, value) => sum + value, 0);
+  const sums = new Map<AgentSource | null, number | null>();
+  let all = 0;
+  for (const row of models) {
+    const value = count === 'cost' ? row.estimatedCostUsd : countOf(row, count);
+    sums.set(row.source, addCount(sums.get(row.source), value));
+    all += value ?? 0;
+  }
   return [...sums]
-    .map(([source, value]) => ({ source, value, share: share(value, all) }))
-    .toSorted((one, other) => other.value - one.value);
+    .map(([source, value]) => ({ source, value, share: value === null ? null : share(value, all) }))
+    .toSorted((one, other) => (other.value ?? -1) - (one.value ?? -1));
 }
 
 export interface RepositoryLine {
