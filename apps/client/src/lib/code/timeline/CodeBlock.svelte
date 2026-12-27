@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isPatch } from '../syntax/patch';
   import SourceCode from '$lib/code/syntax/SourceCode.svelte';
   import CodeIcon from '../icons/CodeIcon.svelte';
   import Tooltip from '../kit/Tooltip.svelte';
@@ -14,6 +15,7 @@
   }
 
   const { language, text, streaming = false }: Props = $props();
+  const label = $derived(language || (isPatch(text, language) ? 'diff' : ''));
   let wrap = $state(false);
   const wrapWords = $derived(wrap ? 'Disable line wrap' : 'Wrap lines');
 </script>
@@ -21,7 +23,7 @@
 <!-- A fenced code block (03 section A.4.1): the language on the left, Wrap and Copy on the right, then the code. -->
 <div class="block">
   <div class="head">
-    {#if language !== ''}<span class="language">{language}</span>{/if}
+    {#if label}<span class="language">{label}</span>{/if}
     <div class="actions" role="group" aria-label="Code block actions">
       <!-- Fidelity 15: 24 px buttons with 12 px icons; the tooltip says what a press does, the name and the pressed state say the setting. -->
       <Tooltip text={wrapWords}>
