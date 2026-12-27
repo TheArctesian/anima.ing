@@ -37,3 +37,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `e5512e9cca217172c095f397b31770e1b67a7446` (2026-12-27). Compared invalid duration in WebKit and the reopened next-day picker in Chromium after the device and Chat train. Focus stays visible and the form opens with a fresh date. Three browser checks passed.
 
 - Compared: `6bc155abf28d6475927e54e518e422bc6a40b86c` (2026-12-26, TH185). Compared the Code phone inbox with the question in version 6. The long choices wrap onto distinct rows at 320 px with enlarged text and keep a minimum height of 44 px without overlapping touch areas. At 390 px the shorter choices can share a row. The inline answer status remains readable. A withdrawn offer does not submit an answer.
+
+- Compared: `8d6aa76acc7411f7228b1c2cf354a724b7bf7b57` (2026-12-27). At 320 px in dark WebKit the written answer is selected, the focused field is visible and Send answer sits below it. At 390 px in light mode, choosing a preset again preserves the written draft. The question and actions stay above the bottom tabs. All 24 browser checks passed.
