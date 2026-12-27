@@ -120,10 +120,12 @@
 /* The phone header already identifies a single pending request. Keep its accessible name. */
 @container phone-thread (inline-size < 12rem) {
   .remote-control.requests.approval {
-    margin-block: var(--space-1);
-    padding: var(--space-2);
+    margin-block: 0;
+    padding: var(--space-1) var(--space-2);
     gap: var(--space-1);
   }
+
+  .requests.approval .remote-actions { gap: var(--space-1); }
 
   .remote-control.requests.approval h2.single {
     position: absolute;

@@ -69,6 +69,17 @@ async function checkLiteral(page: Page, subject: string, details: string, enlarg
   expect(sent).toEqual([]);
 }
 
+async function checkInitialView(page: Page, summary: Locator, enlarged: boolean) {
+  await expect(summary).toBeVisible();
+  if (enlarged) await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await page.evaluate(() => document.fonts.ready);
+  await expect(source).toBeHidden();
+  const region = page.getByRole('region', { name: 'Needs you' });
+  for (const name of ['Allow once', 'Decline']) {
+    await expect(region.getByRole('button', { name })).toBeInViewport({ ratio: 0.99 });
+  }
+}
+
 const phones = [
   [320, 'dark', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148'],
   [390, 'light', 'Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 Mobile Safari/537.36'],
@@ -87,10 +98,7 @@ for (const [width, theme, userAgent] of phones) for (const enlarged of (width ==
       const summary = region.locator('summary').filter({ hasText: 'View details' });
       const source = region.locator('details pre');
       const marker = summary.locator('.chevron[aria-hidden="true"]');
-      await expect(summary).toBeVisible();
-      if (enlarged) await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
-      await page.evaluate(() => document.fonts.ready);
-      await expect(source).toBeHidden();
+      await checkInitialView(page, summary, enlarged);
       await expectPhoneFrame(page);
       await page.screenshot({ path: info.outputPath('closed.png'), animations: 'disabled', scale: 'css' });
       await expect(page.locator('.conversation-heading summary')).toContainText('Needs you', { timeout: 2000 });
