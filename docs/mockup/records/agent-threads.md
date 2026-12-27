@@ -134,3 +134,5 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 - Compared: `289ff3a12dee61ed873a549ac01d310888a0155b` (2026-12-27). After the Chat settings and project draft merges, checked signed red and green rows and TypeScript in the Chromium desktop transcript and dark WebKit file viewer. Literal markup remains inert. All 39 browser and 71 unit cases passed.
 
 - Compared: `f79a044227036e687cda0a576cf2d0dbb5505017` (2026-12-27). At 390px WebKit labels the inferred diff and colors each changed line. Desktop keeps both filename pairs neutral and signed hunk content colored. All 18 checks passed after restoring the inferred label.
+
+- Compared: `f86ecaab858864ece645aad8831d179f77c60bc1` (2026-12-27). Reviewed the TypeScript block and tinted signed rows against the diff mockup at 390 and 1280 px in WebKit. At doubled text in narrow desktop windows, checked the model search and local controls at 320 px in Chromium and cloud results at 390 px in WebKit. All 33 source and file checks and 12 picker checks passed.
