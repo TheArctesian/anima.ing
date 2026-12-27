@@ -34,3 +34,5 @@
 
 - Compared: `93230d444` (2026-12-23, TH61), by source and component tests. The list Node has the Anima OS computers first and the other computers in a group of their own. A computer that cannot hold a workspace says why and what to do. The memory limits start at 256 MiB. The mockup shows the three.
 - Compared: `bba2f0dbd` (2026-12-24, MA-8), the merge of `dev` and of `bots/th233-draft-card` into `ux/odometer`, by source and component tests. The node view stops its timers when a different page is in view. The layout did not change.
+
+- Compared: `d95b5d683d90711b4d14070b4e451345428c2655` (2026-12-27, TH232). Compared the Prompt and Files flow by source and the shared phone composer in WebKit. The draft stays editable after the last file is removed. Keyboard removal restores the caret without sending. No change to the picker options or prompt layout.
