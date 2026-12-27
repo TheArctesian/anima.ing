@@ -180,3 +180,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `672015296a2883e3e1ba6127b8c9f87b94045597` (2026-12-27). Reviewed iPhone and Android Code conversations at 390 and 360 using mobile user agents. The thread toolbar clears the screen edge, with no desktop frame. Checked refusal recovery and doubled text against the phone bar. All 57 checks passed on the refreshed candidate.
 
 - Compared: `218b02881517fe6179dd3aa1c5a3656e7854635a` (2026-12-27). Compared 360 and 390 phone conversations in Chromium and the 390 WebKit thread on dev 81affeb048. The toolbar has no window controls. At 320 the refused message and retry guidance stay above navigation. All 57 phone checks passed. The separate direct sessions toolbar from cancelled train 406cf45ba1 is absent from this revision.
+
+- Compared: `bc9d0c25ae97f22e8ec7ee58d65a8f8896609079` (2026-12-27). Compared the 320 px WebKit offline hub slot at doubled text. Change hub address and Retry stack beneath the message. At 320 the refused Code draft remains above navigation, and at 360 and 390 the thread header has no desktop controls. All 69 phone checks passed on the refreshed client.
