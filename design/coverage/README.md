@@ -27,6 +27,16 @@ Open `design/.coverage/current/index.html`. The sibling files are machine-readab
 | drift.json | Additions, removals, direct changes and affected consumers since the pinned checkpoint |
 | backlog.json | Unverified measures for each candidate plus known states lacking a scenario |
 
+For iOS packages in `apps/desktop/<plugin>/ios/`, the inventory reads Swift Testing declarations
+under `Tests/`, including nested packages. It records the suite and method and flags parameterized
+tests for runtime enumeration. Conditional compilation and device availability still require checking
+the actual test run. Discovery alone grants no visual or regression credit.
+
+For standalone windows in `apps/client/src/<name>/`, the scanner links each Svelte component
+to its host `index.html`, sibling `main.ts`, `main.js` or `main.mjs` and `apps/client/vite.<name>.config.ts`
+when present. It follows the startup module’s imports, including styles. Review windows using other
+entry names separately.
+
 Ignored snapshots are local working files. Keep dated milestones, evidence links and exceptions in this
 directory. Protect the source, never collect session secrets, and use synthetic data for visual tests.
 
@@ -85,3 +95,12 @@ For dynamic browser specs, also run `bun run --cwd design coverage:browser` on t
 Each configured engine is listed separately. The scanner exposes engine-specific bindings
 and keeps skipped cases pending. Reproduce the combined snapshot with
 `bun run --cwd design coverage --ref=HEAD`. Keep the default scan for incoming dev revisions.
+
+## Preserve prior reviews
+
+The scanner reads [review history](review-history.json) in index order, then [active reviews](reviews.json).
+Each history entry names the SHA-256 of the exact JSON file bytes in `history/<digest>.json`.
+Keep every file below the 32 MiB Git read limit. When rotating records, move only a contiguous
+prefix of older entries, retain the latest entry for each surface in the active file and append
+the new digest to the index. Compare the complete ordered record sequence and the scan before
+and after rotation. Editing a historical decision requires a new record. Never change an archive.

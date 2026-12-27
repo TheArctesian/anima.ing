@@ -50,7 +50,7 @@ for (const mode of MODES.filter((choice) => !choice.dyslexic)) {
       await expect(page.getByText('No matching container on this device.')).toBeVisible();
       await page.goBack();
       await expect(link).toHaveAttribute('href', href ?? '');
-      await page.getByRole('link', { name: 'Back to Storage' }).click();
+      await backToVolumeList(page, detail, 'ollama-data');
       await inspectVolume(page, 'old-data');
       await expect(detail.getByText('Machine cleanup keeps this volume.', { exact: false })).toBeVisible();
       await expect(detail.getByText('Reported unused', { exact: true })).toBeVisible();
@@ -73,15 +73,28 @@ async function verifyOlderHub(page: Page, detail: Locator): Promise<void> {
   });
   await detail.getByRole('button', { name: 'Refresh' }).click();
   await expect(detail.getByText('Update the Hub to read volume details and consumer identities.', { exact: false })).toBeVisible();
+  await backToVolumeList(page, detail, 'old-data');
+}
+
+async function backToVolumeList(page: Page, detail: Locator, name: string): Promise<void> {
+  // Storage retains the full view. Back to list restores its inspector, a sheet on narrower screens.
   await detail.getByRole('link', { name: 'Back to Storage' }).click();
-  await expect(page.getByRole('button', { name: 'old-data', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to list' }).press('Enter');
+  await expect(page.getByRole('button', { name: 'Full details' })).toBeVisible();
+  await page.getByRole('button', { name: /^Close( inspector)?$/u }).press('Enter');
+  await expect(page.getByRole('button', { name: 'Full details' })).toHaveCount(0);
+  const resource = page.getByRole('button', { name, exact: true });
+  await expect(resource).toBeVisible();
+  await expect(resource).toBeFocused();
 }
 
 async function inspectVolume(page: Page, name: string): Promise<void> {
   const resource = page.getByRole('button', { name, exact: true });
   await expect(resource).toBeVisible();
   await resource.press('Enter');
-  const full = page.getByRole('button', { name: 'Full details' });
+  const inspector = page.getByRole('dialog', { name, exact: true }).or(page.getByRole('complementary', { name, exact: true }));
+  const full = inspector.getByRole('button', { name: 'Full details' });
   await expect(full).toBeVisible();
   await full.press('Enter');
   await expect(page.getByRole('dialog')).toHaveCount(0);

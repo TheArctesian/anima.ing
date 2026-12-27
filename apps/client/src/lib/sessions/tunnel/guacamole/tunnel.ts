@@ -4,6 +4,9 @@ import { paceMoves } from '../pacing/moves';
 import { withObservedSocket } from './socket';
 import type { NativeScreen } from '../native/screen';
 import { watchQuality, type QualityFeed } from '../quality/watch';
+import type { DecoderConstructor } from '../video/decoding';
+import { watchVideo } from '../video/watch';
+import { ASKED_VIDEO } from '../video/wire';
 import { refusal, type SocketConstructor, type TunnelPhase, type TunnelRefusal, type TunnelState, type TunnelTicket } from '../state';
 import { tunnelUrl } from '../url';
 
@@ -36,6 +39,8 @@ export interface TunnelOptions {
   readonly onchange?: (state: GuacamoleState) => void;
   readonly onend?: (state: GuacamoleState) => void;
   readonly WebSocket?: SocketConstructor;
+  /** The decoder of this window: with it the client asks the gateway for video (DRS-004), without it for pictures. */
+  readonly videoDecoder?: DecoderConstructor | undefined;
 }
 
 /** The tunnel owns `client.onstatechange` and `client.onerror`; set any other hook on the client directly. */
@@ -113,8 +118,20 @@ function pacedSend(tunnel: Guacamole.Tunnel) {
   };
 }
 
+function hearClient(client: Guacamole.Client, update: (change: Partial<GuacamoleState>) => void): void {
+  client.onstatechange = (clientState) => {
+    update({ phase: PHASES[clientState] ?? 'disconnected' });
+  };
+  client.onerror = (status) => {
+    update({ gatewayError: status.code });
+  };
+  client.onrequired = (parameters) => {
+    update({ required: [...parameters] });
+  };
+}
+
 /** Nothing in this scope sees the token. */
-function trackedTunnel(url: string, events: Events, waking: boolean) {
+function trackedTunnel(url: string, events: Events, { waking, videoDecoder }: Pick<TunnelOptions, 'waking' | 'videoDecoder'>) {
   const tunnel = new Guacamole.WebSocketTunnel(url);
   const paced = pacedSend(tunnel);
   // A waking device may take the hub longer than `receiveTimeout` to open the socket; the wider limit lasts until it is open.
@@ -134,16 +151,10 @@ function trackedTunnel(url: string, events: Events, waking: boolean) {
     if (state !== initial) events.onchange?.(state);
   };
   const selectDisplay = watchDisplays(tunnel, client.getDisplay(), () => state, update);
+  // Between the two: the choice of display waits for the video before it, and the quality hears `lag` at once.
+  const video = videoDecoder === undefined ? undefined : watchVideo(tunnel, client.getDisplay(), videoDecoder);
   const quality = watchQuality(tunnel, client);
-  client.onstatechange = (clientState) => {
-    update({ phase: PHASES[clientState] ?? 'disconnected' });
-  };
-  client.onerror = (status) => {
-    update({ gatewayError: status.code });
-  };
-  client.onrequired = (parameters) => {
-    update({ required: [...parameters] });
-  };
+  hearClient(client, update);
   tunnel.onstatechange = (tunnelState) => {
     if (tunnelState === Guacamole.Tunnel.State.OPEN) {
       tunnel.receiveTimeout = RECEIVE_LIMIT_MS;
@@ -153,6 +164,7 @@ function trackedTunnel(url: string, events: Events, waking: boolean) {
     if (tunnelState === Guacamole.Tunnel.State.CLOSED) {
       paced.stop();
       quality.stop();
+      video?.stop();
       client.disconnect();
     }
   };
@@ -181,21 +193,22 @@ function trackedTunnel(url: string, events: Events, waking: boolean) {
   return { handle, socketClosed, abandon, release, watch: { onBuffered: paced.read, onMessage: quality.heard } };
 }
 
-/** The connect data is `token=<token>` and nothing else (K4 §2, GW-013). */
+/** The connect data is `token=<token>`, and `video=h264` for a window that decodes it; nothing else (K4 §2, GW-013). */
 export function openTunnel(options: TunnelOptions): TunnelOpening {
   const url = tunnelUrl(options.origin, options.ticket.tunnelPath);
   if (url === undefined) return refusal('bad-address');
   const { handle, socketClosed, abandon, release, watch } = trackedTunnel(
     url,
     { onchange: options.onchange, onend: options.onend },
-    options.waking,
+    options,
   );
   try {
     withObservedSocket(
       options.WebSocket ?? globalThis.WebSocket,
       socketClosed,
       () => {
-        handle.client.connect(`token=${encodeURIComponent(options.ticket.token)}`);
+        const asked = options.videoDecoder === undefined ? '' : `&${ASKED_VIDEO}`;
+        handle.client.connect(`token=${encodeURIComponent(options.ticket.token)}${asked}`);
       },
       watch,
     );

@@ -14,7 +14,7 @@ use super::value;
 use crate::devices::credentials::input::send_wiping;
 use crate::failure::Failure;
 use crate::invocation::Invocation;
-use crate::output::Table;
+use crate::output::{Phrase, Table};
 
 #[derive(clap::Args)]
 pub struct RotateArgs {
@@ -49,10 +49,11 @@ impl RotateArgs {
     /// [`Failure`] for an unusable value or the hub's refusal.
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         let value = value::read(invocation.prompter, self.from_file.as_deref())?;
-        invocation.prompter.confirm(&format!(
-            "Make the new value active for {}? The old version ends at once.",
-            self.name
-        ))?;
+        invocation.prompter.confirm(
+            Phrase::from("Make the new value active for ")
+                .strong(&self.name)
+                .plain("? The old version ends at once."),
+        )?;
         let hub = invocation.hub()?;
         let variables = secret_rotate::Variables {
             name: self.name.clone(),
@@ -70,7 +71,7 @@ impl RotateArgs {
         };
         invocation
             .output
-            .note(&format!("The new value of {} is {verb}.", self.name));
+            .done(&format!("The new value of {} is {verb}.", self.name));
         ended(invocation, &as_json(&answer.rotate_operational_key))
     }
 }
@@ -78,9 +79,11 @@ impl RotateArgs {
 /// # Errors
 /// [`Failure`] for a declined confirmation or the hub's refusal.
 pub async fn revoke(invocation: &Invocation, name: String) -> Result<(), Failure> {
-    invocation.prompter.confirm(&format!(
-        "Revoke the active version of {name}? Servers get no value until a rotation."
-    ))?;
+    invocation.prompter.confirm(
+        Phrase::from("Revoke the active version of ")
+            .strong(&name)
+            .plain("? Servers get no value until a rotation."),
+    )?;
     let hub = invocation.hub()?;
     let answer = hub
         .run::<SecretRevoke>(secret_revoke::Variables { name })
@@ -91,9 +94,11 @@ pub async fn revoke(invocation: &Invocation, name: String) -> Result<(), Failure
 /// # Errors
 /// [`Failure`] for a declined confirmation or the hub's refusal.
 pub async fn remove(invocation: &Invocation, name: String) -> Result<(), Failure> {
-    invocation.prompter.confirm(&format!(
-        "Remove {name}? Servers get it no more, and the name stays taken."
-    ))?;
+    invocation.prompter.confirm(
+        Phrase::from("Remove ")
+            .strong(&name)
+            .plain("? Servers get it no more, and the name stays taken."),
+    )?;
     let hub = invocation.hub()?;
     let answer = hub
         .run::<SecretRemove>(secret_remove::Variables { name })

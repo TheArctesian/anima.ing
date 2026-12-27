@@ -1580,7 +1580,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
       <li class="tr th" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 120px"><span>Volume</span><span>Used by</span><span class="r">Size</span></li>
           <li class="tr group" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 120px"><span><b class="mono" style="color: var(--text)">atlas</b> <span class="st up">Up</span></span><span class="sec">1 volume</span><span></span></li>
           <li class="tr" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 120px"><span class="cell2"><a class="link" href="#volume-evidence">vaultwarden_data</a></span><span><span class="sec">Vaultwarden</span></span><span class="r mono">84MB</span></li>
-          <li class="tr group" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 120px"><span><b class="mono" style="color: var(--text)">mini</b> <span class="st down">Down</span></span><span class="sec">The device did not answer over SSH.</span><span></span></li>
+          <li class="tr group" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 120px"><span><b class="mono" style="color: var(--text)">mini</b> <span class="st down">Down</span></span><span class="sec">The device did not answer over SSH.</span><button class="btn" type="button" aria-label="Retry storage on mini">Retry storage</button></li>
           <li class="tr group" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 120px"><span><b class="mono" style="color: var(--text)">nas</b> <span class="st up">Up</span></span><span class="sec">2 volumes, 1 not used</span><span></span></li>
           <li class="tr" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 120px"><span class="cell2"><a class="link" href="#volume-evidence">jellyfin_config</a></span><span><span class="sec">Jellyfin</span></span><span class="r mono">412MB</span></li>
           <li class="tr" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 120px"><span class="cell2"><a class="link" href="#volume-evidence">samba-shares</a></span><span><span class="tag" style="align-self: flex-start">Not used</span></span><span class="r mono">0B</span></li>
@@ -1602,7 +1602,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   </div>
 </main>
 </div>
-<figcaption>Frame 5, dark, 1280 px: Hosting, section Storage (HSE-015, R-428), H149. Review cleanup opens Frame 17 for an eligible machine. Cleanup keeps all volumes. The volumes of each machine, one group for each machine as in Applications (HSE-002), with the machine state in the Devices words, read only. Used by keeps the overview’s Compose project labels where available. The volume detail identifies each linked consumer by its full container ID. A volume with a reported zero and no consumer is marked Not used. Its name opens the volume details. The Docker disk usage disclosure gives category totals and reclaimable estimates, including an observed zero and a category that was not reported. Image layers shows shared and unique sizes. The machine name opens its Hosting page (Frame 14). A driver other than Docker's own local is written below the name. A machine that does not answer gives the reason in its group. The device tab loses its choice Volumes and links here (HSE-008). Stage 2 adds the actions of a volume through the work route.</figcaption>
+<figcaption>Frame 5, dark, 1280 px: Hosting, section Storage (HSE-015, R-428), H149. Review cleanup opens Frame 17 for an eligible machine. Cleanup keeps all volumes. The volumes of each machine, one group for each machine as in Applications (HSE-002), with the machine state in the Devices words, read only. Used by keeps the overview’s Compose project labels where available. The volume detail identifies each linked consumer by its full container ID. A volume with a reported zero and no consumer is marked Not used. Its name opens the volume details. The Docker disk usage disclosure gives category totals and reclaimable estimates, including an observed zero and a category that was not reported. Image layers shows shared and unique sizes. The machine name opens its Hosting page (Frame 14). A driver other than Docker's own local is written below the name. A machine that does not answer gives the reason in its group. Retry storage reads only that machine and keeps other reports open. The device tab loses its choice Volumes and links here (HSE-008). Stage 2 adds the actions of a volume through the work route.</figcaption>
 </figure>
 <figure>
 <div id="volume-evidence" class="v2" data-theme="dark" style="display: block; width: 840px; height: auto; padding: 24px; box-sizing: border-box">
@@ -2752,6 +2752,7 @@ application_apply output: Error response from daemon: pull access denied for wik
       <button class="btn sm" type="button">Cancel rollback</button>
       <button class="btn sm primary" type="button">Queue image rollback</button>
     </div>
+    <p role="alert" style="margin: 0; color: var(--status-down-text)">Installation verification is busy.</p>
   </section>
   <section aria-label="Earlier images, after the way back" style="display: grid; justify-items: start; gap: var(--space-2)">
     <h3>Rollback receipt</h3>
@@ -2761,7 +2762,7 @@ application_apply output: Error response from daemon: pull access denied for wik
   <div class="foot"><button class="btn" type="button">Close</button><button class="btn" type="button">New apply</button></div>
 </div>
 </div>
-<figcaption>Frame 21, dark: the way back to the earlier images (HOST-032, HOST-033, task H19). When an apply in Deploy Compose is done, its result shows the device and apply ID, keeps application and device identifiers in a disclosure, and adds the section Earlier images: Go back to earlier images opens the review. The operator can cancel or queue the image rollback. The receipt supports a read retry using the same ID. The second section shows the same place after the way back: the button gives its place to the state, then to the health after the wait and the sentence that the data in the volumes was not brought back. A way back that the machine refuses because no version is kept says so in the same place. The way back is also <code>anima containers back</code> and the tool <code>anima_application_back</code>. The names and IDs are examples.</figcaption>
+<figcaption>Frame 21, dark: the way back to the earlier images (HOST-032, HOST-033, task H19). When an apply in Deploy Compose is done, its result shows the device and apply ID, keeps application and device identifiers in a disclosure, and adds the section Earlier images: Go back to earlier images opens the review. The operator can cancel or queue the image rollback. A refusal appears below the controls. Cancel returns focus to Go back to earlier images. The receipt supports a read retry using the same ID. The second section shows the same place after the way back: the button gives its place to the state, then to the health after the wait and the sentence that the data in the volumes was not brought back. A way back that the machine refuses because no version is kept says so in the same place. The way back is also <code>anima containers back</code> and the tool <code>anima_application_back</code>. The names and IDs are examples.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="width: 1280px; padding: var(--space-6); background: var(--surface-base)">
@@ -3136,6 +3137,13 @@ All　 In memory　 Needs you　　 Find a model
 <figcaption>Keep the selected recipe, its target and the observed plan across views. Clear prior observations on target or recipe change. Use a sheet on phones. An image match cannot establish who installed the program.</figcaption>
 </figure>
 </section>
+<section id="hardware-profiles-phone">
+<h2>Hardware profiles on phones</h2>
+<figure><img src="profiles-390.png" width="390" alt="AMD and Intel profiles with their own labeled firmware, drivers and review details.">
+<figcaption>Frame 19a. At 390 px in WebKit, each profile lists its own facts. The synthetic Intel entry shows the unreviewed state.</figcaption></figure>
+<figure><img src="profiles-320.png" width="320" alt="Intel profile with each label above its value and the package name wrapped at a hyphen.">
+<figcaption>Frame 19b. At 320 px in WebKit with OpenDyslexic at 200%, the full profile fits above the phone navigation.</figcaption></figure>
+</section>
 <section id="container-connections"><h2>Ports and networks</h2>
 <figure><img src="connections-retry.png" width="320" alt="Read again remains visible above Close when the network inventory is unavailable.">
 <img src="connections-recovered.png" width="320" alt="The recovered tracks_default network and its bridge driver.">
@@ -3149,6 +3157,44 @@ All　 In memory　 Needs you　　 Find a model
 <figcaption>WebKit at 320 px with OpenDyslexic at 200%. Retry reads the applied commit independently. The saved source still needs verification.</figcaption></figure>
 <figure><img src="source-390-recorded.png" width="390" alt="A verified service policy, separate health guidance and Compare a restart policy.">
 <figcaption>WebKit at 390 px. The comparison action appears after the Hub returns a verified configuration for this installation.</figcaption></figure>
+</section>
+<section id="catalogue-picker">
+<h2>Choose a recipe</h2>
+<figure><img src="picker-shell-390.png" width="390" alt="The recovered catalogue filtered to Shells, with gpu-box selected.">
+<figcaption>WebKit at 390 px. After retrying a failed read, change the machine and filter the list to one recipe.</figcaption></figure>
+<figure><img src="picker-shell-320.png" width="320" alt="The unreviewed code-server recipe under Programming.">
+<figcaption>WebKit at 320 px with OpenDyslexic at 200%. Filters and results scroll together while the selected machine and Close remain visible.</figcaption></figure>
+<figure><img src="recipe-shell-320.png" width="320" alt="The code-server recipe with network port 8443 and a matching machine.">
+<figcaption>In the full catalogue at the same text size, the recipe shows its port and matching machine above the phone navigation.</figcaption></figure>
+</section>
+<section id="catalogue-shown-once">
+<h2>Values shown once</h2>
+<figure><img src="shown-retry-320.png" width="320" alt="The last observed apply state and a two-line Retry status read button.">
+<img src="shown-value-320.png" width="320" alt="A synthetic value uses the width of the panel with Copy and Hide below it.">
+<figcaption>WebKit at 320 px with OpenDyslexic at 200%. Retry reads the same operation. The one-time value stays available until the operator hides it.</figcaption></figure>
+<figure><img src="shown-copy-390.png" width="390" alt="A synthetic application address and one-time value with a Copied confirmation.">
+<figcaption>WebKit at 390 px. The address and Open appear after the operation finishes. Copy reports its outcome beneath the button.</figcaption></figure>
+</section>
+<section id="variant-files">
+<h2>Model files on a phone</h2>
+<figure>
+<img src="variant-failed-320.png" width="320" alt="Read again sits below the message about the missing model.">
+<img src="variant-hash-390.png" width="390" alt="The selected file shows its size and full SHA-256 hash below the repository and revision.">
+<figcaption>Frame 9a, WebKit with synthetic data. At 320 px with 200% OpenDyslexic, Read again wraps onto two lines inside the sheet. At 390 px, changing the variant replaces the empty list with a file and its hash.</figcaption>
+</figure>
+</section>
+<figure id="model-source-field">
+<img src="model-source-field-640.png" width="640" alt="Repository input between its label and two actions in a landscape phone dialog.">
+<figcaption>At 640 × 320 px and double text size, the source field keeps its contrast down to the last visible line. Scroll the form to reach the optional library name.</figcaption>
+</figure>
+<section id="model-discovery-phone">
+<h2>Review a model source on a phone</h2>
+<figure>
+<img src="model-inspector-320.png" width="320" alt="The full repository identifier wraps in the Model sheet above Back to results.">
+<img src="model-warning-320.png" width="320" alt="Unapproved source appears at the start of the review with Back and Add unapproved repository below.">
+<img src="model-warning-end-320.png" width="320" alt="The end of the warning says to continue only if you trust the publisher.">
+<figcaption>WebKit with synthetic results at 320 px and 200% OpenDyslexic. The repository name scrolls under a short heading. During review, the warning stays at full contrast from the first line to the last, with both actions in place.</figcaption>
+</figure>
 </section>
 </body>
 </html>

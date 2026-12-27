@@ -170,7 +170,7 @@ fn reply_to_args(
     Ok(vec![
         size(params.display)?,
         sendable("audio", params.audio.iter().copied())?,
-        sendable("video", Vec::<String>::new())?,
+        sendable("video", params.video.iter().copied())?,
         sendable("image", IMAGE_TYPES)?,
         sendable("timezone", [params.timezone.as_str()])?,
         sendable("name", [checked("name", "name", &params.name)?])?,

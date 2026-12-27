@@ -148,8 +148,18 @@ pub struct PendingTicket {
     pub view_only: bool,
     /// What the SSH session runs in place of a shell (K4 Section 8.8).
     pub command: Option<Command>,
-    /// The tunnel request asked for the device's own VNC stream (RA-084, K4 Section 2).
-    pub pass_through: bool,
+    pub picture: AskedPicture,
+}
+
+/// How the tunnel request asked to get the picture (K4 Section 2).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum AskedPicture {
+    #[default]
+    Images,
+    /// The client decodes H.264 (DRS-004).
+    Video,
+    /// The device's own VNC stream (RA-084).
+    DeviceStream,
 }
 
 impl PendingTicket {
