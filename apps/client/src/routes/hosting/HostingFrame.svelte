@@ -117,6 +117,10 @@
       flex-wrap: wrap;
       overflow-wrap: anywhere;
     }
+
+    @container (width < 8rem) {
+      h1 { font-size: var(--text-lg); }
+    }
   }
 
   @media (max-width: 1100.98px) {
