@@ -53,6 +53,9 @@
     const content = region;
     if (!content) return;
     const first = measure(around());
+    // The expanded timing wraps below the newly visible model. Move them together with their
+    // parent instead of sliding the wider summary across the model from its compact position.
+    if (compact && root) first.delete(root);
     if (open && !leaving) {
       leaving = { top: content.offsetTop, left: content.offsetLeft, width: content.offsetWidth };
       await tick();
