@@ -148,3 +148,5 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 - Compared: `3ae63aa3a5e4c4012a1bb29a584f3828955f6364` (2026-12-27). Compared invalid duration in WebKit and the reopened next-day picker in Chromium after the dev sync. Focus stays visible and the form opens with a fresh date. Three browser checks passed.
 
 - Compared: `e5512e9cca217172c095f397b31770e1b67a7446` (2026-12-27). Compared invalid duration in WebKit and the reopened next-day picker in Chromium after the device and Chat train. Focus stays visible and the form opens with a fresh date. Three browser checks passed.
+
+- Compared: `2d19594a8acbcf66fc56583bec36d40915faec53` (2026-12-27). Reviewed the Chat composer and Code recovery states in Chromium and WebKit. At 390 px the offline explanation uses the available width, with Refresh and setup help on separate rows. At 1024 px Refresh stays beside the message. Both touch targets reached 44 px. The retained draft offers Retry on refusal and warns about possible delivery on a lost response. The centered Soft limit dialog clears the window controls at narrow desktop widths and keeps both choices visible.
