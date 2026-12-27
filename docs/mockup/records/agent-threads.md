@@ -154,3 +154,5 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 - Compared: `59e30329a3e83cd9a4b6a65d51f7cc1fbcf057ea` (2026-12-27, R-538). Compared again after the Code scrolling merge. At 1280 px the light WebKit capture shows the focus outline around the proposed summary and the dark capture shows the final warning after End. The summary dialog adds no actions to the thread toolbar. Escape restores the draft. The merged keyboard scrolling checks also passed at 320 and 390 px.
 
 - Compared: `4fa230349e2bb5763e6ee4d51f38c100541402da` (2026-12-28, DS-10). Compared the failed command in agent-threads with WebKit at 1024 px in light and dark. The focused output scrolls from Check 1 to Check 80. The failure label and following reply remain separate, with the draft below.
+
+- Compared: `50135cf76568942aae452d86eb5e556e3f40d3e8` (2026-12-28, DS-10). Compared the failed command in agent-threads with WebKit at 1024 px in light and dark. After the summary review merge the failed output still ends above the reply and draft. The separate narrow Chat summary opens with Cancel focused.
