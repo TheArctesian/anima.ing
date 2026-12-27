@@ -32,7 +32,7 @@
     const button = list?.children.item(first)?.querySelector('button');
     if (!button) return;
     if (keyboard) button.focus({ preventScroll: true });
-    button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    button.scrollIntoView({ block: 'start', inline: 'nearest' });
   }
 
   function open(row: Related, event: MouseEvent): void {
