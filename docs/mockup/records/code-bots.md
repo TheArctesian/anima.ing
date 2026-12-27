@@ -63,4 +63,6 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `f79a044227036e687cda0a576cf2d0dbb5505017` (2026-12-27). At 390px WebKit labels the inferred diff and colors each changed line. Desktop keeps both filename pairs neutral and signed hunk content colored. All 18 checks passed after restoring the inferred label.
 
+- Compared: `c353dfcea990844f895fd248c651b6c6e3ae9106` (2026-12-27, DS-10). Rechecked Code source and changes against the patch treatment in code-bots/index.html. At 320 px dark and 390 px light, source tokens are distinct and the changed lines retain their signs. Browser checks also confirm exact text for multi-file content.
+
 - Compared: `ecce7fff969c70dd0df985e8e81354c7f529b377` (2026-12-28, DS-10). Checked the bot thread reference by source after the inbox merge. Custom snooze resets date fields on opening and validates future times. The bot entry point and conversation hierarchy are unchanged by patch formatting.
