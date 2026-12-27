@@ -3,7 +3,7 @@ import inventory from '../../../../../../crates/anima-cli/tests/it/containers/ap
 import { onOperations } from '../../../gallery/steps';
 import { expect, test } from '../../../test-hub';
 
-test.use({ signedIn: true, reducedMotion: 'reduce' });
+test.use({ signedIn: true });
 
 const id = '0190a000-0000-7000-8000-000000000022';
 const machine = inventory.readable;
@@ -51,10 +51,41 @@ async function checkFooter(button: Locator) {
   expect(await button.evaluate(node => node.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
 }
 
-for (const [width, theme] of [[1280, 'dark'], [800, 'light'], [320, 'light']] as const) {
+// Advancing the action poll clock does not finish WebKit's compositor animations.
+// Observe the real entrance before Svelte removes its keyframes, then check both layers.
+async function openAction(actions: Locator, phone: boolean, reduced: boolean) {
+  const page = actions.page();
+  const intro = await page.evaluateHandle(() => {
+    const state = { ended: false, fades: false, scales: false };
+    document.addEventListener('introend', event => {
+      const node = event.target;
+      if (!(node instanceof HTMLElement) || node.getAttribute('role') !== 'dialog') return;
+      const frames = node.getAnimations().flatMap(animation =>
+        animation.effect instanceof KeyframeEffect ? animation.effect.getKeyframes() : []);
+      state.fades = frames.some(frame => Number(frame['opacity']) === 0);
+      state.scales = frames.some(frame => Number(frame['scale']) < 1);
+      state.ended = true;
+    }, true);
+    return state;
+  });
+  if (phone) await actions.tap();
+  else await actions.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'paper-web on atlas' });
+  await expect.poll(() => intro.jsonValue()).toEqual({ ended: true, fades: true, scales: !reduced });
+  await intro.dispose();
+  await expect(dialog).toHaveCSS('opacity', '1');
+  await expect(dialog).toHaveCSS('scale', 'none');
+  await expect(page.locator('.portal > .scrim')).toHaveCSS('opacity', '1');
+  return dialog;
+}
+
+const profiles = [
+  [1280, 'dark', 'reduce'], [800, 'light', 'reduce'], [320, 'light', 'reduce'], [800, 'light', 'no-preference'],
+] as const;
+for (const [width, theme, reducedMotion] of profiles) {
   const phone = width === 320;
-  test.describe('H81 action recovery at ' + String(width), () => {
-    test.use({ viewport: { width, height: 844 }, hasTouch: phone });
+  test.describe('H81 action recovery at ' + String(width) + (reducedMotion === 'reduce' ? '' : ' full motion'), () => {
+    test.use({ viewport: { width, height: 844 }, hasTouch: phone, reducedMotion });
     test('reject a different status receipt and recover health without repeating a restart', async ({ page, watch }, info) => {
       const activate = (button: Locator) => phone ? button.tap() : button.press('Enter');
       const { writes, checks, reads, release } = await interrupted(page, width === 800);
@@ -63,8 +94,7 @@ for (const [width, theme] of [[1280, 'dark'], [800, 'light'], [320, 'light']] as
       await page.goto('/hosting');
       await activate(page.getByRole('radio', { name: 'Containers', exact: true }));
       const actions = page.getByRole('button', { name: 'Actions for paper-web' });
-      await activate(actions);
-      const dialog = page.getByRole('dialog', { name: 'paper-web on atlas' });
+      const dialog = await openAction(actions, phone, reducedMotion === 'reduce');
       await dialog.getByRole('combobox', { name: 'Action' }).selectOption('RESTART');
       await expect(dialog).toContainText('This can interrupt requests to the container.');
       await activate(dialog.getByRole('button', { name: 'Queue restart' }));
