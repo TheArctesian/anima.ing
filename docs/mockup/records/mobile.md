@@ -172,3 +172,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `3a898a4969269c48daf9411144df98718a0e473f` (2026-12-27). Rechecked the 320 WebKit editor after the dev refresh. Focus and validation stay distinct, the host name example wraps and both actions remain visible. All 42 sign-in, recovery and navigation checks passed.
 
 - Compared: `75da748fcec32ee6ac50a79070ed604fd025943c` (2026-12-27, DS-10). Checked the mobile Code approval against the checkout thread in the mobile mockup. At 320 px dark WebKit the signed patch and decisions fit together, with a visible keyboard ring. At 390 px light with doubled text the card scrolls to both decisions. The older header scrolls partly away at this size. Confirmed the combined toolbar stays visible at 1135b18fc9.
+
+- Compared: `4e7a821e35ca54770cf06ad22ec6ffb857918cfc` (2026-12-27). Rechecked the Code request disclosure after grouping it with the other request components. The 320 px WebKit closed and open captures match the previous comparison. Keyboard focus remains visible at both sizes.
