@@ -334,10 +334,9 @@
     h2 { display: none; }
     .lane { padding: var(--space-2); }
     .chat:not(.empty) .scroller { min-block-size: var(--target-min-touch); }
-    .chat:not(.empty) .composer { gap: var(--space-1); }
-    .composer {
+    .chat .composer {
       flex-shrink: 1;
-      gap: var(--space-2);
+      gap: var(--space-1);
       padding: var(--border-focus) var(--space-2) var(--space-2);
       overflow: auto;
       overscroll-behavior: contain;
