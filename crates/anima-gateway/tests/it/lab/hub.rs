@@ -83,6 +83,7 @@ impl Hub {
             timezone: "UTC".to_owned(),
             name: "operator".to_owned(),
             audio: &[],
+            video: &[],
             values,
         };
         let (mut handshake, select) = Handshake::new(protocol, params);

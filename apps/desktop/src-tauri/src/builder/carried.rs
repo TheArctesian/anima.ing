@@ -29,13 +29,17 @@ const LINUX_TRIPLE: &str = "x86_64-unknown-linux-gnu";
 const MAC_TRIPLES: [&str; 2] = ["aarch64-apple-darwin", "x86_64-apple-darwin"];
 
 /// crates/shortening is under Apache-2.0, whose section 4 asks for the licence and the NOTICE text
-/// in each copy.
-const LICENCES: [(&str, &str); 3] = [
+/// in each copy. The encoder of `anima-gateway` is under BSD-2-Clause, which asks for its notice.
+const LICENCES: [(&str, &str); 4] = [
     ("../../../LICENSE", "licences/LICENSE"),
     ("../../../crates/shortening/NOTICE", "licences/NOTICE"),
     (
         "../../../crates/shortening/LICENSE-APACHE",
         "licences/LICENSE-APACHE",
+    ),
+    (
+        "../../../crates/session-video/LICENSE-OpenH264",
+        "licences/LICENSE-OpenH264",
     ),
 ];
 

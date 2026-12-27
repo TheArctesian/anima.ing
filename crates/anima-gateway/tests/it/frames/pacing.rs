@@ -187,9 +187,7 @@ fn session(draw: u64) -> (usize, bool) {
             let changes = screen.take_changes();
             if changes.resized || !changes.moved.is_empty() || !changes.areas.is_empty() {
                 let timestamp = pacing.send(at(now)).expect("a frame may go");
-                client.receive(
-                    &frame(&screen, &changes, Formats::default(), timestamp).expect("a frame"),
-                );
+                client.receive(&frame(&screen, &changes, Formats::default()).expect("a frame"));
                 answers.push((now + draw, timestamp));
                 frames += 1;
             }

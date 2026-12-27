@@ -30,7 +30,9 @@ it('H76: retry reads the bound operation again and never submits another install
   expect(installs.of(recipe.id)).toMatchObject({ canRetryRead: true, apply: QUEUED });
   await installs.start(recipe, 'm-nas');
   calls.applies = [{ ...QUEUED, state: 'done', health: 'unhealthy' }];
-  await installs.retryRead(recipe.id);
+  const pending = installs.retryRead(recipe.id);
+  expect(installs.of(recipe.id)).toMatchObject({ running: true, canRetryRead: true, apply: QUEUED });
+  await Promise.all([pending, installs.retryRead(recipe.id)]);
   expect(installs.of(recipe.id)).toMatchObject({ running: false, apply: { id: QUEUED.id, state: 'done', health: 'unhealthy' } });
   expect(calls.installsAsked).toHaveLength(1);
 });

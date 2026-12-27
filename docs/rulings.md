@@ -10759,3 +10759,14 @@ the integrations page".
   (PLN-007).
 - The accounts of clouds move out of the dialog of Devices, and the copies of agent sign-ins out of the page of a bot. Both link to the page.
 - It does not approve a sign-in of the hub itself for a coding agent (IT-3): that needs a contract text with its own yes (CON-001).
+## R-973 — The text of the tunnel contract for video
+
+2026-12-26. The operator asked for video in place of pictures (R-972: "changing it to video instead of photo the response can by
+lossy"). The session wrote the text of the contract, and used the working rule of R-919, item 3, for it: the session chooses the small details of a
+contract, records them and lists them in its report. R-919 says this for a different plan. The operator has not read this text, and can refuse each part of it.
+
+- [The tunnel contract](../contracts/tunnel.md) (K4, CON-001) gets the pair `video=h264` in Section 2, the type `video/h264` in the handshake of Section 3, and the part
+  "The picture as video" in Section 4: `video` and `areas` from the gateway, and `video` with `off` from the client.
+- Nothing changes for a client, a hub or a gateway that does not know the pair. Each gets the pictures of before.
+- The session chose the codec: H.264 with OpenH264, built from its source (OD-DRS5 of [direct-sessions-plan.md](plans/direct-sessions-plan.md)). The licence of the
+  patents is open (OD-DRS6).
