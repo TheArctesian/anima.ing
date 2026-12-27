@@ -51,3 +51,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `84e757291f5d4f9991e094e4a86ffb3e739409f1` (2026-12-27). The History clock replaces the desktop panel symbol in mobile Code. Android Chromium dark at 360 px and iPhone WebKit light at 390 px match the inspected programme previews byte for byte. Syntax colours and signed change lines are visible without desktop window controls. Physical device review remains open.
 
 - Compared: `bf67d65c448cb930c1766223cb6193340a9257c2` (2026-12-27, TH226). In WebKit the phone toolbar has a History clock and New thread at opposite ends. The clock opens the History drawer in landscape. Checked the phone shell for desktop window controls before and after rotation. Narrow desktop previews have their own gallery folder.
+
+- Compared: `3f27b298d89b913326de74c0c26fea83ea52414a` (2026-12-27, DS-10). Compared new-thread controls in the phone Code captures with the conversation toolbar. The same History clock appears at the start and the compose control at the end. Signed rows were exercised in the conversation before opening landscape History.

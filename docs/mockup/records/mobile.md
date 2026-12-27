@@ -192,3 +192,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `8089d1ac11c9a2b3add12bd1236e8c9c4c8fe65c` (2026-12-27, M5-10), by source, after the merge of `dev`. The sign-in screens are the files of `dev` at `7ed3e61e139738b6367eb3e3a343b8237b81f338`, which the comparisons above cover, and the other screens are the files of this branch before the merge.
 
 - Compared: `bf67d65c448cb930c1766223cb6193340a9257c2` (2026-12-27, TH226). In WebKit the phone toolbar has a History clock and New thread at opposite ends. The clock opens the History drawer in landscape. Checked the phone shell for desktop window controls before and after rotation. Narrow desktop previews have their own gallery folder.
+
+- Compared: `3f27b298d89b913326de74c0c26fea83ea52414a` (2026-12-27, MOB-019). WebKit at 360 px dark and 390 px light shows the History clock on the new thread screen and the conversation header. History opens on touch and Escape returns focus to its trigger without leaving the new thread. No desktop title strip is visible.
