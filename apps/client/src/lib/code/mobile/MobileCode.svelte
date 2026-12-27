@@ -25,10 +25,6 @@
   const connection = $derived(hub.status.current.connection);
   let history = $state(false);
   let scope = $state.raw<RecoveryScope | null>(null);
-  // The receipt lives in storage. Recheck it when each inbox opens under the same account.
-  function startLabel(): string {
-    return scope?.hasLaunch() ? 'Check previous start' : 'New thread';
-  }
   const id = $derived(page.url.searchParams.get('thread'));
   /** The start of a new thread, behind the compose button of the Code tab (Code v6). */
   const composing = $derived(page.url.searchParams.has('new'));
@@ -137,7 +133,7 @@
     {:else}
       {#key scope}
         {#if scope && !scope.hasLaunch()}<Interrupted {scope} review={openProject} />{/if}
-        <ThreadInbox newProject={scope && !scope.hasLaunch() ? openProject : undefined} {api} {remote} {scope} {connection} {machines} {onnodes} startLabel={startLabel()} compose={scope === null ? undefined : openStart} />
+        <ThreadInbox newProject={scope && !scope.hasLaunch() ? openProject : undefined} {api} {remote} {scope} {connection} {machines} {onnodes} pendingStart={scope?.hasLaunch() ?? false} compose={scope === null ? undefined : openStart} />
       {/key}
     {/if}
   {:else}
@@ -147,7 +143,7 @@
   {/if}
   <Modal open={history} title="History" onClose={() => { history = false; }} dismissible solid>
     <div class="code-history">
-      <ThreadInbox {api} {remote} {scope} {connection} {machines} onnodes={onnodes && id === null ? () => { history = false; onnodes(); } : undefined} startLabel={startLabel()} onopen={() => { history = false; }} compose={scope === null ? undefined : openStart} />
+      <ThreadInbox {api} {remote} {scope} {connection} {machines} onnodes={onnodes && id === null ? () => { history = false; onnodes(); } : undefined} pendingStart={scope?.hasLaunch() ?? false} onopen={() => { history = false; }} compose={scope === null ? undefined : openStart} />
     </div>
   </Modal>
 </div>

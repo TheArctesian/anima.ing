@@ -28,14 +28,14 @@
     connection: Connection;
     onnodes?: (() => void) | undefined;
     machines: ReadonlyMap<string, string>;
-    startLabel: string;
+    pendingStart: boolean;
     onopen?: () => void;
     /** Opens the start of a new thread; `undefined` hides the compose button. */
     newProject?: (() => void) | undefined;
     compose?: (() => void) | undefined;
   }
 
-  const { api, remote, scope, connection, machines, onnodes, newProject, compose, startLabel, onopen }: Props = $props();
+  const { api, remote, scope, connection, machines, onnodes, newProject, compose, pendingStart, onopen }: Props = $props();
   let query = $state('');
   let searching = $state(false);
   const inbox = untrack(() => new PhoneInbox(api));
@@ -101,7 +101,7 @@
       <button type="button" onclick={() => { void inbox.refresh(); }} disabled={inbox.busy} aria-label="Refresh threads">
         <CodeIcon name="refresh-cw" size="md" />
       </button>
-      {#if compose}<button class="compose" type="button" onclick={compose} aria-label={startLabel}><CodeIcon name="square-pen" size="lg" /></button>{/if}
+      {#if compose}<button class="compose" type="button" onclick={compose} aria-label={pendingStart ? 'Check previous start' : 'New thread'}><CodeIcon name={pendingStart ? 'clock' : 'square-pen'} size="lg" /></button>{/if}
     </div>
   </header>
   {#if newProject && !searching}
