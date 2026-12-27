@@ -23,6 +23,7 @@
   .area {
     --fade: var(--space-6);
 
+    /* A page whose content holds the end edge itself sets `--fade-end` to 0. */
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
@@ -67,10 +68,10 @@
   }
 
   .area:global([data-more-below]) {
-    mask-image: linear-gradient(to top, transparent, var(--text) var(--fade));
+    mask-image: linear-gradient(to top, transparent, var(--text) var(--fade-end, var(--fade)));
   }
 
   .area:global([data-more-above][data-more-below]) {
-    mask-image: linear-gradient(to bottom, transparent, var(--text) var(--fade), var(--text) calc(100% - var(--fade)), transparent);
+    mask-image: linear-gradient(to bottom, transparent, var(--text) var(--fade), var(--text) calc(100% - var(--fade-end, var(--fade))), transparent);
   }
 </style>

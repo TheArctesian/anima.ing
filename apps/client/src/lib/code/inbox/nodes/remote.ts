@@ -111,6 +111,12 @@ export function isRemote(item: InboxRow): boolean {
   return item.node !== undefined && !item.node.here;
 }
 
+/** Why settle, snooze and wake are off on `item`; `null` when they work. `runnerOff` is the reason of this computer's runner. */
+export function marksOffWhy(item: InboxRow, runnerOff: string | null): string | null {
+  if (!isRemote(item)) return runnerOff;
+  return item.marked === true ? null : OLDER_HUB_WHY;
+}
+
 const MARKING: ReadonlySet<string> = new Set(['mark', 'snooze-menu', 'snooze-custom']);
 
 /** Why a choice cannot change `items`, of which one runs on another node; `null` when it can. */
@@ -121,11 +127,13 @@ export function readOnlyWhy(items: readonly InboxRow[], kind: string): string | 
   return remote.every((item) => item.marked === true) ? null : OLDER_HUB_WHY;
 }
 
-/** The menu of a row of another node: settle and snooze when the hub keeps them, its ID to copy, and why the rest is off. */
+/** The menu of a row of another node: settle and snooze, off with the reason on an older hub, its ID to copy, and why the rest is off. */
 export function remoteMenu(item: InboxRow, shelf: Pick<Able, 'settled' | 'snoozed'>, snooze: readonly MenuEntry[]): readonly MenuEntry[] {
-  const marks: readonly MenuEntry[] = item.marked === true ? [...markChoices(item, { ...shelf, marks: true }, snooze), { kind: 'line' }] : [];
+  const why = marksOffWhy(item, null);
   return [
-    ...marks,
+    ...markChoices(item, { ...shelf, marks: why === null }, snooze),
+    ...(why === null ? [] : [{ kind: 'group', label: why, reason: true } as const]),
+    { kind: 'line' },
     { kind: 'choice', id: 'copy-id', label: 'Copy thread ID', icon: 'copy' },
     { kind: 'line' },
     { kind: 'group', label: READ_ONLY_WHY, reason: true },

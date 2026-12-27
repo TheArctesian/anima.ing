@@ -8,16 +8,18 @@
     open: boolean;
     /** The first shelf: margin-top auto, so the shelves sit at the foot of a short list (02 section 5.4). */
     first: boolean;
+    /** How many shelf heads come after it: it stays that many heads above the foot of the list. */
+    below: number;
     /** The ID of the list it opens. */
     controls: string;
     onToggle: () => void;
   }
 
-  const { title, count, open, first, controls, onToggle }: Props = $props();
+  const { title, count, open, first, below, controls, onToggle }: Props = $props();
 </script>
 
-<!-- A shelf header (02 section 5.6): 32 px, label, count, chevron turned -90° while folded. -->
-<li class="shelf" class:first>
+<!-- A shelf header (02 section 5.6): 32 px, label, count, chevron turned -90° while folded. It stays in sight at the foot of a list that scrolls (TH180). -->
+<li class="shelf" class:first style:--below={below}>
   <button type="button" aria-expanded={open} aria-controls={controls} onclick={onToggle}>
     <span>{title}</span>
     <span class="count"><Odometer value={count} /></span>
@@ -27,13 +29,21 @@
 
 <style>
   .shelf {
+    position: sticky;
+    inset-block-end: calc(var(--below) * (var(--code-shelf) + var(--border-thin)));
+    /* Over the rows and their actions, which pass under it. */
+    z-index: 1;
+    flex: none;
     block-size: var(--code-shelf);
-    margin: 0 var(--border-focus);
+    margin: 0 calc(var(--space-2) * -1);
+    padding-inline: calc(var(--space-2) + var(--border-focus));
+    background: var(--surface-base);
     list-style: none;
   }
 
   .first {
     margin-block-start: auto;
+    border-block-start: var(--border-thin) solid var(--border-subtle);
   }
 
   button {

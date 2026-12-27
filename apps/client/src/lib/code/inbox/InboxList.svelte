@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import { needsYou } from '$lib/agent-threads/state';
   import type { Anchor } from '$lib/overlay/helptip/placement';
   import BotSection from '../bots/BotSection.svelte';
@@ -8,7 +9,7 @@
   import { SHELF_ORDER, SHELF_TITLES, type InboxParts, type InboxRow, type ShelfKey } from './inbox';
   import { rowMotion } from './rows/motion.svelte';
   import NodeHead from './nodes/NodeHead.svelte';
-  import { isRemote } from './nodes/remote';
+  import { marksOffWhy } from './nodes/remote';
   import type { NodeSection } from './nodes/group';
   import Row from './rows/Row.svelte';
   import Shelf from './rows/Shelf.svelte';
@@ -40,6 +41,17 @@
   const keys = $derived(SHELF_ORDER.filter((key) => key === 'settled' || ((key !== 'working' || sections === null) && parts[key].length > 0)));
   /** The active threads that need the person come first, under their heading (TH180). */
   const needing = $derived(parts.active.filter((item) => needsYou(item.state)).length);
+  let list = $state<HTMLElement>();
+
+  /** Opens or folds a shelf. The rows of a shelf that opens come into view: its head stays at the foot, over them. */
+  async function toggleShelf(key: ShelfKey): Promise<void> {
+    const opens = !shelves.has(key);
+    onToggleShelf(key);
+    if (!opens) return;
+    await tick();
+    list?.querySelector(`#${CSS.escape(`${id}-${key}`)}`)?.scrollIntoView({ block: 'nearest' });
+  }
+
   /** Rows come, go and slide as T3's do; opening a shelf shows its rows at once. */
   const motion = rowMotion(
     () => [...parts.pinned, ...parts.active, ...parts.working, ...parts.snoozed, ...parts.settled.slice(0, settledShown)].map((item) => item.row.id).join(' '),
@@ -57,7 +69,7 @@
     open={item.row.id === chosen}
     selected={selected.has(item.row.id)}
     renaming={item.row.id === renaming}
-    marksOff={isRemote(item) ? null : marksOff}
+    marksOff={marksOffWhy(item, marksOff)}
     showNode={sections === null}
     onclick={(event) => {
       onRowClick(item.row.id, event);
@@ -77,8 +89,8 @@
   />
 {/snippet}
 
-<!-- Pinned and active branches come before the shelves at the foot. -->
-<ul class="list" aria-label="Threads" {@attach motion}>
+<!-- Pinned and active branches come before the shelves, whose heads stay at the foot of the list as it scrolls (TH180). -->
+<ul class="list" aria-label="Threads" bind:this={list} {@attach motion}>
   {#if sections !== null}
     {#each sections as section (section.node.id)}
       <NodeHead node={section.node} count={section.rows.length} />
@@ -99,9 +111,10 @@
       count={parts[key].length}
       open={shelves.has(key)}
       first={at === 0}
+      below={keys.length - 1 - at}
       controls="{id}-{key}"
       onToggle={() => {
-        onToggleShelf(key);
+        void toggleShelf(key);
       }}
     />
     {#if shelves.has(key)}
@@ -144,7 +157,12 @@
   .list {
     position: relative;
     flex: 1;
-    padding: var(--space-2);
+    padding: var(--space-2) var(--space-2) 0;
+  }
+
+  .shelf-rows {
+    /* The head of the shelf stays in sight over its first row. */
+    scroll-margin-block-start: var(--code-shelf);
   }
 
   .shelf-rows,

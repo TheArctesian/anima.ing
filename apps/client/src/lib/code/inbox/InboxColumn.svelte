@@ -282,6 +282,10 @@
   }
 
   .inbox > :global([role='region']) {
+    /* The heads of the shelves stay at the foot: no fade over them, and what takes focus stops above them. */
+    --fade-end: 0px;
+
+    scroll-padding-block-end: calc(var(--code-shelf) * 3 + var(--space-1));
     display: flex;
     flex: 1;
     flex-direction: column;

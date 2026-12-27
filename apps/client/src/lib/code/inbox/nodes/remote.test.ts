@@ -3,7 +3,7 @@ import type { ListedRow } from '$lib/agent-threads/listing/listing';
 import type { ThreadSummary } from '../../mobile/api';
 import type { Seen } from '$lib/agent-threads/state';
 import { arranged, type InboxParts, type InboxRow } from '../inbox';
-import { isRemote, mixedIn, remoteInProjects, readOnlyWhy, remoteMenu, remoteParts, READ_ONLY_WHY, selectionMenu, tagOf } from './remote';
+import { isRemote, marksOffWhy, mixedIn, remoteInProjects, readOnlyWhy, remoteMenu, remoteParts, READ_ONLY_WHY, selectionMenu, tagOf } from './remote';
 import type { ListedNode } from './tag';
 
 const NOW = new Date('2026-12-07T15:00:00Z');
@@ -124,10 +124,21 @@ describe('TH183: this computer and the other nodes in one list', () => {
     expect(readOnlyWhy([row(KEPT)], 'remove')).toBe(READ_ONLY_WHY);
   });
 
-  it('hides settling when the hub is older than the marks', () => {
-    expect(choices(remoteMenu(row(), { settled: false, snoozed: false }, []))).toEqual(['copy-id']);
-    expect(readOnlyWhy([row()], 'mark')).toMatch(/^Update the hub/);
+  it('shows settle and snooze off, with the reason, when the hub is older than the marks', () => {
+    const entries = remoteMenu(row(), { settled: false, snoozed: false }, []);
+    expect(choices(entries)).toEqual(['settle', 'snooze', 'copy-id']);
+    expect(entries.filter((entry) => entry.kind === 'choice' && entry.disabled === true)).toHaveLength(2);
+    const why = marksOffWhy(row(), null);
+    expect(why).toMatch(/^Update the hub/);
+    expect(entries).toContainEqual({ kind: 'group', label: why, reason: true });
+    expect(readOnlyWhy([row()], 'mark')).toBe(why);
     expect(readOnlyWhy([row()], 'copy')).toBeNull();
+  });
+
+  it('the runner of this computer turns off settling for its own threads only', () => {
+    const mine = arranged([local('l1')], { now: NOW, seen: new Map(), marks: new Map() }).active[0] as InboxRow;
+    expect(marksOffWhy(mine, 'The runner is off.')).toBe('The runner is off.');
+    expect(marksOffWhy(row(KEPT), 'The runner is off.')).toBeNull();
   });
 
   it('a selection with a remote thread can still settle, and nothing else', () => {
