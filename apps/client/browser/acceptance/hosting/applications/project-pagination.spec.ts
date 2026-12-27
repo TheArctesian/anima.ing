@@ -92,6 +92,12 @@ for (const width of [1280, 800]) {
       await expect(select.locator('option')).toHaveText(['anima', 'site']);
       await expect(revision).toHaveText(['fa46e1a0']);
       await capture(page, 'page-refusal');
+      const title = page.getByRole('heading', { name: 'Builds', exact: true });
+      await expect(title).toBeInViewport({ ratio: 1 });
+      expect(await title.evaluate(node => {
+        const bounds = node.closest('header')?.getBoundingClientRect();
+        return !!bounds && node.getBoundingClientRect().right <= bounds.right + 1 && node.scrollWidth <= node.clientWidth + 1;
+      })).toBe(true);
       await page.keyboard.press('Enter');
       await expect(more).toHaveCount(0);
       await expect(refusal).toHaveCount(0);
