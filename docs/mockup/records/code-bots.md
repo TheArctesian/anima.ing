@@ -29,3 +29,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `78dbf8a09b6d4e3599cf1412719db09aeb61a1e4` (2026-12-26, PRO-073). The only client changes are keyboard handlers and an import. The thread title and project group controls retain their existing markup, labels and styling. Focused component tests check that cancelling input method composition leaves the editor open.
 
 - Compared: `e2cc2d5e541b6ab21ab976395c33cb684f2e0f25` (2026-12-27). The empty filtered list keeps the Bots and Settled shelves in place. A long project name wraps above Show all projects. Reset reveals the active threads and preserves keyboard navigation.
+
+- Compared: `00115d314e6b1be6217ddd00c0be297c5de17fdb` (2026-12-27). Reviewed Chat source and signed patches at 1280 and 390 and the dark workspace viewer in WebKit. Source tokens stay legible, patch signs and red and green tints distinguish lines, and the unknown fence stays literal. Chromium, Firefox and WebKit passed 39 checks including text selection and narrow layouts.
