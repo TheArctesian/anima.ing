@@ -184,3 +184,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `7c027f8a27f27d498df8a2cab0b1ffbf8e18f5b5` (2026-12-27). Checked the hub address editor against the compact sign-in controls. At 320 px with double text in dark WebKit, the invalid host explanation wraps beneath the focused field and Save and Cancel remain visible. At 390 px in light Chromium both actions remain clear of the error. Browser viewport resizing simulates the keyboard. Physical devices remain open.
 
 - Compared: `3a898a4969269c48daf9411144df98718a0e473f` (2026-12-27). Rechecked the 320 WebKit editor after the dev refresh. Focus and validation stay distinct, the host name example wraps and both actions remain visible. All 42 sign-in, recovery and navigation checks passed.
+
+- Compared: `8b70495efea39d30a5b552f8dbd2cf2e23da57e4` (2026-12-27). WebKit at 390 px shows both filenames and totals of +2 and −2. The second file retains literal signed source lines. At 320 px with doubled text the filename and counts wrap inside the focus outline above navigation. Phone conversations show the thread controls without desktop buttons.
