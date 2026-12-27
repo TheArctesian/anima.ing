@@ -24,9 +24,11 @@ interface Submission {
   answer: unknown;
 }
 
-export async function questions(page: Page, freeText = false) {
+export async function questions(page: Page, freeText = false, mode: 'single' | 'multiple' | 'written' = 'single') {
   const current = { ...offer, requests: offer.requests.map(request => ({
-    ...request, questions: request.questions.map(question => ({ ...question, freeText })),
+    ...request, questions: request.questions.map(question => ({
+      ...question, freeText, many: mode === 'multiple', choices: mode === 'written' ? [] : question.choices,
+    })),
   })) };
   const sent: Submission[] = [];
   const checked: string[] = [];
