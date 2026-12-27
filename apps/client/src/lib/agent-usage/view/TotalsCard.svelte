@@ -48,7 +48,8 @@
   const lead = $derived(figures.find((figure) => figure.count === count) ?? figures[0]);
   const rest = $derived(figures.filter((figure) => figure !== lead));
 
-  function valueText(value: number): string {
+  function valueText(value: number | null): string {
+    if (value === null) return NO_PRICE;
     if (count === 'cost') return costText({ estimatedCostUsd: value });
     return count === 'tokens' ? `${tokens(value)} tokens` : `${whole(value)} sessions`;
   }
@@ -83,7 +84,7 @@
           <li>
             <Icon name={programIcon(program.source)} size="sm" />
             <span class="name">{sourceName(program.source)}</span>
-            <span class="amount"><Odometer value={program.value === null ? NO_PRICE : valueText(program.value)} /></span>
+            <span class="amount"><Odometer value={valueText(program.value)} /></span>
             {#if program.share !== null}
               <span class="share"><Odometer value={shareText(program.share)} /></span>
             {/if}

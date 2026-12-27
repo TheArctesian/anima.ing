@@ -25,6 +25,11 @@ test('AIS-021: unpriced local usage retains its token count when switching units
   const program = usage.getByRole('list', { name: 'By program' }).getByRole('listitem');
   await expect(program.locator('.amount')).toHaveText('No price');
   await expect(program).not.toContainText('%');
+  const active = usage.getByRole('list', { name: 'Estimated cost for each day (UTC)' }).getByRole('listitem').nth(-4);
+  await expect(active.locator('.sr')).toHaveText(/: No price$/u);
+  await active.hover();
+  await expect(active.locator('.tip .sum')).toBeVisible();
+  await expect(active.locator('.tip .sum')).toHaveText('No price');
   await usage.screenshot({ path: info.outputPath('no-price.png') });
   await usage.getByRole('radio', { name: 'Tokens' }).click();
   await expect(lead.locator('.value')).toHaveText('1.5M');

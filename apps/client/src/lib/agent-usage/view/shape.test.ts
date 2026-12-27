@@ -94,6 +94,15 @@ describe('the words and the shares of Agent usage', () => {
 describe('AIS-021: program estimates', () => {
   const local = { ...sums({ estimatedCostUsd: null, sessions: 2 }), source: 'CODEX' } as const;
   const priced = { ...local, estimatedCostUsd: 4 };
+  it('leaves a gap on an unpriced day, retaining real zeroes on inactive days', () => {
+    const day = { ...local, model: 'local', day: ANSWER.lastDay };
+    const lines = dayLines({ ...ANSWER, days: [day] }, 'cost', null);
+    expect(lines.days.at(-2)?.value).toBe(0);
+    expect(lines.days.at(-1)?.value).toBeNull();
+    expect(lines.series[0]?.points.at(-1)?.value).toBeNull();
+    const mixed = dayLines({ ...ANSWER, days: [day, ...ANSWER.days] }, 'cost', null);
+    expect(mixed.days.at(-1)?.value).toBe(5);
+  });
   it('keeps an unknown price distinct from a known zero and still counts sessions', () => {
     expect(programTotals([local], 'cost')).toEqual([{ source: 'CODEX', value: null, share: null }]);
     expect(programTotals([{ ...local, estimatedCostUsd: 0 }], 'cost')[0]?.value).toBe(0);
