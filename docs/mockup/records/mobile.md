@@ -178,3 +178,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `8d6aa76acc7411f7228b1c2cf354a724b7bf7b57` (2026-12-27). At 320 px in dark WebKit the written answer is selected, the focused field is visible and Send answer sits below it. At 390 px in light mode, choosing a preset again preserves the written draft. The question and actions stay above the bottom tabs. All 24 browser checks passed.
 
 - Compared: `35ba04f3fd95eb2072910e2cce6d398807635e7b` (2026-12-27). At 600 by 320 in WebKit, Send answer and its focus ring are visible above the navigation after rotating both multiple-choice and text-only forms. The 30 browser cases passed. Resizing simulates a shorter viewport. Physical keyboards and native software keyboards still require device checks.
+
+- Compared: `841199079a8e753c261dc04454ff2339203d5d3a` (2026-12-27). At 320 px in WebKit the unanswered checkbox group shows its question and inline guidance with the first checkbox in view. Sending moves through unanswered fields in order. All 33 phone checks passed. The action sits in a scrollable area below the fields. Native keyboard review remains open.
