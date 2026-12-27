@@ -290,12 +290,12 @@
   }
 
   /* A new chat: the question and the composer stand together near the middle of the window. */
-  .empty .scroller { flex: 2 1 0; }
+  .empty .scroller { flex: 1 1 0; }
   .empty .composer { gap: var(--space-4); }
 
   /* The room below is not part of the composer, which would then reach out of the window while it moves. */
   .empty::after {
-    flex: 3 1 0;
+    flex: 1 1 0;
     content: '';
   }
 

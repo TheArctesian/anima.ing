@@ -96,6 +96,7 @@ import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 import Scale from '@lucide/svelte/icons/scale';
 import Scan from '@lucide/svelte/icons/scan';
 import Search from '@lucide/svelte/icons/search';
+import Send from '@lucide/svelte/icons/send';
 import Server from '@lucide/svelte/icons/server';
 import Settings from '@lucide/svelte/icons/settings';
 import Settings2 from '@lucide/svelte/icons/settings-2';
@@ -256,6 +257,7 @@ export const CODE_ICONS = {
   scale: Scale,
   scan: Scan,
   search: Search,
+  send: Send,
   server: Server,
   settings: Settings,
   'settings-2': Settings2,

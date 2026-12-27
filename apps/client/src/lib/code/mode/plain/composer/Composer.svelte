@@ -68,7 +68,7 @@
       {#if held}
         <StopButton pending={chat.cancelling} onStop={() => { void chat.stop(); }} />
       {:else}
-        <SendButton face={{ action: 'send', icon: 'arrow', label: 'Send', tip, disabled: !chat.canSend }} onPress={send} />
+        <SendButton face={{ action: 'send', icon: 'send', label: 'Send', tip, disabled: !chat.canSend }} onPress={send} />
       {/if}
     </div>
   </div>
@@ -79,12 +79,14 @@
     border: var(--border-thin) solid var(--code-composer-line);
     --corner: min(var(--space-5), 22px);
     border-radius: var(--corner);
-    background: var(--code-composer-surface);
+    background: color-mix(in srgb, var(--accent-tint) 45%, var(--surface-raised));
     box-shadow: var(--elevation-soft);
   }
 
   .body {
-    border-radius: calc(var(--corner) - var(--border-thin));
+    background: var(--code-composer-surface);
+    box-shadow: 0 var(--border-thin) var(--border-subtle);
+    border-radius: calc(var(--corner) - var(--border-thin)) calc(var(--corner) - var(--border-thin)) var(--space-3) var(--space-3);
     padding: var(--code-composer-pad-start) var(--code-composer-pad-inline) var(--code-composer-pad-end);
   }
 
@@ -105,8 +107,6 @@
   }
 
   .tools {
-    border-radius: var(--radius-pill);
-    background: var(--surface-toolbar);
     display: flex;
     align-items: center;
   }
@@ -116,7 +116,7 @@
     flex-wrap: wrap;
     gap: var(--space-1);
     align-items: center;
-    padding: 0 var(--space-2) var(--space-2);
+    padding: var(--space-1) var(--space-2);
   }
 
   @media (any-pointer: coarse), (width < 40rem) {
@@ -176,9 +176,12 @@
     .body { --code-composer-editor-max: min(13rem, 28cqh); }
   }
 
-  .actions :global(.root > .anchor > .chip:not(:hover, [aria-expanded='true'])),
+  .actions :global(.root > .anchor > .chip:not(:hover, [aria-expanded='true'])) {
+    background: transparent;
+  }
+
   .actions :global(.send[aria-disabled='true']) {
-    background: var(--surface-toolbar);
+    background: var(--surface-raised);
   }
 
   .actions {
@@ -186,7 +189,7 @@
     flex: 1;
     gap: var(--code-composer-actions-gap);
     align-items: center;
-    justify-content: flex-end;
+    justify-content: space-between;
     min-inline-size: 0;
   }
 </style>
