@@ -25,7 +25,7 @@
   let receiptUnavailable = $state(false);
   let problem = $state('');
   let statusProblem = $state('');
-  let receiptStatus: HTMLParagraphElement | undefined;
+  let receiptStatus = $state<HTMLParagraphElement>();
 
   $effect(() => {
     const id = machine.id;
