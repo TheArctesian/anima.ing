@@ -103,6 +103,11 @@ for (const [width, theme] of [[320, 'dark'], [390, 'light'], [1280, 'light']] as
         const keep = dialog.getByRole('button', { name: 'Keep the limit' });
         const button = dialog.getByRole('button', { name: choice });
         await expect(keep).toBeFocused();
+        const controls = page.locator('[role="group"][aria-label="Window"]');
+        if (await controls.isVisible()) {
+          const bottom = await controls.evaluate(node => node.getBoundingClientRect().bottom);
+          await expect.poll(() => dialog.evaluate(node => node.getBoundingClientRect().top)).toBeGreaterThanOrEqual(bottom);
+        }
         if (!touch && raise) await page.keyboard.press('Tab');
         if (!touch) await expect(button).toBeFocused();
         await expect(button).toBeInViewport({ ratio: 0.99 });

@@ -29,7 +29,7 @@
 
 <!-- The soft limit (THR-114): the sentence of the operator, word for word. The person raises the limit, or the start
      does not go. -->
-<Modal {open} title="Soft limit" onClose={onKeep} preset="sm" warning>
+<Modal {open} title="Soft limit" onClose={onKeep} preset="sm" centered warning>
   <p>{words}</p>
   {#if problem !== null}<p class="problem" role="alert">{problem}</p>{/if}
   <div class="acts">
@@ -46,6 +46,7 @@
 
   .acts {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: var(--space-2);
     margin-block-start: var(--space-4);
