@@ -295,7 +295,7 @@
         <textarea onpaste={(event) => files.paste(event)} aria-label={thread ? 'Message the agent' : 'Describe the coding task'} placeholder={thread ? 'Message the agent…' : phone ? 'Describe your task' : 'What would you like to build?'} bind:value={draft.text} maxlength={32000} disabled={!workspace?.enabled || sending}></textarea>
         <div class="node-composer-foot">
           <Files draft={files} locked={sending || !workspace?.enabled} />
-          <ComposerControls {phone} {activeProgram} bind:provider bind:mode {sending} {canSend}
+          <ComposerControls {phone} {activeProgram} bind:provider bind:mode {sending} canSend={!!canSend}
             busy={session.busy} resumed={thread !== null} continuing={!!continuing}
             projectPreset={!!projectNode && !showSettings} />
         </div>
