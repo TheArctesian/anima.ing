@@ -142,3 +142,5 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 - Compared: `e5512e9cca217172c095f397b31770e1b67a7446` (2026-12-27). Compared invalid duration in WebKit and the reopened next-day picker in Chromium after the device and Chat train. Focus stays visible and the form opens with a fresh date. Three browser checks passed.
 
 - Compared: `08732322752321eb5e758406625d79973d0ded65` (2026-12-27). WebKit at 390 px shows a highlighted TypeScript example followed by signed green additions and red deletions. At doubled text the selected model and search stay readable. The desktop workspace file keeps line numbers and distinct syntax colours on the dark background. All 45 source, picker and workspace checks passed.
+
+- Compared: `6e33647e686264900e639581763307409d8b1a2b` (2026-12-27, R-538). The thread mockup shows focus rings on inbox controls but has no summary confirmation frame. In light and dark WebKit at 1280 px, the overflowing summary has the same focus color and weight, with the ring outside the text. End reveals the last warning. Escape restores the draft and focus without sending. Short text adds no Tab stop.
