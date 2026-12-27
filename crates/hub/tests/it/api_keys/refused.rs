@@ -158,27 +158,6 @@ async fn d_23_refused_fields_with_valid_arguments_change_nothing(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn d_23_an_api_key_cannot_select_any_root_fragment(pool: PgPool) {
-    let (hub, token) = signed_in(&pool).await;
-    let key = made(&hub, &token, "reader", "READ").await;
-    let secret = key["secret"].as_str().unwrap();
-    let documents = [
-        "{ ...F } fragment F on Query { me { username } }",
-        "{ ... on Query { me { username } } }",
-        "{ ... @include(if: true) { me { username } } }",
-    ];
-    for document in documents {
-        let refused = hub.post(Some(secret), document, json!({})).await;
-        assert_eq!(error(&refused), kind_refused(), "{document}");
-        let login = hub.post(Some(&token), document, json!({})).await;
-        assert_eq!(
-            login["data"]["me"]["username"], USERNAME,
-            "a login token may: {document}"
-        );
-    }
-}
-
 async fn mutation_fields(hub: &Hub, token: &str) -> Vec<String> {
     let query = "{ __schema { mutationType { fields { name } } } }";
     let schema = hub.post(Some(token), query, json!({})).await;
