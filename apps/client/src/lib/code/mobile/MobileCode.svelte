@@ -25,12 +25,16 @@
   const connection = $derived(hub.status.current.connection);
   let history = $state(false);
   let scope = $state.raw<RecoveryScope | null>(null);
-  const startLabel = $derived(scope?.hasLaunch() ? 'Check previous start' : 'New thread');
+  // The receipt lives in storage. Recheck it when each inbox opens under the same account.
+  function startLabel(): string {
+    return scope?.hasLaunch() ? 'Check previous start' : 'New thread';
+  }
   const id = $derived(page.url.searchParams.get('thread'));
   /** The start of a new thread, behind the compose button of the Code tab (Code v6). */
   const composing = $derived(page.url.searchParams.has('new'));
   let machines = $state.raw<ReadonlyMap<string, string>>(new Map());
 
+  let launcher = $state<ReturnType<typeof LaunchThread>>();
   let edge: Touch | undefined;
   function begin(event: TouchEvent): void {
     if (!page.active) return;
@@ -43,7 +47,10 @@
     const end = event.changedTouches[0];
     if (!start || !end || start.identifier !== end.identifier || event.touches.length > 0) return;
     if ((composing || id !== null) && !document.querySelector('[role="dialog"], dialog[open]')
-      && end.clientX - start.clientX > 72 && Math.abs(end.clientY - start.clientY) < 40) openHistory();
+      && end.clientX - start.clientX > 72 && Math.abs(end.clientY - start.clientY) < 40) {
+      if (launcher) launcher.back();
+      else openHistory();
+    }
   }
 
   function openHistory(project = false): void {
@@ -125,12 +132,12 @@
   {#if id === null}
     {#if scope !== null && composing}
       {#key scope}
-        <LaunchThread {openNode} startProject={page.url.searchParams.has('project')} {onnodes} api={remote} {scope} {machines} {connection} onhistory={openHistory} />
+        <LaunchThread bind:this={launcher} {openNode} startProject={page.url.searchParams.has('project')} {onnodes} api={remote} {scope} {machines} {connection} onhistory={openHistory} />
       {/key}
     {:else}
       {#key scope}
         {#if scope && !scope.hasLaunch()}<Interrupted {scope} review={openProject} />{/if}
-        <ThreadInbox newProject={scope && !scope.hasLaunch() ? openProject : undefined} {api} {remote} {scope} {connection} {machines} {onnodes} {startLabel} compose={scope === null ? undefined : openStart} />
+        <ThreadInbox newProject={scope && !scope.hasLaunch() ? openProject : undefined} {api} {remote} {scope} {connection} {machines} {onnodes} startLabel={startLabel()} compose={scope === null ? undefined : openStart} />
       {/key}
     {/if}
   {:else}
@@ -140,7 +147,7 @@
   {/if}
   <Modal open={history} title="History" onClose={() => { history = false; }} dismissible solid>
     <div class="code-history">
-      <ThreadInbox {api} {remote} {scope} {connection} {machines} onnodes={onnodes && id === null ? () => { history = false; onnodes(); } : undefined} {startLabel} onopen={() => { history = false; }} compose={scope === null ? undefined : openStart} />
+      <ThreadInbox {api} {remote} {scope} {connection} {machines} onnodes={onnodes && id === null ? () => { history = false; onnodes(); } : undefined} startLabel={startLabel()} onopen={() => { history = false; }} compose={scope === null ? undefined : openStart} />
     </div>
   </Modal>
 </div>

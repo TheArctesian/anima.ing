@@ -16,6 +16,7 @@
   import { onDestroy, untrack } from 'svelte';
   import { programName } from '$lib/agent-threads/thread';
   import type { Mode } from '$lib/agent-threads/live/run';
+  import LaunchHeader from '../launch/controls/LaunchHeader.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import type { Connection } from '$lib/hub/hub';
   import type { RemoteCodeApi, StartTarget } from '../api';
@@ -74,6 +75,9 @@
 
   let targets = $state.raw<readonly StartTarget[]>([]);
   let creating = $state(false);
+
+  export const back = (): void => onhistory(creating);
+
   let projectName = $state(untrack(() => scope.draft('new-project-name')));
   $effect(() => { scope.saveDraft('new-project-name', thread === null ? projectName : ''); });
   const roots = $derived(projectRoots(targets));
@@ -218,16 +222,21 @@
 
   $effect(() => { if (thread && launch.receipt?.firstCommand) holdFirst(scope, thread, launch.receipt.firstCommand, prompt); });
 
+  function acknowledgeLaunch(): void {
+    // Acknowledgement clears the receipt before navigation unmounts the draft effects.
+    prompt = '';
+    projectName = '';
+    launch.acknowledge();
+  }
+
   function differentThread(): void {
     scope.files.clear();
-    launch.acknowledge();
+    acknowledgeLaunch();
     node = null;
     hubTarget = null;
     selected = null;
     access = '';
     creating = false;
-    projectName = '';
-    prompt = '';
     void loadTargets();
   }
 
@@ -257,20 +266,15 @@
         openNode?.({ ...target, conversations: scope.conversations });
       }} />
   {:else}
-  <header class="chat-header">
-    <button type="button" class="icon-button" aria-label={startProject || creating ? "Back to Code" : "History"} onclick={() => onhistory(creating)}><CodeIcon name={startProject || creating ? "arrow-left" : "panel-left"} size="lg" /></button>
-    <h1 id="remote-launch-title">{creating ? (node && suggestions.includes(projectName.trim()) ? 'Saved project' : 'New project') : 'Anima Code'}</h1>
-    {#if creating}
-      <SavedProjects {nodes} {projects} {machines} {scope} {chooseNode} bind:name={projectName} disabled={locked || fetching || sharing || scope.files.files.length > 0} />
-    {:else}
-    <button type="button" class="icon-button" aria-label="New thread" disabled={locked || launch.pending} onclick={differentThread}><CodeIcon name="square-pen" size="lg" /></button>
-    {/if}
-  </header>
+  <LaunchHeader {back} project={startProject || creating} {creating} saved={!!node && suggestions.includes(projectName.trim())}
+    disabled={locked || launch.pending} dirty={thread === null && !!(prompt || projectName || scope.files.files.length)} {differentThread}>
+    <SavedProjects {nodes} {projects} {machines} {scope} {chooseNode} bind:name={projectName} disabled={locked || fetching || sharing || scope.files.files.length > 0} />
+  </LaunchHeader>
 
   {#if thread !== null}
     <p role="status">Thread started on the {hubTarget ? 'hub' : 'computer'}.</p>
     {#if launch.receipt?.firstCommand}<FirstCommand {api} {scope} id={launch.receipt.firstCommand} />{/if}
-    <a href={resolve(`/code?thread=${encodeURIComponent(thread)}`)} class="remote-link" onclick={() => { launch.acknowledge(); }}>Open thread</a>
+    <a href={resolve(`/code?thread=${encodeURIComponent(thread)}`)} class="remote-link" onclick={acknowledgeLaunch}>Open thread</a>
   {:else if launch.completed && launch.receipt !== null}
     <p role="status">{launchMessage(launch.receipt)}</p>
     <FormButton size="lg" onclick={differentThread}>Start a different thread</FormButton>

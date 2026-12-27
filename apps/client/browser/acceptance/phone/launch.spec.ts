@@ -15,27 +15,85 @@ test.beforeEach(async ({ context }) => {
   await installCodeAnswers(context);
 });
 
+async function launchReplies(page: Page) {
+  const starts: string[] = [], reads: string[] = [], commands: string[] = [];
+  let bound = false, recorded = false;
+  await page.route(`${HUB_ORIGIN}/graphql`, async route => {
+    const { query, variables } = route.request().postDataJSON() as { query: string; variables: { input: { launch: string }; launch: string; command: string } };
+    if (query.includes('MobileRemoteStart')) {
+      starts.push(variables.input.launch);
+      return route.fulfill({ json: { data: { startAgentThread: { launch: variables.input.launch, state: 'queued', binding: 'waiting' } } } });
+    }
+    if (query.includes('MobileRemoteLaunch')) {
+      reads.push(variables.launch);
+      const receipt = bound ? { state: 'started', binding: 'bound', thread: 'attention', firstCommand: 'first' } : { state: 'queued', binding: 'waiting' };
+      return route.fulfill({ json: { data: { agentThreadLaunch: { launch: variables.launch, ...receipt } } } });
+    }
+    if (query.includes('MobileRemoteCommand')) {
+      commands.push(variables.command);
+      return route.fulfill({ json: { data: { agentThreadCommand: { command: variables.command, state: recorded ? 'recorded' : 'delivered' } } } });
+    }
+    return route.fallback();
+  });
+  return { starts, reads, commands, bind: () => { bound = true; }, record: () => { recorded = true; } };
+}
+
+test('phone History identifies a pending start without reloading the inbox', async ({ page, watch }, info) => {
+  const { starts } = await launchReplies(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/code');
+  const action = (name: string) => page.getByRole('button', { name, exact: true });
+  await action('New thread').tap();
+  await action('Choose project').tap();
+  await page.getByRole('button', { name: /srv\/work\/anima/ }).tap();
+  await page.getByLabel('Requested access').selectOption('ask');
+  await action('Done').tap();
+  await page.getByLabel('First prompt').fill('Check changes');
+  await action('Start thread').tap();
+  const queued = page.getByText('Waiting for the computer to accept the start.');
+  await expect(queued).toBeVisible();
+  await action('History').tap();
+  const sheet = page.getByRole('dialog', { name: 'History' });
+  const check = sheet.getByRole('button', { name: 'Check previous start' });
+  await expect(check).toBeVisible();
+  await page.screenshot({ path: info.outputPath('pending.png'), animations: 'disabled' });
+  await check.tap();
+  await expect(sheet).toHaveCount(0);
+  await expect(queued).toBeVisible();
+  expect(starts).toHaveLength(1);
+  expect(watch.pageErrors).toEqual([]);
+});
+
+test('phone starts with a blank draft after opening a confirmed project without reload', async ({ page, watch }, info) => {
+  const { starts, bind, record } = await launchReplies(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/code');
+  const project = page.getByRole('button', { name: 'New project', exact: true });
+  await project.tap();
+  const name = page.getByLabel('Project name', { exact: true });
+  const prompt = page.getByLabel('First prompt');
+  await name.fill('Clock');
+  await prompt.fill('Build a timer');
+  await page.getByRole('button', { name: 'Start thread' }).tap();
+  await expect(page.getByText('Waiting for the computer to accept the start.')).toBeVisible();
+  bind();
+  record();
+  await page.getByRole('button', { name: 'Check start status' }).tap();
+  await expect(page.getByText(/First prompt · The computer confirmed/)).toBeVisible();
+  await page.getByRole('link', { name: 'Open thread' }).tap();
+  await page.getByRole('link', { name: 'New thread' }).tap();
+  await expect(prompt).toHaveValue('');
+  await project.tap();
+  await expect(name).toHaveValue('');
+  await expect(prompt).toHaveValue('');
+  await page.screenshot({ path: info.outputPath('fresh.png'), animations: 'disabled' });
+  expect(starts).toHaveLength(1);
+  expect(watch.pageErrors).toEqual([]);
+});
+
 for (const width of [320, 390]) {
   test(`phone ${width}px restores the queued start after reload and checks its first command without resending`, async ({ page, watch }) => {
-    const starts: string[] = [], reads: string[] = [], commands: string[] = [];
-    let bound = false, recorded = false;
-    await page.route(`${HUB_ORIGIN}/graphql`, async route => {
-      const { query, variables } = route.request().postDataJSON() as { query: string; variables: { input: { launch: string }; launch: string; command: string } };
-      if (query.includes('MobileRemoteStart')) {
-        starts.push(variables.input.launch);
-        return route.fulfill({ json: { data: { startAgentThread: { launch: variables.input.launch, state: 'queued', binding: 'waiting' } } } });
-      }
-      if (query.includes('MobileRemoteLaunch')) {
-        reads.push(variables.launch);
-        const receipt = bound ? { state: 'started', binding: 'bound', thread: 'attention', firstCommand: 'first' } : { state: 'queued', binding: 'waiting' };
-        return route.fulfill({ json: { data: { agentThreadLaunch: { launch: variables.launch, ...receipt } } } });
-      }
-      if (query.includes('MobileRemoteCommand')) {
-        commands.push(variables.command);
-        return route.fulfill({ json: { data: { agentThreadCommand: { command: variables.command, state: recorded ? 'recorded' : 'delivered' } } } });
-      }
-      return route.fallback();
-    });
+    const { starts, reads, commands, bind, record } = await launchReplies(page);
     await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
     await page.goto('/code');
     await page.getByRole('button', { name: 'New project' }).tap();
@@ -56,10 +114,10 @@ for (const width of [320, 390]) {
     expect(await check.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
 
     await page.screenshot({ path: test.info().outputPath('queued.png') });
-    bound = true;
+    bind();
     await check.tap();
     await expect(page.getByText(/First prompt · Sent to the computer/)).toBeVisible();
-    recorded = true;
+    record();
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
     await expect(page.getByText(/First prompt · The computer confirmed/)).toBeVisible();
     await expect(page.getByRole('link', { name: 'Open thread' })).toHaveAttribute('href', '/code?thread=attention');
