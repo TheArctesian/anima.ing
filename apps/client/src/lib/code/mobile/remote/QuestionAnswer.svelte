@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import type { AgentThreadQuestionAnswer } from '$lib/hub/generated/graphql';
   import type { ControlOffer } from '../api';
@@ -37,7 +37,7 @@
       const target = field?.querySelector<HTMLTextAreaElement>('textarea') ?? field?.querySelector('input');
       void tick().then(() => {
         target?.focus();
-        field?.querySelector('[role="status"]')?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+        field?.querySelector('legend')?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
       });
       return;
     }
@@ -48,8 +48,22 @@
   let invalid = $state<number | null>(null);
 
   // The phone bar can cover a focused reply after rotation. Keep visible controls stationary.
-  function revealAnswer(event: FocusEvent): void {
-    const control = event.target;
+  let formElement: HTMLFormElement;
+
+  onMount(() => {
+    const viewport = window.visualViewport;
+    const resize = () => {
+      if (formElement.contains(document.activeElement)) revealAnswer(document.activeElement);
+    };
+    window.addEventListener('resize', resize);
+    viewport?.addEventListener('resize', resize);
+    return () => {
+      window.removeEventListener('resize', resize);
+      viewport?.removeEventListener('resize', resize);
+    };
+  });
+
+  function revealAnswer(control: EventTarget | null): void {
     if (!(control instanceof HTMLElement)) return;
     requestAnimationFrame(() => {
       if (document.activeElement !== control) return;
@@ -69,7 +83,7 @@
   }
 </script>
 
-<form onsubmit={answer} onfocusin={revealAnswer}>
+<form onsubmit={answer} bind:this={formElement} onfocusin={(event) => { revealAnswer(event.target); }}>
   {#each request.questions ?? [] as question, index (question.key)}
     {@const legendId = formId + '-question-' + String(index)}
     {@const errorId = invalid === index ? formId + '-error-' + String(index) : undefined}
