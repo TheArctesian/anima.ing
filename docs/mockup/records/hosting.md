@@ -335,3 +335,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `306cd717286164d03c5dcbfcf244ed6a887086dd` (2026-12-27, H129). Compared the WebKit Applications view with Frame 27 of hosting/index.html. In the 320 px dark and 390 px light sheets the machine and route links are distinct targets and the route receives a visible keyboard outline. A single route inventory read populates the page before either link opens.
 - Compared: `31de3d8cf92319a97e9709f9332d05f79edaa9a7` (2026-12-28, H59), by source and in WebKit at 320 px. The impact retry and confirmation controls wrap at doubled text. The synthetic hub loses the submission response after recording both deletion options. Escape leaves the pending dialog open. Reopening after failure offers only Close and directs the operator to History. All 27 checks passed across Chromium, WebKit and Firefox.
+
+- Compared: `d082793c3b9c0f356be7cb2047fa31848338568d` (2026-12-28, H196). Checked the Catalogue rows and inspector against the Hosting reference. WebKit at 1280 px in the light theme keeps the selected jellyfin row visible. Refresh has a complete focus outline after a denied read.
