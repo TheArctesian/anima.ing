@@ -15190,3 +15190,19 @@ path with a limit, and a decoder of the test. The code of the client also played
    pictures only, because the AppImage carries no decoder (DRS-T8).
 
 Result: Open.
+
+## HT-533 — An agent builds, installs and browses in a managed workspace (OS3-R29)
+
+Status: Open. Task OS3-R29 of [spare-computer-os.md](proposals/spare-computer-os.md).
+
+What the gates do not cover: a real agent that is signed in, a network, and the time and memory on a real computer.
+
+1. In Code, start a workspace of 4 GB on an Anima OS computer, and start Claude Code or Codex in it.
+2. Ask it to make a small web page with Vite, to run it, and to look at it with a headless browser. Expected: it needs no help, and
+   it describes what the page shows.
+3. Ask it to add Playwright to the project, to install its Chromium, and to run one test. Expected: the test passes.
+4. Ask it to install a Python package that has native code, for example `numpy` with `uv`, and to use it. Expected: it works.
+5. Ask it to commit the work. Expected: the commit is made. Its author is "Anima agent" when you set no name.
+6. Look at the hosted applications on the same computer during step 3. Expected: they answer as before.
+
+Result: Open.

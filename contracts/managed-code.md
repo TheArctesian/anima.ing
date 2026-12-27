@@ -612,6 +612,14 @@ retain their existing login-shell environment discovery.
 
 The workspace image also provides `/usr/bin/env` for conventional tool shebangs,
 explicit agent user/login names, and a writable temporary-directory environment.
+It carries build tools, the GitHub command line, JavaScript and Python package tools and
+`chromium`, a headless browser. `chromium` runs with no sandbox of its own, because the
+container permits no user namespace: a page has the rights of the agent and no more.
+`NIX_LD` and `NIX_LD_LIBRARY_PATH` let programs that were not built by Nix start; the
+allowlist passes them to an agent. `~/.local/bin` is on the PATH after `/bin`, so an
+installed program cannot take the place of a packaged one. Git has the fallback name
+"Anima agent" until the person or the project sets one. `/tmp` is memory: a quarter of
+the workspace memory, and at least 256 MiB. The `TMPDIR` of each agent is on disk.
 Provider authentication is still incomplete: existing account reporting/sign-in
 contracts are local-only and cannot simply be serialized into durable hub command
 receipts. The next auth adapter must separate transient human login challenges
