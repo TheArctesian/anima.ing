@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../../../test-hub';
 import { HUB_ORIGIN } from '../../../synthetic/access';
 import { installDesktopShell } from '../../../gallery/threads/desktop-shell';
@@ -39,6 +39,29 @@ async function uploads(page: Page) {
   });
 }
 
+async function checkNotice(page: Page, form: Locator) {
+  const add = form.getByRole('button', { name: 'Add to message', exact: true });
+  const notice = form.getByRole('alert').filter({ hasText: 'The runner did not take the file whole.' });
+  const tip = form.getByRole('tooltip', { name: 'Add to message' });
+  await expect(notice).toBeInViewport({ ratio: 1 });
+  await expect(add).toBeFocused();
+  await expect(tip).toHaveCSS('opacity', '1');
+  await expect(tip).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: test.info().outputPath('focused.png'), animations: 'disabled', scale: 'css' });
+  const unobscured = () => notice.evaluate(node => {
+    const text = document.createRange();
+    text.selectNodeContents(node);
+    return [...text.getClientRects()].every(rect => [0.05, 0.5, 0.95].every(at =>
+      node.contains(document.elementFromPoint(rect.left + rect.width * at, rect.top + rect.height / 2))));
+  });
+  expect(await unobscured(), 'Visible refusal with the keyboard on Add').toBe(true);
+  const remove = form.getByRole('button', { name: 'Remove notes.txt' });
+  await remove.focus();
+  await expect(remove).toBeFocused();
+  await expect(tip).toHaveCount(0);
+  expect(await unobscured(), 'Visible refusal after moving focus to Remove').toBe(true);
+}
+
 async function retry(page: Page) {
   const form = page.getByRole('form', { name: 'Composer', exact: true });
   const initial = await form.boundingBox();
@@ -49,7 +72,7 @@ async function retry(page: Page) {
   await page.evaluate(() => (Reflect.get(window, '__finishTransfer') as () => void)());
   await expect(file).toContainText('The runner did not take the file whole.');
   await expect(form.getByRole('button', { name: /^first.png: The runner did not take/ })).toBeDisabled();
-  await form.getByRole('button', { name: 'Remove notes.txt' }).focus();
+  await checkNotice(page, form);
   await page.screenshot({ path: test.info().outputPath('failed.png'), animations: 'disabled' });
   const submit = form.getByRole('button', { name: 'Submit message', exact: true });
   await expect(submit).toBeInViewport({ ratio: 1 });
