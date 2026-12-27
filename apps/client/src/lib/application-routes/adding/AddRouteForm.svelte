@@ -37,9 +37,17 @@
     form?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')?.focus();
   }
 
-  function submit(event: SubmitEvent): void {
+  async function submit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
-    void adding.submit();
+    const field = document.activeElement;
+    const draft = adding;
+    await draft.submit();
+    // Disabling the fieldset releases focus when Enter submits the Web name.
+    if (draft.refusal === '' || !(field instanceof HTMLInputElement)) return;
+    await tick();
+    if (!form?.contains(field)) return;
+    if (document.activeElement === document.body) field.focus({ preventScroll: true });
+    if (document.activeElement === field) field.scrollIntoView({ block: 'center' });
   }
 </script>
 

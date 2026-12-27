@@ -49,8 +49,14 @@ async function fixture(page: Page, hosted: boolean) {
     return request.fulfill({ json: { data: { containers } } });
   });
   await onOperations(page, ['AddApplicationRoute'], async request => {
-    writes.push((request.request().postDataJSON() as { variables: unknown }).variables);
+    const { variables } = request.request().postDataJSON() as { variables: { input: { name: string } } };
+    writes.push(variables);
     await sending.promise;
+    if (writes.length === 2 && variables.input.name === 'retry.example.test') {
+      const route = { ...inventory.routes[0], name: 'retry.example.test', deviceId, applicationId, access: 'PRIVATE',
+        port: 993, proof: 'WAITING', failedReads: 0, proofRecordName: null, proofRecordValue: null, certificateNotAfter: null };
+      return request.fulfill({ json: { data: { addApplicationRoute: { route, sameSiteAsHub: false } } } });
+    }
     return request.fulfill({ json: { errors: [{ message: conflict, extensions: { code: 'CONFLICT' } }] } });
   });
   return { writes, loading, sending };
@@ -177,4 +183,47 @@ test('H21: Web route locks the draft until the hub answers and restores editing 
   expect(writes).toEqual([{ input: { deviceId, applicationId, name: 'wiki.example.test', access: 'PRIVATE',
     kind: 'WEB', listenPort: null, port: 993, protocol: null, redirectTo: null } }]);
   expect(watch.pageErrors).toEqual([]);
+});
+
+test.describe('Web route on a phone', () => {
+  test.use({ viewport: { width: 320, height: 700 }, hasTouch: true });
+  test('H21: submit from Name, recover focus after refusal and open the corrected route', async ({ page, watch }) => {
+    const { writes, sending } = await openForm(page, false);
+    const target = page.getByRole('radio', { name: new RegExp(app) });
+    const name = page.getByLabel('Name', { exact: true });
+    const submit = page.getByRole('button', { name: 'Add route', exact: true });
+    await target.check();
+    await name.fill('wiki.example.test');
+    await name.press('Enter');
+    try {
+      await expect(submit).toHaveAttribute('aria-busy', 'true');
+      await expect(name).toBeDisabled();
+      await expect(target).toBeDisabled();
+      await expect(page.getByRole('button', { name: 'Cancel', exact: true })).toBeDisabled();
+      await expect.poll(() => writes.length).toBe(1);
+      await page.screenshot({ path: test.info().outputPath('locked.png'), scale: 'css' });
+    } finally {
+      sending.resolve();
+    }
+    await expect(page.getByText(conflict)).toBeVisible();
+    await expect(name).toBeFocused();
+    await expect(name).toHaveValue('wiki.example.test');
+    await expect(target).toBeChecked();
+    await page.screenshot({ path: test.info().outputPath('refusal.png'), scale: 'css' });
+    expect(await name.evaluate(el => {
+      const { x, width, top, bottom } = el.getBoundingClientRect();
+      return [top + 2, bottom - 2].every(y => el === document.elementFromPoint(x + width / 2, y));
+    })).toBe(true);
+    await expect(page.getByText(conflict)).toBeInViewport({ ratio: 1 });
+    await name.fill('retry.example.test');
+    await name.press('Enter');
+    const dns = page.getByRole('region', { name: 'DNS record', exact: true });
+    await expect(dns).toContainText('retry.example.test');
+    await capture(dns, 'saved');
+    await expect(submit).toHaveCount(0);
+    expect(writes).toEqual(['wiki.example.test', 'retry.example.test'].map(domain => ({
+      input: { deviceId, applicationId, name: domain, access: 'PRIVATE', kind: 'WEB', listenPort: null, port: 993, protocol: null, redirectTo: null },
+    })));
+    expect(watch.pageErrors).toEqual([]);
+  });
 });
