@@ -6,7 +6,7 @@
 use serde_json::Value;
 use uuid::Uuid;
 
-use super::model::Question;
+use super::super::model::Question;
 
 /// The most characters of the text of a question; a longer text is cut and ends with "…".
 const MOST_TEXT: usize = 500;

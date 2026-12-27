@@ -158,9 +158,7 @@
     const dest = device;
     problem = '';
     try {
-      if (mismatch) {
-        throw new Error('Use the selected agent and Ask first permissions with this local model.');
-      }
+      if (mismatch) throw new Error('Use the selected agent and Ask first permissions with this local model.');
       if (files.files.length) progress = 'Preparing files…';
       const upload = files.files.length ? await transfer({
         api, device, workspace, thread, signal: stop.signal, progress: (text) => { progress = text; },
@@ -169,6 +167,7 @@
       if (changed(dest, current, row)) {
         throw new Error('The project changed. Check the destination and try again.');
       }
+      await api.messageTerms(thread, { device, program: activeProgram });
       const action = thread ? { call:'send', thread, text:prompt, attachments:[], skills:[] }
         : { call:'start', program:provider, folder:'/home/agent/workspace', mode, model:selectedModel, effort:null, prompt, worktree:false };
       if (await session.send(device, workspace, { ...action, ...upload })) {

@@ -17,6 +17,7 @@
   import { threadShelf } from './order';
   import { keepsMarks } from '$lib/agent-threads/hub/marks.svelte';
   import { ThreadReader } from './threads/reader.svelte';
+  import { termsProgram } from '../terms/place';
   import ThreadControls from './remote/ThreadControls.svelte';
   import type { RecoveryScope } from './remote/recovery';
   import { threadTitle } from './transcript.svelte';
@@ -36,6 +37,11 @@
   }
 
   const { api, remote, scope, id, machines, connection, embedded = false, respond, onhistory }: Props = $props();
+  /** The agent that reads a prompt of this thread, for the terms confirmation. */
+  const agent = $derived.by(() => {
+    const program = summary === null ? null : termsProgram(summary.program);
+    return summary === null || program === null ? undefined : { device: summary.deviceId ?? null, program };
+  });
   const reader = untrack(() => new ThreadReader(api, id));
   const conversation = $derived(reader.conversation);
   const summary = $derived(reader.summary);
@@ -170,7 +176,7 @@
     {/snippet}
     {#if remote && scope}
       {#key scope}
-        <ThreadControls native={!summary.onHub} api={remote} {scope} thread={id} {connection} {transcript}>
+        <ThreadControls native={!summary.onHub} api={remote} {scope} thread={id} {connection} {agent} {transcript}>
           {@render attention()}
         </ThreadControls>
       {/key}
