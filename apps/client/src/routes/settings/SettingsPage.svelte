@@ -7,6 +7,7 @@
   import SignOutRow from '$lib/access/SignOutRow.svelte';
   import { hubIsHosted } from '$lib/hosted/mark';
   import PlanBillingRows from '$lib/hosted/usage/PlanBillingRows.svelte';
+  import { appleStore } from '$lib/desktop/cloud/shell';
   import { readAccountUsage } from '$lib/hosted/usage/read';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
@@ -111,7 +112,7 @@
   {#if hosted}
     <div class="panel" hidden={active !== SECTIONS.billing.id}>
       <SettingsSection {...SECTIONS.billing}>
-        <PlanBillingRows read={() => readAccountUsage()} now={() => new Date()} />
+        <PlanBillingRows read={() => readAccountUsage()} now={() => new Date()} store={capabilities().storePurchases ? appleStore : null} />
       </SettingsSection>
     </div>
   {/if}

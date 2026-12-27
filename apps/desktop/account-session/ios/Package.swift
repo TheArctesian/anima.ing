@@ -6,7 +6,7 @@ import PackageDescription
 let package = Package(
   name: "tauri-plugin-account-session",
   platforms: [
-    .iOS(.v13)
+    .iOS("15.0")
   ],
   products: [
     .library(

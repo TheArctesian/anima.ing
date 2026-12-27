@@ -5,6 +5,8 @@ use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
 
 use super::CloudError;
+#[cfg(any(target_os = "ios", test))]
+pub mod apple;
 #[cfg(desktop)]
 pub mod apps;
 #[cfg(desktop)]

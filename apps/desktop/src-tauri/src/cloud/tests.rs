@@ -86,6 +86,22 @@ fn hmd_023_each_poll_answer_of_the_reference_has_its_meaning() {
 }
 
 #[test]
+fn m5_10_a_transaction_is_finished_only_when_the_account_needs_it_no_more() {
+    let taken = |state: &str| {
+        serde_json::from_value::<api::apple::Taken>(serde_json::json!(state))
+            .ok()
+            .map(api::apple::Taken::is_final)
+    };
+    for state in ["solo", "lapsed", "other_account"] {
+        assert_eq!(taken(state), Some(true), "{state}");
+    }
+    for state in ["waiting", "card"] {
+        assert_eq!(taken(state), Some(false), "{state}");
+    }
+    assert_eq!(taken("gift"), None);
+}
+
+#[test]
 fn hmd_043_the_cloud_errors_of_the_contract() {
     let refusal = |status: u16, body: &str| {
         api::refusal(StatusCode::from_u16(status).unwrap(), body.as_bytes())
