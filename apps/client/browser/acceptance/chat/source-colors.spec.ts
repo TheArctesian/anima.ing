@@ -53,3 +53,69 @@ for (const [width, theme] of [[1280, 'dark'], [390, 'light'], [320, 'dark']] as 
     expect(watch.pageErrors).toEqual([]);
   });
 }
+
+for (const [width, theme] of [[1280, 'dark'], [390, 'light']] as const) {
+  test('Chat recognizes unified changes without a language hint at ' + String(width), async ({ context, page, watch }, info) => {
+    const prompt = 'Give returning members a warmer welcome.';
+    const revised = [
+      'export function greet(name: string) {',
+      '  const first = name.split(" ")[0];',
+      '  return `Welcome back, ${first}!`;',
+      '}',
+    ].join('\n');
+    const change = [
+      '--- a/greet.ts', '+++ b/greet.ts', '@@ -1,3 +1,4 @@',
+      ' export function greet(name: string) {',
+      '-  return "Hello, " + name;',
+      '+  const first = name.split(" ")[0];',
+      '+  return `Welcome back, ${first}!`;', ' }',
+    ].join('\n');
+    const reply = ['Use their first name to keep the greeting personal.', '', '~~~typescript', revised, '~~~',
+      '', 'Here’s what changed in `greet.ts`.', '', '~~~', change, '~~~'].join('\n');
+    await page.setViewportSize({ width, height: 900 });
+    await installDesktopShell(context, { ...EVERY_STATE, plainChat: { model: 'Qwen Coder', prompt, reply } });
+    await page.addInitScript(value => localStorage.setItem('anima.theme', value), theme);
+    await page.goto('/code');
+    await page.getByRole('button', { name: 'Chat mode', exact: true }).click();
+    const editor = page.getByRole('textbox', { name: 'Message' });
+    await editor.fill(prompt);
+    await editor.press('Enter');
+    const blocks = page.getByRole('article').locator('pre code');
+    await expect(blocks.first().locator('.syntax')).toBeVisible();
+    await expect(page.getByText('diff', { exact: true })).toBeVisible();
+    await expect(blocks.last().locator('.added')).toHaveCount(2);
+    await expect(blocks.last().locator('.removed')).toHaveCount(1);
+    expect(await blocks.allTextContents()).toEqual([revised, change]);
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: info.outputPath('greeting.png'), scale: 'css', animations: 'disabled' });
+    expect(watch.pageErrors).toEqual([]);
+  });
+}
+
+test('Chat keeps filenames neutral between unified patches without git separators', async ({ context, page, watch }, info) => {
+  const prompt = 'Show changes to both greeting files.';
+  const change = [
+    '--- a/greet.ts', '+++ b/greet.ts', '@@ -1 +1 @@',
+    '-const title = "Hi";', '+const title = "Welcome";',
+    '--- a/message.txt', '+++ b/message.txt', '@@ -1,2 +1,2 @@',
+    ' Greeting', '--- old text', '+++ new text',
+  ].join('\n');
+  const reply = ['~~~', change, '~~~'].join('\n');
+  await installDesktopShell(context, { ...EVERY_STATE, plainChat: { model: 'local-model', prompt, reply } });
+  await page.goto('/code');
+  await page.getByRole('button', { name: 'Chat mode', exact: true }).click();
+  const editor = page.getByRole('textbox', { name: 'Message' });
+  await editor.fill(prompt);
+  await editor.press('Enter');
+  await expect(page.getByRole('button', { name: 'Copy code', exact: true })).toBeVisible();
+  const diff = page.getByRole('article').locator('pre code');
+  await expect(diff).toBeInViewport({ ratio: 1 });
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: info.outputPath('multi-file.png'), scale: 'css', animations: 'disabled' });
+  expect(await diff.textContent()).toBe(change);
+  expect(await diff.locator('.file').allTextContents()).toEqual(['--- a/greet.ts', '+++ b/greet.ts', '--- a/message.txt', '+++ b/message.txt']);
+  expect(await diff.locator('.hunk').allTextContents()).toEqual(['@@ -1 +1 @@', '@@ -1,2 +1,2 @@']);
+  expect(await diff.locator('.removed').allTextContents()).toEqual(['-const title = "Hi";', '--- old text']);
+  expect(await diff.locator('.added').allTextContents()).toEqual(['+const title = "Welcome";', '+++ new text']);
+  expect(watch.pageErrors).toEqual([]);
+});
