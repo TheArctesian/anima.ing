@@ -185,3 +185,42 @@ test('H59: no matching containers is an unavailable impact, never an observed em
   expect(fixture.requests).toEqual([]);
   expect(watch.pageErrors).toEqual([]);
 });
+
+test('H59: a lost removal response stays unverified when the dialog reopens', async ({ page, watch }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const fixture = await removal(page, 'lost');
+  await page.goto(machine);
+  const opener = page.getByRole('button', { name: 'Remove mosaic' });
+  await opener.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Remove mosaic' });
+  await expect(dialog).toContainText('None returned for this application and machine.');
+  await dialog.getByRole('checkbox', { name: /Also delete/ }).check();
+  await dialog.getByRole('checkbox', { name: /Also remove/ }).check();
+  await dialog.getByRole('textbox').fill('mosaic');
+  const submit = dialog.getByRole('button', { name: 'Remove mosaic' });
+  const expected = [{ input: { ...input, volumes: true, images: true } }];
+  try {
+    await submit.press('Enter');
+    await expect.poll(() => fixture.requests).toEqual(expected);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+  } finally {
+    fixture.release();
+  }
+  const alert = dialog.getByRole('alert');
+  await expect(alert).toContainText('The Hub did not confirm the request.');
+  await dialog.getByRole('button', { name: 'Close' }).press('Enter');
+  await expect(opener).toBeFocused();
+  await opener.press('Enter');
+  await expect(alert).toContainText('Check application History before submitting another removal.');
+  await expect(dialog.getByRole('textbox')).toHaveCount(0);
+  await expect(submit).toHaveCount(0);
+  await capture(page, dialog, 'lost-response');
+  await page.keyboard.press('Escape');
+  await expect(opener).toBeFocused();
+  expect(fixture.requests).toEqual(expected);
+  expect(fixture.reads).toEqual([]);
+  expect(watch.pageErrors).toEqual([]);
+});

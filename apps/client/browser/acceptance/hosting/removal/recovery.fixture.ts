@@ -18,7 +18,7 @@ const reference = { applicationId, deviceId, name: 'Mosaic site', id: 'route1' }
 const receipt = { ...input, id: '0190a000-0000-7000-8002-000000000099', deviceId, state: 'queued', reason: null, removed: null };
 const error = (route: Route) => route.fulfill({ json: { errors: [{ message: 'Temporarily unavailable.', extensions: { code: 'CONFLICT' } }] } });
 
-export async function removal(page: Page, mode: 'managed' | 'mismatch' | 'unmanaged' | 'empty' = 'managed') {
+export async function removal(page: Page, mode: 'managed' | 'lost' | 'mismatch' | 'unmanaged' | 'empty' = 'managed') {
   const mismatch = mode === 'mismatch';
   const containers = mode === 'unmanaged' ? [{ ...member, managedApplicationId: null }] : [member];
   let release: (() => void) | undefined;
@@ -45,14 +45,18 @@ export async function removal(page: Page, mode: 'managed' | 'mismatch' | 'unmana
   });
   await onOperations(page, ['HostingRemovalRoutes'], route => {
     routes++;
-    if (!mismatch && routes === 1) return error(route);
+    if (!mismatch && mode !== 'lost' && routes === 1) return error(route);
     const foreign = { ...reference, id: 'route2', name: 'Other site', deviceId: 'other' };
     const applicationRoutes = routes === 2 ? [reference, foreign] : [];
     return route.fulfill({ json: { data: { applicationRoutes } } });
   });
-  await onOperations(page, ['HostingQueueRemoval'], route => {
+  await onOperations(page, ['HostingQueueRemoval'], async route => {
     const body = route.request().postDataJSON() as { variables: unknown };
     requests.push(body.variables);
+    if (mode === 'lost') {
+      await pending;
+      return route.abort('failed');
+    }
     const queueApplicationRemove = mismatch ? { ...receipt, volumes: true } : receipt;
     return route.fulfill({ json: { data: { queueApplicationRemove } } });
   });
