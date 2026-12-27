@@ -58,7 +58,9 @@ async function protectDraft(page: Page, width: number, size: string, theme: stri
     expect(await action.evaluate(node => {
       const range = document.createRange();
       range.selectNodeContents(node);
-      return new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size;
+      // Firefox includes a zero-area rectangle for the trailing Svelte marker.
+      const text = [...range.getClientRects()].filter(rect => rect.width > 0 && rect.height > 0);
+      return new Set(text.map(rect => Math.round(rect.top))).size;
     })).toBe(1);
   }
   await capturePhone(page, width, 'discard.png');
