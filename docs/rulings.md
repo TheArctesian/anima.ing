@@ -10758,3 +10758,17 @@ contract, records them and lists them in its report. R-919 says this for a diffe
 - Nothing changes for a client, a hub or a gateway that does not know the pair. Each gets the pictures of before.
 - The session chose the codec: H.264 with OpenH264, built from its source (OD-DRS5 of [direct-sessions-plan.md](plans/direct-sessions-plan.md)). The licence of the
   patents is open (OD-DRS6).
+
+## R-974 — The iPhone and iPad application sells Solo through Apple
+
+Operator, 2026-12-27, first-hand in the chat of the session of the App Store release. The question: how the iPhone application
+treats the paid Solo plan, because Settings links to the page of the account that sells it (Guidelines 3.1.1 and 3.1.3 of the
+App Store review). The options: A (recommended by the session), no link and no text about payment in the iPhone and iPad
+application; B, keep the links and release in the United States only at first; C, sell Solo as a purchase of Apple in the
+application. The operator wrote: "C"
+
+It decides: a person can buy Solo in the iPhone and iPad application with a subscription of Apple. The sale on the account
+site stays, and a hub on Solo is the same hub whichever way it was paid for.
+
+It does not decide: the price in the App Store, the sale of extra use or of a different plan through Apple, or the change of
+a server or a production deploy. Each of these gets its own yes. The price is not written in this repository (R-434).

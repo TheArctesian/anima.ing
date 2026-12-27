@@ -6,6 +6,8 @@ use std::path::PathBuf;
 
 use zeroize::Zeroizing;
 
+use crate::output::look::{Look, Symbols};
+
 /// `Debug` is not derived: `token` is a secret.
 pub struct Environment {
     /// `ANIMA_HUB` (CMD-013).
@@ -18,6 +20,8 @@ pub struct Environment {
     pub config_dir: Option<PathBuf>,
     /// `NO_COLOR` is set and not empty (CMD-027).
     pub no_colour: bool,
+    /// What the terminal can draw, from `TERM` and the locale.
+    pub symbols: Symbols,
     pub terminals: Terminals,
 }
 
@@ -42,11 +46,35 @@ impl Environment {
             token_file: value("ANIMA_TOKEN_STORE").is_some_and(|value| value == "file"),
             config_dir: process_config_dir(),
             no_colour: value("NO_COLOR").is_some(),
+            symbols: Symbols::of(
+                std::env::var("TERM").ok().as_deref(),
+                ["LC_ALL", "LC_CTYPE", "LANG"]
+                    .into_iter()
+                    .find_map(value)
+                    .and_then(|locale| locale.into_string().ok())
+                    .as_deref(),
+            ),
             terminals: Terminals {
                 stdin: std::io::stdin().is_terminal(),
                 stdout: std::io::stdout().is_terminal(),
                 stderr: std::io::stderr().is_terminal(),
             },
+        }
+    }
+
+    /// `terminal`: whether the stream is one (CMD-027).
+    #[must_use]
+    pub fn look(&self, terminal: bool) -> Look {
+        if !terminal || self.symbols == Symbols::None {
+            return Look::PLAIN;
+        }
+        Look {
+            colour: !self.no_colour,
+            symbols: self.symbols,
+            columns: crossterm::terminal::size()
+                .ok()
+                .map(|(columns, _)| usize::from(columns))
+                .filter(|columns| *columns > 0),
         }
     }
 }

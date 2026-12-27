@@ -13,10 +13,25 @@
   const { control }: Props = $props();
   const hearing = $derived(control.hearing);
   const microphone = $derived(control.status?.microphone);
+
+  // Keep keyboard focus with its instructions when the whole step fits.
+  // A pointer press must not move the button before the click arrives.
+  function revealStep(event: FocusEvent & { currentTarget: HTMLLIElement }) {
+    const row = event.currentTarget;
+    const target = event.target;
+    if (!(target instanceof HTMLElement) || !target.matches(':focus-visible')) return;
+    requestAnimationFrame(() => {
+      if (target !== document.activeElement) return;
+      const panel = row.closest('[role="dialog"]');
+      if (panel && row.offsetHeight <= panel.clientHeight) {
+        row.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+    });
+  }
 </script>
 
 {#snippet step(number: number, done: boolean, title: string, body: Snippet)}
-  <li>
+  <li onfocusin={revealStep}>
     <span class="number" class:done>{#if done}<Icon name="carbon:checkmark" size="sm" />{:else}{number}{/if}</span>
     <div class="step">
       <strong>{title}</strong>
