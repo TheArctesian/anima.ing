@@ -18,6 +18,7 @@ pub mod report;
 pub mod runner;
 pub(crate) mod session_changes;
 pub mod sessions;
+pub mod terms;
 pub mod threads;
 pub mod usage;
 #[cfg(unix)]
@@ -48,6 +49,10 @@ pub enum AgentCommand {
     /// Show the state of the runner of the hub that runs bots: its version, slots, programs,
     /// limits and route out, and why it takes no run when it takes none.
     Runner(crate::bots::RunnerArgs),
+    /// Read, confirm or withdraw the vendor terms of an agent on a device. A thread starts
+    /// through the hub only after a person confirmed them there.
+    #[command(subcommand)]
+    Terms(terms::TermsCommand),
     /// Sum the sessions, prompts, tool calls and tokens of Claude Code and Codex, with an
     /// estimate of their cost.
     Usage(usage::UsageArgs),
@@ -180,6 +185,7 @@ impl AgentCommand {
             Self::Remote { command } => command.run(invocation).await,
             Self::Bot { command } => command.run(invocation).await,
             Self::Runner(args) => args.run(invocation).await,
+            Self::Terms(command) => command.run(invocation).await,
             Self::Usage(args) => args.run(invocation).await,
             Self::Sessions(args) => args.run(invocation).await,
             Self::Threads(args) => args.run(invocation).await,

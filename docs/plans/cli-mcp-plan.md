@@ -360,8 +360,8 @@ For TC7 W3, [the Code proposal, Section 6.0.2](../proposals/agent-threads.md#602
   notification channel (its address can hold a secret). `anima_check_update` does not replace
   the config of any HTTP check or SNMP check: the check read does not show an HTTP request body,
   so such a check may hold a secret that a new config would drop.
-- **MCP-005.** No tool makes a trust decision: accept a host key or a certificate. A person does
-  that, in the client or with the command line.
+- **MCP-005.** No tool makes a trust decision: accept a host key or a certificate, or confirm the vendor terms of an
+  agent on a device (`anima code terms`, THR-233, R-975). A person does that, in the client or with the command line.
 - **MCP-006.** No tool opens a session or runs a command on a device. This is a rule of the tools and not of the agent:
   an agent may run `anima ssh DEVICE -- COMMAND` from a shell (MCP-060). Exception
   (R-243, "Multiplexer Q2: automatic for all work."): a tool may start work of a fixed type, or an
