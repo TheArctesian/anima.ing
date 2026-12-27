@@ -365,7 +365,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-186 | one VNC monitor at a time on iPad and desktop |
 | HT-171-touch | VNC and RDP with touch on iPadOS and Android |
 | HT-193 | the iPhone app is back on the network a few seconds after it comes back from the background |
-| HT-NEW-applesolo | Solo through Apple in the iPhone and iPad application (M5-10, R-NEW-applesolo) |
+| HT-NEW-applesolo | Solo through Apple in the iPhone and iPad application (M5-10, R-974) |
 | HT-NEW-appdelete | Delete account, the privacy policy and support in the iPhone application (M3-11, R-701) |
 | HT-451 | the notice of a newer version on an iPhone and an Android phone with an older build (UPD-017, RLS-006, R-896; task U20) |
 | HT-194 | the scroll wheel of the trackpad and the motion of the connection steps on an iPhone |

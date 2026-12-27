@@ -154,7 +154,7 @@ describe('LineChart: text and legend (D-1)', () => {
     apps.push(mount(LineChart, { target: document.body, props: { title: 'Cost', series, span, axis: 'open', format: String, zone: 'utc' } }));
     const first = document.querySelector<HTMLElement>('.times span');
     expect(first?.textContent).toBe('Thu 12');
-    expect(Number.parseFloat(first?.style.insetInlineStart ?? '')).toBeCloseTo(100 / 6);
+    expect(Number.parseFloat(first?.style.getPropertyValue('--tick') ?? '') * 100).toBeCloseTo(100 / 6, 5);
     vi.restoreAllMocks();
   });
 

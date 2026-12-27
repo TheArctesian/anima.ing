@@ -10759,7 +10759,7 @@ contract, records them and lists them in its report. R-919 says this for a diffe
 - The session chose the codec: H.264 with OpenH264, built from its source (OD-DRS5 of [direct-sessions-plan.md](plans/direct-sessions-plan.md)). The licence of the
   patents is open (OD-DRS6).
 
-## R-NEW-applesolo — The iPhone and iPad application sells Solo through Apple
+## R-974 — The iPhone and iPad application sells Solo through Apple
 
 Operator, 2026-12-27, first-hand in the chat of the session of the App Store release. The question: how the iPhone application
 treats the paid Solo plan, because Settings links to the page of the account that sells it (Guidelines 3.1.1 and 3.1.3 of the

@@ -618,7 +618,7 @@ Do not use a subscription sign-in for this check until the operator decides OD-S
 - Turn Wi-Fi off, so that the iPhone uses the mobile network. Switch to a different app for 1 minute and come back. Expected: the same result as after the lock.
 - If the banner shows, read it. Expected: "Hosted by Anima.ing", not an address such as 127.0.0.1, and "Check this device's network".
 
-### HT-NEW-applesolo: Solo through Apple in the iPhone and iPad application (M5-10, R-NEW-applesolo)
+### HT-NEW-applesolo: Solo through Apple in the iPhone and iPad application (M5-10, R-974)
 
 Built: on the branch `mobile/apple-solo`. Plan and billing in Settings of a hosted hub sells Solo with StoreKit
 (`apps/client/src/lib/hosted/apple/`, `apps/desktop/account-session/ios/Sources/Purchases.swift`,
