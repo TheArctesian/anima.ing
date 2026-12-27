@@ -13,6 +13,7 @@ import { installCodeAnswers, THREAD } from './answers';
 
 // The Code screens of TH223 and TH225 at the width of a phone and of a narrow window (TH226). Runs with `GALLERY_CODE_PHONE=1`.
 
+const DESKTOP = fileURLToPath(new URL('../../../gallery-shots/code-narrow-desktop/', import.meta.url));
 const FOLDER = fileURLToPath(new URL('../../../gallery-shots/code-phone/', import.meta.url));
 const SIZES = [{ width: 390, height: 844 }, { width: 720, height: 900 }] as const;
 const THEMES: readonly ThemeName[] = ['dark', 'light'];
@@ -104,10 +105,10 @@ const SCREENS: readonly { readonly name: string; readonly open: (page: Page) => 
 for (const theme of THEMES) {
   for (const size of SIZES) {
     const folder = `${theme}-narrow-desktop-${String(size.width)}`;
-    test.describe(`code-phone-${folder}`, () => {
-      test.skip(process.env['GALLERY_CODE_PHONE'] !== '1', 'The phone pictures of the Code page are made only when asked.');
+    test.describe(`code-${folder}`, () => {
+      test.skip(process.env['GALLERY_CODE_PHONE'] !== '1', 'The narrow desktop pictures of Code are made only when asked.');
       test.use({ viewport: size, colorScheme: theme, hasTouch: true });
-      test.beforeAll(() => mkdirSync(`${FOLDER}${folder}`, { recursive: true }));
+      test.beforeAll(() => mkdirSync(`${DESKTOP}${folder}`, { recursive: true }));
       SCREENS.forEach((screen, index) => {
         const file = `${String(index + 1).padStart(2, '0')}-${screen.name}.png`;
         test(file, async ({ page }) => {
@@ -115,7 +116,7 @@ for (const theme of THEMES) {
           await screen.open(page);
           await page.evaluate(() => document.fonts.ready);
           await page.waitForTimeout(400);
-          await page.screenshot({ path: `${FOLDER}${folder}/${file}` });
+          await page.screenshot({ path: `${DESKTOP}${folder}/${file}` });
         });
       });
     });
