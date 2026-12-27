@@ -207,3 +207,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `57fc3ad4ec26b1fc8be6f0d804be130184a2199d` (2026-12-27, TH157), by source and with the phone Code browser checks in WebKit, after the merge of `dev` at `16abbaac0f`. Each screen file is the file of that commit or the file of this branch before the merge, and the comparisons above cover both. No new picture was made.
 
 - Compared: `fa2130a1008b1ab0705657aa041efc67d0a216d6` (2026-12-28, DS-14, M5-10). Compared the WebKit 320 px wrong-account result at 200 percent text before and after a resize. The last lines previously fell behind phone navigation. The full result now stays above the bar when Restore unlocks. Terms keeps focus and its scroll position if the reader has moved there. All 15 synthetic browser cases passed, including Android without Apple actions. No purchase or external store request.
+
+- Compared: `7e32292c971ef700c3ca9589bb23d6bdc67d9031` (2026-12-28, DS-14). Reviewed the merged phone Settings Restore flow in WebKit. The wrong-account explanation remains visible below the focused Restore purchases button and above bottom navigation.
