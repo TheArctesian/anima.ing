@@ -12,3 +12,5 @@ apps/desktop/remote-display/ios/Engine/**
 apps/client/src/lib/metrics/daemon/release.json
 os/console/tokens.css
 link/third_party/tailcat/**
+crates/vp8/config/**
+crates/vp8/libvpx/**
