@@ -66,6 +66,8 @@
 
 <style>
   details { min-inline-size: 0; overflow-wrap: anywhere; }
+  details[open] > :not(summary) { margin-block-start: var(--space-2); }
+  details > small { display: block; }
   summary { cursor: pointer; align-content: center; }
   div { display: flex; gap: var(--space-2); flex-wrap: wrap; }
   label { display: grid; gap: var(--space-1); }
