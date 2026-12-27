@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from '../../../test-hub';
 import { installDesktopShell } from '../../../gallery/threads/desktop-shell';
 import { expectPhoneFrame } from '../../../gallery/code-phone/phone-frame';
@@ -19,6 +20,20 @@ const thread = {
     { sequence: '2', content: { change: 'said', event: { kind: 'message', text: reply } } },
   ], lastSequence: '2',
 };
+
+async function expectSignedSource(page: Page) {
+  const messages = page.getByRole('list', { name: 'Recent messages' });
+  await expect(messages.locator('.syntax')).toBeVisible();
+  const colors = await messages.locator('.syntax span').evaluateAll(spans =>
+    new Set(spans.map(span => getComputedStyle(span).color)).size);
+  expect(colors).toBeGreaterThanOrEqual(3);
+  for (const [name, main, other] of [['added', 1, 0], ['removed', 0, 1]] as const) {
+    const rgb = await messages.locator('.' + name).evaluate(line => getComputedStyle(line).color.match(/\d+/gu)?.map(Number));
+    expect(rgb?.[main]).toBeGreaterThan(rgb?.[other] ?? 255);
+  }
+  await expect(messages.locator('.removed')).toHaveText('-  return "Hi, " + name;');
+  await expect(messages.locator('.added')).toHaveText('+  return `Welcome back, ${name}!`;');
+}
 
 for (const [device, width, theme, userAgent] of devices) {
   test.describe(device + ' Code', () => {
@@ -53,17 +68,7 @@ for (const [device, width, theme, userAgent] of devices) {
         return route.fulfill({ json: { data: { agentThread: thread } } });
       });
       await page.goto('/code?thread=attention');
-      const messages = page.getByRole('list', { name: 'Recent messages' });
-      await expect(messages.locator('.syntax')).toBeVisible();
-      const colors = await messages.locator('.syntax span').evaluateAll(spans =>
-        new Set(spans.map(span => getComputedStyle(span).color)).size);
-      expect(colors).toBeGreaterThanOrEqual(3);
-      for (const [name, main, other] of [['added', 1, 0], ['removed', 0, 1]] as const) {
-        const rgb = await messages.locator('.' + name).evaluate(line => getComputedStyle(line).color.match(/\d+/gu)?.map(Number));
-        expect(rgb?.[main]).toBeGreaterThan(rgb?.[other] ?? 255);
-      }
-      await expect(messages.locator('.removed')).toHaveText('-  return "Hi, " + name;');
-      await expect(messages.locator('.added')).toHaveText('+  return `Welcome back, ${name}!`;');
+      await expectSignedSource(page);
       await expect(page.getByRole('textbox', { name: 'Follow-up' })).toBeVisible();
       await expectPhoneFrame(page);
       await page.evaluate(() => document.fonts.ready);
