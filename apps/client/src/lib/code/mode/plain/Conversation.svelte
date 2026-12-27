@@ -5,6 +5,7 @@
   import Modal from '$lib/forms/modal/Modal.svelte';
   import { localPicker } from '../local.svelte';
   import type { MenuEntry } from '../../kit/menu';
+  import Starters from './composer/Starters.svelte';
   import Composer from './composer/Composer.svelte';
   import Notices from './composer/Notices.svelte';
   import Exchange from './view/Exchange.svelte';
@@ -195,6 +196,13 @@
     <Composer bind:this={composer} {chat} onask={ask} />
     {#if empty}{@render notices()}{/if}
   </form>
+  {#if empty}
+    <div class="below">
+      {#if !chat.draft && !chat.files.items.length && chat.model && !chat.storageIssue && !chat.listProblem}
+        <Starters onpick={(prompt) => composer?.start(prompt)} />
+      {/if}
+    </div>
+  {/if}
 </section>
 
 <Modal open={chat.sharing !== ''} title={destination ? `Send to ${destination.provider}?` : 'Share chat context?'} preset="sm" onClose={() => (chat.sharing = '')}>
@@ -294,9 +302,10 @@
   .empty .composer { gap: var(--space-4); }
 
   /* The room below is not part of the composer, which would then reach out of the window while it moves. */
-  .empty::after {
+  .below {
     flex: 1 1 0;
-    content: '';
+    min-block-size: 0;
+    container: suggestions / size;
   }
 
   /* Out of the layout and tied to the composer, so it can fade while the composer moves. */

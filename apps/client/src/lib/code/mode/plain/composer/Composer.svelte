@@ -27,6 +27,12 @@
     editor?.focus();
   }
 
+  export function start(prompt: string): void {
+    if (chat.draft || held) return;
+    editor?.focus();
+    editor?.insert(prompt);
+  }
+
   function send(): void {
     // Send preserves the editor caret. After closing the picker, Enter must not reopen it.
     actions.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]:focus')?.blur();
@@ -79,14 +85,11 @@
     border: var(--border-thin) solid var(--code-composer-line);
     --corner: min(var(--space-5), 22px);
     border-radius: var(--corner);
-    background: var(--surface-toolbar);
+    background: var(--code-composer-surface);
     box-shadow: var(--elevation-soft);
   }
 
   .body {
-    background: var(--code-composer-surface);
-    box-shadow: 0 var(--border-thin) var(--border-subtle);
-    border-radius: calc(var(--corner) - var(--border-thin)) calc(var(--corner) - var(--border-thin)) var(--space-3) var(--space-3);
     padding: var(--code-composer-pad-start) var(--code-composer-pad-inline) var(--code-composer-pad-end);
   }
 
@@ -95,7 +98,7 @@
     outline-offset: calc(var(--border-thin) * -1);
   }
 
-  .over, .over .body {
+  .over {
     border-color: var(--accent);
     background: var(--accent-tint);
   }
@@ -107,6 +110,8 @@
   }
 
   .tools {
+    border-radius: var(--radius-pill);
+    background: var(--surface-toolbar);
     display: flex;
     align-items: center;
   }
@@ -116,7 +121,7 @@
     flex-wrap: wrap;
     gap: var(--space-1);
     align-items: center;
-    padding: var(--space-1) var(--space-2);
+    padding: var(--space-1) var(--space-2) var(--space-2);
   }
 
   @media (any-pointer: coarse), (width < 40rem) {
@@ -181,7 +186,8 @@
   }
 
   .actions :global(.send[aria-disabled='true']) {
-    background: var(--surface-raised);
+    background: var(--surface-toolbar);
+    color: var(--accent);
   }
 
   .actions {
