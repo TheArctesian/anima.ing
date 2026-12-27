@@ -1,4 +1,4 @@
-import type { BrowserContext } from '@playwright/test';
+import type { BrowserContext, Locator } from '@playwright/test';
 import { expect, test } from '../../../test-hub';
 import { installDesktopShell } from '../../../gallery/threads/desktop-shell';
 import { expectClearReturn, expectRestoredEnd } from '../scroll-return';
@@ -20,6 +20,16 @@ async function install(context: BrowserContext) {
       { thread, seq: 3, change: 'said', event: { kind: 'turn_ended', outcome: 'completed', source_turn: 'review-complete' } },
     ],
   });
+}
+
+async function checkBoundaryKeys(lane: Locator) {
+  // Keep the keyboard on the lane through both boundary keys.
+  await lane.press('Home');
+  await expect.poll(() => lane.evaluate(node => node.scrollTop)).toBe(0);
+  await expect(lane).toBeFocused();
+  await lane.press('End');
+  await expectRestoredEnd(lane, false);
+  await expect(lane).toBeFocused();
 }
 
 test.use({ signedIn: true, hasTouch: true, reducedMotion: 'reduce' });
@@ -65,13 +75,7 @@ for (const [width, scale, theme] of [[320, 200, 'dark'], [390, 100, 'light']] as
       await expect(finalLine).toBeInViewport({ ratio: 1 });
       await expect(draft).toHaveText('Review.');
     }
-    // Keep the keyboard on the lane through both boundary keys.
-    await lane.press('Home');
-    await expect.poll(() => lane.evaluate(node => node.scrollTop)).toBe(0);
-    await expect(lane).toBeFocused();
-    await lane.press('End');
-    await expectRestoredEnd(lane, false);
-    await expect(lane).toBeFocused();
+    await checkBoundaryKeys(lane);
     const long = 'Review the latest changes and compare every release check before merging.';
     await draft.fill(long);
     await expect(draft).toHaveText(long);
