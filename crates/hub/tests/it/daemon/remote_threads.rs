@@ -281,4 +281,5 @@ mod one_click;
 mod retained;
 mod runner_claims;
 mod session_starts;
+mod terms;
 mod thread_tiers;

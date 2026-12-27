@@ -38,3 +38,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `4a41c8c1914b11379c31347c1866598fb363a446` (2026-12-26). WebKit. The enlarged rail keeps the selected destination and session count visible. The sessions panel retains separate Stop buttons in landscape. The paused log strip keeps its counts at double text size. 27 browser checks passed across three engines.
 
 - Compared: `9bca8711b49e203adc9663fbaf4f822d5a98a9a0` (2026-12-27). WebKit. At double text size the matching mac-mini sessions now show 10:01:27 and 10:01:03 beside the device name while the other session retains the short time. The last Stop button receives visible focus and landscape touch targets measure at least 44px. 24 browser checks passed across three engines.
+
+- Compared: `83db01ce332bf6145d7272523bfa2b0207dc5513` (2026-12-28, EXT-001). Compared the narrow bar in WebKit at 800 px. Extensions stays selected on the rail while the list reflows around Personal map at doubled text.
