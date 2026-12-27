@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { isMobile } from '$lib/platform/mobile';
   import { capabilities } from '$lib/platform/platform';
 
   interface Props {
@@ -36,7 +37,7 @@
   class:panels={keepsPanelRoom}
   class:keeps={clearsWindowControls && frameless}
   data-code-band
-  data-tauri-drag-region="deep"
+  data-tauri-drag-region={isMobile(navigator) ? undefined : 'deep'}
 >
   {#if start}<div class="part">{@render start()}</div>{/if}
   <div class="middle">{@render children?.()}</div>

@@ -209,7 +209,12 @@
     }
     await refresh();
   }
+  let panel: HTMLElement;
   onMount(() => {
+    // The launch draft can be scrolled down when the workspace replaces it.
+    if (phone && panelPage.active && panel.getBoundingClientRect().top < 0) {
+      panel.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }
     const retry = () => { void reconnect(); };
     window.addEventListener('online', retry);
     document.addEventListener('visibilitychange', retry);
@@ -225,15 +230,17 @@
   });
 </script>
 
-<section class="node-code" class:phone aria-label="Code on a node">
+<section bind:this={panel} class="node-code" class:phone aria-label="Code on a node">
   <TopBand clearsWindowControls clearsWindowButtons>
     {#snippet start()}
-      {#if onlocal}<Tooltip text={returnLabel} side="below"><IconButton label={returnLabel} icon={phone ? 'x' : 'laptop'} onclick={onlocal} /></Tooltip>{/if}
-      <CodeIcon name="server" />
+      {#if onlocal}<Tooltip text={returnLabel} side="below"><IconButton label={returnLabel} icon={phone ? 'chevron-left' : 'laptop'} onclick={onlocal} /></Tooltip>{/if}
+      {#if !phone}<CodeIcon name="server" />{/if}
     {/snippet}
     {#if phone}
       <button type="button" class="node-secondary node-settings" aria-expanded={showSettings} onclick={() => { showSettings = !showSettings; }}>
-        {showSettings ? 'Close settings' : machineNames.get(device) ?? 'Node settings'} <span aria-hidden="true">{showSettings ? '▴' : '▾'}</span>
+        <CodeIcon name="settings-2" />
+        <span>{showSettings ? 'Close settings' : machineNames.get(device) ?? 'Node settings'}</span>
+        <CodeIcon name={showSettings ? 'chevron-up' : 'chevron-down'} />
       </button>
     {:else}<span>Code · Nodes</span>{/if}
     {#snippet end()}<Tooltip text="Refresh nodes" side="below"><IconButton label="Refresh nodes" icon="refresh-cw" disabled={loading} onclick={() => void reconnect()} /></Tooltip>{/snippet}

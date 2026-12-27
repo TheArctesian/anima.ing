@@ -28,15 +28,43 @@
 .node-provider-heading { display: flex; align-items: center; gap: var(--space-2); }
 .node-provider-code { font-size: var(--text-lg); letter-spacing: .12em; user-select: all; }
 
+/* Growing the node inventory must not anchor the page to the composer below it. */
+.node-code.phone { overflow-anchor: none; }
 .node-layout.phone { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
 .node-layout.phone .node-picker { max-block-size: 45dvh; }
+.node-layout.phone .node-picker label { min-inline-size: min(100%, 10rem); grid-template-columns: minmax(0, 1fr); }
 .node-layout.phone .node-conversation { grid-row: 2; }
 
 .node-code.phone :is(button, select, input, summary) { min-block-size: var(--target-min-touch); }
 .node-code.phone :is(button, select, input) { max-inline-size: 100%; box-sizing: border-box; }
 .node-code.phone :is(input, select, textarea) { font-size: max(1rem, var(--text-lg)); }
-.node-code.phone .node-settings { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.node-code.phone .node-composer textarea { min-block-size: var(--target-min-touch); block-size: 4rem; }
+.node-code.phone [data-code-band] {
+  container: node-toolbar / inline-size;
+  padding-inline: var(--space-1);
+  gap: var(--space-1);
+  --icon-sm: min(var(--icon-lg), 24px);
+}
+
+.node-code.phone [data-code-band] button {
+  min-inline-size: var(--target-min-touch);
+  border-radius: var(--radius-pill);
+}
+
+.node-code.phone .node-settings {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-inline: auto;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+}
+
+.node-settings span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+@container node-toolbar (inline-size < 18rem) {
+  .node-settings span { position: absolute; inline-size: 1px; block-size: 1px; clip-path: inset(50%); }
+}
+.node-code.phone .node-composer textarea { resize: none; min-block-size: var(--target-min-touch); block-size: 4rem; }
 .node-code.phone .node-deliveries { min-block-size: 0; overflow-wrap: anywhere; }
 .node-code.phone .node-conversation { overflow: auto; }
 .node-code.phone .node-composer { flex-shrink: 0; }
