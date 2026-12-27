@@ -16,7 +16,12 @@ interface Submission {
   answer: { decision: string };
 }
 
-async function approval(page: Page, subject: string, details: string, queued = false) {
+interface Queue {
+  reply: Promise<'recorded' | 'refused'>;
+  reordered: boolean;
+}
+
+async function approval(page: Page, subject: string, details: string, queued: boolean | Queue = false) {
   await installDesktopShell(page.context(), EVERY_STATE);
   await installCodeAnswers(page.context());
   const sent: Submission[] = [];
@@ -36,11 +41,13 @@ async function approval(page: Page, subject: string, details: string, queued = f
     if (query.includes('MobileRemoteAnswer')) {
       sent.push(variables.input);
       return route.fulfill({ json: { data: { answerAgentThreadRequest: {
-        command: variables.input.command, state: 'recorded', cause: null,
+        command: variables.input.command, state: typeof queued === 'object' ? await queued.reply : 'recorded', cause: null,
       } } } });
     }
     if (!query.includes('MobileRemoteControl')) return route.fallback();
-    return route.fulfill({ json: { data: { agentThreadControl: { thread: 'attention', offer } } } });
+    const current = typeof queued === 'object' && queued.reordered
+      ? { ...offer, revision: 2, requests: [...offer.requests].reverse() } : offer;
+    return route.fulfill({ json: { data: { agentThreadControl: { thread: 'attention', offer: current } } } });
   });
   await page.goto('/code?thread=attention');
   return sent;
@@ -183,6 +190,8 @@ for (const [width, theme, userAgent] of phones) for (const enlarged of (width ==
 test.describe('Pending mobile Code approvals', () => {
   test.use({ signedIn: true, hasTouch: true, reducedMotion: 'reduce', viewport: { width: 320, height: 760 }, userAgent: phones[0][2] });
 
+  delayedAnswers();
+
   test('keep decisions separate when two live requests arrive before the thread refresh', async ({ page, watch }, info) => {
     const sent = await approval(page, 'Update the greeting', patch, true);
     const header = page.locator('.conversation-heading summary');
@@ -214,3 +223,43 @@ test.describe('Pending mobile Code approvals', () => {
     expect(watch.pageErrors).toEqual([]);
   });
 });
+
+function delayedAnswers() {
+  for (const outcome of ['recorded', 'refused'] as const) {
+    test('preserve focus during a delayed ' + outcome + ' answer', async ({ page, watch }) => {
+      let release: (() => void) | undefined;
+      const queue: Queue = {
+        reply: new Promise(resolve => { release = () => { resolve(outcome); }; }),
+        reordered: false,
+      };
+      const sent = await approval(page, 'Update the greeting', patch, queue);
+      const region = page.getByRole('region', { name: /Needs you/ });
+      const next = region.getByText('Review the second request', { exact: true });
+      try {
+        await region.getByRole('button', { name: 'Decline' }).press('Enter');
+        await expect.poll(() => sent.length).toBe(1);
+        if (outcome === 'refused') {
+          queue.reordered = true;
+          await page.evaluate(() => window.dispatchEvent(new Event('online')));
+          await expect(next).toBeVisible();
+          await expect(next).not.toBeFocused();
+        } else {
+          const history = page.getByRole('button', { name: 'History', exact: true });
+          await history.focus();
+          await expect(history).toBeFocused();
+          await history.blur();
+          await expect(page.locator('body')).toBeFocused();
+        }
+      } finally {
+        release?.();
+      }
+      const message = outcome === 'recorded' ? 'Previous answer' : 'refused the action';
+      await expect(page.getByRole('status').filter({ hasText: message })).toBeVisible();
+      await expect(next).toBeVisible();
+      await expect(next).not.toBeFocused();
+      await expect(region).toHaveAccessibleName(outcome === 'recorded' ? 'Needs you' : 'Needs you · 1 more');
+      expect(sent).toHaveLength(1);
+      expect(watch.pageErrors).toEqual([]);
+    });
+  }
+}
