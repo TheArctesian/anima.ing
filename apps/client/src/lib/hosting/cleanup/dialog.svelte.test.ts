@@ -48,3 +48,31 @@ it('queues only the chosen classes and retries the same receipt without another 
   expect(queue.mock.calls).toEqual([[{ deviceId: 'd1', what: requested }]]);
   expect(status.mock.calls).toEqual([['p1'], ['p1'], ['p1']]);
 });
+
+it('allows dismissal after a stalled submission without offering to queue it again', async () => {
+  vi.useFakeTimers();
+  try {
+    const onClose = vi.fn();
+    const queue = vi.fn<CleanUpCalls['queue']>(() => new Promise<never>(() => undefined));
+    const calls: CleanUpCalls = {
+      queue, status: vi.fn(),
+      storage: async () => ({ ok: true, value: { images: [], volumes: [], usage: [] } }),
+    };
+    mounted = mount(CleanUpDialog, { target: document.body, props: { calls, machine: { id: 'd1', name: 'nas' }, onClose } });
+    flushSync();
+    button('Clean up')?.click();
+    flushSync();
+    await vi.advanceTimersByTimeAsync(14_999);
+    expect(button('Cancel')?.disabled).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    flushSync();
+    expect(document.body.textContent).toContain('Closing won’t cancel cleanup');
+    expect(button('Clean up')).toBeUndefined();
+    button('Close')?.click();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(queue).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});
