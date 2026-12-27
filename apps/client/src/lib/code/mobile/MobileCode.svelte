@@ -32,10 +32,14 @@
   let machines = $state.raw<ReadonlyMap<string, string>>(new Map());
 
   let edge: Touch | undefined;
-  function begin(event: TouchEvent): void {
+  function begin(event: TouchEvent & { currentTarget: HTMLElement }): void {
     if (!page.active) return;
     const touch = event.touches[0];
-    edge = event.touches.length === 1 && touch && touch.clientX < 24 ? touch : undefined;
+    // The safe inset, page gutter and tablet sidebar are outside this gesture target.
+    edge = undefined;
+    if (!touch || event.touches.length !== 1) return;
+    const offset = touch.clientX - event.currentTarget.getBoundingClientRect().left;
+    if (offset >= 0 && offset < 24) edge = touch;
   }
   function finish(event: TouchEvent): void {
     const start = edge;
