@@ -42,3 +42,52 @@
     --code-composer-icon-button: var(--control-md);
   }
 }
+
+/* The choices of a start (Runs on, the repository) can be wider than a phone: the actions then take a line of their own. */
+[data-code-composer] > .card > .footer {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: var(--space-2);
+  align-items: center;
+  min-inline-size: 0;
+  padding: 0 var(--code-composer-footer-pad) var(--code-composer-footer-pad);
+}
+
+/* On desktop the model and Send can wrap together below the choices. */
+[data-code-composer] > .card > .footer > .actions {
+  display: flex;
+  flex: 1 0 auto;
+  gap: var(--code-composer-actions-gap);
+  align-items: center;
+  justify-content: flex-end;
+  min-inline-size: 0;
+  margin-inline-start: var(--space-2);
+}
+
+/* Allow the model label to give space back to Send, including inside the tooltip. */
+[data-code-composer] > .card > .footer > .actions .root > .anchor,
+[data-code-composer] > .card > .footer > .actions .anchor > .chip {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+@media (width < 40rem) {
+  [data-code-composer] {
+    --code-composer-editor-max: min(13rem, max(24dvh, calc(3lh + 2 * var(--code-composer-editor-pad))));
+    --code-composer-footer-pad: min(var(--space-2), 2.5vw);
+    --code-composer-send: clamp(var(--target-min-touch), var(--control-md), 52px);
+    --code-composer-icon-button: var(--code-composer-send);
+    --code-composer-chip: var(--code-composer-send);
+  }
+
+  [data-code-composer] > .card > .footer > .actions { flex: 1 1 0; margin-inline-start: var(--space-1); }
+  [data-code-composer] > .card > .footer > .actions .anchor > .chip { padding-inline: var(--space-1); overflow: hidden; }
+  [data-code-composer] > .card > .body .code-editor-placeholder {
+    max-block-size: 2lh;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  [data-code-composer] > .card > .footer > .actions .anchor > .chip::after { min-inline-size: var(--target-min-touch); }
+}

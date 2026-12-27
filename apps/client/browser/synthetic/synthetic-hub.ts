@@ -22,6 +22,8 @@ export interface SyntheticHub {
 }
 
 interface Options {
+  readonly monitors?: readonly string[];
+  readonly onRemoteKey?: (frame: string) => void;
   readonly now?: () => Date;
   readonly fixtures?: (loaded: Fixtures) => Fixtures;
   /** Opt in for keyboard tests only. The hub never records terminal contents. */
@@ -84,7 +86,7 @@ export async function installSyntheticHub(context: BrowserContext, options: Opti
       serveTerminal({ state, recording }, socket, options.onTerminalInput);
     },
     '/tunnel': (socket) => {
-      serveGuacamole({ state, recording }, socket);
+      serveGuacamole({ state, recording }, socket, options.monitors, options.onRemoteKey);
     },
   };
   await context.routeWebSocket(/.*/, (socket) => untilClosed(() => serveSocket(socket, servers, refuse), context));

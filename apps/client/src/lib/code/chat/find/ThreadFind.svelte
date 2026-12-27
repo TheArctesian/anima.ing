@@ -88,7 +88,7 @@
   });
 </script>
 
-<div class="search">
+<div class="search" data-thread-find>
   <FindBar {query} {find} onQuery={setQuery} onNext={() => step(1)} onPrevious={() => step(-1)} onRetry={() => rescan(true)} {onClose} bind:input={field} />
   <p>Searches visible text in loaded turns.</p>
 </div>
@@ -102,6 +102,40 @@
     margin-block-start: var(--space-3);
     margin-inline-end: var(--space-3);
     inline-size: min(var(--details-card), calc(100% - var(--space-3) * 2));
+  }
+
+  @container code-workspace (width < 40rem) {
+    .search {
+      --code-control-dense: var(--target-min-touch);
+      inline-size: min(26rem, calc(100% - var(--space-3) * 2));
+    }
+
+    .search :global(.find) {
+      min-block-size: calc(var(--target-min-touch) + var(--space-1));
+    }
+
+    .search :global(input) { min-block-size: var(--target-min-touch); }
+  }
+
+  @container code-workspace (width < 22rem) {
+    .search {
+      margin-inline-end: var(--space-1);
+      inline-size: calc(100% - var(--space-1) * 2);
+    }
+
+    /* Keep the field usable even when the result count reaches 1000/1000+. */
+    .search :global(.find) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) repeat(3, var(--code-control-dense));
+      block-size: auto;
+      padding: var(--space-1);
+    }
+
+    .search :global(input) {
+      grid-column: 1 / -1;
+      padding-inline: var(--space-2);
+      border-block-end: var(--border-thin) solid var(--border-subtle);
+    }
   }
 
   p {

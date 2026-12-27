@@ -31,7 +31,7 @@ impl HostKeyArgs {
         let key = hub.run::<HostKeyAccept>(variables).await?.accept_host_key;
         invocation
             .output
-            .note(&format!("Accepted the SSH host key of {}.", self.device));
+            .done(&format!("Accepted the SSH host key of {}.", self.device));
         invocation.output.data(&key, |key| {
             let mut table = Table::record();
             table.pair("Algorithm", key.algorithm.as_str());
