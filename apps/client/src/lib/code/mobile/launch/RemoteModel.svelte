@@ -1,4 +1,6 @@
 <script lang="ts">
+  import CodeIcon from '../../icons/CodeIcon.svelte';
+  import '../disclosure.css';
   import { validRemoteModel } from '../../nodes/workspace/preference/model';
   import { useHub } from '$lib/hub/context';
   import { remoteModels } from '../api';
@@ -27,7 +29,7 @@
 </script>
 
 <details bind:open>
-  <summary>Model · {model || 'Provider default'}</summary>
+  <summary class="code-phone-disclosure"><span>Model · {model || 'Provider default'}</span><CodeIcon name="chevron-down" /></summary>
   <div role="group" aria-label="Runtime on selected computer">
     {#each runtimes as [label, prefix] (label)}
       <button type="button" {disabled} aria-pressed={runtime === prefix}
@@ -68,10 +70,9 @@
   details { min-inline-size: 0; overflow-wrap: anywhere; }
   details[open] > :not(summary) { margin-block-start: var(--space-2); }
   details > small { display: block; }
-  summary { cursor: pointer; align-content: center; }
   div { display: flex; gap: var(--space-2); flex-wrap: wrap; }
   label { display: grid; gap: var(--space-1); }
-  button, input, summary { min-block-size: var(--target-min-touch); }
+  button, input { min-block-size: var(--target-min-touch); }
   button, input { min-inline-size: 0; background: var(--surface-raised); color: var(--text); padding-inline: var(--space-3); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); font: inherit; }
   button[aria-pressed='true'] { border-color: currentColor; }
   small { color: var(--text-secondary); }
