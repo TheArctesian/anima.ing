@@ -140,7 +140,7 @@
       {/each}
     </fieldset>
     {#if busy}
-      <p class="impact" role="status" {@attach reveal}>{delayed ? 'Still waiting. Closing won’t cancel cleanup. Check the machine before submitting again.' : 'Waiting for the Hub to confirm cleanup…'}</p>
+      <p class="impact" role="status" tabindex="-1" {@attach delayed ? focusResult : reveal}>{delayed ? 'Still waiting. Closing won’t cancel cleanup. Check the machine before submitting again.' : 'Waiting for the Hub to confirm cleanup…'}</p>
     {:else}
       <p class="impact" aria-live="polite">{chosen.length === 0 ? 'Select at least one class.' : 'Cleanup permanently removes eligible items in the selected classes.'}</p>
     {/if}

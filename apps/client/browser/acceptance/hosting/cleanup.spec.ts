@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../test-hub';
 import { DEVICE_IDS } from '../screens';
-import { HUB_ORIGIN } from '../../synthetic/access';
+import { standInShell } from '../../design/shell';
+import { BEARER_TOKEN, HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
 
 test.use({
@@ -218,6 +219,64 @@ for (const outcome of ['receipt', 'refusal', 'timeout']) {
     await expect(dialog).toHaveCount(0);
     if (!phone) await expect(open).toBeFocused();
     expect(submissions).toEqual([{ deviceId: receipt.deviceId, what: receipt.what }]);
+    expect(watch.pageErrors).toEqual([]);
+  });
+}
+
+for (const width of [320, 1280]) {
+  test('H106: leave a stalled cleanup before the Hub request starts at ' + String(width) + 'px', async ({ page, watch }) => {
+    await page.setViewportSize({ width, height: 740 });
+    await page.clock.install();
+    await page.addInitScript(theme => localStorage.setItem('anima.theme', theme), width === 320 ? 'light' : 'dark');
+    await page.addInitScript(standInShell, { origin: HUB_ORIGIN, token: BEARER_TOKEN, port: 1234, linkKey: 'synthetic' });
+    const { release, submissions } = await holdCleanup(page, 'receipt');
+    release();
+    await page.goto('/hosting/machines');
+    const open = page.getByRole('button', { name: 'Clean up gpu-box' });
+    await open.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Clean up gpu-box' });
+    const networks = dialog.getByRole('checkbox', { name: /Unused networks/ });
+    await networks.uncheck();
+    await expect(dialog.getByText('Reading Docker usage…')).toHaveCount(0);
+    await page.evaluate(() => {
+      const bridge = Reflect.get(window, '__TAURI_INTERNALS__') as { invoke: (command: string, args: unknown) => Promise<unknown> };
+      const invoke = bridge.invoke;
+      const stalled = new Promise<void>(resolve => window.addEventListener('release-token', () => resolve(), { once: true }));
+      bridge.invoke = async (command, args) => {
+        if (command === 'access_token_read') await stalled;
+        return invoke(command, args);
+      };
+    });
+    const submit = dialog.getByRole('button', { name: 'Clean up', exact: true });
+    const status = dialog.getByRole('status');
+    await submit.press('Enter');
+    await expect(status).toContainText('Waiting for the Hub');
+    await page.clock.fastForward(12_000);
+    await page.keyboard.press('Escape');
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+    await expect(networks).toBeDisabled();
+    await page.clock.fastForward(3000);
+    await expect(status).toContainText('Closing won’t cancel cleanup');
+    await expect(submit).toHaveCount(0);
+    const close = dialog.getByRole('button', { name: 'Close', exact: true });
+    await expect(close).toBeEnabled();
+    await expect(status).toBeFocused();
+    await expect(status).toHaveCSS('outline-style', 'solid');
+    await page.screenshot({ path: test.info().outputPath('warning.png'), scale: 'css', animations: 'disabled' });
+    await expect(status).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Tab');
+    await expect(close).toBeFocused();
+    await page.screenshot({ path: test.info().outputPath('stalled.png'), scale: 'css', animations: 'disabled' });
+    expect(submissions).toEqual([]);
+    await page.keyboard.press('Enter');
+    await expect(dialog).toHaveCount(0);
+    await expect(open).toBeFocused();
+    // Closing cannot cancel an authorized operation. Only the original selection may arrive later.
+    const receiptResponse = page.waitForResponse(response => response.request().postData()?.includes('mutation HostingQueuePrune') === true);
+    await page.evaluate(() => window.dispatchEvent(new Event('release-token')));
+    await (await receiptResponse).finished();
+    await expect.poll(() => submissions).toEqual([{ deviceId: receipt.deviceId, what: receipt.what }]);
+    await expect(open).toBeFocused();
     expect(watch.pageErrors).toEqual([]);
   });
 }
