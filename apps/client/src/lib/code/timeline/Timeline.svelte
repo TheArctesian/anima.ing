@@ -1,5 +1,6 @@
 <script lang="ts">
   import './timeline.css';
+  import { historyKeys } from './history/keys';
   import './visual/inspector.css';
   import { REPLAY_MS } from '$lib/agent-threads/live/live.svelte';
   import type { LiveEntry, OpenAsk } from '$lib/agent-threads/live/timeline';
@@ -201,21 +202,6 @@
     moved = true;
   };
 
-  // WebKit can leave the focused region at the end when Home follows a composer resize.
-  function navigateHistory(event: KeyboardEvent & { currentTarget: HTMLElement }): void {
-    byPerson();
-    if (event.target !== event.currentTarget || event.defaultPrevented || event.isComposing ||
-        event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    if (event.key !== 'Home' && event.key !== 'End') return;
-    event.preventDefault();
-    const list = event.currentTarget;
-    if (event.key === 'Home') {
-      pauseFollowing();
-      list.scrollTo({ top: 0, behavior: 'instant' });
-    } else toEnd(list, false);
-    scrolled(list);
-  }
-
   function jump(event: MouseEvent): void {
     following = true;
     if (position !== undefined) position.place = undefined;
@@ -245,7 +231,7 @@
         onscroll={(event) => scrolled(event.currentTarget)}
         onwheel={byPerson}
         ontouchmove={byPerson}
-        onkeydown={navigateHistory}
+        onkeydown={historyKeys(byPerson, pauseFollowing, toEnd, scrolled)}
         onpointerdown={byPerson}
         {@attach follow}
       >
