@@ -221,6 +221,8 @@
   .warning::before { background: var(--status-warning); }
   @container (max-width: 44rem) {
     .reading { display: none; }
+    /* Spanning rows still have six columns. Reserve the full width for the visible headers. */
+    thead th.links { inline-size: 30%; }
     thead th:first-child { inline-size: 28%; }
     thead th:nth-child(2), thead th:nth-child(3) { inline-size: 21%; }
   }

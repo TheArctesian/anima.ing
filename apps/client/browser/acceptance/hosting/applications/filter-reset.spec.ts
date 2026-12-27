@@ -26,6 +26,12 @@ for (const width of [800, 1440]) {
     await clear.focus();
     await expect(clear).toBeInViewport({ ratio: 1 });
     await page.screenshot({ path: info.outputPath('empty.png'), scale: 'css', animations: 'disabled' });
+    const route = page.getByRole('columnheader', { name: 'Route', exact: true });
+    expect(await route.evaluate(node => {
+      const label = document.createRange();
+      label.selectNodeContents(node);
+      return label.getClientRects().length;
+    })).toBe(1);
     await page.keyboard.press('Enter');
     await expect(clear).toHaveCount(0);
     await page.screenshot({ path: info.outputPath('reset.png'), scale: 'css', animations: 'disabled' });
