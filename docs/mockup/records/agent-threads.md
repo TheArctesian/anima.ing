@@ -103,4 +103,4 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 
 - Compared: `e2cc2d5e541b6ab21ab976395c33cb684f2e0f25` (2026-12-27). Compared Frame 6 and Code mode at 1280px. The keyboard filter reset restores focus and returns active rows. At enlarged type the history buttons wrap below the mode switch and the filter hint stays below both arrows. Escape dismisses it. Removal retains the selection on refusal.
 
-- Compared: `6728786ae5d35943ae5f3a0bc25f1155ee726bdf` (2026-12-27, TH61). Compared Frame 6 in WebKit at 1000 and 1280 px. The hover actions keep their order, place and room. On a hub older than the settle marks, a row of another computer now shows the same actions off, with the reason in the tip; before, it showed only More actions.
+- Compared: `fad1ff3f6e9b28ee5605cc5e6d32414b179a9cf8` (2026-12-27, TH61). Compared Frame 6 in WebKit at 1000 and 1280 px. The hover actions keep their order, place and room. On a hub older than the settle marks, a row of another computer now shows the same actions off, with the reason in the tip; before, it showed only More actions.
