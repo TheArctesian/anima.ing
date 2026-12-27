@@ -123,3 +123,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `afdf51a127155c6b50918a55a61f7ed7c19e2048` (2026-12-27). Compared Frame 5 and the WebKit 1280 px captures. The inventory and Logs strip retain their space while the globe and location actions wait for inventory. After retry the filtered row and globe appear together. All 39 browser checks passed, including retained map, layout and Web button recovery.
 
 - Compared: `104125eb03a61c4918f1f4c0388b2c3e6b756647` (2026-12-27, DEV-003). The 800 × 900 WebKit map view at doubled OpenDyslexic keeps the inventory hierarchy of the desktop board. Search, Tags, Site, Status and the three view choices fit above the map. The compact header preserves the Add action and keyboard order.
+
+- Compared: `7dc0ae7756491f9102dd30ae1d9b0bd65592b695` (2026-12-27, DEV-003). After separating frame and result styles, the stacked controls remain visible at 800 × 900 with doubled OpenDyslexic. The focus outline on Map clears the lower border. Keyboard, filter and retained map checks passed in all three engines.
