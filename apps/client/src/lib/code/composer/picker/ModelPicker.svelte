@@ -5,7 +5,7 @@
   import ChoiceLabel from './popup/ChoiceLabel.svelte';
   import { placePicker } from './popup/place';
   import Tooltip from '../../kit/Tooltip.svelte';
-  import { popover } from '$lib/motion/roles/transitions';
+  import { fade, popover } from '$lib/motion/roles/transitions';
   import { isMac } from '$lib/platform/mac';
   import Control from '../Control.svelte';
   import IconButton from '../../kit/IconButton.svelte';
@@ -177,6 +177,11 @@
     if (open && target instanceof Node && root?.contains(target) === false) open = false;
   }
 
+  // A cloud option can be hovered while Chat is still opening. Keep both edges still.
+  function reveal(element: HTMLElement): ReturnType<typeof popover> {
+    return chatOnly && matchMedia('(width >= 40rem)').matches ? fade(element) : popover(element, { from: trigger });
+  }
+
   function place(element: HTMLElement): void {
     panel = element;
     if (trigger !== undefined) placePicker(element, trigger, align, chatOnly);
@@ -211,9 +216,9 @@
   <!-- T3 Code `ProviderModelPicker.tsx:275-281`: the model, the effort and the shortcut; ours gives the reason when it cannot open. -->
   <Tooltip text={can.can ? [name, summary.detail, shortcut ?? ''].filter((part) => part !== '').join(' · ') : can.reason}>{@render chip()}</Tooltip>
   {#if open && can.can}
-    <div class="popup" data-chat-model={chatOnly || undefined} id="{id}-popup" role="dialog" aria-label="Model" tabindex="-1" onkeydown={onPopupKey} transition:popover={{ from: trigger }} {@attach place}>
+    <div class="popup" data-chat-model={chatOnly || undefined} id="{id}-popup" role="dialog" aria-label="Model" tabindex="-1" onkeydown={onPopupKey} transition:reveal {@attach place}>
       {#if chatOnly}<span class="dismiss"><IconButton label="Close model picker" icon="x" onclick={close} /></span>{/if}
-      <div class="body" class:local={local !== undefined}>
+      <div class="body" class:local={local !== undefined} class:with-local={chatOnly && catalogue.models.some(choice => choice.local !== undefined)}>
         <div class="models">
           {#if !chatOnly && !searching && catalogue.providers.length > 0}
             <ProviderRail providers={catalogue.providers} {tab} onTab={toTab} onSearch={() => list?.focus()} bind:this={rail} />

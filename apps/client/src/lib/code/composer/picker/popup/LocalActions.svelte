@@ -73,7 +73,7 @@
     flex: none;
     flex-direction: column;
     gap: var(--space-1);
-    inline-size: calc(var(--code-composer-picker-effort) + var(--space-12));
+    inline-size: var(--code-composer-picker-local);
     padding: var(--space-3);
     overflow: auto;
     border-inline-start: var(--border-thin) solid var(--code-composer-picker-line);

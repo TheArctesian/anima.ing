@@ -12,6 +12,7 @@
   --code-composer-picker-rail: calc(var(--space-10) + var(--space-1));
   --code-composer-picker-list: 22.5rem;
   --code-composer-picker-effort: calc(var(--space-12) * 4);
+  --code-composer-picker-local: calc(var(--code-composer-picker-effort) + var(--space-12));
   --code-composer-picker-body: 21.625rem;
 
   /* Under 640 px the columns stack: the list 224 px high, the effort column 256 px (A.2.2). */
@@ -60,4 +61,14 @@
 /* The Code band shares the title bar. Its window controls stay above an open picker. */
 :root[data-titlebar='frameless'] {
   --code-composer-picker-titlebar: calc(var(--space-12) + var(--space-1));
+}
+
+/* Local actions follow the lit model. Give their space back to the list on cloud rows. */
+@media (width >= 40rem) {
+  .popup[data-chat-model] > .body.with-local {
+    inline-size: calc(var(--code-composer-picker-list) + var(--code-composer-picker-local));
+    max-inline-size: 100%;
+  }
+
+  .popup[data-chat-model] > .body.with-local .models { flex: 1; }
 }

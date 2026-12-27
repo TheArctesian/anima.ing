@@ -18,6 +18,16 @@ test('sends to each provider on the plan of the person only after they agree', a
   const before = await edge();
   await picker.getByRole('option', { name: /Claude Opus/ }).hover();
   expect(Math.abs(await edge() - before)).toBeLessThanOrEqual(2);
+  // Check the settled cloud list and returning local controls as well as the first, immediate hover.
+  const actions = picker.getByRole('button', { name: 'Use in Chat', exact: true });
+  await expect(actions).toBeHidden();
+  await expect(picker).toHaveCSS('opacity', '1');
+  expect(Math.abs(await edge() - before)).toBeLessThanOrEqual(2);
+  await picker.screenshot({ path: test.info().outputPath('cloud.png'), scale: 'css' });
+  await picker.getByRole('option', { name: /local-model/ }).hover();
+  await expect(actions).toBeVisible();
+  expect(Math.abs(await edge() - before)).toBeLessThanOrEqual(2);
+  await picker.screenshot({ path: test.info().outputPath('local.png'), scale: 'css' });
   await picker.getByRole('option', { name: /Claude Opus/ }).click();
   await expect(page.getByText('Cloud · Anthropic')).toBeVisible();
   await page.getByRole('textbox', { name: 'Message' }).fill('Hi');
