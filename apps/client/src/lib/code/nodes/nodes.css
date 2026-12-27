@@ -69,3 +69,19 @@
 .node-code.phone .node-conversation { overflow: auto; }
 .node-code.phone .node-composer { flex-shrink: 0; }
 .node-code.phone .node-problem { overflow-wrap: anywhere; }
+
+.node-code.phone .inventory { inline-size: 100%; min-inline-size: 0; box-sizing: border-box; }
+
+.node-disclosure {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  list-style: none;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.node-disclosure::-webkit-details-marker { display: none; }
+.node-disclosure > .code-icon { color: var(--text-secondary); --icon-sm: min(var(--icon-lg), 24px); }
+details[open] > .node-disclosure > .code-icon { transform: rotate(180deg); }

@@ -1,8 +1,9 @@
 <script lang="ts">
+  import CodeIcon from '../../icons/CodeIcon.svelte';
   import type { Hub } from '$lib/hub/hub';
   import { probeWords, readMobileInventory, type InventoryAnswer } from './inventory';
 
-  const { hub, device }: { hub: Hub; device: string } = $props();
+  const { hub, device, phone = false }: { hub: Hub; device: string; phone?: boolean } = $props();
   let owner = $state('');
   let serial = 0;
   let answer = $state<InventoryAnswer>();
@@ -28,7 +29,7 @@
 </script>
 
 <details class="inventory" ontoggle={(event) => { if (event.currentTarget.open && shown === undefined) void refresh(); }}>
-  <summary>Mobile device inventory</summary>
+  <summary class:node-disclosure={phone}>Mobile device inventory{#if phone}<CodeIcon name="chevron-down" />{/if}</summary>
   {#if owner === device && loading}
     <p role="status">Reading simulator and emulator tools…</p>
   {:else if shown?.kind === 'read'}

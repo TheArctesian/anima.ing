@@ -1,4 +1,5 @@
 import type { Locator } from '@playwright/test';
+import { HUB_ORIGIN } from '../../../../synthetic/access';
 import { expect, test } from '../../../../test-hub';
 import { installDesktopShell } from '../../../../gallery/threads/desktop-shell';
 import { EVERY_STATE } from '../../../../gallery/threads/scenario';
@@ -20,12 +21,71 @@ async function touch(control: Locator) {
   expect(target.hit).toBe(true);
 }
 
+async function checkSummary(summary: Locator, expanded: boolean) {
+  await expect(summary).toHaveCSS('list-style-type', 'none');
+  await expect(summary).toHaveCSS('display', 'flex');
+  const icon = summary.locator('svg[aria-hidden="true"]');
+  await expect(icon).toBeVisible();
+  expect(await icon.evaluate(el => {
+    const row = el.closest('summary')?.getBoundingClientRect();
+    if (!row) return false;
+    const rect = el.getBoundingClientRect();
+    return rect.left > row.x + row.width / 2 && rect.right <= row.right + 1;
+  })).toBe(true);
+  const rotation = await icon.evaluate(el => {
+    const { transform } = getComputedStyle(el);
+    return transform === 'none' ? 1 : new DOMMatrix(transform).a;
+  });
+  expect(rotation).toBeCloseTo(expanded ? -1 : 1);
+}
+
+async function disclosures(node: Locator) {
+  const inventory = node.locator('summary', { hasText: 'Mobile device inventory' });
+  const delivery = node.locator('summary', { hasText: 'Command delivery' });
+  const empty = node.getByText('This node has not reported mobile tools.');
+  const heading = node.getByRole('heading', { name: 'Work on your node' });
+  await checkSummary(inventory, false);
+  await inventory.tap();
+  await expect(empty).toBeVisible();
+  await checkSummary(inventory, true);
+  await inventory.tap();
+  await expect(empty).toBeHidden();
+  await checkSummary(inventory, false);
+  await checkSummary(delivery, true);
+  await delivery.tap();
+  await expect(heading).toBeHidden();
+  await checkSummary(delivery, false);
+  await delivery.tap();
+  await expect(heading).toBeVisible();
+  await checkSummary(delivery, true);
+}
+
+async function emptyWorkspace(workspace: Locator) {
+  await expect(workspace).toBeDisabled();
+  await expect(workspace.locator('option:checked')).toHaveText('None');
+  expect(await workspace.evaluate((select: HTMLSelectElement) => {
+    const style = getComputedStyle(select);
+    const text = document.createElement('canvas').getContext('2d');
+    const option = select.selectedOptions[0];
+    if (!text || !option) return false;
+    text.font = style.fontSize + ' ' + style.fontFamily;
+    const available = select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    return text.measureText(option.text).width <= available;
+  })).toBe(true);
+}
+
 for (const [device, userAgent] of [['Android', android], ['iPhone', IPHONE]] as const) {
   test.describe(device + ' mobile Code workspace', () => {
     test.use({ userAgent });
     test('manage nodes from a launch dialog and History without losing the draft', async ({ page, context, watch }, info) => {
       await installDesktopShell(context, EVERY_STATE);
       await installCodeAnswers(context);
+      await context.route(`${HUB_ORIGIN}/graphql`, async route => {
+        const body = route.request().postDataJSON() as { query?: string };
+        if (/^\s*query\s+CodeMobileInventory\b/.test(body.query ?? '')) {
+          await route.fulfill({ json: { data: { capabilities: [] } } });
+        } else await route.fallback();
+      });
       await page.goto('/code?new');
       const input = page.getByRole('textbox', { name: 'First prompt' });
       const draft = 'Review the new workspace.';
@@ -54,11 +114,14 @@ for (const [device, userAgent] of [['Android', android], ['iPhone', IPHONE]] as 
         await page.evaluate(() => document.fonts.ready);
         await page.screenshot({ path: info.outputPath(viaHistory ? 'history.png' : 'project.png'), scale: 'css', animations: 'disabled' });
         await expect(node.locator('[data-tauri-drag-region]')).toHaveCount(0);
-        await touch(node.getByRole('combobox', { name: 'Workspace' }));
+        const workspace = node.getByRole('combobox', { name: 'Workspace' });
+        await touch(workspace);
+        await emptyWorkspace(workspace);
         await touch(back);
         await touch(refresh);
         const settings = node.getByRole('button', { name: 'Close settings' });
         await touch(settings);
+        if (!viaHistory) await disclosures(node);
         await settings.tap();
         await expect(node.getByRole('complementary', { name: 'Execution location' })).toHaveCount(0);
         await expectPhoneFrame(page);

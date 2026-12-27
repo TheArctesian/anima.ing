@@ -249,9 +249,9 @@
     {#if showSettings}
     <aside class="node-picker" aria-label="Execution location">
       <label>Node<select disabled={fixed} bind:value={device} onchange={() => { chosen=''; requestedWorkspace=''; choices=[]; loaded=false; void refresh(); }}><option value="" disabled>Choose a node</option><MachineOptions {machines} /></select></label>
-      <label>Workspace<select bind:value={chosen} onchange={() => (requestedWorkspace = '')} disabled={fixed || choices.length === 0}><option value="" disabled>Choose a workspace</option>{#each choices as row (row.workspace)}<option value={row.workspace}>Workspace {row.workspace.slice(0,8)}</option>{/each}</select></label>
+      <label>Workspace<select bind:value={chosen} onchange={() => (requestedWorkspace = '')} disabled={fixed || choices.length === 0}><option value="" disabled>{!phone ? 'Choose a workspace' : choices.length ? 'Choose' : loaded && !problem ? 'None' : '—'}</option>{#each choices as row (row.workspace)}<option value={row.workspace}>Workspace {row.workspace.slice(0,8)}</option>{/each}</select></label>
       {#if device}{#key device}
-        <MobileInventory {hub} {device} />
+        <MobileInventory {hub} {device} {phone} />
         <Workspaces {oncreatehere} {api} {device} origin={hub.address.origin} {storage} devices={machines} preferred={requestedWorkspace} {selectedPreview}
           onuse={(id) => { if (id !== chosen) { chosen = ''; requestedWorkspace = id; void refresh(); } }}
           onmoved={followMove} />
@@ -288,7 +288,7 @@
           <p role="status">{history.length ? words(session.receipts[history[history.length - 1]?.request ?? '']) : 'Connecting to the project…'}</p>
         {/if}
         {#if !phone || showSettings}
-        <details open={!hubThread}><summary>Command delivery</summary>
+        <details open={!hubThread}><summary class:node-disclosure={phone}>Command delivery{#if phone}<CodeIcon name="chevron-down" />{/if}</summary>
         {#if history.length === 0}<div class="node-empty"><CodeIcon name="server" /><h2>Work on your node</h2><p>Choose a workspace and start a coding session. Hosted applications keep priority.</p></div>{/if}
         {#each history as item (item.request)}<div class="node-receipt"><span>{item.kind === 'continue' ? 'Continue session' : item.kind === 'start' ? 'New session' : item.kind === 'send' ? 'Prompt' : item.kind === 'stop' ? 'End session' : item.kind === 'answer' ? 'Response' : 'Interrupt'}</span><p>{words(session.receipts[item.request])}</p></div>{/each}
         </details>
