@@ -149,3 +149,11 @@ describe('the notices of a session (RA-070, TRL-005)', () => {
     expect(relayedChecks(RELAYED).slice(1)).toEqual(['A firewall that blocks UDP.', 'A network with no IPv6.', 'Two computers that are both behind a strict NAT.']);
   });
 });
+
+it('DRS-011: a direct session does not use the relay between the hub and the device, so it has no notice of it', async () => {
+  const quality = new SessionQuality();
+  quality.follow({ sessionId: 's-1', tunnel: { quality: feed().feed, way: { kind: 'direct' } } }, port(RELAYED), NO_TIMER);
+  await settled();
+  expect(quality.notice).toBeUndefined();
+  expect(quality.lines[0]?.value).toBe('Direct');
+});

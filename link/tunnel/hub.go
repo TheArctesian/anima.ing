@@ -55,6 +55,9 @@ type HubConfig struct {
 	UDPPort uint16
 	// Admit decides if a device key can connect; it is not asked again while the device stays connected (LNK-002).
 	Admit func(DeviceKey) bool
+	// OneSession is for the tunnel of one session: the start does not wait for the relay and does not look up its
+	// name. A device that connects early tries again until the relay carries this side's messages.
+	OneSession bool
 	// DebugLogf, if set, gets the library's log.
 	DebugLogf Logf
 }
@@ -114,6 +117,10 @@ func startServer(ctx context.Context, cfg HubConfig, server *tailcat.Server) (*H
 		relay = Relay{parsed.Region[0]}
 	}
 	hub.relay = relay
+	if cfg.OneSession {
+		hub.stopNaming = func() {}
+		return hub, nil
+	}
 	if err := hub.checkRelay(ctx, cfg.Key.CheckKey(), cfg.DebugLogf); err != nil {
 		server.Close()
 		return nil, err
@@ -246,6 +253,8 @@ const (
 	ReversePort uint16 = 446
 	// OpenPort is where a device gives the hub a local port's connection (HMD-048).
 	OpenPort uint16 = 447
+	// SessionPort carries the one stream of a direct session, in a tunnel of its own (K4 Section 15.3).
+	SessionPort uint16 = 448
 )
 
 // Join copies bytes both ways until both directions end, then closes both; one direction can end before the other.

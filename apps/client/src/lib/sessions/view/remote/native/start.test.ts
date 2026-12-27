@@ -29,7 +29,7 @@ function phone() {
   const start = nativeStarts({
     shell: native.shell,
     api,
-    starts: (deviceId, WebSocket) => sessionStart(api, deviceId, 'https://hub.anima.ing', WebSocket ?? FAKE_TUNNEL_SOCKET),
+    starts: (deviceId, WebSocket) => sessionStart(api, deviceId, { origin: 'https://hub.anima.ing' }, WebSocket ?? FAKE_TUNNEL_SOCKET),
   })('device-1');
   const events = { onchange: vi.fn(), onend: vi.fn() };
   return { native, named, start, events };

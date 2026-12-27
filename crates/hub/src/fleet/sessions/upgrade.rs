@@ -14,14 +14,15 @@ use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
 };
+use session_relay::Cause;
 use tokio::{sync::oneshot, time::timeout};
 
 use super::{
     PendingTicket, Redeemed, Tunnel,
-    end::{CLIENT_LEFT, Cause, End, Unfinished},
+    end::{CLIENT_LEFT, End, Unfinished},
 };
 
-pub(super) use writes::{close, send};
+pub(super) use writes::send;
 
 /// One tunnel's own part of the session task: how its far side opens for a ticket and what
 /// the session does once the request is answered.

@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use chrono::TimeDelta;
 use guac_protocol::Instruction;
+use session_relay::Cause;
 use sqlx::PgPool;
 use tokio::{
     io::{AsyncReadExt as _, AsyncWriteExt as _},
@@ -15,7 +16,6 @@ use tokio::{
 };
 
 use super::{
-    super::super::ending::{Cause, End},
     Bench,
     bench::{
         END_WAIT, LOOPBACK, PASSWORD, Setup, address, bench, ending_within_end_wait, now,
@@ -29,7 +29,7 @@ use super::{
 };
 use crate::fleet::sessions::{
     Actor,
-    end::{Records, Unfinished, end_session, finish},
+    end::{End, Records, Unfinished, end_session, finish},
 };
 
 async fn stalled(pool: &PgPool, setup: Setup) -> (FakeGuacd, Bench) {

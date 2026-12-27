@@ -7,14 +7,12 @@ use std::{
 };
 
 use chrono::{DateTime, Utc};
+use session_relay::TicketHash;
 
 use crate::{
     fleet::{
         events::{ClientAddr, Operator},
-        sessions::{
-            Refused,
-            tickets::{TicketHash, hash_of},
-        },
+        sessions::Refused,
     },
     ids::{DeviceId, SessionId},
 };
@@ -67,7 +65,7 @@ impl Tickets {
         client: ClientAddr,
         now: DateTime<Utc>,
     ) -> Result<FilesTicket, Refused> {
-        let hash = hash_of(presented).ok_or(Refused)?;
+        let hash = TicketHash::of(presented).ok_or(Refused)?;
         let ticket = self.held().remove(&hash).ok_or(Refused)?;
         if now >= ticket.expires_at || ticket.client != client {
             return Err(Refused);

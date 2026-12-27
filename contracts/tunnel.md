@@ -1,7 +1,7 @@
 # K4 — Remote access tunnel
 
 Status: **frozen for Phase 3** (change only through a programme ruling, CON-001). R-062 split SSH onto the terminal tunnel and added Section 8. Phase 2 additions are marked (Phase 2); Section 9 is new. Phase 3 additions are marked (Phase 3); Sections 10 to 12 are new. R-432 approves a change of behaviour in Section 8.6 for holder-backed SSH sessions on enrolled machines; the exact sentences come with tasks TH128 and TH126. R-822 (operator, 2026-12-10, CON-001; R-795) adds Section 14, the container terminal tunnel (HOST-024, task H12); the text is Section 20 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md), with the corrections of the separate read of 2026-12-10 ("Read of the contract text (2026-12-10)" in [security-findings.md](../docs/security-findings.md); the addendum to R-822 and R-821) and of the re-read of those corrections ("Re-read of the corrections (2026-12-10)"; the second addendum to R-822: the approval is checked last, and on a hosted hub no automatic reconnect). Nothing of it is built yet. R-911 (operator, 2026-12-18, CON-001) changes the sentence of Section 1 about the wake: the packet goes through a device of the link first (TRL-004, task TRL-T3 of [connectivity-lessons-plan.md](../docs/plans/connectivity-lessons-plan.md)).
- R-936 (operator, 2026-12-24, CON-001) adds Section 8.8, a session that runs one command. R-973 adds the picture as video to Sections 2 to 4 (DRS-004).
+ R-936 (operator, 2026-12-24, CON-001) adds Section 8.8, a session that runs one command. R-973 adds the picture as video to Sections 2 to 4 (DRS-004). R-NEW-directtunnel adds Section 15, the direct session from device to device (DRS-008).
 
 The remote access stream does not use GraphQL (API-009). The client gets a ticket from the `startSession` mutation (K1), then opens one WebSocket to the hub. Owners: hub side WP-10 (`sessions`), protocol codec WP-08 (`guac-protocol`), client side WP-14; the terminal tunnel WP-18.
 
@@ -10,7 +10,7 @@ There are two tunnels (R-062):
 - **SSH** uses the terminal tunnel (Section 8): the hub runs the SSH connection itself and relays terminal bytes; the client draws the terminal with xterm.js (RA-011). No SSH session goes to `guacd`.
 - **RDP and VNC** (Phase 2) use the Guacamole tunnel: the hub relays Guacamole protocol instructions between the socket and `guacd` (GW-011). Sections 2 to 4 describe it. From Phase 2 the hub serves `/tunnel` for RDP and VNC, and refuses SSH tickets there (R-062).
 
-Sections 1, 5 and 6 apply to both tunnels.
+Sections 1, 5 and 6 apply to both tunnels. A direct session (Section 15) is the Guacamole tunnel at the shown device in place of the hub.
 
 ## 1. Ticket
 
@@ -133,7 +133,7 @@ From the client, the hub:
 
 - answers the internal instruction `0.,4.ping,<n>.<ts>;` with the same instruction, and does not forward it;
 - forwards only allow-listed instructions (R-035), each with at least the argument count guacd's handler reads: `key` (2), `mouse` (3), `touch` (7), `size` (2–3), `clipboard` (2), `blob` (2), `end` (1), `ack` (3), `sync` (1), `nop`, `disconnect`, `argv` (3);
-  - records, from each `key` and `mouse` that it forwards, the keys that are down (at most 64) and the buttons that are down with the last place of the pointer (RA-061, R-919); a value that is not a plain decimal number changes no record;
+  - records, from each `key` and `mouse` that it forwards, the keys that are down (at most 64) and the buttons that are down with the last place of the pointer (RA-061, R-919). It drops a `key` or a `mouse` that the record cannot hold, and the session stays: a value that is not a plain decimal number, a key state that is not 0 or 1, and a press of one more key while 64 are down. A place left of the screen or above it (a negative number) goes on as 0, so a drag that ends there still releases its button;
   - `size` is rebuilt from plain decimal numbers and forwarded only when width and height are 1..8192 and DPI, when present, is 48..480 (R-018);
   - `blob` and `end` only on streams the client opened;
   - `argv` only for `color-scheme`, or once per gateway `required` for `username`, `password`, `passphrase` or `domain` (GW-013 before GW-015); (Phase 2) for RDP `username`, `password`, `domain`; for VNC `username`, `password` (GW-015);
@@ -592,3 +592,119 @@ browser token with a different browser session gets 403. A binary message before
 session ends with a fixed clock (the hub takes the time as a parameter). A token that ends ends the session. The
 parser of the client messages and of the daemon messages is property-tested: no input panics, and only the
 messages of this section and of K10 Section 6.4.14 are accepted. No token and no byte of the stream is in a log.
+
+## 15. Direct session: from device to device (R-NEW-directtunnel, DRS-008 to DRS-011)
+
+An RDP or VNC session between two devices of one hub goes directly between them. The device that is shown runs the relay of Section 4 and the gateway
+of Section 3 itself, in one process for one session. The hub decides if the session is permitted, gives the ticket, opens the credential, and records the
+start and the end. The hub does not carry the picture or the input. When there is no direct path, the client uses `/tunnel` of the hub with the same ticket.
+
+```text
+client ─ws─ link of the viewer ══ direct path ══ link of the shown device ─ relay and gateway ─ display server
+                                                          ║
+                              hub ═════ control stream ═══╝   (the usual link of the device)
+```
+
+### 15.1 Start
+
+1. The client calls `startSession` as before. Nothing in Section 1 changes.
+2. The link of the client's computer makes a new key for this session. The client calls `openDirectSession(sessionId, viewerKey)`.
+3. The hub answers with the address of the shown device for this session, or with the reason why the session must use the hub.
+4. The link of the client's computer connects to the address, also through a relay at first: the relay of its own hub, not the one that the address names. When the path is direct, it opens one port on `127.0.0.1`, and the
+   client opens the request of Section 2 there, with the same query and the same subprotocols.
+5. When that did not happen 5 seconds after step 2, the client opens `/tunnel` of the hub with the same ticket (DRS-011). It then goes through the hub to that device
+   for 5 minutes, so that not each start waits for a path that is not there.
+
+`openDirectSession` needs the ticket of step 1: not yet used, not expired, of the same operator and of the same client address. For another ticket the answer
+is NOT_FOUND. While the shown device holds an offer for the ticket, a second call is also NOT_FOUND. The answer has `address`, or `hubReason` with the reason why
+the session goes through the hub; the ticket then stays good. The hub offers a direct session only when each of these is true:
+
+| Condition | Reason in the answer |
+| --- | --- |
+| The request came over the link, from a device that the hub permits | `CLIENT_NOT_ON_LINK` |
+| The host of the shown device is an address of the link | `DEVICE_NOT_ON_LINK` |
+| The two devices are different | `SAME_DEVICE` |
+| The session needs no function that the gateway of the shown device lacks: for RDP, sound, the microphone and the shared drive are off, and the security is not `rdp` or `vmconnect` | `SETTINGS` |
+| No packet to wake the device was sent for this ticket | `SETTINGS` |
+| It is an RDP or VNC session (terminal sessions are DRS-T7), and the link of the hub, and the link and the gateway of the shown device, can carry a direct session | `NOT_SUPPORTED` |
+| The shown device gave its address in 4 seconds | `NOT_ANSWERED` |
+
+A hub whose relay admits only the keys that the hub reported ([hosted-relay-keys.md](hosted-relay-keys.md)) carries no direct session: that relay would refuse the
+keys that the two links make for one session. Its link answers `refused` at once.
+
+A device of before this section does not answer the line of Section 15.2. The hub keeps that for 10 minutes, so that not each start waits for it. A device
+that answered the line but gave no address, or that is not connected, is asked again at the next start.
+
+The hub reads the record of the device again when the client made its request. If the session could then not go direct, or the host of the device is another one,
+the device gets `refuse` 503 and no credential.
+
+The address is a secret (LNK-008): it holds the preshared key of the session. It goes only to the client that asked, and never to a log.
+
+### 15.2 The control stream
+
+The hub writes `session <link address of the shown device> <link address of the client> <viewer key>` on the dial socket of its link. The hub link refuses a client
+that it does not permit now. It writes `session <id> <viewer key>` on the reverse port of the shown device, which answers on the open port with `<id> ok`, or `<id> refused` when it has no gateway (the pattern of HMD-048). Then the stream carries one JSON object
+in each line, with at most 65,536 bytes, in both directions. The hub link carries the bytes and does not read them.
+
+| `type` | From | Fields | When |
+| --- | --- | --- | --- |
+| `offer` | Device | `address` | First, once |
+| `redeem` | Device | `ticket` (the SHA-256 of the 32 bytes of the token, in base64url with no padding), `picture` (`images`, `video` or `device_stream`, from the request of Section 2) | The client made its request; once |
+| `open` | Hub | `port`, `policy`, `display` (`width`, `height`, `dpi`), `timezone`, `name`, `values` | The ticket is good and each check of Section 2 passed; once |
+| `refuse` | Hub | `status` (403 or 503) | In place of `open` |
+| `opened` | Device | None | The gateway said `ready` |
+| `client` | Device | The four numbers of the quality report (Section 4), by the names of the code | Each report |
+| `lag` | Device | The two numbers of `lag` (Section 4) | Each `lag` |
+| `end` | Hub | `cause` | `endSession`, the shutdown of the hub, or a removed device |
+| `ended` | Device | `cause`, `detail` | The last line of the device |
+
+- `policy` has `desktop` (`rdp` or `vnc`), `view_only`, `picture` (`drawn` or `passed`), `transfer` (`upload`, `download`, `copy`, `paste`), `microphone` and
+  `shared_drive`. `values` has the values of `connect` (Section 3) by name. There is no `audio`, because sound does not go direct, and no `video`, because the device
+  knows what the client asked for.
+- A side that said nothing for 15 seconds writes an empty line. After 45 seconds with no byte, the other side is gone and the stream counts as closed. So a shown
+  device whose hub is gone, and which can then not hear that a device was removed, ends the session itself.
+- An unknown field in `open` ends the session: a device must not run a session with a rule that it does not know.
+- The hub closes the stream with no line when the ticket was used at `/tunnel`, ended or expired before `redeem`.
+- `cause` and `detail` are names from a fixed list. The device sends no text of its own, so no text of a device or of a display server reaches the hub this way (D-11).
+- A line that does not read, an unknown `type`, or a line out of its order ends the session with `GATEWAY_ERROR`.
+- When the device does not say `opened` or `ended` in 15 seconds after `open`, the hub ends the session with `GATEWAY_ERROR`.
+- The hub records only a cause that the relay of the device can know. `ended` with `host_key_mismatch` or `hub_shutdown`, with `server_certificate_mismatch` for
+  VNC, with `vnc_user_name_not_used` for RDP, or with the detail `signalled` when the hub sent no `end`, is recorded as `GATEWAY_ERROR`. So a device
+  cannot put the alarm of a changed host key in the record of the hub.
+- `open` holds the credential of the device. It leaves the hub only after the ticket was redeemed (SEC-002), goes only to the device that it belongs to
+  (SEC-011), and never to the client (DRS-010, SEC-005). Neither link logs a line.
+- When the control stream closes, the session ends at both ends: at the device at once, with the releases of RA-061, and at the hub with `GATEWAY_ERROR`.
+  So `endSession`, a restart of the hub and the removal of the shown device each end the session. The hub link closes the control stream also when the device of the client is removed (LNK-004), as it closes each stream of that device.
+
+### 15.3 What the shown device permits
+
+- It makes a new key and a new preshared key for each session, and admits only the viewer key of the control stream, on one port, for one stream. Each other
+  key gets no answer (LNK-002). When no request comes in 30 seconds, it closes all of it.
+- The relay and the gateway run in a process of their own, `anima-gateway direct`. It opens no port. Its link gives it the stream of the client and the connection
+  to the display server.
+- The display server is always the local one. The process ignores a host in `values`, and the link connects only to a port in the list of open ports of that computer
+  (HMD-049). So a hub cannot use this way to reach another computer or another port.
+- The rules of the session (Section 4: view only, copy, paste, upload, download, the limits of size and silence, the held keys) come with `open`. The same code as at the hub applies them. So a session with a rule
+  goes direct as each other session does (DRS-009, OD-DRS3).
+- The port of 15.1 step 4 at the client's computer stays taken until the session ends, so no other program of that computer can take it and answer in place of the device. It gives
+  one stream; a later connection is closed.
+- The credential is in the memory of that process and of the gateway only. It is not in an argument, in the environment or in a file.
+
+### 15.4 What the client and the hub show
+
+- `SessionQuality.direct` is `true` for a direct session and `false` for one through the hub. `hubRoundTripMs` is then the round trip to the shown device, as the tunnel's `ping` measures it.
+- The client shows "Direct" or "Through the hub", with the reason of Section 15.1. It has two reasons of its own: the application has no link (a browser, a phone, an
+  older application), and there was no direct path. An error in the answer to `openDirectSession` shows as `NOT_SUPPORTED`, because an older hub does not know the mutation.
+- The path, the network and the relay that the hub reports are those of the hub to the device. The client does not show them for a direct session, and gives no notice of a relay.
+
+### 15.5 Tests the owners must have
+
+- A direct session shows the picture, passes the input, and is in the audit log with its start and its end.
+- With no direct path, the same ticket opens `/tunnel` in 5 seconds and a bit. With an older link or an older hub, the session opens through the hub.
+- Another key gets no answer. A second stream of the right key is refused. A token that is wrong gives 403.
+- `endSession`, the removal of each of the two devices, and the end of the control stream each end the session in 1 second, and each held key is released.
+- A `values` with another host, and a port that is not open on the computer, do not connect.
+- With view only, no input reaches the display server. With paste off, no text of the client reaches it. With copy off, no text of the device's clipboard leaves it.
+- A device that does not say `opened`, and one that names a cause that it cannot know, each get `GATEWAY_ERROR`.
+- A device that names a different relay in its address does not make the client's computer connect there.
+- No line of a log holds the address, the token or the credential.

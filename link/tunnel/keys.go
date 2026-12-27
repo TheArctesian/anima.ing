@@ -10,6 +10,7 @@ import (
 
 	"github.com/TheArctesian/anima/link/redacted"
 	"github.com/tailscale/tailcat"
+	"tailscale.com/tailcfg"
 	"tailscale.com/types/key"
 )
 
@@ -156,6 +157,17 @@ func (a Address) Relay() Relay {
 		return Relay{}
 	}
 	return Relay{address.Region[0]}
+}
+
+// Through gives the same keys on relay in place of the relay of the address. The other computer writes an address, so
+// it must not choose which relay this computer connects to (K4 Section 15.1).
+func (a Address) Through(relay Relay) (Address, error) {
+	address, err := tailcat.ParseAddr(a.text)
+	if err != nil || relay.IsZero() {
+		return Address{}, ErrBadAddress
+	}
+	address.Region, address.RegionID = []*tailcfg.DERPRegion{relay.region}, 0
+	return Address{text: address.Addr()}, nil
 }
 
 // HubFingerprint identifies the authenticated hub across relay changes.

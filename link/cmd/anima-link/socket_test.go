@@ -4,9 +4,11 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net"
 	"net/http"
+	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -16,11 +18,31 @@ import (
 
 	"github.com/TheArctesian/anima/link/control"
 	"github.com/TheArctesian/anima/link/hublink/testhub"
+	"github.com/TheArctesian/anima/link/identity"
 	"github.com/TheArctesian/anima/link/ports"
 	"github.com/TheArctesian/anima/link/statedir"
 	"github.com/TheArctesian/anima/link/testpath"
 	"github.com/TheArctesian/anima/link/tunnel"
 )
+
+// firstAnswer waits for the hub: the link of the device connects after the start.
+func firstAnswer(t *testing.T, transport http.RoundTripper, url string) string {
+	t.Helper()
+	client := &http.Client{Timeout: 5 * time.Second, Transport: transport}
+	deadline := time.Now().Add(30 * time.Second)
+	for {
+		response, err := client.Get(url)
+		if err == nil {
+			seen, _ := io.ReadAll(response.Body)
+			response.Body.Close()
+			return string(seen)
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("the hub did not answer at %s: %v", url, err)
+		}
+		time.Sleep(250 * time.Millisecond)
+	}
+}
 
 func TestLNK002AHubOnItsSocketSeesADeviceByTheAddressThatTheListShows(t *testing.T) {
 	socket := testhub.Start(t)
@@ -35,22 +57,8 @@ func TestLNK002AHubOnItsSocketSeesADeviceByTheAddressThatTheListShows(t *testing
 		t.Fatalf("devices.list = %q, exit %d; want one device with its address", text, code)
 	}
 
-	client := &http.Client{Timeout: 5 * time.Second}
-	deadline := time.Now().Add(30 * time.Second)
-	for {
-		response, err := client.Get("http://" + local)
-		if err == nil {
-			seen, _ := io.ReadAll(response.Body)
-			response.Body.Close()
-			if string(seen) != listed[0].Address {
-				t.Errorf("the hub saw the device as %q, want the listed address %q", seen, listed[0].Address)
-			}
-			return
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("the hub did not answer through the device's local port: %v", err)
-		}
-		time.Sleep(250 * time.Millisecond)
+	if seen := firstAnswer(t, nil, "http://"+local); seen != listed[0].Address {
+		t.Errorf("the hub saw the device as %q, want the listed address %q", seen, listed[0].Address)
 	}
 }
 
@@ -226,26 +234,11 @@ func TestK8TheDaemonReachesTheHubThroughTheSocketOfTheDeviceLink(t *testing.T) {
 		t.Fatal("the running device link did not return a hub fingerprint")
 	}
 
-	client := &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{
-		DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
-			return (&net.Dialer{}).DialContext(ctx, "unix", forDaemon)
-		},
+	throughSocket := &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+		return (&net.Dialer{}).DialContext(ctx, "unix", forDaemon)
 	}}
-	deadline := time.Now().Add(30 * time.Second)
-	for {
-		response, err := client.Get("http://127.0.0.1/")
-		if err == nil {
-			seen, _ := io.ReadAll(response.Body)
-			response.Body.Close()
-			if !strings.Contains(string(seen), ":") {
-				t.Errorf("the hub saw the device as %q, want its link address", seen)
-			}
-			return
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("the hub did not answer through the socket of the daemon: %v", err)
-		}
-		time.Sleep(250 * time.Millisecond)
+	if seen := firstAnswer(t, throughSocket, "http://127.0.0.1/"); !strings.Contains(seen, ":") {
+		t.Errorf("the hub saw the device as %q, want its link address", seen)
 	}
 }
 
@@ -293,5 +286,35 @@ func TestDRS002AUDPPortOutOfRangeIsRefused(t *testing.T) {
 	args := []string{"hub", "-state", stateDir(t), "-target", "127.0.0.1:1", "-udp-port", "65536"}
 	if code := run(t.Context(), args, stdio{strings.NewReader(""), io.Discard, io.Discard}); code != 2 {
 		t.Errorf("exit %d, want 2 (the usage)", code)
+	}
+}
+
+func TestTheSessionCommandEndsWithItsInput(t *testing.T) {
+	joined, never := stateDir(t), stateDir(t)
+	dir, err := statedir.Open(joined)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := identity.LoadDevice(dir); err != nil {
+		t.Fatal(err)
+	}
+	dir.Close()
+	for _, wrong := range []struct {
+		name, given string
+		args        []string
+		want        int
+	}{
+		{"no address", "", []string{"-state", joined}, 1},
+		{"not an address", "not an address\n", []string{"-state", joined}, 1},
+		{"a computer that never joined", "", []string{"-state", never}, 1},
+		{"no state directory", "", nil, 2},
+		{"an address as an argument", "", []string{"-state", joined, "address"}, 2},
+	} {
+		if code := run(t.Context(), append([]string{"session"}, wrong.args...), stdio{strings.NewReader(wrong.given), io.Discard, io.Discard}); code != wrong.want {
+			t.Errorf("%s: the command ended with %d, want %d", wrong.name, code, wrong.want)
+		}
+	}
+	if _, err := os.Stat(never); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the command made a state directory: %v", err)
 	}
 }

@@ -3,19 +3,13 @@
 //!
 //! Neither the URI, the query nor the token reaches a log, a span or an error (LOG-007).
 
-use axum::{
-    extract::{WebSocketUpgrade, ws::rejection::WebSocketUpgradeRejection},
-    http::{Extensions, StatusCode},
-};
+use axum::http::{Extensions, StatusCode};
 use chrono::{DateTime, Utc};
+use session_relay::token_in;
 use sqlx::PgPool;
 
 use super::{Live, Presented, Protocol, Redeemed, end::sweep};
 use crate::fleet::access;
-
-/// Largest WebSocket message and frame from the client, on either tunnel (WP-08 H-3, K4
-/// Section 8.5).
-const MAX_MESSAGE_BYTES: usize = 64 * 1024;
 
 /// Sweeps expired tickets, so the 403 below never leaves an expired row live (D-2).
 ///
@@ -66,26 +60,4 @@ pub(super) struct Request<'a> {
     pub(super) query: &'a str,
     pub(super) extensions: &'a Extensions,
     pub(super) now: DateTime<Utc>,
-}
-
-/// The value of the first `token=` pair. No decoding: a token is base64url, so a
-/// percent-encoded one is not canonical and is refused like any unknown token.
-pub(super) fn token_in(query: &str) -> Option<&str> {
-    query
-        .split('&')
-        .find_map(|pair| pair.strip_prefix("token="))
-}
-
-/// The upgrade, when it is one and offers one of `subprotocols`, with the size caps of K4 Section 8.5.
-pub(super) fn offering(
-    upgrade: Result<WebSocketUpgrade, WebSocketUpgradeRejection>,
-    subprotocols: &[&'static str],
-) -> Option<WebSocketUpgrade> {
-    let upgrade = upgrade.ok()?.protocols(subprotocols.iter().copied());
-    upgrade.selected_protocol()?;
-    Some(
-        upgrade
-            .max_message_size(MAX_MESSAGE_BYTES)
-            .max_frame_size(MAX_MESSAGE_BYTES),
-    )
 }

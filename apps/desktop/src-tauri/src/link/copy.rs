@@ -1,5 +1,7 @@
 //! The copy of the link program that a unit of the user runs (HMD-058).
 
+pub mod gateway;
+
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -48,6 +50,12 @@ pub fn place(carried: &Path, application: &Path) -> Result<PathBuf, LinkError> {
         }
         LinkError::Folder
     })
+}
+
+fn put(carried: &Path, destination: &Path) -> Result<(), LinkError> {
+    placement::place(carried, destination, this_user())
+        .map(|_| ())
+        .map_err(|_| LinkError::Folder)
 }
 
 pub fn previous(copy: &Path) -> PathBuf {

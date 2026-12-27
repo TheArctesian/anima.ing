@@ -5,6 +5,7 @@ use std::net::IpAddr;
 
 use chrono::{DateTime, TimeDelta, Utc};
 use proptest::prelude::*;
+use session_relay::{AskedPicture, TOKEN_BYTES, TicketHash};
 
 use crate::{
     clock::{Clock, FixedClock},
@@ -13,9 +14,7 @@ use crate::{
         sessions::{
             Protocol,
             live::{Live, MAX_PENDING, Refused, Unavailable},
-            tickets::{
-                AskedPicture, LIFETIME, PendingTicket, TOKEN_BYTES, Ticket, TicketToken, hash_of,
-            },
+            tickets::{LIFETIME, PendingTicket, Ticket, TicketToken},
         },
     },
     ids::{DeviceId, OperatorId, SessionId},
@@ -88,20 +87,7 @@ fn api_009_a_token_is_43_characters_of_unpadded_base64url() {
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
     );
-    assert!(hash_of(token.expose()) == Some(token.hash()));
-}
-
-#[test]
-fn api_009_text_that_is_not_one_canonical_token_has_no_hash() {
-    let text = token(7).expose().to_owned();
-    assert!(hash_of(&text[..42]).is_none());
-    assert!(hash_of(&format!("{text}=")).is_none());
-    assert!(hash_of(&format!("+{}", &text[1..])).is_none());
-    // The last character carries 2 unused bits; a spelling that sets them is refused.
-    let last = text.chars().last().unwrap();
-    let mut other = text[..42].to_owned();
-    other.push(if last == 'B' { 'C' } else { 'B' });
-    assert!(hash_of(&other).is_none());
+    assert_eq!(TicketHash::of(token.expose()), Some(token.hash()));
 }
 
 proptest! {
@@ -173,7 +159,7 @@ fn log_007_no_ticket_type_or_refusal_shows_the_token() {
     assert!(!shown.contains(&text), "{shown}");
     assert!(shown.contains("[redacted]"));
     assert_eq!(ticket.token(), text);
-    assert!(hash_of(&text) == Some(hash));
+    assert_eq!(TicketHash::of(&text), Some(hash));
 }
 
 #[test]

@@ -10,7 +10,7 @@ import { FAKE_TERMINAL_SOCKET, FakeTerminalSocket } from '../tunnel/terminal/fak
 import { sessionStart, type RemoteEvents, type TunnelEvents } from './start';
 
 const DISPLAY = { widthPx: 1280, heightPx: 800, dpi: 96, timezone: 'Europe/London' };
-const ORIGIN = 'https://hub.anima.ing';
+const HUB = { origin: 'https://hub.anima.ing' };
 const terminalEvents: TunnelEvents = { size: () => ({ cols: 80, rows: 24 }), onbytes: () => undefined, onchange: () => undefined, onend: () => undefined };
 const remoteEvents: RemoteEvents = { onchange: () => undefined, onend: () => undefined };
 
@@ -44,7 +44,7 @@ afterEach(async () => {
 describe('sessionStart: one start per tunnel (K4 §1, §8)', () => {
   it('K4 §8: the terminal start asks for SSH and opens the terminal tunnel only', async () => {
     const { api, named } = hub();
-    const result = kept(await sessionStart(api, 'device-1', ORIGIN, FAKE_TERMINAL_SOCKET).terminal(DISPLAY, terminalEvents));
+    const result = kept(await sessionStart(api, 'device-1', HUB, FAKE_TERMINAL_SOCKET).terminal(DISPLAY, terminalEvents));
     expect(result).toMatchObject({ ok: true, value: { sessionId: 'session-1' } });
     expect(named('StartSession')[0]?.variables).toEqual({ input: { deviceId: 'device-1', protocol: 'SSH', display: DISPLAY } });
     expect(FakeTerminalSocket.latest().url).toBe(`wss://hub.anima.ing/terminal?token=token-1-${'x'.repeat(36)}`);
@@ -53,7 +53,7 @@ describe('sessionStart: one start per tunnel (K4 §1, §8)', () => {
 
   it.each(['RDP', 'VNC'] as const)('K4 §1: the remote start asks for %s and opens the Guacamole tunnel only', async (protocol) => {
     const { api, named } = hub({ certificateExempt: true });
-    const result = kept(await sessionStart(api, 'device-1', ORIGIN, FAKE_TUNNEL_SOCKET).remote(protocol)(DISPLAY, remoteEvents));
+    const result = kept(await sessionStart(api, 'device-1', HUB, FAKE_TUNNEL_SOCKET).remote(protocol)(DISPLAY, remoteEvents));
     expect(result).toMatchObject({ ok: true, value: { sessionId: 'session-1' } });
     expect(named('StartSession')[0]?.variables).toEqual({ input: { deviceId: 'device-1', protocol, display: DISPLAY } });
     expect(FakeTunnelSocket.latest().url).toBe(`wss://hub.anima.ing/tunnel?token=token-1-${'x'.repeat(36)}`);
@@ -62,13 +62,13 @@ describe('sessionStart: one start per tunnel (K4 §1, §8)', () => {
 
   it('SEC-002: a started session holds its ID, tunnel and policy, never the ticket', async () => {
     const { api } = hub({ certificateExempt: true });
-    const result = kept(await sessionStart(api, 'device-1', ORIGIN, FAKE_TUNNEL_SOCKET).remote('RDP')(DISPLAY, remoteEvents));
+    const result = kept(await sessionStart(api, 'device-1', HUB, FAKE_TUNNEL_SOCKET).remote('RDP')(DISPLAY, remoteEvents));
     expect(result.ok && Object.keys(result.value).sort()).toEqual(['policy', 'sessionId', 'tunnel', 'wakeSent']);
   });
 
   it('K4 §1: an RDP start the hub refuses is the typed error and opens no tunnel', async () => {
     const { api } = hub();
-    const result = await sessionStart(api, 'device-1', ORIGIN, FAKE_TUNNEL_SOCKET).remote('RDP')(DISPLAY, remoteEvents);
+    const result = await sessionStart(api, 'device-1', HUB, FAKE_TUNNEL_SOCKET).remote('RDP')(DISPLAY, remoteEvents);
     expect(result).toMatchObject({ ok: false, error: { code: 'CONFLICT' } });
     expect(FakeTunnelSocket.made).toEqual([]);
   });
@@ -77,7 +77,7 @@ describe('sessionStart: one start per tunnel (K4 §1, §8)', () => {
 describe('the transfer policy read at each start (RA-033, K4 §4)', () => {
   it('RA-033: each start reads the device\'s copy and paste flags', async () => {
     const { api, named } = hub({ transfer: { copy: false, paste: true } });
-    const starts = sessionStart(api, 'device-1', ORIGIN, FAKE_TERMINAL_SOCKET);
+    const starts = sessionStart(api, 'device-1', HUB, FAKE_TERMINAL_SOCKET);
     const first = kept(await starts.terminal(DISPLAY, terminalEvents));
     const second = kept(await starts.terminal(DISPLAY, terminalEvents));
     expect(first.ok && first.value.policy).toEqual({ copy: false, paste: true, read: true });
@@ -90,7 +90,7 @@ describe('the transfer policy read at each start (RA-033, K4 §4)', () => {
     let answer: (result: HubResult<SessionTransfer>) => void = () => undefined;
     const held = { ...api, transferPolicy: () => new Promise<HubResult<SessionTransfer>>((resolve) => (answer = resolve)) };
     let done = false;
-    const starting = sessionStart(held, 'device-1', ORIGIN, FAKE_TERMINAL_SOCKET)
+    const starting = sessionStart(held, 'device-1', HUB, FAKE_TERMINAL_SOCKET)
       .terminal(DISPLAY, terminalEvents)
       .then((result) => {
         done = true;
@@ -107,21 +107,21 @@ describe('the transfer policy read at each start (RA-033, K4 §4)', () => {
 
   it.each(['unserved', 'gone'] as const)('RA-033: when the transfer read is %s, copy and paste are off and the start says it was not read', async (transfer) => {
     const { api } = hub({ transfer });
-    const result = kept(await sessionStart(api, 'device-1', ORIGIN, FAKE_TERMINAL_SOCKET).terminal(DISPLAY, terminalEvents));
+    const result = kept(await sessionStart(api, 'device-1', HUB, FAKE_TERMINAL_SOCKET).terminal(DISPLAY, terminalEvents));
     expect(result).toMatchObject({ ok: true, value: { policy: { copy: false, paste: false, read: false } } });
   });
 
   it('RA-033: a policy read that rejects reads as not read, and the start keeps its tunnel', async () => {
     const { api } = hub();
     const broken = { ...api, transferPolicy: () => Promise.reject(new Error('broken')) };
-    const result = kept(await sessionStart(broken, 'device-1', ORIGIN, FAKE_TERMINAL_SOCKET).terminal(DISPLAY, terminalEvents));
+    const result = kept(await sessionStart(broken, 'device-1', HUB, FAKE_TERMINAL_SOCKET).terminal(DISPLAY, terminalEvents));
     expect(result).toMatchObject({ ok: true, value: { policy: { copy: false, paste: false, read: false } } });
   });
 
   it('RA-033: a malformed flag counts as off', async () => {
     const { api } = hub();
     const odd = { ...api, transferPolicy: () => Promise.resolve({ ok: true, value: { copy: null, paste: 'yes' } } as unknown as HubResult<SessionTransfer>) };
-    const result = kept(await sessionStart(odd, 'device-1', ORIGIN, FAKE_TERMINAL_SOCKET).terminal(DISPLAY, terminalEvents));
+    const result = kept(await sessionStart(odd, 'device-1', HUB, FAKE_TERMINAL_SOCKET).terminal(DISPLAY, terminalEvents));
     expect(result).toMatchObject({ ok: true, value: { policy: { copy: false, paste: false, read: true } } });
   });
 });
@@ -129,8 +129,8 @@ describe('the transfer policy read at each start (RA-033, K4 §4)', () => {
 function store(api: ReturnType<typeof fakeHub>['api']) {
   return createSessions({
     start: (deviceId) => ({
-      terminal: sessionStart(api, deviceId, ORIGIN, FAKE_TERMINAL_SOCKET).terminal,
-      remote: sessionStart(api, deviceId, ORIGIN, FAKE_TUNNEL_SOCKET).remote,
+      terminal: sessionStart(api, deviceId, HUB, FAKE_TERMINAL_SOCKET).terminal,
+      remote: sessionStart(api, deviceId, HUB, FAKE_TUNNEL_SOCKET).remote,
     }),
     end: (id) => api.endSession(id),
   });

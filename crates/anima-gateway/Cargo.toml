@@ -10,11 +10,14 @@ workspace = true
 
 [dependencies]
 aes = { version = "0.9", features = ["zeroize"] }
+axum = { workspace = true, features = ["ws"] }
 base64 = { workspace = true }
 des = { version = "0.9", features = ["zeroize"] }
 flate2 = "1"
 getrandom = { workspace = true }
 guac-protocol = { path = "../guac-protocol" }
+hyper.workspace = true
+hyper-util = { workspace = true, features = ["service"] }
 ironrdp-cliprdr = "0.9"
 ironrdp-connector = "0.12"
 ironrdp-core = "0.3"
@@ -30,10 +33,12 @@ md-5 = "0.10"
 num-bigint = "0.4"
 png = "0.18"
 rustls.workspace = true
+serde.workspace = true
+session-relay = { path = "../session-relay" }
 session-video = { path = "../session-video" }
 sha2.workspace = true
 thiserror = { workspace = true }
-tokio = { workspace = true, features = ["process"] }
+tokio = { workspace = true, features = ["io-std", "process"] }
 tokio-rustls.workspace = true
 uuid = { workspace = true }
 x509-parser.workspace = true
@@ -42,6 +47,7 @@ zeroize = { workspace = true }
 [dev-dependencies]
 rcgen.workspace = true
 base64 = { workspace = true }
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
 jpeg-decoder = "0.3"
 # The decoder of the test client.
 openh264 = "0.9.10"
@@ -49,6 +55,7 @@ proptest = "1.12"
 # For `tests/it` only. It depends on this crate, so a unit test inside `src` would see a
 # second copy of this crate's types.
 rdp-test-device = { path = "../rdp-test-device" }
+tokio-tungstenite.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 anima-windows = { path = "../anima-windows" }

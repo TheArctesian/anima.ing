@@ -8,9 +8,11 @@ use std::{
     sync::{Arc, Mutex, MutexGuard, PoisonError},
 };
 
+use session_relay::{ClientReport, GatewayLag};
+
 use super::Live;
 use crate::{
-    fleet::sessions::quality::{ClientReport, GatewayLag, Quality, QualityNumbers},
+    fleet::sessions::quality::{Quality, QualityNumbers},
     ids::SessionId,
 };
 
@@ -20,12 +22,15 @@ use crate::{
 pub struct LiveQuality {
     pub numbers: QualityNumbers,
     pub link: Option<IpAddr>,
+    /// The picture and the input do not pass the hub (DRS-008).
+    pub direct: bool,
 }
 
 #[derive(Default)]
 struct Heard {
     quality: Quality,
     link: Option<IpAddr>,
+    direct: bool,
 }
 
 #[derive(Clone, Default)]
@@ -39,6 +44,13 @@ impl Board {
 
     pub(super) fn through_link(&self, session: SessionId, address: IpAddr) {
         self.heard().entry(session).or_default().link = Some(address);
+    }
+
+    pub(super) fn went_direct(&self, session: SessionId, address: IpAddr) {
+        let mut heard = self.heard();
+        let heard = heard.entry(session).or_default();
+        heard.link = Some(address);
+        heard.direct = true;
     }
 
     pub(super) fn hear_client(&self, session: SessionId, report: ClientReport) {
@@ -71,6 +83,7 @@ impl Board {
         heard_any.then_some(LiveQuality {
             numbers,
             link: heard.link,
+            direct: heard.direct,
         })
     }
 }

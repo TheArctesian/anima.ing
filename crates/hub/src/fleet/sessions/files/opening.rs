@@ -1,12 +1,13 @@
 //! `openFiles` (K1, K4 Section 9).
 
+use session_relay::TOKEN_BYTES;
 use sqlx::PgPool;
 
 use super::tickets::FilesTicket;
 use crate::{
     fleet::sessions::{
         Actor, Error, Live, Missing, Protocol, Ticket, store,
-        tickets::{LIFETIME, TOKEN_BYTES, TicketToken},
+        tickets::{LIFETIME, TicketToken},
     },
     ids::SessionId,
 };

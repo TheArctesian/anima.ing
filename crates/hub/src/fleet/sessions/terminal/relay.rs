@@ -7,6 +7,7 @@ use std::{pin::Pin, sync::Arc};
 use axum::extract::ws::Message;
 use futures_util::FutureExt as _;
 use russh::{ChannelMsg, client::Handle};
+use session_relay::{CLOSE_WAIT, Cause, unreadable};
 use tokio::time::{Instant, sleep_until, timeout};
 
 use super::{
@@ -14,10 +15,7 @@ use super::{
     ending::{DEVICE_STOPPED_READING, ended},
     link::Link,
 };
-use crate::fleet::sessions::{
-    EndCause,
-    end::{CLOSE_WAIT, Cause, End, unreadable},
-};
+use crate::fleet::sessions::{EndCause, end::End};
 use crate::fleet::ssh::Observer;
 
 pub(super) type Writing = Pin<Box<dyn Future<Output = Result<(), russh::Error>> + Send>>;

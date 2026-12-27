@@ -148,6 +148,9 @@ func TestLNK007TwoAddressesAreOneHubOnlyWithTheSameKeys(t *testing.T) {
 	if elsewhere == hub.Address() || !elsewhere.SameHub(hub.Address()) {
 		t.Error("the same keys on another relay must be another address of the same hub")
 	}
+	if through, err := hub.Address().Through(elsewhere.Relay()); err != nil || through != elsewhere {
+		t.Errorf("Through does not give the same keys on the other relay (%v)", err)
+	}
 	if otherKey.SameHub(hub.Address()) || otherPSK.SameHub(hub.Address()) || (tunnel.Address{}).SameHub(hub.Address()) {
 		t.Error("an address with another key, another pre-shared key or no content is not the same hub")
 	}

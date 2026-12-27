@@ -109,7 +109,7 @@ export function showRemote(
     props: {
       device,
       protocol,
-      start: sessionStart(api, REMOTE_DEVICE.id, 'https://hub.anima.ing', FAKE_TUNNEL_SOCKET).remote(protocol),
+      start: sessionStart(api, REMOTE_DEVICE.id, { origin: 'https://hub.anima.ing' }, FAKE_TUNNEL_SOCKET).remote(protocol),
       api,
       get visible() {
         return remoteFlags.visible;

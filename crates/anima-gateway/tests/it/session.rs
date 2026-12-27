@@ -4,7 +4,7 @@ mod continuous;
 pub(crate) mod device;
 mod flow;
 pub(crate) mod hub_side;
-mod passing;
+pub(crate) mod passing;
 mod program;
 mod rdp;
 mod rdp_faults;

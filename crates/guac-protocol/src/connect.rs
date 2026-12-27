@@ -70,6 +70,11 @@ impl ArgValues {
     pub fn get(&self, name: &str) -> Option<&str> {
         self.values.get(name).map(String::as_str)
     }
+
+    /// Each name with its value, in no order.
+    pub fn into_pairs(self) -> impl Iterator<Item = (String, String)> {
+        self.values.into_iter()
+    }
 }
 
 impl FromIterator<(String, String)> for ArgValues {

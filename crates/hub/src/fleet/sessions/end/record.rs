@@ -8,8 +8,10 @@ use chrono::{DateTime, Utc};
 use sqlx::PgPool;
 use tokio::runtime::Handle;
 
+use session_relay::Cause;
+
 use super::{
-    cause::{Cause, End, TASK_STOPPED},
+    cause::{End, Ending, TASK_STOPPED, decided_by_hub},
     end_row,
 };
 use crate::{
@@ -91,7 +93,7 @@ impl Drop for Unfinished {
 /// ended row once it sees the tunnel gone.
 pub(in crate::fleet::sessions) async fn finish(records: &Records, redeemed: Redeemed, end: &End) {
     let Redeemed { ticket, tunnel } = redeemed;
-    let reason = end.cause.ending().reason;
+    let reason = Ending::from(end.cause).reason;
     let summary = tunnel.quality_summary();
     let written = match write(records, &ticket, end, summary.as_ref()).await {
         Err(_) => write(records, &ticket, end, summary.as_ref()).await,
@@ -138,7 +140,7 @@ fn ended_by(end: &End, ticket: &PendingTicket, now: DateTime<Utc>) -> Actor {
     }
     let operator = ticket.operator.clone();
     Actor {
-        operator: if end.cause.decided_by_hub() {
+        operator: if decided_by_hub(end.cause) {
             operator.by_hub()
         } else {
             operator
@@ -155,7 +157,7 @@ async fn write(
     end: &End,
     summary: Option<&QualityNumbers>,
 ) -> Result<Option<Session>, Error> {
-    let ending = end.cause.ending();
+    let ending = Ending::from(end.cause);
     let now = records.clock.now();
     let by = ended_by(end, ticket, now);
     let ended = SessionEnd {

@@ -17,13 +17,20 @@ import (
 	"testing"
 	"time"
 
+	"github.com/TheArctesian/anima/link/directsession/testgateway"
 	"github.com/TheArctesian/anima/link/identity"
 	"github.com/TheArctesian/anima/link/statedir"
 	"github.com/TheArctesian/anima/link/tunnel"
 	"github.com/TheArctesian/anima/link/tunnel/testbed"
 )
 
-func TestMain(m *testing.M) { testbed.Main(m) }
+func TestMain(m *testing.M) {
+	if testgateway.Asked() {
+		testgateway.Run()
+		return
+	}
+	testbed.Main(m)
+}
 
 const greeting = "the hub answers"
 
@@ -248,4 +255,23 @@ func loadDevice(t *testing.T, state string) identity.Device {
 		t.Fatal(err)
 	}
 	return device
+}
+
+// enrolled gives a second device of the hub: its key and its link address.
+func enrolled(t *testing.T, hub runningHub) (key, address string) {
+	t.Helper()
+	state, _ := startDevice(t, hub)
+	public, _ := loadDevice(t, state).Key.Public().MarshalText()
+	text, _ := hub.ctl(t, "devices.list")
+	var listed []struct{ Key, Address string }
+	if err := json.Unmarshal([]byte(text), &listed); err != nil {
+		t.Fatal(err)
+	}
+	for _, device := range listed {
+		if device.Key == string(public) {
+			return device.Key, device.Address
+		}
+	}
+	t.Fatal("the hub does not list the device")
+	return "", ""
 }

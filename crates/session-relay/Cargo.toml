@@ -1,0 +1,28 @@
+[package]
+name = "session-relay"
+description = "The relay of a remote display session, at the hub and at the shown device (K4 Sections 4 and 15)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+axum.workspace = true
+base64.workspace = true
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+guac-protocol = { path = "../guac-protocol" }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tungstenite = { version = "0.29", default-features = false }
+uuid.workspace = true
+zeroize = { workspace = true, features = ["serde"] }
+
+[dev-dependencies]
+proptest = "1.12"
+tokio = { workspace = true, features = ["test-util"] }

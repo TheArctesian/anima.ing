@@ -13,8 +13,10 @@ use std::{
 use chrono::DateTime;
 use guac_protocol::{ConnectParams, Decoder, Display, Handshake, HandshakeStep, Instruction};
 
-use super::super::arguments::{BadConnectValue, Sources, audio, connect_values, time_zone};
-use super::super::policy::Policy;
+use super::super::arguments::{
+    BadConnectValue, Sources, audio, connect_values, device_port, time_zone,
+};
+use super::super::policy::policy_of;
 use super::device;
 use crate::fleet::credentials::Secret;
 use crate::fleet::devices::Device;
@@ -53,12 +55,12 @@ fn values_for(desktop: Desktop, device: &Device) -> guac_protocol::ArgValues {
     let sources = Sources {
         device,
         target: TARGET,
-        port: desktop.port(device),
+        port: device_port(desktop, device),
         password: Some(&password),
         certificate: Some(&certificate),
         drive_root: DRIVE_ROOT,
     };
-    connect_values(Policy::of(desktop, sources.device, false), &sources).unwrap()
+    connect_values(policy_of(desktop, sources.device, false), &sources).unwrap()
 }
 
 fn params(desktop: Desktop, device: &Device, zone: Option<&str>) -> ConnectParams {
@@ -288,12 +290,12 @@ fn log_007_a_password_that_is_not_text_is_refused_without_its_bytes() {
     let sources = Sources {
         device: &device,
         target: TARGET,
-        port: Desktop::Vnc.port(&device),
+        port: device_port(Desktop::Vnc, &device),
         password: Some(&password),
         certificate: None,
         drive_root: DRIVE_ROOT,
     };
-    let error = connect_values(Policy::of(Desktop::Vnc, sources.device, false), &sources)
+    let error = connect_values(policy_of(Desktop::Vnc, sources.device, false), &sources)
         .err()
         .unwrap();
     assert_eq!(

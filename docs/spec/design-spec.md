@@ -195,14 +195,14 @@ Evidence for CLI-006 and CLI-007. Today the tray item has the three lines of sta
 ### 3.5 Gateway
 
 - **GW-001.** The gateway must use the official `guacamole/guacd` Docker image as its base. The Anima image adds only fonts (RA-011; since R-062 SSH no longer needs the terminal font in the gateway).
-- **GW-002.** Only the hub must connect to the gateway. Do not publish port 4822 outside the Docker network.
+- **GW-002.** Only the hub must connect to the gateway. Do not publish port 4822 outside the Docker network. For a session from device to device, the gateway runs in a process for that one session on the device that is shown; it opens no port (R-NEW-directtunnel, K4 Section 15).
 - **GW-003.** The gateway has no authentication. A process that can connect to port 4822 can open a connection to any host. Thus GW-002 is a security requirement.
 - **GW-004.** If the gateway runs on a different host in a later version, the hub must connect to it with TLS.
 
 The gateway does only the protocol work: RDP and VNC connections (SSH goes through the hub's terminal tunnel, R-062), the display and file streams. The Guacamole Java web application does all other work. Anima does not use the Java web application. Thus the hub must do this work:
 
 - **GW-010. Handshake.** The hub must send `select`, read `args` and agree the protocol version. Then the hub must send `size`, `audio`, `video`, `image`, `timezone` and `name`. The hub must send `connect` last, with a value for each argument. Then the hub must read `ready`.
-- **GW-011. Tunnel.** The hub must relay the WebSocket subprotocol `guacamole` to the gateway. The hub must answer the internal tunnel instructions and `ping`. The hub must close the tunnel when it gets an instruction that is not valid.
+- **GW-011. Tunnel.** The hub must relay the WebSocket subprotocol `guacamole` to the gateway. The hub must answer the internal tunnel instructions and `ping`. The hub must close the tunnel when it gets an instruction that is not valid. In a session from device to device, the device that is shown does this work with the same code (R-NEW-directtunnel).
 - **GW-012. Parameters.** The hub must make all connection arguments from the database and the credential store. The client can set only these values: screen size, DPI, time zone and terminal colour scheme.
 - **GW-013. Forbidden client values.** The client must not set `hostname`, `port`, credentials, `recording-path`, `drive-path`, `sftp-root-directory`, `typescript-path` or `wol-*` values.
 - **GW-014. Session control.** The hub must keep the gateway connection ID of each live session. The client must not see this ID.

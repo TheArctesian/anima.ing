@@ -133,6 +133,19 @@ func (s *Store) AddressOf(key tunnel.DeviceKey) (netip.Addr, bool) {
 	return device.Address, permitted
 }
 
+// KeyOf returns the key of the device at a link address that can connect now.
+func (s *Store) KeyOf(address netip.Addr) (tunnel.DeviceKey, bool) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	for key, device := range s.current {
+		if device.Address == address {
+			_, permitted := s.current.permitted(key, s.now())
+			return key, permitted
+		}
+	}
+	return tunnel.DeviceKey{}, false
+}
+
 // Count is the number of devices in the list.
 func (s *Store) Count() int {
 	s.mu.RLock()

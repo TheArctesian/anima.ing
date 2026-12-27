@@ -3,6 +3,7 @@
 mod change;
 mod connection;
 pub(super) mod connection_test;
+mod direct;
 pub(super) mod error;
 pub(super) mod quality;
 mod session;
@@ -22,15 +23,17 @@ use self::{
     change::session_changes,
     connection::{DEFAULT_FIRST, SessionConnection, sessions_args},
     connection_test::ConnectionTestInput,
+    direct::DirectSession,
     ticket::StartSessionInput,
 };
 use super::{
     Actor, FieldError, Live, Session, SessionChange, Ticket,
     connection_test::{ConnectionTest, TestRequest, test_connection},
-    end::end_session,
+    end::{Records, end_session},
     start,
     start::refuse_moved,
     store,
+    tunnel::direct::{self as direct_sessions, Asked, Direct},
 };
 use crate::{
     api_errors::{invalid, schema_dependency},
@@ -39,6 +42,7 @@ use crate::{
         access::Authenticated,
         credentials::Vault,
         events::{Bus, ClientAddr, Operator},
+        targets::ViewerKey,
     },
     ids::SessionId,
 };
@@ -126,6 +130,50 @@ impl Mutation {
         )
         .await
         .map_err(to_graphql)
+    }
+
+    /// The address of the session's device for a direct session, or why the session goes through the hub
+    /// (K4 Section 15.1, DRS-008). The ticket of `startSession` stays good.
+    #[graphql(guard = "Authenticated")]
+    async fn open_direct_session(
+        &self,
+        ctx: &Context<'_>,
+        session_id: ID,
+        viewer_key: String,
+    ) -> Result<DirectSession> {
+        ctx.insert_http_header("Cache-Control", "no-store");
+        let session = session_id.parse::<SessionId>().map_err(|_| {
+            invalid(&[FieldError::new(
+                "sessionId",
+                "That session id is not valid.",
+            )])
+        })?;
+        let viewer = viewer_key.parse::<ViewerKey>().map_err(|_| {
+            invalid(&[FieldError::new(
+                "viewerKey",
+                "That is not a key of the link.",
+            )])
+        })?;
+        let records = Records::new(
+            schema_dependency::<PgPool>(ctx)?,
+            schema_dependency::<Bus>(ctx)?,
+            schema_dependency::<Arc<dyn Clock>>(ctx)?,
+        );
+        let direct = Direct::new(
+            records,
+            schema_dependency::<Vault>(ctx)?,
+            schema_dependency::<Live>(ctx)?,
+        );
+        let asked = Asked {
+            session,
+            operator: schema_dependency::<Operator>(ctx)?,
+            client: *schema_dependency::<ClientAddr>(ctx)?,
+            viewer: &viewer,
+        };
+        direct_sessions::open(direct, asked)
+            .await
+            .map(DirectSession)
+            .map_err(to_graphql)
     }
 
     /// Ends a session with `OPERATOR`, live or pending; an ended one is returned unchanged

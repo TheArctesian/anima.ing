@@ -2,6 +2,7 @@
 //! A client that sends a byte after the headers and leaves is not seen until the upgrade never comes (SEC-002).
 
 use axum::extract::ws::WebSocket;
+use session_relay::Cause;
 use tokio::sync::oneshot;
 
 use super::{
@@ -13,7 +14,7 @@ use super::{
 };
 use crate::fleet::sessions::{
     PendingTicket, Tunnel,
-    end::{Cause, End},
+    end::End,
     upgrade::{FarSide, upgraded},
 };
 

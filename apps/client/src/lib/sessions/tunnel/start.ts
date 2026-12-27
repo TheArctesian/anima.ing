@@ -45,7 +45,7 @@ export type Opening<Tunnel> =
 export async function startWith<Tunnel>(
   api: Pick<SessionsApi, 'startSession' | 'endSession'>,
   target: ProtocolTarget,
-  open: (ticket: SessionTicket) => Opening<Tunnel>,
+  open: (ticket: SessionTicket) => Opening<Tunnel> | Promise<Opening<Tunnel>>,
 ): Promise<StartResult<Tunnel>> {
   const { deviceId, protocol, display, viewOnly } = target;
   const started = await (viewOnly === true
@@ -53,7 +53,7 @@ export async function startWith<Tunnel>(
     : api.startSession(deviceId, protocol, display));
   if (!started.ok) return started;
   const { sessionId, wakeSent } = started.value;
-  const opening = open(started.value);
+  const opening = await open(started.value);
   if (opening.ok) return { ok: true, value: { sessionId, tunnel: opening.value, wakeSent } };
   // The session row will never get a tunnel; the refusal is reported, not a failed `endSession`.
   await api.endSession(sessionId);

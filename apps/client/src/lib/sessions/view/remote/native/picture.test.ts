@@ -28,7 +28,7 @@ it('a Mac on the native screen has no canvas in the page, and the screen goes wh
   const macs: (boolean | undefined)[] = [];
   const start: RemoteStart = async (display, events, mac) => {
     macs.push(mac);
-    const result = await sessionStart(api, 'device-1', 'https://hub.anima.ing', FAKE_TUNNEL_SOCKET).remote('VNC')(display, events);
+    const result = await sessionStart(api, 'device-1', { origin: 'https://hub.anima.ing' }, FAKE_TUNNEL_SOCKET).remote('VNC')(display, events);
     if (!result.ok) return result;
     return { ok: true, value: { ...result.value, tunnel: { ...result.value.tunnel, screen: { place: (frame) => { placed.push(frame); } } } } };
   };

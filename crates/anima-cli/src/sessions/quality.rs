@@ -24,8 +24,14 @@ pub fn text(quality: &Quality, ended: bool) -> String {
     let count = |value: Option<f64>, unit: &str| {
         value.map_or_else(unknown, |count| format!("{count:.0} {unit}"))
     };
+    // In a direct session the tunnel ends at the shown device, so its round trip does too (K4 Section 15.4).
+    let tunnel = if quality.direct == Some(true) {
+        "tunnel"
+    } else {
+        "hub"
+    };
     let parts = [
-        format!("hub {}", ms(quality.hub_round_trip_ms)),
+        format!("{tunnel} {}", ms(quality.hub_round_trip_ms)),
         format!("gateway {}", ms(quality.gateway_round_trip_ms)),
         format!("lag {}", ms(quality.processing_lag_ms)),
         format!("device {}", ms(quality.device_round_trip_ms)),
@@ -55,6 +61,9 @@ fn rate(bytes: f64) -> String {
 
 /// The relay's name comes from the link or the VPN: it is cleaned like other text of a peer.
 fn path(quality: &Quality) -> String {
+    if quality.direct == Some(true) {
+        return "device to device".to_owned();
+    }
     let Some(path) = &quality.path else {
         return "path unknown".to_owned();
     };
@@ -132,6 +141,7 @@ mod tests {
             path: Some(SessionPath::RELAYED),
             network: Some(SessionNetwork::LINK),
             relay: Some("fra\u{1b}[31m".to_owned()),
+            direct: Some(false),
             reports: 12,
         }
     }
@@ -142,6 +152,21 @@ mod tests {
             text(&heard(), false),
             "hub 42 ms, gateway unknown, lag unknown, device unknown, 29 fps, 1 dropped/s, \
              1.2 MB/s, relayed through fra [31m on the link"
+        );
+    }
+
+    #[test]
+    fn drs_011_a_direct_session_says_that_it_does_not_use_the_hub() {
+        let quality = Quality {
+            path: Some(SessionPath::DIRECT),
+            relay: None,
+            direct: Some(true),
+            ..heard()
+        };
+        assert_eq!(
+            text(&quality, false),
+            "tunnel 42 ms, gateway unknown, lag unknown, device unknown, 29 fps, 1 dropped/s, \
+             1.2 MB/s, device to device"
         );
     }
 

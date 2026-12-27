@@ -4,12 +4,12 @@ use std::time::Duration;
 
 use axum::extract::ws::WebSocket;
 use chrono::TimeDelta;
+use session_relay::Cause;
 use sqlx::PgPool;
 use tokio::sync::oneshot;
 
 use super::{
     super::super::{
-        ending::{Cause, End},
         opening::{self, Opening},
         relaying::connected,
     },
@@ -22,7 +22,7 @@ use super::{
 };
 use crate::fleet::sessions::{
     Actor, Redeemed,
-    end::{Records, finish},
+    end::{End, Records, finish},
 };
 
 async fn opened(pool: &PgPool, setup: Setup) -> (FakeGuacd, Bench, Redeemed, Opening) {

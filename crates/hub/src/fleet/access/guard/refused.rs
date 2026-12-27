@@ -46,7 +46,7 @@
 /// `CLOUD_SERVERS` (CVM-030, `Permission::gating`).
 /// `setDevicePolicy` is not here: a key that holds the permission `DEVICE_POLICY` may select
 /// it, and any other key may not (R-335, `Permission::gating`).
-pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 166] = [
+pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 167] = [
     "connectCloudAccount",
     "disconnectCloudAccount",
     "setCloudAccountLimits",
@@ -81,6 +81,7 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 166] = [
     "selectHostingDomainZone",
     "selectHostingDomainIngress",
     "startSession",
+    "openDirectSession",
     "openFiles",
     "setSshCredential",
     "clearSshCredential",

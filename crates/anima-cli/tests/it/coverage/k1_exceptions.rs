@@ -106,6 +106,10 @@ pub const EXCEPTIONS: &[(&str, &str)] = &[
         "Code app browser/native handoff only: returns a one-use secret transferred directly to the isolated preview origin (contracts/managed-code.md)",
     ),
     (
+        "Mutation.openDirectSession",
+        "RDP and VNC only, and the command line shows no display (Section 6 of cli-mcp-plan.md); `anima ssh` gets it with DRS-T7",
+    ),
+    (
         "Mutation.hostedDeviceInvite",
         "the Anima.ing cloud only: takes the cloud key, a secret (R-129)",
     ),

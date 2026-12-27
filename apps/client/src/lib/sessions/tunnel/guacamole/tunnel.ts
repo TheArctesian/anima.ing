@@ -3,6 +3,7 @@ import Guacamole from '../vendor/guacamole.js';
 import { paceMoves } from '../pacing/moves';
 import { withObservedSocket } from './socket';
 import type { NativeScreen } from '../native/screen';
+import type { SessionWay } from '../../direct/way';
 import { watchQuality, type QualityFeed } from '../quality/watch';
 import type { DecoderConstructor } from '../video/decoding';
 import { watchVideo } from '../video/watch';
@@ -33,6 +34,7 @@ export interface GuacamoleState extends Omit<TunnelState, 'phase'> {
 
 export interface TunnelOptions {
   readonly origin: string;
+  readonly way?: SessionWay | undefined;
   readonly ticket: TunnelTicket;
   /** The hub sent a Wake-on-LAN packet, so opening may take up to `WAKE_OPENING_LIMIT_MS` (K4 §1). */
   readonly waking: boolean;
@@ -48,6 +50,8 @@ export interface SessionTunnel {
   readonly client: Guacamole.Client;
   state(): GuacamoleState;
   selectDisplay?(id: string): void;
+  /** How this session goes to its device (K4 Section 15.4). */
+  readonly way?: SessionWay | undefined;
   /** The numbers of RA-067 of this tunnel, from this client and from Anima's gateway. */
   readonly quality?: QualityFeed;
   /** The app draws the picture itself, over the page (RA-084). */
@@ -131,7 +135,7 @@ function hearClient(client: Guacamole.Client, update: (change: Partial<Guacamole
 }
 
 /** Nothing in this scope sees the token. */
-function trackedTunnel(url: string, events: Events, { waking, videoDecoder }: Pick<TunnelOptions, 'waking' | 'videoDecoder'>) {
+function trackedTunnel(url: string, events: Events, { waking, videoDecoder, way }: Pick<TunnelOptions, 'waking' | 'videoDecoder' | 'way'>) {
   const tunnel = new Guacamole.WebSocketTunnel(url);
   const paced = pacedSend(tunnel);
   // A waking device may take the hub longer than `receiveTimeout` to open the socket; the wider limit lasts until it is open.
@@ -181,6 +185,7 @@ function trackedTunnel(url: string, events: Events, { waking, videoDecoder }: Pi
     client,
     state: () => state,
     selectDisplay,
+    way,
     quality: quality.feed,
     close: () => {
       client.disconnect();

@@ -1,6 +1,7 @@
 // The quality of the open session of one tab (RA-067): its numbers, its path, the slow part, and its notices
 // (RA-070, TRL-005). Each notice comes at most once in a session; a new session (a reconnect) starts again.
 import { UNKNOWN_QUALITY, type QualityNumbers, type SecondReport } from '../../../tunnel/quality/meter';
+import type { SessionWay } from '../../../direct/way';
 import type { QualityFeed } from '../../../tunnel/quality/watch';
 import { relayedText, unstableNotice, type QualityNotice } from './notices';
 import type { QualityPort, SessionRoute } from '../../../quality/api';
@@ -11,7 +12,7 @@ import { qualityLines, type QualityLine } from './words';
 /** The part of an open session stage that the quality reads. */
 export interface QualitySession {
   readonly sessionId: string;
-  readonly tunnel: { readonly quality?: QualityFeed | undefined };
+  readonly tunnel: { readonly quality?: QualityFeed | undefined; readonly way?: SessionWay | undefined };
 }
 
 /** How often the path is asked again: it can change while the session is open. */
@@ -30,13 +31,20 @@ const BROWSER_TIMER: QualityTimer = {
   },
 };
 
+/** The path that the hub reports is the hub's own to the device: no part of a direct session, so no notice either. */
+function withoutPath(route: SessionRoute | undefined): SessionRoute | undefined {
+  return route && { ...route, path: undefined, network: undefined, relay: undefined, deviceRoundTripMs: undefined };
+}
+
 export class SessionQuality {
   numbers: QualityNumbers = $state.raw(UNKNOWN_QUALITY);
   route: SessionRoute | undefined = $state.raw();
+  /** How this session goes to its device; `undefined` until a session is open. */
+  way: SessionWay | undefined = $state.raw();
   /** The session uses the Low preset (RA-069), so the unstable notice offers it no more. */
   atLow = $state(false);
-  readonly lines: readonly QualityLine[] = $derived(qualityLines(this.numbers, this.route));
-  readonly slow: string = $derived(slowPart(this.numbers, this.route));
+  readonly lines: readonly QualityLine[] = $derived(qualityLines(this.numbers, this.route, this.way));
+  readonly slow: string = $derived(slowPart(this.numbers, this.route, this.way));
   #unstable: QualityNotice | undefined = $state.raw();
   #relayedClosed = $state(false);
   #watch = new UnstableWatch();
@@ -76,6 +84,7 @@ export class SessionQuality {
     if (session.sessionId !== this.#session) this.#restart(session.sessionId);
     const feed = session.tunnel.quality;
     this.#feed = feed;
+    this.way = session.tunnel.way;
     const stopFeed = feed?.listen((numbers, second) => {
       this.#heard(numbers, second);
     });
@@ -83,7 +92,7 @@ export class SessionQuality {
     const ask = (asked: QualityPort) => {
       void asked.route(session.sessionId).then((route) => {
         if (!current) return;
-        this.route = route;
+        this.route = this.way?.kind === 'direct' ? withoutPath(route) : route;
         if (route?.deviceId !== undefined && !this.#presetAsked) this.#askPreset(asked, route.deviceId);
       });
     };
@@ -114,6 +123,7 @@ export class SessionQuality {
     this.#session = sessionId;
     this.numbers = UNKNOWN_QUALITY;
     this.route = undefined;
+    this.way = undefined;
     this.#unstable = undefined;
     this.#relayedClosed = false;
     this.#watch = new UnstableWatch();

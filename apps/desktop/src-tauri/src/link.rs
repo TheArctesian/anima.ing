@@ -21,6 +21,8 @@ mod printed;
 pub mod rdp;
 mod repair;
 mod restarts;
+#[path = "link/session/viewer.rs"]
+pub mod session;
 mod shared;
 mod state;
 #[cfg(target_os = "linux")]
@@ -305,6 +307,9 @@ pub async fn link_leave<R: Runtime>(
         if let Some(link) = kept::now(&folders.device, 0) {
             link.remove_because("this device leaves its hub")?;
             copy::unplace(&link.program);
+            if let Some(application) = crate::user_folders::of_this_user() {
+                copy::unplace(&copy::gateway::beside(&copy::destination(&application)));
+            }
         }
         folders.remove().map_err(|_| LinkError::Folder)
     })

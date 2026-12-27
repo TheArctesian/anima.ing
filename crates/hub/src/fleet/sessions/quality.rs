@@ -2,22 +2,7 @@
 //! session, and the mean of each over the session when it ends. Pure. The numbers hold no
 //! session content (RA-008).
 
-/// The client's own measures of its last second (K4 Section 4, `0.,7.quality,...;`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct ClientReport {
-    /// From the tunnel's `ping`; `None` when no answer came in that second.
-    pub(super) hub_round_trip_ms: Option<u32>,
-    pub(super) frames: u32,
-    pub(super) dropped_frames: u32,
-    pub(super) bytes: u32,
-}
-
-/// One `lag` of Anima's gateway (K4 Section 4): the round trip and the processing lag in ms.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct GatewayLag {
-    pub(super) round_trip_ms: u32,
-    pub(super) processing_ms: u32,
-}
+use session_relay::{ClientReport, GatewayLag};
 
 /// The numbers of RA-067 that the hub hears; a number that its source did not give is `None`.
 /// Live: the newest. Ended: the mean over the session. No number is NaN.

@@ -24,6 +24,7 @@ query SessionList($deviceId: ID, $live: Boolean, $first: Int, $after: String) {
           path
           network
           relay
+          direct
           reports
         }
       }

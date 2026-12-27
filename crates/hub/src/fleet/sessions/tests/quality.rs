@@ -1,11 +1,10 @@
 //! What the hub keeps of the quality of a live session, and its summary at the end (RA-067,
 //! CMD-043).
 
+use session_relay::{ClientReport, GatewayLag, Session as _};
+
 use super::tickets::{CLIENT, client, issue, issued_at, session};
-use crate::fleet::sessions::{
-    Live, Presented, QualityNumbers,
-    quality::{ClientReport, GatewayLag, Quality},
-};
+use crate::fleet::sessions::{Live, Presented, QualityNumbers, quality::Quality};
 
 const fn report(round_trip: Option<u32>, frames: u32) -> ClientReport {
     ClientReport {

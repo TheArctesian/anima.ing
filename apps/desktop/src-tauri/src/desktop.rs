@@ -147,6 +147,8 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         link::link_leave,
         link::exit::exit_cloud,
         link::exit::link_exit,
+        link::session::link_session_key,
+        link::session::link_session_open,
         link::open_ports::link_ports,
         link::access::link_access,
         hub_listener::hub_listener_check,
@@ -204,6 +206,7 @@ fn with_state(app: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
         .manage(local_hub::Replacements::default())
         .manage(link::exit::Exit::default())
         .manage(link::Changing::default())
+        .manage(link::session::Viewers::default())
         .manage(Arc::new(link::DeviceLink::default()))
         .manage(update::Downloaded::default())
         .setup(|app| {

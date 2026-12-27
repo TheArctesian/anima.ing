@@ -63,6 +63,7 @@ cli out crates/anima-microphone/
 cli out crates/anima-hold-key/
 cli out crates/model-launcher/
 cli out crates/guac-protocol/
+cli out crates/session-relay/
 cli out crates/session-video/
 cli out crates/hub/
 cli out crates/anima-runner/
@@ -120,6 +121,7 @@ ios out crates/anima-hold-key/
 ios out crates/model-launcher/
 ios in crates/daemon-core/
 ios out crates/guac-protocol/
+ios out crates/session-relay/
 ios out crates/session-video/
 ios out crates/hub/
 ios out crates/anima-runner/

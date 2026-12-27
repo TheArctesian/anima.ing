@@ -13,6 +13,7 @@ use axum::{
     response::{IntoResponse, Response},
     routing::get,
 };
+use session_relay::{CLIENT_IDLE, offering};
 use sqlx::PgPool;
 use tokio::sync::oneshot;
 use zeroize::Zeroizing;
@@ -24,7 +25,7 @@ use crate::{
         events::Bus,
         sessions::{
             Live, PendingTicket, Protocol, Serving, admission,
-            end::{CLIENT_IDLE, Records, Unfinished},
+            end::{Records, Unfinished},
             tickets::{RECONNECT, WOKEN_OPENING},
             upgrade::run_session,
         },
@@ -137,7 +138,7 @@ async fn open(
         Err(status) => return status.into_response(),
     };
     drop(query);
-    let upgrade = admission::offering(upgrade, &[SUBPROTOCOL]);
+    let upgrade = offering(upgrade, &[SUBPROTOCOL]);
     let (answer, answered) = oneshot::channel();
     // Not awaited here: dropping this handler must not drop the session (MV-003).
     let records = Records::new(&terminal.db, &terminal.bus, &terminal.clock);

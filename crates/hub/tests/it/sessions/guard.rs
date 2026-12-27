@@ -47,11 +47,13 @@ async fn api_003_start_and_end_session_need_a_signed_in_operator(pool: PgPool) {
     let schema = schema_for(&pool);
     let start = "mutation($input: StartSessionInput!) { startSession(input: $input) { token } }";
     let end = "mutation($id: ID!) { endSession(id: $id) { endReason } }";
+    let direct =
+        "mutation($id: ID!) { openDirectSession(sessionId: $id, viewerKey: \"\") { address } }";
     let variables = json!({
         "input": { "deviceId": PVE_01, "protocol": "SSH", "display": display() },
         "id": super::session_id(1).to_string(),
     });
-    for query in [start, end] {
+    for query in [start, end, direct] {
         for request in [Request::new(query), signed_in_until(query, 0)] {
             let request = request.variables(Variables::from_json(variables.clone()));
             let error = error_json(&schema.execute(request).await);

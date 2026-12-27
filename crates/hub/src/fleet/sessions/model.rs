@@ -9,6 +9,7 @@ use std::{net::IpAddr, str::FromStr};
 
 use async_graphql::Enum;
 use chrono::{DateTime, Utc};
+use session_relay::Desktop;
 
 use super::quality::QualityNumbers;
 use crate::ids::{DeviceId, OperatorId, SessionId};
@@ -52,22 +53,13 @@ impl Protocol {
     }
 }
 
-/// A desktop protocol: what the Guacamole tunnel serves and the RDP and VNC connection test
-/// reads (K4 Section 2).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Desktop {
-    Rdp,
-    Vnc,
-}
-
-impl Desktop {
-    /// The desktop protocol of a session's `protocol`; `None` for SSH, which uses the terminal
-    /// tunnel (K4 Section 8).
-    pub(super) const fn of(protocol: Protocol) -> Option<Self> {
-        match protocol {
-            Protocol::Rdp => Some(Self::Rdp),
-            Protocol::Vnc => Some(Self::Vnc),
-            Protocol::Ssh => None,
+impl Protocol {
+    /// `None` for SSH, which uses the terminal tunnel (K4 Section 8).
+    pub(super) const fn desktop(self) -> Option<Desktop> {
+        match self {
+            Self::Rdp => Some(Desktop::Rdp),
+            Self::Vnc => Some(Desktop::Vnc),
+            Self::Ssh => None,
         }
     }
 }

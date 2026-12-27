@@ -55,7 +55,8 @@
   // The stage of a session changes often; the quality follows only a new session or a new tunnel.
   const sessionId = $derived(session?.sessionId);
   const feed = $derived(session?.tunnel.quality);
-  $effect(() => (sessionId === undefined ? undefined : quality.follow({ sessionId, tunnel: { quality: feed } }, port)));
+  const way = $derived(session?.tunnel.way);
+  $effect(() => (sessionId === undefined ? undefined : quality.follow({ sessionId, tunnel: { quality: feed, way } }, port)));
 </script>
 
 {#snippet shortcuts()}

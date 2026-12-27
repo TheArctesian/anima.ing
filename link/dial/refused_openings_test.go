@@ -18,6 +18,7 @@ import (
 	"github.com/TheArctesian/anima/link/dial"
 	"github.com/TheArctesian/anima/link/ports"
 	"github.com/TheArctesian/anima/link/statedir"
+	"github.com/TheArctesian/anima/link/tunnel"
 	"github.com/TheArctesian/anima/link/workspaceauth"
 	"github.com/TheArctesian/anima/link/workspacepreview"
 )
@@ -269,5 +270,19 @@ func TestH172TheDeviceRefusesThePortOfAnApplicationThatNoOwnerCanOpen(t *testing
 	}
 	if connections.Load() != 0 {
 		t.Fatal("the device connected to the port of an application")
+	}
+}
+
+func TestDRS008ADeviceWithNoGatewayRefusesADirectSession(t *testing.T) {
+	b := newBench(t, nil)
+	viewer := tunnel.NewPrivateKey().Public()
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	if _, _, err := b.desk.OpenSession(ctx, theDevice, viewer, b.ask); !errors.Is(err, dial.ErrRefused) {
+		t.Fatalf("OpenSession gave %v, want ErrRefused", err)
+	}
+	key, _ := viewer.MarshalText()
+	if line := <-b.asked; !strings.HasPrefix(line, "session ") || !strings.HasSuffix(line, " "+string(key)+"\n") || len(strings.Fields(line)) != 3 {
+		t.Fatalf("the line on the reverse port is %q", line)
 	}
 }

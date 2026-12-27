@@ -11,6 +11,7 @@ use axum::{
     response::{IntoResponse, Response},
     routing::get,
 };
+use session_relay::{CLIENT_IDLE, Quiet, offering, token_in};
 use sqlx::PgPool;
 use tokio::time::{Instant, timeout};
 use zeroize::Zeroizing;
@@ -28,9 +29,7 @@ use crate::{
         credentials::Vault,
         devices::{self, Device},
         events::{ActorKind, Bus},
-        sessions::{
-            Live, admission, end::CLIENT_IDLE, live::FilesRelay, quiet::Quiet, tickets::FILES_PATH,
-        },
+        sessions::{Live, live::FilesRelay, tickets::FILES_PATH},
         ssh::{LinkError, SshLink, link},
         targets::AddressPolicy,
     },
@@ -146,7 +145,7 @@ async fn open(
 ) -> Response {
     let query = Zeroizing::new(query.unwrap_or_default());
     let now = files.clock.now();
-    let token = admission::token_in(&query);
+    let token = token_in(&query);
     let (Some(token), Some(client)) = (token, access::client_addr(&extensions)) else {
         return StatusCode::FORBIDDEN.into_response();
     };
@@ -159,7 +158,7 @@ async fn open(
         return StatusCode::FORBIDDEN.into_response();
     };
     let mut session = SessionEnd::new(signal);
-    let Some(upgrade) = admission::offering(upgrade, &[SUBPROTOCOL]) else {
+    let Some(upgrade) = offering(upgrade, &[SUBPROTOCOL]) else {
         return StatusCode::BAD_REQUEST.into_response();
     };
     let opened = tokio::select! {

@@ -1,3 +1,5 @@
+pub mod gateway;
+
 use crate::link::LinkError;
 use std::{
     fs,
@@ -36,17 +38,22 @@ pub fn place(carried: &Path, application: &Path) -> Result<PathBuf, LinkError> {
     if same(carried, &destination) {
         return Ok(destination);
     }
+    put(carried, &destination)?;
+    Ok(destination)
+}
+
+fn put(carried: &Path, destination: &Path) -> Result<(), LinkError> {
     let folder = destination.parent().ok_or(LinkError::Folder)?;
     anima_windows::files::directory(folder).map_err(|_| LinkError::Folder)?;
     anima_windows::files::protect(folder).map_err(|_| LinkError::Folder)?;
-    let temporary = folder.join("anima-link.next.exe");
+    let temporary = destination.with_extension("next.exe");
     // The destination folder has a checked private ACL; a different user cannot swap this file.
     fs::copy(carried, &temporary).map_err(|_| LinkError::Folder)?;
     anima_windows::files::protect(&temporary).map_err(|_| LinkError::Folder)?;
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
     loop {
-        match fs::rename(&temporary, &destination) {
-            Ok(()) => break,
+        match fs::rename(&temporary, destination) {
+            Ok(()) => return Ok(()),
             Err(error)
                 if error.kind() == std::io::ErrorKind::PermissionDenied
                     && std::time::Instant::now() < deadline =>
@@ -59,7 +66,6 @@ pub fn place(carried: &Path, application: &Path) -> Result<PathBuf, LinkError> {
             }
         }
     }
-    Ok(destination)
 }
 
 /// Windows replaces no running copy (the unit is removed first), so no copy waits.

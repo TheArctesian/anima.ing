@@ -10,13 +10,20 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/TheArctesian/anima/link/dial"
+	"github.com/TheArctesian/anima/link/tunnel"
 )
 
 func dialSocket(t *testing.T, open dial.Opener) string {
+	t.Helper()
+	return serveSocket(t, dial.Destinations{Port: open})
+}
+
+func serveSocket(t *testing.T, destinations dial.Destinations) string {
 	t.Helper()
 	// A socket's path is short, so the folder is not under t.TempDir().
 	folder, err := testpath.MkdirTemp("dial")
@@ -30,7 +37,7 @@ func dialSocket(t *testing.T, open dial.Opener) string {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { listener.Close() })
-	go dial.Serve(listener, open)
+	go dial.ServeWithUpdates(listener, destinations)
 	return path
 }
 
@@ -119,5 +126,31 @@ func TestTheDialSocketRefusesALineThatIsNotARequest(t *testing.T) {
 	}
 	if called {
 		t.Fatal("a line that is not a request reached the device")
+	}
+}
+
+func TestDRS008TheDialSocketTakesTheTwoDevicesAndTheKeyOfTheViewer(t *testing.T) {
+	asked := make(chan dial.Showing, 1)
+	socket := serveSocket(t, dial.Destinations{Session: func(_ context.Context, showing dial.Showing) (net.Conn, func(), error) {
+		asked <- showing
+		return nil, nil, dial.ErrRefused
+	}})
+	client := netip.MustParseAddr("fd41:4e49:4d41::9")
+	between := "session " + theDevice.String() + " " + client.String() + " "
+	key := tunnel.NewPrivateKey().Public()
+	text, _ := key.MarshalText()
+	for _, wrong := range []string{"nodekey:12", strings.ToUpper(string(text)), strings.TrimPrefix(string(text), "nodekey:"), "nodekey:" + strings.Repeat("0", 64)} {
+		if word, _, _ := request(t, socket, between+wrong+"\n"); word != "bad_request\n" {
+			t.Errorf("for the key %q the socket said %q", wrong, word)
+		}
+	}
+	if word, _, _ := request(t, socket, "session "+theDevice.String()+" "+string(text)+"\n"); word != "bad_request\n" {
+		t.Errorf("with no client the socket said %q", word)
+	}
+	if word, _, _ := request(t, socket, between+string(text)+"\n"); word != "refused\n" {
+		t.Errorf("the socket said %q, want the answer of the device", word)
+	}
+	if got, want := <-asked, (dial.Showing{Device: theDevice, Client: client, Viewer: key}); got != want {
+		t.Errorf("the socket asked for %v, want %v", got, want)
 	}
 }

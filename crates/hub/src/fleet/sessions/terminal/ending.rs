@@ -3,9 +3,11 @@
 //! gateway. Pure. Every message is a fixed sentence with no device text, address, value or
 //! session content (LOG-007, RA-008).
 
+use session_relay::Cause;
+
 use crate::fleet::sessions::{
     Protocol, credential_moved,
-    end::{Cause, End},
+    end::{End, message},
 };
 
 pub(super) const NOT_TERMINAL: &str = "The client did not open the tunnel as a terminal \
@@ -50,6 +52,6 @@ pub(super) const fn ended(cause: Cause) -> End {
         | Cause::ServerCertificateMismatch
         | Cause::Timeout
         | Cause::HubShutdown
-        | Cause::VncUserNameNotUsed => End::worded(cause, cause.message()),
+        | Cause::VncUserNameNotUsed => End::worded(cause, message(cause)),
     }
 }

@@ -1,5 +1,6 @@
 import type { HubError } from '$lib/hub/hub';
 import type { RemoteProtocol, SessionDisplay, SessionsApi } from '../api';
+import type { SessionHub } from '../direct/way';
 import { startTunnel } from '../tunnel/guacamole/start';
 import type { GuacamoleState, SessionTunnel } from '../tunnel/guacamole/tunnel';
 import { startTerminal, type Started, type StartResult } from '../tunnel/start';
@@ -52,15 +53,15 @@ async function policed<Tunnel>(policy: Promise<SessionPolicy>, start: Promise<St
 export function sessionStart(
   api: Pick<SessionsApi, 'startSession' | 'endSession' | 'transferPolicy'>,
   deviceId: string,
-  origin: string,
+  hub: SessionHub,
   WebSocket?: SocketConstructor,
 ): DeviceStarts {
   return {
     terminal: (display, events) =>
-      policed(readPolicy(api, deviceId), startTerminal(api, { deviceId, display }, { origin, WebSocket, ...events })),
+      policed(readPolicy(api, deviceId), startTerminal(api, { deviceId, display }, { origin: hub.origin, WebSocket, ...events })),
     remote: (protocol, viewOnly = false) => (display, events) => {
       const policy = viewOnly ? Promise.resolve({ read: true, copy: false, paste: false }) : readPolicy(api, deviceId);
-      return policed(policy, startTunnel(api, { deviceId, protocol, display, viewOnly }, { origin, WebSocket, ...events }));
+      return policed(policy, startTunnel(api, { deviceId, protocol, display, viewOnly }, { ...hub, WebSocket, ...events }));
     },
   };
 }

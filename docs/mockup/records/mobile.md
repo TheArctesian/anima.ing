@@ -151,6 +151,8 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `bc6214410b80bb2df768185dc7b838f65aaf169d` (2026-12-27). At 200% text, the six controls including Session wrap below a 304px toolbar width. Verified non-overlapping touch areas at 296, 304 and 320px across WebKit, Firefox and Chromium.
 
+- Compared: `a9ecb357b742110eefd8671286554252e4e1dc4b` (2026-12-27, DRS-T6). Read in the source, with no browser run: since the comparison before, `RemoteToolbar.svelte` changed only in its script, which passes the way of the session to the text of "Quality". No markup and no style of a layout changed, and the mockup does not show that text.
+
 - Compared: `2840ec9ad1db72aa22e5ae8388add73f9d506871` (2026-12-27). Compared the device drawer with mobile frame 4. The separate requests section is now a counted bell beside Add. At 320 px with double text and 390 px, search stays on the same row. Requests remain accessible for devices hidden by search. All 18 browser checks and 17 phone unit tests passed. Native verification remains open.
 
 - Compared: `746e403807601143962a297545ec43ba668c7861` (2026-12-27). Checked the phone Devices request bell in the 320 px WebKit layout at double text. An incomplete refresh keeps the available device alert visible with a warning. A confirmed empty inbox has a different message. All 21 browser and 18 component checks passed. Native checks remain open.
@@ -166,3 +168,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `c8b69183b764b9d7fde4c6232dc165c2eb09cad1` (2026-12-27). MOB-021. Compared the WebKit phone controls with the VNC typing and shortcut figures. The 320 px compact keyboard, 390 px Typing label, 568 px landscape layout and 320 px wrapped shortcuts match the four captures byte for byte. A synthetic device link exposed two displays. An in-progress composition stayed local and the completed text reached the synthetic tunnel once. Physical keyboard and touch checks remain open under HT-171-touch.
 
 - Compared: `06d3a53dd35e95bcbd85a2a622228ca7183e3f72` (2026-12-27). MOB-021. With the updated tunnel client and compact Devices list, all four WebKit VNC phone images match the typing and shortcuts figures byte for byte. At 320 px and double text the keyboard remains separate from Keys. At 390 px it shows Typing. At 568 px the trackpad sits beside the display. These checks used a synthetic tunnel. Hardware checks remain open under HT-171-touch.
+
+- Compared: `21f91216bebc88adc0ad5fcd9de4511b16c86a09` (2026-12-26, DRS-T6). Read in the source, with no browser run: since the comparison before, `RemoteToolbar.svelte` changed only in its script, which passes the way of the session to the text of "Quality". The new style in `vnc-input.css` is only for a toolbar that is not docked, and the toolbar of the phone is docked. The mockup shows neither.

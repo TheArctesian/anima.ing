@@ -16,6 +16,7 @@ import (
 
 	"github.com/TheArctesian/anima/link/control"
 	"github.com/TheArctesian/anima/link/devicelink"
+	"github.com/TheArctesian/anima/link/directsession"
 	"github.com/TheArctesian/anima/link/display"
 	"github.com/TheArctesian/anima/link/identity"
 	"github.com/TheArctesian/anima/link/localuser"
@@ -204,6 +205,7 @@ func runDevice(ctx context.Context, args []string, streams stdio) error {
 		DialRDP:     bundledRDP(dir),
 		Awake:       choices.awake(log),
 		Wake:        choices.wake(),
+		Sessions:    &directsession.Shown{Gateway: directsession.InstalledGateway(), SameUser: localuser.Check, Log: streams.err},
 		LocalFailed: failures.Record,
 		SameUser:    localuser.Check,
 	})

@@ -3,12 +3,11 @@
 
 use guac_protocol::Instruction;
 use tokio::io::{AsyncRead, AsyncWrite};
-use tokio::net::TcpStream;
 use tokio::time::timeout;
 use zeroize::{Zeroize, Zeroizing};
 
 use super::hub::Hub;
-use super::{Ended, Settings, status};
+use super::{Ended, Settings, reach, status};
 use crate::frames::{Formats, Preset};
 use crate::handshake::{
     self, Credential, Handshake, Opening, Prompt, PromptStep, Refused, Secret, Step,
@@ -152,12 +151,9 @@ where
     if getrandom::fill(&mut *random).is_err() {
         return Err(refuse(hub, status::SERVER_ERROR, Ended::NoRandomNumbers).await);
     }
-    let connecting = timeout(settings.device_wait, TcpStream::connect(opening.device)).await;
-    let Ok(Ok(mut device)) = connecting else {
+    let Some(mut device) = reach::device(opening.device, settings).await else {
         return Err(refuse(hub, status::UPSTREAM_NOT_FOUND, Ended::DeviceUnreachable).await);
     };
-    // Keys and pointer moves are small: do not hold them back (Nagle).
-    let _ = device.set_nodelay(true);
     let Ok(Ok(offered)) = timeout(settings.device_wait, vnc::offered(&mut device)).await else {
         return Err(refuse(hub, status::UPSTREAM_ERROR, Ended::NotVnc).await);
     };

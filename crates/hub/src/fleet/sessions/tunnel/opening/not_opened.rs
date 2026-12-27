@@ -32,6 +32,9 @@ pub(in crate::fleet::sessions::tunnel) enum NotOpened {
     /// Refused before guacd is reached (SEC-011).
     #[error("the stored password was entered for another host of the device")]
     CredentialMoved,
+    /// Refused before the credential leaves the hub (K4 Section 15.1).
+    #[error("the device's settings changed after the hub offered a direct session")]
+    SettingsChanged,
     #[error("the device's settings do not let a client decode its picture")]
     NotPassed,
     #[error(transparent)]
@@ -94,6 +97,7 @@ impl NotOpened {
                  certificate. Check the security setting."
             }
             Self::CredentialMoved => sessions::credential_moved(protocol),
+            Self::SettingsChanged => "The device's settings changed before the session opened.",
             Self::NotPassed => {
                 "The app asked to draw the screen itself, which a view-only session and a device \
                  with copying off do not allow."

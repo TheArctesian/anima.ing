@@ -7,6 +7,7 @@ mod opening;
 mod passing;
 mod picture;
 mod rdp;
+mod reach;
 mod running;
 mod vencrypt;
 
@@ -22,6 +23,7 @@ use crate::frames::Pace;
 use crate::handshake::Desktop;
 use hub::Hub;
 use opening::First;
+pub use reach::{Door, Reach};
 
 /// Guacamole statuses (guacamole-server `protocol-types.h`, K4 Section 5).
 mod status {
@@ -51,6 +53,7 @@ pub struct Settings {
     pub other_gateway: Option<String>,
     /// Protocols sent to the other gateway though this one serves them: `rdp` for guacd's sound.
     pub passed: Vec<String>,
+    pub reach: Reach,
 }
 
 impl Default for Settings {
@@ -63,6 +66,7 @@ impl Default for Settings {
             pace: Pace::default(),
             other_gateway: None,
             passed: Vec::new(),
+            reach: Reach::default(),
         }
     }
 }

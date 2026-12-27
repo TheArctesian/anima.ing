@@ -5,6 +5,7 @@ use std::{
 };
 
 use serde_json::Value;
+use session_relay::TOKEN_BYTES;
 use sqlx::{PgPool, postgres::PgPoolOptions};
 use tokio::sync::oneshot;
 
@@ -12,8 +13,7 @@ use crate::{
     fleet::{
         events::{ClientAddr, Operator},
         sessions::{
-            DisplayRequest, Live, PendingTicket, Protocol, StartRequest,
-            tickets::{TOKEN_BYTES, TicketToken},
+            DisplayRequest, Live, PendingTicket, Protocol, StartRequest, tickets::TicketToken,
         },
     },
     ids::{OperatorId, SessionId},

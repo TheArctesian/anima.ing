@@ -7,6 +7,7 @@ use std::{net::IpAddr, sync::Arc};
 
 use chrono::{DateTime, Utc};
 use serde_json::json;
+use session_relay::{AskedPicture, TOKEN_BYTES};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
@@ -17,7 +18,7 @@ use super::{
     live::Live,
     model::{EndReason, FieldError, Protocol, Session, SessionEnd},
     store::{self, NewSession},
-    tickets::{AskedPicture, LIFETIME, PendingTicket, TOKEN_BYTES, Ticket, TicketToken},
+    tickets::{LIFETIME, PendingTicket, Ticket, TicketToken},
 };
 use crate::{
     clock::Clock,

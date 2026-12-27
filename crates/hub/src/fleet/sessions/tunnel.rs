@@ -2,14 +2,10 @@
 //! to GW-015, HUB-002).
 
 mod arguments;
-mod client;
-mod decimal;
-mod ending;
-mod gateway;
+pub(super) mod direct;
 mod guacd;
 mod opening;
 mod policy;
-mod relay;
 mod relaying;
 mod route;
 #[cfg(test)]
