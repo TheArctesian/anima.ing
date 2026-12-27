@@ -44,6 +44,13 @@ export class VolumeStore {
     await Promise.all(machines.value.map((machine) => this.#read(machine.id, generation, readContainers)));
   }
 
+  /** Retry just one failed report, preserving the other machines and their open details. */
+  async retryReport(id: string): Promise<void> {
+    if (this.status !== 'ready' || !this.places.some((place) => place.id === id && place.status === 'failed')) return;
+    this.places = this.places.map((place) => place.id === id ? { ...place, status: 'loading', problem: '' } : place);
+    await this.#read(id, this.#generation, (machine) => this.calls.containers(machine));
+  }
+
   async #read(id: string, generation: number, readContainers: HostingCalls['containers']): Promise<void> {
     const [storage, containers] = await Promise.all([this.calls.storage(id), readContainers(id)]);
     if (generation !== this.#generation) return;

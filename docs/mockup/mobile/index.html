@@ -998,6 +998,16 @@ settingsFrame.querySelector('input[type="search"]').addEventListener('input', ev
   settingsFrame.querySelectorAll('.settings-strip button').forEach(button => { button.hidden = !button.textContent.toLowerCase().includes(query); });
 });
 </script>
+<figure id="vnc-typing">
+  <img src="vnc-typing-320.png" width="320" alt="The keyboard icon stays visible beside Keys at double text size.">
+  <img src="vnc-typing-390.png" width="390" alt="The highlighted keyboard and Typing label show where text will go.">
+  <img src="vnc-typing-568.png" width="568" alt="Landscape moves the trackpad beside the display and keeps the controls below.">
+  <figcaption>VNC in the phone app. A shared outline groups shortcuts and typing. The two controls have separate touch targets. The 320 px and landscape examples use double text size.</figcaption>
+</figure>
+<figure id="vnc-shortcuts">
+  <img src="vnc-shortcuts-320.png" width="320" alt="The Keys menu wraps Ctrl, Alt and Delete above Secure attention.">
+  <figcaption>VNC in a phone browser at 320 px with double text. Scroll the menu for more shortcuts. Escape returns focus to Keys.</figcaption>
+</figure>
 <figure id="device-request-firefox">
   <img src="device-request-firefox.png" width="320" alt="The full request stays above two rows of navigation links.">
   <figcaption>At 320 px and 200% text in Firefox, the focused request clears the phone bar. The five destinations wrap into two rows.</figcaption>

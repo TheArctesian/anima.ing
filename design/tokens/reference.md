@@ -317,6 +317,13 @@ Generated from `design/tokens/*.tokens.json` (TOK-001). Names follow contract K5
 | `elevation-1` | `--elevation-1: none` | Cards: surface contrast only (surface-raised on surface-sunken), no border and no shadow (5.6) |
 | `elevation-2` | `--elevation-2: 0 4px 16px color-mix(in srgb, var(--shadow) 40%, transparent)` | Popovers, menus. The palette's shadow colour (shadow role) |
 | `elevation-3` | `--elevation-3: 0 12px 40px color-mix(in srgb, var(--shadow) 55%, transparent)` | Modal dialogs, sheets. The palette's shadow colour (shadow role) |
+| `elevation-soft` | `--elevation-soft: 0 3px 12px color-mix(in srgb, var(--shadow) 10%, transparent)` | Soft shadow below the Chat writing area and toolbar. |
+
+## depth
+
+| Token | CSS value | Use |
+| --- | --- | --- |
+| `surface-toolbar` | `--surface-toolbar: color-mix(in srgb, var(--accent-tint) 38%, var(--surface-base))` | Toolbar behind the Chat writing area. Blends the current accent tint with the base surface. |
 
 ## motion.spring
 

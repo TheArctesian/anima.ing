@@ -1,7 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import FormButton from '$lib/forms/FormButton.svelte';
-  import Icon from '$lib/icons/Icon.svelte';
+  import StorageHeading from './StorageHeading.svelte';
   import CleanUpDialog from '../cleanup/CleanUpDialog.svelte';
   import type { CleanUpCalls } from '../cleanup/api';
   import { setupProblem } from '../readiness/observations';
@@ -67,24 +67,10 @@
         <tbody>
           <tr class="group">
             <th scope="rowgroup" colspan={withImages ? 4 : 3}>
-              <div class="heading">
-                <Icon name="carbon:bare-metal-server" />
-                {#if machineDetail}
-                  <span class="name">{group.name}</span>
-                {:else}
-                  <a class="name" href={resolve('/hosting/machines/[machine]', { machine: group.id })}>{group.name}</a>
-                {/if}
-                {#if group.empty}· No volumes{/if}
-                <span class="summary state {group.tone}"><span class="dot" aria-hidden="true"></span>{group.state}</span>
-                {#if group.status === 'ready' && !group.empty}<span class="summary">{group.summary}</span>{/if}
-                {#if group.status === 'loading'}<span class="summary">Reading…</span>{/if}
-                {#if cleanUp && store.status === 'ready' && place && !place.androidNode && setupProblem(place.setup) === null && group.status === 'ready'}
-                  <span class="review">
-                    <FormButton size="sm" icon="carbon:trash-can" aria-label="Review cleanup on {group.name}" onclick={() => { reviewing = { id: group.id, name: group.name }; }}>Review cleanup</FormButton>
-                  </span>
-                {/if}
-              </div>
-              {#if group.status === 'failed'}<span class="summary problem">{group.problem}</span>{/if}
+              <StorageHeading {group} {machineDetail}
+                onretry={!machineDetail && store.status === 'ready' ? () => void store.retryReport(group.id) : undefined}
+                onreview={cleanUp && store.status === 'ready' && place && !place.androidNode && setupProblem(place.setup) === null && group.status === 'ready'
+                  ? () => { reviewing = { id: group.id, name: group.name }; } : undefined} />
               {#if !machineDetail && group.status === 'ready'}
                 <div class="totals">
                   {#each group.usage.filter((entry) => ['Local Volumes', 'Images'].includes(entry.type)) as entry (entry.type)}
@@ -169,18 +155,16 @@
   .selected th { box-shadow: inset var(--border-focus) 0 var(--accent); }
 
   .inventory { container-type: inline-size; }
-  .heading, .empty {
+  .empty {
     display: flex;
     gap: var(--space-2) var(--space-3);
     flex-wrap: wrap;
     align-items: center;
+    justify-content: center;
+    padding: var(--space-5);
   }
 
-  .review { margin-inline-start: auto; }
-  .empty { justify-content: center; padding: var(--space-5); }
   .hint, .empty { color: var(--text-secondary); font-size: var(--text-sm); }
-  .problem { display: block; margin-block-start: var(--space-2); color: var(--status-warning-text); }
-  .name { font-size: var(--text-md); text-underline-offset: 0.15em; }
   tbody tr:not(.group):is(:hover, :focus-within) { background: var(--surface-hover); }
   table {
     inline-size: 100%;
@@ -191,8 +175,7 @@
     font-size: var(--text-sm);
   }
 
-  caption,
-  .hidden {
+  caption {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
@@ -236,10 +219,6 @@
     font-weight: var(--weight-medium);
   }
 
-  .name {
-    color: var(--text);
-  }
-
   .volume {
     font-weight: var(--weight-medium);
   }
@@ -247,10 +226,6 @@
   .volume a {
     color: var(--accent);
     text-underline-offset: 0.15em;
-  }
-
-  .summary {
-    font-weight: var(--weight-regular);
   }
 
   .sub,
@@ -269,33 +244,6 @@
     border: var(--border-thin) solid var(--border-subtle);
     border-radius: var(--radius-pill);
     color: var(--text-secondary);
-  }
-
-  .state {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    white-space: nowrap;
-  }
-
-  /* The dot repeats the word beside it; colour is never the only sign (MAT-005). */
-  .dot {
-    inline-size: var(--space-2);
-    block-size: var(--space-2);
-    border-radius: var(--radius-pill);
-    background: var(--status-unknown);
-  }
-
-  .up .dot {
-    background: var(--status-up);
-  }
-
-  .down .dot {
-    background: var(--status-down);
-  }
-
-  .warning .dot {
-    background: var(--status-warning);
   }
 
   /* HSE-012: on a phone a row is the name of the volume, with what uses it and its size below it, under the header of
