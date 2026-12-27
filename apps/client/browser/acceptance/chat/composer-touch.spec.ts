@@ -40,7 +40,9 @@ async function checkToolbar(form: Locator, sheet: { x: number; width: number }) 
   for (const control of [settings, model, submit]) expect(Math.abs(control.center - attach.center)).toBeLessThan(1);
   expect(model.left).toBeGreaterThanOrEqual(settings.right);
   expect(model.left - settings.right).toBeLessThan(submit.left - model.right);
-  expect(sheet.x + sheet.width - submit.right).toBeLessThan(16);
+  const inset = sheet.x + sheet.width - submit.right;
+  expect(inset).toBeGreaterThanOrEqual(0);
+  expect(inset).toBeLessThan(16);
 }
 
 async function checkReply(reply: Locator) {
@@ -155,6 +157,7 @@ for (const width of [390, 1280]) {
     await expect.poll(() => field.evaluate(node => node.scrollHeight > node.clientHeight)).toBe(true);
     await page.keyboard.type(' End.');
     await expect(field).toHaveText(plainChat.prompt.repeat(60) + ' End.');
+    await checkToolbar(form, sheet);
     await page.screenshot({ path: info.outputPath('long.png'), animations: 'disabled', scale: 'css' });
     await expect.poll(() => field.evaluate(node => {
       const selection = window.getSelection();

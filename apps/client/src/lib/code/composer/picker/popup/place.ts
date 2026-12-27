@@ -3,6 +3,7 @@ import { menuPlace } from '../../../kit/menu';
 export function placePicker(element: HTMLElement, trigger: HTMLElement, align: 'start' | 'end', chatOnly: boolean): void {
   if (chatOnly && matchMedia('(width < 40rem)').matches) {
     element.style.maxBlockSize = '';
+    element.style.insetInlineStart = '';
     element.style.insetInlineEnd = '';
     element.style.insetBlockStart = '';
     return;

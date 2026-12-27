@@ -60,7 +60,7 @@
       <Settings {chat} />
     </div>
     <div class="actions" bind:this={actions}>
-      <ModelPicker chatOnly align="end" catalogue={chat.catalogue}
+      <ModelPicker chatOnly catalogue={chat.catalogue}
         value={{ provider: chat.cloud ? 'cloud' : 'local', model: chat.model, effort: null, speed: null, toggles: [], mode: '' }}
         can={held ? cannot('Wait for the reply to finish.') : CAN}
         onChange={(next) => { chat.selectModel(next.model); }}

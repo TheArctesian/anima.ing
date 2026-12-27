@@ -29,6 +29,11 @@ for (const height of [800, 520]) {
     const chip = await trigger.boundingBox();
     const panel = await picker.boundingBox();
     if (!panel || !chip) throw new Error('Missing model picker or trigger');
+    const lane = await page.getByRole('region', { name: 'Conversation', exact: true }).boundingBox();
+    if (!lane) throw new Error('Missing Chat pane');
+    expect(panel.x).toBeGreaterThanOrEqual(lane.x);
+    expect(panel.x + panel.width).toBeLessThanOrEqual(lane.x + lane.width);
+    expect(Math.abs(panel.x - chip.x)).toBeLessThan(2);
     if (strip) expect(panel.y).toBeGreaterThanOrEqual(strip.y + strip.height);
     expect(panel.y + panel.height <= chip.y || panel.y >= chip.y + chip.height).toBe(true);
     await expect(picker).toBeInViewport({ ratio: 1 });
