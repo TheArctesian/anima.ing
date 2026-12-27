@@ -30,6 +30,19 @@ async function checkTouchTargets(form: Locator, width: number) {
   }
 }
 
+async function checkToolbar(form: Locator, sheet: { x: number; width: number }) {
+  const [attach, settings, model, submit] = await form.getByRole('button').evaluateAll(buttons =>
+    buttons.map(button => {
+      const { left, right, top, height } = button.getBoundingClientRect();
+      return { left, right, center: top + height / 2 };
+    }));
+  if (!attach || !settings || !model || !submit) throw new Error('Missing Chat toolbar control');
+  for (const control of [settings, model, submit]) expect(Math.abs(control.center - attach.center)).toBeLessThan(1);
+  expect(model.left).toBeGreaterThanOrEqual(settings.right);
+  expect(model.left - settings.right).toBeLessThan(submit.left - model.right);
+  expect(sheet.x + sheet.width - submit.right).toBeLessThan(16);
+}
+
 async function checkReply(reply: Locator) {
   await expect(reply).toBeInViewport();
   await expect.poll(() => reply.evaluate(node => {
@@ -132,16 +145,7 @@ for (const width of [390, 1280]) {
     if (!plane) throw new Error('Missing greeting illustration');
     expect(Math.abs(plane.x + plane.width / 2 - sheet.x - sheet.width / 2)).toBeLessThan(1);
     await checkPlaceholder(form);
-    const [attach, settings, model, submit] = await form.getByRole('button').evaluateAll(buttons =>
-      buttons.map(button => {
-        const { left, right, top, height } = button.getBoundingClientRect();
-        return { left, right, center: top + height / 2 };
-      }));
-    if (!attach || !settings || !model || !submit) throw new Error('Missing Chat toolbar control');
-    for (const control of [settings, model, submit]) expect(Math.abs(control.center - attach.center)).toBeLessThan(1);
-    expect(model.left).toBeGreaterThanOrEqual(settings.right);
-    expect(model.left - settings.right).toBeLessThan(submit.left - model.right);
-    expect(sheet.x + sheet.width - submit.right).toBeLessThan(16);
+    await checkToolbar(form, sheet);
     await page.screenshot({ path: info.outputPath('welcome.png'), animations: 'disabled', scale: 'css' });
     await field.fill('Help me plan the next release. Include a short summary for the team and flag any changes that need a closer look.');
     await expect(send).toBeEnabled();
