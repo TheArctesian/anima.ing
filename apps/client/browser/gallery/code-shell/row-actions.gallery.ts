@@ -3,15 +3,14 @@ import { HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
 import { installDesktopShell } from '../threads/desktop-shell';
 import { EVERY_STATE, IDS } from '../threads/scenario';
-import { ON_TITLE } from './draft';
 
 const PROJECT = 'a-very-long-project-name-for-the-device-dashboard';
 const TITLE = 'Why does the gates run stop at limits?';
 
-async function horizontalEdges(locator: Locator): Promise<{ left: number; right: number }> {
+async function edges(locator: Locator): Promise<{ left: number; right: number; top: number; bottom: number }> {
   return locator.evaluate((element) => {
-    const { left, right } = element.getBoundingClientRect();
-    return { left, right };
+    const { left, right, top, bottom } = element.getBoundingClientRect();
+    return { left, right, top, bottom };
   });
 }
 
@@ -23,9 +22,38 @@ async function uncovered(locator: Locator): Promise<boolean> {
   });
 }
 
-for (const { width, textSize } of [{ width: 800, textSize: 100 }, { width: 1280, textSize: 200 }]) {
-  // The card of TH181: the title and the actions share the first line, the project has the second (TH61 kept a project on the first).
-  test(`desktop Code row keeps its title and project clear of actions at ${width}px with ${textSize}% text`, async ({ page }) => {
+interface Card {
+  title: Locator;
+  project: Locator;
+  actions: Locator[];
+}
+
+async function checkCard({ title, project, actions }: Card, stacked: boolean) {
+  const name = await edges(title);
+  const folder = await edges(project);
+  expect(await uncovered(title)).toBe(true);
+  expect(await uncovered(project)).toBe(true);
+  let previous = -Infinity;
+  for (const [index, control] of actions.entries()) {
+    const button = await edges(control);
+    expect(previous).toBeLessThanOrEqual(button.left);
+    previous = button.right;
+    expect(button.bottom).toBeLessThanOrEqual(folder.top);
+    if (stacked) expect(button.bottom).toBeLessThanOrEqual(name.top);
+    else if (index === 0) expect(button.right).toBeLessThanOrEqual(name.left);
+    else expect(name.right).toBeLessThanOrEqual(button.left);
+  }
+  if (stacked) expect(name.bottom).toBeLessThanOrEqual(folder.top);
+}
+
+for (const { width, textSize, stacked, root } of [
+  { width: 800, textSize: 100, stacked: true },
+  { width: 1280, textSize: 200, stacked: true },
+  { width: 1280, textSize: 100, stacked: false },
+  { width: 1280, textSize: 200, stacked: true, root: true },
+]) {
+  // TH181 keeps actions beside the title when space permits and above it in narrow inboxes.
+  test(`desktop Code row keeps its title and project clear of actions at ${width}px with ${textSize}% ${root ? 'root ' : ''}text`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 900 });
     await installDesktopShell(page.context(), {
       ...EVERY_STATE,
@@ -45,35 +73,35 @@ for (const { width, textSize } of [{ width: 800, textSize: 100 }, { width: 1280,
     const more = row.getByRole('button', { name: 'More actions' });
     await expect(project).toBeVisible();
     const baseSize = await settle.evaluate((button) => Number.parseFloat(getComputedStyle(button).fontSize));
-    await page.evaluate((size) => document.documentElement.style.setProperty('--code-text-scale', String(size / 100)), textSize);
+    if (root) await page.evaluate((size) => document.documentElement.style.fontSize = String(size) + '%', textSize);
+    else await page.evaluate((size) => document.documentElement.style.setProperty('--code-text-scale', String(size / 100)), textSize);
     await expect(settle).toHaveCSS('font-size', `${String(baseSize * textSize / 100)}px`);
     await page.evaluate(async () => {
       await document.fonts.ready;
       await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => { resolve(); })));
     });
-    const restingProject = await horizontalEdges(project);
-    const restingTitle = await horizontalEdges(title);
-
-    await thread.hover(ON_TITLE);
+    const restingProject = await edges(project);
+    const restingTitle = await edges(title);
+    const actions = [row.getByRole('button', { name: 'Unpin thread' }), snooze, settle, more];
+    const card = { title, project, actions };
+    await title.hover({ position: { x: 4, y: 4 } });
     await settle.click({ trial: true });
-    expect(await horizontalEdges(project)).toEqual(restingProject);
-    expect(await uncovered(project)).toBe(true);
-    // The title gives way to the actions while they show, and keeps its start (200b4242f).
-    expect((await horizontalEdges(title)).left).toBe(restingTitle.left);
-    expect((await horizontalEdges(title)).right).toBeLessThanOrEqual((await horizontalEdges(snooze)).left);
-    expect(await uncovered(title)).toBe(true);
-    expect((await horizontalEdges(snooze)).right).toBeLessThanOrEqual((await horizontalEdges(settle)).left);
-    expect((await horizontalEdges(settle)).right).toBeLessThanOrEqual((await horizontalEdges(more)).left);
+    await row.screenshot({ path: info.outputPath('hover.png'), scale: 'css' });
+    expect(await edges(project)).toEqual(restingProject);
+    expect((await edges(title)).left).toBe(restingTitle.left);
+    await checkCard(card, stacked);
 
     await page.mouse.move(width - 1, 1);
     await thread.focus();
     // WebKit's macOS keyboard mode uses Option+Tab to include buttons.
     const tab = process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
-    for (const control of [row.getByRole('button', { name: 'Unpin thread' }), snooze, settle, more]) {
+    for (const control of actions) {
       await page.keyboard.press(tab);
       await expect(control).toBeFocused();
     }
     await expect(more).toHaveCSS('outline-style', 'solid');
+    await checkCard(card, stacked);
+    await row.screenshot({ path: info.outputPath('keyboard.png'), scale: 'css' });
     await page.keyboard.press('Enter');
     const menu = page.getByRole('menu', { name: 'Thread actions' });
     await expect(menu.getByRole('menuitem', { name: 'Settle thread' })).toBeVisible();

@@ -15,7 +15,7 @@
     snoozes: boolean;
     /** The row shows Woke: a button that dismisses it, in sight also on hover (08 inbox 9). */
     woke: boolean;
-    onDismiss: () => void;
+    onDismiss: (event: MouseEvent) => void;
     /** Why settle, snooze and wake are off; `null` when the runner keeps them. */
     marksOff: string | null;
     onAct: (action: RowAction) => void;
@@ -96,6 +96,8 @@
     display: flex;
     align-items: center;
     inline-size: max-content;
+    /* Pass the covered part of the row through while the individual actions are hidden. */
+    pointer-events: none;
   }
 
   /* Hidden at rest but Woke, which stays in sight and can be pressed, as in T3 Code. */
@@ -152,6 +154,7 @@
 
   /* Woke: the 16 px alarm clock and the word in the degraded status colour; underlined on hover. */
   button.woke {
+    pointer-events: auto;
     color: var(--status-degraded-text);
     font-weight: var(--weight-medium);
   }
@@ -178,5 +181,18 @@
   button:focus-visible {
     outline: var(--border-focus) solid var(--focus-ring);
     outline-offset: calc(var(--border-focus) * -1);
+  }
+
+  @media (any-pointer: coarse), (width < 40rem) {
+    .card:has(.woke) {
+      inset-block-start: 0;
+      block-size: var(--target-min-touch);
+    }
+
+    button.woke,
+    .slim button {
+      min-inline-size: var(--target-min-touch);
+      min-block-size: var(--target-min-touch);
+    }
   }
 </style>

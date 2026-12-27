@@ -81,3 +81,28 @@ for (const replay of [false, true]) {
     await checkTranscript(page);
   });
 }
+
+test('hidden thread actions pass clicks to the row and revealed actions remain available', async ({ context, page }, info) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await install(context, false);
+  await page.goto(`${HUB_ORIGIN}/code`);
+  const row = page.getByRole('button', { name: /^Codex Pinned\. Markdown acceptance /u });
+  const more = page.getByRole('listitem').filter({ has: row }).getByRole('button', { name: 'More actions' });
+  await expect(row).toBeInViewport({ ratio: 1 });
+  // Check hit testing before hover replaces the status with action buttons.
+  const over = () => more.evaluate(button => {
+    const box = button.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return hit?.closest('button')?.getAttribute('aria-label') ?? hit?.closest('button')?.textContent ?? '';
+  });
+  await expect.poll(over).toContain('Markdown acceptance');
+  await row.hover({ position: { x: 12, y: 20 } });
+  await expect.poll(over).toBe('More actions');
+  await more.click();
+  await expect(page.getByRole('menu')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await row.press('Enter');
+  await expect(page.getByText(PROMPT, { exact: true })).toBeVisible();
+  await page.screenshot({ path: info.outputPath('row.png'), animations: 'disabled' });
+});
