@@ -6,7 +6,7 @@
   import type { UsageSums } from '../api';
   import { programIcon } from '../programs';
   import type { Count } from '../query';
-  import { tokens, whole } from '../report/units';
+  import { NO_PRICE, tokens, whole } from '../report/units';
   import { costText, estimateNote, sourceName } from '../report/words';
   import DayChart from './DayChart.svelte';
   import { shortDay, tokenParts, totalTokens, type DayLines, type ProgramTotal } from './shape';
@@ -81,8 +81,10 @@
           <li>
             <Icon name={programIcon(program.source)} size="sm" />
             <span class="name">{sourceName(program.source)}</span>
-            <span class="amount"><Odometer value={valueText(program.value)} /></span>
-            <span class="share"><Odometer value={shareText(program.share)} /></span>
+            <span class="amount"><Odometer value={program.value === null ? NO_PRICE : valueText(program.value)} /></span>
+            {#if program.share !== null}
+              <span class="share"><Odometer value={shareText(program.share)} /></span>
+            {/if}
           </li>
         {/each}
       </ul>

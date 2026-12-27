@@ -88,19 +88,24 @@ export function dayLines(view: Pick<AgentUsageView, 'firstDay' | 'lastDay' | 'da
 
 export interface ProgramTotal {
   readonly source: AgentSource | null;
-  readonly value: number;
-  /** 0 to 1 of the sum of every program. */
-  readonly share: number;
+  /** Null when no model in the program has a known price. */
+  readonly value: number | null;
+  readonly share: number | null;
 }
 
-/** The count of each program over its models, largest first (AU-12). */
+/** Count only known estimates, keeping a real zero distinct from missing prices (AIS-021). */
 export function programTotals(models: readonly (UsageSums & { readonly source: AgentSource | null })[], count: Count): ProgramTotal[] {
-  const sums = new Map<AgentSource | null, number>();
-  for (const row of models) sums.set(row.source, (sums.get(row.source) ?? 0) + countOf(row, count));
-  const all = [...sums.values()].reduce((sum, value) => sum + value, 0);
+  const sums = new Map<AgentSource | null, number | null>();
+  let all = 0;
+  for (const row of models) {
+    const value = count === 'cost' ? row.estimatedCostUsd : countOf(row, count);
+    const prior = sums.get(row.source) ?? null;
+    sums.set(row.source, value === null ? prior : (prior ?? 0) + value);
+    all += value ?? 0;
+  }
   return [...sums]
-    .map(([source, value]) => ({ source, value, share: share(value, all) }))
-    .toSorted((one, other) => other.value - one.value);
+    .map(([source, value]) => ({ source, value, share: value === null ? null : share(value, all) }))
+    .toSorted((one, other) => (other.value ?? -1) - (one.value ?? -1));
 }
 
 export interface RepositoryLine {
