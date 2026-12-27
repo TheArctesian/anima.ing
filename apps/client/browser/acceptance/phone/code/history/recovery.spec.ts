@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { HUB_ORIGIN } from '../../../../synthetic/access';
 import { expect, test } from '../../../../test-hub';
 import { installDesktopShell } from '../../../../gallery/threads/desktop-shell';
@@ -58,6 +59,18 @@ test('History distinguishes unavailable from empty and keeps keyboard focus thro
   await page.screenshot({ path: info.outputPath('empty.png'), scale: 'css', animations: 'disabled' });
   await expect(empty).toBeInViewport({ ratio: 0.99 });
   await expect(retry).toBeFocused();
+  await expectToolbarTargets(sheet);
+  await retry.tap();
+  await expect(sheet.getByRole('link', { name: /Review checkout/ })).toBeVisible();
+  await expect(empty).toHaveCount(0);
+  expect(reads).toBe(3);
+  await page.keyboard.press('Escape');
+  await expect(history).toBeFocused();
+  await expect(draft).toHaveValue('Keep my draft');
+  expect(watch.pageErrors).toEqual([]);
+});
+
+async function expectToolbarTargets(sheet: Locator) {
   const controls = await Promise.all(['Find a conversation', 'Refresh threads', 'New thread'].map(async name => {
     const button = sheet.getByRole('button', { name, exact: true });
     await expect(button).toBeInViewport({ ratio: 1 });
@@ -70,17 +83,9 @@ test('History distinguishes unavailable from empty and keeps keyboard focus thro
     expect(button.hit).toBe(true);
     expect(Math.min(button.width, button.height)).toBeGreaterThanOrEqual(44);
   }
-  for (const [index, button] of controls.slice(1).entries()) {
-    const previous = controls[index]!;
+  controls.reduce((previous, button) => {
     expect(button.y).toBe(previous.y);
     expect(button.x - previous.x - previous.width).toBeGreaterThanOrEqual(4);
-  }
-  await retry.tap();
-  await expect(sheet.getByRole('link', { name: /Review checkout/ })).toBeVisible();
-  await expect(empty).toHaveCount(0);
-  expect(reads).toBe(3);
-  await page.keyboard.press('Escape');
-  await expect(history).toBeFocused();
-  await expect(draft).toHaveValue('Keep my draft');
-  expect(watch.pageErrors).toEqual([]);
-});
+    return button;
+  });
+}
