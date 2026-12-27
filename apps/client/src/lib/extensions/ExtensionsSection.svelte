@@ -4,7 +4,7 @@
   import Switch from '$lib/forms/switch/Switch.svelte';
   import ErrorState from '$lib/states/ErrorState.svelte';
   import Icon from '$lib/icons/Icon.svelte';
-  import { keepReading } from './reading';
+  import { keepReading } from './list/reading';
   import { markOf, pictureOf } from './marks';
   import { alsoSetsSentence, countLine, extensionRows } from './switches';
   import { useExtensions } from './store.svelte';
