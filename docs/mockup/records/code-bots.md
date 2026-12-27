@@ -43,3 +43,9 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `33b16209866e98dcac8228e8febddb355dcd9212` (2026-12-27). Verified the enlarged Android file focus and final patch line above the phone bar with simulated system insets. All 18 checks passed on three engines.
 
 - Compared: `218b02881517fe6179dd3aa1c5a3656e7854635a` (2026-12-27). Compared 360 and 390 phone conversations in Chromium and the 390 WebKit thread on dev 81affeb048. The toolbar has no window controls. At 320 the refused message and retry guidance stay above navigation. All 57 phone checks passed. The separate direct sessions toolbar from cancelled train 406cf45ba1 is absent from this revision.
+
+- Compared: `def940443c8a10bd6df23e7ec16e2582f190e3b6` (2026-12-27). Compared custom snooze keyboard recovery at desktop width in dark WebKit and Firefox. Amount and Unit remain aligned with the validation message below Amount. Reopening the next day displays the new date and time and a visible focus ring. Only synthetic listing changes were used.
+
+- Compared: `3ae63aa3a5e4c4012a1bb29a584f3828955f6364` (2026-12-27). Compared invalid duration in WebKit and the reopened next-day picker in Chromium after the dev sync. Focus stays visible and the form opens with a fresh date. Three browser checks passed.
+
+- Compared: `e5512e9cca217172c095f397b31770e1b67a7446` (2026-12-27). Compared invalid duration in WebKit and the reopened next-day picker in Chromium after the device and Chat train. Focus stays visible and the form opens with a fresh date. Three browser checks passed.
