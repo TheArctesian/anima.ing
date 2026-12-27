@@ -116,3 +116,34 @@ test('H129: enlarged Routes heading keeps the domain action visible', async ({ p
   await expect(page).toHaveURL(/\/hosting\/routes\/domain$/);
   expect(watch.pageErrors).toEqual([]);
 });
+
+test('H129: a narrow Hosting page borrows space from the rail without changing the desktop preference', async ({ page, watch }, info) => {
+  await page.goto('/hosting');
+  const nav = page.getByRole('navigation', { name: 'Hosting sections' });
+  const collapse = nav.getByRole('button', { name: 'Collapse Hosting sidebar' });
+  const expand = nav.getByRole('button', { name: 'Expand Hosting sidebar' });
+  const models = nav.getByRole('link', { name: 'Models', exact: true });
+  const group = nav.getByRole('button', { name: 'Model sections' });
+  await expect(collapse).toBeVisible();
+  await group.focus();
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await expect(expand).toHaveAttribute('aria-expanded', 'false');
+  await expect(models).toBeFocused();
+  await expect(nav.getByRole('link', { name: 'Library', exact: true })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Applications' })).toHaveAttribute('aria-current', 'page');
+  await expect.poll(() => page.locator('[data-section="hosting-applications"]').evaluate(node => node.clientWidth)).toBeGreaterThan(400);
+  await page.screenshot({ path: info.outputPath('rail.png'), scale: 'css', animations: 'disabled' });
+  await expand.press('Enter');
+  await expect(collapse).toBeFocused();
+  await expect(group).toBeVisible();
+  await collapse.press('Space');
+  await expect(expand).toBeFocused();
+  await page.evaluate(() => { document.documentElement.style.removeProperty('font-size'); });
+  await expect(collapse).toBeFocused();
+  await collapse.press('Enter');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(expand).toBeFocused();
+  await page.reload();
+  await expect(expand).toBeVisible();
+  expect(watch.pageErrors).toEqual([]);
+});

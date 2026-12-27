@@ -23,7 +23,39 @@
   let narrowRail = $state(preferred(rail));
   let desktopModels = $state(!preferred(folded));
   const phone = $derived(phoneLayout());
-  const compact = $derived(narrowRail);
+  let constrained = $state(false);
+  let showLabels = $state(false);
+  const compact = $derived(constrained ? !showLabels : narrowRail);
+
+  function toggleRail() {
+    if (constrained) showLabels = !showLabels;
+    else narrowRail = !narrowRail;
+  }
+
+  // The expanded rail takes 12rem. Reserve another 18rem for the page and gutters.
+  // Observe the rail too, since a change in text size can leave the frame width unchanged.
+  function fitRail(nav: HTMLElement) {
+    const frame = nav.parentElement;
+    if (!frame) return;
+    function measure() {
+      if (!frame?.clientWidth) return;
+      const tight = frame.clientWidth < 30 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+      if (tight === constrained) return;
+      if (tight) nav.querySelector('.row button:focus')?.closest('.row')?.querySelector('a')?.focus();
+      if (!tight && nav.querySelector('.child a:focus')) desktopModels = true;
+      constrained = tight;
+      showLabels = false;
+    }
+    measure();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', measure);
+      return () => window.removeEventListener('resize', measure);
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(frame);
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }
 
   $effect(() => {
     try {
@@ -49,10 +81,10 @@
 {#if phone}
 <SectionPicker {current} {sections} />
 {:else}
-<nav aria-label="Hosting sections" class:compact>
+<nav aria-label="Hosting sections" class:compact {@attach fitRail}>
   <div class="heading">
     <span>Hosting</span>
-    <button type="button" aria-label={label} title={label} aria-expanded={!compact} onclick={() => { narrowRail = !narrowRail; }}>
+    <button type="button" aria-label={label} title={label} aria-expanded={!compact} onclick={toggleRail}>
       <Icon name={compact ? 'carbon:chevron-right' : 'carbon:chevron-left'} size="sm" />
     </button>
   </div>
