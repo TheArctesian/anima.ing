@@ -17,6 +17,17 @@
   const lines = $derived(concerns(reads));
   const reading = $derived(hosting.status === 'loading' || routes.status === 'loading');
 
+  // The total covers all applications, even when this retained page already has the same URL.
+  function showApplications(event: MouseEvent): void {
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    hosting.pane?.store.close();
+    hosting.open = [];
+    hosting.view = 'applications';
+    hosting.machine = '';
+    hosting.search = '';
+    hosting.show = 'needs-you';
+  }
+
   const SECTIONS: Record<Section, string> = {
     machines: resolve('/hosting/machines'),
     applications: `${resolve('/hosting')}?show=needs-you`,
@@ -29,7 +40,7 @@
     {#each numbers as figure (figure.section)}
       <li>
         <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- each path comes from resolve() -->
-        <a href={SECTIONS[figure.section]}>
+        <a href={SECTIONS[figure.section]} onclick={figure.section === 'applications' ? showApplications : undefined}>
           <span class="title">{figure.title}</span>
           <span class="value"><Odometer value={figure.value} /></span>
           <span class="word" class:needs={figure.needsYou}>{figure.word}</span>
