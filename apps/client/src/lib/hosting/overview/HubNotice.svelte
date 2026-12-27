@@ -3,8 +3,14 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import StateMark from '$lib/states/StateMark.svelte';
   import type { HostingStore } from '../store.svelte';
+  import type { Section } from './overview';
 
-  const { hosting, routes }: { hosting: HostingStore; routes: RoutesStore } = $props();
+  const { hosting, routes, onrecovered }: {
+    hosting: HostingStore;
+    routes: RoutesStore;
+    onrecovered: (section: Section) => void;
+  } = $props();
+  let notice = $state<HTMLDetailsElement>();
   const machines = $derived(hosting.status === 'ready'
     ? hosting.places.filter((place) => place.status === 'failed' && place.olderHub)
     : []);
@@ -15,6 +21,7 @@
 
   async function retry(): Promise<void> {
     if (retrying) return;
+    const section = fleet ? 'machines' : count ? 'applications' : 'routes';
     retrying = true;
     try {
       await Promise.all([
@@ -22,13 +29,15 @@
         ...(routing ? [routes.load()] : []),
       ]);
     } finally {
+      // Only return focus when the control that still owns it is about to disappear.
+      if (!fleet && !count && !routing && notice?.contains(document.activeElement)) onrecovered(section);
       retrying = false;
     }
   }
 </script>
 
 {#if count || fleet || routing || retrying}
-  <details>
+  <details bind:this={notice}>
     <summary>
       <StateMark icon="carbon:warning" tone="warning" compact />
       <span role="status">
@@ -66,6 +75,11 @@
     overflow-wrap: anywhere;
   }
 
+  details[open] {
+    flex: 1 0 100%;
+    min-inline-size: 0;
+  }
+
   summary {
     display: flex;
     align-items: center;
@@ -83,4 +97,23 @@
   summary:focus-visible { outline: var(--border-focus) solid var(--focus-ring); }
   div { padding: var(--space-2) var(--space-4) var(--space-3); }
   p, ul { margin: 0 0 var(--space-2); }
+
+  @media (max-width: 767.98px) {
+    summary {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      min-block-size: var(--target-min-touch);
+      padding-block: var(--space-2);
+    }
+    @container (width < 25rem) {
+      summary { grid-template-columns: auto minmax(0, 1fr); row-gap: var(--space-1); }
+      .toggle { grid-column: 2; margin-inline-start: 0; }
+    }
+    @container (width < 17rem) {
+      summary { grid-template-columns: minmax(0, 1fr); }
+      .toggle { grid-column: 1; }
+      div { padding-inline: var(--space-3); }
+      ul { padding-inline-start: var(--space-4); }
+    }
+  }
 </style>

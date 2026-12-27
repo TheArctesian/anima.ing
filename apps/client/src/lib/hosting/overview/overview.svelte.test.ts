@@ -65,3 +65,28 @@ it('HSE-019: a machine whose containers did not answer is read again from its li
   flushSync();
   expect(text('.concerns li')).not.toContain('nas SSH refused. Read again');
 });
+
+for (const moved of [false, true]) {
+  it('restores the recovered inventory link only while focus remains in the notice, moved = ' + String(moved), async () => {
+    const containers = calls.containers;
+    calls.containers = id => id === 'm-nas'
+      ? Promise.resolve({ ok: false, error: { code: 'unserved', message: 'Update required.' } })
+      : containers(id);
+    await overview([]);
+    const details = document.querySelector('details');
+    const retry = details?.querySelector('button');
+    const links = document.querySelectorAll('.figures a');
+    const machines = links.item(0);
+    if (!details || !retry || !(machines instanceof HTMLAnchorElement)) throw new Error('Missing recovery controls');
+    details.open = true;
+    retry.focus();
+    expect(document.activeElement).toBe(retry);
+    calls.containers = containers;
+    retry.click();
+    if (moved) machines.focus();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    flushSync();
+    expect(details.isConnected).toBe(false);
+    expect(document.activeElement).toBe(moved ? machines : links.item(1));
+  });
+}

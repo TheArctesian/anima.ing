@@ -17,6 +17,7 @@
   const lines = $derived(concerns(reads));
   const reading = $derived(hosting.status === 'loading' || routes.status === 'loading');
 
+  const links: Partial<Record<Section, HTMLAnchorElement>> = {};
   const SECTIONS: Record<Section, string> = {
     machines: resolve('/hosting/machines'),
     applications: `${resolve('/hosting')}?show=needs-you`,
@@ -29,15 +30,15 @@
     {#each numbers as figure (figure.section)}
       <li>
         <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- each path comes from resolve() -->
-        <a href={SECTIONS[figure.section]}>
-          <span class="title">{figure.title}</span>
+        <a bind:this={links[figure.section]} href={SECTIONS[figure.section]}>
+          <span class="title"><span>{figure.title}</span></span>
           <span class="value"><Odometer value={figure.value} /></span>
           <span class="word" class:needs={figure.needsYou}>{figure.word}</span>
         </a>
       </li>
     {/each}
   </ul>
-  <HubNotice {hosting} {routes} />
+  <HubNotice {hosting} {routes} onrecovered={section => links[section]?.focus()} />
   {#if lines.length > 0}
     <details>
       <summary>{lines.length} {lines.length === 1 ? 'thing' : 'things'} to check</summary>
@@ -170,22 +171,43 @@
   @media (max-width: 767.98px) {
     .overview {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0 var(--space-3);
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0 var(--space-2);
       margin-block-end: var(--space-3);
       padding-block: var(--space-1);
       border-block: var(--border-thin) solid var(--border-subtle);
     }
-    .figures { display: contents; }
-    .figures a { min-block-size: var(--target-min-touch); align-content: center; padding: var(--space-1) 0; }
-    .value { order: -1; }
-    .word { flex-basis: 100%; }
-    .word.needs::before { content: none; }
-    .overview > :global(details:has([role='status'])), .overview > details[open] { grid-column: 1 / -1; }
+    .figures {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-2);
+      padding: 0;
+      background: none;
+      border: none;
+    }
+    .figures li { display: grid; min-inline-size: 0; }
+    .figures a {
+      min-block-size: var(--target-min-touch);
+      align-content: start;
+      padding: var(--space-1) 0;
+      overflow-wrap: anywhere;
+    }
+    .title { flex-basis: 100%; text-wrap: balance; }
+    @container (17rem <= width < 29rem) {
+      .title span { display: block; inline-size: min-content; max-inline-size: 100%; overflow-wrap: break-word; }
+    }
+
     summary { display: flex; align-items: center; min-block-size: var(--target-min-touch); }
     summary::before { content: '▸'; font-size: var(--text-lg); margin-inline-end: var(--space-2); }
     [open] > summary::before { content: '▾'; }
     .concerns { margin-block-end: var(--space-2); }
     .concerns a, .concerns button { display: grid; place-items: center end; min-block-size: var(--target-min-touch); min-inline-size: var(--target-min-touch); }
+
+    @container (width < 17rem) {
+      .figures, .concerns li { grid-template-columns: minmax(0, 1fr); }
+      .figures a { align-content: center; }
+      summary { overflow-wrap: anywhere; }
+      .concerns a, .concerns button { grid-area: auto; justify-self: start; }
+    }
   }
 </style>
