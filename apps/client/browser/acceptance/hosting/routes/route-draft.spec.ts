@@ -145,3 +145,36 @@ for (const [width, kind] of [[320, 'UDP stream'], [390, 'Redirect'], [1280, 'TCP
     });
   });
 }
+
+test('H21: Web route locks the draft until the hub answers and restores editing on refusal', async ({ page, watch }) => {
+  const { writes, sending } = await openForm(page, false);
+  const target = page.getByRole('radio', { name: new RegExp(app) });
+  const name = page.getByLabel('Name', { exact: true });
+  const submit = page.getByRole('button', { name: 'Add route', exact: true });
+  const cancel = page.getByRole('button', { name: 'Cancel', exact: true });
+  const controls = [cancel, page.getByRole('button', { name: 'Routes', exact: true }), target, name,
+    page.getByRole('radio', { name: 'Redirect', exact: true }), page.getByRole('radio', { name: 'Public', exact: true })];
+  await target.check();
+  await name.fill('wiki.example.test');
+  await submit.press('Enter');
+  try {
+    await expect(submit).toHaveAttribute('aria-busy', 'true');
+    await expect(submit).toBeFocused();
+    for (const control of controls) await expect(control).toBeDisabled();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => writes.length).toBe(1);
+    await capture(submit, 'web-pending');
+  } finally {
+    sending.resolve();
+  }
+  await expect(page.getByText(conflict)).toBeVisible();
+  for (const control of controls) await expect(control).toBeEnabled();
+  await expect(target).toBeChecked();
+  await expect(name).toHaveValue('wiki.example.test');
+  await name.fill('another.example.test');
+  await cancel.press('Enter');
+  await expect(page.getByRole('button', { name: 'Add a route', exact: true })).toBeVisible();
+  expect(writes).toEqual([{ input: { deviceId, applicationId, name: 'wiki.example.test', access: 'PRIVATE',
+    kind: 'WEB', listenPort: null, port: 993, protocol: null, redirectTo: null } }]);
+  expect(watch.pageErrors).toEqual([]);
+});

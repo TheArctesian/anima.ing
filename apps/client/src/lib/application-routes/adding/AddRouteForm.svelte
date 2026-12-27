@@ -60,41 +60,43 @@
     {#if adding.review !== null}
       <RouteReview review={adding.review} />
     {:else}
-      <div class="kind">
-        <Segmented label="Kind" options={kinds} value={adding.draft.kind} onchange={(kind: ApplicationRouteKind) => { adding.chooseKind(kind); }} />
-        <p class="sec">{kindLine}</p>
-        {#if adding.hosted}<p class="sec">TCP and UDP streams: {kindOff('TCP_STREAM', true)}</p>{/if}
-      </div>
-      <div class="cols">
-        <div class="col"><TargetChoice {adding} /></div>
-        <div class="col">
-          <Field label="Name" constraint="A name of a domain that you own. Not a wildcard, not a name of the hub.">
-            {#snippet children(link)}<Input {...link} mono spellcheck="false" autocapitalize="off" placeholder="wiki.example.com" value={adding.draft.name} oninput={(event) => { adding.change({ name: event.currentTarget.value }); }} />{/snippet}
-          </Field>
-          {#if adding.draft.kind === 'REDIRECT'}
-            <Field label="Redirect to" constraint="One https:// address. Nothing of a request is added to it.">
-              {#snippet children(link)}<Input {...link} mono spellcheck="false" autocapitalize="off" placeholder="https://" value={adding.draft.redirectTo} oninput={(event) => { adding.change({ redirectTo: event.currentTarget.value }); }} />{/snippet}
+      <fieldset aria-label="Route settings" disabled={adding.sending}>
+        <div class="kind">
+          <Segmented label="Kind" options={kinds} value={adding.draft.kind} onchange={(kind: ApplicationRouteKind) => { adding.chooseKind(kind); }} />
+          <p class="sec">{kindLine}</p>
+          {#if adding.hosted}<p class="sec">TCP and UDP streams: {kindOff('TCP_STREAM', true)}</p>{/if}
+        </div>
+        <div class="cols">
+          <div class="col"><TargetChoice {adding} /></div>
+          <div class="col">
+            <Field label="Name" constraint="A name of a domain that you own. Not a wildcard, not a name of the hub.">
+              {#snippet children(link)}<Input {...link} mono spellcheck="false" autocapitalize="off" placeholder="wiki.example.com" value={adding.draft.name} oninput={(event) => { adding.change({ name: event.currentTarget.value }); }} />{/snippet}
             </Field>
-          {/if}
-          {#if stream}
-            <Field label="Port of the hub" constraint="From the stream range that you set; not below 1024. The hub refuses a reserved port.">
-              {#snippet children(link)}<Input {...link} mono inputmode="numeric" value={adding.draft.listenPort} oninput={(event) => { adding.change({ listenPort: event.currentTarget.value }); }} />{/snippet}
-            </Field>
-            <Field label="Protocol" constraint="A public stream needs a protocol with its own sign-in and TLS.">
-              {#snippet children(link)}
-                <Select {...link} value={adding.draft.protocol} onchange={(event) => { adding.change({ protocol: event.currentTarget.value }); }}>
-                  <option value="">None</option>
-                  {#each protocols(adding.draft.kind) as protocol (protocol)}<option value={protocol}>{protocol}</option>{/each}
-                </Select>
-              {/snippet}
-            </Field>
-          {/if}
-          <div class="access">
-            <Segmented label="Access" options={ACCESS} value={adding.draft.access} onchange={(access: ApplicationRouteAccess) => { adding.change({ access }); }} />
-            <p class="sec">{adding.draft.access === 'PRIVATE' ? 'Only your devices on the network of Anima reach it.' : 'Anyone on the internet, once the machine gives its consent.'}</p>
+            {#if adding.draft.kind === 'REDIRECT'}
+              <Field label="Redirect to" constraint="One https:// address. Nothing of a request is added to it.">
+                {#snippet children(link)}<Input {...link} mono spellcheck="false" autocapitalize="off" placeholder="https://" value={adding.draft.redirectTo} oninput={(event) => { adding.change({ redirectTo: event.currentTarget.value }); }} />{/snippet}
+              </Field>
+            {/if}
+            {#if stream}
+              <Field label="Port of the hub" constraint="From the stream range that you set; not below 1024. The hub refuses a reserved port.">
+                {#snippet children(link)}<Input {...link} mono inputmode="numeric" value={adding.draft.listenPort} oninput={(event) => { adding.change({ listenPort: event.currentTarget.value }); }} />{/snippet}
+              </Field>
+              <Field label="Protocol" constraint="A public stream needs a protocol with its own sign-in and TLS.">
+                {#snippet children(link)}
+                  <Select {...link} value={adding.draft.protocol} onchange={(event) => { adding.change({ protocol: event.currentTarget.value }); }}>
+                    <option value="">None</option>
+                    {#each protocols(adding.draft.kind) as protocol (protocol)}<option value={protocol}>{protocol}</option>{/each}
+                  </Select>
+                {/snippet}
+              </Field>
+            {/if}
+            <div class="access">
+              <Segmented label="Access" options={ACCESS} value={adding.draft.access} onchange={(access: ApplicationRouteAccess) => { adding.change({ access }); }} />
+              <p class="sec">{adding.draft.access === 'PRIVATE' ? 'Only your devices on the network of Anima reach it.' : 'Anyone on the internet, once the machine gives its consent.'}</p>
+            </div>
           </div>
         </div>
-      </div>
+      </fieldset>
     {/if}
     {#if adding.refusal !== ''}<Notice tone="error" title="The hub did not add the route" line={adding.refusal} />{/if}
     <div class="toolbar">
@@ -104,7 +106,7 @@
         <FormButton type="submit" tone="primary" busy={adding.sending}>Add route</FormButton>
       {:else}
         <p class="sec grow" role="status">{lacks === '' ? (adding.hosted ? 'Then the hub gives the DNS records to add.' : 'The hub refuses the add when your account has no second factor.') : lacks}</p>
-        <FormButton onclick={oncancel}>Cancel</FormButton>
+        <FormButton onclick={oncancel} disabled={adding.sending}>Cancel</FormButton>
         <FormButton type="submit" tone="primary" busy={adding.sending}>{adding.draft.kind === 'WEB' ? 'Add route' : 'Review route'}</FormButton>
       {/if}
     </div>
@@ -151,6 +153,7 @@
   }
 
   .form,
+  fieldset,
   .col,
   .kind,
   .access {
@@ -159,7 +162,14 @@
     gap: var(--space-2);
   }
 
-  .form {
+  fieldset {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .form, fieldset {
     gap: var(--space-4);
   }
 
