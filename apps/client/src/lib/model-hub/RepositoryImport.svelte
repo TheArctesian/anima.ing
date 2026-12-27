@@ -35,9 +35,23 @@
     (organisation) => organisation.toLowerCase() === review?.organisation.toLowerCase(),
   ));
 
-  async function readPolicy(): Promise<void> {
+  let policyMessage = $state<HTMLParagraphElement>();
+
+  async function readPolicy(event?: MouseEvent): Promise<void> {
     policy = null;
-    policy = await store.sourcePolicy();
+    const result = store.sourcePolicy();
+    // The retry button disappears. Keep keyboard focus on the reading, never on Add.
+    if (event?.detail === 0) {
+      await tick();
+      policyMessage?.focus();
+    }
+    const answer = await result;
+    const follow = policyMessage?.matches(':focus');
+    policy = answer;
+    if (follow) {
+      await tick();
+      policyMessage?.focus();
+    }
   }
 
   $effect(() => { void readPolicy(); });
@@ -109,15 +123,15 @@
       <h3 tabindex="-1" bind:this={reviewHeading}>{review.repository}</h3>
       {#if review.name !== undefined}<p>Library name <strong>{review.name}</strong></p>{/if}
       {#if policy === null}
-        <p role="status">Reading source policy…</p>
+        <p bind:this={policyMessage} role="status" tabindex="-1">Reading source policy…</p>
       {:else if !policy.ok}
-        <p role="alert">{policy.error.message}</p>
-        <FormButton size="sm" onclick={() => void readPolicy()}>Read source policy again</FormButton>
+        <p bind:this={policyMessage} role="alert" tabindex="-1">{policy.error.message}</p>
+        <FormButton size="sm" onclick={readPolicy}>Read source policy again</FormButton>
       {:else if approved}
-        <p><strong>Approved source</strong></p>
+        <p bind:this={policyMessage} tabindex="-1"><strong>Approved source</strong></p>
         {#if policy.value.publisherApproval === 'BASE_MODEL'}<p>The Hub can approve the base model’s publisher under its current policy.</p>{/if}
       {:else}
-        <p class="warning" role="note"><strong>Unapproved source.</strong> A model from {review.organisation} may be unsafe to load. Continue only if you trust the publisher.</p>
+        <p bind:this={policyMessage} tabindex="-1" class="warning" role="note"><strong>Unapproved source.</strong> A model from {review.organisation} may be unsafe to load. Continue only if you trust the publisher.</p>
       {/if}
       <p>The Hub reads repository metadata and may fetch small files to compute missing hashes. Existing variants with matching model names and tags are replaced. A machine download is a separate action.</p>
       {#if policy?.ok}
@@ -175,7 +189,7 @@
     border-radius: var(--radius-control);
   }
 
-  .problem:focus-visible { outline: var(--border-focus) solid var(--focus-ring); }
+  .review p:focus-visible, .problem:focus-visible { outline: var(--border-focus) solid var(--focus-ring); }
 
   /* A phone keyboard can leave no space between the title and the actions.
      Let the whole dialog scroll while editing this form. */
