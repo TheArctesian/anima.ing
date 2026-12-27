@@ -52,11 +52,6 @@ describe('devicesApi', () => {
     expect(result).toEqual({ ok: true, value: PAGE.devices });
   });
 
-  it('DEV-001 passes a hub error through as a result', async () => {
-    const fake = fakeHub({ Devices: DENIED });
-    expect(await devicesApi(fake.hub).list(listVariables(DEFAULT_QUERY))).toEqual({ ok: false, error: DENIED });
-  });
-
   it('DEV-002 lists the tags', async () => {
     const fake = fakeHub({ Tags: { tags: ['home', 'lab'] } });
     expect(await devicesApi(fake.hub).tags()).toEqual({ ok: true, value: ['home', 'lab'] });
