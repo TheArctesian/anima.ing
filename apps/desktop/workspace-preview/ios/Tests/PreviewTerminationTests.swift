@@ -4,6 +4,7 @@ import WebKit
 @testable import tauri_plugin_workspace_preview
 
 @MainActor
+@Suite(.serialized)
 struct PreviewTerminationTests {
   private func responder(in view: UIView) -> UIView? {
     if view.isFirstResponder { return view }
@@ -15,6 +16,16 @@ struct PreviewTerminationTests {
 
   @available(iOS 17, *)
   @Test func terminationReleasesInputAndPreservesTheRecoveryReadingPosition() async throws {
+    try await exerciseRecovery(provisional: false)
+  }
+
+  @available(iOS 17, *)
+  @Test func provisionalCancellationKeepsTheDraftButTimeoutOffersReload() async throws {
+    try await exerciseRecovery(provisional: true)
+  }
+
+  @available(iOS 17, *)
+  private func exerciseRecovery(provisional: Bool) async throws {
     let destination = try #require(URL(string: "https://preview.invalid/.anima/handoff"))
     let local = try #require(URL(string: "https://preview.invalid/app/"))
     let configuration = WKWebViewConfiguration()
@@ -27,9 +38,11 @@ struct PreviewTerminationTests {
     defer { page.stop(); window.isHidden = true }
     let view = try #require(page.view)
     let reload = try #require(page.navigationItem.rightBarButtonItem)
-    page.webViewWebContentProcessDidTerminate(web)
-    #expect(!reload.isEnabled)
-    #expect(web.isHidden)
+    if !provisional {
+      page.webViewWebContentProcessDidTerminate(web)
+      #expect(!reload.isEnabled)
+      #expect(web.isHidden)
+    }
 
     // A local document with no subresources. Do not open a grant or contact a server.
     let html = #"<meta http-equiv="Content-Security-Policy" content="default-src 'none'"><input aria-label="Draft">"#
@@ -44,10 +57,26 @@ struct PreviewTerminationTests {
     let active = try await web.evaluateJavaScript("document.querySelector('input').focus(); document.activeElement.tagName")
     try #require(active as? String == "INPUT")
     web.becomeFirstResponder()
-    try #require(responder(in: web) != nil)
+    let focused = try #require(responder(in: web))
+    if provisional {
+      let input = try await web.evaluateJavaScript("document.querySelector('input').value = 'unsent draft'; document.activeElement.tagName")
+      try #require(input as? String == "INPUT")
+      // Inject the callbacks after a real commit, without requesting a second document.
+      page.webView(web, didFailProvisionalNavigation: nil, withError: URLError(.cancelled))
+      #expect(!web.isHidden)
+      #expect(reload.isEnabled)
+      #expect(view.subviews.compactMap { $0 as? UIScrollView }.isEmpty)
+      #expect(responder(in: web) === focused)
+      let draft = try await web.evaluateJavaScript("document.activeElement.value")
+      #expect(draft as? String == "unsent draft")
+    }
 
     page.traitOverrides.preferredContentSizeCategory = .accessibilityExtraExtraExtraLarge
-    page.webViewWebContentProcessDidTerminate(web)
+    if provisional {
+      page.webView(web, didFailProvisionalNavigation: nil, withError: URLError(.timedOut))
+    } else {
+      page.webViewWebContentProcessDidTerminate(web)
+    }
     view.layoutIfNeeded()
     #expect(web.isHidden)
     #expect(responder(in: web) == nil)
@@ -58,16 +87,24 @@ struct PreviewTerminationTests {
     message.setContentOffset(CGPoint(x: 0, y: end), animated: false)
     let readingPosition = message.contentOffset.y
     try #require(abs(readingPosition - end) <= 1 / window.screen.scale)
-    // A repeated notification must not snap the reader back to the heading.
-    page.webViewWebContentProcessDidTerminate(web)
+    // A late cancellation or repeated notification must not reset the reader's position.
+    if provisional {
+      page.webView(web, didFailProvisionalNavigation: nil, withError: URLError(.cancelled))
+    } else {
+      page.webViewWebContentProcessDidTerminate(web)
+    }
+    #expect(web.isHidden)
+    #expect(reload.isEnabled)
     view.layoutIfNeeded()
     let visible = view.subviews.compactMap { $0 as? UIScrollView }
     #expect(visible.count == 1)
     #expect(visible.first?.contentOffset.y == readingPosition)
-    let headings = visible.flatMap { $0.subviews }.flatMap { $0.subviews }.compactMap { $0 as? UILabel }
-      .filter { $0.accessibilityTraits.contains(.header) }
+    #expect(visible.first === message)
+    let labels = visible.flatMap { $0.subviews }.flatMap { $0.subviews }.compactMap { $0 as? UILabel }
+    let headings = labels.filter { $0.accessibilityTraits.contains(.header) }
     #expect(headings.map(\.text) == ["Couldn’t load the preview"])
+    #expect(labels.last?.text == "Check your connection and try Reload.")
     let image = UIGraphicsImageRenderer(bounds: view.bounds).image { view.layer.render(in: $0.cgContext) }
-    Attachment.record(image, named: "after-termination.png")
+    Attachment.record(image, named: provisional ? "after-timeout.png" : "after-termination.png")
   }
 }
