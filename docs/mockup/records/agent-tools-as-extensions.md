@@ -23,3 +23,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `8e9f119463bed7e816ad6e1df172bc4d5505baa8` (2026-12-27, M3-11), by source. The three new rows of the Account section (Privacy policy, Support, Delete account) show only in the phone application. In a browser and on a computer the section has the same rows as before, so this mockup needs no change.
 - Compared: `9b4fee29e1e3f53dfd0e6a2bc2cc9a7b3721b3d8` (2026-12-27, M5-10), by source. The rows of Solo through Apple in Plan and billing show only in the iPhone and iPad application. In a browser and on a computer the section has the same rows as before, so this mockup needs no change.
+
+- Compared: `62d9c58ea49f21b964ca76394a8029afd5b41306` (2026-12-27, M3-11). Compared by source. The changed Open targets and error messages belong to the phone and tablet Account rows. The agent tools as extensions mockup has no matching policy or deletion actions and its layout is unchanged.
