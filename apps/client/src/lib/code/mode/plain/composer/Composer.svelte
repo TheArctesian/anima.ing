@@ -79,7 +79,7 @@
     border: var(--border-thin) solid var(--code-composer-line);
     --corner: min(var(--space-5), 22px);
     border-radius: var(--corner);
-    background: color-mix(in srgb, var(--accent-tint) 45%, var(--surface-raised));
+    background: var(--surface-toolbar);
     box-shadow: var(--elevation-soft);
   }
 

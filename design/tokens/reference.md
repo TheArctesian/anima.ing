@@ -323,7 +323,7 @@ Generated from `design/tokens/*.tokens.json` (TOK-001). Names follow contract K5
 
 | Token | CSS value | Use |
 | --- | --- | --- |
-| `surface-toolbar` | `--surface-toolbar: color-mix(in srgb, var(--accent-tint) 38%, var(--surface-base))` | Toolbar behind the Chat writing area. Blends the current accent tint with the base surface. |
+| `surface-toolbar` | `--surface-toolbar: color-mix(in srgb, var(--accent-tint) 45%, var(--surface-raised))` | Toolbar behind the Chat writing area. Blends the current accent tint with the raised surface. |
 
 ## motion.spring
 

@@ -81,10 +81,10 @@
       "$type": "tint",
       "$value": {
         "color": "{color.role.graphite.accent-tint}",
-        "percent": 38,
-        "over": "{color.role.graphite.surface-base}"
+        "percent": 45,
+        "over": "{color.role.graphite.surface-raised}"
       },
-      "$description": "Toolbar behind the Chat writing area. Blends the current accent tint with the base surface."
+      "$description": "Toolbar behind the Chat writing area. Blends the current accent tint with the raised surface."
     }
   }
 }
