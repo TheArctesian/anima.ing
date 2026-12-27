@@ -336,3 +336,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `0dd7f601cd0194e1ad8cd3da3075116437d0a8b3` (2026-12-27). Checked the 320 dark mismatch warning and the wide light retry view after updating from dev. Both keep selected classes and the recovery action readable. All 12 cleanup checks passed.
 
 - Compared: `acc6fd62516fa6951a69de46a59f35b0d0f07ac3` (2026-12-27). Checked narrow WebKit receipt mismatch and desktop busy-state captures after the device train. The selected cleanup classes, warning, receipt and dismissal remain readable. All 12 browser cases passed across three engines.
+
+- Compared: `87311646d9dd942f1e15fb4ddafc8c39cd92630f` (2026-12-27, H56, H75, H177). The WebKit recipe sheet kept its title and close action visible at 320 and 390 px. The digest wrapped at double text size. Both 320 px captures matched frame 10c byte for byte, with the retry warning and review link clear of navigation. At 1280 px a changed receipt kept the port and display setting, hid the stale review action and returned the focus ring to Preview. Moving to Back to Catalogue during preparation kept focus there.
