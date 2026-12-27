@@ -9,7 +9,7 @@ test('AIS-020: an inactive source has seven zero days and no model rows', async 
   await expect(usage.getByText('No use in these days')).toBeVisible();
   const days = usage.getByRole('list', { name: 'Sessions for each day (UTC)' }).getByRole('listitem');
   await expect(days).toHaveCount(7);
-  await expect(days.locator('.sr')).toHaveText(Array<RegExp>(7).fill(/: 0$/u));
+  await expect(days.locator('.sr')).toHaveText(Array<RegExp>(7).fill(/: 0 sessions$/u));
   await expect(usage.getByRole('table', { name: 'By model' })).toHaveCount(0);
   await usage.screenshot({ path: info.outputPath('inactive.png') });
 });
@@ -33,8 +33,8 @@ test('AIS-020: ninety days of tokens keep both endpoint labels inside the dialog
   await expect(totals.locator('.lead .value')).toHaveText('14.2M');
   const days = totals.getByRole('list', { name: 'Tokens for each day (UTC)' }).getByRole('listitem');
   await expect(days).toHaveCount(90);
-  await expect(days.first().locator('.sr')).toHaveText(/: 0$/u);
-  await expect(days.last().locator('.sr')).toHaveText(/: 3\.0M$/u);
+  await expect(days.first().locator('.sr')).toHaveText(/: 0 tokens$/u);
+  await expect(days.last().locator('.sr')).toHaveText(/: 3\.0M tokens$/u);
   for (const edge of ['start', 'end'] as const) {
     const day = edge === 'start' ? days.first() : days.last();
     await day.hover();
