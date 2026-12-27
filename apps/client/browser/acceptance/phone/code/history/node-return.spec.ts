@@ -74,6 +74,44 @@ async function emptyWorkspace(workspace: Locator) {
   })).toBe(true);
 }
 
+async function exerciseHeader(node: Locator, viaHistory: boolean, workspaceReads: () => number, closedPath: string) {
+  const page = node.page();
+  const back = node.getByRole('button', { name: 'Close and return to Code' });
+  const refresh = node.getByRole('button', { name: 'Refresh nodes' });
+  const workspace = node.getByRole('combobox', { name: 'Workspace' });
+  await touch(workspace);
+  await emptyWorkspace(workspace);
+  await touch(back);
+  await touch(refresh);
+  const settings = node.getByRole('button', { name: 'Close settings' });
+  await touch(settings);
+  if (!viaHistory) await disclosures(node);
+  await expect(settings).toHaveAttribute('aria-expanded', 'true');
+  await settings.tap();
+  await expect(node.getByRole('complementary', { name: 'Execution location' })).toHaveCount(0);
+  await expectPhoneFrame(page);
+  const collapsed = node.locator('button.node-settings');
+  await expect(collapsed).toHaveAttribute('aria-expanded', 'false');
+  await expect(node.locator('[data-tauri-drag-region]')).toHaveCount(0);
+  await touch(collapsed);
+  await touch(back);
+  await touch(refresh);
+  const reads = workspaceReads();
+  await refresh.tap();
+  await expect.poll(workspaceReads).toBeGreaterThan(reads);
+  await expect(refresh).toBeEnabled();
+  await expect(collapsed).toHaveAttribute('aria-expanded', 'false');
+  await page.screenshot({ path: closedPath, scale: 'css', animations: 'disabled' });
+  const start = node.getByRole('button', { name: 'Start', exact: true });
+  await start.scrollIntoViewIfNeeded();
+  await expect(start).toBeInViewport({ ratio: 1 });
+  await collapsed.tap();
+  await expect(settings).toHaveAttribute('aria-expanded', 'true');
+  await expect(workspace).toBeVisible();
+  await settings.tap();
+  await expect(collapsed).toHaveAttribute('aria-expanded', 'false');
+}
+
 for (const [device, userAgent] of [['Android', android], ['iPhone', IPHONE]] as const) {
   test.describe(device + ' mobile Code workspace', () => {
     test.use({ userAgent });
@@ -116,35 +154,7 @@ for (const [device, userAgent] of [['Android', android], ['iPhone', IPHONE]] as 
         await page.evaluate(() => document.fonts.ready);
         await page.screenshot({ path: info.outputPath(viaHistory ? 'history.png' : 'project.png'), scale: 'css', animations: 'disabled' });
         await expect(node.locator('[data-tauri-drag-region]')).toHaveCount(0);
-        const workspace = node.getByRole('combobox', { name: 'Workspace' });
-        await touch(workspace);
-        await emptyWorkspace(workspace);
-        await touch(back);
-        await touch(refresh);
-        const settings = node.getByRole('button', { name: 'Close settings' });
-        await touch(settings);
-        if (!viaHistory) await disclosures(node);
-        await expect(settings).toHaveAttribute('aria-expanded', 'true');
-        await settings.tap();
-        await expect(node.getByRole('complementary', { name: 'Execution location' })).toHaveCount(0);
-        await expectPhoneFrame(page);
-        const collapsed = node.locator('button.node-settings');
-        await expect(collapsed).toHaveAttribute('aria-expanded', 'false');
-        await expect(node.locator('[data-tauri-drag-region]')).toHaveCount(0);
-        await touch(collapsed);
-        await touch(back);
-        await touch(refresh);
-        const reads = workspaceReads;
-        await refresh.tap();
-        await expect.poll(() => workspaceReads).toBeGreaterThan(reads);
-        await expect(refresh).toBeEnabled();
-        await expect(collapsed).toHaveAttribute('aria-expanded', 'false');
-        await page.screenshot({ path: info.outputPath(viaHistory ? 'history-closed.png' : 'project-closed.png'), scale: 'css', animations: 'disabled' });
-        await collapsed.tap();
-        await expect(settings).toHaveAttribute('aria-expanded', 'true');
-        await expect(workspace).toBeVisible();
-        await settings.tap();
-        await expect(collapsed).toHaveAttribute('aria-expanded', 'false');
+        await exerciseHeader(node, viaHistory, () => workspaceReads, info.outputPath(viaHistory ? 'history-closed.png' : 'project-closed.png'));
         await back.tap();
         await expect(input).toHaveValue(draft);
         await expectPhoneFrame(page);
