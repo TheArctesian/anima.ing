@@ -1,3 +1,5 @@
+import { afterTerms, confirmTerms } from '$lib/code/terms/gate.svelte';
+import type { AgentPlace } from '$lib/code/terms/place';
 import { withNativeFiles, type Transfer } from './files/native';
 import { graphql } from '$lib/hub/generated';
 import type {
@@ -167,12 +169,15 @@ export function remoteCodeApi(hub: Hub) {
       return { ok: true as const, value: view.thread === thread ? view.offer ?? null : null };
     },
     async startHub(input: AgentSessionStartInput) {
-      return select(await hub.request(HubStart, { input }), 'startAgentSession');
+      return select(await afterTerms(hub, () => hub.request(HubStart, { input })), 'startAgentSession');
     },
     async start(input: AgentThreadStartInput, transfer?: Transfer) {
-      return withNativeFiles(upload, transfer, async (extra) => select(await hub.request(Start, { input: { ...input, ...extra } }), 'startAgentThread'));
+      return withNativeFiles(upload, transfer, async (extra) => select(await afterTerms(hub, () => hub.request(Start, { input: { ...input, ...extra } })), 'startAgentThread'));
     },
-    async prompt(input: AgentThreadPromptInput, transfer?: Transfer) {
+    /** `at` is the agent that reads the prompt: a thread from before the confirmation asks for it once here. */
+    async prompt(input: AgentThreadPromptInput, transfer?: Transfer, at?: AgentPlace) {
+      const confirmed = at === undefined ? null : await confirmTerms(hub, at);
+      if (confirmed?.ok === false) return confirmed;
       return withNativeFiles(upload, transfer, async (extra) => select(await hub.request(Prompt, { input: { ...input, ...extra } }), 'sendAgentThreadPrompt'));
     },
     async answer(input: AgentThreadAnswerInput) {
