@@ -25,7 +25,6 @@
   const connection = $derived(hub.status.current.connection);
   let history = $state(false);
   let scope = $state.raw<RecoveryScope | null>(null);
-  const startLabel = $derived(scope?.hasLaunch() ? 'Check previous start' : 'New thread');
   const id = $derived(page.url.searchParams.get('thread'));
   /** The start of a new thread, behind the compose button of the Code tab (Code v6). */
   const composing = $derived(page.url.searchParams.has('new'));
@@ -130,7 +129,7 @@
     {:else}
       {#key scope}
         {#if scope && !scope.hasLaunch()}<Interrupted {scope} review={openProject} />{/if}
-        <ThreadInbox newProject={scope && !scope.hasLaunch() ? openProject : undefined} {api} {remote} {scope} {connection} {machines} {onnodes} {startLabel} compose={scope === null ? undefined : openStart} />
+        <ThreadInbox newProject={scope && !scope.hasLaunch() ? openProject : undefined} {api} {remote} {scope} {connection} {machines} {onnodes} pendingStart={scope?.hasLaunch() ?? false} compose={scope === null ? undefined : openStart} />
       {/key}
     {/if}
   {:else}
@@ -140,7 +139,7 @@
   {/if}
   <Modal open={history} title="History" onClose={() => { history = false; }} dismissible solid>
     <div class="code-history">
-      <ThreadInbox {api} {remote} {scope} {connection} {machines} onnodes={onnodes && id === null ? () => { history = false; onnodes(); } : undefined} {startLabel} onopen={() => { history = false; }} compose={scope === null ? undefined : openStart} />
+      <ThreadInbox {api} {remote} {scope} {connection} {machines} onnodes={onnodes && id === null ? () => { history = false; onnodes(); } : undefined} pendingStart={scope?.hasLaunch() ?? false} onopen={() => { history = false; }} compose={scope === null ? undefined : openStart} />
     </div>
   </Modal>
 </div>
@@ -151,5 +150,13 @@
     max-inline-size: 48rem;
     min-inline-size: 0;
     margin-inline: auto;
+  }
+
+  @media (width <= 20rem) {
+    :global(.frame:has(.code-history)) {
+      padding-inline: calc(var(--safe-inline-start) + var(--space-1)) calc(var(--safe-inline-end) + var(--space-1));
+    }
+
+    :global(.surface:has(.code-history)) { padding-inline: var(--space-2); }
   }
 </style>
