@@ -58,6 +58,31 @@ describe('the files of a patch', () => {
     expect(changedFiles('')).toEqual([]);
   });
 
+  it('splits ordinary unified files after both hunk ranges end, preserving signed source and line endings', () => {
+    const first = [
+      '--- a/a file.txt\told', '+++ b/a file.txt\tnew', '@@ -1,2 +1,2 @@', ' context',
+      '--- old text', '+++ new text', '\\ No newline at end of file', '',
+    ].join('\r\n');
+    const added = '--- /dev/null\r\n+++ b/new.txt\r\n@@ -0,0 +1 @@\r\n+new\r\n';
+    const removed = '--- a/old.txt\r\n+++ /dev/null\r\n@@ -1 +0,0 @@\r\n-old';
+    const changes = changedFiles(first + added + removed);
+    expect(changes.map(file => file.patch)).toEqual([first, added, removed]);
+    expect(changes.map(file => [file.path, file.kind, file.additions, file.deletions])).toEqual([
+      ['a file.txt', 'modified', 1, 1],
+      ['new.txt', 'added', 1, 0],
+      ['old.txt', 'deleted', 0, 1],
+    ]);
+    expect(total(changes)).toEqual({ additions: 2, deletions: 2 });
+  });
+
+  it('keeps adjacent signs in a later hunk in their original file', () => {
+    const first = '--- a/a.ts\n+++ b/a.ts\n@@ -1 +1 @@\n-a\n+b\n@@ -4 +4 @@\n--- a/x\n+++ b/x\n';
+    const second = '--- a/b.ts\n+++ b/b.ts\n@@ -1 +1 @@\n-c\n+d\n';
+    const changes = changedFiles(first + second);
+    expect(changes.map(file => file.patch)).toEqual([first, second]);
+    expect(total(changes)).toEqual({ additions: 3, deletions: 3 });
+  });
+
   it('shortens the counts', () => {
     expect([0, 999, 1000, 1234, 15_000, 1_200_000, 1_200_000_000].map(shortCount)).toEqual(['0', '999', '1k', '1.2k', '15k', '1.2m', '1.2b']);
   });

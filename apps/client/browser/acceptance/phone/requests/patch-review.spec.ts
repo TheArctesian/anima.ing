@@ -22,10 +22,10 @@ const second = [
 const patch = first + '\n' + second;
 const raw = '*** Begin Patch\n*** Add File: receipt.txt\n+Discount applied\n*** End Patch';
 
-async function readOnlyThread(page: Page) {
+async function readOnlyThread(page: Page, diff = patch) {
   const sent: string[] = [];
   const requests = [
-    { kind: 'file_change', subject: 'Update the order summary', diff: patch },
+    { kind: 'file_change', subject: 'Update the order summary', diff },
     { kind: 'file_change', subject: '', diff: raw },
     { kind: 'command', subject: 'Run checkout tests' },
   ];
@@ -234,4 +234,49 @@ test.describe('Android system bars', () => {
     expect(sent).toEqual([]);
     expect(watch.pageErrors).toEqual([]);
   });
+});
+
+test('MOB-019: separate unified files without counting signed content as headers', async ({ page, watch }) => {
+  const greeting = [
+    '--- a/greet.ts', '+++ b/greet.ts', '@@ -1 +1 @@',
+    '-const title = "Hi";', '+const title = "Welcome";',
+  ].join('\n');
+  const message = [
+    '--- a/message.txt', '+++ b/message.txt', '@@ -1,2 +1,2 @@',
+    ' Greeting', '--- old text', '+++ new text',
+  ].join('\n');
+  const unified = greeting + '\n' + message;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installDesktopShell(page.context(), EVERY_STATE);
+  await installCodeAnswers(page.context());
+  const sent = await readOnlyThread(page, unified);
+  await page.goto('/code?thread=attention');
+  const change = page.getByRole('region', { name: 'Needs you' }).locator('.request').first();
+  const summary = change.locator(':scope > details > summary');
+  await reach(summary);
+  await summary.tap();
+  await capture(page, 'unified-files');
+  await expect(summary).toHaveText('View changes · +2 −2');
+  const files = change.locator('details details');
+  await expect(files.locator('summary')).toHaveText(['greet.ts · +1 −1', 'message.txt · +1 −1', 'Full patch']);
+  for (const [index, text] of [greeting + '\n', message, unified].entries()) {
+    const file = files.nth(index);
+    const control = file.locator('summary');
+    await reach(control);
+    await control.tap();
+    const body = file.locator('pre');
+    await expect(body).toBeVisible();
+    expect(await body.textContent()).toBe(text);
+    if (index === 1) {
+      await expect(body.locator('.removed')).toHaveText('--- old text');
+      await expect(body.locator('.added')).toHaveText('+++ new text');
+    }
+    await readEnd(body);
+    await capture(page, 'unified-' + String(index));
+    await control.tap();
+    await expect(body).toBeHidden();
+  }
+  await expect(page.getByRole('button', { name: /Allow once|Decline/ })).toHaveCount(0);
+  expect(sent).toEqual([]);
+  expect(watch.pageErrors).toEqual([]);
 });

@@ -1,3 +1,5 @@
+import { patchLines } from '../../syntax/patch';
+
 /**
  * A patch of Git cut into its files (t3-ui-copy-2026-11-21/05, Sections 1.5, 1.6 and 1.11). The header of the surface
  * and the header of each file need the path, the kind of change and the counts before the diff library draws
@@ -82,10 +84,32 @@ function oneFile(patch: string): ChangedFile | undefined {
   };
 }
 
+// The same hunk-aware classifier that colours the patch distinguishes filenames from literal signed source.
+// Slice at original offsets to keep the exact newlines, including a missing final newline.
+function unifiedFiles(patch: string): string[] {
+  if (!/^--- /m.test(patch) || !/^\+\+\+ /m.test(patch)) return [];
+  const files: string[] = [];
+  let offset = 0;
+  let start = 0;
+  let seenHeader = false;
+  for (const line of patchLines(patch)) {
+    if (line.kind === 'file' && line.content.startsWith('--- ')) {
+      if (seenHeader) {
+        files.push(patch.slice(start, offset));
+        start = offset;
+      }
+      seenHeader = true;
+    }
+    offset += line.content.length + 1;
+  }
+  if (seenHeader) files.push(patch.slice(start));
+  return files;
+}
+
 /** The files of a patch, in the order of the patch. A text that is no patch gives no file. */
 export function changedFiles(patch: string): ChangedFile[] {
   const first = patch.search(START);
-  const parts = first === -1 ? (/^--- /m.test(patch) && /^\+\+\+ /m.test(patch) ? [patch] : []) : patch.slice(first).split(/^(?=diff --git )/m);
+  const parts = first === -1 ? unifiedFiles(patch) : patch.slice(first).split(/^(?=diff --git )/m);
   return parts.map(oneFile).filter((file) => file !== undefined);
 }
 
