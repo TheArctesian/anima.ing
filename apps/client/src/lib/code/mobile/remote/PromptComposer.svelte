@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte';
   import CodeIcon from '$lib/code/icons/CodeIcon.svelte';
 
+  import { revealDraft } from '../launch/reveal';
   import Files from '../../nodes/files/Files.svelte';
   import type { DraftFiles } from '../../nodes/files/selection.svelte';
   interface Props {
@@ -21,12 +22,25 @@
   }
 
   let { value = $bindable(), label, action, ready, locked = false, expanded = false, start = false, resume = false, placeholder = 'Message', submit, children, leading, files }: Props = $props();
+
+  // WebKit can tab to a prompt behind the fixed phone bar. Leave visible fields in place.
+  function revealPrompt(event: FocusEvent): void {
+    const field = event.target;
+    if (!expanded || !(field instanceof HTMLTextAreaElement)) return;
+    requestAnimationFrame(() => {
+      if (document.activeElement !== field) return;
+      const { left, width, bottom } = field.getBoundingClientRect();
+      if (document.elementFromPoint(left + width / 2, bottom - 2) !== field) {
+        field.scrollIntoView({ block: 'center', behavior: 'instant' });
+      }
+    });
+  }
 </script>
 
 <form class="composer" class:expanded class:stacked={!expanded && (!!files || leading !== undefined)} class:with-leading={leading !== undefined} onsubmit={submit}>
   <label>
     <span class="sr-only">{label}</span>
-    <textarea onpaste={(event) => files?.paste(event)} bind:value rows="1" disabled={locked} {placeholder} aria-label={label}></textarea>
+    <textarea {@attach expanded ? revealDraft : undefined} onfocus={revealPrompt} onpaste={(event) => files?.paste(event)} bind:value rows="1" disabled={locked} {placeholder} aria-label={label}></textarea>
   </label>
   <div class="composer-footer">
     {#if leading}<div class="leading">{@render leading()}</div>{/if}

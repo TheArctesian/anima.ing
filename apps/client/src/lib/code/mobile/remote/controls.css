@@ -105,15 +105,46 @@
 
 .new-conversation {
 
-  & { scroll-margin-block-start: var(--space-2); display: flex; flex-direction: column; gap: var(--space-3); min-inline-size: 0; min-block-size: calc(100dvh - var(--phone-bar-block-size, 0px) - var(--safe-block-start, 0px) - var(--space-8)); }
+  & { container: phone-launch / inline-size; scroll-margin-block-start: var(--space-2); display: flex; flex-direction: column; gap: min(var(--space-3), 4vw); min-inline-size: 0; min-block-size: calc(100dvh - var(--phone-bar-block-size, 0px) - var(--safe-block-start, 0px) - var(--space-8)); }
   h1 { margin: 0 auto 0 0; overflow-wrap: anywhere; font-size: var(--text-xl); font-weight: var(--weight-medium); }
 
   .icon-button { display: grid; place-items: center; min-inline-size: var(--target-min-touch); min-block-size: var(--target-min-touch); border: 0; border-radius: var(--radius-pill); background: var(--surface-raised); color: var(--text); cursor: pointer; }
-  .welcome { display: grid; place-items: center; flex: 1; min-block-size: calc(var(--space-16) * 4); text-align: center; }
+  .welcome { display: grid; place-items: center; flex: 1; text-align: center; }
 
   .welcome h2 { margin: 0; font-size: var(--text-2xl); font-weight: var(--weight-medium); }
+  .composer:has(.agent-chip) {
+    container: launch-composer / inline-size;
+    padding: min(var(--space-3), 4vw);
+    border-radius: min(var(--space-8), 10vw);
+  }
+
+  @container launch-composer (inline-size < 14rem) {
+    .composer textarea { padding-inline: var(--space-1); }
+    .composer .composer-footer {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: var(--space-1);
+    }
+    .composer-footer .context { display: contents; }
+    .composer-footer .agent-chip {
+      grid-column: 2 / -1;
+      justify-content: center;
+      gap: var(--space-1);
+      padding-inline: var(--space-1);
+      font-size: var(--text-sm);
+      overflow-wrap: anywhere;
+    }
+    .composer-footer .access-label { grid-column: 1 / -2; padding: 0; }
+    .composer-footer button[type='submit'] { grid-column: -2; }
+  }
+
   .agent-chip { display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: var(--target-min-touch); padding-inline: var(--space-3); border: 0; border-radius: var(--radius-pill); background: var(--surface-base); color: var(--text); font: inherit; }
   .access-label { overflow-wrap: anywhere; display: inline-block; padding-inline-start: var(--space-2); font-size: var(--text-sm); }
+}
+
+/* At enlarged text sizes, keep the actions and draft together above navigation. */
+@container phone-launch (inline-size < 14rem) {
+  .new-conversation > .welcome { display: none; }
 }
 
 /* Keep the title readable between the two touch targets at enlarged text sizes. */

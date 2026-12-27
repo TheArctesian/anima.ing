@@ -61,6 +61,31 @@ async function interceptPreview(page: Page, refuseOnce = false) {
   return { calls, release };
 }
 
+async function uncovered(input: Locator) {
+  await expect.poll(() => input.evaluate(el => {
+    const { x, y, width, height } = el.getBoundingClientRect();
+    // Probe inside the curved button and check every edge against fixed navigation.
+    const hit = (dx: number, dy: number) => el.contains(document.elementFromPoint(x + dx, y + dy));
+    const visible = hit(width / 2, 2) && hit(width / 2, height - 2) && hit(2, height / 2) && hit(width - 2, height / 2);
+    return visible && Math.min(width, height) >= 44 ? true : { x, y, width, height, visible };
+  }), { timeout: 3000 }).toBe(true);
+}
+
+async function resumeDraft(page: Page, input: Locator, width: number, path: string) {
+  await uncovered(input);
+  await expect(input).not.toBeFocused();
+  await uncovered(page.getByRole('button', { name: 'Start thread', exact: true }));
+  await input.tap();
+  const caret = await input.evaluate(el => (el as HTMLTextAreaElement).selectionStart);
+  await page.setViewportSize({ width, height: 440 });
+  await expect(input).toBeFocused();
+  await uncovered(input);
+  const draft = 'Check the billing page';
+  await input.press('!');
+  await expect(input).toHaveValue(draft.slice(0, caret) + '!' + draft.slice(caret));
+  await page.screenshot({ path: path, scale: 'css', animations: 'disabled' });
+}
+
 async function target(button: Locator) {
   await button.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await expect.poll(() => button.evaluate(el => {
@@ -154,6 +179,7 @@ for (const [device, userAgent, width] of [['iPhone', IPHONE, 320], ['Android', a
       await expectPhoneFrame(page);
       await page.screenshot({ path: info.outputPath('returned.png'), scale: 'css', animations: 'disabled' });
       await checkLaunchHeader(page);
+      await resumeDraft(page, input, width, info.outputPath('typing.png'));
       expect(popups).toHaveLength(0);
       expect(hub.recording.foreignRequests).toBe(0);
       expect(watch.pageErrors).toEqual([]);
