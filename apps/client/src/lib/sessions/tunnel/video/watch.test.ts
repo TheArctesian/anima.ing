@@ -47,10 +47,10 @@ function open(videoDecoder: DecoderConstructor | undefined = FAKE_DECODER) {
 
 function startVideo(socket: FakeTunnelSocket): void {
   socket.instruction('size', 0, 640, 480);
-  socket.instruction('video', 2, 0, 'video/h264');
+  socket.instruction('video', 2, 0, 'video/vp8');
 }
 
-/** One frame as the gateway sends it: the access unit in blobs, what is new of it, and the `sync`. */
+/** One frame as the gateway sends it: its bytes in blobs, what is new of it, and the `sync`. */
 function frame(socket: FakeTunnelSocket, timestamp: number, key: 0 | 1, ...area: number[]): void {
   socket.receive(
     encodeInstruction('blob', 2, btoa('ab')) +
@@ -64,17 +64,17 @@ const answers = (socket: FakeTunnelSocket) => socket.sentInstructions().filter((
 
 describe('the video of a remote display (DRS-004, K4 Section 4)', () => {
   it('K4 §2: the client asks for video only when its window decodes it', () => {
-    expect(open().socket.url).toBe('wss://hub.anima.ing/tunnel?token=token&video=h264');
+    expect(open().socket.url).toBe('wss://hub.anima.ing/tunnel?token=token&video=vp8');
     expect(openedTunnel().socket.url).toBe('wss://hub.anima.ing/tunnel?token=token');
   });
 
-  it('DRS-004: decodes each access unit and draws only the areas that are new', () => {
+  it('DRS-004: decodes each frame and draws only the areas that are new', () => {
     const { socket } = open();
     startVideo(socket);
     frame(socket, 1, 1, 0, 0, 640, 480);
     frame(socket, 2, 0, 16, 32, 48, 64, 100, 0, 8, 8);
     const decoder = FakeDecoder.latest();
-    expect(decoder.units).toEqual([
+    expect(decoder.frames).toEqual([
       ['key', [97, 98, 99]],
       ['delta', [97, 98, 99]],
     ]);

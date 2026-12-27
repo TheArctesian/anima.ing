@@ -74,9 +74,9 @@ fn gw_010_audio_lists_the_mimetypes_the_hub_gives() {
 #[test]
 fn drs_004_video_lists_the_mimetypes_the_hub_gives() {
     let mut with_video = params(DISPLAY, "UTC", ArgValues::new());
-    with_video.video = &["video/h264"];
+    with_video.video = &["video/vp8"];
     let send = reply(decode_args(ARGS_1_6_0), with_video);
-    assert_eq!(encode(&send[2]), "5.video,10.video/h264;");
+    assert_eq!(encode(&send[2]), "5.video,9.video/vp8;");
 }
 
 #[test]

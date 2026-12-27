@@ -95,7 +95,7 @@ fn drs_004_a_client_turns_its_video_off_and_not_on() {
         "5.video;",
         "5.video,2.on;",
         "5.video,3.off,1.2;",
-        "5.video,1.2,1.0,10.video/h264;",
+        "5.video,1.2,1.0,9.video/vp8;",
     ] {
         assert_eq!(
             relay().on_client(decoded(other)),

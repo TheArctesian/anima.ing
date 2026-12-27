@@ -193,7 +193,7 @@ function trackedTunnel(url: string, events: Events, { waking, videoDecoder }: Pi
   return { handle, socketClosed, abandon, release, watch: { onBuffered: paced.read, onMessage: quality.heard } };
 }
 
-/** The connect data is `token=<token>`, and `video=h264` for a window that decodes it; nothing else (K4 §2, GW-013). */
+/** The connect data is `token=<token>`, and `video=vp8` for a window that decodes it; nothing else (K4 §2, GW-013). */
 export function openTunnel(options: TunnelOptions): TunnelOpening {
   const url = tunnelUrl(options.origin, options.ticket.tunnelPath);
   if (url === undefined) return refusal('bad-address');

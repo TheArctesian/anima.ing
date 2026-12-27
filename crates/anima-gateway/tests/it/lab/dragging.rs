@@ -30,7 +30,7 @@ const MEASURED: usize = 300;
 /// The client draws a frame of pictures and copies in this time, and decodes and draws one of video in that time: the
 /// medians of the client in `WebKitGTK`, which played the frames of these tests.
 const DRAWS_PICTURES: Duration = Duration::from_millis(12);
-const DRAWS_VIDEO: Duration = Duration::from_millis(25);
+const DRAWS_VIDEO: Duration = Duration::from_millis(28);
 /// No frame comes for this time once the picture is still and exact.
 const QUIET: Duration = Duration::from_secs(1);
 
@@ -65,7 +65,7 @@ async fn open(device: &Device, scene: Scene) -> (HubSide<TcpStream>, SlowLink) {
     // As a web view does: an input does not wait for the answer to the one before it.
     stream.set_nodelay(true).expect("no delay");
     let mut hub = HubSide::on(stream);
-    hub.video = &["video/h264"];
+    hub.video = &["video/vp8"];
     hub.open("vnc", values(device.address, &[]))
         .await
         .expect("ready");

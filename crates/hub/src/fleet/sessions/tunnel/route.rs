@@ -45,8 +45,8 @@ const SUBPROTOCOL: &str = "guacamole";
 /// The subprotocol of the app that decodes a Mac's picture itself (RA-084): the same text messages,
 /// and the device's VNC stream in binary messages.
 const PASSED: &str = "anima-vnc";
-/// In the query of a client that decodes H.264 (DRS-004). Any other value is a client of a later version: pictures.
-const VIDEO: &str = "video=h264";
+/// In the query of a client that decodes VP8 (DRS-004). Any other value is a client of a later version: pictures.
+const VIDEO: &str = "video=vp8";
 /// How long the hub waits for the guacd handshake and for the upgrade after it (K4 Section 3,
 /// D-7).
 const HANDSHAKE_WAIT: Duration = Duration::from_secs(10);

@@ -32,7 +32,7 @@ pub(super) struct Picture {
     after_frame: Option<Instruction>,
 }
 
-/// A frame of video whose access unit is made beside the session, so a key does not wait for it.
+/// A frame of video that is made beside the session, so a key does not wait for it.
 struct Encoding {
     work: JoinHandle<Result<Encoded, FrameError>>,
     started: Duration,
@@ -201,7 +201,7 @@ impl Picture {
         self.mixed.make(&changes, showing)
     }
 
-    /// Waits for the access unit of the frame that was started; for ever when there is none. Safe to drop while
+    /// Waits for the frame of video that was started; for ever when there is none. Safe to drop while
     /// waiting.
     pub(super) async fn encoded(&mut self) -> Done {
         let encoded = match &mut self.encoding {

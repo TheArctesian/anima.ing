@@ -11,7 +11,7 @@
 #   SIGN_IDENTITY         macOS only. Unset or empty: an ad hoc signature; else the Developer ID identity (R-179).
 #
 # Needs what the gates need, the tools of database-tree/build.sh, Docker on Linux, and both Rust targets on macOS.
-# On x86-64 Linux, nasm makes the video of a remote display up to three times faster to encode; a release build needs it.
+# On x86-64 Linux, nasm makes the video of a remote display three to four times faster to encode; a release build needs it.
 set -eu
 
 MARKS_ONLY=false
@@ -111,7 +111,7 @@ Linux)
     WAYVNC='"linux":{"appimage":{"files":{"/usr/libexec/anima/wayvnc":"wayvnc"}}}'
     triple=$(rustc -vV | sed -n 's/^host: //p')
     case "$triple" in x86_64-*) go_arch=amd64 ;; aarch64-*) go_arch=arm64 ;; *) echo "trial-bundle: no build for $triple" >&2; exit 1 ;; esac
-    # With no nasm, the encoder of anima-gateway builds without its assembly and says nothing (DRS-004).
+    # With no nasm, the encoder of anima-gateway builds without its assembly, and cargo only warns (DRS-004).
     if [ "$go_arch" = amd64 ] && ! command -v nasm >/dev/null; then
         echo "trial-bundle: nasm is missing, so the video of a remote display is slow to encode" >&2
         if [ "${ANIMA_RELEASE_BUILD:-}" = 1 ]; then exit 1; fi

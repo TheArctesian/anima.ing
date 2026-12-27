@@ -232,19 +232,19 @@ async fn log_005_an_end_whose_first_commit_fails_is_written_by_the_retry(pool: P
     migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
-async fn drs_004_a_client_that_decodes_h264_is_named_to_the_gateway(pool: PgPool) {
+async fn drs_004_a_client_that_decodes_video_is_named_to_the_gateway(pool: PgPool) {
     let script = Script::Serve {
         args: RDP_ARGS,
         with_ready: "",
     };
     let guacd = fake_guacd(script).await;
     let bench = bench(&pool, &guacd.address, Setup::default()).await;
-    let mut client = open(&format!("{}&video=h264", bench.url)).await;
+    let mut client = open(&format!("{}&video=vp8", bench.url)).await;
     opened(&mut client).await;
     let handshake = guacd.handshake.await.unwrap();
     assert_eq!(
         handshake[2],
-        Instruction::new("video", ["video/h264"]),
+        Instruction::new("video", ["video/vp8"]),
         "K4 Section 3"
     );
 }

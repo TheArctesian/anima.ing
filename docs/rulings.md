@@ -10758,3 +10758,25 @@ contract, records them and lists them in its report. R-919 says this for a diffe
 - Nothing changes for a client, a hub or a gateway that does not know the pair. Each gets the pictures of before.
 - The session chose the codec: H.264 with OpenH264, built from its source (OD-DRS5 of [direct-sessions-plan.md](plans/direct-sessions-plan.md)). The licence of the
   patents is open (OD-DRS6).
+
+## R-NEW-vp8 — VP8 in the place of H.264 for the picture of a session
+
+Operator, 2026-12-26, first-hand in the session that records it: "if you can find another video format without a licence that is maybe faster and more
+optimised use that". It answers OD-DRS5 and closes OD-DRS6 of [direct-sessions-plan.md](plans/direct-sessions-plan.md). It changes R-973 in the name of the
+format only. No nightly and no release had H.264, so no installed program needs the old name.
+
+- The gateway encodes VP8 with libvpx 1.16.0 of the WebM Project. [The tunnel contract](../contracts/tunnel.md) (K4, CON-001) has `video=vp8` in Section 2,
+  `video/vp8` in Section 3, and the colours of the picture in Section 4. The session chose these details (R-919, item 3).
+- The licence of libvpx is BSD-3-Clause. Google gives its patents for it free of charge, for ever, and takes the grant back from a person who
+  sues over those patents (`crates/vp8/libvpx/PATENTS`). The holders in the
+  [VP8 cross-licence](https://www.webmproject.org/cross-license/vp8/agreement/) give theirs free of charge to each person who signs it. Signing is a decision of
+  the operator, and nothing waits for it.
+- Not covered: in 2013, Nokia told the IETF that it does not promise a licence for its patents on VP8
+  ([statement 2035](https://datatracker.ietf.org/ipr/2035/)). The session found no company or pool that sells a licence for VP8, which does not
+  prove that there is none. This text is no legal advice.
+- VP8 is not faster for each picture: 9 to 15 ms against 6 to 8 ms of H.264 for a window that moves in 1920 by 1080. In three
+  test scenes its first picture had a quarter to a third of the bytes. The delay from input to picture is the same at full size, and about 10 ms
+  longer in a view that is smaller than the screen (Section 5 of the plan). VP9 took 15 to 22 ms.
+- `crates/vp8/libvpx/` holds the VP8 part of libvpx, with no file changed. The check for known faults in crates does not read it, so a new release of
+  libvpx needs a person or a session to run `crates/vp8/vendor.py`.
+- Firefox shows wrong colours for a VP8 picture of more than 576 rows. The client checks this at its start, and such a browser gets the pictures of before.
