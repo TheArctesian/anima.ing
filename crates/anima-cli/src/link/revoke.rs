@@ -3,7 +3,7 @@
 use super::documents::{LinkRevoke, link_revoke};
 use crate::failure::Failure;
 use crate::invocation::Invocation;
-use crate::output::Table;
+use crate::output::{Phrase, Table};
 
 #[derive(Debug, clap::Args)]
 pub struct RevokeArgs {
@@ -20,9 +20,11 @@ impl RevokeArgs {
     /// (`NOT_FOUND` for a key the link does not list, `FORBIDDEN` for an API key).
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         let hub = invocation.hub()?;
-        invocation
-            .prompter
-            .confirm(&format!("Revoke the link device with key {}?", self.key))?;
+        invocation.prompter.confirm(
+            Phrase::from("Revoke the link device with key ")
+                .strong(&self.key)
+                .plain("?"),
+        )?;
         let answer = hub
             .run::<LinkRevoke>(link_revoke::Variables { key: self.key })
             .await?;
