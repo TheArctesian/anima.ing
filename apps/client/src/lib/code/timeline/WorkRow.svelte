@@ -224,6 +224,13 @@
     color: var(--code-quiet-text);
   }
 
+  /* Leave the command and its result visible around a nested log, including its inset focus ring. */
+  .inner .output {
+    max-block-size: min(7lh, calc(var(--code-timeline-group-max) * 2 / 3));
+    padding: var(--space-1);
+    outline-offset: calc(-1 * var(--border-focus));
+  }
+
   .output:focus-visible {
     outline: var(--border-focus) solid var(--focus-ring);
   }

@@ -107,12 +107,13 @@
 
   .list {
     display: grid;
-    max-block-size: var(--code-timeline-group-max);
     padding-block-end: var(--space-1);
   }
 
   .list > :global(*) {
+    /* Constrain the scroller itself. WebKit otherwise lets its grid row paint over the reply. */
     min-block-size: 0;
+    max-block-size: var(--code-timeline-group-max);
     scroll-padding-block: var(--code-timeline-line);
     scrollbar-gutter: stable;
   }
