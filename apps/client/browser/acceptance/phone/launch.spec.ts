@@ -56,6 +56,10 @@ test('phone History identifies a pending start without reloading the inbox', asy
   const sheet = page.getByRole('dialog', { name: 'History' });
   const check = sheet.getByRole('button', { name: 'Check previous start' });
   await expect(check).toBeVisible();
+  await expect(sheet).toHaveCSS('opacity', '1');
+  await check.tap({ trial: true });
+  await expect(check).toBeInViewport({ ratio: 1 });
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await page.screenshot({ path: info.outputPath('pending.png'), animations: 'disabled' });
   await check.tap();
   await expect(sheet).toHaveCount(0);
