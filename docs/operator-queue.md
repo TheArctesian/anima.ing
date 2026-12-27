@@ -39,7 +39,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients and site operations | Operator: the check in WorkOS that the Apple method is on for the production client (R-702, OD-M10 (a)); HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md. OD-M9 and OD-M10 of mobile-plan.md Section 3 are decided (R-726: the link now, the gateway later as a second path; R-702: Apple on the account page; R-701: "Delete account" in Settings opens the delete page of the site, task M3-11). Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is In progress: it is built in `dev`, and its device acceptance is open. The claim of M5-7 (2026-11-18, branch `mobile/fdroid-plan`) is stale: the branch has 8 commits that are not in `dev` and no commit after 2026-11-18. The operator decides if the claim stays. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Site operations wait for rows 4.4 to 4.8. The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (261)
+## 2. Open decisions (258)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -67,6 +67,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-MI4 | Does the application set up the agents by itself at the first sign-in? | Open. | [plans/cli-mcp-plan.md](plans/cli-mcp-plan.md) |
 | OD-C3 | Level 2, parked: which tolerances does the conformance test use? | Set them from the C4 measurements (RNG-032). | [plans/compute-plan.md](plans/compute-plan.md) |
 | OD-C4 | Level 2, parked: are the block adapters offered to the Shard project first? | Yes: offer them to the Shard project first. Keep them in `blocks/` only if Shard does not accept them. | [plans/compute-plan.md](plans/compute-plan.md) |
+| OD-DRS6 | The patents of H.264. The gateway has an encoder that Anima.ing builds. The licence that Cisco pays covers only the file that Cisco itself gives out. The patent… | Open. The session proposes a question to a lawyer first, as this row is no legal advice. | [plans/direct-sessions-plan.md](plans/direct-sessions-plan.md) |
 | OD-E3 | Later sync only. Aggregator for the US accounts (BofA, Chase, Robinhood, Acorns) | SimpleFIN Bridge. It is for private persons and it is paid, each year. Check each institution on bridge.simplefin.org before payment. HSBC HK and Revolut use st… | [plans/extensions-plan.md](plans/extensions-plan.md) |
 | OD-E8 | Obsidian two-way sync | Read-only in this version (WRT-005). Decide after XP-03. | [plans/extensions-plan.md](plans/extensions-plan.md) |
 | OD-E10 | Later holdings only. Price source for holdings that the source does not price | IBKR, Coinbase and Gemini give their own prices. For MetaMask tokens and the SimpleFIN holdings, select one free price API. | [plans/extensions-plan.md](plans/extensions-plan.md) |
@@ -205,10 +206,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-PNL4 | Does the first-start question of EXT-008 stay, with Devices, Agents and Projects already selected, or is it removed? | Proposed, not ruled: keep it for a local and a self-hosted first run, and leave it out of the hosted first run (HMD-037). | [proposals/default-panels.md](proposals/default-panels.md) |
 | OD-PNL5 | Is the Agents page a new extension, or the extension "AI coding sessions" with its panes and its usage? The text of sessions (AIS-001 to AIS-008) needs the vaul… | Proposed, not ruled: one default-on extension "Agents" with the agent tools (Hermes Agent; Herdr left the tools by R-389; agent-tools-as-extensions.md; AIS-009… | [proposals/default-panels.md](proposals/default-panels.md) |
 | OD-PNL6 | Does the phone layout show the same three panels? It has four destinations: Devices, Sessions, Logs and Settings (MOB-010). | Proposed, not ruled: not in the first version. Show Agents and Projects on the phone later. | [proposals/default-panels.md](proposals/default-panels.md) |
-| OD-DRS1 | Tailcat has no setting for the UDP port. A: ask upstream for one (`ListenPort` and a static endpoint), and keep a patch of a few lines at the pin until it is th… | Open | [proposals/direct-sessions.md](proposals/direct-sessions.md) |
-| OD-DRS2 | Where is the video made? A: on the device that is shown, with its hardware encoder, by the programs of Anima on it; the hub only passes it. B: in the gateway of… | Open | [proposals/direct-sessions.md](proposals/direct-sessions.md) |
-| OD-DRS3 | A direct session does not pass the hub, so the hub cannot stop input, copying or an open session by itself (RA-033, RA-061). A: the device that is shown enforce… | Open | [proposals/direct-sessions.md](proposals/direct-sessions.md) |
-| OD-DRS4 | Do you approve DRS-001 to DRS-011 and the tasks below? DRS-001 opens a port on the pool host, and that change needs a separate yes (VPS-005). Recommendation: ap… | Open | [proposals/direct-sessions.md](proposals/direct-sessions.md) |
 | OD-GOA1 | Who runs the loop when the agent program has a goal function of its own? | Open | [proposals/goals-with-proof.md](proposals/goals-with-proof.md) |
 | OD-GOA2 | What is the default limit? | Open | [proposals/goals-with-proof.md](proposals/goals-with-proof.md) |
 | OD-GOA3 | Can an agent start a goal for its own child thread? | Open | [proposals/goals-with-proof.md](proposals/goals-with-proof.md) |
@@ -305,7 +302,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-PAL3 | What does the palette show before a letter is typed? | The pages, then the devices that need a look, at most 8 rows. | [work-items/device-manager/PAL-1.md](work-items/device-manager/PAL-1.md) |
 | OD-PAL4 | What is there on a phone, and in the bar that is collapsed to icons? | On a phone: no field and no shortcut; the Devices page keeps its own search. In the collapsed bar: one icon button with the same accessible name. | [work-items/device-manager/PAL-1.md](work-items/device-manager/PAL-1.md) |
 
-## 3. Documents that wait for an approval (46)
+## 3. Documents that wait for an approval (45)
 
 | Document | Kind | State |
 | --- | --- | --- |
@@ -328,7 +325,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/coordinator-standby.md](proposals/coordinator-standby.md) | Proposal | Direction decided |
 | [proposals/cve-watch-and-network-awareness.md](proposals/cve-watch-and-network-awareness.md) | Proposal | Draft |
 | [proposals/default-panels.md](proposals/default-panels.md) | Proposal | Draft |
-| [proposals/direct-sessions.md](proposals/direct-sessions.md) | Proposal | Draft |
 | [proposals/faster-and-smaller.md](proposals/faster-and-smaller.md) | Proposal | Direction decided |
 | [proposals/first-run-setup.md](proposals/first-run-setup.md) | Proposal | Draft. Deferred; not built |
 | [proposals/goals-with-proof.md](proposals/goals-with-proof.md) | Proposal | Draft |
@@ -356,7 +352,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/temporary-permission.md](proposals/temporary-permission.md) | Proposal | Draft |
 | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (501)
+## 4. Checks that only the operator can do (504)
 
 | Check | What |
 | --- | --- |
@@ -369,6 +365,8 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-186 | one VNC monitor at a time on iPad and desktop |
 | HT-171-touch | VNC and RDP with touch on iPadOS and Android |
 | HT-193 | the iPhone app is back on the network a few seconds after it comes back from the background |
+| HT-534 | Solo through Apple in the iPhone and iPad application (M5-10, R-974) |
+| HT-533 | Delete account, the privacy policy and support in the iPhone application (M3-11, R-701) |
 | HT-451 | the notice of a newer version on an iPhone and an Android phone with an older build (UPD-017, RLS-006, R-896; task U20) |
 | HT-194 | the scroll wheel of the trackpad and the motion of the connection steps on an iPhone |
 | HT-195 | the haptics of the trackpad wheel and of a session start on an iPhone |
@@ -825,6 +823,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-527 | A new node hosts from its setup, and Docker is installed |
 | HT-525 | One command on a real device |
 | HT-526 | The question before a destructive action, in a real coding agent |
+| HT-532 | The picture of a VNC session as video (DRS-004 to DRS-007) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

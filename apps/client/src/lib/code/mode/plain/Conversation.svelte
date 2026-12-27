@@ -11,7 +11,7 @@
   import Header from './view/Header.svelte';
   import { Follow } from './view/follow.svelte';
   import ToEnd from './view/ToEnd.svelte';
-  import { cardTop, glide, rise } from './view/arrive';
+  import { cardTop, fitGreeting, glide, rise } from './view/arrive';
   import { cloudLabel, cloudModel } from './cloud';
   import type { Discover } from './native';
   import type { Turn } from './record';
@@ -115,6 +115,11 @@
     if (!chat.storageIssue && !chat.draftTooLong) untrack(() => onsaved?.(savedDraft, chat.turns));
   });
 
+  // A failed follow-up inserts its notice above the draft. Keep it in view without moving focus.
+  $effect(() => {
+    if (!empty && chat.messageProblem && form) form.scrollTop = 0;
+  });
+
   export function canLeave(): boolean {
     return draftReady && !chat.files.reading && !chat.files.items.length && !chat.pending && !chat.cancelling && !chat.draftTooLong
       && (!chat.storageIssue || (chat.storageIssue === 'unreadable' && !chat.draft));
@@ -152,9 +157,12 @@
     follow.glide();
   }
 
-  function clear(): void {
+  function clear(event: MouseEvent & { currentTarget: HTMLButtonElement }): void {
     if (!chat.clear()) {
       clearFailed = true;
+      if (chat.storageIssue === 'changed') {
+        event.currentTarget.parentElement?.querySelector<HTMLButtonElement>('[data-autofocus]')?.focus();
+      }
       return;
     }
     clearing = false;
@@ -173,7 +181,15 @@
     </div>
   </div>
   <form class="composer" bind:this={form} aria-label="Chat composer" onsubmit={(event) => { event.preventDefault(); ask(); }}>
-    {#if empty}<h2 transition:headingFade>What can I help with?</h2>{/if}
+    {#if empty}<h2 {@attach (heading) => fitGreeting(heading, scroller)} transition:headingFade>
+      What can I help with?
+      <svg aria-hidden="true" viewBox="0 0 128 52" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M3 38C23 49 55 39 50 26C45 15 27 33 48 41Q64 47 84 30" stroke-width="1.5" stroke-dasharray="3 5" />
+        <path d="M78 20L120 5L108 43L96 30L90 37V25Z" fill="var(--accent-tint)" stroke-width="2" />
+        <path d="M90 37V25L120 5L96 30Z" fill="currentColor" />
+        <path d="M69 8V16M65 12H73M118 37V43M115 40H121" stroke-width="1.5" />
+      </svg>
+    </h2>{/if}
     <ToEnd shown={!follow.following && !empty} onclick={jump} />
     {#if !empty}{@render notices()}{/if}
     <Composer bind:this={composer} {chat} onask={ask} />
@@ -197,19 +213,36 @@
   {/snippet}
 </Modal>
 
-<Modal open={clearing} title="Clear this chat?" preset="sm" onClose={() => (clearing = false)}>
+<Modal reflow solid open={clearing} title="Clear this chat?" preset="sm" onClose={() => (clearing = false)}>
   <p>Remove this conversation, its settings and its draft from this computer.</p>
-  {#if clearFailed}<p class="error" role="alert">Chat could not clear the saved conversation. Reload and try again.</p>{/if}
+  {#if clearFailed}
+    <p class="error" role="alert">
+      {chat.storageIssue === 'changed'
+        ? 'This chat changed in another window. Cancel, then reload to review the newer draft.'
+        : 'Chat could not clear this conversation. Nothing was removed. Try again or cancel.'}
+    </p>
+  {/if}
   {#snippet footer()}
-    <FormButton data-autofocus onclick={() => (clearing = false)}>Cancel</FormButton>
-    <FormButton tone="danger" onclick={clear}>Clear chat</FormButton>
+    <FormButton data-clear-action data-autofocus onclick={() => (clearing = false)}>Cancel</FormButton>
+    {#if !clearFailed || chat.storageIssue !== 'changed'}
+      <FormButton data-clear-action tone="danger" onclick={clear}>Clear chat</FormButton>
+    {/if}
   {/snippet}
 </Modal>
 
 <style>
+  @media (max-width: 36rem), (max-height: 28rem) {
+    /* Keep the touch area inside the two borders even on fractional dialog coordinates. */
+    :global([data-form-reflow] .actions button[data-clear-action]) {
+      min-block-size: calc(var(--target-min-touch) + 2 * var(--border-thin));
+    }
+  }
+
   .destination { overflow-wrap: anywhere; }
 
   .chat {
+    container: conversation / size;
+    max-block-size: calc(100dvh - var(--phone-bar-block-size, 0px));
     display: flex;
     flex: 1;
     flex-direction: column;
@@ -269,16 +302,54 @@
   /* Out of the layout and tied to the composer, so it can fade while the composer moves. */
   h2 {
     position: absolute;
-    inset-block-end: calc(100% + var(--space-6));
+    inset-block-end: 100%;
+    padding-block-end: var(--space-3);
     inset-inline: var(--space-4);
     margin: 0;
     font-size: var(--text-2xl);
     font-weight: var(--weight-medium);
-    text-align: center;
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    justify-content: space-between;
+    text-wrap: balance;
+  }
+
+  h2 svg {
+    flex: none;
+    inline-size: min(25cqi, 8rem);
+    color: var(--accent);
+  }
+
+  @container conversation (width < 22rem) {
+    h2 svg { display: none; }
+    h2 { padding-block-end: var(--space-2); }
+  }
+
+  /* Keep measuring the greeting and its gap while the draft fills the available space. */
+  h2:global([data-crowded]) { visibility: hidden; }
+
+  /* Reserve space for the editor and its actions when the greeting would cover the header. */
+  @container conversation (height < 32rem) {
+    h2 { display: none; }
+    .lane { padding: var(--space-2); }
+    .chat:not(.empty) .scroller { min-block-size: var(--target-min-touch); }
+    .chat:not(.empty) .composer { gap: var(--space-1); }
+    .composer {
+      flex-shrink: 1;
+      gap: var(--space-2);
+      padding: var(--border-focus) var(--space-2) var(--space-2);
+      overflow: auto;
+      overscroll-behavior: contain;
+    }
+  }
+
+  /* At keyboard height allow room for the last reply and its actions. */
+  @container conversation (height < 16rem) {
+    .chat:not(.empty) .scroller { min-block-size: clamp(var(--target-min-touch), 35cqh, 4rem); }
   }
 
   p { margin: 0; }
-
   .error {
     color: var(--status-down-text);
     font-size: var(--text-sm);

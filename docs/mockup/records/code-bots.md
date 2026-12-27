@@ -27,3 +27,15 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `bba2f0dbd` (2026-12-24, MA-8), the merge of `dev` and of `bots/th233-draft-card` into `ux/odometer`, by source and by the WebKit pictures of the desktop Code page at 1280 px, dark and light. The sections Bots and Sessions are in the same places. The one form of a bot is now in the Code page that stays mounted.
 
 - Compared: `78dbf8a09b6d4e3599cf1412719db09aeb61a1e4` (2026-12-26, PRO-073). The only client changes are keyboard handlers and an import. The thread title and project group controls retain their existing markup, labels and styling. Focused component tests check that cancelling input method composition leaves the editor open.
+
+- Compared: `e2cc2d5e541b6ab21ab976395c33cb684f2e0f25` (2026-12-27). The empty filtered list keeps the Bots and Settled shelves in place. A long project name wraps above Show all projects. Reset reveals the active threads and preserves keyboard navigation.
+
+- Compared: `00115d314e6b1be6217ddd00c0be297c5de17fdb` (2026-12-27). Reviewed Chat source and signed patches at 1280 and 390 and the dark workspace viewer in WebKit. Source tokens stay legible, patch signs and red and green tints distinguish lines, and the unknown fence stays literal. Chromium, Firefox and WebKit passed 39 checks including text selection and narrow layouts.
+
+- Compared: `289ff3a12dee61ed873a549ac01d310888a0155b` (2026-12-27). After the Chat settings and project draft merges, checked signed red and green rows and TypeScript in the Chromium desktop transcript and dark WebKit file viewer. Literal markup remains inert. All 39 browser and 71 unit cases passed.
+
+- Compared: `def940443c8a10bd6df23e7ec16e2582f190e3b6` (2026-12-27). Compared custom snooze keyboard recovery at desktop width in dark WebKit and Firefox. Amount and Unit remain aligned with the validation message below Amount. Reopening the next day displays the new date and time and a visible focus ring. Only synthetic listing changes were used.
+
+- Compared: `3ae63aa3a5e4c4012a1bb29a584f3828955f6364` (2026-12-27). Compared invalid duration in WebKit and the reopened next-day picker in Chromium after the dev sync. Focus stays visible and the form opens with a fresh date. Three browser checks passed.
+
+- Compared: `e5512e9cca217172c095f397b31770e1b67a7446` (2026-12-27). Compared invalid duration in WebKit and the reopened next-day picker in Chromium after the device and Chat train. Focus stays visible and the form opens with a fresh date. Three browser checks passed.

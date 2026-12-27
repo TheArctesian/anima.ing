@@ -40,11 +40,6 @@ fn s12_d_2_anima_link_is_built_by_bin_sh_from_the_clone_and_staged_per_platform(
     assert_eq!(args(&verify), ["mod", "verify"]);
     assert_eq!(verify.env, build.env);
     assert_eq!(
-        link::COMMITTED,
-        ["link/build.sh", "link/go.mod", "link/go.sum"]
-    );
-    assert_eq!(link::ABSENT, ["link/go.work", "link/vendor"]);
-    assert_eq!(
         link::copies(clone, Target::LinuxX86_64),
         [(
             clone.join("link/bin/anima-link-linux-amd64"),
@@ -64,4 +59,18 @@ fn s12_d_2_anima_link_is_built_by_bin_sh_from_the_clone_and_staged_per_platform(
             )
         ]
     );
+}
+
+#[test]
+fn m_1_each_file_that_steers_the_link_build_is_compared_with_the_commit() {
+    assert_eq!(
+        link::COMMITTED,
+        [
+            "link/build.sh",
+            "link/go.mod",
+            "link/go.sum",
+            "link/third_party/tailcat/build-tags.txt"
+        ]
+    );
+    assert_eq!(link::ABSENT, ["link/go.work", "link/vendor"]);
 }

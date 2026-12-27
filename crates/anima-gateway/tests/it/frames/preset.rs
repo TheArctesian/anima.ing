@@ -9,6 +9,7 @@ use ironrdp_pdu::rdp::client_info::PerformanceFlags;
 const CLIENT: Formats = Formats {
     jpeg: true,
     jpeg_quality: 80,
+    video: true,
 };
 
 #[test]
@@ -18,6 +19,15 @@ fn ra_069_each_preset_has_its_jpeg_quality_and_lossless_has_none() {
     assert_eq!(formats(Preset::Balanced), CLIENT);
     assert_eq!(formats(Preset::Sharp).jpeg_quality, 92);
     assert!(!formats(Preset::Lossless).jpeg);
+}
+
+#[test]
+fn drs_004_lossless_has_no_video_and_the_others_have_it_for_a_client_that_decodes_it() {
+    for preset in [Preset::Low, Preset::Balanced, Preset::Sharp] {
+        assert!(preset.formats(CLIENT).video, "{preset:?}");
+        assert!(!preset.formats(Formats::default()).video, "{preset:?}");
+    }
+    assert!(!Preset::Lossless.formats(CLIENT).video);
 }
 
 #[test]

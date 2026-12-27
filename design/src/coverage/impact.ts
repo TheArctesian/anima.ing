@@ -60,13 +60,25 @@ function routeLinks(paths: string[]) {
   };
 }
 
+// A second Vite window mounts Svelte from its own main module outside SvelteKit.
+// Include the boot imports even though the component never imports its host.
+function windowLinks(path: string, blobs: ReadonlyMap<string, string>): string[] {
+  const name = /^apps\/client\/src\/([^/]+)\/.*\.svelte$/.exec(path)?.[1];
+  if (!name) return [];
+  const folder = client + name + '/';
+  const html = folder + 'index.html';
+  if (!blobs.has(html)) return [];
+  return [html, folder + 'main.ts', folder + 'main.js', folder + 'main.mjs', 'apps/client/vite.' + name + '.config.ts']
+    .filter(entry => blobs.has(entry));
+}
+
 function moduleGraph({ read, blobs }: Snapshot, paths: string[]) {
   const graph = new Map<string,string[]>();
   const implicit = routeLinks(paths);
   for (const path of paths) {
     if (!path.startsWith(client) && !path.startsWith(browser)) continue;
     if (!/\.(ts|svelte|css|m?js)$/.test(path) || path.endsWith('.test.ts')) continue;
-    const links = [...dependencies(path, read(path), blobs), ...implicit(path)];
+    const links = [...dependencies(path, read(path), blobs), ...implicit(path), ...windowLinks(path, blobs)];
     graph.set(path, [...new Set(links)].sort());
   }
   return graph;

@@ -133,7 +133,7 @@
 </script>
 
 <div class="strip-frame">
-<div class="strip" role="tablist" aria-label="Sessions" hidden={!reserved && sessions.tabs.length === 0} class:leaving bind:this={strip}
+<div class="strip" role="tablist" aria-label="Sessions" hidden={!reserved && sessions.tabs.length === 0} class:leaving class:overflow={edges.start || edges.end} bind:this={strip}
   data-tauri-drag-region={sessions.active?.protocol === 'VNC' ? '' : undefined}
   {@attach stripEdges((next) => { edges = next; })}>
   {#each sessions.tabs as tab, index (tab.id)}
@@ -192,7 +192,8 @@
   .strip {
     position: relative;
     box-sizing: border-box;
-    --strip-size: calc(var(--target-min-desktop) + var(--space-2));
+    --session-tab-height: max(var(--target-min-desktop), var(--space-6));
+    --strip-size: calc(var(--session-tab-height) + var(--space-2));
     min-block-size: var(--strip-size);
     display: flex;
     gap: var(--space-1);
@@ -206,11 +207,19 @@
     pointer-events: none;
   }
 
+  /* Keep both arrow positions out of the tabs, including when the strip scrolls to the other end. */
+  .strip.overflow {
+    margin-inline: var(--target-min-desktop);
+    scroll-padding-inline: 0;
+    mask-image: none;
+  }
+
   .strip[hidden] {
     display: none;
   }
 
   .slot {
+    container: session-tab / inline-size;
     display: inline-flex;
     flex: 0 1 calc(var(--space-16) * 4);
     align-items: center;
