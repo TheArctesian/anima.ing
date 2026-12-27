@@ -15,7 +15,7 @@
     snoozes: boolean;
     /** The row shows Woke: a button that dismisses it, in sight also on hover (08 inbox 9). */
     woke: boolean;
-    onDismiss: () => void;
+    onDismiss: (event: MouseEvent) => void;
     /** Why settle, snooze and wake are off; `null` when the runner keeps them. */
     marksOff: string | null;
     onAct: (action: RowAction) => void;
@@ -183,8 +183,16 @@
     outline-offset: calc(var(--border-focus) * -1);
   }
 
-  /* Keep the middle of compact cards clickable when the actions appear. */
-  @container thread-inbox (inline-size < 22em) {
-    .acts.card button:not(.woke) > span[aria-hidden] { display: none; }
+  @media (any-pointer: coarse), (width < 40rem) {
+    .card:has(.woke) {
+      inset-block-start: 0;
+      block-size: var(--target-min-touch);
+    }
+
+    button.woke,
+    .slim button {
+      min-inline-size: var(--target-min-touch);
+      min-block-size: var(--target-min-touch);
+    }
   }
 </style>

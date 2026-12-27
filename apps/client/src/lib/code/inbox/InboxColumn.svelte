@@ -290,6 +290,9 @@
     min-block-size: 0;
   }
 
+  /* The scroll fade would also clip a fixed row tooltip at the edge of the list. */
+  .inbox > :global(.area:has([role='tooltip'])) { mask-image: none; }
+
   .loading {
     position: absolute;
     inline-size: 1px;
