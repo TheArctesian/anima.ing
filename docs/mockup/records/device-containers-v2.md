@@ -66,3 +66,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `50936c374d82de94d945226699a188095c65db96` (2026-12-27). WebKit. The typed Catalogue review keeps image digests in Plan details. The container tabs and fleet rows sit outside this component. The narrow recovery link remains visible above navigation. 6 browser checks passed across three engines.
 
 - Compared: `7ed08241fadd9fa5b660bffa2d9e314358e8caa5` (2026-12-27). The merged source matches the Images and networks comparison at c2004f74347 for Containers and the Plan details comparison at 50936c374d for Catalogue. The storage fields still wrap and the narrow view selector stacks. This checks source identity with both reviewed layouts.
+
+- Compared: `d2b8228fd97bf7d488b9408833ce048a9818e5b3` (2026-12-27, HSE-023, H75). Reviewed the WebKit recipe sheet at 320 px and 390 px. The name and close control stay visible while inspecting volumes and image digests. A lost preparation keeps the same proposal for retry. Approval controls return only after a matching machine review. All 90 Catalogue checks passed across three browser engines.
