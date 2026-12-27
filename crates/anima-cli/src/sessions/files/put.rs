@@ -46,7 +46,7 @@ impl PutArgs {
         .await?;
         invocation
             .output
-            .note(&format!("Uploaded {size} bytes to {path}."));
+            .done(&format!("Uploaded {size} bytes to {path}."));
         if invocation.output.json() {
             let sent = serde_json::json!({ "path": path, "size": size });
             invocation.output.raw(&sent)?;
