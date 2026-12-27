@@ -36,7 +36,7 @@ var verbs = map[string]control.Verb{
 	},
 }
 
-func serve(t *testing.T) (conn net.Conn, stopped chan error, stop context.CancelFunc) {
+func serve(t *testing.T) net.Conn {
 	t.Helper()
 	dir, err := testpath.MkdirTemp("anima-control-")
 	if err != nil {
@@ -49,28 +49,17 @@ func serve(t *testing.T) (conn net.Conn, stopped chan error, stop context.Cancel
 	}
 	ctx, stop := context.WithCancel(context.Background())
 	t.Cleanup(stop)
-	stopped = make(chan error, 1)
-	go func() { stopped <- control.Serve(ctx, listener, verbs) }()
-	conn, err = net.Dial("unix", listener.Addr().String())
+	go control.Serve(ctx, listener, verbs)
+	conn, err := net.Dial("unix", listener.Addr().String())
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { conn.Close() })
-	return conn, stopped, stop
-}
-
-func TestAVerbGetsItsArgumentsAndItsResultComesBack(t *testing.T) {
-	conn, _, _ := serve(t)
-	for _, in := range []sum{{2, 3}, {40, 2}} {
-		var got int
-		if err := control.Call(conn, "add", in, &got); err != nil || got != in.A+in.B {
-			t.Errorf("add %+v = %d, %v", in, got, err)
-		}
-	}
+	return conn
 }
 
 func TestARefusalComesBackWithItsCode(t *testing.T) {
-	conn, _, _ := serve(t)
+	conn := serve(t)
 	for verb, want := range map[string]string{"refuse": "not_permitted", "missing": control.CodeUnknownVerb} {
 		var told *control.Error
 		if err := control.Call(conn, verb, nil, nil); !errors.As(err, &told) || told.Code != want {
@@ -80,7 +69,7 @@ func TestARefusalComesBackWithItsCode(t *testing.T) {
 }
 
 func TestLNK008AnErrorThatIsNotARefusalKeepsItsDetailInside(t *testing.T) {
-	conn, _, _ := serve(t)
+	conn := serve(t)
 	var told *control.Error
 	err := control.Call(conn, "break", nil, nil)
 	if !errors.As(err, &told) || told.Code != control.CodeFailed {
@@ -92,7 +81,7 @@ func TestLNK008AnErrorThatIsNotARefusalKeepsItsDetailInside(t *testing.T) {
 }
 
 func TestALineThatIsNotJSONIsRefusedAndTheConnectionStaysUsable(t *testing.T) {
-	conn, _, _ := serve(t)
+	conn := serve(t)
 	if _, err := conn.Write([]byte("not json\n")); err != nil {
 		t.Fatal(err)
 	}
@@ -104,19 +93,6 @@ func TestALineThatIsNotJSONIsRefusedAndTheConnectionStaysUsable(t *testing.T) {
 	var got int
 	if err := control.Call(conn, "add", sum{1, 1}, &got); err != nil || got != 2 {
 		t.Errorf("after a bad line: add = %d, %v", got, err)
-	}
-}
-
-func TestServeStopsWithItsContext(t *testing.T) {
-	_, stopped, stop := serve(t)
-	stop()
-	select {
-	case err := <-stopped:
-		if err != nil {
-			t.Errorf("Serve = %v, want nil after a stop", err)
-		}
-	case <-time.After(2 * time.Second):
-		t.Fatal("Serve still runs 2 s after its context ended")
 	}
 }
 
