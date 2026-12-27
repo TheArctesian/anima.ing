@@ -79,6 +79,10 @@ for (const [width, height, size] of [[320, 680, 200], [390, 844, 200], [320, 680
       return node.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
     })).toBe(true);
     await page.screenshot({ path: info.outputPath('reply.png'), scale: 'css' });
+    const heading = page.getByRole('heading', { name: plainChat.prompt, exact: true });
+    await expect(heading).toBeInViewport({ ratio: 1 });
+    const titleWidth = await heading.evaluate(title => title.clientWidth / Number.parseFloat(getComputedStyle(title).fontSize));
+    expect(titleWidth, 'Leave at least six em for the opening words of the Chat title').toBeGreaterThanOrEqual(6);
     await checkPlaceholder(form);
     if (size === 200) {
       await article.getByText('Reply details').tap();

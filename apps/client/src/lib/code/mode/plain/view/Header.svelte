@@ -35,6 +35,18 @@
 
   .below h1 { flex: 1; }
 
+  /* Media queries use the browser default text size. A larger in-app
+     type scale can also put the title below the mode switch. */
+  @container conversation (width < 22rem) {
+    :global([data-switch-room] > [data-code-band]):has(h1 + .options, .cloud + .options) {
+      block-size: auto;
+      padding-block-start: var(--code-band);
+      padding-inline: var(--space-3);
+    }
+
+    h1 { flex: 1; }
+  }
+
   h1 {
     min-inline-size: 0;
     margin: 0;
