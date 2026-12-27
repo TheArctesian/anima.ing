@@ -92,7 +92,7 @@
 <section class="conversation" class:embedded aria-labelledby="mobile-thread-title">
 
   {#if !embedded}<nav class:with-heading={summary !== null} aria-label="Code thread">
-    {#if onhistory}<button type="button" class="icon-button" aria-label="History" onclick={onhistory}><CodeIcon name="panel-left" size="lg" /></button>
+    {#if onhistory}<button type="button" class="icon-button" aria-label="History" onclick={onhistory}><CodeIcon name="history" size="lg" /></button>
     {:else}<a href={resolve('/code')} aria-label="History"><CodeIcon name="chevron-left" size="lg" /></a>{/if}
     {#if marked && summary !== null}<MarkButtons title={threadTitle(summary)} {shelf} asks={displayedState === 'needs_you'} single onmark={mark} />{/if}
     <a href={resolve('/code?new')} aria-label="New thread"><CodeIcon name="square-pen" size="lg" /></a>
@@ -181,7 +181,7 @@
 </section>
 
 <style>
-  .conversation { position: relative; display: flex; flex-direction: column; min-inline-size: 0; block-size: calc(100dvh - var(--safe-block-start, 0px) - var(--phone-bar-block-size, 0px) - var(--space-8)); }
+  .conversation { position: relative; display: flex; flex-direction: column; min-inline-size: 0; block-size: calc(100dvh - var(--safe-block-start, 0px) - var(--phone-bar-block-size, 0px) - var(--thread-clearance, var(--space-8))); }
   .conversation:not(.embedded) { container: phone-thread / inline-size; }
   .conversation.embedded { block-size: auto; }
   .transcript { min-inline-size: 0; font-size: var(--text-lg); }
@@ -295,10 +295,15 @@
 
   /* Stack the toolbar when its controls would squeeze the title into a few letters. */
   @container phone-thread (inline-size < 20rem) {
-    nav.with-heading { position: static; margin-block-end: var(--space-2); }
+    /* Leave room for a focused multi-line path when large type stacks the toolbar. */
+    nav.with-heading { position: static; margin-block-end: var(--space-1); }
     nav.with-heading + .conversation-heading:has(h1) {
       --heading-side: 0px;
       --heading-end: 0px;
+      padding-block-end: var(--space-2);
     }
+  }
+  @container phone-thread (inline-size < 12rem) {
+    nav.with-heading + .conversation-heading:has(h1) { padding-block-end: var(--space-1); }
   }
 </style>

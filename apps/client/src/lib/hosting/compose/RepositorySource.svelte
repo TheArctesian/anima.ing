@@ -11,7 +11,7 @@
 </script>
 
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { SvelteMap } from 'svelte/reactivity';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Input from '$lib/forms/input/Input.svelte';
@@ -28,6 +28,9 @@
   let problem = $state('');
   let nextRepository = $state<string | null>(null);
   let loadingRepositories = $state(false);
+  let prior = '';
+  let active = true;
+  let fields = $state<HTMLDivElement>();
   let loadingBranch = $state(false);
   let preview = $state.raw<{
     repository: string; branch: string; path: string;
@@ -43,11 +46,20 @@
     if (commit && source.follow !== 'PINNED') source.follow = 'PINNED';
   });
 
-  async function loadRepositories(after?: string): Promise<void> {
+  function restoreRepository(choices: readonly SourceRepository[]) {
+    if (source.repository !== '') return;
+    if (choices.some(option => option.id === prior)) source.repository = prior;
+    else if (!prior && !source.ref.trim() && choices.length === 1 && nextRepository === null) {
+      source.repository = choices[0]?.id ?? '';
+    }
+  }
+
+  async function loadRepositories(after?: string, restoreFocus = false): Promise<void> {
     if (loadingRepositories) return;
     loadingRepositories = true;
     problem = '';
     const answer = await calls.repositories(after);
+    if (!active) return;
     loadingRepositories = false;
     if (!answer.ok) {
       repositories ??= [];
@@ -60,7 +72,11 @@
     for (const entry of page.choices) merged.set(entry.id, entry);
     repositories = [...merged.values()];
     nextRepository = page.next;
-    if (repositories.length === 1 && nextRepository === null && source.repository === '') source.repository = repositories[0]?.id ?? '';
+    restoreRepository(repositories);
+    if (restoreFocus) {
+      await tick();
+      fields?.querySelector('select')?.focus();
+    }
   }
 
   async function readBranch(after?: string): Promise<void> {
@@ -86,16 +102,22 @@
     source.follow = 'PINNED';
   }
 
-  onMount(() => { void loadRepositories(); });
+  onMount(() => {
+    // A draft may outlive the picker. Revalidate the same ID before enabling apply.
+    prior = source.repository;
+    source.repository = '';
+    void loadRepositories();
+    return () => { active = false; };
+  });
 </script>
 
 {#if repositories === null}
   <p role="status">Finding repositories…</p>
-{:else if repositories.length === 0 && nextRepository === null && problem === ''}
+{:else if repositories.length === 0 && nextRepository === null && problem === '' && !loadingRepositories}
   <p>No repository of a project is ready. Connect a GitHub account in Projects first.</p>
 {:else}
   <h3>Requested revision</h3>
-  <div class="grid">
+  <div class="grid" bind:this={fields}>
     <label class="field">Repository
       <Select bind:value={source.repository}>
         <option value="" disabled>Choose a repository</option>
@@ -123,9 +145,6 @@
     <p class="note">The Hub reads the Compose path at this pinned commit. <code>{source.ref.trim()}</code></p>
   {:else}
     <p class="note">The Hub reads the branch head at submission. Pin a commit to deploy the version you reviewed.</p>
-  {/if}
-  {#if nextRepository !== null}
-    <FormButton size="sm" busy={loadingRepositories} onclick={() => void loadRepositories(nextRepository ?? undefined)}>More repositories</FormButton>
   {/if}
   {#if calls.sourceBranches !== undefined && !commit && source.repository !== '' && source.ref.trim() !== '' && source.path.trim() !== ''}
     <section class="preview" aria-label="Branch observation">
@@ -160,8 +179,21 @@
   {/if}
 {/if}
 {#if problem !== ''}<p class="error" role="alert">{problem}</p>{/if}
+{#if nextRepository !== null || (repositories !== null && (problem !== '' || loadingRepositories))}
+  <div class="repository-read">
+    <FormButton busy={loadingRepositories} onclick={() => void loadRepositories(nextRepository ?? undefined, true)}>
+      {nextRepository !== null ? 'More repositories' : 'Read repositories again'}
+    </FormButton>
+  </div>
+{/if}
 
 <style>
+  @media (max-width: 767.98px) {
+    .grid, .repository-read { --control-md: var(--target-min-touch); }
+    .preview { --control-sm: var(--target-min-touch); }
+    .repository-read :global(button) { inline-size: 100%; }
+  }
+
   .grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
@@ -213,6 +245,6 @@
   }
 
   .error {
-    color: var(--status-down);
+    color: var(--status-down-text);
   }
 </style>

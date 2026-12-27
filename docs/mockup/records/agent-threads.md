@@ -128,3 +128,17 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 - Compared: `2d71fbdfb70ec853cbca3fb7a938d7558dea156b` (2026-12-27, DS-10). Compared the model control of Frame 5 with the Chat picker. At 320 px with text doubled, [the old picker](../agent-threads/model-search-before.png) cut off the search prompt and model name on `1d7b1dcf31`. The [full name wraps](../agent-threads/model-opened.png), [local controls scroll into reach](../agent-threads/model-local.png) and [search remains usable at 400 px height](../agent-threads/model-search.png). The 1280 px WebKit captures match the earlier picker exactly. Synthetic Chromium, Firefox and WebKit checks covered dismissal, focus return and model selection with a draft. Native keyboard checks remain open.
 
 - Compared: `77842576bc5fd689193538eb7d47f8137be28476` (2026-12-27, DS-10). The WebKit picker at 1280 × 520 sits above the model button without covering it. At 320 px and double text the search stays beside Close, the filtered model fits and scrolling reveals the full local model name with Use in Chat. All 57 touch, keyboard and permission checks passed on three engines. Native keyboards remain unverified.
+
+- Compared: `00115d314e6b1be6217ddd00c0be297c5de17fdb` (2026-12-27). Reviewed Chat source and signed patches at 1280 and 390 and the dark workspace viewer in WebKit. Source tokens stay legible, patch signs and red and green tints distinguish lines, and the unknown fence stays literal. Chromium, Firefox and WebKit passed 39 checks including text selection and narrow layouts.
+
+- Compared: `289ff3a12dee61ed873a549ac01d310888a0155b` (2026-12-27). After the Chat settings and project draft merges, checked signed red and green rows and TypeScript in the Chromium desktop transcript and dark WebKit file viewer. Literal markup remains inert. All 39 browser and 71 unit cases passed.
+
+- Compared: `f86ecaab858864ece645aad8831d179f77c60bc1` (2026-12-27). Reviewed the TypeScript block and tinted signed rows against the diff mockup at 390 and 1280 px in WebKit. At doubled text in narrow desktop windows, checked the model search and local controls at 320 px in Chromium and cloud results at 390 px in WebKit. All 33 source and file checks and 12 picker checks passed.
+
+- Compared: `def940443c8a10bd6df23e7ec16e2582f190e3b6` (2026-12-27). Compared custom snooze keyboard recovery at desktop width in dark WebKit and Firefox. Amount and Unit remain aligned with the validation message below Amount. Reopening the next day displays the new date and time and a visible focus ring. Only synthetic listing changes were used.
+
+- Compared: `3ae63aa3a5e4c4012a1bb29a584f3828955f6364` (2026-12-27). Compared invalid duration in WebKit and the reopened next-day picker in Chromium after the dev sync. Focus stays visible and the form opens with a fresh date. Three browser checks passed.
+
+- Compared: `e5512e9cca217172c095f397b31770e1b67a7446` (2026-12-27). Compared invalid duration in WebKit and the reopened next-day picker in Chromium after the device and Chat train. Focus stays visible and the form opens with a fresh date. Three browser checks passed.
+
+- Compared: `08732322752321eb5e758406625d79973d0ded65` (2026-12-27). WebKit at 390 px shows a highlighted TypeScript example followed by signed green additions and red deletions. At doubled text the selected model and search stay readable. The desktop workspace file keeps line numbers and distinct syntax colours on the dark background. All 45 source, picker and workspace checks passed.

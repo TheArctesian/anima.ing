@@ -184,6 +184,9 @@ export const PERMISSION_GATED_ROOTS: readonly string[] = [
   "deleteCloudServer",
 ];
 
+/** The refused roots that are subscriptions. The hub refuses them by name before it looks at the kind of operation. */
+export const SUBSCRIPTION_ROOTS: readonly string[] = ["hubAgentSignIn"];
+
 export const QUERY_ROOTS: readonly string[] = [
   "cloudAccounts", "cloudAccountOptions", "cloudServers", "cloudFoundServers",
   "libraryLookup", "libraryConnections", "libraryIncoming", "libraryFilms", "libraryRegions", "librarySearch",

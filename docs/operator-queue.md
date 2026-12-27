@@ -352,7 +352,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/temporary-permission.md](proposals/temporary-permission.md) | Proposal | Draft |
 | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (504)
+## 4. Checks that only the operator can do (506)
 
 | Check | What |
 | --- | --- |
@@ -365,6 +365,8 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-186 | one VNC monitor at a time on iPad and desktop |
 | HT-171-touch | VNC and RDP with touch on iPadOS and Android |
 | HT-193 | the iPhone app is back on the network a few seconds after it comes back from the background |
+| HT-534 | Solo through Apple in the iPhone and iPad application (M5-10, R-974) |
+| HT-533 | Delete account, the privacy policy and support in the iPhone application (M3-11, R-701) |
 | HT-451 | the notice of a newer version on an iPhone and an Android phone with an older build (UPD-017, RLS-006, R-896; task U20) |
 | HT-194 | the scroll wheel of the trackpad and the motion of the connection steps on an iPhone |
 | HT-195 | the haptics of the trackpad wheel and of a session start on an iPhone |

@@ -7449,7 +7449,7 @@ type Mutation {
   copyAgentSignInToHub(program: AgentThreadLaunchProgram!, device: ID!): HubAgentSignIn!
   "Delete the copy of the sign-in of a program on the hub. Each bot on the hub with that program becomes BROKEN with HUB_SIGN_IN_MISSING. Tier confirm. Person only, in the app or a browser: a login or browser token, never an API key, never a command-line token (R-771), and FORBIDDEN for a request that declares an AI agent. No MCP tool (MCP-004). False when the hub held no copy."
   removeHubAgentSignIn(program: AgentThreadLaunchProgram!): Boolean!
-  "Give the code that the page of the vendor showed. Only the session that opened the sign-in. False when the sign-in ended. Person only, in the app or a browser (R-771). No MCP tool (MCP-004)."
+  "Give the code that the page of the vendor showed. Only the session that opened the sign-in. False when the sign-in ended. Person only, in the app or a browser: a login or browser token, never an API key, never a command-line token (R-771). No MCP tool (MCP-004)."
   replyHubAgentSignIn(session: ID!, code: String!): Boolean!
   hostedCommandLineClaim(cloudKey: String!, computer: String!): HostedDeviceInvite!
   claimCommandLineToken(claim: String!): RemoteAuthPayload!
@@ -7923,7 +7923,7 @@ type Mutation {
 type Subscription {
   managedCodeProviderLogin(device: ID!, input: ManagedCodeProviderLoginInput!): JSON!
   agentThreadEntries(id: ID!, afterSequence: String!): AgentThreadEntry!
-  "Sign the hub in to a program. Ends the sign-in when the client ends the subscription. Person only, in the app or a browser. CONFLICT while a different sign-in of that program is open. UNAVAILABLE when the hub has no runner that is ready. No MCP tool (MCP-004)."
+  "Sign the hub in to a program. Ends the sign-in when the client ends the subscription. Person only, in the app or a browser: a login or browser token, never an API key, never a command-line token (R-771). CONFLICT while a different sign-in of that program is open. UNAVAILABLE when the hub has no runner that is ready. No MCP tool (MCP-004)."
   hubAgentSignIn(program: AgentThreadLaunchProgram!): HubAgentSignInStep!
 
   deviceStatusChanged(deviceId: ID): DeviceStatusChange!

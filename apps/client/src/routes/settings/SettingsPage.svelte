@@ -7,6 +7,7 @@
   import SignOutRow from '$lib/access/SignOutRow.svelte';
   import { hubIsHosted } from '$lib/hosted/mark';
   import PlanBillingRows from '$lib/hosted/usage/PlanBillingRows.svelte';
+  import { appleStore } from '$lib/desktop/cloud/shell';
   import { readAccountUsage } from '$lib/hosted/usage/read';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
@@ -52,6 +53,7 @@
   import PhoneHub from './phone/PhoneHub.svelte';
   import PhoneLeave from './phone/PhoneLeave.svelte';
   import PhoneRunner from './phone/PhoneRunner.svelte';
+  import PhoneAppRows from './app/PhoneAppRows.svelte';
   import './phone/settings.css';
 
   // The desktop rows decide each row themselves; the page only leaves out the section when none can show (UPD-006, LOG-008,
@@ -113,13 +115,14 @@
       </SettingRow>
       {/if}
       <BuilderSettings />
+      <PhoneAppRows {hosted} />
     </SettingsSection>
   </div>
 
   {#if hosted}
     <div class="panel" hidden={active !== SECTIONS.billing.id}>
       <SettingsSection {...SECTIONS.billing}>
-        <PlanBillingRows read={() => readAccountUsage()} now={() => new Date()} />
+        <PlanBillingRows read={() => readAccountUsage()} now={() => new Date()} store={capabilities().storePurchases ? appleStore : null} />
       </SettingsSection>
     </div>
   {/if}

@@ -128,7 +128,7 @@
       {:else if viewer === 'markdown'}
         <MarkdownView text={ready?.text ?? ''} />
       {:else if viewer === 'source'}
-        <SourceView text={ready?.text ?? ''} {wrap} {line} {reveal} />
+        <SourceView {path} text={ready?.text ?? ''} {wrap} {line} {reveal} />
       {:else}
         <p class="plain">{unsupportedWords(known)}</p>
       {/if}

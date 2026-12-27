@@ -1,6 +1,7 @@
 <script lang="ts">
   import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import { formatBytes } from '$lib/metrics/units';
+  import { capabilities } from '$lib/platform/platform';
   import { amountText } from './money';
   import {
     ACCOUNT_PAGE,
@@ -60,7 +61,7 @@
     {#if answer.usage.amount !== null}<p class="note">{ESTIMATE_NOTE}</p>{/if}
     {#if answer.usage.owes}
       <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the account page, not a route of this app -->
-      <p class="note">{OWES} <a href={ACCOUNT_PAGE} target="_blank" rel="noreferrer">Open your account</a></p>
+      <p class="note">{#if capabilities().storePurchases}{OWES}{:else}{OWES} <a href={ACCOUNT_PAGE} target="_blank" rel="noreferrer">Open your account</a>{/if}</p>
     {/if}
     <p class="quiet">{figuresTime(answer.usage.at, now())}</p>
   {:else if answer?.state === 'signed-out'}
