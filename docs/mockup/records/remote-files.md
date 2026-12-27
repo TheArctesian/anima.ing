@@ -22,3 +22,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `06d3a53dd35e95bcbd85a2a622228ca7183e3f72` (2026-12-27). The shared 800 px WebKit session strip matches the figure at double text. After switching from VNC to SSH, the Files icon remains beside Search above the terminal. This comparison covers the toolbar only. File transfers remain outside this check.
 
 - Compared: `0eb3e069879cac1639b70b64b5cc3d1340858b70` (2026-12-27). Compared the shared session toolbar after the VNC status change. At 800 px and double text in WebKit, the Files button remains beside Search after switching from VNC back to SSH. The synthetic session test covers the toolbar only.
+
+- Compared: `21f91216bebc88adc0ad5fcd9de4511b16c86a09` (2026-12-26, DRS-T6). Read in the source, with no browser run: since the comparison before, `RemoteToolbar.svelte` changed only in its script, which passes the way of the session to the text of "Quality". No markup and no style of a layout changed, and the mockup does not show that text.
