@@ -62,6 +62,7 @@ fn join_params(read_only: &str) -> ConnectParams {
         timezone: "UTC".to_owned(),
         name: "viewer".to_owned(),
         audio: &[],
+        video: &[],
         values,
     }
 }

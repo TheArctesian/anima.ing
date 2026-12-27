@@ -51,7 +51,7 @@ pub use quality::QualityNumbers;
 pub use serving::Serving;
 pub use start::{Command, DEFAULT_DPI, DisplayRequest, StartRequest, Waking, Woken, start};
 pub use terminal::terminal_router;
-pub use tickets::{PendingTicket, Presented, Ticket};
+pub use tickets::{AskedPicture, PendingTicket, Presented, Ticket};
 pub use tunnel::tunnel_router;
 pub use wake::{
     Error as WakeError, WakeRoute, WakeSent, WakeStores, graphql::Mutation as WakeMutation, wake,
