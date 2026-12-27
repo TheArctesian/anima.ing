@@ -1,6 +1,6 @@
 import { reconcileRows } from '$lib/page/workspace/rows';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
-import type { HubResult } from '$lib/hub/hub';
+import type { HubError, HubResult } from '$lib/hub/hub';
 import type { ApplicationRoute, RouteCalls } from './api';
 import type { Added } from './adding/api';
 import { matches } from '$lib/hosting/toolbar/toolbar';
@@ -78,23 +78,39 @@ export class RoutesStore {
   async load(keepInventory = false): Promise<void> {
     const generation = ++this.#generation;
     // A late removal receipt must not tear down an unrelated inspector or search field.
-    if (!keepInventory || this.status !== 'ready') this.status = 'loading';
+    const before = this.routes;
+    const background = this.status === 'ready' && (keepInventory || (this.problem !== '' && this.pendingRemovals.size > 0));
+    if (!background) this.status = 'loading';
     const result = await this.calls.list();
     if (generation !== this.#generation) return;
     this.olderHub = !result.ok && result.error.code === 'unserved';
     if (!result.ok) {
-      this.problem = result.error.message;
-      if (this.pendingRemovals.size > 0) this.removalNote = 'Refresh the routes to verify the removal.';
-      this.status = 'failed';
+      this.#readFailed(result.error, background);
       return;
     }
-    this.routes = reconcileRows(this.routes, result.value.routes, (row) => row.id);
+    let incoming = result.value.routes;
+    if (before !== this.routes) {
+      // Keep additions acknowledged after this request began, until the next fresh inventory.
+      const known = new SvelteSet([...before, ...incoming].map(row => row.id));
+      incoming = [...incoming, ...this.routes.filter(row => !known.has(row.id))];
+    }
+    this.routes = reconcileRows(this.routes, incoming, (row) => row.id);
     this.#observeRemovals(result.value.routes);
     this.deviceNames = result.value.deviceNames;
     if (!this.machines.some((machine) => machine.id === this.machine)) this.machine = '';
     this.problem = '';
     this.status = 'ready';
     this.readAt = Date.now();
+  }
+
+  #readFailed(error: HubError, background: boolean): void {
+    this.problem = error.message;
+    if (background && this.pendingRemovals.size > 0 && (error.code === 'unreachable' || error.code === 'UNAVAILABLE')) {
+      this.removalNote = 'Could not verify the removal. Showing the last inventory. Select Refresh to check again.';
+      return;
+    }
+    if (this.pendingRemovals.size > 0) this.removalNote = 'Refresh the routes to verify the removal.';
+    this.status = 'failed';
   }
 
   async open(): Promise<void> {
