@@ -324,3 +324,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `87903084fda0e6adf79f696b927720f5958faa74` (2026-12-27). Reviewed the cleanup receipt flow at 1024 × 540 in light WebKit and 1280 × 800 in dark Chromium. The mismatched receipt notice and Retry status control are visible together. A busy result takes focus when Retry disappears and still shows the original receipt ID. No live cleanup was submitted.
 
 - Compared: `0dd7f601cd0194e1ad8cd3da3075116437d0a8b3` (2026-12-27). Checked the 320 dark mismatch warning and the wide light retry view after updating from dev. Both keep selected classes and the recovery action readable. All 12 cleanup checks passed.
+
+- Compared: `acc6fd62516fa6951a69de46a59f35b0d0f07ac3` (2026-12-27). Checked narrow WebKit receipt mismatch and desktop busy-state captures after the device train. The selected cleanup classes, warning, receipt and dismissal remain readable. All 12 browser cases passed across three engines.
