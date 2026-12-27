@@ -132,3 +132,21 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `cbef7831e7cf5ecc5037fdc95b76044f4b538562` (2026-12-26, MOB-010). Confirmed the Hub status stays visible above the wrapping bar after resizing at 320 and 390 px. The whole row scrolls clear of navigation and both WebKit captures match the reviewed images.
 
 - Compared: `00dd268e80b0cb3c2cbee858baada424ded73653` (2026-12-26, SET-004, MOB-010). Reviewed the shared Settings section list in WebKit. [Hub at 320 px and double text size](../mobile/settings-320.png) keeps the status above the phone bar. At [390 px](../mobile/settings-390.png) the address and status stay together. [Outside connections](../settings-v2/outside-320.png) wraps onto two lines in OpenDyslexic. The selected section and keyboard focus stay visible as the list scrolls. All 24 checks passed in Chromium, Firefox and WebKit.
+
+- Compared: `927f7cf68fab39b908cad6b5a034ce76defa6fd4` (2026-12-26). WebKit. At 320px and 390px the follow-up status button clears navigation. Retry and status remain separately reachable with a missing receipt. 12 browser checks passed across three engines.
+
+- Compared: `441e737f18a550d253d05ff9f71149a381c0f2da` (2026-12-26). WebKit. At 320px with doubled text the thread title clears the disclosure. Expanding it shows the whole title and vertically stacked controls. Additional controls require scrolling. 18 browser checks passed across three engines.
+
+- Compared: `737e399ee83ead86e29b91bc938c47434c42c1e4` (2026-12-26, MOB-010). In Settings the Leave hub and Runner actions are at least 44 px high. The Leave button has equal insets. The opaque confirmation keeps a key store error readable. Runner retains the last report if a refresh fails. I checked both error states in WebKit at 320 px dark, 390 px light and 600 px dark with double text. All 18 synthetic Android Leave and iOS Runner cases in `apps/client/browser/acceptance/phone/settings` passed across three engines.
+
+- Compared: `f168141b24485bf827f0f3c0816fb5424e06bf70` (2026-12-26, MOB-010). Reviewed the 320px Runner failure and Leave retry dialogs plus the 390px unavailable state. Stale data stays labelled and retry and cancel remain reachable. All 21 browser checks passed.
+
+- Compared: `786d4b7f2aee5a958e44703c45b51694b23064d2` (2026-12-26). Reviewed the shared phone Settings and confirmation controls on the merged WebKit build. At 320px the cleanup warning wraps above Cancel and Leave hub. The retained runner report remains readable after a failed refresh. The 390px light Leave action fits above navigation. All 18 focused browser checks passed across Chromium, Firefox and WebKit.
+
+- Compared: `abc1a8b7bc18f4db44ba1ca75e41beb29c31352b` (2026-12-26). WebKit. At 320px with doubled text the placeholder fits one line. After choosing Explain and closing attachments the transcript remains visible and Send clears navigation. At 390px the actions sit below the full text field. 33 browser checks passed across three engines.
+
+- Compared: `1d729d34486893b598149e08be98b21d1a5634a3` (2026-12-26). WebKit. At 390px the message field sits above the attachment and send controls. At 320px with doubled text the three suggestions fit before interaction. A refusal preserves the draft and leaves the action visible. 39 browser checks passed across three engines.
+
+- Compared: `d494b649e3e6b6594b643581aa84ec2172a57c4f` (2026-12-27). WebKit at 320px dark and 390px light. The compact mockup places Send beside Message. The phone keeps its full-width field and now groups draft shortcuts with Attach and Send beneath it. At 320px the three icons fit without scrolling. At 390px their labels fit. Choosing a shortcut inserts editable text.
+
+- Compared: `bc6214410b80bb2df768185dc7b838f65aaf169d` (2026-12-27). At 200% text, the six controls including Session wrap below a 304px toolbar width. Verified non-overlapping touch areas at 296, 304 and 320px across WebKit, Firefox and Chromium.

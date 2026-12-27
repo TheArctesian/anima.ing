@@ -213,7 +213,7 @@
     bind:element={trigger}
     onclick={onTrigger}
   >
-    <ChoiceLabel {provider} {name} {summary} {size} unavailable={model?.can.can === false} />
+    <ChoiceLabel {chatOnly} {provider} {name} {summary} {size} unavailable={model?.can.can === false} />
   </Control>
 {/snippet}
 

@@ -267,6 +267,40 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `30cbe24240c02269d8172951176cecbeeb6808a6` (2026-12-26). HSE-015. The narrow expired request wraps its identifier above the phone bar. The new modal uses the shared dev rules. All 15 route checks passed.
 
+- Compared: `c37edc46e9bb8e2d58089c058afcf6eca98c49bb` (2026-12-26, H55). At 320px with doubled OpenDyslexic the entire recipe fits above navigation after tightening the gap between facts. All 24 catalogue checks passed on three engines.
+
+- Compared: `f19a6b84a7cbc7aa68d7ccd130e30a1c88210e48` (2026-12-26, H55). Shared secondary text colour leaves the machine and recipe hierarchy unchanged. All 24 checks passed again.
+
+- Compared: `3b2c9bfabef8ef18ae554e05bfec30c0dff5206d` (2026-12-26, H288). Reviewed Frames 4 and 4b and the [one-time values on phones](../hosting/index.html#catalogue-shown-once) in WebKit. At 320 px with OpenDyslexic at 200% the retry label wraps inside the picker and Copy sits below the value. The 390 px light sheet shows the copy outcome above Hide. At 800 px the plan shows the reported port overlap alongside the incomplete inventory warning. At 1280 px the dark inspector stacks Copy and the wider light picker keeps it beside the value. All 39 synthetic picker and installation checks passed on Chromium, WebKit and Firefox, including recovery without repeating an install.
+
+- Compared: `167bcfb7e20d21107097f7d0c589b67911aadb17` (2026-12-26, H55, H288). Rechecked the [picker](../hosting/index.html#catalogue-picker) and [one-time values](../hosting/index.html#catalogue-shown-once) after integrating dev 9eb4d8134f. At 320 px in WebKit with OpenDyslexic at 200% the compact modal leaves room for the complete recipe row. Copy and Hide remain inside the panel. At 390 px the copy outcome stays above Hide. Also checked the 320 px container inventory retry above navigation, network retry above Close, applied source, cleanup receipt and policy mismatch. All 39 catalogue checks passed on the three engines.
+
+- Compared: `aaaacbc0432a3a719865ca4957a0b80e2bd801d2` (2026-12-26, H55 and H288). Rechecked the WebKit picker, retry and copy result at 320px with doubled text and 390px light. The status retry label wraps at 320px. Copy feedback and Hide remain visible together. All 39 catalogue checks passed.
+
+- Compared: `e8351012d50c6ec207f8168aa23421a543fc7d82` (2026-12-26, H55, H288 and HSE-015). Rechecked the 320px WebKit picker, retry and copy result on dev 8ef4348c89. The retry label wraps within its button and Copy feedback remains beside Hide. Source and network values wrap, as do the registered and expired route identifiers. All 114 Hosting checks passed.
+
+- Compared: `7e556cab2d116571e94540e6100a8741055cd174` (2026-12-26). Frame 9a shows the model library in WebKit. With doubled text at 320 px, the address and retry button fit inside the sheet. At 390 px, the selected file hash wraps across lines. Human approval remains open.
+
+- Compared: `5b6c9b67d54f1ba55422272aac553572ecd59715` (2026-12-26). WebKit. At 320px with doubled text Read again fits beneath the model error. At 390px the hash wraps within the sheet under the file name. 15 browser checks passed across three engines.
+
+- Compared: `f40ff1d433abff1143a5cbcd6247e521a204ec0c` (2026-12-26, AOS-051). Reviewed Intel facts in both themes at 320px with OpenDyslexic at double size. Including the phone navigation clearance keeps Review above the bottom bar. All 18 browser checks passed with the original hit tests.
+
+- Compared: `9f7a483bfbd2a84ea6ef1baf25473ae83f273f50` (2026-12-26). WebKit kept the GPU facts aligned under hardware profile names, retry visible under unavailable profiles, the enlarged network stack above phone navigation and both notices at the bottom of the light Devices view. All 57 focused browser checks passed across Chromium, Firefox and WebKit.
+
+- Compared: `8e4b08513c2fda4e7640139492bcfc3c206a8f3d` (2026-12-26, AOS-051, HSE-015). Reviewed the combined WebKit build at 320px after integrating dev 8ef4348c89. GPU facts remain paired with their labels and Try again stays above navigation. The network name, source commit, expired route and registered receipt wrap at phone width. All 93 Hosting checks passed.
+
+- Compared: `1b479dfd76e0ce36ff6fc694704f1766bed8a0fa` (2026-12-26). WebKit. Read again wraps beneath the 320px error. The 390px inspector shows the complete file hash inside the sheet. 15 browser checks passed across three engines.
+
+- Compared: `6fadc0bfc8a7c4b106a0962db9bb1d543751dd63` (2026-12-27). Compared the Catalogue picker and one-time values at 320px with doubled OpenDyslexic in WebKit. Hide returns focus to the visible operation status. Keyboard traversal from Copy to Hide leaves the status outlined. Repeated status recovery issues only one install request. Browser runs passed 57 Catalogue and Agent usage checks plus 30 shared modal checks.
+
+- Compared: `0e5cea12af9c49e5f8968d52270b59a3aa176a7b` (2026-12-27). Compared operation details after extraction with the same install captures. The status focus ring, operation ID, apply state and health retain their positions. Checked 51 pairs, including 320px at double text. Chromium timestamps changed and small rendering differences remain outside the facts. All 87 checks passed.
+
+- Compared: `91ecc77b40661c0eff0cc769d1e6c160c77c12b1` (2026-12-26). WebKit. At 320px and doubled text the retry action fits below Machine. Long native options are truncated. The result remains readable below the picker, with tight wrapping at this size. 30 browser checks passed across three engines.
+
+- Compared: `508d225be2c358593fcdaec6213c7780e47b64b4` (2026-12-26). WebKit. At 320px with doubled OpenDyslexic the sheet uses the available width. Read machines stays together with again underneath. Unavailable stays intact in the endpoint result. The picker remains native and long selected names may truncate. 30 browser checks passed across three engines.
+
+- Compared: `c0953545623a5eb4db63501c16fca3f6f4463388` (2026-12-27). Rechecked Catalogue beside the incoming model endpoint work. The filtered install picker retains its single Shells result. At 320px with doubled text the model sheet keeps the machine retry readable below the selector. All 117 checks passed across three engines.
+
 - Compared: `64beece94d0c12211ee105da0d6bb38207a325cf` (2026-12-26). WebKit. At 320px with doubled text, each requirement now sits above its value. The 390px and desktop drawers retain two columns. TCP and UDP values stay distinct. 9 browser checks passed across three engines.
 
 - Compared: `8bf025a658022f248f11b88919704d6d0e8a18c6` (2026-12-26). WebKit. The 320px sheet at doubled text keeps PostgreSQL on one line clear of Close. The close target measures at least 44px. At 1024px the sheet closes by keyboard. At 1440px the light inspector remains beside the list. 15 browser checks passed across three engines.
