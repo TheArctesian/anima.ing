@@ -1,0 +1,2 @@
+2026-12-27T11:32:00.137Z
+`bun run quality:documents` failed on the merge commit: docs/mockup/records/agent-usage-v2.md: screen-changed-after-mockup apps/client/src/lib/agent-usage has 2 layout file(s) that changed after 1340826d0a1a9dbc20d957ec5312979f315f1ec2; compare [agent-usage-v2/index.html](agent-usage-v2/index.html) again
