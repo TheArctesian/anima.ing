@@ -15193,3 +15193,24 @@ path with a limit, and a decoder of the test. The code of the client also played
    pictures only, because the AppImage carries no decoder (DRS-T8).
 
 Result: Open.
+
+## HT-535 — The terms of an agent are confirmed before its first thread (THR-233 to THR-235)
+
+Status: Open. Tasks TH157 and TH163 of [agent-threads.md](proposals/agent-threads.md) Section 4.19; R-975, R-737.
+
+What is built: the confirmation in the hub (`crates/hub/src/fleet/agent_threads/terms/`), the dialog and the card Agents in the client
+(`apps/client/src/lib/code/terms/`, the page of a device), and the command `anima code terms`.
+
+What the gates did not cover: the dialog on a real iPhone and in the desktop application, with a real agent and a real hub.
+
+1. On the iPhone, open Code and start a thread on a computer where you did not confirm Codex. Expected: a dialog "Use Codex on
+   <the computer>?" opens before anything starts. It names OpenAI as the receiver of your messages. The text fits and scrolls.
+2. Press "Not now". Expected: the dialog closes, no thread starts, and your text is still in the composer.
+3. Start it again and press "Confirm". Expected: the thread starts with no other question.
+4. Start a second thread of Codex on the same computer. Expected: no dialog.
+5. Open the page of that computer in Devices. Expected: the card Agents shows Codex as Confirmed, with its verdict, the day of the check and a link.
+6. Press "Withdraw" at Codex and start a thread in the desktop application. Expected: the dialog opens again.
+7. Open the audit log. Expected: one entry for each answer, with the agent, the day and the verdict, and no email address and no text of yours.
+8. In the desktop application, start a thread of Claude Code on this computer. Expected: the dialog, one time.
+
+Result: Open.

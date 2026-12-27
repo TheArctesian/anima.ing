@@ -4,6 +4,7 @@ mod hub_sessions;
 mod hub_threads;
 mod managed;
 mod session_changes;
+mod terms;
 
 use serde_json::{Value, json};
 
