@@ -132,4 +132,16 @@
   @container code-workspace (width < 22rem) {
     .composer:has(+ :global([data-thread-find])) { display: none; }
   }
+
+  @media (height < 54rem) {
+    @container code-workspace (width < 18rem) {
+      .canvas { --return-gap: calc(var(--space-1) / 2); }
+      .body {
+        --code-timeline-gutter: var(--return-gap);
+        --code-timeline-spacer: var(--return-gap);
+        --code-timeline-row-gap: var(--return-gap);
+        --code-timeline-end-offset: var(--return-gap);
+      }
+    }
+  }
 </style>
