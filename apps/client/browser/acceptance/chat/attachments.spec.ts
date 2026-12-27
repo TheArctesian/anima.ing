@@ -124,3 +124,46 @@ test('DS-10: keep a deep desktop draft clear of the Chat header', async ({ page,
   await expect(heading).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: info.outputPath('clear.png'), animations: 'disabled', scale: 'css' });
 });
+
+for (const theme of ['dark', 'light']) {
+  test('DS-10: keyboard cleanup of attachments returns to the desktop Chat draft in ' + theme, async ({ page, context }, info) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await installDesktopShell(context, { ...EVERY_STATE, plainChat: { model: 'local-model', prompt: draft, reply: 'Done.' } });
+    await (await installSyntheticHub(context)).signIn();
+    await page.route(url => url.protocol === 'blob:' && url.origin === HUB_ORIGIN, route => route.continue());
+    await page.addInitScript(choice => localStorage.setItem('anima.theme', choice), theme);
+    await page.emulateMedia({ reducedMotion: theme === 'light' ? 'reduce' : 'no-preference' });
+    await page.goto(HUB_ORIGIN + '/code');
+    await page.getByRole('button', { name: 'Chat mode', exact: true }).press('Enter');
+    const form = page.getByRole('form', { name: 'Chat composer' });
+    const message = form.getByRole('textbox', { name: 'Message' });
+    const send = form.getByRole('button', { name: 'Send', exact: true });
+    await expect(form.getByRole('heading', { name: 'What can I help with?' })).toBeVisible();
+    await attachmentPicker(page, false)([{ ...notes, name: 'first.txt' }, { ...notes, name: 'second.txt' }, empty]);
+    await expect(form.getByRole('alert')).toHaveText('empty.txt — The file is empty.');
+    await expect(send).toBeDisabled();
+    await message.focus();
+    await page.keyboard.type('Review.');
+    await page.keyboard.press('ArrowLeft');
+    // WebKit uses Option-Tab for full keyboard navigation.
+    await page.keyboard.press(info.project.name === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab');
+    await expect(form.getByRole('button', { name: 'Dismiss file error' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(form.getByRole('alert')).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath('dismissed.png'), animations: 'disabled', scale: 'css' });
+    await expect(form.getByRole('button', { name: 'Remove second.txt' })).toBeFocused();
+    await page.keyboard.press('Space');
+    const first = form.getByRole('button', { name: 'Remove first.txt' });
+    await expect(first).toBeFocused();
+    await expect(first).toBeInViewport({ ratio: 1 });
+    await expect(first).toHaveCSS('outline-style', 'solid');
+    await page.screenshot({ path: info.outputPath('remaining.png'), animations: 'disabled', scale: 'css' });
+    await page.keyboard.press('Enter');
+    await expect(form.getByRole('listitem')).toHaveCount(0);
+    await expect(message).toBeFocused();
+    await page.keyboard.type(' notes');
+    await expect(message).toHaveText('Review notes.');
+    await expect(send).toBeEnabled();
+    await page.screenshot({ path: info.outputPath('draft.png'), animations: 'disabled', scale: 'css' });
+  });
+}
