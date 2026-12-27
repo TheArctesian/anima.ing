@@ -62,6 +62,8 @@ for (const width of [320, 390, 600, 568]) {
     await expect(dialog.getByLabel('Requested access')).toHaveValue('');
     await page.screenshot({ path: info.outputPath('chosen.png') });
     await checkPicker(dialog, project);
+    await checkProjectAction(dialog.getByRole('button', { name: 'Refresh targets' }));
+    await checkProjectAction(dialog.getByRole('button', { name: 'Done', exact: true }));
     await pick('Up one folder');
     await expect(project).toHaveCount(0);
     const selected = dialog.getByRole('status').filter({ hasText: /Selected .*srv\/work\/anima/ });
@@ -84,3 +86,68 @@ for (const width of [320, 390, 600, 568]) {
     expect(watch.pageErrors).toEqual([]);
   });
 }
+
+async function checkProjectAction(button: Locator) {
+  await expect(button).toBeInViewport({ ratio: 1 });
+  const target = await button.evaluate(node => {
+    const rect = node.getBoundingClientRect();
+    const label = document.createRange();
+    label.selectNodeContents(node);
+    return {
+      // Firefox adds an empty trailing rectangle to the label.
+      lines: [...label.getClientRects()].filter(box => box.width > 0 && box.height > 0).length,
+      overflowY: node.scrollHeight - node.clientHeight,
+      overflowX: node.scrollWidth - node.clientWidth,
+      size: Math.min(rect.height, rect.width),
+      clear: [rect.top + 2, rect.bottom - 2].every(y => node.contains(document.elementFromPoint(rect.left + rect.width / 2, y))),
+    };
+  });
+  expect(target.lines).toBeGreaterThan(0);
+  expect(target.lines).toBeLessThanOrEqual(2);
+  expect(target.overflowY).toBe(0);
+  expect(target.overflowX).toBe(0);
+  expect(target.size).toBeGreaterThanOrEqual(44);
+  expect(target.clear).toBe(true);
+}
+
+test('keep project actions in reach after selection and refresh', async ({ page, context, watch }, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await context.addInitScript(() => localStorage.setItem('anima.theme', 'light'));
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
+  await installDesktopShell(context, EVERY_STATE);
+  await installCodeAnswers(context);
+  await page.goto('/code');
+  await page.getByRole('button', { name: 'New thread', exact: true }).tap();
+  await page.getByRole('button', { name: 'Choose project' }).tap();
+  const dialog = page.getByRole('dialog', { name: 'Project & agent' });
+  const project = dialog.getByRole('button', { name: /srv\/work\/anima/ });
+  const access = dialog.getByRole('combobox', { name: 'Requested access' });
+  const done = dialog.getByRole('button', { name: 'Done', exact: true });
+  const refresh = dialog.getByRole('button', { name: 'Refresh targets' });
+  await page.evaluate(() => document.fonts.ready);
+  await project.tap();
+  await expect(project).toHaveAttribute('aria-pressed', 'true');
+  await expect(access).toHaveValue('');
+  await expect(access).toBeInViewport({ ratio: 1 });
+  await expect(done).toBeDisabled();
+  await expect(refresh).toBeEnabled();
+  await page.screenshot({ path: info.outputPath('selected.png'), scale: 'css' });
+  await checkProjectAction(refresh);
+  await checkProjectAction(done);
+  const response = page.waitForResponse(result => result.request().postData()?.includes('MobileRemoteTargets') === true);
+  await refresh.tap();
+  expect((await response).ok()).toBe(true);
+  await expect(refresh).toBeEnabled();
+  await expect(project).toHaveAttribute('aria-pressed', 'true');
+  await expect(access).toHaveValue('');
+  await expect(access).toBeInViewport({ ratio: 1 });
+  await access.selectOption('ask');
+  await expect(done).toBeEnabled();
+  await checkProjectAction(done);
+  await checkProjectAction(refresh);
+  await page.screenshot({ path: info.outputPath('ready.png'), scale: 'css' });
+  await done.tap();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText('Supervised', { exact: true })).toBeVisible();
+  expect(watch.pageErrors).toEqual([]);
+});

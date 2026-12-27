@@ -20,7 +20,7 @@
   } = $props();
 </script>
 
-    <Modal open={choosing} title={setup ? 'Choose workspace' : 'Project & agent'} onClose={() => { choosing = false; }} dismissible solid>
+    <Modal open={choosing} title={setup ? 'Choose workspace' : 'Project & agent'} onClose={() => { choosing = false; }} dismissible solid reflow>
       <div class="remote-control code-project setup-fields">
 
       <WorkspaceOptions onnodes={onnodes ? () => { choosing = false; onnodes?.(); } : undefined} disabled={locked || fetching || scope.files.files.length > 0} choose={(project, program, keep) => {
@@ -68,14 +68,29 @@
       {:else}
         <p role="status">{failure || 'No desktop is offering a folder right now. Check that Code is enabled on the computer.'}</p>
       {/if}
-      <div class="remote-actions">
-        {#if !setup}<FormButton size="lg" disabled={fetching || (!hubTarget && selected === null) || access === ''} onclick={() => { choosing = false; }}>Done</FormButton>{/if}
-        <FormButton size="lg" tone="ghost" disabled={locked || fetching || scope.files.files.length > 0} onclick={() => { void loadTargets(); }}>Refresh targets</FormButton>
       </div>
-      </div>
+      {#snippet footer()}
+        <div class="code-project setup-fields picker-footer">
+          <div class="remote-actions">
+            {#if !setup}<FormButton size="lg" reflow disabled={fetching || (!hubTarget && selected === null) || access === ''} onclick={() => { choosing = false; }}>Done</FormButton>{/if}
+            <FormButton size="lg" reflow tone="ghost" disabled={locked || fetching || scope.files.files.length > 0} onclick={() => { void loadTargets(); }}>Refresh targets</FormButton>
+          </div>
+        </div>
+      {/snippet}
     </Modal>
 
 
 <style>
   .setup-fields { margin: 0; padding: 0; border: 0; background: transparent; }
+  .picker-footer {
+    container-type: inline-size;
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+
+  /* Leave room for both words of “Refresh targets” at enlarged text sizes. */
+  @container (width < 14rem) {
+    .picker-footer .remote-actions :global(button) { padding-inline: var(--space-1); }
+    .picker-footer .remote-actions :global(button:first-child:not(:only-child)) { flex: none; }
+  }
 </style>
