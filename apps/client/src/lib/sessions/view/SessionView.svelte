@@ -188,9 +188,12 @@
 
   // The terminal owns its keyboard (a hidden text field); it holds the focus only while the pane is shown, the app
   // has the focus and the socket is open (D-8).
-  // The file panel belongs to one session: when the view is not ready its toggle is cleared too (C-3).
+  // File access and latched modifiers belong to one shell. Reconnect starts a new one (C-3, RA-050).
   $effect(() => {
-    if (!ready) filing = false;
+    if (!ready) {
+      filing = false;
+      latch = NO_LATCH;
+    }
     if (wanted) screen?.focus();
     else screen?.blur();
   });
@@ -236,7 +239,7 @@
     <!-- Before the pane in the DOM so Tab reaches it (the terminal keeps Tab); `order` keeps it on the right. -->
     {#if filing && stage.kind === 'open' && ready}<FilesPanel sessionId={stage.sessionId} />{/if}
     <!-- The terminal draws here; its own hidden text field takes the keyboard (D-8). -->
-    <div class="pane" role="group" aria-label="Terminal of {device.name}" {@attach attachPane}></div>
+    <div class="pane" inert={!ready} role="group" aria-label="Terminal of {device.name}" {@attach attachPane}></div>
     {#if !ready}
       <ConnectionPanel progress={progressOf(stage)} deviceName={device.name} note={triesNote(tries.current)}>
         {#snippet end(underSteps)}

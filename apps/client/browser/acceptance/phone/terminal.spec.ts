@@ -2,12 +2,16 @@ import type { Page } from '@playwright/test';
 import { installSyntheticHub, type SyntheticHub } from '../../synthetic/synthetic-hub';
 import { expect, test as base } from '../../test-hub';
 
-const test = base.extend<{ hub: SyntheticHub & { sent: number[] } }>({
+const test = base.extend<{ hub: SyntheticHub & { sent: number[]; disconnect: () => Promise<void> } }>({
   hub: async ({ context }, use) => {
     const sent: number[] = [];
-    const hub = await installSyntheticHub(context, { onTerminalInput: bytes => sent.push(...bytes) });
+    let disconnect!: () => Promise<void>;
+    const hub = await installSyntheticHub(context, {
+      onTerminalOpen: close => { disconnect = close; },
+      onTerminalInput: bytes => sent.push(...bytes),
+    });
     await hub.signIn();
-    const observed = { ...hub, sent };
+    const observed = { ...hub, sent, disconnect: () => disconnect() };
     await use(observed);
   },
 });
@@ -96,3 +100,55 @@ for (const [width, height, theme] of [[320, 740, 'dark'], [390, 844, 'light'], [
     expect(watch.pageErrors).toEqual([]);
   });
 }
+
+for (const [modifier, code, theme] of [['Ctrl', [3], 'dark'], ['Alt', [27, 99], 'light']] as const) {
+  test(`RA-050 RA-054: ${modifier} stays with the original shell on reconnect`, async ({ page, watch, hub }, info) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript(choice => localStorage.setItem('anima.theme', choice), theme);
+    const { keys } = await openShell(page);
+    const input = page.locator('.xterm-helper-textarea');
+    const key = keys.getByRole('button', { name: modifier, exact: true });
+    await input.focus();
+    await key.tap();
+    await expect(key).toHaveAttribute('aria-pressed', 'true');
+    await page.evaluate(() => Object.defineProperty(navigator, 'onLine', { configurable: true, value: false }));
+    await page.route('**/graphql', async route => {
+      if (route.request().postData()?.includes('EndSession')) return route.abort('failed');
+      await route.fallback();
+    });
+    await hub.disconnect();
+    await expect(page.getByText('Connection to the hub lost.')).toBeVisible();
+    await expect(key).toBeDisabled();
+    await expect(key).toHaveAttribute('aria-pressed', 'false');
+    await page.screenshot({ path: info.outputPath('disconnected.png'), animations: 'disabled', scale: 'css' });
+    await page.evaluate(() => {
+      Reflect.deleteProperty(navigator, 'onLine');
+      window.dispatchEvent(new Event('online'));
+    });
+    await expect(key).toBeEnabled();
+    await expect(input).toBeFocused();
+    await expect(key).toHaveAttribute('aria-pressed', 'false');
+    await page.screenshot({ path: info.outputPath('reconnected.png'), animations: 'disabled', scale: 'css' });
+    await page.keyboard.type('c');
+    await expect.poll(() => hub.sent).toEqual([99]);
+    await key.tap();
+    await page.keyboard.type('cx');
+    await expect.poll(() => hub.sent).toEqual([99, ...code, 120]);
+    await expect(key).toHaveAttribute('aria-pressed', 'false');
+    expect(hub.recording.where({ operation: 'StartSession' })).toHaveLength(2);
+    expect(watch.pageErrors).toEqual([]);
+  });
+}
+
+test('RA-050: manually reconnect a terminal after session end', async ({ page, hub }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { keys } = await openShell(page);
+  const key = keys.getByRole('button', { name: 'Ctrl', exact: true });
+  await key.tap();
+  await hub.disconnect();
+  const reconnect = page.getByRole('button', { name: 'Reconnect', exact: true });
+  await expect(reconnect).toBeEnabled();
+  await reconnect.tap();
+  await expect(key).toBeEnabled();
+  await expect(key).toHaveAttribute('aria-pressed', 'false');
+});
