@@ -154,3 +154,5 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 - Compared: `59e30329a3e83cd9a4b6a65d51f7cc1fbcf057ea` (2026-12-27, R-538). Compared again after the Code scrolling merge. At 1280 px the light WebKit capture shows the focus outline around the proposed summary and the dark capture shows the final warning after End. The summary dialog adds no actions to the thread toolbar. Escape restores the draft. The merged keyboard scrolling checks also passed at 320 and 390 px.
 
 - Compared: `b6e6341cd83428b5897e292cee7393b74fd53bcf` (2026-12-28, DS-10). In WebKit at doubled text, the Side chats list keeps the parent selected. Both final questions appear above Thread usage in dark mode. Keyboard focus outlines question 19 in light mode and the tooltip exposes its full title.
+
+- Compared: `305a9bdeec36e50196a10c6ec096b4c189d10a63` (2026-12-28, DS-10). Compared the pinned card and child thread rows beside Side chats at doubled text. The title has its own line, the pin and time sit above, and the parent stays highlighted while the last page receives focus.
