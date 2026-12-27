@@ -1,0 +1,91 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from '../../../../test-hub';
+import { installDesktopShell } from '../../../../gallery/threads/desktop-shell';
+import { EVERY_STATE } from '../../../../gallery/threads/scenario';
+import { installCodeAnswers } from '../../../../gallery/code-phone/answers';
+import { expectPhoneFrame, IPHONE } from '../../../../gallery/code-phone/phone-frame';
+import { HUB_ORIGIN } from '../../../../synthetic/access';
+
+test.use({ userAgent: IPHONE, hasTouch: true, signedIn: true, reducedMotion: 'reduce', viewport: { width: 390, height: 844 } });
+const first = { request: '0190a000-0000-7000-8002-000000000099', program: 'claude_code', pending: false };
+const second = { ...first, request: '0190a000-0000-7000-8002-000000000098', program: 'codex' };
+const prompt = 'Review this session only';
+
+async function workspace(page: Page) {
+  await installDesktopShell(page.context(), EVERY_STATE);
+  await installCodeAnswers(page.context());
+  const row = { workspace: '0190a000-0000-7000-8002-000000000003', generation: 1, ready: true, enabled: true };
+  const terms = {
+    program: first.program, vendor: 'Anthropic', verdict: 'restricted', checkedOn: '2026-11-29',
+    url: HUB_ORIGIN + '/synthetic-terms', revision: 'phone-fixture', confirmedAt: null as string | null,
+  };
+  const submissions: unknown[] = [];
+  const answers: string[] = [];
+  let device = '';
+  let session: typeof first | null = first;
+  await page.route(HUB_ORIGIN + '/graphql', async route => {
+    const { query, variables } = route.request().postDataJSON() as {
+      query: string; variables: { device: string; request: string; input: { answer: string; action: unknown; request: string } };
+    };
+    if (query.includes('CodeNodeWorkspaces')) {
+      device = variables.device;
+      return route.fulfill({ json: { data: { managedCodeWorkspaces: [{ ...row, session }] } } });
+    }
+    if (query.includes('CodeNodeReceipt')) {
+      const receipt = { ...row, device, request: variables.request, state: 'completed', result: null };
+      return route.fulfill({ json: { data: { managedCodeCommand: receipt } } });
+    }
+    if (query.includes('AgentTermsOnDevice')) {
+      return route.fulfill({ json: { data: { agentTerms: [terms], device: { name: 'build-box' } } } });
+    }
+    if (query.includes('AgentTermsAnswer')) {
+      answers.push(variables.input.answer);
+      if (variables.input.answer === 'confirm') terms.confirmedAt = '2026-12-27T10:00:00Z';
+      return route.fulfill({ json: { data: { answerAgentTerms: terms } } });
+    }
+    if (query.includes('CodeNodeSubmit')) {
+      submissions.push(variables.input.action);
+      return route.fulfill({ json: { data: { queueManagedCodeCommand: variables.input.request } } });
+    }
+    return route.fallback();
+  });
+  return { submissions, answers, switchTo: async (next: typeof session | null) => {
+    session = next;
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  } };
+}
+
+async function openDraft(page: Page) {
+  const state = await workspace(page);
+  await page.goto('/code?new');
+  await page.getByRole('button', { name: 'History', exact: true }).tap();
+  await page.getByRole('button', { name: 'Code on a node' }).tap();
+  await expectPhoneFrame(page);
+  const node = page.getByRole('region', { name: 'Code on a node' });
+  const field = node.getByRole('textbox', { name: 'Message the agent' });
+  await field.fill(prompt);
+  const send = node.getByRole('button', { name: 'Send', exact: true });
+  await send.tap();
+  const dialog = page.getByRole('dialog', { name: /Claude.*build-box/ });
+  await expect(dialog).toBeVisible();
+  expect(state.submissions).toEqual([]);
+  return { ...state, field, node, send, dialog };
+}
+
+for (const next of [second, null]) {
+  test('keep the original draft when the session ' + (next ? 'changes' : 'ends') + ' during confirmation', async ({ page, watch }) => {
+    const { switchTo, submissions, answers, node, field, dialog } = await openDraft(page);
+    await switchTo(next);
+    // The modal makes the page inert. Wait for the updated workspace underneath it.
+    if (next) await expect(node.getByText('Codex', { exact: true })).toBeVisible();
+    else await expect(node.locator('textarea')).toHaveAttribute('aria-label', 'Describe the coding task');
+    await dialog.getByRole('button', { name: 'Confirm', exact: true }).tap();
+    await expect(dialog).toBeHidden();
+    await expect(node.getByRole('alert')).toContainText('Nothing was sent');
+    expect(answers).toEqual(['confirm']);
+    expect(submissions).toEqual([]);
+    await switchTo(first);
+    await expect(field).toHaveValue(prompt);
+    expect(watch.pageErrors).toEqual([]);
+  });
+}
