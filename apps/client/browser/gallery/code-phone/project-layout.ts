@@ -20,9 +20,15 @@ export async function managedProject(page: Page): Promise<void> {
   await page.getByLabel('Project name').fill('Clock');
   await page.getByLabel('First prompt').fill('Build a timer');
   const model = page.getByLabel('Model for new sessions');
+  const disclosure = page.locator('summary').filter({ hasText: /^Model/ });
+  const chevron = disclosure.locator('svg[aria-hidden="true"]');
+  await expect(chevron).toBeVisible();
   await page.getByText('Model', { exact: true }).click();
+  await expect(chevron).toHaveCSS('transform', 'matrix(-1, 0, 0, -1, 0, 0)');
   await model.fill('test-model');
   await page.getByText('Model · test-model').click();
+  await expect(chevron).toHaveCSS('transform', 'none');
+  await expect(model).toBeHidden();
   await page.getByLabel('Add attachment').click();
   await expect(page.locator('input[capture="environment"]')).toHaveAttribute('accept', 'image/*');
   await checkWidth(page);

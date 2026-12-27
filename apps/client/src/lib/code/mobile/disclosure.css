@@ -10,5 +10,5 @@
 }
 
 .code-phone-disclosure::-webkit-details-marker { display: none; }
-.code-phone-disclosure .code-icon { color: var(--text-secondary); }
-details[open] > .code-phone-disclosure .code-icon { transform: rotate(180deg); }
+.code-phone-disclosure > .code-icon:last-child { color: var(--text-secondary); }
+details[open] > .code-phone-disclosure > .code-icon:last-child { transform: rotate(180deg); }
