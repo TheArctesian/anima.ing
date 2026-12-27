@@ -50,14 +50,22 @@ async function checkPatch(source: Locator) {
   }
 }
 
-async function checkLiteral(page: Page, subject: string, details: string) {
+async function checkLiteral(page: Page, subject: string, details: string, enlarged: boolean) {
   const sent = await approval(page, subject, details);
   const region = page.getByRole('region', { name: 'Needs you' });
-  await region.locator('summary').tap();
+  const summary = region.locator('summary');
+  await expect(summary).toBeVisible();
+  if (enlarged) await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await page.evaluate(() => document.fonts.ready);
+  await reach(summary);
+  await summary.tap();
+  await expectPhoneFrame(page);
   const source = region.locator('details pre');
   await expect(source).toBeVisible();
   expect(await source.textContent()).toBe(details);
   await expect(source.locator('*')).toHaveCount(0);
+  expect(await region.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+  for (const name of ['Allow once', 'Decline']) await reach(region.getByRole('button', { name }));
   expect(sent).toEqual([]);
 }
 
@@ -66,8 +74,8 @@ const phones = [
   [390, 'light', 'Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 Mobile Safari/537.36'],
 ] as const;
 
-for (const [width, theme, userAgent] of phones) {
-  test.describe('Live Code approvals at ' + String(width) + 'px', () => {
+for (const [width, theme, userAgent] of phones) for (const enlarged of (width === 390 ? [false, true] : [false])) {
+  test.describe('Live Code approvals at ' + String(width) + (enlarged ? 'px with doubled text' : 'px'), () => {
     test.use({ signedIn: true, hasTouch: true, reducedMotion: 'reduce', viewport: { width, height: 760 }, userAgent });
     test.beforeEach(async ({ page }) => {
       await page.addInitScript(value => localStorage.setItem('anima.theme', value), theme);
@@ -80,7 +88,7 @@ for (const [width, theme, userAgent] of phones) {
       const source = region.locator('details pre');
       const marker = summary.locator('.chevron[aria-hidden="true"]');
       await expect(summary).toBeVisible();
-      if (width === 390) await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+      if (enlarged) await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
       await page.evaluate(() => document.fonts.ready);
       await expect(source).toBeHidden();
       await expectPhoneFrame(page);
@@ -125,7 +133,7 @@ for (const [width, theme, userAgent] of phones) {
       ['tool input', 'Review request', JSON.stringify({ message: '+draft <b>exact</b> and **unformatted**' })],
     ] as const) {
       test('keep ' + name + ' literal when reviewing an approval', async ({ page }) => {
-        await checkLiteral(page, subject, details);
+        await checkLiteral(page, subject, details, enlarged);
       });
     }
   });
