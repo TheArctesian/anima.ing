@@ -1,0 +1,2 @@
+2026-12-27T19:27:13.468Z
+`bun run quality:documents` failed on the merge commit: docs/mockup/records/code-nodes.md: screen-changed-after-mockup apps/client/src/lib/code/nodes has 2 layout file(s) that changed after 006bdaca252e0d541785e908c7cb73b636946bfa; compare [code-nodes/index.html](code-nodes/index.html) again
