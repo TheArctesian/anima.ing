@@ -63,6 +63,23 @@
     return () => observer.disconnect();
   });
 
+  // The computer can offer a composer after the transcript opens, shrinking
+  // the reading area. Keep the end visible only if the reader was there.
+  $effect(() => {
+    const history = latest?.closest<HTMLElement>('.conversation-history');
+    if (!history || embedded || typeof ResizeObserver === 'undefined') return;
+    let height = history.clientHeight;
+    const resize = new ResizeObserver(() => {
+      const previous = height;
+      height = history.clientHeight;
+      if (height < previous && seen === null && history.scrollTop + previous >= history.scrollHeight - 1) {
+        history.scrollTop = history.scrollHeight;
+      }
+    });
+    resize.observe(history);
+    return () => resize.disconnect();
+  });
+
   /** A reader at the end stays there as the conversation grows; it opens at the end. */
   $effect(() => {
     void conversation.messages.at(-1);
