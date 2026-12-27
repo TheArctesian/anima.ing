@@ -282,4 +282,13 @@
       display: block;
     }
   }
+
+  @media (pointer: coarse), (max-width: 767.98px) {
+    .volume a, .inspect {
+      display: inline-block;
+      min-block-size: var(--target-min-touch);
+      min-inline-size: var(--target-min-touch);
+      max-inline-size: 100%;
+    }
+  }
 </style>
