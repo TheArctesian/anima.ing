@@ -34,6 +34,8 @@
   import type { SettingsSection } from '../tabs/tabs';
   import AboutCard from './side/AboutCard.svelte';
   import ConnectCard from './side/ConnectCard.svelte';
+  import AgentsCard from './agents/AgentsCard.svelte';
+  import type { AgentTermsApi } from '$lib/code/terms/api';
   import WorkCard from './side/WorkCard.svelte';
   import type { MachineWorkCalls } from '$lib/devices/work/api';
   import type { SideDevice } from './side/side';
@@ -66,6 +68,8 @@
     osUpdates?: OsUpdateCalls | undefined;
     /** The switch "takes work"; the card is drawn only for a device whose daemon reports (USE-004, USE-008). */
     work?: MachineWorkCalls | undefined;
+    /** The terms of the agents; the card is drawn only for a device whose daemon reports (THR-233). */
+    agentTerms?: AgentTermsApi | undefined;
     /** True when the page was opened at the fragment `WORK_CARD`: Device details opens and the Work card takes focus, where the card is drawn. */
     revealWork?: boolean;
     readKept?: (() => Promise<HubKept>) | undefined;
@@ -73,7 +77,7 @@
   }
 
   let updating = $state(false);
-  const { device, checks, metrics, range, vpn = null, now, clock, onRange, onRetry, onSettings, onConnect, onOpenWeb, onSection, readKept, readCode, osUpdates, work, revealWork = false, checksSummary, checksPending = false, checksNotice, onReviewChecks, readDownSince, onStorage }: Props = $props();
+  const { device, checks, metrics, range, vpn = null, now, clock, onRange, onRetry, onSettings, onConnect, onOpenWeb, onSection, readKept, readCode, osUpdates, work, agentTerms, revealWork = false, checksSummary, checksPending = false, checksNotice, onReviewChecks, readDownSince, onStorage }: Props = $props();
   const hub = $derived(isHubDevice(device));
   const workCard = $derived(work !== undefined && !hub && device.metricsSource === 'DAEMON');
   // Read once: a later move of the URL (a range, a tab) leaves the disclosure as the person set it. Without the card
@@ -129,6 +133,7 @@
           <ConnectCard {device} {onConnect} {onOpenWeb} onSettings={onSection} />
         {/if}
         <AboutCard {device} />
+        {#if agentTerms && device.metricsSource === 'DAEMON'}{#key device.id}<AgentsCard terms={agentTerms} deviceId={device.id} />{/key}{/if}
         {#if work !== undefined && workCard}<WorkCard calls={work} deviceId={device.id} {now} reveal={revealWork} />{/if}
         {#if readCode && !hub}
           {#key device.id}<CodeReadiness read={readCode} windows={device.os === 'WINDOWS'} {updating} offline={device.status === 'DOWN'}
