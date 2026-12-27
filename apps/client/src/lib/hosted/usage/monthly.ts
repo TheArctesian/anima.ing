@@ -71,12 +71,15 @@ function usedText(usage: Figures): string {
   return usage.usedPercent === 0 ? 'Less than 1% used' : `${usage.usedPercent.toString()}% used`;
 }
 
-function usageHint(usage: Figures, locale?: string): string {
+/** With `store`, no words tell the person to pay outside the App Store (mobile plan M5-10). */
+function usageHint(usage: Figures, store: boolean, locale?: string): string {
   const [day, cap, used] = [dayText(usage.startsAgain), amountText(usage.extra.cap, locale), amountText(usage.extra.used, locale)];
   switch (usage.state) {
     case 'paused': {
-      const then = usage.extra.on ? `You have reached your cap of extra use, ${cap}. To go on now, raise the cap in your account.` : 'To go on now, turn on extra use in your account.';
-      return `Just-in-time use, such as compute, is paused until ${day}. Your hub keeps running. ${then}`;
+      const paused = `Just-in-time use, such as compute, is paused until ${day}. Your hub keeps running.`;
+      const reached = usage.extra.on ? ` You have reached your cap of extra use, ${cap}.` : '';
+      if (store) return `${paused}${reached}`;
+      return `${paused}${reached} To go on now, ${usage.extra.on ? 'raise the cap' : 'turn on extra use'} in your account.`;
     }
     case 'extra':
       return `Your monthly usage is used up. Extra use is on: ${used} so far this month, up to ${cap}.`;
@@ -94,8 +97,8 @@ function extraRow(extra: ExtraUse, locale?: string): MonthlyRow {
 }
 
 /** "Monthly usage", and "Extra use" unless the plan has no monthly usage; amounts as "This month so far" writes its amount. */
-export function monthlyRows(usage: MonthlyUsage, locale?: string): readonly MonthlyRow[] {
+export function monthlyRows(usage: MonthlyUsage, store = false, locale?: string): readonly MonthlyRow[] {
   if (usage.state === 'unavailable') return [{ label: 'Monthly usage', value: NOT_AVAILABLE, hint: null }];
   if (usage.state === 'no_budget') return [{ label: 'Monthly usage', value: 'None', hint: NO_BUDGET }];
-  return [{ label: 'Monthly usage', value: usedText(usage), hint: usageHint(usage, locale) }, extraRow(usage.extra, locale)];
+  return [{ label: 'Monthly usage', value: usedText(usage), hint: usageHint(usage, store, locale) }, extraRow(usage.extra, locale)];
 }

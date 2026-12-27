@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { flushSync, mount, tick, unmount } from 'svelte';
+import type { AppleStore } from '$lib/desktop/cloud/shell';
+import { answer as answered } from '$lib/hosted/account';
 import { afterEach, describe, expect, it } from 'vitest';
 import PlanBillingRows from './PlanBillingRows.svelte';
 import { ESTIMATE_NOTE, FURTHER_HUB, NOT_AVAILABLE, NOT_CHARGED, OWES, SIGNED_OUT, parseUsage, type UsageAnswer } from './usage';
@@ -16,8 +18,8 @@ afterEach(async () => {
 const NOW = new Date('2026-11-20T08:05:00Z');
 const words = () => (document.body.textContent ?? '').replace(/\s+/g, ' ');
 
-async function rows(answer: UsageAnswer): Promise<void> {
-  app = mount(PlanBillingRows, { target: document.body, props: { read: () => Promise.resolve(answer), now: () => NOW } });
+async function rows(answer: UsageAnswer, store: AppleStore | null = null): Promise<void> {
+  app = mount(PlanBillingRows, { target: document.body, props: { read: () => Promise.resolve(answer), now: () => NOW, store } });
   await tick();
   await tick();
   flushSync();
@@ -86,5 +88,30 @@ describe('Plan and billing in Settings on a hosted hub (HM-T68)', () => {
     if (app) await unmount(app);
     await rows({ state: 'unavailable' });
     expect(words()).toContain(NOT_AVAILABLE);
+  });
+});
+
+describe('Plan and billing with Solo bought through Apple (M5-10)', () => {
+  it('M5-10: in the iPhone app sells Solo through Apple, and no link or text sends the person to pay elsewhere', async () => {
+    const store: AppleStore = {
+      solo: () => Promise.resolve(answered({ state: 'offer', price: '¤1.00', period: 'month' })),
+      subscribe: () => Promise.resolve(answered('solo')),
+      restore: () => Promise.resolve(answered('nothing')),
+      manage: () => Promise.resolve(answered(true)),
+    };
+    const budget = { ...POOL_ANSWER.budget, state: 'paused', used_percent: 100, warning: 100 };
+    await rows(figures({ ...POOL_ANSWER, budget }), store);
+    await tick();
+    flushSync();
+    expect(words()).toContain('Subscribe');
+    expect(words()).not.toContain('in your account');
+    expect([...document.querySelectorAll('a')].filter((link) => link.href.includes('cloud.anima.ing'))).toEqual([]);
+  });
+
+  it('M5-10: a plan bought through Apple shows no price and no invoice of Anima.ing', async () => {
+    await rows(figures({ ...POOL_ANSWER, paid_through: 'apple' }));
+    expect(words()).toContain('Paid through Apple.');
+    expect(words()).toContain('Apple charges your plan.');
+    expect(words()).not.toContain('The invoice for');
   });
 });
