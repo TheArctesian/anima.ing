@@ -13,7 +13,9 @@
 </script>
 
 <!-- A program by its mark, with its name as the tip and as the spoken name, so the word is not lost (UI-015). -->
-<Tooltip text={name}><span class="mark" role="img" aria-label={name}><CodeIcon name={PROGRAM_ICONS[program]} /></span></Tooltip>
+<span class="mark" role="img" aria-label={name}>
+  <Tooltip text={name}><CodeIcon name={PROGRAM_ICONS[program]} /></Tooltip>
+</span>
 
 <style>
   .mark {

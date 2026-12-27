@@ -106,3 +106,18 @@ test('hidden thread actions pass clicks to the row and revealed actions remain a
   await expect(page.getByText(PROMPT, { exact: true })).toBeVisible();
   await page.screenshot({ path: info.outputPath('row.png'), animations: 'disabled' });
 });
+
+test('the program tooltip leaves the pinned thread name unchanged', async ({ context, page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await install(context, false);
+  await page.goto(`${HUB_ORIGIN}/code`);
+  const row = page.getByRole('button', { name: /Pinned\. Markdown acceptance /u });
+  const mark = row.getByRole('img', { name: 'Codex', exact: true });
+  await expect(row).toHaveAccessibleName(/^Codex Pinned\. Markdown acceptance /u);
+  await mark.hover();
+  const tip = row.locator('[role="tooltip"]');
+  await expect(tip).toBeVisible();
+  await expect(tip).toHaveText('Codex');
+  await expect(row).toHaveAccessibleName(/^Codex Pinned\. Markdown acceptance /u);
+  await page.screenshot({ path: test.info().outputPath('tip.png'), animations: 'disabled' });
+});
