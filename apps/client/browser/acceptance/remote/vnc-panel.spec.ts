@@ -52,6 +52,15 @@ test('VNC uses the entire desktop beside navigation and leaves the tab controls 
     await expectPanel(strip, display, { left, top, width, height: 900 });
     await page.screenshot({ path: test.info().outputPath(`vnc-${mode}-${width}.png`), animations: 'disabled', scale: 'css' });
   }
+  const keys = page.getByRole('button', { name: 'Keys', exact: true });
+  await keys.press('ArrowDown');
+  const menu = page.getByRole('menu', { name: 'Keys' });
+  await expect(menu.getByRole('menuitem').first()).toBeFocused();
+  await expect(menu.getByRole('menuitem').first().locator('kbd')).toHaveText(['Ctrl', 'Alt', 'Delete']);
+  await expect(menu).toBeInViewport({ ratio: 0.99 });
+  await page.screenshot({ path: test.info().outputPath('vnc-keys.png'), animations: 'disabled', scale: 'css' });
+  await page.keyboard.press('Escape');
+  await expect(keys).toBeFocused();
   await strip.getByTitle('Close mac-mini VNC session').click();
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(connect).toBeVisible();
