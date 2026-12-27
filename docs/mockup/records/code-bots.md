@@ -29,3 +29,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `78dbf8a09b6d4e3599cf1412719db09aeb61a1e4` (2026-12-26, PRO-073). The only client changes are keyboard handlers and an import. The thread title and project group controls retain their existing markup, labels and styling. Focused component tests check that cancelling input method composition leaves the editor open.
 
 - Compared: `e2cc2d5e541b6ab21ab976395c33cb684f2e0f25` (2026-12-27). The empty filtered list keeps the Bots and Settled shelves in place. A long project name wraps above Show all projects. Reset reveals the active threads and preserves keyboard navigation.
+
+- Compared: `8195eafc7b7174df3dbf942b07979ecb16a43c97` (2026-12-27). Compared the pending changes section on the phone with the thread controls. At 600 pixels the collapsed file summary includes additions and deletions. At 320 pixels keyboard focus encloses the wrapped name. The command request still directs the user to its computer.

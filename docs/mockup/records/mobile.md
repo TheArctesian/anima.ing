@@ -150,3 +150,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `d494b649e3e6b6594b643581aa84ec2172a57c4f` (2026-12-27). WebKit at 320px dark and 390px light. The compact mockup places Send beside Message. The phone keeps its full-width field and now groups draft shortcuts with Attach and Send beneath it. At 320px the three icons fit without scrolling. At 390px their labels fit. Choosing a shortcut inserts editable text.
 
 - Compared: `bc6214410b80bb2df768185dc7b838f65aaf169d` (2026-12-27). At 200% text, the six controls including Session wrap below a 304px toolbar width. Verified non-overlapping touch areas at 296, 304 and 320px across WebKit, Firefox and Chromium.
+
+- Compared: `8195eafc7b7174df3dbf942b07979ecb16a43c97` (2026-12-27). Compared the phone review card with Chromium and WebKit at 320 and 390 pixels. With text doubled, the file path and counts wrap to four lines. The focus outline stays inside the transcript above navigation, and the expanded patch remains readable without sending an approval.
