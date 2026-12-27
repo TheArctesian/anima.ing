@@ -83,6 +83,8 @@ const PROBLEM_TEXT: Readonly<Record<Problem, StepText>> = {
 
 function failedText(step: Extract<HostedStep, { kind: 'failed' }>, here: string, inApp: boolean): StepText {
   if (step.problem === 'refused' && step.from.kind === 'connecting') return { ...PROBLEM_TEXT.refused, line: `Your hub refused ${here}.` };
+  // The iPhone app sends nobody to pay on a web page (mobile plan M5-10).
+  if (inApp && step.problem === 'payment') return { ...PROBLEM_TEXT.payment, line: 'A payment of your Anima.ing account is open.' };
   if (inApp && step.problem === 'cancelled') return { ...PROBLEM_TEXT.cancelled, line: 'The sign-in was closed.' };
   return PROBLEM_TEXT[step.problem];
 }
