@@ -43,7 +43,12 @@
 
   .first {
     margin-block-start: auto;
-    border-block-start: var(--border-thin) solid var(--border-subtle);
+    border-block-start: var(--border-thin) solid transparent;
+  }
+
+  /* The line shows only while rows pass under the heads (`edgeFade` marks the list). */
+  :global([data-more-below]) .first {
+    border-block-start-color: var(--border-subtle);
   }
 
   button {
