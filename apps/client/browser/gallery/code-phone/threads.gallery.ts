@@ -1,3 +1,4 @@
+import { expectPhoneFrame, IPHONE } from './phone-frame';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page, type Route } from '@playwright/test';
@@ -11,7 +12,6 @@ import { installCodeAnswers } from './answers';
 // The threads of other computers on a phone: settle and snooze from the row and in the thread, and earlier turns by scrolling. Runs with `GALLERY_CODE_PHONE=1`.
 
 const FOLDER = fileURLToPath(new URL('../../../gallery-shots/code-phone/threads/', import.meta.url));
-const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
 const NONE = { settledAt: null, unsettledAt: null, snoozedAt: null, snoozedUntil: null, wokeAt: null };
 const LAST = 120;
 
@@ -66,7 +66,10 @@ test.beforeEach(async ({ page }) => {
   await serveThreads(page);
 });
 
-const shot = (page: Page, name: string) => page.screenshot({ path: `${FOLDER}${name}.png` });
+async function shot(page: Page, name: string): Promise<void> {
+  await expectPhoneFrame(page);
+  await page.screenshot({ path: `${FOLDER}${name}.png` });
+}
 
 test('a thread settles and snoozes from its row', async ({ page }) => {
   await page.goto(`${HUB_ORIGIN}/code`);

@@ -289,8 +289,19 @@
     /* The gutter of 20 px and the 6 px over the title are those of the approved mockups. */
     .shell > main {
       --page-gutter: var(--space-5);
-      padding-block-start: calc(var(--space-1) + var(--border-focus));
+      --phone-page-top: calc(var(--space-1) + var(--border-focus));
+      padding-block-start: var(--phone-page-top);
       padding-block-end: calc(var(--space-8) + var(--toast-clearance, var(--phone-bar-block-size)));
+    }
+
+    /* Mobile Code scrolls the transcript. Count the page top and the body safe inset once. */
+    .shell > main:has(:global(.mobile-code > .conversation:not(.embedded, [hidden] *, [inert] *))) {
+      --thread-clearance: var(--compact-thread-clearance, var(--space-8));
+      padding-block-end: calc(var(--thread-clearance) - var(--phone-page-top) + var(--toast-clearance, var(--phone-bar-block-size)) - var(--safe-block-end));
+    }
+
+    @media (width <= 24rem) {
+      .shell > main { --compact-thread-clearance: var(--space-3); }
     }
   }
 
