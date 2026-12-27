@@ -41,10 +41,11 @@ function redeem(parts: TunnelParts, socket: WebSocketRoute, path: string): boole
 }
 
 /** SSH bytes: the title and the prompt, once the client's first `resize` has opened the PTY (K4 section 8.4). */
-export function serveTerminal(parts: TunnelParts, socket: WebSocketRoute): void {
+export function serveTerminal(parts: TunnelParts, socket: WebSocketRoute, onInput?: (bytes: Uint8Array) => void): void {
   if (!redeem(parts, socket, '/terminal')) return;
   let opened = false;
   socket.onMessage((message) => {
+    if (opened && typeof message !== 'string') onInput?.(message);
     if (opened || typeof message !== 'string' || !message.includes('"resize"')) return;
     opened = true;
     socket.send(Buffer.from(PROMPT));

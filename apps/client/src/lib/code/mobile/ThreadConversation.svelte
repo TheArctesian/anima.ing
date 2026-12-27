@@ -92,7 +92,7 @@
 <section class="conversation" class:embedded aria-labelledby="mobile-thread-title">
 
   {#if !embedded}<nav class:with-heading={summary !== null} aria-label="Code thread">
-    {#if onhistory}<button type="button" class="icon-button" aria-label="History" onclick={onhistory}><CodeIcon name="panel-left" size="lg" /></button>
+    {#if onhistory}<button type="button" class="icon-button" aria-label="History" onclick={onhistory}><CodeIcon name="history" size="lg" /></button>
     {:else}<a href={resolve('/code')} aria-label="History"><CodeIcon name="chevron-left" size="lg" /></a>{/if}
     {#if marked && summary !== null}<MarkButtons title={threadTitle(summary)} {shelf} asks={displayedState === 'needs_you'} single onmark={mark} />{/if}
     <a href={resolve('/code?new')} aria-label="New thread"><CodeIcon name="square-pen" size="lg" /></a>

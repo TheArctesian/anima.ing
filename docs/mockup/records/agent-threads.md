@@ -133,16 +133,28 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 
 - Compared: `289ff3a12dee61ed873a549ac01d310888a0155b` (2026-12-27). After the Chat settings and project draft merges, checked signed red and green rows and TypeScript in the Chromium desktop transcript and dark WebKit file viewer. Literal markup remains inert. All 39 browser and 71 unit cases passed.
 
-- Compared: `f79a044227036e687cda0a576cf2d0dbb5505017` (2026-12-27). At 390px WebKit labels the inferred diff and colors each changed line. Desktop keeps both filename pairs neutral and signed hunk content colored. All 18 checks passed after restoring the inferred label.
-
 - Compared: `f86ecaab858864ece645aad8831d179f77c60bc1` (2026-12-27). Reviewed the TypeScript block and tinted signed rows against the diff mockup at 390 and 1280 px in WebKit. At doubled text in narrow desktop windows, checked the model search and local controls at 320 px in Chromium and cloud results at 390 px in WebKit. All 33 source and file checks and 12 picker checks passed.
-
-- Compared: `4a33ddf619a46a45bcb6a95e8538404fa1447931` (2026-12-27). At 390 px in WebKit the inferred patch has a diff label and distinct red and green rows beneath the TypeScript block. The wider two-file example preserves the second file heading and the signs of its changes. All 30 browser checks passed including the shared model picker.
 
 - Compared: `def940443c8a10bd6df23e7ec16e2582f190e3b6` (2026-12-27). Compared custom snooze keyboard recovery at desktop width in dark WebKit and Firefox. Amount and Unit remain aligned with the validation message below Amount. Reopening the next day displays the new date and time and a visible focus ring. Only synthetic listing changes were used.
 
 - Compared: `3ae63aa3a5e4c4012a1bb29a584f3828955f6364` (2026-12-27). Compared invalid duration in WebKit and the reopened next-day picker in Chromium after the dev sync. Focus stays visible and the form opens with a fresh date. Three browser checks passed.
 
 - Compared: `e5512e9cca217172c095f397b31770e1b67a7446` (2026-12-27). Compared invalid duration in WebKit and the reopened next-day picker in Chromium after the device and Chat train. Focus stays visible and the form opens with a fresh date. Three browser checks passed.
+
+- Compared: `3f67b7bafca98124e1a5f2539376a80914a06d63` (2026-12-27, DS-10). Checked the narrow desktop Code transcript in WebKit at 320 by 680 with double text. Scroll to end fits above the draft. Keyboard activation places focus on the visible final reply and touch activation retains draft focus. The transient title tooltip appears over the header, clear of the return control.
+
+- Compared: `08732322752321eb5e758406625d79973d0ded65` (2026-12-27). WebKit at 390 px shows a highlighted TypeScript example followed by signed green additions and red deletions. At doubled text the selected model and search stay readable. The desktop workspace file keeps line numbers and distinct syntax colours on the dark background. All 45 source, picker and workspace checks passed.
+
+- Compared: `6e33647e686264900e639581763307409d8b1a2b` (2026-12-27, R-538). The thread mockup shows focus rings on inbox controls but has no summary confirmation frame. In light and dark WebKit at 1280 px, the overflowing summary has the same focus color and weight, with the ring outside the text. End reveals the last warning. Escape restores the draft and focus without sending. Short text adds no Tab stop.
+
+- Compared: `69d980e0b25915bc650477f4ba6c0167ee487d92` (2026-12-27, DS-10). Reviewed keyboard return in narrow WebKit at 320 px doubled text and 390 px default text. Both show the final reply, focus ring and unchanged draft. The transient title tooltip stays in the header. Home and End now move the focused transcript even when its composer resizes.
+
+- Compared: `477b546e527c10388513f9601054d22bf11ffcfc` (2026-12-27, DS-10). Verified the extracted focus handler in narrow WebKit at 320 px with doubled text and 390 px with normal text. Home reveals the first prompt and the return control clears the draft with a visible keyboard ring. The header tooltip remains outside the transcript. All three repetitions passed in each browser.
+
+- Compared: `59e30329a3e83cd9a4b6a65d51f7cc1fbcf057ea` (2026-12-27, R-538). Compared again after the Code scrolling merge. At 1280 px the light WebKit capture shows the focus outline around the proposed summary and the dark capture shows the final warning after End. The summary dialog adds no actions to the thread toolbar. Escape restores the draft. The merged keyboard scrolling checks also passed at 320 and 390 px.
+
+- Compared: `f79a044227036e687cda0a576cf2d0dbb5505017` (2026-12-27). At 390px WebKit labels the inferred diff and colors each changed line. Desktop keeps both filename pairs neutral and signed hunk content colored. All 18 checks passed after restoring the inferred label.
+
+- Compared: `4a33ddf619a46a45bcb6a95e8538404fa1447931` (2026-12-27). At 390 px in WebKit the inferred patch has a diff label and distinct red and green rows beneath the TypeScript block. The wider two-file example preserves the second file heading and the signs of its changes. All 30 browser checks passed including the shared model picker.
 
 - Compared: `8b70495efea39d30a5b552f8dbd2cf2e23da57e4` (2026-12-27). At 320 px dark WebKit, the syntax and signed changes remain in the transcript, with minus and plus markers and a separate hunk line. The language labels and action buttons stay in each code header.

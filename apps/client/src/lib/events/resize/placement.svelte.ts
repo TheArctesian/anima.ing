@@ -24,7 +24,7 @@ export class PanelPlacement {
   height = $state(0);
   #lastOpen: Stop = THIRD;
   #grabbedAt = 0;
-  #dragging = false;
+  #dragging = $state(false);
   readonly #around: Surroundings;
 
   constructor(around: Surroundings, start: Stop = THIRD) {
@@ -34,6 +34,12 @@ export class PanelPlacement {
 
   get open(): boolean {
     return this.height > this.#around.snaps()[COLLAPSED];
+  }
+
+  /** Keep the full list under the pointer while dragging, then size its scrollport at the resting stop. */
+  get scrollInset(): number {
+    const snaps = this.#around.snaps();
+    return this.#dragging || this.stop === COLLAPSED ? 0 : snaps[2] - snaps[this.stop];
   }
 
   settle(): void {
