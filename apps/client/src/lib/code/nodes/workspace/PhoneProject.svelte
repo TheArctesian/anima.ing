@@ -158,7 +158,7 @@
         return;
       }
       const session = await authorizedSession();
-      await api.messageTerms(fresh.session, { device, program });
+      if (fresh.session || scope.files.files.length) await api.messageTerms({ device, program });
       // From the first file or command onwards delivery can be uncertain.
       // Recover using the existing receipts. Never replay the submission.
       safe = false;

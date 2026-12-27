@@ -98,9 +98,8 @@ export function nodeCodeApi(hub: Hub) {
     enable: (device: string, workspace: string, enabled: boolean) => hub.request(Enable, { device, workspace, enabled }),
     submit: (device: string, request: string, workspace: Pick<Workspace, 'workspace' | 'generation'>, action: unknown) =>
       afterTerms(hub, () => hub.request(Submit, { device, input: { request, workspace: workspace.workspace, generation: String(workspace.generation), action } })),
-    /** Asks once for the terms of the agent before a message to a `thread` from before the confirmation; throws after "Not now". */
-    async messageTerms(thread: string | object | null | undefined, at: AgentPlace): Promise<void> {
-      if (!thread) return;
+    /** Confirm before resuming a thread or uploading files. The hub still checks starts. */
+    async messageTerms(at: AgentPlace): Promise<void> {
       const confirmed = await confirmTerms(hub, at);
       if (!confirmed.ok) throw new Error(confirmed.error.message);
     },

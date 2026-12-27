@@ -25,21 +25,25 @@ export async function submitPrompt(target: Prompt) {
   const { api, session, device, workspace, thread, program, draft, mode, model, signal, progress } = target;
   const prompt = draft.text;
   const files = draft.files.files;
-  function check() {
+  function unchanged() {
+    return target.current() && draft.text === prompt && draft.files.files === files;
+  }
+  function check(uploaded = false) {
     signal.throwIfAborted();
-    if (!target.current() || draft.text !== prompt || draft.files.files !== files) {
+    if (!unchanged()) {
+      if (uploaded) throw new Error('The session changed during upload. The prompt was not sent. Check the destination and try again.');
       throw new Error('The session changed. Nothing was sent. Check the destination and try again.');
     }
   }
   check();
-  if (thread) {
+  if (thread || files.length) {
     progress('Checking agent terms…');
-    await api.messageTerms(thread, { device, program });
+    await api.messageTerms({ device, program });
     check();
   }
   if (files.length) progress('Preparing files…');
-  const upload = files.length ? await transfer(target, files) : {};
-  check();
+  const upload = files.length ? await transfer({ ...target, current: unchanged }, files) : {};
+  check(files.length > 0);
   const action = thread ? { call: 'send', thread, text: prompt, attachments: [], skills: [] }
     : { call: 'start', program, folder: '/home/agent/workspace', mode, model, effort: null, prompt, worktree: false };
   if (await session.send(device, workspace, { ...action, ...upload })) {

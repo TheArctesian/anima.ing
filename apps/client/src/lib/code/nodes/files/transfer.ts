@@ -11,6 +11,7 @@ interface Target {
   thread: string | null;
   signal: AbortSignal;
   progress: (text: string) => void;
+  current?: () => boolean;
 }
 
 function matches(value: unknown, request: string, target: Target) {
@@ -58,9 +59,12 @@ export async function transfer(target: Target, files: readonly File[]) {
     for (const { file, mime } of taken) {
       const result = await upload(send, file, mime, {
         partBytes: 32 * 1024,
-        gone: () => target.signal.aborted,
+        gone: () => target.signal.aborted || target.current?.() === false,
         told: (n) => target.progress('Uploading file ' + String(attachments.length + 1) + ' of ' + String(files.length) + ' · ' + String(Math.floor(100 * n / file.size)) + '%'),
       });
+      if (result.state === 'dropped' && target.current?.() === false) {
+        throw new Error('The session changed during upload. The prompt was not sent. Check the destination and try again.');
+      }
       if (result.state !== 'sent') throw new Error(result.state === 'failed' ? result.words : 'Transfer cancelled.');
       attachments.push(result.id);
     }

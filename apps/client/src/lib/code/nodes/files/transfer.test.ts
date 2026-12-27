@@ -85,3 +85,16 @@ it('rejects an attachment receipt from a different workspace generation', async 
   });
   await expect(transfer(target, [file])).rejects.toThrow(/not confirmed/);
 });
+
+it('discards the uploaded file if the destination changes before its receipt', async () => {
+  const { target, submit, id, receipt, response } = fixture();
+  let active = true;
+  receipt.mockImplementationOnce(async request => {
+    active = false;
+    return response(1)(request);
+  });
+  const file = new File(['a'], 'a.txt', { type: 'text/plain' });
+  await expect(transfer({ ...target, current: () => active }, [file])).rejects.toThrow('The session changed during upload');
+  expect(submit).toHaveBeenCalledTimes(2);
+  expect(submit.mock.calls[1]?.[3]).toMatchObject({ call: 'unattach', attachment: id });
+});
