@@ -44,7 +44,7 @@
   }
 </script>
 
-<Modal {open} {solid} {title} describedBy={descriptionId} onClose={onCancel} preset="sm" centered icon="carbon:warning">
+<Modal {reflow} {open} {solid} {title} describedBy={descriptionId} onClose={onCancel} preset="sm" centered icon="carbon:warning">
   <p id={descriptionId}>{body}</p>
   {#if lines.length > 0}
     <ul>
