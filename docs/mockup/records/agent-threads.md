@@ -136,3 +136,5 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 - Compared: `e5512e9cca217172c095f397b31770e1b67a7446` (2026-12-27). Compared invalid duration in WebKit and the reopened next-day picker in Chromium after the device and Chat train. Focus stays visible and the form opens with a fresh date. Three browser checks passed.
 
 - Compared: `f8013acf8ffb0fdb47e86213c000ea30808e5a62` (2026-12-27, TH157), by source and component tests: the first start of an agent on a device now waits for the terms dialog, which [frame 3 of the terms warnings](../provider-terms-warnings/index.html) draws. The layout of this screen did not change.
+
+- Compared: `07765be2438af6bdb7ed4d664c52dece4ebd739a` (2026-12-27, TH157), after the merge with `dev`: the captures of the custom snooze dialog in dark WebKit at 1280 px, with an invalid duration and reopened the next day, agree with the comparison at `e5512e9cca`. The terms confirmation adds no markup to the screens of this mockup; its dialog opens over them. The snooze and terms browser checks passed in WebKit.
