@@ -229,6 +229,12 @@
     cursor: pointer;
   }
 
+  .utilities button:focus-visible {
+    border-radius: var(--radius-pill);
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: var(--space-1);
+  }
+
   .utilities button :global(svg) { max-inline-size: var(--target-min-desktop); max-block-size: var(--target-min-desktop); }
   .utilities button[aria-disabled='true'] { cursor: wait; color: var(--text-tertiary); }
   .utilities button.compose { background: var(--text); color: var(--surface-sunken); border-radius: var(--radius-pill); }
