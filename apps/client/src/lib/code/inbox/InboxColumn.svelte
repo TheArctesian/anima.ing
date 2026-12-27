@@ -275,6 +275,7 @@
 
 <style>
   .inbox {
+    container: thread-inbox / inline-size;
     display: flex;
     flex: 1;
     flex-direction: column;
@@ -287,6 +288,9 @@
     flex-direction: column;
     min-block-size: 0;
   }
+
+  /* The scroll fade would also clip a fixed row tooltip at the edge of the list. */
+  .inbox > :global(.area:has([role='tooltip'])) { mask-image: none; }
 
   .loading {
     position: absolute;

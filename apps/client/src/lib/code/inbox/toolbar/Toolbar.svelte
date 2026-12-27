@@ -182,6 +182,15 @@
     .clear { inline-size: min(var(--space-6), var(--target-min-touch)); }
   }
 
+  @container thread-inbox (inline-size < 7rem) {
+    .toolbar {
+      padding-inline: calc(2 * var(--border-focus));
+      gap: 0;
+    }
+    .search { padding-inline: calc(2 * var(--border-focus)); }
+    .clear { inline-size: var(--space-4); }
+  }
+
   button:hover {
     background: var(--surface-hover);
     color: var(--text);

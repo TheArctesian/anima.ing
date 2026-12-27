@@ -7,6 +7,7 @@
   import { shortAge, STATUS_LOOKS } from '../../status/status';
   import type { RowAction } from '../actions';
   import type { InboxRow } from '../inbox';
+  import './reflow.css';
   import RowPin from './RowPin.svelte';
   import BranchToggle from './BranchToggle.svelte';
   import RowActions from './RowActions.svelte';
@@ -283,7 +284,7 @@
 
   /* The hover actions sit over the end of the first line: its slot makes room for them only while they show. */
   .row:hover .slot,
-  .row:has(:focus-visible) .slot {
+  .row:has(:global(:focus-visible)) .slot {
     min-inline-size: max(var(--space-8), var(--row-actions-width));
   }
 
@@ -305,7 +306,7 @@
   /* The hover actions take the place of the status or the age (02 section 5.5). Hidden from sight only: the words stay
      in the row's name, so a focused row still says "Approval" or "Failed" (09 finding 5). */
   .row:hover .slot,
-  .row:has(:focus-visible) .slot,
+  .row:has(:global(:focus-visible)) .slot,
   .woke .slot {
     opacity: 0;
   }
@@ -323,19 +324,19 @@
   /* In Settled the mark stays grey even when the row is open (08 inbox 20). */
   .open:not(.settled) .program,
   .row:hover .program,
-  .row:has(:focus-visible) .program {
+  .row:has(:global(:focus-visible)) .program {
     opacity: 1;
     filter: none;
   }
 
   .open:not(.settled) .program :global(.tile),
   .row:hover .program :global(.tile),
-  .row:has(:focus-visible) .program :global(.tile) {
+  .row:has(:global(:focus-visible)) .program :global(.tile) {
     opacity: var(--tile-shown);
   }
 
   .row:hover .main,
-  .row:has(:focus-visible) .main {
+  .row:has(:global(:focus-visible)) .main {
     opacity: 1;
   }
 
@@ -349,7 +350,7 @@
   }
 
   .row:hover .main,
-  .row:has(:focus-visible) .main {
+  .row:has(:global(:focus-visible)) .main {
     color: var(--text);
   }
 
