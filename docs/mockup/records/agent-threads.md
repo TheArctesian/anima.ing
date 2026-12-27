@@ -142,3 +142,5 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 - Compared: `e5512e9cca217172c095f397b31770e1b67a7446` (2026-12-27). Compared invalid duration in WebKit and the reopened next-day picker in Chromium after the device and Chat train. Focus stays visible and the form opens with a fresh date. Three browser checks passed.
 
 - Compared: `84e757291f5d4f9991e094e4a86ffb3e739409f1` (2026-12-27). The agent thread and timeline source trees match the reviewed f86ecaab85 revision exactly after merging dev. Rechecked TypeScript and signed changes on Android Chromium and iPhone WebKit with the History clock. Additions retain the plus sign and deletions the minus sign. Native review remains open.
+
+- Compared: `08732322752321eb5e758406625d79973d0ded65` (2026-12-27). WebKit at 390 px shows a highlighted TypeScript example followed by signed green additions and red deletions. At doubled text the selected model and search stay readable. The desktop workspace file keeps line numbers and distinct syntax colours on the dark background. All 45 source, picker and workspace checks passed.

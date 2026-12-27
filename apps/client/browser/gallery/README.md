@@ -100,7 +100,9 @@ bun run --cwd apps/client build
 GALLERY_CODE_PHONE=1 bun run --cwd apps/client gallery code-phone
 ```
 
-Pictures go to `apps/client/gallery-shots/code-phone/<theme>-<390|720|phone>/`.
+Phone previews go to `apps/client/gallery-shots/code-phone/<theme>-phone-<320|390|720>/`.
+For desktop resizing checks, use `apps/client/gallery-shots/code-narrow-desktop/<theme>-narrow-desktop-<390|720>/`.
+These captures retain the desktop window controls even at phone widths.
 
 ## The pages of the Code kit
 
