@@ -35,8 +35,16 @@
   h3 { margin: 0 0 var(--space-2); font-size: var(--text-sm); font-weight: var(--weight-medium); }
   summary {
     min-block-size: var(--target-min-touch);
+    margin-inline: calc(-1 * var(--space-2));
+    padding: var(--border-focus) var(--space-1);
     line-height: var(--leading-tight);
     overflow-wrap: anywhere;
+  }
+
+  /* A wrapped path can fill the transcript scroll area. Keep the ring inside the summary. */
+  summary:focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: calc(-1 * var(--border-focus));
   }
 
   .counts { display: inline-block; max-inline-size: 100%; color: var(--text-secondary); }

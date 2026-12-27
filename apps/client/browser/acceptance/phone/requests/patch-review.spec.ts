@@ -57,6 +57,21 @@ async function reach(control: Locator) {
   await control.tap({ trial: true });
 }
 
+async function checkFocusRing(file: Locator) {
+  const ring = await file.evaluate(el => {
+    const clip = el.closest('.conversation-history')?.getBoundingClientRect();
+    if (!clip) throw new Error('Missing thread scroll area');
+    const rect = el.getBoundingClientRect();
+    const style = getComputedStyle(el);
+    const width = Number.parseFloat(style.outlineWidth);
+    const extent = width + Number.parseFloat(style.outlineOffset);
+    const gap = Math.min(rect.top - clip.top, clip.bottom - rect.bottom, rect.left - clip.left, clip.right - rect.right);
+    return { width, clearance: gap - extent };
+  });
+  expect(ring.width).toBeGreaterThan(0);
+  expect(ring.clearance).toBeGreaterThanOrEqual(0);
+}
+
 async function readEnd(block: Locator) {
   await block.evaluate(el => { el.scrollIntoView({ block: 'end', behavior: 'instant' }); });
   expect(await block.evaluate(el => {
@@ -82,6 +97,24 @@ async function capture(page: Page, name: string) {
   await page.screenshot({ path: test.info().outputPath(name + '.png'), scale: 'css', animations: 'disabled' });
 }
 
+async function inspectFile(page: Page, change: Locator, files: Locator) {
+  const file = change.locator('details details summary').first();
+  await expect(file).toHaveText(path + ' · +1 −1');
+  await reach(file);
+  await files.press('Tab');
+  await expect(file).toBeFocused();
+  await file.press('Enter');
+  await expect(file).toBeFocused();
+  const entry = change.locator('details details').first().locator('pre');
+  await expect(entry).toBeVisible();
+  expect(await entry.textContent()).toBe(first + '\n');
+  await capture(page, 'file');
+  await checkFocusRing(file);
+  await file.press('Space');
+  await expect(entry).toBeHidden();
+  await expect(change.getByText('receipt.txt · +1 −0', { exact: true })).toBeVisible();
+}
+
 for (const [width, height, theme] of [[320, 568, 'dark'], [390, 844, 'light'], [600, 800, 'dark']] as const) {
   test('MOB-019: inspect a pending patch without sending a decision at ' + String(width) + 'px', async ({ page, watch }) => {
     await page.setViewportSize({ width, height });
@@ -102,18 +135,7 @@ for (const [width, height, theme] of [[320, 568, 'dark'], [390, 844, 'light'], [
     await reach(files);
     await capture(page, 'summary');
     await files.tap();
-    const file = change.locator('details details summary').first();
-    await expect(file).toHaveText(path + ' · +1 −1');
-    await reach(file);
-    await file.press('Enter');
-    await expect(file).toBeFocused();
-    const entry = change.locator('details details').first().locator('pre');
-    await expect(entry).toBeVisible();
-    expect(await entry.textContent()).toBe(first + '\n');
-    await capture(page, 'file');
-    await file.press('Space');
-    await expect(entry).toBeHidden();
-    await expect(change.getByText('receipt.txt · +1 −0', { exact: true })).toBeVisible();
+    await inspectFile(page, change, files);
     const full = change.getByText('Full patch', { exact: true });
     await reach(full);
     await full.tap();
