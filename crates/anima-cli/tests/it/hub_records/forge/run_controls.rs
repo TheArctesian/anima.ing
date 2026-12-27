@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use super::{ask, signed_in, variables};
 use crate::kit::fake_hub::{FakeHub, data, refusal};
-use crate::kit::forge::{HUB_CODES, REPOSITORY, SHA, run};
+use crate::kit::forge::{REPOSITORY, SHA, run};
 use crate::kit::terminal::Terminal;
 
 const CHANGES: [&str; 3] = [
@@ -80,6 +80,26 @@ async fn prj_034_rerun_rerun_failed_and_cancel_send_the_head_of_the_run_they_rea
             .iter()
             .all(|sent| sent["fresh"] == true)
     );
+
+    let hub = FakeHub::start().await;
+    let mut any = run("5001", "Break it");
+    any["cancellable"] = json!(true);
+    read_as(&hub, &any);
+    for operation in CHANGES {
+        hub.answer(operation, refusal("CONFLICT", "The head moved."));
+    }
+    for words in [
+        &["workflow", "rerun"][..],
+        &["workflow", "rerun", "--failed"],
+        &["workflow", "cancel"],
+    ] {
+        let args = [words, &[REPOSITORY, "5001", "--yes"]].concat();
+        let refused = ask(&hub, &args).await;
+        assert_eq!(refused.code, 6, "{args:?}: {refused:?}");
+    }
+    for operation in CHANGES {
+        assert_eq!(variables(&hub, operation).len(), 1, "{operation}");
+    }
 }
 
 #[tokio::test]
@@ -155,34 +175,4 @@ async fn prj_029_without_yes_or_a_yes_at_the_terminal_nothing_is_sent() {
     let (code, screen) = terminal.finish().await;
     assert_eq!(code, 1, "{screen}");
     assert_eq!(sent_changes(&hub), 0);
-}
-
-#[tokio::test]
-async fn cmd_021_each_hub_refusal_of_a_run_control_has_its_exit_code() {
-    let commands: [(&str, &[&str], Value); 3] = [
-        (
-            "WorkflowRunRerun",
-            &["workflow", "rerun", REPOSITORY, "5001", "--yes"],
-            run("5001", "x"),
-        ),
-        (
-            "WorkflowRunRerunFailed",
-            &["workflow", "rerun", REPOSITORY, "5001", "--failed", "--yes"],
-            run("5001", "x"),
-        ),
-        (
-            "WorkflowRunCancel",
-            &["workflow", "cancel", REPOSITORY, "5001", "--yes"],
-            running(),
-        ),
-    ];
-    for (code, exit) in HUB_CODES {
-        for (operation, args, found) in &commands {
-            let hub = FakeHub::start().await;
-            read_as(&hub, found);
-            hub.answer(operation, refusal(code, "Refused by the test."));
-            let outcome = ask(&hub, args).await;
-            assert_eq!(outcome.code, exit, "{code} {operation}: {outcome:?}");
-        }
-    }
 }

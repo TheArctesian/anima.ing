@@ -3,7 +3,7 @@
 use serde_json::{Value, json};
 
 use super::{ask, signed_in, variables};
-use crate::kit::fake_hub::{FakeHub, data};
+use crate::kit::fake_hub::{FakeHub, data, refusal};
 use crate::kit::forge::{REPOSITORY, SHA, fork_pull_request, pull_request};
 use crate::kit::terminal::Terminal;
 
@@ -74,6 +74,15 @@ async fn prj_033_merge_reads_fresh_sends_the_head_it_read_and_prints_one_line() 
         (&sent["method"], &sent["allowFailingChecks"]),
         (&json!("MERGE"), &json!(true))
     );
+
+    let hub = FakeHub::start().await;
+    read_as(&hub, &pull_request(7, "Fix the thing", None));
+    hub.answer(
+        "PullRequestMergeOne",
+        refusal("CONFLICT", "The head moved."),
+    );
+    let refused = ask(&hub, &args).await;
+    assert_eq!((refused.code, merges(&hub)), (6, 1), "{refused:?}");
 }
 
 #[tokio::test]
