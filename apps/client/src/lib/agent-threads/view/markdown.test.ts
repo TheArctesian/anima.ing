@@ -59,3 +59,10 @@ it('keeps incomplete labelled code streaming and rejects backticks in backtick i
   expect(markdownBlocks('~~~ts title="file.ts"\n<b>')).toEqual([{ kind: 'code', language: 'ts', text: '<b>', unterminated: true }]);
   expect(markdownBlocks('```ts title=`file`')[0]?.kind).toBe('paragraph');
 });
+
+it('keeps ordered steps after code or blank lines and leaves bullets unnumbered', () => {
+  const reply = ['1. Install', '~~~sh', 'bun install', '~~~', '2. Start', '3. Verify', '', '4) Finish', '- Done', '0. Reset'];
+  const lists = markdownBlocks(reply.join('\n')).filter(block => block.kind === 'list');
+  expect(lists.map(block => block.start)).toEqual([1, 2, 4, undefined, 0]);
+  expect(lists.map(block => block.items.length)).toEqual([1, 2, 1, 1, 1]);
+});

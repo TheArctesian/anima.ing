@@ -52,7 +52,7 @@
     {:else if block.kind === 'heading'}
       <p class="fresh heading level-{Math.min(block.level, 4)}" role="heading" aria-level={Math.min(block.level + 3, 6)}><InlineText parts={block.inline} /></p>
     {:else if block.kind === 'list'}
-      <svelte:element this={block.ordered ? 'ol' : 'ul'} class="fresh">
+      <svelte:element this={block.ordered ? 'ol' : 'ul'} start={block.start} class="fresh">
         {#each block.items as item, at (at)}<li><InlineText parts={item} /></li>{/each}
       </svelte:element>
     {:else if block.kind === 'table'}
