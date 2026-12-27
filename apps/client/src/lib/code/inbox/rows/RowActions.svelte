@@ -182,4 +182,9 @@
     outline: var(--border-focus) solid var(--focus-ring);
     outline-offset: calc(var(--border-focus) * -1);
   }
+
+  /* Keep the middle of compact cards clickable when the actions appear. */
+  @container thread-inbox (inline-size < 22em) {
+    .acts.card button:not(.woke) > span[aria-hidden] { display: none; }
+  }
 </style>
