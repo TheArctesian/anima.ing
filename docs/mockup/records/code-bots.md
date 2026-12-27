@@ -39,3 +39,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `672015296a2883e3e1ba6127b8c9f87b94045597` (2026-12-27). Reviewed iPhone and Android Code conversations at 390 and 360 using mobile user agents. The thread toolbar clears the screen edge, with no desktop frame. Checked refusal recovery and doubled text against the phone bar. All 57 checks passed on the refreshed candidate.
 
 - Compared: `512528bea104f2fb96ab0b1cdbc5737cd0c4240e` (2026-12-27). WebKit 390px file disclosure and 320px large text summary show compact chevrons and visible counts. Nine browser checks passed across three engines.
+
+- Compared: `33b16209866e98dcac8228e8febddb355dcd9212` (2026-12-27). Verified the enlarged Android file focus and final patch line above the phone bar with simulated system insets. All 18 checks passed on three engines.
