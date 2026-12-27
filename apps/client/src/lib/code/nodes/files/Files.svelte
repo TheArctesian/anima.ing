@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import CodeIcon from '../../icons/CodeIcon.svelte';
   import { sizeWords } from '../../composer/attachments/attach';
   import { shownName } from '../../composer/run/shown-name';
@@ -12,6 +13,20 @@
     if (!locked) draft.add(input.files);
     input.value = '';
     expanded = false;
+  }
+
+  async function remove(event: MouseEvent, index: number): Promise<void> {
+    const button = event.currentTarget;
+    const keyboard = event.detail === 0 && button instanceof HTMLButtonElement && document.activeElement === button;
+    const form = keyboard ? button.form : null;
+    draft.remove(index);
+    if (!form) return;
+    await tick();
+    // Index-keyed buttons keep focus unless the last button was removed.
+    if (document.activeElement !== document.body) return;
+    const remaining = form.querySelectorAll<HTMLButtonElement>('.files button.file:enabled');
+    const target = remaining[Math.min(index, remaining.length - 1)] ?? form.querySelector('textarea');
+    target?.focus();
   }
 </script>
 
@@ -30,7 +45,7 @@
     <button type="button" disabled={locked} onclick={() => picker?.click()}>Files</button>
   {/if}
   {#each draft.files as file, index (index)}
-    <button class="file" type="button" disabled={locked} aria-label={'Remove ' + shownName(file.name)} onclick={() => draft.remove(index)}>
+    <button class="file" type="button" disabled={locked} aria-label={'Remove ' + shownName(file.name)} onclick={(event) => void remove(event, index)}>
       <span>{shownName(file.name)} · {sizeWords(file.size)}</span><CodeIcon name="x" />
     </button>
   {/each}
