@@ -54,3 +54,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 
 - Compared: `bf67d65c448cb930c1766223cb6193340a9257c2` (2026-12-27, TH226). In WebKit the phone toolbar has a History clock and New thread at opposite ends. The clock opens the History drawer in landscape. Checked the phone shell for desktop window controls before and after rotation. Narrow desktop previews have their own gallery folder.
+
+- Compared: `34086d654882b38486228398d594c6f61f9756d5` (2026-12-27, MOB-019). Compared the nested file summary with the signed patch reference in code-bots/index.html. The 320 px and 390 px captures preserve the signed green and red counts and a focus ring around the filename. Body syntax colours are tracked separately.
