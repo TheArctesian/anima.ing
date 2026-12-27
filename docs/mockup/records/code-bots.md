@@ -29,3 +29,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `78dbf8a09b6d4e3599cf1412719db09aeb61a1e4` (2026-12-26, PRO-073). The only client changes are keyboard handlers and an import. The thread title and project group controls retain their existing markup, labels and styling. Focused component tests check that cancelling input method composition leaves the editor open.
 
 - Compared: `e2cc2d5e541b6ab21ab976395c33cb684f2e0f25` (2026-12-27). The empty filtered list keeps the Bots and Settled shelves in place. A long project name wraps above Show all projects. Reset reveals the active threads and preserves keyboard navigation.
+
+- Compared: `69593c5ab41628e51b8d9b844119a5e6b56becf0` (2026-12-27, TH180, DS-10). Compared [the inbox toolbar](../code-bots/index.html#thread-search) in WebKit at 1280 px in dark mode with 100% and 200% text and at 960 px in light mode with 150% text. At enlarged sizes the field uses a raised surface in place of its decorative icon. Search, Filter and New thread stay in one row. The footer limit still wraps on this base revision and has a separate correction.
