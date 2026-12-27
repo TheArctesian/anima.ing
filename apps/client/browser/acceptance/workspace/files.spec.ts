@@ -7,9 +7,9 @@ const thread = '0190f000-0000-7000-8000-000000000072';
 const title = 'Review release checks';
 const prompt = 'Check the API version';
 const path = 'version.txt';
-async function install(context: BrowserContext): Promise<void> {
+async function install(context: BrowserContext, file = path): Promise<void> {
   await installDesktopShell(context, {
-    rows: [], threads: {}, files: [{ path, folder: false }],
+    rows: [], threads: {}, files: [{ path: file, folder: false }],
     running: [{ id: thread, title, program: 'codex', folder: '/work/release',
       preview_files: true, workspace: { kind: 'worktree', top: '/work/release', branch: 'release' },
       state: 'idle', mode: 'ask', started: '@-1', open: [] }],
@@ -34,8 +34,8 @@ async function openThread(page: Page, touch: boolean): Promise<void> {
   await expect(page.getByText(prompt, { exact: true })).toBeVisible();
 }
 
-async function interceptReads(page: Page): Promise<void> {
-  await page.evaluate(() => {
+async function interceptReads(page: Page, code?: string): Promise<void> {
+  await page.evaluate(source => {
     const shell = Reflect.get(window, '__TAURI_INTERNALS__') as {
       invoke: (command: string, args?: { action?: { call: string; path?: string } }) => Promise<unknown>;
     };
@@ -47,14 +47,14 @@ async function interceptReads(page: Page): Promise<void> {
       if (command !== 'agent_runner_call' || action === undefined) return invoke(command, args);
       if (action.call === 'workspace_file') {
         reads.push(action.path ?? '');
-        const result = reads.length === 1 ? { result: 'not_text' } :
-          { result: 'text', text: 'Header\r\nSelected line\r\n  Also selected\r\nFooter', truncated: false };
+        const result = source === undefined && reads.length === 1 ? { result: 'not_text' } :
+          { result: 'text', text: source ?? 'Header\r\nSelected line\r\n  Also selected\r\nFooter', truncated: false };
         return Promise.resolve({ outcome: 'workspace_file', result });
       }
       if (['send', 'queue', 'attach'].includes(action.call)) reads.push(action.call);
       return invoke(command, args);
     };
-  });
+  }, code);
 }
 
 async function expectTouchTarget(control: Locator): Promise<void> {
@@ -71,7 +71,7 @@ async function activate(control: Locator, touch: boolean): Promise<void> {
   } else await control.press('Enter');
 }
 
-async function findFile(page: Page, touch: boolean): Promise<void> {
+async function findFile(page: Page, touch: boolean, file = path): Promise<void> {
   await page.getByRole('button', { name: 'Add to message', exact: true }).press('Enter');
   await page.getByRole('dialog', { name: 'Add to message' }).getByRole('button', { name: 'File lines' }).press('Enter');
   const files = page.getByRole('region', { name: 'Workspace files' });
@@ -85,7 +85,7 @@ async function findFile(page: Page, touch: boolean): Promise<void> {
   if (touch) await search.clear();
   else await search.press('Escape');
   await expect(search).toHaveValue('');
-  await activate(files.getByRole('button', { name: path, exact: true }), touch);
+  await activate(files.getByRole('button', { name: file, exact: true }), touch);
 }
 
 async function chooseLines(page: Page, touch: boolean): Promise<void> {
@@ -140,6 +140,36 @@ for (const touch of [false, true]) {
         await draft.getByText('version.txt:2–3', { exact: true }).click();
         expect(await draft.locator('pre').textContent()).toBe('Selected line\r\n  Also selected');
         expect(await page.evaluate(() => Reflect.get(window, '__fileActions'))).toEqual([path, path]);
+      });
+
+      test('highlight a TypeScript file without changing selected text in ' + theme, async ({ page, context }, info) => {
+        await install(context, 'version.ts');
+        await page.addInitScript(value => localStorage.setItem('anima.theme', value), theme);
+        await openThread(page, touch);
+        const lines = ['// Current release', 'const tag = "<b>release</b>";', '', 'export const version = 42;'];
+        await interceptReads(page, lines.join('\r\n'));
+        await findFile(page, touch, 'version.ts');
+        const source = page.getByRole('region', { name: 'File contents' });
+        const rows = source.locator('code .row');
+        await expect(rows).toHaveText(lines);
+        await expect(source.locator('code b')).toHaveCount(0);
+        await expect.poll(() => source.locator('code span').evaluateAll(spans =>
+          new Set(spans.map(span => getComputedStyle(span).color)).size)).toBeGreaterThanOrEqual(3);
+        expect(await rows.nth(1).locator('span').evaluateAll(spans =>
+          new Set(spans.map(span => getComputedStyle(span).color)).size)).toBeGreaterThanOrEqual(3);
+        await expect(source).toBeInViewport({ ratio: 0.75 });
+        await page.evaluate(() => document.fonts.ready);
+        await page.screenshot({ path: info.outputPath('syntax.png'), animations: 'disabled', scale: 'css' });
+        expect(await rows.nth(1).evaluate(row => {
+          const range = document.createRange();
+          range.selectNodeContents(row);
+          const selection = document.getSelection();
+          selection?.removeAllRanges();
+          selection?.addRange(range);
+          const text = selection?.toString();
+          selection?.removeAllRanges();
+          return text;
+        })).toBe(lines[1]);
       });
     }
   });

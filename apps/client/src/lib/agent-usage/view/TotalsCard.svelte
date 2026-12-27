@@ -6,7 +6,7 @@
   import type { UsageSums } from '../api';
   import { programIcon } from '../programs';
   import type { Count } from '../query';
-  import { tokens, whole } from '../report/units';
+  import { NO_PRICE, tokens, whole } from '../report/units';
   import { costText, estimateNote, sourceName } from '../report/words';
   import DayChart from './DayChart.svelte';
   import { shortDay, tokenParts, totalTokens, type DayLines, type ProgramTotal } from './shape';
@@ -48,7 +48,8 @@
   const lead = $derived(figures.find((figure) => figure.count === count) ?? figures[0]);
   const rest = $derived(figures.filter((figure) => figure !== lead));
 
-  function valueText(value: number): string {
+  function valueText(value: number | null): string {
+    if (value === null) return NO_PRICE;
     if (count === 'cost') return costText({ estimatedCostUsd: value });
     return count === 'tokens' ? `${tokens(value)} tokens` : `${whole(value)} sessions`;
   }
@@ -56,6 +57,8 @@
   /** An axis label is short: whole dollars from $10, cents below. */
   function axisValue(value: number): string {
     if (count === 'cost') return value >= 10 || value === 0 ? `$${whole(value)}` : costText({ estimatedCostUsd: value });
+    // Small ranges use fractional grid steps. Rounding these would label several lines with the same count.
+    if (!Number.isInteger(value)) return '';
     return count === 'tokens' ? tokens(value) : whole(value);
   }
 
@@ -82,7 +85,9 @@
             <Icon name={programIcon(program.source)} size="sm" />
             <span class="name">{sourceName(program.source)}</span>
             <span class="amount"><Odometer value={valueText(program.value)} /></span>
-            <span class="share"><Odometer value={shareText(program.share)} /></span>
+            {#if program.share !== null}
+              <span class="share"><Odometer value={shareText(program.share)} /></span>
+            {/if}
           </li>
         {/each}
       </ul>
