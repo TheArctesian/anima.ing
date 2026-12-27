@@ -1,6 +1,6 @@
-import inventory from '../../../../../crates/anima-cli/tests/it/containers/routes.json' with { type: 'json' };
-import { onOperations } from '../../gallery/steps';
-import { expect, test } from '../../test-hub';
+import inventory from '../../../../../../crates/anima-cli/tests/it/containers/routes.json' with { type: 'json' };
+import { onOperations } from '../../../gallery/steps';
+import { expect, test } from '../../../test-hub';
 
 test.use({ signedIn: true, reducedMotion: 'reduce' });
 

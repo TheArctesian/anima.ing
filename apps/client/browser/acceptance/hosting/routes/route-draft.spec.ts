@@ -1,8 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
-import inventory from '../../../../../crates/anima-cli/tests/it/containers/routes.json' with { type: 'json' };
-import { onOperations } from '../../gallery/steps';
-import { HUB_ORIGIN } from '../../synthetic/access';
-import { expect, test } from '../../test-hub';
+import inventory from '../../../../../../crates/anima-cli/tests/it/containers/routes.json' with { type: 'json' };
+import { onOperations } from '../../../gallery/steps';
+import { HUB_ORIGIN } from '../../../synthetic/access';
+import { expect, test } from '../../../test-hub';
 
 test.use({ signedIn: true, reducedMotion: 'reduce' });
 const deviceId = 'device-atlas';
