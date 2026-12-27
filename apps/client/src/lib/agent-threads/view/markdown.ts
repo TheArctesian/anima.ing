@@ -12,7 +12,7 @@ type Cells = readonly (readonly Inline[])[];
 export type Block =
   | { readonly kind: 'paragraph'; readonly inline: readonly Inline[] }
   | { readonly kind: 'heading'; readonly level: number; readonly inline: readonly Inline[] }
-  | { readonly kind: 'list'; readonly ordered: boolean; readonly items: readonly (readonly Inline[])[] }
+  | { readonly kind: 'list'; readonly ordered: boolean; readonly start?: number; readonly items: readonly (readonly Inline[])[] }
   | { readonly kind: 'code'; readonly language: string; readonly text: string; readonly unterminated?: true }
   | { readonly kind: 'table'; readonly head: Cells; readonly rows: readonly Cells[]; readonly align: readonly Alignment[] };
 
@@ -108,10 +108,10 @@ export function markdownBlocks(text: string): readonly Block[] {
   const lines = text.replace(/\r\n?/g, '\n').split('\n');
   const blocks: Block[] = [];
   let paragraph: string[] = [];
-  let list: { ordered: boolean; items: (readonly Inline[])[] } | null = null;
+  let list: { ordered: boolean; start?: number; items: (readonly Inline[])[] } | null = null;
   const close = (): void => {
     if (paragraph.length > 0) blocks.push({ kind: 'paragraph', inline: inlineParts(paragraph.join('\n')) });
-    if (list !== null) blocks.push({ kind: 'list', ordered: list.ordered, items: list.items });
+    if (list !== null) blocks.push({ kind: 'list', ...list });
     paragraph = [];
     list = null;
   };
@@ -124,7 +124,7 @@ export function markdownBlocks(text: string): readonly Block[] {
     } else if (item !== null) {
       const ordered = item[2] !== undefined;
       if (list?.ordered !== ordered) close();
-      list ??= { ordered, items: [] };
+      list ??= { ordered, ...(ordered ? { start: Number(item[2]) } : {}), items: [] };
       list.items.push(inlineParts(item[3] ?? ''));
     } else if (line.trim() === '') {
       close();
