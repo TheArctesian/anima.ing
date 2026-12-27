@@ -225,4 +225,15 @@
   .preview-row span { flex:1; font-family:var(--font-mono); }
   small { display:block; font-family:var(--font-ui); font-size:var(--text-xs); color:var(--text-secondary); }
   p { margin:0; font-size:var(--text-sm); color:var(--text-secondary); overflow-wrap:anywhere; }
+  :global(.node-code.phone) .previews {
+    container: phone-preview / inline-size;
+    inline-size: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    --code-control-dense: var(--target-min-touch);
+  }
+  @container phone-preview (inline-size < 16rem) {
+    form { flex-direction: column; align-items: stretch; }
+    .preview-row { flex-wrap: wrap; }
+    .preview-row span { flex-basis: 100%; }
+  }
 </style>
