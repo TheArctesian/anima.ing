@@ -134,3 +134,5 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 - Compared: `3ae63aa3a5e4c4012a1bb29a584f3828955f6364` (2026-12-27). Compared invalid duration in WebKit and the reopened next-day picker in Chromium after the dev sync. Focus stays visible and the form opens with a fresh date. Three browser checks passed.
 
 - Compared: `e5512e9cca217172c095f397b31770e1b67a7446` (2026-12-27). Compared invalid duration in WebKit and the reopened next-day picker in Chromium after the device and Chat train. Focus stays visible and the form opens with a fresh date. Three browser checks passed.
+
+- Compared: `3f67b7bafca98124e1a5f2539376a80914a06d63` (2026-12-27, DS-10). Checked the narrow desktop Code transcript in WebKit at 320 by 680 with double text. Scroll to end fits above the draft. Keyboard activation places focus on the visible final reply and touch activation retains draft focus. The transient title tooltip appears over the header, clear of the return control.
