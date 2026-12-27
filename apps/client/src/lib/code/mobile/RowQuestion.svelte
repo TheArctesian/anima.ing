@@ -1,6 +1,5 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { online } from 'svelte/reactivity/window';
   import FormButton from '$lib/forms/FormButton.svelte';
   import type { Connection, HubResult } from '$lib/hub/hub';
   import type { CommandReceipt, RemoteCodeApi, ThreadSummary } from './api';
@@ -26,7 +25,7 @@
     (id) => remote.command(id), { waiting: commandWaiting }, { scope, key: scope.key(['answer', thread]) },
   ));
   let sent: ChoiceAnswer | null = null;
-  const offline = $derived(online.current === false);
+  let offline = $state(typeof navigator !== 'undefined' && navigator.onLine === false);
   const ready = $derived(answer !== null && !offline && connection === 'connected' && !answer.blocked);
 
   $effect(() => {
@@ -59,6 +58,8 @@
     void answer.start((command, reentry) => send(label, command, reentry));
   }
 </script>
+
+<svelte:window ononline={() => { offline = false; }} onoffline={() => { offline = true; }} />
 
 <div class="question">
   <p>{question.text}</p>
