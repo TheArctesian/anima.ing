@@ -67,3 +67,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `8e9f119463bed7e816ad6e1df172bc4d5505baa8` (2026-12-27, M3-11), by source. The three new rows of the Account section (Privacy policy, Support, Delete account) show only in the phone application. In a browser and on a computer the section has the same rows as before, so this mockup needs no change.
 - Compared: `9b4fee29e1e3f53dfd0e6a2bc2cc9a7b3721b3d8` (2026-12-27, M5-10), by source. The rows of Solo through Apple in Plan and billing show only in the iPhone and iPad application. In a browser and on a computer the section has the same rows as before, so this mockup needs no change.
+
+- Compared: `4f4dcfd627a96483d501cfcdeba78504c02e0e64` (2026-12-27, H113). Compared the route detail removal control in Frame 3 with WebKit at 320 px dark and 1280 px light. A mismatched ID leaves the error inside the confirmation. Pending and verified receipts appear above the route list, and the surviving route remains available. Verified that a delayed read leaves other active controls alone.
