@@ -117,6 +117,10 @@ for (const restored of [true, false]) {
     await page.keyboard.type('next');
     await expect(field).toHaveValue('draft-next');
     await expect(field).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => field.evaluate(input => {
+      const box = input.getBoundingClientRect();
+      return [box.top + 2, box.bottom - 2].every(y => document.elementFromPoint(box.left + box.width / 2, y) === input);
+    })).toBe(true);
     await page.screenshot({ path: info.outputPath('track.png'), animations: 'disabled' });
     expect(reads).toBe(2);
     expect(watch.pageErrors).toEqual([]);

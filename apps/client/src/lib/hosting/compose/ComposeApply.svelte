@@ -87,8 +87,12 @@
       await tick();
       // The tracking field stays available while the device list refreshes.
       if (!open || request !== targetRead) return;
-      if (document.activeElement === initialFocus || document.activeElement === document.body) {
+      const active = document.activeElement;
+      if (active === initialFocus || active === document.body) {
         (editor?.querySelector('select') ?? refresh?.querySelector('button'))?.focus();
+      } else if (active instanceof HTMLElement && active.closest('.track')) {
+        // Inserting the editor above the tracking controls can push them under the footer.
+        active.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
       }
     }
   }
@@ -314,6 +318,15 @@
     flex-wrap: wrap;
     align-items: end;
     gap: var(--space-2);
+  }
+
+  .field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    flex: 1 1 14rem;
+    min-inline-size: 0;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
   }
 
   .error {
