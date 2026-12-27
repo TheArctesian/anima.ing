@@ -65,6 +65,13 @@ for (const [width, scale, theme] of [[320, 200, 'dark'], [390, 100, 'light']] as
       await expect(finalLine).toBeInViewport({ ratio: 1 });
       await expect(draft).toHaveText('Review.');
     }
+    // Keep the keyboard on the lane through both boundary keys.
+    await lane.press('Home');
+    await expect.poll(() => lane.evaluate(node => node.scrollTop)).toBe(0);
+    await expect(lane).toBeFocused();
+    await lane.press('End');
+    await expectRestoredEnd(lane, false);
+    await expect(lane).toBeFocused();
     const long = 'Review the latest changes and compare every release check before merging.';
     await draft.fill(long);
     await expect(draft).toHaveText(long);
