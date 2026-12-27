@@ -27,3 +27,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `6fadc0bfc8a7c4b106a0962db9bb1d543751dd63` (2026-12-27). Checked the screen-sized Agent usage dialog against AU-14 by source. It does not opt in to compact form spacing. All 12 Agent usage browser checks passed. Reviewed the 390px WebKit summary dialog as a compact form consumer. Both consent actions fit with Cancel focused.
 
 - Compared: `d0691dd7edfd5265a89a1fe8c96ccbf33ebb2fad` (2026-12-27). At 900 px in WebKit and Chromium the total, program amount and active day tooltip consistently show No price for local usage. The percent is absent until tokens are selected. All 21 browser checks passed including the empty chart and both 90-day endpoints.
+
+- Compared: `d78029b756cce7e7e07bf523f6c38b81f612d608` (2026-12-28, AU-14). In WebKit the Device tab keeps its underline and first result visible at 800 px. The solid dialog separates the chart from the map. At 390 px the split shows the computer, reporting state and cost. The desktop session tip opens over the selected model and closes independently.
