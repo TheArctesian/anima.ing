@@ -43,6 +43,7 @@ async fn gw_010_gw_011_gw_014_ra_008_one_full_rdp_session(pool: PgPool) {
     let opcodes: Vec<&str> = handshake.iter().map(|i| i.opcode.as_str()).collect();
     assert_eq!(opcodes, OPCODES);
     assert_eq!(handshake[0].args, ["1280", "800", "96"]);
+    assert_eq!(handshake[2].args, [""; 0], "this client asked for no video");
     assert_eq!(handshake[4].args, ["Europe/Berlin"]);
     assert_eq!(handshake[5].args, ["operator"]);
     let values = connect_values(RDP_ARGS, &handshake[6]);

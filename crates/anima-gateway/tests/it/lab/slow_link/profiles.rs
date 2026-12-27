@@ -64,6 +64,29 @@ pub(crate) const CAPPED: Profile = Profile {
     ..CLEAN
 };
 
+/// A path to a far place with little room (DRS-005).
+pub(crate) const FAR_2_MBIT: Profile = Profile {
+    name: "2 Mbit/s, one-way +80 ms",
+    one_way: milliseconds(80),
+    steps: &[Step {
+        from: Duration::ZERO,
+        bits_per_second: 2 * MEGABIT,
+    }],
+    seed: 0x414e_494d_410c,
+    ..CLEAN
+};
+
+pub(crate) const FAR_8_MBIT: Profile = Profile {
+    name: "8 Mbit/s, one-way +80 ms",
+    one_way: milliseconds(80),
+    steps: &[Step {
+        from: Duration::ZERO,
+        bits_per_second: 8 * MEGABIT,
+    }],
+    seed: 0x414e_494d_410d,
+    ..CLEAN
+};
+
 /// When the rate of a stepped profile changes, and when the blackout starts and ends: the
 /// bench measures each phase between these times.
 pub(crate) const PHASES: [Duration; 3] =
