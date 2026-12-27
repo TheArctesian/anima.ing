@@ -1,6 +1,7 @@
 #[cfg(unix)]
 use super::install::{channel, install, installed, replaceable};
-use super::{Duration, LinkError, Options, timeout};
+use super::{Duration, LinkError, Options, StartedBy, timeout};
+use tauri_plugin_log::log;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 #[cfg(unix)]
 use tokio::net::UnixStream as Channel;
@@ -80,16 +81,36 @@ pub(super) async fn current() -> bool {
             .is_ok_and(|answer| !outdated(&answer))
 }
 
-// Only an idle service is replaced: a held adapter keeps its kill switch.
-async fn prepare() -> Result<(), LinkError> {
-    if !installed() || (replaceable() && control("status").await? == "idle" && !current().await) {
-        install().await?;
+// Shorter than the limit of the whole connection, so that the installed service can still attach.
+const APPROVAL: Duration = Duration::from_secs(90);
+
+// An update that is refused, fails or gets no answer leaves the installed service in use.
+async fn update(installing: impl Future<Output = Result<(), LinkError>>, limit: Duration) {
+    match timeout(limit, installing).await {
+        Ok(Ok(())) => log::info!("the VPN routing service was updated"),
+        Ok(Err(error)) => log::warn!("the VPN routing service was not updated: {error}"),
+        Err(_) => log::warn!("the VPN routing service was not updated: no approval in time"),
+    }
+}
+
+// Only an idle service is replaced: a held adapter keeps its kill switch. Only the operator's own
+// connection asks for approval: a prompt that nobody expects must not appear.
+async fn prepare(started_by: StartedBy) -> Result<(), LinkError> {
+    if !installed() {
+        return install().await;
+    }
+    if matches!(started_by, StartedBy::Operator)
+        && replaceable()
+        && control("status").await? == "idle"
+        && !current().await
+    {
+        update(install(), APPROVAL).await;
     }
     Ok(())
 }
 
 pub(super) async fn acquire(port: u16, options: &Options) -> Result<Channel, LinkError> {
-    prepare().await?;
+    prepare(options.started_by).await?;
     let (reply, mut stream) = call(serde_json::json!({
         "action":"attach",
         "scope":[options.hub, options.caller],
@@ -150,7 +171,26 @@ impl Route {
 
 #[cfg(test)]
 mod tests {
-    use super::{REVISION, outdated};
+    use super::{Duration, LinkError, REVISION, outdated, update};
+
+    struct Prompt<'a>(&'a std::cell::Cell<bool>);
+    impl Drop for Prompt<'_> {
+        fn drop(&mut self) {
+            self.0.set(true);
+        }
+    }
+
+    #[tokio::test]
+    async fn an_unanswered_update_ends_and_closes_its_prompt() {
+        let closed = std::cell::Cell::new(false);
+        let prompt = Prompt(&closed);
+        let unanswered = async move {
+            let _open = prompt;
+            std::future::pending::<Result<(), LinkError>>().await
+        };
+        update(unanswered, Duration::from_millis(20)).await;
+        assert!(closed.get());
+    }
 
     #[test]
     fn a_service_older_than_the_carried_one_is_outdated() {

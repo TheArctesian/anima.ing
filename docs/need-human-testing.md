@@ -12679,6 +12679,7 @@ The automated tests use a local relay and a simulated purchase. Check the deskto
    - Check the installer on macOS, systemd Linux and Windows. Check the Anima OS image boots with an idle service and the existing Link unit can still act as an exit.
    - On Linux with UFW on and incoming traffic refused, add no rule for the adapter. Connect and verify that web pages load over IPv4 and IPv6 and that the kernel log has no `UFW BLOCK` line with `IN=tun0`.
    - On macOS and Linux, connect with a new build on a computer that has the service of an older build. Verify one OS prompt, then a connection. Disconnect, connect again and verify that there is no prompt.
+   - Repeat with the older service and cancel the prompt: verify that the VPN connects. Pause for 5 minutes and verify that the resume shows no prompt.
    - Verify custom DNS using an operator-controlled resolver. Compare the external addresses of an excluded process and a tunneled process. Verify IPv6 and DNS during a peer outage from outside the laptop.
    - Test an explicit bypass IP while connected and blocked. Check DNS and an unrelated address remain tunneled or blocked. Switch nodes and check there is no temporary direct connection.
    - Check upload and download counters during a transfer. Enable public IP display and compare against the exit. Verify no ipify lookup when disabled.
