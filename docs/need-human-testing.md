@@ -14955,6 +14955,10 @@ the hub first, then the daemon of the other computer.
 8. While an agent works on the other computer, settle its thread on the phone, and let the agent ask for an approval
    (R-933). Expect the thread under Needs you on the phone and first in the list on this computer in about
    one minute. Give the approval. Expect the thread on the shelf Settled again.
+9. With more threads than the list can show, open Code on this computer. Expect Settled at the bottom of the list without
+   a scroll. Settle a thread of this computer and one of the other computer from their rows, then open Settled. Expect both.
+10. On a hub before `markAgentThread` (0.8.43 or older), hold the pointer on a thread of the other computer. Expect Settle and
+   Snooze off, with "Update the hub to settle and snooze threads of other computers."
 ## HT-530 — Hold a key on a Mac, speak, and see the words (VC4)
 
 Status: Open. Task VC4 of [voice-control-plan.md](plans/voice-control-plan.md), VOC-001 to VOC-005, VOC-022, VOC-041, VOC-046.
