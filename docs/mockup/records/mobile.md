@@ -147,8 +147,8 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `1d729d34486893b598149e08be98b21d1a5634a3` (2026-12-26). WebKit. At 390px the message field sits above the attachment and send controls. At 320px with doubled text the three suggestions fit before interaction. A refusal preserves the draft and leaves the action visible. 39 browser checks passed across three engines.
 
-- Compared: `3ef11de441232a43a0494158812850d6443a8766` (2026-12-26, DRS-T6). Read in the source, with no browser run: since the comparison before, `RemoteToolbar.svelte` changed only in its script, which passes the way of the session to the text of "Quality". No markup and no style of a layout changed, and the mockup does not show that text.
-
 - Compared: `d494b649e3e6b6594b643581aa84ec2172a57c4f` (2026-12-27). WebKit at 320px dark and 390px light. The compact mockup places Send beside Message. The phone keeps its full-width field and now groups draft shortcuts with Attach and Send beneath it. At 320px the three icons fit without scrolling. At 390px their labels fit. Choosing a shortcut inserts editable text.
 
 - Compared: `bc6214410b80bb2df768185dc7b838f65aaf169d` (2026-12-27). At 200% text, the six controls including Session wrap below a 304px toolbar width. Verified non-overlapping touch areas at 296, 304 and 320px across WebKit, Firefox and Chromium.
+
+- Compared: `a9ecb357b742110eefd8671286554252e4e1dc4b` (2026-12-27, DRS-T6). Read in the source, with no browser run: since the comparison before, `RemoteToolbar.svelte` changed only in its script, which passes the way of the session to the text of "Quality". No markup and no style of a layout changed, and the mockup does not show that text.
