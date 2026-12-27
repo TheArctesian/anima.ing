@@ -57,6 +57,7 @@ async function create() {
 }
 
 let shared: Promise<HighlighterCore> | undefined;
+const warmed = new Set<string>();
 
 export async function highlight(text: string, language: string): Promise<ThemedToken[][] | null> {
   const label = language.trim().toLowerCase();
@@ -67,6 +68,12 @@ export async function highlight(text: string, language: string): Promise<ThemedT
   try {
     const engine = await (shared ??= create());
     if (!engine.getLoadedLanguages().includes(lang)) await engine.loadLanguage(grammars[lang as keyof typeof grammars]());
+    // Compile the first scanner before applying the grammar to user text. A cold
+    // scanner can spend the first line's time budget compiling patterns on WebKit.
+    if (!warmed.has(lang)) {
+      engine.codeToTokens('value = 1', { lang, theme: 'anima' });
+      warmed.add(lang);
+    }
     const { tokens } = engine.codeToTokens(text, { lang, theme: 'anima' });
     // A grammar may normalise line endings. Preserve the exact selectable source.
     if (tokens.length !== lines.length || tokens.some((row, i) => row.map(token => token.content).join('') !== lines[i])) return null;

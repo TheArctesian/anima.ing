@@ -14,11 +14,6 @@
   }
 
   const { language, text, streaming = false }: Props = $props();
-  const labels = new Map(Object.entries({
-    ts: 'TypeScript', typescript: 'TypeScript', js: 'JavaScript', javascript: 'JavaScript',
-    py: 'Python', python: 'Python', json: 'JSON', html: 'HTML', css: 'CSS', sql: 'SQL',
-    tsx: 'TSX', jsx: 'JSX', diff: 'Diff', patch: 'Patch', rust: 'Rust', sh: 'Shell', bash: 'Bash',
-  }));
   let wrap = $state(false);
   const wrapWords = $derived(wrap ? 'Disable line wrap' : 'Wrap lines');
 </script>
@@ -26,7 +21,7 @@
 <!-- A fenced code block (03 section A.4.1): the language on the left, Wrap and Copy on the right, then the code. -->
 <div class="block">
   <div class="head">
-    {#if language !== ''}<span class="language">{labels.get(language.toLowerCase()) ?? language}</span>{/if}
+    {#if language !== ''}<span class="language">{language}</span>{/if}
     <div class="actions" role="group" aria-label="Code block actions">
       <!-- Fidelity 15: 24 px buttons with 12 px icons; the tooltip says what a press does, the name and the pressed state say the setting. -->
       <Tooltip text={wrapWords}>
@@ -77,7 +72,7 @@
     border-radius: var(--radius-panel);
     background: var(--surface-sunken);
     direction: ltr;
-    line-height: var(--code-composer-leading, 1.625);
+    line-height: 1.625;
   }
 
   .head {

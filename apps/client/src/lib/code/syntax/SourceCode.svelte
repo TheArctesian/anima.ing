@@ -35,7 +35,7 @@
 {/if}
 
 <style>
-  .patch { pointer-events: none; }
+  .patch { display: block; }
 
   .patch > span {
     display: inline-block;

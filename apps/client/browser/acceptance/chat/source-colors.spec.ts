@@ -33,6 +33,7 @@ for (const [width, theme] of [[1280, 'dark'], [390, 'light'], [320, 'dark']] as 
     await expect(blocks.first().locator('.syntax')).toBeVisible();
     expect(await blocks.allTextContents()).toEqual([snippet, patch, literal]);
     await expect(page.getByRole('button', { name: 'Not a control' })).toHaveCount(0);
+    await expect(page.getByText('ts', { exact: true })).toBeVisible();
     const colors = await blocks.first().locator('.syntax span').evaluateAll(spans =>
       new Set(spans.map(span => getComputedStyle(span).color)).size);
     expect(colors).toBeGreaterThanOrEqual(3);
@@ -46,7 +47,7 @@ for (const [width, theme] of [[1280, 'dark'], [390, 'light'], [320, 'dark']] as 
     }
     await expect(page.getByRole('button', { name: 'Copy code', exact: true })).toHaveCount(3);
     await page.evaluate(() => document.fonts.ready);
-    await diff.scrollIntoViewIfNeeded();
+    await blocks.first().scrollIntoViewIfNeeded();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await page.screenshot({ path: info.outputPath('source.png'), scale: 'css', animations: 'disabled' });
     expect(watch.pageErrors).toEqual([]);
