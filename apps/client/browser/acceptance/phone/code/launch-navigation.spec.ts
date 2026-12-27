@@ -52,8 +52,15 @@ async function protectDraft(page: Page, width: number, size: string, theme: stri
     await Promise.all(node.getAnimations().map(animation => animation.finished));
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   });
-  await target(button('Cancel'));
-  await target(button('Discard draft'));
+  for (const name of ['Cancel', 'Discard draft']) {
+    const action = button(name);
+    await target(action);
+    expect(await action.evaluate(node => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size;
+    })).toBe(1);
+  }
   await capturePhone(page, width, 'discard.png');
   if (draft) await page.keyboard.press('Escape');
   else await button('Cancel').tap();
