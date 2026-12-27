@@ -1,4 +1,5 @@
-import type { Locator, Page } from '@playwright/test';
+import { followUps } from './follow-up-receipts';
+import type { Locator } from '@playwright/test';
 import { expect, test } from '../../../test-hub';
 import { installDesktopShell } from '../../../gallery/threads/desktop-shell';
 import { EVERY_STATE } from '../../../gallery/threads/scenario';
@@ -9,39 +10,6 @@ test.use({
   hasTouch: true, signedIn: true, reducedMotion: 'reduce',
   userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148',
 });
-
-interface Submission {
-  thread: string;
-  command: string;
-  prompt: string;
-}
-
-async function followUps(page: Page, loseResponse = false) {
-  const sent: Submission[] = [];
-  const checked: string[] = [];
-  const state = { sent, checked, recorded: false };
-  await page.route(HUB_ORIGIN + '/graphql', async route => {
-    const { query, variables } = route.request().postDataJSON() as {
-      query: string; variables: { input: Submission; command: string };
-    };
-    if (query.includes('MobileRemotePrompt')) {
-      sent.push(variables.input);
-      if (loseResponse && sent.length === 1) {
-        return route.fulfill({ json: { errors: [{ message: 'Missing receipt', extensions: { code: 'INTERNAL' } }] } });
-      }
-      const receipt = { command: variables.input.command, state: sent.length === 1 ? 'refused' : 'delivered', cause: null };
-      return route.fulfill({ json: { data: { sendAgentThreadPrompt: receipt } } });
-    }
-    if (!query.includes('MobileRemoteCommand')) return route.fallback();
-    checked.push(variables.command);
-    if (loseResponse && sent.length === 1) {
-      return route.fulfill({ json: { errors: [{ message: 'Missing receipt', extensions: { code: 'INTERNAL' } }] } });
-    }
-    const receipt = { command: variables.command, state: state.recorded ? 'recorded' : 'delivered', cause: null };
-    await route.fulfill({ json: { data: { agentThreadCommand: receipt } } });
-  });
-  return state;
-}
 
 async function touchTarget(button: Locator) {
   await button.scrollIntoViewIfNeeded();
@@ -281,5 +249,38 @@ test('DS-14: session and draft controls reflow without collisions at double text
   }
   await menu.tap();
   await expect(page.getByRole('dialog', { name: 'Session controls' })).toBeVisible();
+  expect(watch.pageErrors).toEqual([]);
+});
+
+test('DS-14: a refused phone draft still has a readable way back at double text size', async ({ page, context, watch }, info) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await installDesktopShell(context, EVERY_STATE);
+  await installCodeAnswers(context);
+  const state = await followUps(page);
+  await page.goto('/code?thread=attention');
+  const actions = page.getByRole('region', { name: 'Thread actions' });
+  const input = actions.getByRole('textbox', { name: 'Follow-up' });
+  const send = actions.getByRole('button', { name: 'Send follow-up' });
+  await input.fill('Run tests');
+  await page.evaluate(async () => {
+    document.documentElement.style.fontSize = '200%';
+    await document.fonts.ready;
+  });
+  await send.tap();
+  const status = actions.getByRole('status');
+  await expect(status).toContainText('refused the action');
+  await page.screenshot({ path: info.outputPath('recovery.png'), scale: 'css', animations: 'disabled' });
+  await expect(status).toContainText('Edit and resend');
+  await expect(input).toHaveValue('Run tests');
+  await expect(input).toBeEditable();
+  await expect(send).toBeEnabled();
+  await expect(actions.getByRole('button', { name: /Retry same|Check follow-up status/ })).toHaveCount(0);
+  const bar = page.getByRole('navigation', { name: 'Main' });
+  expect(await status.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(
+    await bar.evaluate(el => el.getBoundingClientRect().top),
+  );
+  await expect(page.locator('.conversation-history')).toBeInViewport({ ratio: 0.99 });
+  await input.fill('Check tests');
+  expect(state.sent).toHaveLength(1);
   expect(watch.pageErrors).toEqual([]);
 });
