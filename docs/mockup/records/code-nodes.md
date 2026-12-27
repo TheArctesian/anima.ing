@@ -36,3 +36,5 @@
 - Compared: `bba2f0dbd` (2026-12-24, MA-8), the merge of `dev` and of `bots/th233-draft-card` into `ux/odometer`, by source and component tests. The node view stops its timers when a different page is in view. The layout did not change.
 
 - Compared: `b3b412f015129e5113dd8a551f33a9850c1d90d2` (2026-12-28, DS-14). Compared the Nodes mockup workspace selector and Mobile device inventory with the phone entry from Project & agent and History. WebKit at 360 px shows Back, Refresh and trailing chevrons without desktop window controls. With no workspace the disabled selector reads None at 320 px and doubled text. At 360 px the Windows desktop still shows three window buttons. The prompt reaches the lower edge of the initial phone view and needs separate keyboard and scroll verification.
+
+- Compared: `3ea9ce4fcfcafe79bd9ab9bdd88e4dc8e7dd387e` (2026-12-28, DS-14). Reviewed the Nodes prompt in WebKit after the lower edge follow-up. At 360 px the disabled composer now clears navigation. With doubled text and the synthetic keyboard viewport, the focused prompt stays visible while typing. Real keyboard behavior remains to be checked on devices.
