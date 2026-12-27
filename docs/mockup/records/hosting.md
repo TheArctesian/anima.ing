@@ -304,3 +304,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `64beece94d0c12211ee105da0d6bb38207a325cf` (2026-12-26). WebKit. At 320px with doubled text, each requirement now sits above its value. The 390px and desktop drawers retain two columns. TCP and UDP values stay distinct. 9 browser checks passed across three engines.
 
 - Compared: `8bf025a658022f248f11b88919704d6d0e8a18c6` (2026-12-26). WebKit. The 320px sheet at doubled text keeps PostgreSQL on one line clear of Close. The close target measures at least 44px. At 1024px the sheet closes by keyboard. At 1440px the light inspector remains beside the list. 15 browser checks passed across three engines.
+
+- Compared: `4c3492fe41974b18f919ffe519dd2ad47622bf18` (2026-12-27). WebKit. After a failed recheck, the stale status and authenticator field disappear. A mismatched review leaves Refresh status reachable on the phone. Only the matching plan restores the empty code field. 6 browser checks passed across three engines.

@@ -50,6 +50,7 @@
       if (active !== generation) return;
       const next = result.ok ? result.value.catalogueOverrideReview : null;
       if (next?.id !== id || (request !== null && !sameReview(request, next))) {
+        readbackRequired = true;
         failure = 'The Hub could not confirm the exact review. Try reading it again.';
         return;
       }
@@ -62,7 +63,7 @@
   }
 
   async function check(current: Review): Promise<void> {
-    if (busy || current.state !== 'PENDING_REVIEW' || current.blocker !== 'OPERATOR_APPROVAL_REQUIRED') return;
+    if (busy || readbackRequired || current.state !== 'PENDING_REVIEW' || current.blocker !== 'OPERATOR_APPROVAL_REQUIRED') return;
     const active = generation;
     busy = true;
     failure = '';
@@ -72,7 +73,10 @@
       if (active !== generation) return;
       const next = answer.ok ? answer.value.checkCatalogueOverrideAdmission : null;
       if (next !== null && sameReview(current, next)) request = next;
-      else failure = 'The check could not be confirmed. Read the review before checking again.';
+      else {
+        readbackRequired = true;
+        failure = 'The check could not be confirmed. Refresh status before checking again.';
+      }
     } finally {
       if (active === generation) busy = false;
     }
@@ -135,29 +139,32 @@
     </dl>
     <section class="admission" aria-labelledby="override-admission-title">
       <h3 id="override-admission-title">Machine admission</h3>
-      <p class="check-state" role="status">{exact.admission.state === 'CHECKED' && !fresh ? 'Check expired' : enumWords(exact.admission.state)}
-        {#if exact.admission.reason !== null} · {enumWords(exact.admission.reason)}{/if}
-      </p>
-      {#if exact.state === 'PENDING_REVIEW' && exact.blocker === 'OPERATOR_APPROVAL_REQUIRED'}
-        <p>{exact.admission.state === 'CHECKED' && !fresh ? 'Check the machine again before approval.' : 'The check reserves no resources and starts no install.'}</p>
+      {#if readbackRequired}
+        <p role="alert">{failure}</p>
+      {:else}
+        <p class="check-state" role="status">{exact.admission.state === 'CHECKED' && !fresh ? 'Check expired' : enumWords(exact.admission.state)}
+          {#if exact.admission.reason !== null} · {enumWords(exact.admission.reason)}{/if}
+        </p>
+        {#if exact.state === 'PENDING_REVIEW' && exact.blocker === 'OPERATOR_APPROVAL_REQUIRED'}
+          <p>{exact.admission.state === 'CHECKED' && !fresh ? 'Check the machine again before approval.' : 'The check reserves no resources and starts no install.'}</p>
+        {/if}
+        {#if exact.admission.readAt !== null}<p>Observed <time datetime={exact.admission.readAt}>{timestamp(exact.admission.readAt, 'medium')}</time></p>{/if}
+        {#if exact.admission.expiresAt !== null}<p>Valid until <time datetime={exact.admission.expiresAt}>{timestamp(exact.admission.expiresAt, 'medium')}</time></p>{/if}
       {/if}
-      {#if exact.admission.readAt !== null}<p>Observed <time datetime={exact.admission.readAt}>{timestamp(exact.admission.readAt, 'medium')}</time></p>{/if}
-      {#if exact.admission.expiresAt !== null}<p>Valid until <time datetime={exact.admission.expiresAt}>{timestamp(exact.admission.expiresAt, 'medium')}</time></p>{/if}
       {#if exact.state === 'PENDING_REVIEW' && exact.blocker === 'OPERATOR_APPROVAL_REQUIRED' && exact.admission.state !== 'CHECKING'}
-        <FormButton tone="secondary" {busy} onclick={() => void check(exact)}>Check machine</FormButton>
+        <FormButton reflow tone="secondary" {busy} disabled={readbackRequired} onclick={() => void check(exact)}>Check machine</FormButton>
       {/if}
     </section>
     {#if exact.state === 'PENDING_REVIEW' && exact.blocker === 'OPERATOR_APPROVAL_REQUIRED' && fresh && !readbackRequired}
       <form onsubmit={(event) => void approve(event, exact)}>
         <label for="override-totp">Authenticator code</label>
         <Input id="override-totp" disabled={busy} type="text" autocomplete="one-time-code" inputmode="numeric" pattern={'[0-9]{6}'} maxlength={6} bind:value={code} required mono />
-        <FormButton tone="primary" type="submit" {busy}>Approve and queue apply</FormButton>
+        <FormButton reflow tone="primary" type="submit" {busy}>Approve and queue apply</FormButton>
       </form>
     {:else if exact.blocker === 'HOSTED_APPROVAL_UNAVAILABLE'}
       <p>Hosted Hubs can track this request. Machine admission and approval require a self-hosted Hub.</p>
     {/if}
-    {#if failure !== ''}<p role="alert">{failure}</p>{/if}
-    <FormButton tone="ghost" {busy} onclick={() => void read(exact.id, generation)}>Refresh status</FormButton>
+    <FormButton reflow tone={readbackRequired ? 'secondary' : 'ghost'} {busy} onclick={() => void read(exact.id, generation)}>Refresh status</FormButton>
   </section>
 {/if}
 
