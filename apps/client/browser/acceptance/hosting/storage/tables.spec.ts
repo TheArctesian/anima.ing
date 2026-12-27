@@ -188,3 +188,32 @@ test('HOST-020: the last network member scrolls clear of the phone navigation at
   await page.screenshot({ path: test.info().outputPath('last.png'), scale: 'css', animations: 'disabled' });
   expect(watch.pageErrors).toEqual([]);
 });
+
+test('HOST-020: a resize and scroll in one frame keeps the last member above navigation', async ({ page, watch }) => {
+  await page.setViewportSize({ width: 320, height: 650 });
+  await page.addInitScript(() => localStorage.setItem('anima.typeface.ui', 'opendyslexic'));
+  await onOperations(page, ['ContainerNetworks'], route =>
+    route.fulfill({ json: { data: { containerNetworks: networks.slice().reverse() } } }));
+  await page.goto('/devices/' + DEVICE_IDS.nas + '?tab=containers');
+  const panel = page.getByRole('region', { name: 'Containers', exact: true });
+  await panel.getByRole('radio', { name: 'Networks' }).click();
+  const last = panel.getByRole('cell', { name: new RegExp(member) });
+  await expect(last).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const nav = page.getByRole('navigation', { name: 'Main', exact: true });
+  await expect.poll(() => nav.evaluate(el => {
+    const height = document.documentElement.style.getPropertyValue('--measured-phone-bar');
+    return Number.parseFloat(height) === Math.ceil(el.getBoundingClientRect().height);
+  })).toBe(true);
+  // A focus scroll can run before ResizeObserver delivers the taller bar.
+  const clearance = await last.evaluate(node => {
+    document.documentElement.style.fontSize = '200%';
+    node.scrollIntoView({ block: 'center' });
+    const bar = document.getElementById('main-nav');
+    if (!bar) throw new Error('Missing phone navigation');
+    return bar.getBoundingClientRect().top - node.getBoundingClientRect().bottom;
+  });
+  expect(clearance).toBeGreaterThanOrEqual(0);
+  await expect(last).toBeInViewport({ ratio: 1 });
+  expect(watch.pageErrors).toEqual([]);
+});

@@ -147,6 +147,10 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `1d729d34486893b598149e08be98b21d1a5634a3` (2026-12-26). WebKit. At 390px the message field sits above the attachment and send controls. At 320px with doubled text the three suggestions fit before interaction. A refusal preserves the draft and leaves the action visible. 39 browser checks passed across three engines.
 
+- Compared: `d494b649e3e6b6594b643581aa84ec2172a57c4f` (2026-12-27). WebKit at 320px dark and 390px light. The compact mockup places Send beside Message. The phone keeps its full-width field and now groups draft shortcuts with Attach and Send beneath it. At 320px the three icons fit without scrolling. At 390px their labels fit. Choosing a shortcut inserts editable text.
+
+- Compared: `bc6214410b80bb2df768185dc7b838f65aaf169d` (2026-12-27). At 200% text, the six controls including Session wrap below a 304px toolbar width. Verified non-overlapping touch areas at 296, 304 and 320px across WebKit, Firefox and Chromium.
+
 - Compared: `2840ec9ad1db72aa22e5ae8388add73f9d506871` (2026-12-27). Compared the device drawer with mobile frame 4. The separate requests section is now a counted bell beside Add. At 320 px with double text and 390 px, search stays on the same row. Requests remain accessible for devices hidden by search. All 18 browser checks and 17 phone unit tests passed. Native verification remains open.
 
 - Compared: `746e403807601143962a297545ec43ba668c7861` (2026-12-27). Checked the phone Devices request bell in the 320 px WebKit layout at double text. An incomplete refresh keeps the available device alert visible with a warning. A confirmed empty inbox has a different message. All 21 browser and 18 component checks passed. Native checks remain open.

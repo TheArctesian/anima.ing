@@ -55,6 +55,19 @@ async function touchTarget(button: Locator) {
   expect(fits.height).toBeGreaterThanOrEqual(44);
 }
 
+async function checkToolbar(actions: Locator, width: number) {
+  const tools = ['Add attachment', 'Continue', 'Run tests', 'Explain', 'Send follow-up'];
+  let previous = 0;
+  for (const name of tools) {
+    const tool = actions.getByRole('button', { name, exact: true });
+    await touchTarget(tool);
+    const rect = await tool.evaluate(el => el.getBoundingClientRect().toJSON());
+    expect(rect.left).toBeGreaterThanOrEqual(previous);
+    expect(rect.right).toBeLessThanOrEqual(width);
+    previous = rect.right;
+  }
+}
+
 for (const width of [320, 390]) {
   test('DS-14: retain a refused follow-up until the corrected message is confirmed at ' + String(width) + 'px', async ({ page, context, watch }, info) => {
     await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
@@ -68,6 +81,8 @@ for (const width of [320, 390]) {
     const send = actions.getByRole('button', { name: 'Send follow-up' });
     const status = actions.getByRole('status');
     await expect(send).toBeDisabled();
+    await checkToolbar(actions, width);
+    await page.screenshot({ path: info.outputPath('composer.png'), animations: 'disabled', scale: 'css' });
     await actions.getByRole('button', { name: 'Run tests' }).tap();
     await expect(input).toHaveValue('Run tests');
     await touchTarget(send);
@@ -222,5 +237,49 @@ test('DS-14: all phone suggestions fit before a swipe and lead to the draft by k
   await page.keyboard.press('Enter');
   await expect(input).toHaveValue('Explain changes');
   await expect(input).toBeFocused();
+  expect(watch.pageErrors).toEqual([]);
+});
+
+test('DS-14: session and draft controls reflow without collisions at double text size', async ({ page, context, watch }, info) => {
+  await page.setViewportSize({ width: 420, height: 880 });
+  await installDesktopShell(context, EVERY_STATE);
+  await installCodeAnswers(context);
+  await page.route(HUB_ORIGIN + '/graphql', async route => {
+    const { query } = route.request().postDataJSON() as { query: string };
+    if (!query.includes('MobileRemoteControl')) return route.fallback();
+    const offer = {
+      process: 'p1', revision: 1, actions: ['prompt', 'stop'], requests: [],
+      stopTargets: [{ kind: 'end', process: 'p1', turn: null }],
+    };
+    await route.fulfill({ json: { data: { agentThreadControl: { thread: 'attention', offer } } } });
+  });
+  await page.goto('/code?thread=attention');
+  const actions = page.getByRole('region', { name: 'Thread actions' });
+  const menu = actions.getByRole('button', { name: 'Session controls' });
+  await expect(menu).toBeVisible();
+  await page.evaluate(async () => {
+    document.documentElement.style.fontSize = '200%';
+    await document.fonts.ready;
+  });
+  const footer = page.locator('.composer-footer');
+  const inset = await actions.evaluate(el => el.clientWidth) - await footer.evaluate(el => el.clientWidth);
+  for (const width of [296, 304, 320]) {
+    await actions.evaluate((el, size) => { el.style.inlineSize = String(size) + 'px'; }, inset + width);
+    await expect(footer).toHaveJSProperty('clientWidth', width);
+    const tools = footer.getByRole('button');
+    await expect(tools).toHaveCount(6);
+    const boxes = await tools.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
+    for (const [i, box] of boxes.entries()) {
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      for (const other of boxes.slice(i + 1)) {
+        expect(box.right <= other.left || other.right <= box.left || box.bottom <= other.top || other.bottom <= box.top).toBe(true);
+      }
+    }
+    expect(boxes[2].top > boxes[0].bottom).toBe(width < 304);
+    await page.screenshot({ path: info.outputPath('session-' + String(width) + '.png'), animations: 'disabled', scale: 'css' });
+  }
+  await menu.tap();
+  await expect(page.getByRole('dialog', { name: 'Session controls' })).toBeVisible();
   expect(watch.pageErrors).toEqual([]);
 });
