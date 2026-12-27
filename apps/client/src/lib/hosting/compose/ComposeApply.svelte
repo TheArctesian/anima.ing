@@ -42,6 +42,7 @@
   const unresolved = new SvelteSet<string>();
   let directReceipt = $state(false);
   let editor = $state<HTMLFieldSetElement>();
+  let tracking = $state<HTMLDivElement>();
   let trackId = $state('');
   let pull = $state(true);
   let keepPrevious = $state(true);
@@ -88,11 +89,11 @@
       // The tracking field stays available while the device list refreshes.
       if (!open || request !== targetRead) return;
       const active = document.activeElement;
-      if (active === initialFocus || active === document.body) {
+      if (tracking?.contains(active) && active instanceof HTMLElement) {
+        // The editor appears above the tracking field. Leave the focus ring clear of the footer.
+        active.scrollIntoView?.({ block: 'center', inline: 'nearest' });
+      } else if (active === initialFocus || active === document.body) {
         (editor?.querySelector('select') ?? refresh?.querySelector('button'))?.focus();
-      } else if (active instanceof HTMLElement && active.closest('.track')) {
-        // Inserting the editor above the tracking controls can push them under the footer.
-        active.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
       }
     }
   }
@@ -290,7 +291,7 @@
       {/if}
       <details>
         <summary>Track an apply</summary>
-        <div class="track">
+        <div class="track" bind:this={tracking}>
           <label class="field">Apply ID<Input bind:value={trackId} /></label>
           <FormButton size="sm" busy={reading} aria-disabled={sending || trackId.trim() === ''} onclick={() => void readStatus(trackId)}>Check status</FormButton>
         </div>
