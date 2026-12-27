@@ -49,6 +49,7 @@ async function help(page: Page): Promise<void> {
   const links = test.info().project.name === 'webkit' ? 'Alt+' : '';
   await page.keyboard.press(links + 'Tab');
   await expect(hosting).toBeFocused();
+  await expect(page.locator('details .region').filter({ has: hosting })).toHaveCSS('opacity', '1');
   await page.screenshot({ path: test.info().outputPath('help.png'), animations: 'disabled' });
   await page.keyboard.press(links + 'Shift+Tab');
   await expect(disclosure).toBeFocused();
@@ -127,8 +128,10 @@ for (const [width, theme] of [[390, 'light'], [1024, 'dark']] as const) {
       }
       await toggle.tap();
       await expect(link).toHaveAttribute('href', '/hosting/models');
+      await expect(page.locator('details .region').filter({ has: link })).toHaveCSS('opacity', '1');
       await link.tap({ trial: true });
       await expect(link).toBeInViewport({ ratio: 1 });
+      await page.screenshot({ path: test.info().outputPath('setup.png'), animations: 'disabled' });
       await toggle.tap();
       await expect(link).toBeHidden();
       await refresh.tap();
