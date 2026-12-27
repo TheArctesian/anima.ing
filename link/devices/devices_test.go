@@ -147,9 +147,9 @@ func TestLNK005ADeviceKeyIsPermittedFor180Days(t *testing.T) {
 	if !store.Permits(laptop) {
 		t.Error("the key is refused on day 179")
 	}
-	today = day.Add(181 * days)
+	today = day.Add(180 * days)
 	if store.Permits(laptop) {
-		t.Error("the key is permitted on day 181")
+		t.Error("the key is permitted at its expiry time, on day 180")
 	}
 }
 

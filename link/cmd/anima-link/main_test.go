@@ -181,6 +181,16 @@ func TestTheDeviceProgramGivesALocalPortThatReachesTheHub(t *testing.T) {
 		}
 		time.Sleep(200 * time.Millisecond)
 	}
+	for {
+		listed, _ := hub.ctl(t, "devices.list")
+		if strings.Contains(listed, `"path":"direct"`) {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("LNK-006: devices.list = %s, want a direct path for the connected device", listed)
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
 }
 
 func TestADeviceWithNoHubSaysThatItNeedsAnInvite(t *testing.T) {
@@ -250,6 +260,9 @@ func TestLNK003TheOperatorMakesAnInviteAndADeviceJoinsWithIt(t *testing.T) {
 	if again != 1 || !strings.Contains(errs.String(), "did not answer") {
 		t.Errorf("a second join with the same invite: exit %d, %q", again, errs.String())
 	}
+	if listed, _ := hub.ctl(t, "devices.list"); strings.Count(listed, `"key":`) != 1 {
+		t.Errorf("devices.list after two uses of one invite = %s, want one device", listed)
+	}
 
 	for _, shown := range []string{hub.log.String(), out.String(), errs.String()} {
 		if strings.Contains(shown, invite.Invite) || strings.Contains(shown, invite.Invite[15:40]) {
@@ -278,25 +291,6 @@ func TestLNK003TheOperatorCancelsAnInvite(t *testing.T) {
 	var errs output
 	if code := run(context.Background(), []string{"join", "-state", stateDir(t)}, stdio{strings.NewReader(invite.Invite), io.Discard, &errs}); code != 1 {
 		t.Errorf("join with a cancelled invite: exit %d", code)
-	}
-}
-
-func TestLNK006TheOperatorSeesThePathOfEachDevice(t *testing.T) {
-	hub := startHub(t)
-	_, local := startDevice(t, hub)
-	if _, err := (&http.Client{Timeout: 30 * time.Second}).Get("http://" + local); err != nil {
-		t.Fatal(err)
-	}
-	deadline := time.Now().Add(30 * time.Second)
-	for {
-		listed, _ := hub.ctl(t, "devices.list")
-		if strings.Contains(listed, `"path":"direct"`) {
-			return
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("devices.list = %s, want a direct path for the connected device", listed)
-		}
-		time.Sleep(200 * time.Millisecond)
 	}
 }
 
