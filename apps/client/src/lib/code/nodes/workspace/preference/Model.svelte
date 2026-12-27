@@ -1,6 +1,6 @@
 <script lang="ts">
   import CodeIcon from '../../../icons/CodeIcon.svelte';
-  import '../../../mobile/disclosure.css';
+  import '../../../mobile/disclosure/summary.css';
   import { useHub } from '$lib/hub/context';
   import { nodeCodeApi } from '../../api';
   import { discoverModels } from './discovery';

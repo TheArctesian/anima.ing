@@ -1,6 +1,6 @@
 <script lang="ts">
   import CodeIcon from '../../icons/CodeIcon.svelte';
-  import '../disclosure.css';
+  import '../disclosure/summary.css';
   import { onDestroy } from 'svelte';
   import { useHub } from '$lib/hub/context';
   import { wakeApi } from '$lib/sessions/wake/api';

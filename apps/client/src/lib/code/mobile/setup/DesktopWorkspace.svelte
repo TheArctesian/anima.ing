@@ -1,6 +1,6 @@
 <script lang="ts">
   import CodeIcon from '../../icons/CodeIcon.svelte';
-  import '../disclosure.css';
+  import '../disclosure/summary.css';
   const { prepare, disabled }: { prepare: (name: string, instruction: string) => void; disabled: boolean } = $props();
   let source = $state('');
   const value = $derived(source.trim());

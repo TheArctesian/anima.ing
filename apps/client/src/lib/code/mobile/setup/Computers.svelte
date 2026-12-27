@@ -1,6 +1,6 @@
 <script lang="ts">
   import CodeIcon from '../../icons/CodeIcon.svelte';
-  import '../disclosure.css';
+  import '../disclosure/summary.css';
   import PhoneTools from './PhoneTools.svelte';
   import { useHub } from '$lib/hub/context';
   import { programName } from '$lib/agent-threads/thread';

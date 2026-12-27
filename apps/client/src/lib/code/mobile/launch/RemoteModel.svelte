@@ -1,6 +1,6 @@
 <script lang="ts">
   import CodeIcon from '../../icons/CodeIcon.svelte';
-  import '../disclosure.css';
+  import '../disclosure/summary.css';
   import { validRemoteModel } from '../../nodes/workspace/preference/model';
   import { useHub } from '$lib/hub/context';
   import { remoteModels } from '../api';

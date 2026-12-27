@@ -1,5 +1,5 @@
 <script lang="ts">
-  import '../disclosure.css';
+  import '../disclosure/summary.css';
   import { useHub } from '$lib/hub/context';
   import { botsApi, type HubRunner, type HubSignIn } from '../../bots/api';
   import { runnerWords } from '../../bots/runner/runner';
