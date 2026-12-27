@@ -158,3 +158,5 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 - Compared: `4a33ddf619a46a45bcb6a95e8538404fa1447931` (2026-12-27). At 390 px in WebKit the inferred patch has a diff label and distinct red and green rows beneath the TypeScript block. The wider two-file example preserves the second file heading and the signs of its changes. All 30 browser checks passed including the shared model picker.
 
 - Compared: `8b70495efea39d30a5b552f8dbd2cf2e23da57e4` (2026-12-27). At 320 px dark WebKit, the syntax and signed changes remain in the transcript, with minus and plus markers and a separate hunk line. The language labels and action buttons stay in each code header.
+
+- Compared: `ecce7fff969c70dd0df985e8e81354c7f529b377` (2026-12-28, DS-10). Compared the conversation and composer after integrating current Chat and timeline controls. At 320 px in dark WebKit the TypeScript and diff panels sit above the focused composer. The diff marks removed and added lines separately and the unknown block preserves literal text.

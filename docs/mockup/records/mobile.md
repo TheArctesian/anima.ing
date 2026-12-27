@@ -202,3 +202,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `34086d654882b38486228398d594c6f61f9756d5` (2026-12-27, MOB-019). Rechecked the phone patch card in WebKit. At 320 px with enlarged text the complete focused filename and signed counts fit between the thread heading and bottom navigation. At 390 px the chevron indicates the open file, with the patch below. The narrow Android inset case uses a simulated shell.
 
 - Compared: `8b70495efea39d30a5b552f8dbd2cf2e23da57e4` (2026-12-27). WebKit at 390 px shows both filenames and totals of +2 and −2. The second file retains literal signed source lines. At 320 px with doubled text the filename and counts wrap inside the focus outline above navigation. Phone conversations show the thread controls without desktop buttons.
+
+- Compared: `ecce7fff969c70dd0df985e8e81354c7f529b377` (2026-12-28, MOB-019). In WebKit at 390 px the full mobile patch uses muted green additions and red removals, preserving signs and filenames. The phone toolbar stays above the approval. Checked incoming phone app and store billing rows in Settings by source.

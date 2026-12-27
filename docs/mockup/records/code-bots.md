@@ -62,3 +62,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `289ff3a12dee61ed873a549ac01d310888a0155b` (2026-12-27). After the Chat settings and project draft merges, checked signed red and green rows and TypeScript in the Chromium desktop transcript and dark WebKit file viewer. Literal markup remains inert. All 39 browser and 71 unit cases passed.
 
 - Compared: `f79a044227036e687cda0a576cf2d0dbb5505017` (2026-12-27). At 390px WebKit labels the inferred diff and colors each changed line. Desktop keeps both filename pairs neutral and signed hunk content colored. All 18 checks passed after restoring the inferred label.
+
+- Compared: `ecce7fff969c70dd0df985e8e81354c7f529b377` (2026-12-28, DS-10). Checked the bot thread reference by source after the inbox merge. Custom snooze resets date fields on opening and validates future times. The bot entry point and conversation hierarchy are unchanged by patch formatting.
