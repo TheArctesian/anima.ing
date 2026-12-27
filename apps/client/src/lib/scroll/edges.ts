@@ -13,6 +13,8 @@ export function edgeFade(body: HTMLElement): () => void {
   body.addEventListener('scroll', mark, { passive: true });
   const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(mark) : undefined;
   observer?.observe(body);
+  // The content can grow while the body keeps its size, as when more rows arrive.
+  for (const content of body.children) observer?.observe(content);
   return () => {
     body.removeEventListener('scroll', mark);
     observer?.disconnect();

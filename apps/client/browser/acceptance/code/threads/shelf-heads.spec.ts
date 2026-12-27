@@ -39,3 +39,18 @@ test('TH180: the shelf Settled stays in sight under a long list, and opens to it
   await settled.click({ trial: true });
   await page.screenshot({ path: info.outputPath('open.png'), scale: 'css' });
 });
+
+test('TH180: a list that grows after it opened marks that more is below', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1280, height: 1400 });
+  await installDesktopShell(context, outsideMarked(EVERY_STATE, EVERY_STATE.rows.map((row) => String(row['id']))));
+  await page.goto('/code');
+  const list = page.getByRole('region', { name: 'Threads' });
+  await expect(list.getByText('Review the sign-in flow', { exact: true })).toBeVisible();
+  await expect(list).not.toHaveAttribute('data-more-below');
+  await list.getByRole('list', { name: 'Threads' }).evaluate((node) => {
+    const late = document.createElement('li');
+    late.style.cssText = 'flex: none; block-size: 2000px';
+    node.prepend(late);
+  });
+  await expect(list).toHaveAttribute('data-more-below');
+});
