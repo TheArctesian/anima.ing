@@ -37,3 +37,7 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `672015296a2883e3e1ba6127b8c9f87b94045597` (2026-12-27). Reviewed iPhone and Android Code conversations at 390 and 360 using mobile user agents. The thread toolbar clears the screen edge, with no desktop frame. Checked refusal recovery and doubled text against the phone bar. All 57 checks passed on the refreshed candidate.
 
 - Compared: `218b02881517fe6179dd3aa1c5a3656e7854635a` (2026-12-27). Compared 360 and 390 phone conversations in Chromium and the 390 WebKit thread on dev 81affeb048. The toolbar has no window controls. At 320 the refused message and retry guidance stay above navigation. All 57 phone checks passed. The separate direct sessions toolbar from cancelled train 406cf45ba1 is absent from this revision.
+
+- Compared: `00115d314e6b1be6217ddd00c0be297c5de17fdb` (2026-12-27). Reviewed Chat source and signed patches at 1280 and 390 and the dark workspace viewer in WebKit. Source tokens stay legible, patch signs and red and green tints distinguish lines, and the unknown fence stays literal. Chromium, Firefox and WebKit passed 39 checks including text selection and narrow layouts.
+
+- Compared: `289ff3a12dee61ed873a549ac01d310888a0155b` (2026-12-27). After the Chat settings and project draft merges, checked signed red and green rows and TypeScript in the Chromium desktop transcript and dark WebKit file viewer. Literal markup remains inert. All 39 browser and 71 unit cases passed.
