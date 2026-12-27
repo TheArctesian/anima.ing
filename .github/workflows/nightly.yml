@@ -98,7 +98,7 @@ jobs:
           set -eu
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            build-essential curl file pkg-config patchelf bison flex zlib1g-dev libssl-dev libxdo-dev \
+            build-essential nasm curl file pkg-config patchelf bison flex zlib1g-dev libssl-dev libxdo-dev \
             libwebkit2gtk-4.1-dev libsoup-3.0-dev librsvg2-dev libdbus-1-dev libayatana-appindicator3-dev \
             meson ninja-build python3 dpkg-dev libdrm-dev libxkbcommon-dev libwayland-dev \
             libjansson-dev libpixman-1-dev libgnutls28-dev nettle-dev libgmp-dev libturbojpeg0-dev xkb-data

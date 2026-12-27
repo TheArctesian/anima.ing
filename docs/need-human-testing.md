@@ -33,6 +33,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-532 | The picture of a VNC session as video, on a slow path and in each window (DRS-T5) | A Mac or a Linux computer that is shown, a second computer far from it with the app of this change (macOS, and Windows if you have it), a hub of this change that uses the gateway of Anima | Open |
 | HT-528 | A computer stays awake by its device setting, with no desktop application (R-939) | A MacBook, a Linux desktop and a Linux server with the system unit, each with the daemon of this change, a hub of this change | Open |
 | HT-519 | The import of a server that an own cloud account has already (CVM-T3) | An account at one provider with a server that Anima did not make (some cents), a hub with this change and a link | Open |
 | HT-518 | The limits of an own cloud account, the automatic delete and the prices of Amazon Web Services (CVM-T2) | An account at Hetzner Cloud and one at Amazon Web Services (some cents each), a hub with this change and a link | Open |
@@ -15113,3 +15114,29 @@ Make a check with the name `Delete me` on a device for each of steps 2 and 4.
 4. Turn the switch on, start a new session, and give the same order. Expect a question that names the tool and the
    check. Decline it. Expect that the check stays.
 5. Turn the switch off. Expect "Saved. Ask before destructive actions: off."
+
+## HT-532 — The picture of a VNC session as video (DRS-004 to DRS-007)
+
+Status: Open. Task DRS-T5 of [direct-sessions-plan.md](plans/direct-sessions-plan.md); R-972, R-973.
+
+What is built: the gateway of Anima sends large changes of the screen as H.264 (`crates/anima-gateway/src/frames/`, `crates/session-video/`), and copies
+the parts that moved (`crates/anima-gateway/src/screen/moving.rs`). The client decodes it in its window (`apps/client/src/lib/sessions/tunnel/video/`).
+
+What the gates did not cover: WebKit on macOS, WebView2 on Windows, a real screen, and a real path that is long and slow. The tests use a device of the test, a
+path with a limit, and a decoder of the test. The code of the client also played a recorded stream in WebKitGTK on one computer.
+
+1. On the computer that is far away, open a VNC session to the other computer. Expected: the picture comes, and text that is still is sharp.
+2. Take a window of the shown computer and move it in circles for 30 seconds. Look at "Quality" in the session bar. Expected: the window follows the
+   pointer, and "Round trip of the frames" stays below 250 ms, or below 100 ms more than "Round trip to the hub" when that is above 150 ms.
+3. Stop the movement. Expected: in one second, the text of the window is as sharp as before.
+4. Play a video in full screen on the shown computer for one minute, and press keys in that time. Expected: the picture can be coarse, the keys
+   work at once, and the round trip goes back in two seconds after the end.
+5. Look at the colours of a window with a white, a grey and a red part, while it moves and when it is still. Expected: no change of colour that
+   you can see when it stops.
+6. Set the preset to `lossless` and do step 2 again. Expected: the session works with pictures only, and is slower.
+7. Open the same session as "View only" and do step 2 on the shown computer itself. Expected: the picture follows, and your keys and
+   your pointer do nothing on the shown computer.
+8. Do steps 1 to 3 in the app on Windows, and in the AppImage on Linux. Expected on Windows: as above. Expected on Linux: the session works; it can use
+   pictures only, because the AppImage carries no decoder (DRS-T8).
+
+Result: Open.

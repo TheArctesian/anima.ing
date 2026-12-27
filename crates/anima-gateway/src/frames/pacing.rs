@@ -39,6 +39,18 @@ pub enum Next {
     AfterAnswer,
 }
 
+impl Next {
+    /// The later of the two.
+    #[must_use]
+    pub fn and(self, other: Self) -> Self {
+        match (self, other) {
+            (Self::AfterAnswer, _) | (_, Self::AfterAnswer) => Self::AfterAnswer,
+            (Self::At(one), Self::At(two)) => Self::At(one.max(two)),
+            (Self::Now, later) | (later, Self::Now) => later,
+        }
+    }
+}
+
 /// How far behind the client is, from its answers to `sync` (RA-067).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Lag {
@@ -58,7 +70,7 @@ pub struct Pacing {
     shortest: Option<u64>,
     /// The timestamps of the unanswered frames, oldest first.
     unanswered: VecDeque<u64>,
-    /// When the latest frame was sent, and its timestamp.
+    /// When the latest frame was started, and its timestamp.
     latest: Option<(Duration, u64)>,
     answers: Answers,
     /// When the lag was last reported, and whether an answer came after it.
@@ -90,6 +102,12 @@ impl Pacing {
             .clamp(self.pace.most_unanswered, self.pace.most_on_long_path);
     }
 
+    /// The shortest answer of the last seconds, for a caller that keeps the path free (see `Rate`): the path may
+    /// have become longer since the shortest one of the session.
+    pub const fn set_shortest(&mut self, shortest: u64) {
+        self.shortest = Some(shortest);
+    }
+
     #[must_use]
     pub fn next(&self, now: Duration) -> Next {
         if self.unanswered.len() >= self.window {
@@ -108,13 +126,16 @@ impl Pacing {
     /// Each timestamp is above 0 and the one before: the client starts at 0 and answers only a
     /// timestamp that differs from its own (guacamole-common-js `Guacamole.Client`).
     pub fn send(&mut self, now: Duration) -> Option<u64> {
-        if self.next(now) != Next::Now {
-            return None;
-        }
+        (self.next(now) == Next::Now).then(|| self.sent(now, now))
+    }
+
+    /// As [`Pacing::send`], for a frame that was started when it might go, at `started`, and is ready at `now`. The
+    /// frame rate limit counts from the start.
+    pub fn sent(&mut self, started: Duration, now: Duration) -> u64 {
         let timestamp = millis(now).max(self.newest_sent().saturating_add(1));
-        self.latest = Some((now, timestamp));
+        self.latest = Some((started, timestamp));
         self.unanswered.push_back(timestamp);
-        Some(timestamp)
+        timestamp
     }
 
     /// The client's `sync` with `timestamp`, which came at `now`: it has drawn that frame and every frame
