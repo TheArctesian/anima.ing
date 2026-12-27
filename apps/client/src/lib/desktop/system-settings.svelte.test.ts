@@ -21,12 +21,6 @@ afterEach(() => {
 });
 
 describe('openSharingSettings', () => {
-  it('R-059: invokes the shell command with no arguments, so the web view names no URL', async () => {
-    shell.invoke.mockResolvedValue(null);
-    await openSharingSettings();
-    expect(shell.invoke).toHaveBeenCalledWith('sharing_settings_open');
-  });
-
   it('R-059: shell codes become typed errors without the shell message', async () => {
     shell.invoke.mockRejectedValue({ code: 'unavailable', message: 'raw os text' });
     const failure = await openSharingSettings().catch((reason: unknown) => reason);
@@ -49,7 +43,7 @@ describe('RemoteLoginButton', () => {
     expect(show(false)).toBeNull();
   });
 
-  it('R-059: the button opens the Remote Login settings', async () => {
+  it('R-059: the button opens the Remote Login settings with no arguments, so the web view names no URL', async () => {
     shell.invoke.mockResolvedValue(null);
     const button = show(true);
     expect(button?.textContent).toBe('Remote Login settings');

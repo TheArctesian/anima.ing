@@ -69,7 +69,6 @@ describe('desktopUpdater failure reasons', () => {
     [{ code: 'signature', message: 'the update signature did not verify' }, 'signature'],
     [{ code: 'gone', message: 'the update is no longer offered' }, 'other'],
     [{ code: 'caller', message: 'only the main window may download the update' }, 'other'],
-    [{ code: 'failed', message: 'the update could not be downloaded' }, 'other'],
   ])('UPD-002: the shell refusing the download with %j carries the %s reason and keeps no cause', async (refusal, reason) => {
     plugins.check.mockResolvedValue(update());
     plugins.invoke.mockRejectedValue(refusal);

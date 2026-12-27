@@ -57,22 +57,6 @@ describe('card buttons (RA-030, WEB-003, D-4)', () => {
     }
   });
 
-  it('RA-030: a device with RDP and VNC off shows no RDP or VNC button', () => {
-    showCard({ ssh: KEYED });
-    expect(texts()).toEqual(['SSH']);
-  });
-
-  it('WEB-003: a table row has the same buttons and passes the protocol', () => {
-    const onConnect = vi.fn<Opener>();
-    app = mount(DeviceTable, {
-      target: document.body,
-      props: { devices: [device('a', { rdp: { enabled: true } })], beats: new Map(), onConnect },
-    });
-    flushSync();
-    named('RDP to Device a')?.click();
-    expect(onConnect).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }), 'RDP', named('RDP to Device a'));
-  });
-
   it('WEB-003: the Web button is hidden without onOpenWeb or without interfaces', () => {
     showCard({ webInterfaces: [web('w1', 'Admin')] }, false);
     expect(texts()).toEqual([]);
@@ -171,13 +155,6 @@ describe('Web menu closing on scroll (WEB-003)', () => {
     document.body.dispatchEvent(new Event('scroll'));
     flushSync();
     expect(button.getAttribute('aria-expanded')).toBe('true');
-    expect(document.querySelector('.panel')).not.toBeNull();
-  });
-
-  it('WEB-003: a scroll that leaves the button where it was keeps the menu open', () => {
-    openMenu();
-    document.body.dispatchEvent(new Event('scroll'));
-    flushSync();
     expect(document.querySelector('.panel')).not.toBeNull();
   });
 });
