@@ -134,3 +134,5 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 - Compared: `3ae63aa3a5e4c4012a1bb29a584f3828955f6364` (2026-12-27). Compared invalid duration in WebKit and the reopened next-day picker in Chromium after the dev sync. Focus stays visible and the form opens with a fresh date. Three browser checks passed.
 
 - Compared: `e5512e9cca217172c095f397b31770e1b67a7446` (2026-12-27). Compared invalid duration in WebKit and the reopened next-day picker in Chromium after the device and Chat train. Focus stays visible and the form opens with a fresh date. Three browser checks passed.
+
+- Compared: `7de05583b54da3f480b30b6403c301a7d12d94a2` (2026-12-27). R-538. Compared the reply footer with the copy control in WebKit at 320 and 390 px. A refused clipboard write shows Could not copy beside the target. The next draft remains readable and the same target retries the original Markdown.
