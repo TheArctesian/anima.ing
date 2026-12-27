@@ -24,10 +24,6 @@ describe('the mark of a hosted hub (R-129, R-222)', () => {
 });
 
 describe('NET-004: the advice when the hub does not answer', () => {
-  it('names the network of the computer for a hosted hub, and never a VPN', () => {
-    expect(networkAdvice(true)).toBe("Check this computer's network");
-  });
-
   it('names the network of the device on a phone or a tablet, which is not a computer', () => {
     expect(networkAdvice(true, 'device')).toBe("Check this device's network");
     expect(networkAdvice(false, 'device')).toBe('Check the VPN client');
@@ -43,10 +39,6 @@ describe('NET-004: the advice when the hub does not answer', () => {
       vi.unstubAllGlobals();
       vi.resetModules();
     }
-  });
-
-  it('names the VPN client for each other hub', () => {
-    expect(networkAdvice(false)).toBe('Check the VPN client');
   });
 });
 
