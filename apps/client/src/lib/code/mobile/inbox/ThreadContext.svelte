@@ -54,6 +54,9 @@
     box-sizing: border-box;
     cursor: pointer;
   }
+  @container phone-thread (inline-size < 20rem) {
+    .context summary { margin-block-start: 0; padding-block-start: 0; }
+  }
   .context summary::-webkit-details-marker { display: none; }
   .context[open] summary :global(svg) { transform: rotate(180deg); }
   .acts { display: flex; justify-content: center; gap: var(--space-2); padding-block-start: var(--space-2); }

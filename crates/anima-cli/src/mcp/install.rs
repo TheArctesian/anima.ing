@@ -13,7 +13,7 @@ use serde::Serialize;
 
 use crate::failure::Failure;
 use crate::invocation::Invocation;
-use crate::output::Table;
+use crate::output::{Look, Table};
 use agents::{AGENTS, Agent, State, agent};
 use setup::{Action, Checked, Here, SetupError, Step, apply, check_command, state, steps};
 
@@ -235,7 +235,7 @@ impl InstallCommand {
             });
             return Ok(());
         }
-        invocation.output.note(&table(&planned).render(false));
+        invocation.output.note(&table(&planned).render(Look::PLAIN));
         invocation.prompter.confirm(if action == Action::Install {
             "Set up these agents?"
         } else {

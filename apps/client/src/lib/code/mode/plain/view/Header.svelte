@@ -11,10 +11,12 @@
 </script>
 
 {#snippet identity()}
-  <h1 title={title}>{title}</h1>
-  {#if cloud !== ''}<span class="cloud">{cloud}</span>{/if}
-  <div class="options">
-    <Menu label="Chat options" face={{ icon: 'ellipsis' }} side={{ side: 'below', align: 'end' }} {entries} {onChoose} />
+  <div class="identity">
+    <h1 title={title}>{title}</h1>
+    {#if cloud !== ''}<span class="cloud">{cloud}</span>{/if}
+    <div class="options">
+      <Menu label="Chat options" face={{ icon: 'ellipsis' }} side={{ side: 'below', align: 'end' }} {entries} {onChoose} />
+    </div>
   </div>
 {/snippet}
 
@@ -26,6 +28,8 @@
 {/if}
 
 <style>
+  .identity { display: contents; }
+
   .below {
     display: flex;
     flex: none;
@@ -34,6 +38,37 @@
   }
 
   .below h1 { flex: 1; }
+
+  /* Media queries use the browser default text size. A larger in-app
+     type scale can also put the title below the mode switch. */
+  @container conversation (width < 22rem) {
+    :global([data-switch-room] > [data-code-band]):has(.identity > .options) {
+      block-size: auto;
+      padding-block-start: var(--code-band);
+      padding-inline: var(--space-3);
+    }
+
+    h1 { flex: 1; }
+  }
+
+  @container conversation (width < 19rem) {
+    .identity:has(.cloud) {
+      display: grid;
+      flex: 1;
+      min-inline-size: 0;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+    }
+
+    .options { grid-area: 1 / 2; }
+
+    .identity .cloud {
+      grid-column: 1 / -1;
+      margin-inline-start: 0;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
 
   h1 {
     min-inline-size: 0;

@@ -30,6 +30,7 @@ fn hub_opens(protocol: &str, values: ArgValues) -> Result<(Opening, String), Ref
         timezone: "Europe/Berlin".to_owned(),
         name: "operator".to_owned(),
         audio: &[],
+        video: &[],
         values,
     };
     let (mut hub, select) = HubHandshake::new(protocol, params);

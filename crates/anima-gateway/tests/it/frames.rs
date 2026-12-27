@@ -2,6 +2,8 @@ mod budget;
 mod lag;
 mod pacing;
 mod preset;
+mod rate;
+mod soft;
 
 use anima_gateway::frames::{Formats, Preset, frame};
 use anima_gateway::screen::{Area, BYTES_PER_PIXEL, Screen, TILE};
@@ -14,21 +16,23 @@ use crate::screen::whole;
 const PNG_ONLY: Formats = Formats {
     jpeg: false,
     jpeg_quality: 80,
+    video: false,
 };
 const WITH_JPEG: Formats = Formats {
     jpeg: true,
     jpeg_quality: 80,
+    video: false,
 };
 
-pub(crate) fn send(screen: &mut Screen, client: &mut Drawn, formats: Formats, timestamp: u64) {
+pub(crate) fn send(screen: &mut Screen, client: &mut Drawn, formats: Formats) {
     let changes = screen.take_changes();
-    client.receive(&frame(screen, &changes, formats, timestamp).expect("a frame"));
+    client.receive(&frame(screen, &changes, formats).expect("a frame"));
 }
 
 fn shown(width: usize, height: usize) -> (Screen, Drawn) {
     let mut screen = Screen::new(width, height).expect("a valid size");
     let mut client = Drawn::default();
-    send(&mut screen, &mut client, PNG_ONLY, 0);
+    send(&mut screen, &mut client, PNG_ONLY);
     (screen, client.counted_from_here())
 }
 
@@ -73,13 +77,11 @@ fn text(area: Area) -> Vec<u8> {
 }
 
 #[test]
-fn a_new_screen_starts_with_its_size_and_ends_with_one_sync() {
+fn a_new_screen_starts_with_its_size() {
     let mut screen = Screen::new(300, 200).expect("a valid size");
     let mut client = Drawn::default();
-    send(&mut screen, &mut client, PNG_ONLY, 4711);
+    send(&mut screen, &mut client, PNG_ONLY);
     assert_eq!(client.opcodes.first().map(String::as_str), Some("size"));
-    assert_eq!(client.opcodes.last().map(String::as_str), Some("sync"));
-    assert_eq!(client.synced, ["4711"]);
     assert_eq!(
         (client.width, client.rgb.len()),
         (300, 300 * 200 * BYTES_PER_PIXEL)
@@ -87,10 +89,10 @@ fn a_new_screen_starts_with_its_size_and_ends_with_one_sync() {
 }
 
 #[test]
-fn nothing_changed_is_a_sync_alone() {
+fn nothing_changed_is_no_instruction() {
     let (mut screen, mut client) = shown(300, 200);
-    send(&mut screen, &mut client, PNG_ONLY, 9);
-    assert_eq!(client.opcodes, ["sync"]);
+    send(&mut screen, &mut client, PNG_ONLY);
+    assert_eq!(client.opcodes, Vec::<String>::new());
 }
 
 #[test]
@@ -105,8 +107,8 @@ fn one_colour_goes_out_as_a_fill_and_not_as_an_image() {
     screen
         .write(area, &[200, 30, 30].repeat(320 * 320))
         .expect("inside");
-    send(&mut screen, &mut client, PNG_ONLY, 1);
-    assert_eq!(client.opcodes, ["rect", "cfill", "sync"]);
+    send(&mut screen, &mut client, PNG_ONLY);
+    assert_eq!(client.opcodes, ["rect", "cfill"]);
     assert_eq!(client.rgb, whole(&screen));
     assert!(client.wire_bytes < 100, "{} bytes", client.wire_bytes);
 }
@@ -122,7 +124,7 @@ fn ra_069_a_photograph_costs_fewer_bytes_at_low_and_goes_exact_at_lossless() {
     let drawn = |preset: Preset| {
         let (mut screen, mut client) = shown(256, 256);
         screen.write(area, &photograph(area)).expect("inside");
-        send(&mut screen, &mut client, preset.formats(WITH_JPEG), 1);
+        send(&mut screen, &mut client, preset.formats(WITH_JPEG));
         (client, whole(&screen))
     };
     let (low, _) = drawn(Preset::Low);
@@ -144,7 +146,7 @@ fn text_stays_exact_even_when_the_client_draws_jpeg() {
         height: 320,
     };
     screen.write(area, &text(area)).expect("inside");
-    send(&mut screen, &mut client, WITH_JPEG, 1);
+    send(&mut screen, &mut client, WITH_JPEG);
     assert_eq!(client.images, ["image/png"]);
     assert_eq!(client.rgb, whole(&screen));
 }
@@ -163,7 +165,7 @@ fn flat_content_with_many_colours_stays_exact_when_the_client_draws_jpeg() {
         .collect();
     let (mut screen, mut client) = shown(200, 320);
     screen.write(area, &bands).expect("inside");
-    send(&mut screen, &mut client, WITH_JPEG, 1);
+    send(&mut screen, &mut client, WITH_JPEG);
     assert_eq!(client.images, ["image/png"]);
     assert_eq!(client.rgb, whole(&screen));
 }
@@ -178,13 +180,13 @@ fn a_photograph_goes_out_as_jpeg_only_when_the_client_draws_jpeg() {
     };
     let (mut screen, mut exact) = shown(256, 256);
     screen.write(area, &photograph(area)).expect("inside");
-    send(&mut screen, &mut exact, PNG_ONLY, 1);
+    send(&mut screen, &mut exact, PNG_ONLY);
     assert_eq!(exact.images, ["image/png"]);
     assert_eq!(exact.rgb, whole(&screen));
 
     let (mut screen, mut lossy) = shown(256, 256);
     screen.write(area, &photograph(area)).expect("inside");
-    send(&mut screen, &mut lossy, WITH_JPEG, 1);
+    send(&mut screen, &mut lossy, WITH_JPEG);
     assert_eq!(lossy.images, ["image/jpeg"]);
     assert!(lossy.wire_bytes < exact.wire_bytes);
     let off: usize = lossy
@@ -210,7 +212,7 @@ fn a_large_image_crosses_the_wire_in_blobs_the_hub_accepts() {
     };
     let (mut screen, mut client) = shown(512, 512);
     screen.write(area, &noise(area)).expect("inside");
-    send(&mut screen, &mut client, PNG_ONLY, 1);
+    send(&mut screen, &mut client, PNG_ONLY);
     let blobs = client
         .opcodes
         .iter()
@@ -233,14 +235,14 @@ fn near_changes_share_an_image_and_far_ones_do_not() {
     screen
         .write(pixel(10 + 2 * TILE, 10), &[0, 255, 0])
         .expect("inside");
-    send(&mut screen, &mut client, PNG_ONLY, 1);
+    send(&mut screen, &mut client, PNG_ONLY);
     assert_eq!(client.images.len(), 1);
     assert_eq!(client.rgb, whole(&screen));
 
     let (mut screen, mut client) = shown(640, 640);
     screen.write(pixel(10, 10), &[255, 0, 0]).expect("inside");
     screen.write(pixel(600, 600), &[0, 255, 0]).expect("inside");
-    send(&mut screen, &mut client, PNG_ONLY, 1);
+    send(&mut screen, &mut client, PNG_ONLY);
     assert_eq!(client.images.len(), 2);
     assert_eq!(client.rgb, whole(&screen));
 }
@@ -262,13 +264,13 @@ fn a_scroll_goes_out_as_a_copy_and_the_new_rows() {
     screen
         .write(area, &page[..area.height * row_bytes])
         .expect("inside");
-    send(&mut screen, &mut client, PNG_ONLY, 1);
+    send(&mut screen, &mut client, PNG_ONLY);
     let first = client.wire_bytes;
 
     screen
         .write(area, &page[16 * row_bytes..(16 + area.height) * row_bytes])
         .expect("inside");
-    send(&mut screen, &mut client, PNG_ONLY, 2);
+    send(&mut screen, &mut client, PNG_ONLY);
     assert!(client.opcodes.iter().any(|opcode| opcode == "copy"));
     assert_eq!(client.rgb, whole(&screen));
     let scrolled = client.wire_bytes - first;
@@ -289,11 +291,11 @@ proptest! {
         let mut screen = Screen::new(width, height).expect("a valid size");
         let mut picture = Picture::black(width, height);
         let mut client = Drawn::default();
-        for (timestamp, round) in rounds.iter().enumerate() {
+        for round in &rounds {
             for step in round {
                 apply(step, &mut screen, &mut picture);
             }
-            send(&mut screen, &mut client, PNG_ONLY, timestamp as u64);
+            send(&mut screen, &mut client, PNG_ONLY);
             prop_assert_eq!(&client.rgb, &picture.rgb);
         }
     }
