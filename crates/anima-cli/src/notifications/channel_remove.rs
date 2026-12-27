@@ -2,7 +2,7 @@ use super::channel::resolve;
 use super::documents::{ChannelDelete, channel_delete};
 use crate::failure::Failure;
 use crate::invocation::Invocation;
-use crate::output::Table;
+use crate::output::{Phrase, Table};
 
 #[derive(Debug, clap::Args)]
 pub struct DeleteArgs {
@@ -19,9 +19,11 @@ impl DeleteArgs {
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         let hub = invocation.hub()?;
         let id = resolve(&hub, &self.channel).await?;
-        invocation
-            .prompter
-            .confirm(&format!("Delete notification channel {}?", self.channel))?;
+        invocation.prompter.confirm(
+            Phrase::from("Delete notification channel ")
+                .strong(&self.channel)
+                .plain("?"),
+        )?;
         let answer = hub
             .run::<ChannelDelete>(channel_delete::Variables { id })
             .await?;

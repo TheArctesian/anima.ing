@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { expect, test } from '../../test-hub';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
 import { DEVICE_IDS, openDevices } from '../screens';
@@ -136,3 +137,93 @@ for (const [width, theme] of [[320, 'dark'], [390, 'light']] as const) {
     expect(watch.pageErrors).toEqual([]);
   });
 }
+
+function phoneKeyboard(open: boolean) {
+  const area = window.visualViewport;
+  if (!area) throw new Error('Missing phone visual viewport');
+  Object.defineProperties(area, {
+    offsetTop: { configurable: true, value: open ? 24 : 0 },
+    height: { configurable: true, value: open ? 344 : innerHeight },
+  });
+  area.dispatchEvent(new Event('resize'));
+}
+
+async function expectSearchRow(row: Locator, add: Locator) {
+  const field = await row.boundingBox();
+  const plus = await add.boundingBox();
+  if (!field || !plus) throw new Error('Missing search row');
+  expect(field.y).toBeGreaterThanOrEqual(24);
+  expect(field.y).toBe(plus.y);
+  expect(field.x + field.width).toBeLessThan(plus.x);
+}
+
+async function expectKeyboardActions(actions: Locator[]) {
+  for (const button of actions) {
+    await expect(button).toHaveText('');
+    await expect(button.locator('svg')).toBeVisible();
+    expect(await button.evaluate(node => {
+      const box = node.getBoundingClientRect();
+      const reachable = [0.1, 0.9].every(x => [0.1, 0.9].every(y =>
+        node.contains(document.elementFromPoint(box.x + box.width * x, box.y + box.height * y))));
+      return { top: box.top >= 24, bottom: box.bottom <= 368, size: Math.min(box.width, box.height) >= 44, reachable };
+    }), button.toString()).toEqual({ top: true, bottom: true, size: true, reachable: true });
+  }
+}
+
+test.describe('Devices with the phone keyboard open', () => {
+  test.use({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148' });
+  for (const [width, height, theme] of [[320, 640, 'dark'], [390, 844, 'light']] as const) {
+    test(`MOB-011: tap the filtered display above the keyboard at ${width}px`, async ({ page, hub, watch }, info) => {
+      await page.setViewportSize({ width, height });
+      await page.addInitScript(value => localStorage.setItem('anima.theme', value), theme);
+      await page.goto('/devices');
+      const search = page.getByRole('searchbox', { name: 'Search by name' });
+      const add = page.getByRole('button', { name: 'Add device', exact: true });
+      const nav = page.locator('#main-nav');
+      await expect(nav).toBeVisible();
+      await page.evaluate(async doubled => {
+        document.documentElement.style.setProperty('--safe-block-end', '34px');
+        if (doubled) document.documentElement.style.fontSize = '200%';
+        await document.fonts.ready;
+      }, width === 320);
+      const row = page.locator('.phone-search');
+      const head = page.locator('.phone-devices-head');
+      const topInset = () => head.evaluate(node => getComputedStyle(node).paddingBlockStart);
+      const originalInset = await topInset();
+      await search.tap();
+      await page.evaluate(phoneKeyboard, true);
+      await expect(nav).toBeHidden();
+      await page.keyboard.insertText('gpu-box');
+      await expect(page).toHaveURL(url => url.searchParams.get('q') === 'gpu-box');
+      await expect(page.locator('.phone-devices .dev')).toHaveCount(1);
+      await expect(search).toBeFocused();
+      const terminal = page.getByRole('button', { name: 'SSH to gpu-box' });
+      const display = page.getByRole('button', { name: 'VNC to gpu-box' });
+      await expect(display).toBeVisible();
+      await page.screenshot({ path: info.outputPath('keyboard.png'), animations: 'disabled', scale: 'css',
+        clip: { x: 0, y: 24, width, height: 344 } });
+      await expectSearchRow(row, add);
+      await expectKeyboardActions([add, terminal, display]);
+      const box = await display.boundingBox();
+      if (!box) throw new Error('Missing filtered VNC button');
+      expect(hub.recording.where({ operation: 'StartSession' })).toHaveLength(0);
+      // Touch the observed coordinates without letting a locator scroll the page.
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      await page.evaluate(phoneKeyboard, false);
+      await expect.poll(() => hub.recording.where({ operation: 'StartSession' }).length).toBe(1);
+      await page.getByRole('button', { name: 'Back to app' }).tap();
+      await expect(nav).toBeVisible();
+      await expect(search).toHaveValue('gpu-box');
+      const session = page.getByRole('tab', { name: 'gpu-box VNC' });
+      await expect(session).toBeVisible();
+      await expect.poll(topInset).toBe(originalInset);
+      const sessionEnd = await session.evaluate(node => node.getBoundingClientRect().bottom);
+      expect(await row.evaluate(node => node.getBoundingClientRect().top)).toBeGreaterThanOrEqual(sessionEnd);
+      await page.screenshot({ path: info.outputPath('returned.png'), animations: 'disabled', scale: 'css' });
+      const starts = hub.recording.where({ operation: 'StartSession' });
+      expect(starts).toHaveLength(1);
+      expect(starts[0]?.variables).toMatchObject({ input: { deviceId: DEVICE_IDS.gpuBox, protocol: 'VNC' } });
+      expect(watch.pageErrors).toEqual([]);
+    });
+  }
+});
