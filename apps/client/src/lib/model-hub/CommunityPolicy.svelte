@@ -51,4 +51,16 @@
   .error {
     color: var(--status-down-text);
   }
+
+  @media (max-width: 767.98px) {
+    .policy { overflow-wrap: anywhere; }
+    .policy :global([role="switch"]::before) {
+      content: '';
+      position: absolute;
+      inset: 50% auto auto 50%;
+      translate: -50% -50%;
+      min-block-size: max(100%, var(--target-min-touch));
+      min-inline-size: max(100%, var(--target-min-touch));
+    }
+  }
 </style>

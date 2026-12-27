@@ -151,5 +151,21 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `bc6214410b80bb2df768185dc7b838f65aaf169d` (2026-12-27). At 200% text, the six controls including Session wrap below a 304px toolbar width. Verified non-overlapping touch areas at 296, 304 and 320px across WebKit, Firefox and Chromium.
 
+- Compared: `2840ec9ad1db72aa22e5ae8388add73f9d506871` (2026-12-27). Compared the device drawer with mobile frame 4. The separate requests section is now a counted bell beside Add. At 320 px with double text and 390 px, search stays on the same row. Requests remain accessible for devices hidden by search. All 18 browser checks and 17 phone unit tests passed. Native verification remains open.
+
+- Compared: `746e403807601143962a297545ec43ba668c7861` (2026-12-27). Checked the phone Devices request bell in the 320 px WebKit layout at double text. An incomplete refresh keeps the available device alert visible with a warning. A confirmed empty inbox has a different message. All 21 browser and 18 component checks passed. Native checks remain open.
+
+- Compared: `09cd8930dc26cf2e20407c80126e8650c6547690` (2026-12-27, MOB-015). WebKit phone list filtered to gpu-box. Search and Add remain together at 320px dark with 200% text and 390px light. At 320px SSH and VNC move below uptime and above the readings, clear of the bottom navigation. Readings continue below the fold. At 390px both shortcuts fit beside the name and readings.
+
+- Compared: `c9811d24acce503580494cb7ccb77968eabf611e` (2026-12-27). WebKit. At 390px search and Add share the first row. At 320px with enlarged text Reload history clears the phone navigation. 27 browser checks passed across three engines.
+
+- Compared: `7c8fab2b7f992f8e0aee450fd7167831b1b0949b` (2026-12-27). Compared the combined phone list with the Devices and mobile frames. Reviewed WebKit at 320px with double text and 390px in both themes. Search and Add share the top row. A counted bell opens Requests while preserving the filter. Connection icons stay above the meters, and failed job history follows the rows. All 42 browser checks and 18 phone unit tests passed.
+
+- Compared: `36b356e6fe097c86468aed7c983f3b93ba8ae5e4` (2026-12-27). The WebKit captures of connection icons at 320px and search at 390px and 600px match all three phone Devices reference images byte for byte after the dev merge. At double text size, the request count still fits beside Search and Add. The Code composer keeps the three draft shortcuts together below Attach and Send at 320px. Only a small part of the conversation fits above the composer at that size.
+
+- Compared: `c8b69183b764b9d7fde4c6232dc165c2eb09cad1` (2026-12-27). MOB-021. Compared the WebKit phone controls with the VNC typing and shortcut figures. The 320 px compact keyboard, 390 px Typing label, 568 px landscape layout and 320 px wrapped shortcuts match the four captures byte for byte. A synthetic device link exposed two displays. An in-progress composition stayed local and the completed text reached the synthetic tunnel once. Physical keyboard and touch checks remain open under HT-171-touch.
+
+- Compared: `06d3a53dd35e95bcbd85a2a622228ca7183e3f72` (2026-12-27). MOB-021. With the updated tunnel client and compact Devices list, all four WebKit VNC phone images match the typing and shortcuts figures byte for byte. At 320 px and double text the keyboard remains separate from Keys. At 390 px it shows Typing. At 568 px the trackpad sits beside the display. These checks used a synthetic tunnel. Hardware checks remain open under HT-171-touch.
+
 - Compared: `8e9f119463bed7e816ad6e1df172bc4d5505baa8` (2026-12-27, M3-11), by source. In the phone application the Account section ends with Privacy policy and Support, and on a hosted hub in the iPhone and iPad application with Delete account. The mockup has the same three rows after Mac test builders. No picture from a phone was compared: HT-NEW-appdelete holds that check.
 - Compared: `9b4fee29e1e3f53dfd0e6a2bc2cc9a7b3721b3d8` (2026-12-27, M5-10), by source. Plan and billing on a hosted hub in the iPhone and iPad application has the rows Solo and "Already subscribed?" in the place of "Open account". The mockup has the same rows. No picture from a phone was compared: HT-NEW-applesolo holds that check.

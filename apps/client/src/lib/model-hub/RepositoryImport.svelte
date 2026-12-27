@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick, untrack } from 'svelte';
+  import Disclosure from '$lib/forms/disclosure/Disclosure.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Input from '$lib/forms/input/Input.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
@@ -17,7 +18,16 @@
   let name = $state('');
   let policy = $state.raw<HubResult<SourcePolicy> | null>(null);
   let review = $state.raw<{ repository: string; name?: string; organisation: string } | null>(null);
-  let problem = $state('');
+  const errorId = formId + '-error';
+  let problem = $state<{ message: string; field?: 'repository' | 'name' } | null>(null);
+  let errorMessage = $state<HTMLParagraphElement>();
+
+  async function report(message: string, field?: 'repository' | 'name'): Promise<void> {
+    problem = field ? { message, field } : { message };
+    await tick();
+    errorMessage?.focus({ preventScroll: true });
+    errorMessage?.scrollIntoView({ block: 'center' });
+  }
   let imported = $state('');
   let sending = $state(false);
   let reviewHeading = $state<HTMLHeadingElement>();
@@ -36,32 +46,40 @@
     event.preventDefault();
     const [organisation, project, ...other] = repository.trim().split('/');
     if (organisation === undefined || project === undefined || other.length > 0 || !PART.test(organisation) || !PART.test(project)) {
-      problem = 'Enter a Hugging Face repository as organisation/name.';
+      await report('Enter a Hugging Face repository as organisation/name.', 'repository');
       return;
     }
     const modelName = name.trim();
     if (modelName !== '' && !NAME.test(modelName)) {
-      problem = 'Use up to 64 lower-case letters, digits, dots, dashes or underscores for the model name.';
+      await report('Use up to 64 lower-case letters, digits, dots, dashes or underscores for the model name.', 'name');
       return;
     }
-    problem = '';
+    problem = null;
     review = { organisation, repository: `${organisation}/${project}`, name: modelName || undefined };
     await tick();
     reviewHeading?.focus();
+    reviewHeading?.scrollIntoView({ block: 'start' });
   }
 
   async function save(): Promise<void> {
     if (sending || review === null || policy?.ok !== true) return;
     sending = true;
-    problem = '';
+    problem = null;
     const result = await store.add(review.repository, !approved, review.name);
     sending = false;
     if (result === null) {
-      problem = store.refusal;
+      await report(store.refusal);
       return;
     }
     imported = result;
     void library.load();
+  }
+
+  function keepFieldVisible(): void {
+    const field = document.activeElement;
+    if (field instanceof HTMLInputElement && field.form?.id === formId) {
+      field.scrollIntoView({ block: 'center', inline: 'nearest' });
+    }
   }
 
   function close(): void {
@@ -69,13 +87,22 @@
   }
 </script>
 
-<Modal open solid title="Add a repository" preset="md" icon="carbon:add" onClose={close}>
+<svelte:window onresize={keepFieldVisible} />
+
+<Modal open solid reflow title="Add a repository" preset="md" icon="carbon:add" onClose={close}>
+  {#if problem}
+    <p class="problem" role="alert" id={errorId} tabindex="-1" bind:this={errorMessage}>{problem.message}</p>
+  {/if}
   {#if imported !== ''}
     <p role="status">Saved library model <strong>{imported}</strong>. No machine download was queued.</p>
   {:else if review === null}
     <form id={formId} onsubmit={(event) => void begin(event)}>
-      <label>Hugging Face repository<Input bind:value={repository} placeholder="organisation/name" maxlength={193} required /></label>
-      <label>Library name (optional)<Input bind:value={name} maxlength={64} /></label>
+      <label>Hugging Face repository<Input bind:value={repository} placeholder="organisation/name" maxlength={193} required
+        invalid={problem?.field === 'repository'} aria-describedby={problem?.field === 'repository' ? errorId : undefined}
+        oninput={() => { if (problem?.field === 'repository') problem = null; }} /></label>
+      <label>Library name (optional)<Input bind:value={name} maxlength={64}
+        invalid={problem?.field === 'name'} aria-describedby={problem?.field === 'name' ? errorId : undefined}
+        oninput={() => { if (problem?.field === 'name') problem = null; }} /></label>
     </form>
   {:else}
     <div class="review">
@@ -94,11 +121,12 @@
       {/if}
       <p>The Hub reads repository metadata and may fetch small files to compute missing hashes. Existing variants with matching model names and tags are replaced. A machine download is a separate action.</p>
       {#if policy?.ok}
-        <details><summary>Approved organisations</summary><p>{policy.value.organisations.length === 0 ? 'None' : policy.value.organisations.join(', ')}</p></details>
+        <Disclosure label="Approved organisations">
+          <p>{policy.value.organisations.length === 0 ? 'None' : policy.value.organisations.join(', ')}</p>
+        </Disclosure>
       {/if}
     </div>
   {/if}
-  {#if problem !== ''}<p class="warning" role="alert">{problem}</p>{/if}
   {#snippet footer()}
     {#if imported !== ''}
       <FormButton onclick={close}>Done</FormButton>
@@ -106,7 +134,7 @@
       <FormButton onclick={close}>Cancel</FormButton>
       <FormButton type="submit" form={formId} tone="primary">Review repository</FormButton>
     {:else}
-      <FormButton disabled={sending} onclick={() => { problem = ''; review = null; }}>Back</FormButton>
+      <FormButton disabled={sending} onclick={() => { problem = null; review = null; }}>Back</FormButton>
       <FormButton tone={policy?.ok === true && !approved ? 'danger' : 'primary'} busy={sending} disabled={policy?.ok !== true} onclick={() => void save()}>
         {policy?.ok === true && !approved ? 'Add unapproved repository' : 'Add to library'}
       </FormButton>
@@ -117,6 +145,8 @@
 <style>
   form, label, .review {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
     gap: var(--space-2);
   }
 
@@ -127,6 +157,44 @@
   h3, p { margin: 0; overflow-wrap: anywhere; }
 
   h3 { justify-self: start; }
+
+  @media (max-width: 36rem), (max-height: 28rem) {
+    .review :global(button) {
+      min-block-size: var(--target-min-touch);
+      block-size: auto;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    form :global(input) { min-block-size: var(--target-min-touch); }
+  }
+
+  .problem {
+    padding: var(--space-2);
+    border-inline-start: var(--border-focus) solid var(--status-warning);
+    background: var(--surface-raised);
+    border-radius: var(--radius-control);
+  }
+
+  .problem:focus-visible { outline: var(--border-focus) solid var(--focus-ring); }
+
+  /* A phone keyboard can leave no space between the title and the actions.
+     Let the whole dialog scroll while editing this form. */
+  @media (max-width: 36rem) and (max-height: 28rem) {
+    :global(.frame[data-form-reflow]):has(form) {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      grid-template-rows: minmax(100%, auto);
+    }
+    :global(.frame[data-form-reflow] > .surface):has(form) { max-block-size: none; }
+  }
+
+  /* A short landscape body can fit just a label and a single input. */
+  @media (max-height: 28rem) {
+    :global(.surface[role="dialog"] > .body):has(form, .review) { mask-image: none; }
+  }
+
+  /* Keep the publisher warning legible at both edges of the scrolling review. */
+  :global(.surface[role="dialog"] > .body):has(.warning) { mask-image: none; }
 
   .warning { color: var(--status-warning-text); }
 </style>
