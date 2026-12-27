@@ -174,3 +174,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `435a0e1db8b3bbcc5705f71ee88ce49a3387731d` (2026-12-27, MOB-019). Following WebKit CI 52053270560, compared the focus outline of the first expanded file in a pending patch. At 320 px with double text the stacked toolbar leaves space on both sides of the four-line focus ring in local WebKit. Chromium at 390 and Firefox at 600 also show a complete outline. All 48 local patch, context and follow-up checks passed with the original clearance assertion. Linux WebKit verification remains with CI.
 
 - Compared: `64f7c3459dbd10e6e684831e1337b3c30f43ab5a` (2026-12-27). Checked the 390 WebKit patch with both sections open. The file name wraps without losing its signed counts or keyboard outline. All nine checks at 320, 390 and 600 passed. Body syntax is tracked separately.
+
+- Compared: `512528bea104f2fb96ab0b1cdbc5737cd0c4240e` (2026-12-27). WebKit 390px file disclosure and 320px large text summary show compact chevrons and visible counts. Nine browser checks passed across three engines.
