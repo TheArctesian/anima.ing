@@ -18,6 +18,9 @@
   import { provideNodeChoice } from '$lib/code/node-choice/context';
   import { nodesRead } from '$lib/code/inbox/nodes/api';
   import { provideNodes } from '$lib/code/inbox/nodes/context';
+  import { provideTermsHere } from '$lib/code/terms/context';
+  import { confirmHere } from '$lib/code/terms/gate.svelte';
+  import { termsProgram } from '$lib/code/terms/place';
   import { thisComputerDevice } from '$lib/desktop/daemon/state.svelte';
   import { useHub } from '$lib/hub/context';
   import { botsApi } from '$lib/code/bots/api';
@@ -43,6 +46,10 @@
   const store = threadsStore();
   provideLimits(() => readLimits(hub));
   provideNodes(nodesRead(hub, () => thisComputerDevice.id));
+  provideTermsHere((word) => {
+    const program = termsProgram(word);
+    return program === null ? Promise.resolve({ ok: true, value: true }) : confirmHere(hub, { device: thisComputerDevice.id, program }, localStorage);
+  });
   const bots = new BotsState(botsApi(hub));
   provideBots(bots);
   provideSessions(new SessionsState(sessionsApi(hub)));

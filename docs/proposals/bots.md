@@ -235,7 +235,9 @@ takes no T3 Code code (the T3 Code server is TypeScript and Effect, and the hub 
   check each row again before each release, and the table must show the new date.
   A row that changes to "restricted" for a use that an adapter makes must turn that use off in the same release.
   The place of the confirmation is the device's agent list only (R-737, OD-THR116). The tooltip surfaces on Code and Usage are owned by
-  Section 4.19 of [agent-threads.md](agent-threads.md).
+  Section 4.19 of [agent-threads.md](agent-threads.md). The confirmation of the agents that Code starts is approved
+  (R-975) and built with task TH157; the code holds these rows in
+  `crates/hub/src/fleet/agent_threads/terms/row.rs`, so change a row there and here in one commit.
 
 **Vendor terms, checked on 2026-11-29.** The facts in the new column, and the sharper OpenAI and Anthropic clauses, come from the public pages as read in the Provider Terms Warnings brief. This planner pass did not re-fetch those pages. Cursor was not re-read and stays on the 2026-11-16 sources. The question for each row: can a third-party app or an
 orchestrator start the vendor's own subscription program on the user's own machine, with the login that

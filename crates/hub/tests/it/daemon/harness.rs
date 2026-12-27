@@ -34,7 +34,7 @@ use sqlx::PgPool;
 use tower::ServiceExt as _;
 
 use super::signer::{self, Signers};
-use crate::hub::{dependencies, set_operator, start};
+use crate::hub::{confirm_agent_terms, dependencies, set_operator, start};
 use daemon_core::device_key::Proof;
 
 pub const PVE_01: &str = "0190a000-0000-7000-8002-000000000001";
@@ -137,10 +137,9 @@ impl Daemons {
         routes: fn(&PgPool, Arc<dyn Clock>) -> Router,
     ) -> Self {
         set_operator(pool).await;
-        let networks: Vec<IpNet> = vec![
-            "100.64.0.0/10".parse().unwrap(),
-            "127.0.0.0/8".parse().unwrap(),
-        ];
+        confirm_agent_terms(pool).await;
+        let networks: [IpNet; 2] =
+            ["100.64.0.0/10", "127.0.0.0/8"].map(|range| range.parse().unwrap());
         access::permit_networks(pool, &networks).await.unwrap();
         let clock = Arc::new(SetClock(Mutex::new(now)));
         let mut daemons = Self {

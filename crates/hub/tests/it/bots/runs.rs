@@ -35,7 +35,7 @@ use super::{
     runner::{Silent, bots_with, token, version},
     schedule::{Facts, INSTRUCTIONS, READY, at, confirm, hourly, ticking, triggers},
 };
-use crate::hub::{start, test_vault};
+use crate::hub::{confirm_agent_terms, start, test_vault};
 
 mod accounts;
 mod any_device;
@@ -72,6 +72,7 @@ impl Scene {
 
     /// A scene whose nodes and accounts are `nodes`.
     async fn with_nodes(pool: &PgPool, nodes: Arc<dyn Nodes>) -> Self {
+        confirm_agent_terms(pool).await;
         let link = Link::new(Need::PLACEHOLDER);
         let bots = bots_with(pool, link.clone()).await;
         let folder = tempfile::tempdir().expect("a folder");

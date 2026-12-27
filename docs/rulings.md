@@ -10803,3 +10803,20 @@ site stays, and a hub on Solo is the same hub whichever way it was paid for.
 
 It does not decide: the price in the App Store, the sale of extra use or of a different plan through Apple, or the change of
 a server or a production deploy. Each of these gets its own yes. The price is not written in this repository (R-434).
+
+## R-975 — A person confirms the terms of an agent once on each device before its first thread
+
+Operator, 2026-12-27, first-hand in the chat of the session of the App Store release. The question: how the application asks
+for permission before personal data goes to an AI of a different company (Guideline 5.1.2(i) of the App Store review). The options:
+A (recommended by the session), a sheet of the iPhone and iPad application only; B, build the full confirmation of R-737 on every
+device, with audit entries, which is more work and a later release; C, submit without it. The operator wrote: "B"
+
+It decides: THR-233 to THR-235 and BOT-038 for the agents that Code starts, and it names the tasks TH157 and TH163 of
+[agent-threads.md](proposals/agent-threads.md) Section 4.19. The hub, the desktop client, the phone client and the command
+line use the same confirmation, with the text of Section 4.19.5.
+
+The session chose, and lists in its report: the one line that names the company that receives the messages; that a write by an
+API key or an AI agent waits for the confirmation of a person; that a run of a bot keeps its own confirmation (THR-273); that a
+person can withdraw a confirmation.
+
+It does not decide: the tooltips of Section 4.19 (THR-225 to THR-232, THR-236 and THR-237), or BOT-024 beyond the confirmation.
