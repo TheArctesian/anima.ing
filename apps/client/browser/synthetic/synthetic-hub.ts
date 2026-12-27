@@ -26,6 +26,8 @@ interface Options {
   readonly onRemoteKey?: (frame: string) => void;
   readonly now?: () => Date;
   readonly fixtures?: (loaded: Fixtures) => Fixtures;
+  /** Opt in for keyboard tests only. The hub never records terminal contents. */
+  readonly onTerminalInput?: (bytes: Uint8Array) => void;
 }
 
 const METHOD_NOT_ALLOWED = 405;
@@ -81,7 +83,7 @@ export async function installSyntheticHub(context: BrowserContext, options: Opti
   const servers: Record<string, SocketServer> = {
     '/graphql': (socket) => serveGraphqlSocket({ context, state, recording, live }, socket),
     '/terminal': (socket) => {
-      serveTerminal({ state, recording }, socket);
+      serveTerminal({ state, recording }, socket, options.onTerminalInput);
     },
     '/tunnel': (socket) => {
       serveGuacamole({ state, recording }, socket, options.monitors, options.onRemoteKey);

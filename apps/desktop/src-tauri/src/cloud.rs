@@ -3,6 +3,8 @@
 //! No token, device code or answer is logged (LOG-007).
 
 mod api;
+#[cfg(mobile)]
+pub mod apple;
 #[cfg(desktop)]
 mod device;
 mod error;

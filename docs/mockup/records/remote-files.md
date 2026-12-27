@@ -20,3 +20,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `06d3a53dd35e95bcbd85a2a622228ca7183e3f72` (2026-12-27). The shared 800 px WebKit session strip matches the figure at double text. After switching from VNC to SSH, the Files icon remains beside Search above the terminal. This comparison covers the toolbar only. File transfers remain outside this check.
 
 - Compared: `0eb3e069879cac1639b70b64b5cc3d1340858b70` (2026-12-27). Compared the shared session toolbar after the VNC status change. At 800 px and double text in WebKit, the Files button remains beside Search after switching from VNC back to SSH. The synthetic session test covers the toolbar only.
+
+- Compared: `ade90cc3b29edc115e85746f761da06d97bf7c66` (2026-12-27). Reviewed the live SSH toolbar against frame 2. At 800 px with double text in WebKit, switching from VNC back to SSH keeps Files beside Search above the terminal. The phone connection styles apply only below 768 px. The proposed drop inbox was outside this comparison.
