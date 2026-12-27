@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import CodeIcon from '../../icons/CodeIcon.svelte';
   import Tooltip from '../../kit/Tooltip.svelte';
   import Control from '../row/Control.svelte';
@@ -18,8 +19,21 @@
   const PAGE = 12;
   const LIVE = ['starting', 'running', 'waiting', 'queued'];
   const { rows, onOpen, onStop, stopping }: Props = $props();
+  let list: HTMLUListElement;
   let limit = $state(FIRST);
   const shown = $derived(rows.slice(0, limit));
+
+  async function showMore(event: MouseEvent): Promise<void> {
+    const keyboard = event.detail === 0 && event.currentTarget === document.activeElement;
+    const first = limit;
+    limit += PAGE;
+    await tick();
+    // The last page removes Show more. Keep the first new chat in view on every page.
+    const button = list?.children.item(first)?.querySelector('button');
+    if (!button) return;
+    if (keyboard) button.focus({ preventScroll: true });
+    button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
 
   function open(row: Related, event: MouseEvent): void {
     if (event.button > 1) return;
@@ -28,7 +42,7 @@
 </script>
 
 <!-- A group of related threads (07 section 5.1): six rows, then twelve more at each press. -->
-<ul class="details-list" aria-label="Related threads">
+<ul bind:this={list} class="details-list" aria-label="Related threads">
   {#each shown as row (row.id)}
     {@const stoppable = row.kind === 'subagent' && row.canStop === true && LIVE.includes(row.status)}
     <li>
@@ -52,13 +66,18 @@
   {/each}
 </ul>
 {#if rows.length > limit}
-  <Control tone="muted" still onclick={() => (limit += PAGE)}>
+  <Control tone="muted" still onclick={showMore}>
     <CodeIcon name="plus" />
     <span class="details-label">Show {Math.min(PAGE, rows.length - limit)} more</span>
   </Control>
 {/if}
 
 <style>
+  .details-list + :global(button),
+  .details-list :global(button) {
+    scroll-margin-block: var(--space-1);
+  }
+
   li {
     position: relative;
     display: flex;
