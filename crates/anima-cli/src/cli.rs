@@ -3,14 +3,15 @@
 use std::ffi::OsString;
 use std::process::ExitCode;
 
-use clap::Parser;
+use clap::{FromArgMatches as _, Parser};
 
 use crate::environment::Environment;
 use crate::failure::{Failure, Hint, exit};
 use crate::invocation::{Globals, Invocation};
-use crate::output::Output;
+use crate::output::{Look, Output};
 
 mod fleet;
+mod help;
 mod hub_records;
 mod program;
 mod shared_records;
@@ -63,7 +64,10 @@ impl Command {
 /// Parses `args`, runs the command and returns the exit code (CMD-021).
 pub async fn run(args: Vec<OsString>, environment: Environment) -> ExitCode {
     let json = args.iter().any(|arg| arg == "--json");
-    let cli = match Cli::try_parse_from(&args) {
+    let parsed = help::command()
+        .try_get_matches_from(&args)
+        .and_then(|matches| Cli::from_arg_matches(&matches));
+    let cli = match parsed {
         Ok(cli) => cli,
         Err(error) => return usage(&error, json, &environment),
     };
@@ -89,7 +93,7 @@ fn usage(error: &clap::Error, json: bool, environment: &Environment) -> ExitCode
         return ExitCode::from(exit::USAGE);
     }
     let failure = usage_failure(&error.render().to_string());
-    Output::new(true, environment.terminals.stdout, true).failure(&failure);
+    Output::new(true, environment.terminals.stdout, Look::PLAIN, Look::PLAIN).failure(&failure);
     ExitCode::from(exit::USAGE)
 }
 

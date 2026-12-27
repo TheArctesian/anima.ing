@@ -11,10 +11,12 @@ use crate::builder::{
 
 pub const PROGRAM: &str = "anima-link";
 const RECIPE: &str = "link/build.sh";
+/// The recipes give Go these tags, which leave the port mapper out (D-11).
+const BUILD_TAGS: &str = "link/third_party/tailcat/build-tags.txt";
 const OUTPUT: &str = "link/bin";
 const MODULE: &str = "link";
 /// Each is checked against the commit before the recipe runs or reads it.
-pub const COMMITTED: [&str; 3] = [RECIPE, "link/go.mod", "link/go.sum"];
+pub const COMMITTED: [&str; 4] = [RECIPE, "link/go.mod", "link/go.sum", BUILD_TAGS];
 /// Files git ignores that would change what Go builds; none may be in the clone.
 pub const ABSENT: [&str; 2] = ["link/go.work", "link/vendor"];
 const GO_ENVIRONMENT: [(&str, &str); 11] = [
@@ -88,7 +90,12 @@ pub fn copies(clone: &Path, target: Target) -> Vec<(PathBuf, PathBuf)> {
         .collect()
 }
 
-pub const WINDOWS_COMMITTED: [&str; 3] = ["link/build-windows.ts", "link/go.mod", "link/go.sum"];
+pub const WINDOWS_COMMITTED: [&str; 4] = [
+    "link/build-windows.ts",
+    "link/go.mod",
+    "link/go.sum",
+    BUILD_TAGS,
+];
 
 pub fn build_for(clone: &Path, target: Target) -> Command {
     if target == Target::WindowsX86_64 {

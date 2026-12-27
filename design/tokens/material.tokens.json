@@ -66,7 +66,25 @@
           "alphaPercent": 55
         },
         "$description": "Modal dialogs, sheets. The palette's shadow colour (shadow role)"
+      },
+      "soft": {
+        "$value": {
+          "offsetY": "3px",
+          "blur": "12px",
+          "color": "{color.role.graphite.shadow}",
+          "alphaPercent": 10
+        },
+        "$description": "Soft shadow below the Chat writing area and toolbar."
       }
+    },
+    "surface-toolbar": {
+      "$type": "tint",
+      "$value": {
+        "color": "{color.role.graphite.accent-tint}",
+        "percent": 38,
+        "over": "{color.role.graphite.surface-base}"
+      },
+      "$description": "Toolbar behind the Chat writing area. Blends the current accent tint with the base surface."
     }
   }
 }

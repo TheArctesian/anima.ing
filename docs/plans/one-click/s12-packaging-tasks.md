@@ -75,8 +75,8 @@ AppImage; the run with the operator's Developer ID (Section 6).
 7. The checks of 2.3.
 8. Notarize the DMG, staple the DMG and the application, make the updater archive (as today).
 
-Directly before each use, the two scripts, `postgresql.pin`, `link/go.mod`, `link/go.sum` and
-`tauri.conf.json` must be the blobs of the commit. Steps 3 and 4 run before step 5, because
+Directly before each use, the two scripts, `postgresql.pin`, `link/go.mod`, `link/go.sum`, the build tags in
+`link/third_party/tailcat/` and `tauri.conf.json` must be the blobs of the commit. Steps 3 and 4 run before step 5, because
 `cargo build` runs the build scripts of the commit (security review, M-2).
 
 ### 2.3 The checks on macOS (UPD-011)

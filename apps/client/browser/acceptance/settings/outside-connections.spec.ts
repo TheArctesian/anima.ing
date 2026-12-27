@@ -67,6 +67,11 @@ test('SET-004: a collapsed desktop group does not hide phone navigation', async 
   const nav = page.getByRole('navigation', { name: 'Settings sections' });
   const group = nav.getByRole('button', { name: 'Connections', exact: true });
   const active = nav.getByRole('link', { name: 'Outside connections', exact: true });
+  // The link inventory inserts a row above Connections. Wait for the selected link
+  // to return to view after the sidebar adjusts its scroll position.
+  await expect(nav.getByRole('link', { name: 'Devices on the link', exact: true })).toBeAttached();
+  await expect(active).toHaveAttribute('aria-current', 'page');
+  await expect(group).toHaveAttribute('aria-expanded', 'true');
   await expect(active).toBeInViewport({ ratio: 0.99 });
   await group.click();
   await expect(group).toHaveAttribute('aria-expanded', 'false');

@@ -134,3 +134,41 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `00dd268e80b0cb3c2cbee858baada424ded73653` (2026-12-26, SET-004, MOB-010). Reviewed the shared Settings section list in WebKit. [Hub at 320 px and double text size](../mobile/settings-320.png) keeps the status above the phone bar. At [390 px](../mobile/settings-390.png) the address and status stay together. [Outside connections](../settings-v2/outside-320.png) wraps onto two lines in OpenDyslexic. The selected section and keyboard focus stay visible as the list scrolls. All 24 checks passed in Chromium, Firefox and WebKit.
 
 - Compared: `c2c0f5c07c390ee454b3617a2c90f5674fc0895f` (2026-12-26, UI-013, DS-14). Reviewed the Code launch header, queued start, first prompt confirmation and interrupted project against the mobile Code project and recovery layouts in dark WebKit. The 390px title fits one line. At 320px with doubled text the title breaks between words and Check start status wraps inside the button. The original launch survives reload and reviewing an interrupted project preserves the draft. WebKit, Chromium and Firefox exercised both widths with synthetic responses.
+
+- Compared: `927f7cf68fab39b908cad6b5a034ce76defa6fd4` (2026-12-26). WebKit. At 320px and 390px the follow-up status button clears navigation. Retry and status remain separately reachable with a missing receipt. 12 browser checks passed across three engines.
+
+- Compared: `441e737f18a550d253d05ff9f71149a381c0f2da` (2026-12-26). WebKit. At 320px with doubled text the thread title clears the disclosure. Expanding it shows the whole title and vertically stacked controls. Additional controls require scrolling. 18 browser checks passed across three engines.
+
+- Compared: `737e399ee83ead86e29b91bc938c47434c42c1e4` (2026-12-26, MOB-010). In Settings the Leave hub and Runner actions are at least 44 px high. The Leave button has equal insets. The opaque confirmation keeps a key store error readable. Runner retains the last report if a refresh fails. I checked both error states in WebKit at 320 px dark, 390 px light and 600 px dark with double text. All 18 synthetic Android Leave and iOS Runner cases in `apps/client/browser/acceptance/phone/settings` passed across three engines.
+
+- Compared: `f168141b24485bf827f0f3c0816fb5424e06bf70` (2026-12-26, MOB-010). Reviewed the 320px Runner failure and Leave retry dialogs plus the 390px unavailable state. Stale data stays labelled and retry and cancel remain reachable. All 21 browser checks passed.
+
+- Compared: `786d4b7f2aee5a958e44703c45b51694b23064d2` (2026-12-26). Reviewed the shared phone Settings and confirmation controls on the merged WebKit build. At 320px the cleanup warning wraps above Cancel and Leave hub. The retained runner report remains readable after a failed refresh. The 390px light Leave action fits above navigation. All 18 focused browser checks passed across Chromium, Firefox and WebKit.
+
+- Compared: `abc1a8b7bc18f4db44ba1ca75e41beb29c31352b` (2026-12-26). WebKit. At 320px with doubled text the placeholder fits one line. After choosing Explain and closing attachments the transcript remains visible and Send clears navigation. At 390px the actions sit below the full text field. 33 browser checks passed across three engines.
+
+- Compared: `1d729d34486893b598149e08be98b21d1a5634a3` (2026-12-26). WebKit. At 390px the message field sits above the attachment and send controls. At 320px with doubled text the three suggestions fit before interaction. A refusal preserves the draft and leaves the action visible. 39 browser checks passed across three engines.
+
+- Compared: `d494b649e3e6b6594b643581aa84ec2172a57c4f` (2026-12-27). WebKit at 320px dark and 390px light. The compact mockup places Send beside Message. The phone keeps its full-width field and now groups draft shortcuts with Attach and Send beneath it. At 320px the three icons fit without scrolling. At 390px their labels fit. Choosing a shortcut inserts editable text.
+
+- Compared: `bc6214410b80bb2df768185dc7b838f65aaf169d` (2026-12-27). At 200% text, the six controls including Session wrap below a 304px toolbar width. Verified non-overlapping touch areas at 296, 304 and 320px across WebKit, Firefox and Chromium.
+
+- Compared: `2840ec9ad1db72aa22e5ae8388add73f9d506871` (2026-12-27). Compared the device drawer with mobile frame 4. The separate requests section is now a counted bell beside Add. At 320 px with double text and 390 px, search stays on the same row. Requests remain accessible for devices hidden by search. All 18 browser checks and 17 phone unit tests passed. Native verification remains open.
+
+- Compared: `746e403807601143962a297545ec43ba668c7861` (2026-12-27). Checked the phone Devices request bell in the 320 px WebKit layout at double text. An incomplete refresh keeps the available device alert visible with a warning. A confirmed empty inbox has a different message. All 21 browser and 18 component checks passed. Native checks remain open.
+
+- Compared: `09cd8930dc26cf2e20407c80126e8650c6547690` (2026-12-27, MOB-015). WebKit phone list filtered to gpu-box. Search and Add remain together at 320px dark with 200% text and 390px light. At 320px SSH and VNC move below uptime and above the readings, clear of the bottom navigation. Readings continue below the fold. At 390px both shortcuts fit beside the name and readings.
+
+- Compared: `c9811d24acce503580494cb7ccb77968eabf611e` (2026-12-27). WebKit. At 390px search and Add share the first row. At 320px with enlarged text Reload history clears the phone navigation. 27 browser checks passed across three engines.
+
+- Compared: `7c8fab2b7f992f8e0aee450fd7167831b1b0949b` (2026-12-27). Compared the combined phone list with the Devices and mobile frames. Reviewed WebKit at 320px with double text and 390px in both themes. Search and Add share the top row. A counted bell opens Requests while preserving the filter. Connection icons stay above the meters, and failed job history follows the rows. All 42 browser checks and 18 phone unit tests passed.
+
+- Compared: `36b356e6fe097c86468aed7c983f3b93ba8ae5e4` (2026-12-27). The WebKit captures of connection icons at 320px and search at 390px and 600px match all three phone Devices reference images byte for byte after the dev merge. At double text size, the request count still fits beside Search and Add. The Code composer keeps the three draft shortcuts together below Attach and Send at 320px. Only a small part of the conversation fits above the composer at that size.
+
+- Compared: `c8b69183b764b9d7fde4c6232dc165c2eb09cad1` (2026-12-27). MOB-021. Compared the WebKit phone controls with the VNC typing and shortcut figures. The 320 px compact keyboard, 390 px Typing label, 568 px landscape layout and 320 px wrapped shortcuts match the four captures byte for byte. A synthetic device link exposed two displays. An in-progress composition stayed local and the completed text reached the synthetic tunnel once. Physical keyboard and touch checks remain open under HT-171-touch.
+
+- Compared: `06d3a53dd35e95bcbd85a2a622228ca7183e3f72` (2026-12-27). MOB-021. With the updated tunnel client and compact Devices list, all four WebKit VNC phone images match the typing and shortcuts figures byte for byte. At 320 px and double text the keyboard remains separate from Keys. At 390 px it shows Typing. At 568 px the trackpad sits beside the display. These checks used a synthetic tunnel. Hardware checks remain open under HT-171-touch.
+
+- Compared: `7c027f8a27f27d498df8a2cab0b1ffbf8e18f5b5` (2026-12-27). Checked the hub address editor against the compact sign-in controls. At 320 px with double text in dark WebKit, the invalid host explanation wraps beneath the focused field and Save and Cancel remain visible. At 390 px in light Chromium both actions remain clear of the error. Browser viewport resizing simulates the keyboard. Physical devices remain open.
+
+- Compared: `3a898a4969269c48daf9411144df98718a0e473f` (2026-12-27). Rechecked the 320 WebKit editor after the dev refresh. Focus and validation stay distinct, the host name example wraps and both actions remain visible. All 42 sign-in, recovery and navigation checks passed.

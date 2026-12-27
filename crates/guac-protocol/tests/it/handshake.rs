@@ -72,6 +72,14 @@ fn gw_010_audio_lists_the_mimetypes_the_hub_gives() {
 }
 
 #[test]
+fn drs_004_video_lists_the_mimetypes_the_hub_gives() {
+    let mut with_video = params(DISPLAY, "UTC", ArgValues::new());
+    with_video.video = &["video/h264"];
+    let send = reply(decode_args(ARGS_1_6_0), with_video);
+    assert_eq!(encode(&send[2]), "5.video,10.video/h264;");
+}
+
+#[test]
 fn gw_010_connect_has_version_then_one_value_per_name_in_order() {
     for (args, _) in all_fixtures() {
         let send = k4_reply(&args);

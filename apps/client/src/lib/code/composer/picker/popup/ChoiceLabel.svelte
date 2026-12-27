@@ -4,7 +4,8 @@
   import EffortGlyph from '../EffortGlyph.svelte';
   import { shortName, type Provider, type EffortSummary } from '../catalogue';
 
-  const { provider, name, summary, size, unavailable }: {
+  const { chatOnly, provider, name, summary, size, unavailable }: {
+    chatOnly: boolean;
     provider: Provider | undefined;
     name: string;
     summary: EffortSummary;
@@ -13,6 +14,9 @@
   } = $props();
 </script>
 
+{#if chatOnly}
+  <span class="compact"><CodeIcon name="sparkles" /><CodeIcon name="chevron-down" /></span>
+{/if}
 {#if provider !== undefined}<CodeIcon name={provider.icon} />{/if}
 <span class="name">{shortName(name)}</span>
 {#if summary.word !== null || summary.bars !== null || summary.bolt !== null}
@@ -24,6 +28,19 @@
 {#if unavailable}<span class="badge">Unavailable</span>{/if}
 
 <style>
+  .compact { display: none; }
+
+  @container conversation (width < 15rem) or (width <= 416px) {
+    .compact {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1);
+    }
+
+    .compact ~ :global(svg),
+    .compact ~ .name { display: none; }
+  }
+
   .name {
     max-inline-size: var(--code-composer-picker-label-max);
     overflow: hidden;

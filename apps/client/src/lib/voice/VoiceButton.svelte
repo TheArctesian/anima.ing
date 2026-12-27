@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { desktopVoiceShell } from '$lib/desktop/voice/shell';
@@ -39,20 +39,27 @@
   let panel = $state<HTMLElement>();
 
   function place(): void {
-    if (panel !== undefined) placeNear(() => button)(panel);
+    if (panel) placeNear(() => button)(panel);
   }
-
-  $effect(() => {
-    if (panel === undefined) return;
-    const watch = new ResizeObserver(place);
-    watch.observe(panel);
-    return () => {
-      watch.disconnect();
-    };
-  });
 
   // eslint-disable-next-line svelte/no-navigation-without-resolve -- the path comes from resolve(); only the section anchor is added
   const settings = (): Promise<void> => goto(`${resolve('/settings')}#settings-voice`);
+
+  // The sidebar has its own stacking context and can cover the panel at large text sizes.
+  function reveal(node: HTMLElement): () => void {
+    node.showPopover?.();
+    placeNear(() => button)(node);
+    const watch = new ResizeObserver(place);
+    watch.observe(node);
+    return () => watch.disconnect();
+  }
+
+  async function toggle(): Promise<void> {
+    open = !open;
+    if (!open) return;
+    await tick();
+    if (open) panel?.querySelector<HTMLButtonElement>('header button')?.focus({ preventScroll: true });
+  }
 
   function close(): void {
     open = false;
@@ -63,13 +70,13 @@
     if (event.key === 'Escape' && open) close();
   }
 
-  function onOutside(event: PointerEvent): void {
+  function onOutside(event: PointerEvent | FocusEvent): void {
     if (open && !(event.target instanceof Node && root?.contains(event.target) === true)) open = false;
   }
 </script>
 
 <svelte:window onscroll={place} onresize={place} />
-<svelte:document onpointerdown={onOutside} onkeydown={onKeydown} />
+<svelte:document onfocusin={onOutside} onpointerdown={onOutside} onkeydown={onKeydown} />
 
 {#if control.device === deviceId && status !== null}
   <span class="voice" bind:this={root}>
@@ -83,13 +90,13 @@
       aria-haspopup="dialog"
       aria-expanded={open}
       aria-controls="{id}-panel"
-      onclick={() => (open = !open)}
+      onclick={() => void toggle()}
       {@attach press()}
     >
       <Icon name="carbon:microphone" size="sm" />{#if !on}<Icon name="carbon:add" size="sm" />{/if}
     </button>
     {#if open}
-      <div class="place" bind:this={panel} transition:popover={{ from: button }} {@attach placeNear(() => button)}>
+      <div class="place" popover="manual" bind:this={panel} transition:popover={{ from: button }} {@attach reveal}>
       <div class="panel" id="{id}-panel" role="dialog" aria-label={title}>
         <header>
           <Icon name="carbon:microphone" size="sm" /><span>{title}</span>
@@ -125,6 +132,12 @@
   /* Fixed, so nothing on the page moves (MOT-007); `placeNear` sets where, and keeps this padding from the window edge. */
   .place {
     position: fixed;
+    inset: auto;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    overflow: visible;
     z-index: var(--layer-popover);
     padding: var(--space-2);
   }
