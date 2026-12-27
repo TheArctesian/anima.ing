@@ -71,7 +71,7 @@
 {#snippet actions()}
   <div class="foot">
     <FormButton tone="secondary" onclick={onBack}>Back</FormButton>
-    <FormButton tone="primary" disabled={count === 0 || busy} {busy} onclick={() => void makeAll()}>Make {count} {count === 1 ? 'bot' : 'bots'}</FormButton>
+    <FormButton tone="primary" disabled={count === 0} {busy} onclick={() => void makeAll()}>Make {count} {count === 1 ? 'bot' : 'bots'}</FormButton>
   </div>
 {/snippet}
 
