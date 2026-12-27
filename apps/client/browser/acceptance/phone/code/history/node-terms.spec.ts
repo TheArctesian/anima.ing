@@ -77,11 +77,12 @@ for (const next of [second, null]) {
     const { switchTo, submissions, answers, node, field, dialog } = await openDraft(page);
     await switchTo(next);
     // The modal makes the page inert. Wait for the updated workspace underneath it.
-    if (next) await expect(node.getByText('Codex', { exact: true })).toBeVisible();
+    if (next) await expect(node.getByText('Codex', { exact: true }).filter({ visible: true })).toBeVisible();
     else await expect(node.locator('textarea')).toHaveAttribute('aria-label', 'Describe the coding task');
     await dialog.getByRole('button', { name: 'Confirm', exact: true }).tap();
     await expect(dialog).toBeHidden();
-    await expect(node.getByRole('alert')).toContainText('Nothing was sent');
+    const alert = node.getByRole('alert');
+    await expect.poll(async () => submissions.length ? submissions : alert.textContent({ timeout: 1000 }).catch(() => '')).toEqual(expect.stringContaining('Nothing was sent'));
     expect(answers).toEqual(['confirm']);
     expect(submissions).toEqual([]);
     await switchTo(first);
