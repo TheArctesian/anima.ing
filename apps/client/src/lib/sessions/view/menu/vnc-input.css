@@ -115,6 +115,24 @@
   }
 }
 
+/* Give status text two lines inside the fixed toolbar before cutting off a clipboard restriction. */
+@container remote-bar (24rem < width <= 46rem) {
+  [data-vnc-tools].toolbar:not(.docked) .fit-label { display: none; }
+
+  [data-vnc-tools].toolbar:not(.docked) :is(.display-status, .policy) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+    text-wrap: balance;
+  }
+}
+
+@container remote-bar (24rem < width <= 38rem) {
+  [data-vnc-tools].toolbar:not(.docked) .keys .trigger span { display: none; }
+}
+
 [data-vnc-tools].toolbar.docked .fit-label { display: none; }
 [data-vnc-tools].toolbar.docked .fit-icon {
   display: grid;
