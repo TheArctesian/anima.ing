@@ -334,3 +334,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `88c87353b3096c2a02dabe9e5eb91a7eceda4b18` (2026-12-27, H129). At 320 and 390 px in WebKit, the machine and route links in Connections have separate touch targets of at least 44 px. The route focus ring fits inside the sheet. Keyboard activation opens the correct route and touch opens the selected machine.
 
 - Compared: `306cd717286164d03c5dcbfcf244ed6a887086dd` (2026-12-27, H129). Compared the WebKit Applications view with Frame 27 of hosting/index.html. In the 320 px dark and 390 px light sheets the machine and route links are distinct targets and the route receives a visible keyboard outline. A single route inventory read populates the page before either link opens.
+
+- Compared: `bd3a7a9925ab0228abd4bff7989fcb324f1f60fb` (2026-12-28, DS-08). Compared the Hosting Builds header and project controls in WebKit. At 800 px with doubled text the title wraps below Hosting and More projects retains focus on refusal. At 1280 px the recovered selector stays above the original build revision.
