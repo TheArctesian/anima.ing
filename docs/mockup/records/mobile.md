@@ -151,4 +151,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `bc6214410b80bb2df768185dc7b838f65aaf169d` (2026-12-27). At 200% text, the six controls including Session wrap below a 304px toolbar width. Verified non-overlapping touch areas at 296, 304 and 320px across WebKit, Firefox and Chromium.
 
-- Compared: `096e1bf00d08fb45e75ba209895e650b8af5f64a` (2026-12-27, M3-11), by source. In the phone application the Account section ends with Privacy policy and Support, and on a hosted hub in the iPhone and iPad application with Delete account. The mockup has the same three rows after Mac test builders. No picture from a phone was compared: HT-NEW-appdelete holds that check.
+- Compared: `8e9f119463bed7e816ad6e1df172bc4d5505baa8` (2026-12-27, M3-11), by source. In the phone application the Account section ends with Privacy policy and Support, and on a hosted hub in the iPhone and iPad application with Delete account. The mockup has the same three rows after Mac test builders. No picture from a phone was compared: HT-NEW-appdelete holds that check.
