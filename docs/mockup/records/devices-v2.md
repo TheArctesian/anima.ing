@@ -107,3 +107,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `09cd8930dc26cf2e20407c80126e8650c6547690` (2026-12-27, MOB-015). WebKit phone list filtered to gpu-box. Search and Add remain together at 320px dark with 200% text and 390px light. At 320px SSH and VNC move below uptime and above the readings, clear of the bottom navigation. Readings continue below the fold. At 390px both shortcuts fit beside the name and readings.
 
 - Compared: `c9811d24acce503580494cb7ccb77968eabf611e` (2026-12-27). WebKit. Phone history appears after device rows. Its first read failure offers Reload history without obscuring search or rerunning the job. 27 browser checks passed across three engines.
+
+- Compared: `7c8fab2b7f992f8e0aee450fd7167831b1b0949b` (2026-12-27). Compared the combined phone list with the Devices and mobile frames. Reviewed WebKit at 320px with double text and 390px in both themes. Search and Add share the top row. A counted bell opens Requests while preserving the filter. Connection icons stay above the meters, and failed job history follows the rows. All 42 browser checks and 18 phone unit tests passed.
