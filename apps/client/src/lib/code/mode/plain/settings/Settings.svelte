@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { MediaQuery } from 'svelte/reactivity';
+  import { menuPlace } from '../../../kit/menu';
   import { popover } from '$lib/motion/roles/transitions';
   import CodeIcon from '../../../icons/CodeIcon.svelte';
   import IconButton from '../../../kit/IconButton.svelte';
@@ -12,14 +14,34 @@
   const label = $derived(chat.customized ? 'Chat settings, custom' : 'Chat settings');
   let open = $state(false);
   let root = $state<HTMLElement>();
-  /** It opens under its button when there is room, so that it does not cover the message; else over it. */
-  let under = $state(false);
-  const ROOM_REM = 18;
+  const systemId = $props.id();
+  const compact = new MediaQuery('(width < 40rem)');
 
-  function toggle(): void {
-    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    under = root !== undefined && window.innerHeight - root.getBoundingClientRect().bottom > ROOM_REM * rem;
-    open = !open;
+  /** Keep the panel outside the scrolling composer, including when the keyboard reduces its height. */
+  function place(panel: HTMLElement): void {
+    if (!root || compact.current) return;
+    const gap = Number.parseFloat(getComputedStyle(panel).marginBlockEnd) || 0;
+    const spot = menuPlace(
+      root.getBoundingClientRect(),
+      { width: panel.offsetWidth, height: panel.offsetHeight },
+      { width: document.documentElement.clientWidth - gap, height: document.documentElement.clientHeight - gap },
+      { side: 'below', align: 'start', gap },
+    );
+    panel.style.setProperty('--settings-left', String(spot.left) + 'px');
+    panel.style.setProperty('--settings-top', String(spot.top) + 'px');
+  }
+
+  function opened(panel: HTMLElement): void {
+    place(panel);
+    // A desktop dialog starts at the first field. A touch opening should not summon the software keyboard.
+    if (!matchMedia('(any-pointer: coarse)').matches) {
+      panel.querySelector<HTMLTextAreaElement>('textarea:enabled')?.focus();
+    }
+  }
+
+  function resize(): void {
+    const panel = root?.querySelector<HTMLElement>('[role="dialog"]');
+    if (open && panel) place(panel);
   }
 
   function close(): void {
@@ -35,20 +57,24 @@
   }
 </script>
 
+<svelte:window onresize={resize} />
 <svelte:document onpointerdown={(event) => { if (open && event.target instanceof Node && root?.contains(event.target) === false) open = false; }} />
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <span class="root" bind:this={root} {onkeydown} onfocusout={(event) => { if (event.relatedTarget instanceof Node && root?.contains(event.relatedTarget) === false) open = false; }}>
   <span class="trigger" class:custom={chat.customized}>
-    <Tooltip text={label}><IconButton {label} icon="sliders-horizontal" pressed={open} onclick={toggle} /></Tooltip>
+    <Tooltip text={label}><IconButton {label} icon="sliders-horizontal" pressed={open} onclick={() => (open = !open)} /></Tooltip>
   </span>
   {#if open}
-    <div class="panel" class:under role="dialog" aria-label="Chat settings" tabindex="-1" transition:popover={{ from: root }}>
-      <label class="system">
-        System prompt
-        <textarea rows="4" maxlength={MAX_SYSTEM} bind:value={chat.system} {disabled}
-          placeholder="Instructions for every reply in this chat"></textarea>
-      </label>
+    <div class="panel" {@attach opened} role="dialog" aria-label="Chat settings" tabindex="-1" transition:popover={{ from: root }}>
+      <div class="system">
+        <div class="heading">
+          <label for={systemId}>System prompt</label>
+          <span class="close"><IconButton label="Close Chat settings" icon="x" onclick={close} /></span>
+        </div>
+        <textarea id={systemId} rows="4" maxlength={MAX_SYSTEM} bind:value={chat.system} {disabled}
+          placeholder={compact.current ? 'e.g. Be brief' : 'Instructions for every reply in this chat'}></textarea>
+      </div>
       <label class="temperature">
         <span>Temperature<small>{chat.cloud ? `${chat.cloud.name} sets its own.` : 'Lower values make replies more predictable.'}</small></span>
         <span class="choice">
@@ -86,12 +112,15 @@
   }
 
   .panel {
-    position: absolute;
+    position: fixed;
     z-index: var(--layer-popover);
-    inset-block-end: calc(100% + var(--space-2));
-    inset-inline-start: 0;
+    inset-block-start: var(--settings-top);
+    inset-inline-start: var(--settings-left);
+    max-block-size: calc(100dvh - var(--space-4));
+    margin-block-end: var(--space-2);
+    overflow: auto;
     box-sizing: border-box;
-    inline-size: min(24rem, 80vw);
+    inline-size: min(24rem, 100vw - var(--space-4));
     border: var(--border-thin) solid var(--border-subtle);
     border-radius: var(--space-3);
     background: var(--surface-raised);
@@ -99,8 +128,6 @@
     color: var(--text);
     font-size: var(--code-text-small);
   }
-
-  .panel.under { inset-block: calc(100% + var(--space-2)) auto; }
 
   /* The fields have no fill and no frame: the panel is the one surface, and a line parts its two rows. */
   .system {
@@ -140,10 +167,16 @@
     display: block;
     box-sizing: border-box;
     inline-size: 100%;
-    margin-block-start: var(--space-1);
+    margin-block-start: var(--space-2);
     padding: 0;
     line-height: var(--code-composer-leading);
     resize: none;
+  }
+
+  textarea:focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: var(--space-1);
+    border-radius: var(--radius-md);
   }
 
   textarea::placeholder {
@@ -177,5 +210,51 @@
     block-size: var(--code-icon-small);
     color: var(--text-secondary);
     pointer-events: none;
+  }
+
+  .close { display: none; }
+
+  @media (any-pointer: coarse), (width < 40rem) {
+    .heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-1);
+    }
+    .close {
+      display: flex;
+      --code-control-dense: var(--target-min-touch);
+    }
+    select { min-block-size: var(--target-min-touch); }
+  }
+
+  @media (width < 40rem) {
+    /* Follow the visible part of the screen while the phone keyboard moves it. */
+    .panel {
+      /* The shell releases the navigation inset when the keyboard opens. */
+      --window-strip: var(--code-band);
+      --visible: calc(var(--visual-block-size, 100dvh) - var(--phone-bar-block-size, 0px));
+      --room: calc(var(--visible) - var(--window-strip) - var(--space-4));
+      --top: var(--visual-block-start, 0px);
+      inset-block: calc(var(--top) + var(--window-strip)) calc(100dvh - var(--visible) - var(--top));
+      inset-inline: 0;
+      margin: auto;
+      block-size: fit-content;
+      max-block-size: var(--room);
+    }
+    .system, .temperature { padding: var(--space-2); }
+    textarea { max-block-size: max(var(--target-min-touch), calc(var(--room) * 0.21)); }
+
+    @container conversation (width < 12rem) {
+      /* Start below the mode switch so the title cannot peek above the panel. */
+      .panel { margin-block-start: var(--space-1); }
+      .system, .temperature { padding-block: var(--space-1); }
+      textarea { margin-block-start: var(--space-1); }
+    }
+    .temperature {
+      flex-wrap: wrap;
+      gap: var(--space-1);
+    }
+    .temperature > span:first-child { flex: 1 1 10rem; }
   }
 </style>
