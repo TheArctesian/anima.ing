@@ -65,12 +65,18 @@
       // Arrow navigation can preview a row before Enter opens that same selection.
       if (activation?.matches('button[aria-pressed="true"], button[aria-selected="true"]')) opener = activation;
     };
-    const forget = () => { activation = null; };
+    // An arrow from Catalogue search opens a sheet without a click. Capture search
+    // before the sheet takes focus, even if the previous recipe has disappeared.
+    const captureKey = (event: KeyboardEvent) => {
+      activation = narrow && (event.key === 'ArrowUp' || event.key === 'ArrowDown')
+        && event.target instanceof HTMLInputElement && event.target.type === 'search'
+        ? event.target : null;
+    };
     list.addEventListener('click', capture, true);
-    list.addEventListener('keydown', forget, true);
+    list.addEventListener('keydown', captureKey, true);
     return () => {
       list.removeEventListener('click', capture, true);
-      list.removeEventListener('keydown', forget, true);
+      list.removeEventListener('keydown', captureKey, true);
     };
   }
   const tabs = $derived(['Overview', ...(activity ? ['Activity'] : []), ...(logs ? ['Logs'] : [])]);
