@@ -2,6 +2,7 @@
   import { cloudAccount } from '$lib/desktop/cloud/shell';
   import FormButton from '$lib/forms/FormButton.svelte';
   import SettingRow from '$lib/settings/SettingRow.svelte';
+  import AccountAlert from './AccountAlert.svelte';
 
   // The app of a phone must reach its privacy policy and its support page (App Store guidelines 5.1.1(i) and 1.5).
   const PAGES = [
@@ -18,7 +19,7 @@
 
 {#each PAGES as page (page.url)}
   <SettingRow label={page.label}>
-    <FormButton aria-label={`Open ${page.label}`} onclick={() => void open(page.url)}>Open</FormButton>
-    {#snippet message()}{#if problem === page.url}<p role="alert">The browser did not open. Visit {page.url}</p>{/if}{/snippet}
+    <FormButton reflow aria-label={`Open ${page.label}`} onclick={() => void open(page.url)}>Open</FormButton>
+    {#snippet message()}{#if problem === page.url}<AccountAlert>The browser did not open. Visit {page.url}</AccountAlert>{/if}{/snippet}
   </SettingRow>
 {/each}
