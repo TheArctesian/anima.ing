@@ -77,6 +77,7 @@
 
   async function loadTargets(restoreFocus = false): Promise<void> {
     const request = ++targetRead;
+    const initialFocus = document.activeElement;
     targets = null;
     problem = '';
     const answer = await calls.targets();
@@ -84,7 +85,11 @@
     ({ targets, target, problem } = composeTargets(answer, { onlyId, preferredId, target, applicationId }));
     if (restoreFocus) {
       await tick();
-      if (open && request === targetRead) (editor?.querySelector('select') ?? refresh?.querySelector('button'))?.focus();
+      // The tracking field stays available while the device list refreshes.
+      if (!open || request !== targetRead) return;
+      if (document.activeElement === initialFocus || document.activeElement === document.body) {
+        (editor?.querySelector('select') ?? refresh?.querySelector('button'))?.focus();
+      }
     }
   }
 
