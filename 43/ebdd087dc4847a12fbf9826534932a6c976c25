@@ -1,0 +1,2 @@
+2026-12-27T19:27:13.468Z
+`bun run quality:documents` failed on the merge commit: docs/mockup/records/containers.md: screen-changed-after-mockup apps/client/src/routes/devices has 3 layout file(s) that changed after 09a5c8450e9f59c1beb073829f2efcc72c6efbc8; compare [containers/index.html](containers/index.html) again
