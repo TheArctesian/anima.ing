@@ -134,3 +134,5 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 - Compared: `3ae63aa3a5e4c4012a1bb29a584f3828955f6364` (2026-12-27). Compared invalid duration in WebKit and the reopened next-day picker in Chromium after the dev sync. Focus stays visible and the form opens with a fresh date. Three browser checks passed.
 
 - Compared: `e5512e9cca217172c095f397b31770e1b67a7446` (2026-12-27). Compared invalid duration in WebKit and the reopened next-day picker in Chromium after the device and Chat train. Focus stays visible and the form opens with a fresh date. Three browser checks passed.
+
+- Compared: `d95b5d683d90711b4d14070b4e451345428c2655` (2026-12-27, TH232). In WebKit at 320 px, removing the second attachment by keyboard leaves a visible focus ring on the first file. Removing the last returns to the draft, where typing continues at the saved caret. The input and send button clear the phone navigation in both views.
