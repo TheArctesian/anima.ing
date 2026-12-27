@@ -99,3 +99,15 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `ed9389672a8cd28322fa965fb556820594ff5f31` (2026-12-26). WebKit restored the map alongside the device list after phone resizing and kept the enlarged notices clear of the tab bar. The terminal shows No match above the session with previous and next controls, and the light toolbar keeps Keys, Find and Files together. All 39 focused browser checks passed across Chromium, Firefox and WebKit.
 
 - Compared: `144e5c5af951df425af1374f26479f2d883e2802` (2026-12-27). WebKit. The 800px rail keeps Live sessions accessible at double text size. Duplicate VNC sessions show seconds only when needed. Landscape Stop targets are at least 44px high. The map and device list restore after resizing. 30 browser checks passed across three engines.
+
+- Compared: `2840ec9ad1db72aa22e5ae8388add73f9d506871` (2026-12-27). Compared the Devices list and mobile request controls. Device names still lead each row. The search field and Add share one row with a bell only when requests exist. The 320 px WebKit dialog shows a paused device even after filtering that device out of the list. All 18 browser checks passed.
+
+- Compared: `746e403807601143962a297545ec43ba668c7861` (2026-12-27). Checked the phone Devices request bell in the 320 px WebKit layout at double text. An incomplete refresh keeps the available device alert visible with a warning. A confirmed empty inbox has a different message. All 21 browser and 18 component checks passed. Native checks remain open.
+
+- Compared: `09cd8930dc26cf2e20407c80126e8650c6547690` (2026-12-27, MOB-015). WebKit phone list filtered to gpu-box. Search and Add remain together at 320px dark with 200% text and 390px light. At 320px SSH and VNC move below uptime and above the readings, clear of the bottom navigation. Readings continue below the fold. At 390px both shortcuts fit beside the name and readings.
+
+- Compared: `c9811d24acce503580494cb7ccb77968eabf611e` (2026-12-27). WebKit. Phone history appears after device rows. Its first read failure offers Reload history without obscuring search or rerunning the job. 27 browser checks passed across three engines.
+
+- Compared: `7c8fab2b7f992f8e0aee450fd7167831b1b0949b` (2026-12-27). Compared the combined phone list with the Devices and mobile frames. Reviewed WebKit at 320px with double text and 390px in both themes. Search and Add share the top row. A counted bell opens Requests while preserving the filter. Connection icons stay above the meters, and failed job history follows the rows. All 42 browser checks and 18 phone unit tests passed.
+
+- Compared: `36b356e6fe097c86468aed7c983f3b93ba8ae5e4` (2026-12-27). Reviewed the phone list against the Devices and mobile frames after merging dev. Search and Add share one row. A counted bell opens Requests without clearing the filter. At 320px with double text, the terminal and display icons sit above the readings. Scrolling brings the readings and failed job history into view above the navigation bar.
