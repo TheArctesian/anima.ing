@@ -20,9 +20,7 @@
   import { useHub } from '$lib/hub/context';
   import MachineOptions from './workspace/host/MachineOptions.svelte';
   import { firstMachine, readMachines, type Machine } from './workspace/host/machines';
-  import TopBand from '../shell/TopBand.svelte';
-  import IconButton from '../kit/IconButton.svelte';
-  import Tooltip from '../kit/Tooltip.svelte';
+  import NodeHeader from './NodeHeader.svelte';
   import CodeIcon from '../icons/CodeIcon.svelte';
   import ProgramMark from '../icons/ProgramMark.svelte';
   import { nodeCodeApi } from './api';
@@ -232,20 +230,8 @@
 </script>
 
 <section bind:this={panel} class="node-code" class:phone aria-label="Code on a node">
-  <TopBand clearsWindowControls clearsWindowButtons>
-    {#snippet start()}
-      {#if onlocal}<Tooltip text={returnLabel} side="below"><IconButton label={returnLabel} icon={phone ? 'chevron-left' : 'laptop'} onclick={onlocal} /></Tooltip>{/if}
-      {#if !phone}<CodeIcon name="server" />{/if}
-    {/snippet}
-    {#if phone}
-      <button type="button" class="node-secondary node-settings" aria-expanded={showSettings} onclick={() => { showSettings = !showSettings; }}>
-        <CodeIcon name="settings-2" />
-        <span>{showSettings ? 'Close settings' : machineNames.get(device) ?? 'Node settings'}</span>
-        <CodeIcon name={showSettings ? 'chevron-up' : 'chevron-down'} />
-      </button>
-    {:else}<span>Code · Nodes</span>{/if}
-    {#snippet end()}<Tooltip text="Refresh nodes" side="below"><IconButton label="Refresh nodes" icon="refresh-cw" disabled={loading} onclick={() => void reconnect()} /></Tooltip>{/snippet}
-  </TopBand>
+  <NodeHeader {phone} {onlocal} {returnLabel} bind:showSettings
+    machineName={machineNames.get(device)} {loading} refresh={() => void reconnect()} />
   <div class="node-layout" class:phone>
     {#if showSettings}
     <aside class="node-picker" aria-label="Execution location">
