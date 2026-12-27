@@ -124,4 +124,6 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `f29708f94d757f02242a641754fa4175d10feb37` (2026-12-27, LOG-011). Compared Logs beside Devices with WebKit at 800 px. After loading older events, the paused strip keeps both severity icons and their three-digit counts visible at doubled text. Load older is visible after expanding the panel. The chevron stays inside the button through both transitions and skips animation for reduced motion. The device filters above the map need separate review at this width.
 
+- Compared: `454400cb34bc585a74bab61162971ebef3d8ed60` (2026-12-28, DS-07). Compared the status counts, filter controls and rows with Devices v2. In WebKit at 800 px, Sort covers the table cleanly in dark and light themes. Escape returns the focus outline to Name with amd-box first or Site with seven lab devices. The Logs view at 1280 px shows the warning and error after Info is cleared.
+
 - Compared: `5167842a3aba0a962810b0f22fdacde34af61ec3` (2026-12-28, DS-07 and DS-14). Compared the empty device list and mobile search example. At 320 px and double text with the keyboard open WebKit shows the search field and Add on one row, then No devices match and Clear filters. At 390 px the reset restored the device list with icon actions.
