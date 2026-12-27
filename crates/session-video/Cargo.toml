@@ -1,30 +1,20 @@
 [package]
 name = "session-video"
-description = "The H.264 encoder of the picture of a remote session (DRS-004)"
+description = "The video encoder of the picture of a remote session (DRS-004)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
 
-# Two options of the encoder have only a C call, so `options.rs` holds the one unsafe call.
-[lints.rust]
-warnings = "deny"
-unsafe_code = "deny"
-
-[lints.clippy]
-pedantic = { level = "deny", priority = -1 }
-mod_module_files = "deny"
-too_many_lines = "deny"
-too_many_arguments = "deny"
-cognitive_complexity = "deny"
-excessive_nesting = "deny"
-allow_attributes = "deny"
-allow_attributes_without_reason = "deny"
+[lints]
+workspace = true
 
 [dependencies]
-openh264 = "0.9.10"
-openh264-sys2 = "0.9.10"
 thiserror.workspace = true
+vp8 = { path = "../vp8" }
+
+[dev-dependencies]
+vp8 = { path = "../vp8", features = ["decoder"] }
 
 [[test]]
 name = "it"

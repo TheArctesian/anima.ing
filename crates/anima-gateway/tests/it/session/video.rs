@@ -1,4 +1,4 @@
-//! A client that decodes video: large changes come as H.264, small ones and still ones as pictures (DRS-004, DRS-006).
+//! A client that decodes video: large changes come as video, small ones and still ones as pictures (DRS-004, DRS-006).
 
 use std::time::Duration;
 
@@ -115,7 +115,7 @@ impl Open {
     }
 }
 
-const H264: &[&str] = &["video/h264"];
+const VP8: &[&str] = &["video/vp8"];
 
 fn mean_difference(a: &[u8], b: &[u8]) -> usize {
     assert_eq!(a.len(), b.len());
@@ -129,7 +129,7 @@ fn mean_difference(a: &[u8], b: &[u8]) -> usize {
 
 #[tokio::test]
 async fn drs_004_a_large_change_comes_as_video_and_is_exact_when_it_is_still() {
-    let mut open = open(H264, &[]).await;
+    let mut open = open(VP8, &[]).await;
     let dots = dots(WHOLE, 1);
     open.show(WHOLE, &dots).await;
     open.draw_until(|client| client.opcodes.iter().any(|drawn| drawn == "areas"))
@@ -144,7 +144,7 @@ async fn drs_004_a_large_change_comes_as_video_and_is_exact_when_it_is_still() {
 
 #[tokio::test]
 async fn drs_004_a_small_change_is_a_picture_and_exact_at_once() {
-    let mut open = open(H264, &[]).await;
+    let mut open = open(VP8, &[]).await;
     let word = Area {
         x: 100,
         y: 100,
@@ -165,7 +165,7 @@ async fn drs_004_a_client_that_cannot_decode_gets_pictures_and_so_does_lossless(
     for (video, extra) in [
         (&[][..], &[][..]),
         (&["video/vp9"], &[]),
-        (H264, &[("quality-preset", "lossless")]),
+        (VP8, &[("quality-preset", "lossless")]),
     ] {
         let mut open = open(video, extra).await;
         let dots = dots(WHOLE, 4);
@@ -177,7 +177,7 @@ async fn drs_004_a_client_that_cannot_decode_gets_pictures_and_so_does_lossless(
 
 #[tokio::test]
 async fn drs_004_a_client_whose_decoder_fails_gets_the_whole_screen_as_pictures() {
-    let mut open = open(H264, &[]).await;
+    let mut open = open(VP8, &[]).await;
     open.show(WHOLE, &dots(WHOLE, 5)).await;
     open.hub.next_of("areas").await;
     let first = open.hub.next_of("sync").await;
@@ -194,7 +194,7 @@ async fn drs_004_a_client_whose_decoder_fails_gets_the_whole_screen_as_pictures(
 
 #[tokio::test]
 async fn drs_004_a_new_size_starts_a_new_stream() {
-    let mut open = open(H264, &[]).await;
+    let mut open = open(VP8, &[]).await;
     open.show(WHOLE, &dots(WHOLE, 7)).await;
     open.draw_until(|client| client.opcodes.iter().any(|drawn| drawn == "areas"))
         .await;
@@ -213,7 +213,7 @@ async fn drs_004_a_new_size_starts_a_new_stream() {
 
 #[tokio::test]
 async fn drs_006_a_still_part_gets_sharp_while_another_part_never_stops() {
-    let mut open = open(H264, &[]).await;
+    let mut open = open(VP8, &[]).await;
     open.show(WHOLE, &dots(WHOLE, 9)).await;
     // The moving part ends where a tile ends: a tile is still only as a whole.
     let still = WIDTH * 192 * 3;
@@ -235,7 +235,7 @@ async fn drs_006_a_still_part_gets_sharp_while_another_part_never_stops() {
 
 #[tokio::test]
 async fn drs_005_input_reaches_the_device_while_video_plays() {
-    let mut open = open(H264, &[]).await;
+    let mut open = open(VP8, &[]).await;
     let before = open.device.heard().len();
     let mut wanted = Vec::new();
     for step in 0..20 {

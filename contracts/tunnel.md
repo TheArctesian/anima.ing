@@ -53,7 +53,7 @@ Sec-WebSocket-Protocol: guacamole
 ```
 
 - The client uses `guacamole-common-js` `Guacamole.WebSocketTunnel(wssBase + "/tunnel")` and calls `client.connect("token=" + token)`. The library appends the connect data as the query string.
-- (R-973) A client that decodes video adds `&video=h264` to the connect data (Section 4, "The picture as video"). The hub ignores another value, and the pair in a request with the subprotocol `anima-vnc`. A hub older than R-973 ignores the pair.
+- (R-973, R-NEW-vp8) A client that decodes video adds `&video=vp8` to the connect data (Section 4, "The picture as video"). The hub ignores another value, and the pair in a request with the subprotocol `anima-vnc`. A hub older than R-973 ignores the pair.
 - The route sits behind `access::permitted_networks_layer` (NET-002). It does not use the bearer token: the ticket is the authentication (SEC-002).
 - Refusals happen **before** the upgrade, with HTTP status and no body detail:
 
@@ -74,7 +74,7 @@ The hub, not the client, does the handshake with the `guac-protocol` `Handshake`
 
 1. `select` with `ssh`.
 2. Read `args`. The first arg is the protocol version (`VERSION_1_5_0` or later). The hub answers with `VERSION_1_5_0`, the newest version it implements, not the version guacd sends (R-018).
-3. Send `size` (width, height, DPI from `DisplayInput`), `audio` (empty), `video` (empty; `video/h264` when the client asked for video, R-973), `image` (`image/png`, `image/jpeg`, `image/webp`), `timezone` (from `DisplayInput` when it is an IANA zone name, else UTC; sites have no zone in Phase 1, R-032), `name` (operator username).
+3. Send `size` (width, height, DPI from `DisplayInput`), `audio` (empty), `video` (empty; `video/vp8` when the client asked for video, R-973, R-NEW-vp8), `image` (`image/png`, `image/jpeg`, `image/webp`), `timezone` (from `DisplayInput` when it is an IANA zone name, else UTC; sites have no zone in Phase 1, R-032), `name` (operator username).
 4. Send `connect` with one value per name in `args`, in the same order. Values come only from the database and the credential store (GW-012). Unknown names get an empty value. The client never supplies `hostname`, `port`, credentials or any path (GW-013).
 5. Read `ready`. Its argument is the gateway connection ID. The hub keeps it with the session and never sends it to the client (GW-014).
 
@@ -181,30 +181,31 @@ next frame; the effects of RDP stay as the device signed in with them. guacd ign
 
 The hub sends a `nop` to the client when the gateway has sent nothing for 5 seconds. If the client sends nothing for 15 seconds (no ping, no input), the hub ends the session with `TIMEOUT`.
 
-### The picture as video (R-973, DRS-004 to DRS-007)
+### The picture as video (R-973, R-NEW-vp8, DRS-004 to DRS-007)
 
-The gateway of Anima can send large changes of the screen as H.264. Small changes and still parts stay pictures (`img`),
+The gateway of Anima can send large changes of the screen as VP8 (RFC 6386). Small changes and still parts stay pictures (`img`),
 and the client keeps one screen for both. guacd ignores the `video` of the handshake and sends pictures only.
 
-A client asks (Section 2) only after its decoder gave a known picture in the right colours. Else it does not ask, and gets
+A client asks (Section 2) only after its decoder gave two known pictures, one for each matrix below, in the right colours. Else it does not ask, and gets
 the session of the sections above. The gateway sends no video when the client did not ask, when the preset is
 `lossless`, and when the screen has a size that the encoder refuses (a side of less than 16 pixels, or more than 3840 by 2160).
 
 The gateway sends:
 
-- `video` (3): the stream `2`, the layer `0` and the type `video/h264`. It opens a stream, and the client starts a new
-  decoder. The next access unit is a key frame. A second `video` replaces the stream before it.
+- `video` (3): the stream `2`, the layer `0` and the type `video/vp8`. It opens a stream, and the client starts a new
+  decoder. The next frame of video is a key frame. A second `video` replaces the stream before it.
 - For each frame, in this order: each `copy` of a part that moved; `blob` (2) on stream `2`, one or more, which together
-  hold one access unit in base64, at most 6,048 bytes each before the encoding; `areas`; each `img` of the frame; `sync`.
+  hold one frame of VP8 in base64, at most 6,048 bytes each before the encoding; `areas`; each `img` of the frame; `sync`.
 - `areas` (1 + 4 for each area): `1` for a key frame, else `0`, then x, y, width and height of each area that is new, in
-  pixels of layer 0. There are at most 30 areas. It ends the access unit.
+  pixels of layer 0. There are at most 30 areas. It ends the frame of VP8.
 
-The stream is Constrained Baseline in the Annex B form, with the matrix of BT.709 in limited range. No frame waits for a later
-one. Its picture has the size of layer 0.
+Each frame is shown: none is hidden, and none waits for a later one. The picture has the size of layer 0, and one pixel more on an odd
+side. VP8 cannot say which colours it has, so the number of rows says it: the matrix is that of BT.601 up to 576 rows and that of
+BT.709 above, in limited range. The client tells its decoder.
 
 The client:
 
-- decodes each access unit, and draws only the areas of `areas`. The rest of the decoded picture can be older than the
+- decodes each frame of VP8, and draws only the areas of `areas`. The rest of the decoded picture can be older than the
   screen.
 - draws in the order of the instructions. An instruction after a frame waits until the picture of that frame is drawn. So
   the answer to `sync` tells the gateway that the frame is on the screen (DRS-005). `error` and `disconnect` do not wait.
@@ -290,7 +291,7 @@ On every end the hub: closes both sockets; sets `ended_at` and `end_reason` on t
 (Phase 3) Add:
 
 - `startSession` beyond the limit gives CONFLICT, and two parallel starts at the limit give one ticket.
-- (R-973) The handshake lists `video/h264` only for a client that asked; `video` with `off` reaches the gateway and `video`
+- (R-973) The handshake lists `video/vp8` only for a client that asked; `video` with `off` reaches the gateway and `video`
   with another value does not; the gateway sends pictures after `off`; the client answers `sync` only after the picture before it is drawn.
 - (RA-061, R-919) A fake guacd hears the release of a key and of a button that are down before `disconnect`, both when the client sends `disconnect` and when the client drops.
 

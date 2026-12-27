@@ -156,7 +156,7 @@ pub struct PendingTicket {
 pub enum AskedPicture {
     #[default]
     Images,
-    /// The client decodes H.264 (DRS-004).
+    /// The client decodes VP8 (DRS-004).
     Video,
     /// The device's own VNC stream (RA-084).
     DeviceStream,

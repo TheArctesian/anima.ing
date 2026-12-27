@@ -1,8 +1,7 @@
 //! What a decoder gets from the encoder: the decoder here is the one of the same library.
 
-use openh264::decoder::Decoder;
-use openh264::formats::YUVSource as _;
-use session_video::{AccessUnit, Encoder, Error, Part, Pixels, takes};
+use session_video::{Encoder, Error, Frame, Part, Pixels, takes};
+use vp8::Decoder;
 
 const WIDTH: usize = 320;
 const HEIGHT: usize = 240;
@@ -35,7 +34,7 @@ const fn whole(width: usize, height: usize) -> Part {
     }
 }
 
-fn encoded(encoder: &mut Encoder, rgb: &[u8]) -> AccessUnit {
+fn encoded(encoder: &mut Encoder, rgb: &[u8]) -> Frame {
     let (width, height) = encoder.size();
     let screen = Pixels::new(width, height, rgb).expect("the pixels fill the screen");
     encoder
@@ -44,35 +43,45 @@ fn encoded(encoder: &mut Encoder, rgb: &[u8]) -> AccessUnit {
     encoder.encode().expect("the encoder gives a frame")
 }
 
-fn decoded(decoder: &mut Decoder, unit: &AccessUnit) -> ((usize, usize), Vec<u8>) {
-    let yuv = decoder
-        .decode(&unit.bytes)
-        .expect("a stream that decodes")
-        .expect("each access unit gives its picture at once");
-    let (width, height) = yuv.dimensions();
-    let (wide, narrow, _) = yuv.strides();
+fn decoded(decoder: &mut Decoder, frame: &Frame) -> ((usize, usize), Vec<u8>) {
+    let picture = decoder
+        .decode(&frame.bytes)
+        .expect("each frame gives its picture at once");
+    let (width, height) = (picture.width, picture.height);
+    let matrix = if height > 576 { BT_709 } else { BT_601 };
+    let [brightness, blue_side, red_side] = picture.planes;
     let mut rgb = Vec::with_capacity(width * height * 3);
     for y in 0..height {
         for x in 0..width {
-            let colour = y / 2 * narrow + x / 2;
-            let levels = [yuv.y()[y * wide + x], yuv.u()[colour], yuv.v()[colour]];
-            rgb.extend_from_slice(&shown(levels.map(f32::from)));
+            let colour = y / 2 * blue_side.stride + x / 2;
+            let levels = [
+                brightness.bytes[y * brightness.stride + x],
+                blue_side.bytes[colour],
+                red_side.bytes[colour],
+            ];
+            rgb.extend_from_slice(&shown(matrix, levels.map(f32::from)));
         }
     }
     ((width, height), rgb)
 }
 
-/// The colour that a browser shows for BT.709 levels in the range of video.
-fn shown([brightness, blue_side, red_side]: [f32; 3]) -> [u8; 3] {
+/// What the red side gives to red and takes from green, then what the blue side takes from green and gives to blue.
+type Matrix = [f32; 4];
+const BT_601: Matrix = [1.402, 0.7141, 0.3441, 1.772];
+const BT_709: Matrix = [1.5748, 0.4681, 0.1873, 1.8556];
+
+/// The colour that a browser shows for levels in the range of video.
+fn shown(matrix: Matrix, [brightness, blue_side, red_side]: [f32; 3]) -> [u8; 3] {
+    let [red_of_red, green_of_red, green_of_blue, blue_of_blue] = matrix;
     let light = (brightness - 16.0) * 255.0 / 219.0;
     let (blue, red) = (
         (blue_side - 128.0) * 255.0 / 224.0,
         (red_side - 128.0) * 255.0 / 224.0,
     );
     [
-        1.5748f32.mul_add(red, light),
-        0.4681f32.mul_add(-red, 0.1873f32.mul_add(-blue, light)),
-        1.8556f32.mul_add(blue, light),
+        red_of_red.mul_add(red, light),
+        green_of_red.mul_add(-red, green_of_blue.mul_add(-blue, light)),
+        blue_of_blue.mul_add(blue, light),
     ]
     .map(|part| {
         #[expect(
@@ -99,12 +108,15 @@ fn mean_difference(a: &[u8], b: &[u8]) -> f64 {
 fn drs_004_each_frame_decodes_at_once_to_its_own_picture() {
     let mut encoder = Encoder::new(WIDTH, HEIGHT, 1_000_000).expect("an encoder");
     let mut decoder = Decoder::new().expect("a decoder");
-    for frame in 0..10 {
-        let rgb = picture(WIDTH, HEIGHT, frame * 4);
-        let unit = encoded(&mut encoder, &rgb);
-        assert_eq!(unit.key, frame == 0, "only the first frame is a key frame");
-        assert!(unit.bytes.starts_with(&[0, 0, 0, 1]));
-        let (size, shown) = decoded(&mut decoder, &unit);
+    for number in 0..10 {
+        let rgb = picture(WIDTH, HEIGHT, number * 4);
+        let frame = encoded(&mut encoder, &rgb);
+        assert_eq!(
+            frame.key,
+            number == 0,
+            "only the first frame is a key frame"
+        );
+        let (size, shown) = decoded(&mut decoder, &frame);
         assert_eq!(size, (WIDTH, HEIGHT));
         assert!(mean_difference(&rgb, &shown) < 4.0);
     }
@@ -115,8 +127,8 @@ fn drs_004_an_odd_picture_decodes_with_its_last_pixels_repeated() {
     let (width, height) = (321, 241);
     let mut encoder = Encoder::new(width, height, 1_000_000).expect("an encoder");
     let rgb = picture(width, height, 0);
-    let unit = encoded(&mut encoder, &rgb);
-    let (size, shown) = decoded(&mut Decoder::new().expect("a decoder"), &unit);
+    let frame = encoded(&mut encoder, &rgb);
+    let (size, shown) = decoded(&mut Decoder::new().expect("a decoder"), &frame);
     assert_eq!(size, (322, 242));
     let kept: Vec<u8> = shown
         .chunks_exact(size.0 * 3)
@@ -128,13 +140,26 @@ fn drs_004_an_odd_picture_decodes_with_its_last_pixels_repeated() {
 }
 
 #[test]
+fn k4_the_colours_are_bt_601_up_to_576_rows_and_bt_709_above() {
+    for height in [576, 578] {
+        let mut encoder = Encoder::new(64, height, 4_000_000).expect("an encoder");
+        let rgb = [40, 220, 60].repeat(64 * height);
+        let frame = encoded(&mut encoder, &rgb);
+        let (_, shown) = decoded(&mut Decoder::new().expect("a decoder"), &frame);
+        // The other matrix makes this green 27 levels darker or lighter.
+        let green = shown[1].abs_diff(220);
+        assert!(green < 10, "{green} levels beside it at {height} rows");
+    }
+}
+
+#[test]
 fn drs_004_only_the_part_that_is_drawn_changes_and_the_rest_costs_nothing() {
     let mut encoder = Encoder::new(WIDTH, HEIGHT, 1_000_000).expect("an encoder");
     let mut decoder = Decoder::new().expect("a decoder");
     let first = picture(WIDTH, HEIGHT, 0);
     for _ in 0..10 {
-        let unit = encoded(&mut encoder, &first);
-        decoded(&mut decoder, &unit);
+        let frame = encoded(&mut encoder, &first);
+        decoded(&mut decoder, &frame);
     }
     let new = vec![250; WIDTH * HEIGHT * 3];
     let screen = Pixels::new(WIDTH, HEIGHT, &new).expect("a screen");
@@ -146,9 +171,9 @@ fn drs_004_only_the_part_that_is_drawn_changes_and_the_rest_costs_nothing() {
         height: 45,
     };
     encoder.draw(screen, part).expect("inside the screen");
-    let unit = encoder.encode().expect("a frame");
-    assert!(unit.bytes.len() < 1_000, "{} bytes", unit.bytes.len());
-    let (_, shown) = decoded(&mut decoder, &unit);
+    let frame = encoder.encode().expect("a frame");
+    assert!(frame.bytes.len() < 1_000, "{} bytes", frame.bytes.len());
+    let (_, shown) = decoded(&mut decoder, &frame);
     let row = |rgb: &[u8], y: usize, x: std::ops::Range<usize>| {
         rgb[(y * WIDTH + x.start) * 3..(y * WIDTH + x.end) * 3].to_vec()
     };

@@ -34,11 +34,11 @@ pub(crate) struct Showing<'a> {
 
 pub(crate) enum Made {
     Frame(Vec<Instruction>),
-    /// The access unit is missing.
+    /// The frame of video is missing.
     Started(Started),
 }
 
-/// A frame whose access unit is not made yet. It holds all that the work needs, so a different thread can do it.
+/// A frame whose video is not made yet. It holds all that the work needs, so a different thread can do it.
 pub(crate) struct Started {
     before: Vec<Instruction>,
     encoder: Box<Encoder>,
@@ -55,9 +55,9 @@ pub(crate) struct Encoded {
 impl Started {
     /// The slow part of a frame: some milliseconds of computing.
     pub(crate) fn encode(mut self) -> Result<Encoded, FrameError> {
-        let unit = self.encoder.encode()?;
+        let video = self.encoder.encode()?;
         let mut frame = self.before;
-        frame.extend(video::drawing(&unit, &self.parts));
+        frame.extend(video::drawing(&video, &self.parts));
         frame.append(&mut self.after);
         Ok(Encoded {
             frame,

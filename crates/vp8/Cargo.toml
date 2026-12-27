@@ -1,0 +1,40 @@
+[package]
+name = "vp8"
+description = "The VP8 encoder of libvpx for the picture of a remote session (DRS-004)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# libvpx has a C interface, so `encoder.rs` and `decoder.rs` hold the unsafe calls.
+[lints.rust]
+warnings = "deny"
+unsafe_code = "deny"
+
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+mod_module_files = "deny"
+too_many_lines = "deny"
+too_many_arguments = "deny"
+cognitive_complexity = "deny"
+excessive_nesting = "deny"
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+
+[features]
+# For tests, which must see what a client sees. No program of Anima.ing decodes video.
+decoder = []
+
+[dependencies]
+thiserror.workspace = true
+
+[build-dependencies]
+cc = { version = "1", features = ["parallel"] }
+nasm-rs = "0.3"
+
+[dev-dependencies]
+vp8 = { path = ".", features = ["decoder"] }
+
+[[test]]
+name = "it"
+path = "tests/it/main.rs"

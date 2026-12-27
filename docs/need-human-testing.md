@@ -15117,9 +15117,9 @@ Make a check with the name `Delete me` on a device for each of steps 2 and 4.
 
 ## HT-532 — The picture of a VNC session as video (DRS-004 to DRS-007)
 
-Status: Open. Task DRS-T5 of [direct-sessions-plan.md](plans/direct-sessions-plan.md); R-972, R-973.
+Status: Open. Task DRS-T5 of [direct-sessions-plan.md](plans/direct-sessions-plan.md); R-972, R-973, R-NEW-vp8.
 
-What is built: the gateway of Anima sends large changes of the screen as H.264 (`crates/anima-gateway/src/frames/`, `crates/session-video/`), and copies
+What is built: the gateway of Anima sends large changes of the screen as VP8 (`crates/anima-gateway/src/frames/`, `crates/session-video/`, `crates/vp8/`), and copies
 the parts that moved (`crates/anima-gateway/src/screen/moving.rs`). The client decodes it in its window (`apps/client/src/lib/sessions/tunnel/video/`).
 
 What the gates did not cover: WebKit on macOS, WebView2 on Windows, a real screen, and a real path that is long and slow. The tests use a device of the test, a

@@ -40,7 +40,7 @@ const BLOB_BYTES: usize = 6048;
 pub struct Formats {
     pub jpeg: bool,
     pub jpeg_quality: u8,
-    /// H.264, from the client's `video` instruction (DRS-004).
+    /// VP8, from the client's `video` instruction (DRS-004).
     pub video: bool,
 }
 

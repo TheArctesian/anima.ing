@@ -2,10 +2,12 @@
 //! Shrinking before encoding saves link bytes and work; only the changed parts are made again.
 
 mod beside;
+mod shrinking;
 
 use beside::Beside;
+use shrinking::shrink;
 
-use crate::screen::{Area, BYTES_PER_PIXEL, Changes, MAX_SIDE, Moved, Screen};
+use crate::screen::{Area, Changes, MAX_SIDE, Moved, Screen};
 
 /// What a client may show of pixels that moved, in a smaller picture.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -182,67 +184,4 @@ fn whole(device: &Screen) -> Area {
         width: device.width(),
         height: device.height(),
     }
-}
-
-/// Each pixel of `shown` is the mean of the device pixels it covers.
-fn shrink(device: &Screen, source: Area, area: Area, shown: &mut Screen) {
-    let Some(area) = area.shared_with(source) else {
-        return;
-    };
-    let area = Area {
-        x: area.x - source.x,
-        y: area.y - source.y,
-        ..area
-    };
-    let (real_width, real_height) = (source.width, source.height);
-    let (width, height) = (shown.width(), shown.height());
-    let left = scaled(area.x, width, real_width);
-    let top = scaled(area.y, height, real_height);
-    let right = (scaled(area.x + area.width, width, real_width) + 1).min(width);
-    let bottom = (scaled(area.y + area.height, height, real_height) + 1).min(height);
-    let part = Area {
-        x: left,
-        y: top,
-        width: right - left,
-        height: bottom - top,
-    };
-    let mut pixels = Vec::with_capacity(part.width * part.height * BYTES_PER_PIXEL);
-    for y in top..bottom {
-        let first_row = scaled(y, real_height, height);
-        let rows = (scaled(y + 1, real_height, height).max(first_row + 1) - first_row)
-            .min(real_height - first_row);
-        let covered = Area {
-            x: source.x,
-            y: source.y + first_row,
-            width: real_width,
-            height: rows,
-        };
-        let Ok(covered) = device.rows(covered) else {
-            return;
-        };
-        let covered: Vec<&[u8]> = covered.collect();
-        for x in left..right {
-            let first = scaled(x, real_width, width);
-            let columns =
-                (scaled(x + 1, real_width, width).max(first + 1) - first).min(real_width - first);
-            pixels.extend_from_slice(&mean(&covered, first, columns));
-        }
-    }
-    // Inside `shown`, and filled: this cannot fail.
-    let _ = shown.write(part, &pixels);
-}
-
-fn mean(rows: &[&[u8]], first: usize, columns: usize) -> [u8; BYTES_PER_PIXEL] {
-    let mut sums = [0usize; BYTES_PER_PIXEL];
-    for row in rows {
-        let (pixels, _) = row[first * BYTES_PER_PIXEL..(first + columns) * BYTES_PER_PIXEL]
-            .as_chunks::<BYTES_PER_PIXEL>();
-        for pixel in pixels {
-            for (sum, part) in sums.iter_mut().zip(pixel) {
-                *sum += usize::from(*part);
-            }
-        }
-    }
-    let count = (rows.len() * columns).max(1);
-    sums.map(|sum| u8::try_from(sum / count).unwrap_or(u8::MAX))
 }

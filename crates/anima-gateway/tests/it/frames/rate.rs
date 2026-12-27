@@ -171,6 +171,29 @@ fn drs_005_late_answers_of_an_empty_path_do_not_bring_the_rate_down() {
     assert!(session.rate.now() >= 1_500_000, "{}", session.rate.now());
 }
 
+/// A stream of 1.4 Mbit/s says nothing about a path of 6: with a rate that high, one large frame fills the path.
+#[test]
+fn drs_005_a_stream_with_few_frames_does_not_bring_the_rate_far_above_it() {
+    let path = path(2_000, 160);
+    let mut rate = Rate::new(MOST);
+    let mut answers = VecDeque::new();
+    let (bytes, every) = (10_000, 57);
+    for now in 1..10_000 {
+        if let Some(&(at, timestamp)) = answers.front()
+            && at <= now
+        {
+            answers.pop_front();
+            rate.answered(&u64::to_string(&timestamp), Duration::from_millis(now));
+        }
+        if now % every == 0 && rate.next(Duration::from_millis(now)) == Next::Now {
+            rate.sent(now, bytes);
+            answers.push_back((now + bytes as u64 * 8 / path.kbits + path.round_trip, now));
+        }
+        assert!(rate.now() < 4_000_000, "{} at {now} ms", rate.now());
+    }
+    assert!(rate.now() > 1_400_000, "{}", rate.now());
+}
+
 #[test]
 fn drs_005_the_rate_stays_inside_its_limits() {
     let mut session = Session::new();

@@ -47,8 +47,9 @@ pub(super) fn shifts(before: &Pixels, now: &Pixels, changed: &[Area]) -> Vec<Shi
 /// Runs of the new pixels by their mark, each with its place; `None` for a mark that is in two places.
 struct Runs {
     places: HashMap<u64, Option<(usize, usize)>>,
-    /// One bit for the top 12 bits of each mark: most places are no run, and this says so fast.
-    seen: [u64; 64],
+    /// One bit for the top 16 bits of each mark: most places are no run, and this says so fast. With fewer bits a run
+    /// often shares its bit with the plain paper of a page, and then each place of the paper is looked up.
+    seen: Vec<u64>,
 }
 
 impl Runs {
@@ -56,7 +57,7 @@ impl Runs {
         let tiles: Vec<_> = changed.iter().copied().flat_map(tiles_of).collect();
         let mut runs = Self {
             places: HashMap::new(),
-            seen: [0; 64],
+            seen: vec![0; 1 << (SEEN - 6)],
         };
         for tile in tiles.iter().step_by(tiles.len().div_ceil(MOST_RUNS).max(1)) {
             let place = (tile.y..tile.y + tile.height)
@@ -146,6 +147,10 @@ const fn with(mark: u64, pixel: u64) -> u64 {
     mark.wrapping_mul(BASE).wrapping_add(pixel)
 }
 
+/// How many bits of a mark choose its bit in [`Runs::seen`].
+const SEEN: u32 = 16;
+
 const fn place_of(mark: u64) -> (usize, u64) {
-    ((mark >> 58) as usize, 1 << (mark >> 52 & 63))
+    let bit = mark >> (u64::BITS - SEEN);
+    ((bit >> 6) as usize, 1 << (bit & 63))
 }

@@ -10,7 +10,7 @@ const BYTES_PER_PIXEL: usize = 3;
 const SCREEN: &str = "0";
 /// The channel mask guacd sends with opaque drawing (`GUAC_COMP_OVER`).
 const OVER: &str = "14";
-/// The stream of the access units (K4 Section 4).
+/// The stream of the video (K4 Section 4).
 const VIDEO_STREAM: &str = "2";
 
 #[derive(Default)]
@@ -118,7 +118,7 @@ impl Drawn {
 
     fn draw_video(&mut self, opcode: &str, args: &[String]) {
         if opcode == "video" {
-            assert_eq!(args, [VIDEO_STREAM, SCREEN, "video/h264"]);
+            assert_eq!(args, [VIDEO_STREAM, SCREEN, "video/vp8"]);
             self.video = Some(video::Decoding::new());
             return;
         }

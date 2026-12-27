@@ -10,8 +10,8 @@ export interface FakePicture {
 export class FakeDecoder {
   static made: FakeDecoder[] = [];
   state: CodecState = 'unconfigured';
-  /** The units that came, as `key` or `delta` and their bytes. */
-  readonly units: [type: string, bytes: number[]][] = [];
+  /** The frames that came, as `key` or `delta` and their bytes. */
+  readonly frames: [type: string, bytes: number[]][] = [];
   config: VideoDecoderConfig | undefined;
   readonly #init: VideoDecoderInit;
   #flushed: (() => void) | undefined;
@@ -34,7 +34,7 @@ export class FakeDecoder {
 
   decode(chunk: EncodedVideoChunk): void {
     if (this.state !== 'configured') throw new DOMException('closed', 'InvalidStateError');
-    this.units.push([chunk.type, [...(chunk as unknown as FakeChunk).bytes]]);
+    this.frames.push([chunk.type, [...(chunk as unknown as FakeChunk).bytes]]);
   }
 
   flush(): Promise<void> {

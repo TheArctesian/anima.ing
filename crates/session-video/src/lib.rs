@@ -1,16 +1,11 @@
-//! The picture of a remote session as H.264, one access unit for each frame (DRS-004). Pure: no I/O and no clock.
+//! The picture of a remote session as VP8, one frame for each picture (DRS-004). Pure: no I/O and no clock.
 //!
-//! The stream is Baseline with no picture that waits for a later one, so a decoder gives each frame at once.
+//! No picture waits for a later one, so a decoder gives each at once.
 
-mod options;
 mod planes;
 
-use openh264::encoder::{
-    BitRate, ColorPrimaries, Complexity, EncoderConfig, FrameRate, FrameType, IntraFramePeriod,
-    MatrixCoefficients, QpRange, RateControlMode, TransferCharacteristics, UsageType, VuiConfig,
-};
-use openh264::{OpenH264API, Timestamp};
 use planes::Planes;
+pub use vp8::Frame;
 
 /// Each pixel of a screen is three bytes: red, green, blue.
 pub const BYTES_PER_PIXEL: usize = 3;
@@ -21,14 +16,10 @@ const SHORTER_SIDE: usize = 2160;
 const LEAST_SIDE: usize = 16;
 /// The rate is divided over this many frames in each second, so one frame stays small at each rate.
 pub const FRAMES_PER_SECOND: u32 = 30;
-/// Below this the picture cannot be read, and the encoder refuses less than one bit for each frame.
+/// Below this the picture cannot be read.
 pub const LEAST_RATE: u32 = 100_000;
-/// Above this many bits for each pixel in each second the picture does not get better, and a small picture would
-/// go over the limit of its level.
+/// Above this many bits for each pixel in each second the picture does not get better.
 const MOST_RATE_OF_A_PIXEL: usize = 8;
-/// 0 is lossless and 51 is the coarsest. Finer than 12 costs bytes that the eye does not see.
-const FINEST: u8 = 12;
-const COARSEST: u8 = 48;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum Error {
@@ -36,7 +27,7 @@ pub enum Error {
     Size,
     #[error("the pixels do not fill the screen, or the part is not inside it")]
     OutsideScreen,
-    #[error("the H.264 encoder failed")]
+    #[error("the video encoder failed")]
     Encoder,
 }
 
@@ -77,23 +68,14 @@ pub struct Part {
     pub height: usize,
 }
 
-/// One frame of the stream, in the Annex B form: each part starts with 00 00 00 01.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct AccessUnit {
-    pub bytes: Vec<u8>,
-    /// It needs no frame before it. The first of each encoder is one.
-    pub key: bool,
-}
-
 /// Encodes the screens of one size. A new size needs a new encoder, which starts with a key frame.
 pub struct Encoder {
-    stream: openh264::encoder::Encoder,
+    stream: vp8::Encoder,
     size: (usize, usize),
     picture: Planes,
-    /// The bits in each second that the caller wants, and those that the running encoder has.
+    /// The bits in each second that the caller wants, and those that the stream has.
     rate: u32,
-    applied: Option<u32>,
-    frames: u64,
+    applied: u32,
 }
 
 /// Whether [`Encoder::new`] takes pictures of `width` by `height`.
@@ -118,31 +100,15 @@ impl Encoder {
             return Err(Error::Size);
         }
         let rate = usable(rate, (width, height));
-        let config = EncoderConfig::new()
-            .usage_type(UsageType::CameraVideoRealTime)
-            .complexity(Complexity::Low)
-            .rate_control_mode(RateControlMode::Bitrate)
-            .bitrate(BitRate::from_bps(rate))
-            .max_frame_rate(FrameRate::from_hz(30.0))
-            // A skipped frame would leave the client without the pixels that it was told of.
-            .skip_frames(false)
-            .qp(QpRange::new(FINEST, COARSEST))
-            // Only the first frame is a key frame: the tunnel loses nothing, and a key frame is large.
-            .intra_frame_period(IntraFramePeriod::from_num_frames(0))
-            .scene_change_detect(false)
-            .num_threads(1)
-            .vui(colours());
-        let mut stream =
-            openh264::encoder::Encoder::with_api_config(OpenH264API::from_source(), config)
-                .map_err(|_| Error::Encoder)?;
-        options::silence(&mut stream)?;
+        let picture = Planes::black(width, height);
+        let stream = vp8::Encoder::new(picture.size(), FRAMES_PER_SECOND, kilobits(rate))
+            .map_err(|_| Error::Encoder)?;
         Ok(Self {
             stream,
             size: (width, height),
-            picture: Planes::black(width, height),
+            picture,
             rate,
-            applied: None,
-            frames: 0,
+            applied: rate,
         })
     }
 
@@ -176,33 +142,23 @@ impl Encoder {
         Ok(())
     }
 
-    /// The access unit of the picture as it is now.
+    /// The frame of the picture as it is now.
     ///
     /// # Errors
     /// [`Error::Encoder`] when the encoder fails or gives no frame.
-    pub fn encode(&mut self) -> Result<AccessUnit, Error> {
-        self.apply_rate()?;
-        let at = Timestamp::from_millis(self.frames * 1000 / u64::from(FRAMES_PER_SECOND));
-        self.frames += 1;
-        let coded = self
+    pub fn encode(&mut self) -> Result<Frame, Error> {
+        if self.applied != self.rate {
+            self.stream
+                .set_rate(kilobits(self.rate))
+                .map_err(|_| Error::Encoder)?;
+            self.applied = self.rate;
+        }
+        let frame = self
             .stream
-            .encode_at(&self.picture, at)
+            .encode(self.picture.coded())
             .map_err(|_| Error::Encoder)?;
-        let key = matches!(coded.frame_type(), FrameType::IDR);
-        let bytes = coded.to_vec();
-        if bytes.is_empty() {
-            return Err(Error::Encoder);
-        }
-        Ok(AccessUnit { bytes, key })
-    }
-
-    /// The encoder starts with its first frame, at the rate of [`Encoder::new`]; later it takes a new rate.
-    fn apply_rate(&mut self) -> Result<(), Error> {
-        if self.frames > 0 && self.applied != Some(self.rate) {
-            options::set_rate(&mut self.stream, self.rate)?;
-            self.applied = Some(self.rate);
-        }
-        Ok(())
+        self.picture.settle();
+        Ok(frame)
     }
 }
 
@@ -211,11 +167,7 @@ fn usable(rate: u32, (width, height): (usize, usize)) -> u32 {
     rate.clamp(LEAST_RATE, most.max(LEAST_RATE))
 }
 
-/// What [`planes`] makes: the matrix of BT.709 on the colours of a computer screen.
-const fn colours() -> VuiConfig {
-    VuiConfig::bt709()
-        .color_primaries(ColorPrimaries::Bt709)
-        .transfer_characteristics(TransferCharacteristics::Srgb)
-        .matrix_coefficients(MatrixCoefficients::Bt709)
-        .full_range(false)
+/// VP8 counts its rate in thousands of bits.
+const fn kilobits(rate: u32) -> u32 {
+    rate / 1_000
 }

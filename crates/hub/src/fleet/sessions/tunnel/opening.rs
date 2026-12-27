@@ -41,7 +41,7 @@ use crate::{
 };
 
 /// What a client that asks for video decodes (K4 Section 3).
-const VIDEO: [&str; 1] = ["video/h264"];
+const VIDEO: [&str; 1] = ["video/vp8"];
 
 pub(super) enum Opening {
     Gateway(Box<Opened>),

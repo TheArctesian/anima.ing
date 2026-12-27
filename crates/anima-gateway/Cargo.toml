@@ -43,12 +43,12 @@ zeroize = { workspace = true }
 rcgen.workspace = true
 base64 = { workspace = true }
 jpeg-decoder = "0.3"
-# The decoder of the test client.
-openh264 = "0.9.10"
 proptest = "1.12"
 # For `tests/it` only. It depends on this crate, so a unit test inside `src` would see a
 # second copy of this crate's types.
 rdp-test-device = { path = "../rdp-test-device" }
+# The decoder of the test client.
+vp8 = { path = "../vp8", features = ["decoder"] }
 
 [target.'cfg(windows)'.dependencies]
 anima-windows = { path = "../anima-windows" }

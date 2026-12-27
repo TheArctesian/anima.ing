@@ -8,9 +8,9 @@ export interface Area {
 }
 
 /** What the client asks for in the connect data of the tunnel (K4 Section 2). */
-export const ASKED_VIDEO = 'video=h264';
+export const ASKED_VIDEO = 'video=vp8';
 
-const MIMETYPE = 'video/h264';
+const MIMETYPE = 'video/vp8';
 const SCREEN_LAYER = '0';
 
 /** `video,<stream>,<layer>,<mimetype>`: the only kind that the client asks for, on the remote screen. */
@@ -30,7 +30,7 @@ export function areasOf([key, ...numbers]: readonly string[]): Area[] | undefine
   return areas;
 }
 
-/** The bytes of one access unit from its base64 blobs, each of which is a whole number of bytes. */
+/** The bytes of one frame from its base64 blobs, each of which is a whole number of bytes. */
 export function bytesOf(blobs: readonly string[]): Uint8Array<ArrayBuffer> {
   const text = blobs.map((blob) => atob(blob)).join('');
   const bytes = new Uint8Array(text.length);

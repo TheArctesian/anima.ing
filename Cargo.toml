@@ -6,6 +6,7 @@ members = [
     "crates/guac-protocol",
     "crates/anima-gateway",
     "crates/session-video",
+    "crates/vp8",
     "crates/rdp-test-device",
     "crates/agent-threads",
     "crates/daemon-core",

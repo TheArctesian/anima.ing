@@ -1,8 +1,8 @@
 //! The instructions of a picture as video (K4 Section 4, DRS-004): `video` once for each encoder, then for each frame
-//! `blob` with its access unit and `areas`, which says what of the decoded picture is new.
+//! `blob` with its bytes and `areas`, which says what of the decoded picture is new.
 
 use guac_protocol::Instruction;
-use session_video::AccessUnit;
+use session_video::Frame;
 
 use super::joining::over_both;
 use super::{SCREEN_LAYER, blobs, instruction};
@@ -10,8 +10,7 @@ use crate::screen::Area;
 
 /// Images use stream 0 and the clipboard stream 1.
 const VIDEO_STREAM: &str = "2";
-/// H.264 in the Annex B form.
-pub(crate) const MIMETYPE: &str = "video/h264";
+pub(crate) const MIMETYPE: &str = "video/vp8";
 /// Four numbers each, with the opcode and the key: inside the 128 elements of one instruction.
 const MOST_AREAS: usize = 30;
 
@@ -23,20 +22,20 @@ pub(super) fn drawn_parts(areas: &[Area]) -> Vec<Area> {
         .collect()
 }
 
-/// A new stream: the client starts a new decoder. The next access unit is a key frame.
+/// A new stream: the client starts a new decoder. The next frame is a key frame.
 pub(super) fn opening() -> Instruction {
     instruction("video", [VIDEO_STREAM, SCREEN_LAYER, MIMETYPE], &[])
 }
 
-/// One frame. The client decodes the access unit and draws `parts` of it.
-pub(super) fn drawing(unit: &AccessUnit, parts: &[Area]) -> Vec<Instruction> {
-    let mut frame: Vec<_> = blobs(VIDEO_STREAM, &unit.bytes).collect();
+/// One frame. The client decodes it and draws `parts` of it.
+pub(super) fn drawing(video: &Frame, parts: &[Area]) -> Vec<Instruction> {
+    let mut sent: Vec<_> = blobs(VIDEO_STREAM, &video.bytes).collect();
     let numbers: Vec<_> = parts
         .iter()
         .flat_map(|part| [part.x, part.y, part.width, part.height])
         .map(|number| number.to_string())
         .collect();
-    let key = if unit.key { "1" } else { "0" };
-    frame.push(instruction("areas", [key], &numbers));
-    frame
+    let key = if video.key { "1" } else { "0" };
+    sent.push(instruction("areas", [key], &numbers));
+    sent
 }

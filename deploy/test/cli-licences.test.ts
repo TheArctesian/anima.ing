@@ -22,8 +22,13 @@ const LICENCES = readFileSync(join(ROOT, "deploy", "release", "licences.txt"), "
     return { source, name };
   });
 
-/** The desktop bundles also carry `anima-gateway`, whose encoder is under BSD-2-Clause (DRS-004). */
-const BUNDLED = [...LICENCES, { source: "crates/session-video/LICENSE-OpenH264", name: "LICENSE-OpenH264" }];
+/** The desktop bundles also carry `anima-gateway`, whose encoder is libvpx (DRS-004). */
+const BUNDLED = [
+  ...LICENCES,
+  { source: "crates/vp8/libvpx/LICENSE", name: "LICENSE-libvpx" },
+  { source: "crates/vp8/libvpx/PATENTS", name: "PATENTS-libvpx" },
+  { source: "crates/vp8/libvpx/third_party/x86inc/LICENSE", name: "LICENSE-x86inc" },
+];
 
 function run(program: string[], env: Record<string, string> = {}): { exitCode: number; printed: string } {
   const done = Bun.spawnSync(program, { cwd: ROOM, stdout: "pipe", stderr: "pipe", env: { ...process.env, ...env } });

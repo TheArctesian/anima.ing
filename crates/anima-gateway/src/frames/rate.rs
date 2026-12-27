@@ -62,11 +62,10 @@ struct Waiting {
     rate: u32,
 }
 
-/// The frames sent since the rate was last changed, at `at` ms.
+/// The bytes sent since the rate was last changed, at `at` ms.
 #[derive(Debug, Default)]
 struct Checked {
     at: u64,
-    frames: u64,
     bytes: u64,
 }
 
@@ -142,7 +141,6 @@ impl Rate {
             in_front,
         });
         self.free_at = self.free_at.max(timestamp) + self.time_of(bytes);
-        self.checked.frames += 1;
         self.checked.bytes += bytes;
     }
 
@@ -256,9 +254,9 @@ impl Rate {
         if timestamp < self.checked.at || now - self.checked.at < wait {
             return;
         }
-        // Frames much smaller than their share do not show what the path takes.
-        let share = self.frame_bytes() as u64 * self.checked.frames;
-        let used = self.checked.frames > 0 && self.checked.bytes * 2 >= share;
+        // Small frames, and few of them, do not show what the path takes.
+        let sent = self.checked.bytes * 8 * 1000 / (now - self.checked.at).max(1);
+        let used = sent * 2 >= u64::from(self.now);
         let step = if self.searches { 4 } else { 24 };
         let rate = if used {
             self.now + self.now / step
