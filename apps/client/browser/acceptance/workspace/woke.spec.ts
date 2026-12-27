@@ -9,13 +9,13 @@ const seenKey = 'anima.threads.seen';
 const scheduled = 'Check deployment status';
 const ready = 'Review release notes for server maintenance';
 
-async function install(page: Page): Promise<void> {
+async function install(page: Page, pinReady = false): Promise<void> {
   const threads = [{ id: woke, title: ready }, { id: sleeping, title: scheduled }];
   await installDesktopShell(page.context(), {
     rows: [], threads: {},
     running: threads.map(row => ({ ...row, program: 'codex', folder: '/work/release', state: 'idle', mode: 'ask', started: '@-60', open: [] })),
     listings: threads.map(({ id, title }) => ({
-      thread: id, title, started_by_anima: true, pinned: false, archived: false, removed: false,
+      thread: id, title, started_by_anima: true, pinned: pinReady && id === woke, archived: false, removed: false,
       ...(id === woke ? { woke_at: '@-10' } : { snoozed_at: '@-5', snoozed_until: '@120' }),
     })),
     updates: [{ thread: woke, seq: 1, change: 'prompt', text: 'Check in later', source: 'person' }],
@@ -109,3 +109,35 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     }
   });
 }
+
+test('pinned Woke actions stay reachable at 960px with 200% text', async ({ page }, info) => {
+  await page.setViewportSize({ width: 960, height: 800 });
+  await install(page, true);
+  await page.goto(`${HUB_ORIGIN}/code`);
+  const list = await openList(page, false);
+  await page.evaluate(async () => {
+    document.documentElement.style.fontSize = '200%';
+    await document.fonts.ready;
+  });
+  const row = list.getByRole('button', { name: new RegExp(ready) });
+  const dismiss = list.getByRole('button', { name: 'Dismiss Woke notification' });
+  await expect(dismiss).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: info.outputPath('pinned.png'), animations: 'disabled', scale: 'css' });
+  await list.getByRole('button', { name: 'More actions', exact: true }).focus();
+  await page.keyboard.press(info.project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
+  await expect(dismiss).toBeFocused();
+  await expect(list.getByRole('tooltip', { name: 'Dismiss Woke notification' })).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: info.outputPath('dismiss.png'), animations: 'disabled', scale: 'css' });
+  for (const name of ['Unpin thread', 'Snooze thread', 'Settle thread', 'More actions', 'Dismiss Woke notification']) {
+    const action = list.getByRole('button', { name, exact: true });
+    await expect(action).toBeInViewport({ ratio: 1 });
+    expect(await action.evaluate(node => {
+      const box = node.getBoundingClientRect();
+      return node.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+    }), name).toBe(true);
+  }
+  await page.keyboard.press('Enter');
+  await expect(dismiss).toHaveCount(0);
+  await expect(row).toBeFocused();
+  await expect(row).toHaveAccessibleName(/Pinned/u);
+});

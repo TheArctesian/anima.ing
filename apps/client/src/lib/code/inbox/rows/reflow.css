@@ -39,6 +39,22 @@
     padding-inline: var(--border-focus);
   }
 
-  .row.card > .acts button > span[aria-hidden],
-  .row.card:is(:hover, :has(:focus-visible)) > .acts button.woke > span { display: none; }
+  .row.card > .acts button > span[aria-hidden] { display: none; }
+
+  /* Woke is a persistent button. Keep it beside the pin and let the other actions
+     replace the project line on focus, without moving the title or shrinking targets. */
+  .row.card.woke > .main { grid-template-rows: var(--meta-row) auto var(--meta-row); }
+  .row.card.woke > .acts.card {
+    inset-block-end: calc(var(--border-focus) + var(--code-card-pad-block));
+    block-size: auto;
+    align-items: end;
+  }
+
+  .row.card.woke > .acts > .anchor:has(button.woke) {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+  }
+
+  .row.card.woke:is(:hover, :has(:focus-visible)) .main :is(.program, .two) { opacity: 0; }
 }
