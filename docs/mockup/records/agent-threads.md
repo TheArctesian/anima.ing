@@ -148,3 +148,5 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 - Compared: `69d980e0b25915bc650477f4ba6c0167ee487d92` (2026-12-27, DS-10). Reviewed keyboard return in narrow WebKit at 320 px doubled text and 390 px default text. Both show the final reply, focus ring and unchanged draft. The transient title tooltip stays in the header. Home and End now move the focused transcript even when its composer resizes.
 
 - Compared: `477b546e527c10388513f9601054d22bf11ffcfc` (2026-12-27, DS-10). Verified the extracted focus handler in narrow WebKit at 320 px with doubled text and 390 px with normal text. Home reveals the first prompt and the return control clears the draft with a visible keyboard ring. The header tooltip remains outside the transcript. All three repetitions passed in each browser.
+
+- Compared: `1f5d5503800221b289e50869170a5ada6c34ebca` (2026-12-28, TH180 and TH181). Compared the mockup source with WebKit captures from the synthetic hub. The thread title keeps its own line below the actions in the narrow list. At 800 px and at 1280 px with doubled text, keyboard focus stays visible on More and the project remains below the title.
