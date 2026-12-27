@@ -141,3 +141,83 @@ for (const [width, height, theme] of [[1280, 800, 'dark'], [1024, 540, 'light']]
     });
   });
 }
+
+async function holdCleanup(page: Page, outcome: string) {
+  let release!: () => void;
+  const waiting = new Promise<void>(resolve => { release = resolve; });
+  const submissions: unknown[] = [];
+  await page.route(HUB_ORIGIN + '/graphql', async route => {
+    const request = route.request().postDataJSON() as { query: string; variables: { input: unknown } };
+    if (!request.query.includes('mutation HostingQueuePrune')) return route.fallback();
+    submissions.push(request.variables.input);
+    await waiting;
+    if (outcome === 'timeout') return route.abort();
+    if (outcome === 'refusal') {
+      return route.fulfill({ json: { errors: [{ message: 'Cleanup refused.', extensions: { code: 'CONFLICT' } }] } });
+    }
+    return route.fulfill({ json: { data: { queueDockerPrune: { ...receipt, state: 'done' } } } });
+  });
+  return { release, submissions };
+}
+
+for (const outcome of ['receipt', 'refusal', 'timeout']) {
+  test('H106: keep the cleanup request open until ' + outcome, async ({ page, watch }) => {
+    const phone = outcome === 'receipt';
+    await page.setViewportSize({ width: phone ? 320 : 1280, height: 740 });
+    await page.addInitScript(value => localStorage.setItem('anima.theme', value), phone ? 'dark' : 'light');
+    const { release, submissions } = await holdCleanup(page, outcome);
+    await page.goto('/hosting/machines');
+    const open = page.getByRole('button', { name: 'Clean up gpu-box' });
+    if (phone) await open.tap();
+    else await open.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Clean up gpu-box' });
+    const networks = dialog.getByRole('checkbox', { name: /Unused networks/ });
+    const submit = dialog.getByRole('button', { name: 'Clean up', exact: true });
+    const cancel = dialog.getByRole('button', { name: 'Cancel', exact: true });
+    await networks.uncheck();
+    try {
+      if (phone) await submit.tap();
+      else await submit.press('Enter');
+      await expect.poll(() => submissions.length).toBe(1);
+      await expect(submit).toHaveAttribute('aria-busy', 'true');
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(1, { timeout: 1500 });
+      await expect(cancel).toBeDisabled();
+      await expect(networks).toBeDisabled();
+      await expect(networks).not.toBeChecked();
+      if (!phone) {
+        await page.mouse.click(4, 4);
+        await submit.press('Enter');
+      }
+      await expect(dialog.getByRole('status').filter({ hasText: 'Waiting for the Hub' })).toBeInViewport({ ratio: 1 });
+      await page.screenshot({ path: test.info().outputPath('waiting.png'), scale: 'css', animations: 'disabled' });
+      if (outcome === 'timeout') await expect(dialog.getByRole('alert')).toBeVisible({ timeout: 15_000 });
+    } finally {
+      release();
+    }
+    if (phone) {
+      await expect(dialog.getByText(receipt.id)).toBeVisible();
+      await expect(dialog.getByRole('status')).toBeFocused();
+    } else {
+      const alert = dialog.getByRole('alert');
+      await expect(alert).toHaveText(outcome === 'refusal' ? 'Cleanup refused.' : /may have been queued/);
+      await expect(alert).toBeFocused();
+      expect(await alert.evaluate(node => {
+        const { left, right, top, bottom } = node.getBoundingClientRect();
+        return [left + 2, right - 2].every(x => [top + 2, bottom - 2].every(y => node.contains(document.elementFromPoint(x, y))));
+      })).toBe(true);
+      if (outcome === 'timeout') await expect(submit).toHaveCount(0);
+      else {
+        await expect(cancel).toBeEnabled();
+        await expect(submit).toBeEnabled();
+        await expect(networks).not.toBeChecked();
+      }
+    }
+    await page.screenshot({ path: test.info().outputPath(outcome + '.png'), scale: 'css', animations: 'disabled' });
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    if (!phone) await expect(open).toBeFocused();
+    expect(submissions).toEqual([{ deviceId: receipt.deviceId, what: receipt.what }]);
+    expect(watch.pageErrors).toEqual([]);
+  });
+}

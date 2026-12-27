@@ -21,8 +21,12 @@
   let estimateState = $state<'loading' | 'ready' | 'failed'>('loading');
   let prune = $state.raw<PruneStatus | null>(null);
   let busy = $state(false);
+  let delayed = $state(false);
+  const locked = $derived(busy && !delayed);
   let statusBusy = $state(false);
-  let receiptUnavailable = $state(false);
+  let outcomeUnknown = $state(false);
+  let receiptMismatch = $state(false);
+  const receiptUnavailable = $derived(outcomeUnknown || receiptMismatch);
   let problem = $state('');
   let statusProblem = $state('');
   let receiptStatus = $state<HTMLParagraphElement>();
@@ -68,23 +72,42 @@
     }
   }
 
-  function showError(alert: HTMLElement): void {
-    // A mismatched receipt replaces the submit button, leaving no focused action.
-    if (receiptUnavailable) alert.focus({ preventScroll: true });
-    alert.scrollIntoView?.({ block: 'center' });
+  // The Hub times out after ten seconds. Also bound the wait for a stalled platform token provider.
+  $effect(() => {
+    if (!busy) return;
+    const timer = setTimeout(() => { delayed = true; }, 15_000);
+    return () => clearTimeout(timer);
+  });
+
+  function dismiss(): void {
+    if (!locked) onClose();
+  }
+
+  function reveal(node: HTMLElement): void {
+    node.scrollIntoView?.({ block: 'center' });
+  }
+
+  function focusResult(node: HTMLElement): void {
+    node.focus({ preventScroll: true });
+    reveal(node);
   }
 
   async function queue(): Promise<void> {
     if (busy || receiptUnavailable || chosen.length === 0) return;
+    delayed = false;
     busy = true;
     problem = '';
     const deviceId = machine.id;
     const what = [...chosen];
     try {
       const answer = await calls.queue({ deviceId, what });
-      if (!answer.ok) problem = answer.error.message;
-      else if (answer.value.deviceId !== deviceId || !sameClasses(what, answer.value.what)) {
-        receiptUnavailable = true;
+      if (!answer.ok) {
+        outcomeUnknown = answer.error.code === 'unreachable' || answer.error.code === 'malformed';
+        problem = outcomeUnknown
+          ? 'Cleanup may have been queued. Check the machine before submitting again.'
+          : answer.error.message || 'The Hub refused the cleanup request.';
+      } else if (answer.value.deviceId !== deviceId || !sameClasses(what, answer.value.what)) {
+        receiptMismatch = true;
         problem = 'The Hub did not return a receipt for the selected machine and classes.';
       } else prune = answer.value;
     } finally {
@@ -93,10 +116,12 @@
   }
 </script>
 
-<Modal open solid title="Clean up {machine.name}" describedBy="{ids}-about" preset="sm" {onClose}>
+<Modal open solid title="Clean up {machine.name}" describedBy="{ids}-about" preset="sm" onClose={dismiss}>
   <p class="identifier">Machine ID <code>{machine.id}</code></p>
   <p id="{ids}-about">Machine policy determines eligible resources. Volumes, protected resources, adopted containers and networks, and kept images stay in place.</p>
-  {#if prune === null}
+  {#if outcomeUnknown}
+    <p>Selected classes: {CHOICES.filter((choice) => chosen.includes(choice.member)).map((choice) => choice.label).join(', ')}</p>
+  {:else if prune === null}
     {#if estimateState === 'loading'}
       <p class="estimate" role="status">Reading Docker usage…</p>
     {:else if estimateState === 'failed'}
@@ -114,11 +139,15 @@
         </label>
       {/each}
     </fieldset>
-    <p class="impact" aria-live="polite">{chosen.length === 0 ? 'Select at least one class.' : 'Cleanup permanently removes eligible items in the selected classes.'}</p>
+    {#if busy}
+      <p class="impact" role="status" {@attach reveal}>{delayed ? 'Still waiting. Closing won’t cancel cleanup. Check the machine before submitting again.' : 'Waiting for the Hub to confirm cleanup…'}</p>
+    {:else}
+      <p class="impact" aria-live="polite">{chosen.length === 0 ? 'Select at least one class.' : 'Cleanup permanently removes eligible items in the selected classes.'}</p>
+    {/if}
   {:else}
     {@const current = prune}
     {@const counts = removedLines(current)}
-    <p role="status" tabindex="-1" bind:this={receiptStatus}>{statusProblem === '' ? '' : 'Last observed · '}{pruneMessage(current)}</p>
+    <p role="status" tabindex="-1" bind:this={receiptStatus} {@attach focusResult}>{statusProblem === '' ? '' : 'Last observed · '}{pruneMessage(current)}</p>
     <dl class="receipt">
       <div><dt>Cleanup ID</dt><dd><code>{current.id}</code></dd></div>
       <div><dt>Selected classes</dt><dd>{CHOICES.filter((choice) => current.what.includes(choice.member)).map((choice) => choice.label).join(', ')}</dd></div>
@@ -129,17 +158,17 @@
       <p class="estimate">The machine did not report removal counts.</p>
     {/if}
     {#if statusProblem !== ''}
-      <p class="error" role="alert" {@attach showError}>{statusProblem}</p>
+      <p class="error" role="alert" {@attach reveal}>{statusProblem}</p>
       <FormButton size="sm" tone="ghost" busy={statusBusy} onclick={(event) => void readStatus(current, event.currentTarget)}>Retry status</FormButton>
     {/if}
   {/if}
-  {#if problem !== ''}<p class="error" role="alert" tabindex="-1" {@attach showError}>{problem}</p>{/if}
+  {#if problem !== ''}<p class="error" role="alert" tabindex="-1" {@attach focusResult}>{problem}</p>{/if}
   {#snippet footer()}
-    {#if prune === null && !receiptUnavailable}
-      <FormButton data-autofocus onclick={onClose}>Cancel</FormButton>
-      <FormButton tone="danger" {busy} aria-disabled={chosen.length === 0} onclick={() => void queue()}>Clean up</FormButton>
+    {#if prune === null && !receiptUnavailable && !(busy && delayed)}
+      <FormButton reflow data-autofocus disabled={locked} onclick={dismiss}>Cancel</FormButton>
+      <FormButton reflow tone="danger" {busy} aria-disabled={chosen.length === 0} onclick={() => void queue()}>Clean up</FormButton>
     {:else}
-      <FormButton data-autofocus onclick={onClose}>Close</FormButton>
+      <FormButton reflow data-autofocus onclick={onClose}>Close</FormButton>
     {/if}
   {/snippet}
 </Modal>
@@ -197,6 +226,7 @@
     overflow-wrap: anywhere;
   }
 
+  [role="alert"]:focus,
   [role="status"]:focus {
     outline: var(--border-focus) solid var(--focus-ring);
     outline-offset: var(--border-thin);
