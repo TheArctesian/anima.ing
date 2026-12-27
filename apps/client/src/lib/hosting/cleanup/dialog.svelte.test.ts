@@ -27,7 +27,7 @@ it('queues only the chosen classes and retries the same receipt without another 
     .mockResolvedValueOnce({ ok: false, error: { code: 'UNAVAILABLE', message: 'The Hub did not respond.' } })
     .mockResolvedValueOnce({ ok: true, value: { ...done, deviceId: 'other' } })
     .mockResolvedValueOnce({ ok: true, value: done });
-  const calls: CleanUpCalls = { queue, status, storage: async () => ({ ok: true, value: { images: [], volumes: [], usage: [] } }) };
+  const calls: CleanUpCalls = { pending: () => undefined, queue, status, storage: async () => ({ ok: true, value: { images: [], volumes: [], usage: [] } }) };
   mounted = mount(CleanUpDialog, { target: document.body, props: { calls, machine: { id: 'd1', name: 'nas' }, onClose: vi.fn(), every: 1 } });
   flushSync();
   expect(document.querySelector('.identifier code')?.textContent).toBe('d1');
@@ -55,7 +55,7 @@ it('allows dismissal after a stalled submission without offering to queue it aga
     const onClose = vi.fn();
     const queue = vi.fn<CleanUpCalls['queue']>(() => new Promise<never>(() => undefined));
     const calls: CleanUpCalls = {
-      queue, status: vi.fn(),
+      pending: () => undefined, queue, status: vi.fn(),
       storage: async () => ({ ok: true, value: { images: [], volumes: [], usage: [] } }),
     };
     mounted = mount(CleanUpDialog, { target: document.body, props: { calls, machine: { id: 'd1', name: 'nas' }, onClose } });

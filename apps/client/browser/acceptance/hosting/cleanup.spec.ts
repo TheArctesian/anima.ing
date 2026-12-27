@@ -229,7 +229,10 @@ async function holdTokenRead(page: Page) {
     const invoke = bridge.invoke;
     const stalled = new Promise<void>(resolve => window.addEventListener('release-token', () => resolve(), { once: true }));
     bridge.invoke = async (command, args) => {
-      if (command === 'access_token_read') await stalled;
+      if (command === 'access_token_read') {
+        bridge.invoke = invoke;
+        await stalled;
+      }
       return invoke(command, args);
     };
   });
@@ -298,3 +301,53 @@ for (const width of [320, 390, 1280]) {
     expect(watch.pageErrors).toEqual([]);
   });
 }
+
+test('H106: reopening a stalled cleanup keeps one submission across Machines and Storage', async ({ page, watch }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.clock.install();
+  await page.addInitScript(standInShell, { origin: HUB_ORIGIN, token: BEARER_TOKEN, port: 1234, linkKey: 'synthetic' });
+  const { release, submissions } = await holdCleanup(page, 'receipt');
+  release();
+  await page.goto('/hosting/machines');
+  const open = page.getByRole('button', { name: 'Clean up gpu-box' });
+  await open.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Clean up gpu-box' });
+  const networks = dialog.getByRole('checkbox', { name: /Unused networks/ });
+  const submit = dialog.getByRole('button', { name: 'Clean up', exact: true });
+  const close = dialog.getByRole('button', { name: 'Close', exact: true });
+  await networks.uncheck();
+  await expect(dialog.getByText('Reading Docker usage…')).toHaveCount(0);
+  const releaseToken = await holdTokenRead(page);
+  await submit.press('Enter');
+  await expect(dialog.getByRole('status')).toContainText('Waiting for the Hub');
+  await page.clock.fastForward(15_000);
+  await close.press('Enter');
+  await expect(open).toBeFocused();
+  await open.press('Enter');
+  const expectPending = async () => {
+    await expect(dialog.getByText(/Still waiting/)).toBeVisible();
+    await expect(networks).toBeDisabled();
+    await expect(networks).not.toBeChecked();
+    await expect(submit).toHaveCount(0);
+    await expect(close).toBeEnabled();
+  };
+  await expectPending();
+  await page.screenshot({ path: test.info().outputPath('reopened.png'), scale: 'css', animations: 'disabled' });
+  await close.press('Enter');
+  await page.getByRole('link', { name: 'View storage' }).click();
+  const storage = page.getByRole('button', { name: 'Review cleanup on gpu-box' });
+  await storage.press('Enter');
+  await expectPending();
+  await page.screenshot({ path: test.info().outputPath('storage.png'), scale: 'css', animations: 'disabled' });
+  expect(submissions).toEqual([]);
+  await releaseToken();
+  await expect(dialog.getByText(receipt.id)).toBeVisible();
+  await expect(dialog.getByRole('status')).toBeFocused();
+  await close.press('Enter');
+  await expect(storage).toBeFocused();
+  await storage.press('Enter');
+  await expect(submit).toBeEnabled();
+  await expect(networks).toBeChecked();
+  expect(submissions).toEqual([{ deviceId: receipt.deviceId, what: receipt.what }]);
+  expect(watch.pageErrors).toEqual([]);
+});

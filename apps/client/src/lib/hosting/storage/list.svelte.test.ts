@@ -142,7 +142,7 @@ it('H149: review needs a fresh storage report and excludes Android and known set
   calls.failing['m-nas'] = 'No report.';
   const store = new VolumeStore(calls);
   const unexpected = async (): Promise<never> => { throw new Error('No cleanup calls expected'); };
-  const cleanUp = { queue: unexpected, storage: unexpected, status: unexpected };
+  const cleanUp = { pending: () => undefined, queue: unexpected, storage: unexpected, status: unexpected };
   app = mount(VolumeList, { target: document.body, props: { store, cleanUp } });
   await store.load();
   const shown = () => {

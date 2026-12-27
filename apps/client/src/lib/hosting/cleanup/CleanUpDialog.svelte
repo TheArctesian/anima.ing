@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
   import type { ContainerStorage } from '$lib/containers/api';
@@ -74,7 +75,7 @@
 
   // The Hub times out after ten seconds. Also bound the wait for a stalled platform token provider.
   $effect(() => {
-    if (!busy) return;
+    if (!busy || delayed) return;
     const timer = setTimeout(() => { delayed = true; }, 15_000);
     return () => clearTimeout(timer);
   });
@@ -97,15 +98,28 @@
     if (document.activeElement === document.body) focusResult(node);
   }
 
-  async function queue(): Promise<void> {
+  onMount(() => {
+    const pending = calls.pending(machine.id);
+    if (!pending) return;
+    chosen = [...pending.what];
+    busy = true;
+    delayed = true;
+    void observe(machine.id, pending.what, pending.result);
+  });
+
+  function queue(): void {
     if (busy || receiptUnavailable || chosen.length === 0) return;
     delayed = false;
     busy = true;
     problem = '';
     const deviceId = machine.id;
     const what = [...chosen];
+    void observe(deviceId, what, calls.queue({ deviceId, what }));
+  }
+
+  async function observe(deviceId: string, what: DockerPruneMember[], result: ReturnType<CleanUpCalls['queue']>): Promise<void> {
     try {
-      const answer = await calls.queue({ deviceId, what });
+      const answer = await result;
       if (!answer.ok) {
         outcomeUnknown = answer.error.code === 'unreachable' || answer.error.code === 'malformed';
         problem = outcomeUnknown
@@ -171,7 +185,7 @@
   {#snippet footer()}
     {#if prune === null && !receiptUnavailable && !(busy && delayed)}
       <FormButton reflow data-autofocus disabled={locked} onclick={dismiss}>Cancel</FormButton>
-      <FormButton reflow tone="danger" {busy} aria-disabled={chosen.length === 0} onclick={() => void queue()}>Clean up</FormButton>
+      <FormButton reflow tone="danger" {busy} aria-disabled={chosen.length === 0} onclick={queue}>Clean up</FormButton>
     {:else}
       <FormButton reflow data-autofocus onclick={onClose}>Close</FormButton>
     {/if}
