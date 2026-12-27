@@ -1,8 +1,8 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { installDesktopShell } from '../../gallery/threads/desktop-shell';
-import { EVERY_STATE } from '../../gallery/threads/scenario';
-import { HUB_ORIGIN } from '../../synthetic/access';
-import { installSyntheticHub } from '../../synthetic/synthetic-hub';
+import { installDesktopShell } from '../../../gallery/threads/desktop-shell';
+import { EVERY_STATE } from '../../../gallery/threads/scenario';
+import { HUB_ORIGIN } from '../../../synthetic/access';
+import { installSyntheticHub } from '../../../synthetic/synthetic-hub';
 
 const prompt = 'Compare the two reports.';
 
