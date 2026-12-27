@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import FormButton from '$lib/forms/FormButton.svelte';
@@ -57,6 +58,12 @@
     node.scrollIntoView({ block: 'nearest' });
   }
 
+  async function handoff(from: string, to: string): Promise<void> {
+    if (document.activeElement?.id !== from) return;
+    await tick();
+    if (document.activeElement === document.body) document.getElementById(to)?.focus();
+  }
+
   function reset(): void {
     generation += 1;
     reviewed = null;
@@ -89,6 +96,7 @@
         return;
       }
       reviewed = { plan, proposal, key: crypto.randomUUID() };
+      void handoff('preview-settings', 'exact-override-title');
     } finally {
       if (active === generation) busy = false;
     }
@@ -111,6 +119,7 @@
       } else if (answer.kind === 'changed') {
         reviewed = null;
         error = 'The Hub returned a different request. Preview the settings again to prepare a new one.';
+        void handoff('prepare-settings', 'preview-settings');
       } else {
         prepared = answer.request;
       }
@@ -161,15 +170,15 @@
         </div>
       </fieldset>
       {#if reviewed === null}
-        <FormButton type="submit" tone="primary" {busy}>Preview exact settings</FormButton>
+        <FormButton id="preview-settings" type="submit" tone="primary" {busy}>Preview exact settings</FormButton>
       {/if}
     </form>
     {#if reviewed !== null}
       <section aria-labelledby="exact-override-title">
-        <h3 id="exact-override-title">Review the configuration</h3>
+        <h3 id="exact-override-title" tabindex="-1">Review the configuration</h3>
         <PlanDetails plan={reviewed.plan} />
         {#if prepared === null}
-          <FormButton tone="primary" {busy} onclick={() => void prepare()}>Prepare review request</FormButton>
+          <FormButton id="prepare-settings" tone="primary" {busy} onclick={() => void prepare()}>Prepare review request</FormButton>
         {:else}
           <p role="status">Request prepared. Open the review in a separate browser session signed in to the same operator.</p>
           <a href={resolve('/hosting/catalogue/overrides/[request]', { request: prepared.id })} {@attach reveal}>Review request</a>

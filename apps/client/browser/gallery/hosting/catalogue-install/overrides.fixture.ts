@@ -37,7 +37,7 @@ const PLAN = {
 };
 export const ADMISSION_TIME = Date.parse('2026-12-11T20:10:05.000Z');
 
-export async function overrideFixture(page: Page) {
+export async function overrideFixture(page: Page, reviewPath?: (key: string) => Promise<string>) {
   const operations: string[] = [];
   let checkedAt = 0;
   let approved = false;
@@ -69,7 +69,9 @@ export async function overrideFixture(page: Page) {
       operations.push('prepare');
       const { input } = body.variables as { input: { idempotencyKey: string } };
       expect(input).toEqual({ proposal: PROPOSAL, planDigest: DIGEST, idempotencyKey: expect.stringMatching(/^[0-9a-f-]{36}$/) });
-      await route.fulfill({ json: { data: { prepareCatalogueOverride: current() } } });
+      const receipt = current();
+      if (reviewPath) receipt.reviewPath = await reviewPath(input.idempotencyKey);
+      await route.fulfill({ json: { data: { prepareCatalogueOverride: receipt } } });
     } else if (body.query.includes('query CatalogueOverrideReview')) {
       expect(body.variables).toEqual({ id: REQUEST });
       await route.fulfill({ json: { data: { catalogueOverrideReview: current() } } });

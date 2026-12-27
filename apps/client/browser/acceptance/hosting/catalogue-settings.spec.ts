@@ -85,3 +85,48 @@ for (const width of [320, 1280]) {
     expect(watch.pageErrors).toEqual([]);
   });
 }
+
+for (const move of [false, true]) {
+  test('H177: changed receipt requires a fresh preview and ' + (move ? 'respects moved focus' : 'restores keyboard focus'), async ({ page, watch }) => {
+    await page.setViewportSize({ width: 1280, height: 740 });
+    await page.clock.setFixedTime(ADMISSION_TIME);
+    const back = page.getByRole('link', { name: 'Back to Catalogue' });
+    const keys: string[] = [];
+    const operations = await overrideFixture(page, async key => {
+      keys.push(key);
+      if (keys.length > 1) return PATH;
+      if (move) await back.focus();
+      return PATH + '-other';
+    });
+    await page.goto('/hosting/catalogue/settings/' + ENTRY + '?machine=' + MACHINE);
+    const panel = page.getByRole('region', { name: 'Configure Relay' });
+    const port = panel.getByLabel(/^Loopback host port/);
+    const details = panel.getByLabel('Display details');
+    await port.fill('41001');
+    await details.selectOption('true');
+    const preview = panel.getByRole('button', { name: 'Preview exact settings' });
+    const heading = panel.getByRole('heading', { name: 'Review the configuration' });
+    const prepare = panel.getByRole('button', { name: 'Prepare review request' });
+    const review = panel.getByRole('link', { name: 'Review request' });
+    await preview.press('Enter');
+    await expect(heading).toBeFocused();
+    await prepare.press('Enter');
+    await expect(panel.getByRole('alert')).toContainText('The Hub returned a different request.');
+    await expect(move ? back : preview).toBeFocused();
+    if (!move) await expectClear(preview);
+    await expect(prepare).toHaveCount(0);
+    await expect(review).toHaveCount(0);
+    await expect(port).toHaveValue('41001');
+    await expect(details).toHaveValue('true');
+    await page.screenshot({ path: test.info().outputPath('changed.png'), animations: 'disabled', scale: 'css' });
+    await preview.press('Enter');
+    await expect(heading).toBeFocused();
+    await expect(panel.getByRole('alert')).toHaveCount(0);
+    await prepare.press('Enter');
+    await expect(review).toBeFocused();
+    await expect(review).toHaveAttribute('href', PATH);
+    expect(operations).toEqual(['preview', 'prepare', 'preview', 'prepare']);
+    expect(new Set(keys).size).toBe(2);
+    expect(watch.pageErrors).toEqual([]);
+  });
+}
