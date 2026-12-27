@@ -93,7 +93,8 @@ it('H105: the Not used filter excludes unknown and mismatched observations', asy
 it('HSE-015: a machine that does not answer shows why in its group, and the other machines still show their volumes', async () => {
   calls.failing['m-nas'] = 'The device has no SSH credential.';
   await open();
-  expect(text('tr.group th')).toContain('nas Up The device has no SSH credential.');
+  expect(text('tr.group th')).toContain('nas Up Retry storage The device has no SSH credential.');
+  expect(text('tr.group .problem')).toEqual(['The device has no SSH credential.']);
   expect(text('tbody tr:not(.group) th')).toEqual(['immich_pgdata', 'old-photos', 'watchtower-cache Driver nfs']);
 });
 
