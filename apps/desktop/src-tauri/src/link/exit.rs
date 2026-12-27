@@ -39,6 +39,15 @@ pub enum Action {
     Diagnostics,
 }
 
+/// Who asked for a connection. The app starts one after a pause, at startup, on Wi-Fi and for a rental.
+#[derive(Clone, Copy, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum StartedBy {
+    Operator,
+    #[default]
+    App,
+}
+
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Options {
@@ -55,6 +64,9 @@ pub struct Options {
     dns: String,
     #[serde(default)]
     apps: Vec<String>,
+    // Never sent back: a later connection copies the options of this one.
+    #[serde(default, skip_serializing)]
+    started_by: StartedBy,
 }
 
 #[derive(Default)]

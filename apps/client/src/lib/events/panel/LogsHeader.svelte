@@ -126,11 +126,12 @@
 
   .turn {
     display: inline-flex;
-    transition: rotate var(--duration-base) var(--ease-enter);
+    /* Flip within the button even when the enlarged chevron fills its target. */
+    transition: scale var(--duration-press) var(--ease-enter);
   }
 
   .turn.shut {
-    rotate: 0.5turn;
+    scale: 1 -1;
   }
 
   .hidden {
