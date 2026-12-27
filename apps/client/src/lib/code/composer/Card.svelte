@@ -346,6 +346,34 @@
     margin-inline-start: var(--space-2);
   }
 
+  /* Allow the model label to give space back to Send, including inside the tooltip. */
+  .actions :global(.root > .anchor),
+  .actions :global(.anchor > .chip) {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  @media (width < 40rem) {
+    .composer {
+      --code-composer-editor-max: min(13rem, max(24dvh, calc(3lh + 2 * var(--code-composer-editor-pad))));
+      --code-composer-footer-pad: min(var(--space-2), 2.5vw);
+      --code-composer-send: clamp(var(--target-min-touch), var(--control-md), 52px);
+      --code-composer-icon-button: var(--code-composer-send);
+      --code-composer-chip: var(--code-composer-send);
+    }
+
+    .actions { flex: 1 1 0; margin-inline-start: var(--space-1); }
+    .actions :global(.anchor > .chip) { padding-inline: var(--space-1); overflow: hidden; }
+    .body :global(.code-editor-placeholder) {
+      max-block-size: 2lh;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+    }
+    .actions :global(.anchor > .chip::after) { min-inline-size: var(--target-min-touch); }
+  }
+
   .queued {
     margin: 0;
     overflow-wrap: anywhere;
