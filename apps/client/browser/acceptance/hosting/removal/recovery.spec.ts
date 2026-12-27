@@ -190,7 +190,7 @@ test('H59: a lost removal response stays unverified when the dialog reopens', as
   await page.setViewportSize({ width: 1280, height: 900 });
   const fixture = await removal(page, 'lost');
   await page.goto(machine);
-  const opener = page.getByRole('button', { name: 'Remove mosaic' });
+  const opener = page.getByRole('button', { name: 'Remove mosaic' }).filter({ hasText: /^Remove$/ });
   await opener.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Remove mosaic' });
   await expect(dialog).toContainText('None returned for this application and machine.');
