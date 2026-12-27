@@ -149,7 +149,7 @@
     <!-- The counts sit in the title row, so the list starts one row higher. -->
     {#snippet actions()}
       {#if !mapShown}<Tally {tally} waiting={listing.error === null} {query} {onQueryChange} />{/if}
-      <FormButton tone="primary" icon="carbon:add" onclick={onAddDevice}>Add device</FormButton>
+      <FormButton tone="primary" icon="carbon:add" onclick={onAddDevice}><span class="add-label">Add device</span></FormButton>
     {/snippet}
   </PageHeader>
   {#if mapShown}<Tally {tally} waiting={listing.error === null} {query} {onQueryChange} />{/if}

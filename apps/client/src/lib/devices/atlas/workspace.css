@@ -249,6 +249,16 @@ main:has(> .strip-frame > .strip:not([hidden], .leaving)) .devices-workspace.map
 
   .devices-workspace.map .inventory > .head:not(.results) {
     margin-inline: var(--space-2);
+    padding-block-start: var(--space-1);
+    gap: var(--space-1);
+  }
+
+  .devices-workspace.map .head header {
+    gap: var(--space-2);
+  }
+
+  .devices-workspace.map .head .heading {
+    min-inline-size: min-content;
   }
 
   .devices-workspace.map .logs-beside .panel header {
@@ -326,6 +336,15 @@ main:has(> .strip-frame > .strip:not([hidden], .leaving)) .devices-workspace.map
 }
 
 @container atlas-workspace (width < 20rem) {
+  .devices-workspace.map .head .add-label {
+    position: absolute;
+    clip-path: inset(50%);
+    inline-size: var(--border-thin);
+    block-size: var(--border-thin);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
   .devices-workspace.map .device-rows .device {
     grid-template:
       'name name' auto

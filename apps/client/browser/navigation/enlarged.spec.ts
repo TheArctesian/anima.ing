@@ -24,6 +24,10 @@ test('DS-03: enlarged desktop text makes room for Devices without saving a colla
   expect(await page.getByRole('main').evaluate(el => el.clientWidth)).toBeGreaterThanOrEqual(680);
   await expect(nav.getByRole('link', { name: 'Devices' })).toHaveAttribute('aria-current', 'page');
   await expect(nav.getByRole('link', { name: 'Settings' })).toHaveAttribute('title', 'Settings');
+  const search = page.getByRole('searchbox', { name: 'Search by name' });
+  const add = page.getByRole('button', { name: 'Add device', exact: true });
+  await expect(add).toBeInViewport({ ratio: 1 });
+  await expect(search).toBeInViewport({ ratio: 1 });
   await capture(page, 'devices');
   const settings = nav.getByRole('link', { name: 'Settings' });
   await settings.focus();
@@ -42,6 +46,8 @@ test('DS-03: enlarged desktop text makes room for Devices without saving a colla
   await page.setViewportSize({ width: 800, height: 600 });
   await expand.press('Enter');
   await expect(collapse).toHaveAttribute('aria-expanded', 'true');
+  await expect(add).toBeInViewport({ ratio: 1 });
+  await expect(search).toBeInViewport({ ratio: 1 });
   await capture(page, 'open');
   await collapse.press('Enter');
   await expect(expand).toHaveAttribute('aria-expanded', 'false');
@@ -71,5 +77,48 @@ test('DS-03: an enlarged overlay title bar keeps manual resizing and accessible 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(split).toHaveCount(0);
   await expect(nav.getByRole('link', { name: 'Devices' })).toBeInViewport();
+  expect(watch.pageErrors).toEqual([]);
+});
+
+test('DEV-003: all map filters and views fit before scrolling at 200% OpenDyslexic', async ({ page, watch }) => {
+  await page.setViewportSize({ width: 800, height: 900 });
+  await page.addInitScript(() => {
+    localStorage.setItem('anima.typeface.ui', 'opendyslexic');
+    localStorage.setItem('anima.theme', 'dark');
+  });
+  await page.goto('/devices');
+  const inventory = page.locator('.devices-workspace.map .inventory');
+  const add = inventory.getByRole('button', { name: 'Add device', exact: true });
+  const counts = inventory.getByRole('group', { name: 'Show devices by status' }).getByRole('button');
+  await expect(counts.first()).toBeVisible();
+  await textSize(page, '200%');
+  await expect(page.getByRole('button', { name: 'Expand sidebar' })).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const filters = inventory.getByRole('search', { name: 'Filter devices' });
+  const search = filters.getByRole('searchbox', { name: 'Search by name' });
+  const sort = filters.getByRole('button', { name: 'Sort: Status' });
+  const controls = [add, ...await counts.all(), search, filters.getByRole('button', { name: 'Tags' }),
+    filters.getByRole('button', { name: 'Site' }), sort,
+    ...['List', 'Grid', 'Map'].map(name => filters.getByRole('button', { name, exact: true }))];
+  await capture(page, 'first-fold');
+  for (const control of controls) {
+    await expect(control).toBeInViewport({ ratio: 1, timeout: 2500 });
+    expect(await control.evaluate(node => {
+      const box = node.getBoundingClientRect();
+      return [0.1, 0.9].every(x => [0.1, 0.9].every(y =>
+        node.contains(document.elementFromPoint(box.x + box.width * x, box.y + box.height * y))));
+    }), await control.ariaSnapshot()).toBe(true);
+  }
+  await add.focus();
+  for (const control of controls.slice(1)) {
+    await page.keyboard.press('Tab');
+    await expect(control).toBeFocused();
+  }
+  expect(await inventory.evaluate(node => node.scrollTop)).toBe(0);
+  await capture(page, 'map-focus');
+  await sort.press('Enter');
+  await expect(sort).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Escape');
+  await expect(sort).toBeFocused();
   expect(watch.pageErrors).toEqual([]);
 });
