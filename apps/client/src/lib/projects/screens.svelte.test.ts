@@ -106,7 +106,7 @@ it('PRO-001: with no projects the empty state links to the Integrations section'
   store = new ProjectsStore(projectsApi(fakeHub([])));
   await openList();
   expect(text()).toContain('Connect GitHub.');
-  expect(document.querySelector('a')?.getAttribute('href')).toBe('/settings#settings-integrations');
+  expect(document.querySelector('a')?.getAttribute('href')).toBe('/settings?integration=source-github#settings-integrations');
   expect(document.querySelector('select')).toBeNull();
 });
 
@@ -116,7 +116,7 @@ it('PRO-001: for a hub reached on this computer the empty state names the key fi
   app = mount(ProjectsScreen, { target: document.body, props: { store, keyFileOnly: true } });
   flushSync();
   expect(text()).toContain('Connect GitHub with the key file of a GitHub App.');
-  expect(document.querySelector('a')?.getAttribute('href')).toBe('/settings#settings-integrations');
+  expect(document.querySelector('a')?.getAttribute('href')).toBe('/settings?integration=source-github#settings-integrations');
 });
 
 it('PRO-004: a proposal says Found in the repository with its sign until confirmed, then says Confirmed', async () => {

@@ -15,14 +15,17 @@
   interface Props {
     integrations: IntegrationsState;
     row: Integration;
+    /** False while the page is out of sight. */
+    active: boolean;
     onback: () => void;
     now?: (() => Date) | undefined;
     opener?: (() => LinkOpening) | undefined;
   }
 
-  const { integrations, row, onback, now, opener }: Props = $props();
+  const { integrations, row, active, onback, now, opener }: Props = $props();
   const id = $props.id();
   const program = $derived(row.kind === 'agent' ? PROGRAMS.find((each) => each === row.key) : undefined);
+  const provider = $derived(row.kind === 'cloud' ? integrations.providers.find((each) => each.key === row.key) : undefined);
   const users = $derived(program === undefined ? [] : botsOnHub(integrations.bots.list, program));
 </script>
 
@@ -43,8 +46,8 @@
       </div>
     {/if}
     <div class="part"><RunnerFact bots={integrations.bots} {program} /></div>
-  {:else if row.kind === 'cloud'}
-    <div class="part"><OwnCloud cloud={integrations.cloud} provider={row} /></div>
+  {:else if provider !== undefined}
+    <div class="part"><OwnCloud cloud={integrations.cloud} {provider} {active} /></div>
   {:else}
     <div class="part"><SourceAccounts store={integrations.sources} source={row} {now} {opener} /></div>
   {/if}

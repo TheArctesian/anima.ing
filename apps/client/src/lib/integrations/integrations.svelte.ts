@@ -44,7 +44,7 @@ export class IntegrationsState {
   readonly unread = $derived.by((): readonly Unread[] => {
     const cloud = this.#providersProblem ?? this.cloud.problem?.message ?? null;
     const parts: readonly (readonly [string, string | null])[] = [
-      ['the coding agents', this.signIns.problem],
+      ['the coding agents', this.signIns.problem ?? this.bots.problem],
       ['the sources', this.sources.status === 'failed' ? this.sources.loadProblem : null],
       ['the clouds', cloud],
     ];

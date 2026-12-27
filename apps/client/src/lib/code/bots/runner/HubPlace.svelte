@@ -2,6 +2,7 @@
   import { untrack } from 'svelte';
   import { resolve } from '$app/paths';
   import { programName } from '$lib/agent-threads/thread';
+  import { usePage } from '$lib/page/workspace/context';
   import type { AgentThreadLaunchProgram } from '../api';
   import type { BotsState } from '../bots.svelte';
   import RunnerFact from './RunnerFact.svelte';
@@ -13,13 +14,15 @@
   }
 
   const { bots, program }: Props = $props();
+  const page = usePage();
   // The bots of the page are fixed for its life.
   const signIns = untrack(() => new HubSignIns(bots));
   const signIn = $derived(signIns.list?.find((each) => each.program === program));
   const name = $derived(programName(program));
 
+  // The page stays mounted while the person copies the sign-in in Settings, so each return reads again.
   $effect(() => {
-    void signIns.load();
+    if (page.active) void signIns.load();
   });
 </script>
 

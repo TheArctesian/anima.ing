@@ -15,6 +15,7 @@ export class SourcesStore {
   working = $state.raw<Readonly<Record<string, boolean>>>({});
   #sources = $state.raw<readonly Source[]>([]);
   #unwatch: (() => void) | null = null;
+  #stopped = false;
 
   /** Each source that the hub has, connected or not (ITG-001). */
   get sources(): readonly Source[] {
@@ -38,7 +39,9 @@ export class SourcesStore {
   }
 
   async ensureLoaded(): Promise<void> {
+    this.#stopped = false;
     if (this.status !== 'ready') await this.load();
+    if (this.#stopped) return;
     this.#unwatch ??= this.api.watch({
       next: (account) => {
         this.#place(account);
@@ -48,7 +51,9 @@ export class SourcesStore {
     });
   }
 
+  /** Also while `ensureLoaded` still reads: it then watches nothing. */
   stop(): void {
+    this.#stopped = true;
     this.#unwatch?.();
     this.#unwatch = null;
   }

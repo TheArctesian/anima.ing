@@ -13,7 +13,9 @@
   interface Props {
     cloud: OwnCloudState;
     /** The accounts and servers of this provider only (ITG-011); without it, the servers of all, with a link to the accounts. */
-    provider?: Pick<Provider, 'key' | 'name'>;
+    provider?: Provider;
+    /** False while the page that holds it is out of sight: it then asks the hub nothing by itself. */
+    active?: boolean;
     /** Called when a server came into Devices or went out of it. */
     onchanged?: () => void;
     /** Called when the person goes to the accounts in Settings. */
@@ -21,7 +23,7 @@
     pollMs?: number;
   }
 
-  const { cloud, provider, onchanged, onleave, pollMs = 5000 }: Props = $props();
+  const { cloud, provider, active = true, onchanged, onleave, pollMs = 5000 }: Props = $props();
   let view = $state<'list' | 'connect' | 'order' | 'import'>('list');
   /** The account that gets new credentials; null for a new account. */
   let renewed = $state.raw<Account | null>(null);
@@ -49,14 +51,14 @@
 
   $effect(() => { void load(); });
   $effect(() => {
-    if (!cloud.pending) return undefined;
+    if (!active || !cloud.pending) return undefined;
     const timer = setInterval(() => void loadServers(), pollMs);
     return () => { clearInterval(timer); };
   });
 </script>
 
 {#if view === 'connect' && provider !== undefined}
-  <ConnectAccount {api} provider={provider.key} replaces={renewed} ondone={finished} oncancel={() => { show('list'); }} />
+  <ConnectAccount {api} {provider} replaces={renewed} ondone={finished} oncancel={() => { show('list'); }} />
 {:else if view === 'order' && accounts !== null}
   <ServerOrder {api} {accounts} ondone={finished} oncancel={() => { show('list'); }} />
 {:else if view === 'import' && accounts !== null}
@@ -71,7 +73,7 @@
     {/if}
     {#if accounts?.length === 0 && provider !== undefined}
       <p>Anima makes servers in this account that join this hub, and can add the servers that it has already. Your provider bills you.</p>
-      <ConnectAccount {api} provider={provider.key} replaces={null} ondone={finished} />
+      <ConnectAccount {api} {provider} replaces={null} ondone={finished} />
     {:else if accounts?.length === 0}
       <p>Connect your own account at Hetzner, DigitalOcean, Vultr, AWS, Azure, Google Cloud, OVHcloud or Proxmox. Anima then makes servers in it that join this hub, and can add the servers that it has already. Your provider bills you.</p>
     {/if}

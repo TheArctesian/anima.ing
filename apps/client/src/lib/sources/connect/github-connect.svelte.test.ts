@@ -220,3 +220,12 @@ it('HM-T29: an attempt that is open on a hub that cannot start the flow can be c
   expect(hub.sent.map((call) => call.operation)).toEqual(['CancelGithubConnect']);
   expect(opened).toEqual([]);
 });
+
+it('PRJ-039: a row that closes while it still reads leaves no open subscription', async () => {
+  const watch = vi.fn(() => () => undefined);
+  const store = new GithubConnectStore({ current: () => Promise.resolve({ ok: true, value: null }), browserPage: () => Promise.resolve(null), watch } as unknown as GithubConnectApi);
+  const reading = store.ensureLoaded();
+  store.stop();
+  await reading;
+  expect(watch).not.toHaveBeenCalled();
+});

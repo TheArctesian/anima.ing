@@ -20,11 +20,15 @@
   interface Props {
     /** The integration that the address of the page names (ITG-010). */
     asked?: string | null;
+    /** False while its page or its category is out of sight. Each return reads the hub again. */
+    active?: boolean;
+    /** The integration that the person opened, or null for the list, for the address of the page. */
+    onopen?: (id: string | null) => void;
     now?: () => Date;
     opener?: () => LinkOpening;
   }
 
-  const { asked = null, now, opener }: Props = $props();
+  const { asked = null, active = true, onopen, now, opener }: Props = $props();
   // The hub is fixed for the life of the section.
   const integrations = untrack(() => {
     const hub = useHub();
@@ -47,10 +51,10 @@
   ]);
 
   $effect(() => {
-    untrack(() => void integrations.load());
-    return () => {
-      integrations.stop();
-    };
+    if (active) untrack(() => void integrations.load());
+  });
+  $effect(() => () => {
+    integrations.stop();
   });
   $effect(() => {
     if (asked !== null) chosen = asked;
@@ -65,12 +69,19 @@
 
   function choose(id: string): void {
     chosen = id;
+    onopen?.(id);
     void focusOn('.detail h3');
+  }
+
+  /** The detail that the person works in stays open when the list beside it changes: it can hold a key that they typed. */
+  function keep(): void {
+    if (open !== undefined) chosen = open.id;
   }
 
   function back(): void {
     const from = open?.id ?? '';
     chosen = null;
+    onopen?.(null);
     void focusOn(`[data-integration="${from}"]`);
   }
 </script>
@@ -89,7 +100,8 @@
   <div class="integration-columns" bind:this={panes}>
     <div class="list" aria-busy={integrations.loading}><IntegrationList rows={shown} current={open?.id} onchoose={choose} /></div>
     {#if open !== undefined}
-      <div class="detail">{#key open.id}<IntegrationDetail {integrations} row={open} onback={back} {now} {opener} />{/key}</div>
+      <!-- Safari gives a button no focus on a click, so a press counts too. -->
+      <div class="detail" role="presentation" onfocusin={keep} onpointerdown={keep}>{#key open.id}<IntegrationDetail {integrations} row={open} {active} onback={back} {now} {opener} />{/key}</div>
     {/if}
   </div>
 </div>

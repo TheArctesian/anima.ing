@@ -28,7 +28,9 @@ const ANSWERS: Readonly<Record<string, unknown>> = {
   ConnectDawarich: { connectDawarich: account('d', 'Home', { sourceKey: 'dawarich' }) },
 };
 
-async function open(props: { asked?: string } = {}, answers: Readonly<Record<string, unknown>> = {}) {
+interface Shown extends Record<string, unknown> { asked?: string | null; active?: boolean; onopen?: (id: string | null) => void }
+
+async function open(props: Shown = {}, answers: Readonly<Record<string, unknown>> = {}) {
   const sent: { operation: string; variables: unknown }[] = [];
   mocks.hub = {
     request: (document: { definitions: { name?: { value: string } }[] }, variables: unknown): Promise<HubResult<unknown>> => {
@@ -39,7 +41,7 @@ async function open(props: { asked?: string } = {}, answers: Readonly<Record<str
     },
     subscribe: () => () => undefined,
   };
-  showScreen(IntegrationsSection, { ...props });
+  showScreen(IntegrationsSection, props);
   await vi.waitFor(() => expect(names()).toContain('GitHub'));
   await settled();
   return sent;
@@ -99,6 +101,52 @@ it('R-261: Dawarich connects from its form, and the key leaves the page when it 
   expect(sent.find((each) => each.operation === 'ConnectDawarich')?.variables).toEqual({ input: { label: 'Dawarich', baseUrl: 'https://dawarich.example.com', apiKey: 'fake-key' } });
   await vi.waitFor(() => expect(detail().textContent).toContain('Home'));
   expect(detail().querySelector<HTMLInputElement>('input[type="password"]')?.value).toBe('');
+});
+
+it('ITG-009: a key that the person types stays when the search changes, also in a detail that opened by itself', async () => {
+  await open();
+  const search = document.querySelector<HTMLInputElement>('input[type="search"]') ?? expect.fail('no search');
+  const find = (words: string) => {
+    search.value = words;
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    flushSync();
+  };
+  find('vultr');
+  detail().querySelector('input')?.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+  fill('API token', 'fake-token');
+  find('');
+  expect(detail().querySelector('h3')?.textContent).toBe('Vultr');
+  expect(detail().querySelector<HTMLInputElement>('input[type="password"]')?.value).toBe('fake-token');
+});
+
+it('ITG-010: the page hears which integration is open, so the same link opens it a second time', async () => {
+  const props: Shown = $state({ asked: 'agent-codex', onopen: (id) => { props.asked = id; } });
+  await open(props);
+  expect(detail().querySelector('h3')?.textContent).toBe('Codex');
+  await choose('GitHub');
+  expect(props.asked).toBe('source-github');
+  flushSync(() => { props.asked = 'agent-codex'; });
+  expect(detail().querySelector('h3')?.textContent).toBe('Codex');
+  [...detail().querySelectorAll('button')].find((each) => each.textContent.trim() === 'Back')?.click();
+  expect(props.asked).toBeNull();
+});
+
+it('ITG-001: each return to the page reads the hub again', async () => {
+  const props: Shown = $state({ active: true });
+  const sent = await open(props);
+  const reads = () => sent.filter((each) => each.operation === 'CloudAccounts').length;
+  const before = reads();
+  flushSync(() => { props.active = false; });
+  await settled();
+  expect(reads()).toBe(before);
+  flushSync(() => { props.active = true; });
+  await settled();
+  expect(reads()).toBe(before + 1);
+});
+
+it('ITG-013: when only the bots cannot be read, the page names the coding agents', async () => {
+  await open();
+  expect(document.querySelector('.unread')?.textContent).toMatch(/^\s*Could not read the coding agents: No \w+\./);
 });
 
 it('ITG-013: a part that fails is named and the other rows stay', async () => {

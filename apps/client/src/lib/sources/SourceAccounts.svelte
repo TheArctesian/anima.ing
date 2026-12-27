@@ -61,7 +61,7 @@
       }}
     />
   {:else if source.key === 'dawarich'}
-    <ConnectDawarich onConnect={(input) => store.connectDawarich(input)} />
+    <ConnectDawarich {accounts} onConnect={(input) => store.connectDawarich(input)} />
   {:else}
     <p>This version of the app cannot connect {source.name}. Update the app, or use <code>anima source connect</code>.</p>
   {/if}

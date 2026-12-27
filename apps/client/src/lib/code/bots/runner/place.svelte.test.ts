@@ -11,6 +11,9 @@ import { HubSignIns } from './sign-ins.svelte';
 
 vi.mock('motion', async (original) => (await import('../../screen.fixture')).fakeMotion(original));
 
+const workspace = $state({ active: true });
+vi.mock('$lib/page/workspace/context', () => ({ usePage: () => workspace }));
+
 const showScreen = useScreen();
 
 const RUNNER: HubRunner = { state: 'READY', version: '0.9.0', slots: 2, activeRuns: 0, memoryMib: 8192, processors: 4, seenAt: null, egress: 'RESTRICTED', programs: [] };
@@ -93,4 +96,15 @@ it('ITG-012: the page of a bot says if the hub has the sign-in and links to its 
   await vi.waitFor(() => expect(document.body.textContent).toContain('no copy of the Claude Code sign-in'));
   expect(document.body.textContent).toContain('The runner of the hub is ready');
   expect(document.querySelector('a')?.getAttribute('href')).toBe('/settings?integration=agent-claude_code#settings-integrations');
+});
+
+it('ITG-012: the page of a bot reads the sign-in again when the person comes back from Settings', async () => {
+  const copy = { program: 'claude_code' as const, deviceId: 'd-2', copiedAt: '2026-12-08T08:00:00Z' };
+  const signIns = vi.fn<BotsApi['signIns']>(() => Promise.resolve({ ok: true, value: [copy] })).mockResolvedValueOnce({ ok: true, value: [] });
+  showScreen(HubPlace, { bots: botsWith({ signIns }), program: 'claude_code' as const });
+  await vi.waitFor(() => expect(document.body.textContent).toContain('no copy of the Claude Code sign-in'));
+  flushSync(() => { workspace.active = false; });
+  expect(signIns).toHaveBeenCalledOnce();
+  flushSync(() => { workspace.active = true; });
+  await vi.waitFor(() => expect(document.body.textContent).toContain('The hub has a copy of the Claude Code sign-in'));
 });

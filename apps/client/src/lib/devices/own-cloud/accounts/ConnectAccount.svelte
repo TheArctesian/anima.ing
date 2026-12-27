@@ -7,30 +7,21 @@
   import type { Account, CloudApi, Provider } from '../api';
 
   interface Props {
-    api: Pick<CloudApi, 'providers' | 'connect'>;
-    /** The key of the provider of the account. */
-    provider: string;
+    api: Pick<CloudApi, 'connect'>;
+    provider: Provider;
     replaces: Account | null;
     ondone: () => void;
     /** Without it the form is the first thing of its page, and there is nothing to go back to. */
     oncancel?: () => void;
   }
 
-  const { api, provider: key, replaces, ondone, oncancel }: Props = $props();
-  let providers = $state.raw<readonly Provider[]>([]);
+  const { api, provider, replaces, ondone, oncancel }: Props = $props();
   let label = $state('');
   let values = $state<Record<string, string>>({});
   let problem = $state<HubError | null>(null);
   let busy = $state(false);
-  const provider = $derived(providers.find((one) => one.key === key));
   const valueOf = (field: Provider['fields'][number]) => values[field.key] ?? field.choices[0]?.value ?? '';
-  const complete = $derived(provider?.fields.every((field) => !field.required || valueOf(field).trim() !== '') ?? false);
-
-  async function load(): Promise<void> {
-    const answer = await api.providers();
-    if (answer.ok) providers = answer.value;
-    else problem = answer.error;
-  }
+  const complete = $derived(provider.fields.every((field) => !field.required || valueOf(field).trim() !== ''));
 
   async function read(key: string, file: File | undefined): Promise<void> {
     problem = null;
@@ -45,7 +36,7 @@
 
   async function connect(event: SubmitEvent): Promise<void> {
     event.preventDefault();
-    if (busy || provider === undefined || !complete) return;
+    if (busy || !complete) return;
     busy = true;
     problem = null;
     const credentials = provider.fields.map((field) => ({ key: field.key, value: valueOf(field).trim() })).filter((one) => one.value !== '');
@@ -56,42 +47,36 @@
       ondone();
     } else problem = answer.error;
   }
-
-  $effect(() => { void load(); });
 </script>
 
 <form onsubmit={connect} novalidate autocomplete="off">
-  {#if provider !== undefined}
-    {#if replaces !== null}
-      <p>New credentials for {replaces.label}. The old ones are forgotten when {provider.name} takes these.</p>
-    {/if}
-    {#each provider.fields as field (field.key)}
-      <div class="field">
-        <Field label={field.required ? field.label : `${field.label} (optional)`}>
-          {#snippet children(link)}
-            {#if field.choices.length > 0}
-              <Select {...link} value={valueOf(field)} onchange={(event) => { values[field.key] = event.currentTarget.value; }}>
-                {#each field.choices as choice (choice.value)}<option value={choice.value}>{choice.label}</option>{/each}
-              </Select>
-            {:else if field.file}
-              <input {...link} type="file" onchange={(event) => void read(field.key, event.currentTarget.files?.[0])} />
-            {:else}
-              <Input {...link} type={field.secret ? 'password' : 'text'} autocomplete="off" autocapitalize="off" spellcheck="false" value={valueOf(field)} oninput={(event) => { values[field.key] = event.currentTarget.value; }} />
-            {/if}
-          {/snippet}
-        </Field>
-        <p>{field.help}</p>
-        <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- a page of the provider, not a route of this app -->
-        {#if field.link != null}<a href={field.link} target="_blank" rel="noopener noreferrer">Open the page of {provider.name}</a>{/if}
-      </div>
-    {/each}
-    <Field label="Name (optional)">
-      {#snippet children(link)}<Input {...link} maxlength={100} placeholder={provider.name} bind:value={label} />{/snippet}
-    </Field>
-    <p>This hub keeps the credentials encrypted and never shows them again.</p>
-  {:else if problem === null}
-    <p role="status">Reading the providers…</p>
+  {#if replaces !== null}
+    <p>New credentials for {replaces.label}. The old ones are forgotten when {provider.name} takes these.</p>
   {/if}
+  {#each provider.fields as field (field.key)}
+    <div class="field">
+      <Field label={field.required ? field.label : `${field.label} (optional)`}>
+        {#snippet children(link)}
+          {#if field.choices.length > 0}
+            <Select {...link} value={valueOf(field)} onchange={(event) => { values[field.key] = event.currentTarget.value; }}>
+              {#each field.choices as choice (choice.value)}<option value={choice.value}>{choice.label}</option>{/each}
+            </Select>
+          {:else if field.file}
+            <input {...link} type="file" onchange={(event) => void read(field.key, event.currentTarget.files?.[0])} />
+          {:else}
+            <Input {...link} type={field.secret ? 'password' : 'text'} autocomplete="off" autocapitalize="off" spellcheck="false" value={valueOf(field)} oninput={(event) => { values[field.key] = event.currentTarget.value; }} />
+          {/if}
+        {/snippet}
+      </Field>
+      <p>{field.help}</p>
+      <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- a page of the provider, not a route of this app -->
+      {#if field.link != null}<a href={field.link} target="_blank" rel="noopener noreferrer">Open the page of {provider.name}</a>{/if}
+    </div>
+  {/each}
+  <Field label="Name (optional)">
+    {#snippet children(link)}<Input {...link} maxlength={100} placeholder={provider.name} bind:value={label} />{/snippet}
+  </Field>
+  <p>This hub keeps the credentials encrypted and never shows them again.</p>
   {#if problem !== null}<p role="alert">{problem.message}</p>{/if}
   <div class="actions">
     {#if oncancel !== undefined}<FormButton aria-disabled={busy} onclick={oncancel}>Back</FormButton>{/if}

@@ -76,6 +76,16 @@
   let query = $state('');
   const selection = sectionSelection();
   const active = $derived(index.some((entry) => entry.id === selection.selected) ? selection.selected : SECTIONS.account.id);
+  /** The section Integrations reads much of the hub, so it is made when it first shows, and stays from then on. */
+  let integrationsMade = $state(false);
+  $effect(() => {
+    if (active === SECTIONS.integrations.id) integrationsMade = true;
+  });
+  /** The address names the open integration, so a link to one always opens it, also a second time (ITG-010). */
+  function nameIntegration(id: string | null): void {
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- the path comes from resolve(); only the query and the section anchor are added
+    void goto(`${resolve('/settings')}${id === null ? '' : `?integration=${encodeURIComponent(id)}`}#${SECTIONS.integrations.id}`, { replaceState: true, keepFocus: true, noScroll: true });
+  }
 </script>
 
 <div class="settings-page" data-settings-page>
@@ -237,7 +247,9 @@
   <!-- Connections (R-224). -->
   <div class="panel" hidden={active !== SECTIONS.integrations.id}>
     <SettingsSection {...SECTIONS.integrations} open>
-      {#if active === SECTIONS.integrations.id}<IntegrationsSection asked={panelPage.url.searchParams.get('integration')} />{/if}
+      {#if integrationsMade}
+        <IntegrationsSection asked={panelPage.url.searchParams.get('integration')} active={panelPage.active && active === SECTIONS.integrations.id} onopen={nameIntegration} />
+      {/if}
     </SettingsSection>
   </div>
 

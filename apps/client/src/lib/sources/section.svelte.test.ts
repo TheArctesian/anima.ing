@@ -238,3 +238,14 @@ it('PRJ-018: the key field hides what is typed, is not named for the browser, an
     expect(descriptions).toContain(error);
   }
 });
+
+it('SRC-003: a section that closes while it still reads leaves no open subscription', async () => {
+  const watched = vi.fn(() => () => undefined);
+  const quick = new SourcesStore(sourcesApi({ ...fakeHub([]), subscribe: watched }));
+  const reading = quick.ensureLoaded();
+  quick.stop();
+  await reading;
+  expect(watched).not.toHaveBeenCalled();
+  await quick.ensureLoaded();
+  expect(watched).toHaveBeenCalledOnce();
+});

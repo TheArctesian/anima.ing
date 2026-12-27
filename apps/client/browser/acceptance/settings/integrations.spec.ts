@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { onOperations, openSettings, section } from '../../gallery/steps';
 import { HUB_ORIGIN } from '../../synthetic/access';
+import { installSyntheticHub } from '../../synthetic/synthetic-hub';
 import { expect, test } from '../../test-hub';
 
 test.use({ signedIn: true });
@@ -105,4 +106,38 @@ test('ITG-012: a link opens the detail of its integration', async ({ page }) => 
   await open(page);
   await page.goto(`${HUB_ORIGIN}/settings?integration=agent-codex#settings-integrations`);
   await expect(detail(page, 'Codex').getByRole('button', { name: 'Copy again' })).toBeVisible();
+});
+
+test('ITG-009, ITG-010: a typed key stays when the search or the category of Settings changes', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+  await page.getByRole('searchbox', { name: 'Search integrations' }).fill('vultr');
+  const token = detail(page, 'Vultr').getByLabel('API token');
+  await token.fill('fake-token');
+  await page.getByRole('searchbox', { name: 'Search integrations' }).fill('');
+  await expect(row(page, 'Proxmox VE')).toBeVisible();
+  await expect(token).toHaveValue('fake-token');
+  const categories = page.getByRole('navigation', { name: 'Settings sections' });
+  await categories.getByRole('link', { name: 'API keys', exact: true }).click();
+  await expect(token).toBeHidden();
+  await categories.getByRole('link', { name: 'Integrations', exact: true }).click();
+  await expect(token).toHaveValue('fake-token');
+});
+
+test('ITG-010: Projects leads to GitHub, also when a different integration was opened after the first time', async ({ page, context }) => {
+  await (await installSyntheticHub(context, { fixtures: (loaded) => ({ ...loaded, extensionsOn: ['projects'] }) })).signIn();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const none = { nodes: [], edges: [], totalCount: 0, pageInfo: { hasNextPage: false, endCursor: null } };
+  await onOperations(page, ['Projects', 'ProjectsPlain'], (route) => route.fulfill({ json: { data: { projects: none } } }));
+  await open(page);
+  const visit = async () => {
+    await page.getByRole('link', { name: 'Projects', exact: true }).first().click();
+    await page.getByRole('link', { name: 'Settings > Integrations' }).click();
+    await expect(detail(page, 'GitHub')).toBeVisible();
+  };
+  await visit();
+  await row(page, 'Codex').click();
+  await expect(detail(page, 'Codex')).toBeVisible();
+  await expect(page).toHaveURL(/\?integration=agent-codex#settings-integrations$/);
+  await visit();
 });

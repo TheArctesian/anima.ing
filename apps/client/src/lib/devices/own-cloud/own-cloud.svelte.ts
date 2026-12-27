@@ -9,7 +9,10 @@ export class OwnCloudState {
   /** Null until the first read. */
   accounts = $state.raw<readonly Account[] | null>(null);
   servers = $state.raw<readonly Server[]>([]);
-  problem = $state.raw<HubError | null>(null);
+  #accountsProblem = $state.raw<HubError | null>(null);
+  #serversProblem = $state.raw<HubError | null>(null);
+  /** The two are read apart, so a good read of the servers does not hide that the accounts are missing. */
+  readonly problem = $derived(this.#accountsProblem ?? this.#serversProblem);
   readonly pending = $derived(this.servers.some(isPending));
 
   constructor(readonly api: CloudApi) {}
@@ -17,13 +20,10 @@ export class OwnCloudState {
   /** True when a server became a device since the last read. */
   async loadServers(): Promise<boolean> {
     const answer = await this.api.servers();
-    if (!answer.ok) {
-      this.problem = answer.error;
-      return false;
-    }
+    this.#serversProblem = answer.ok ? null : answer.error;
+    if (!answer.ok) return false;
     const more = joined(answer.value) > joined(this.servers) && this.accounts !== null;
     this.servers = answer.value;
-    this.problem = null;
     return more;
   }
 
@@ -31,7 +31,7 @@ export class OwnCloudState {
     const more = await this.loadServers();
     const answer = await this.api.accounts();
     if (answer.ok) this.accounts = answer.value;
-    else this.problem = answer.error;
+    this.#accountsProblem = answer.ok ? null : answer.error;
     return more;
   }
 }

@@ -3,14 +3,17 @@
   import Field from '$lib/forms/field/Field.svelte';
   import Input from '$lib/forms/input/Input.svelte';
   import type { HubResult } from '$lib/hub/hub';
-  import type { DawarichInput } from '../api';
+  import type { DawarichInput, SourceAccount } from '../api';
+  import { labelFor } from './label';
 
   interface Props {
+    /** The Dawarich accounts that the hub has: a new key for one of them keeps its name. */
+    accounts: readonly SourceAccount[];
     /** The form keeps no copy of the key that it passes (R-261). */
     onConnect: (input: DawarichInput) => Promise<HubResult<unknown>>;
   }
 
-  const { onConnect }: Props = $props();
+  const { accounts, onConnect }: Props = $props();
   let label = $state('');
   let baseUrl = $state('');
   let apiKey = $state('');
@@ -21,7 +24,7 @@
   async function connect(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     if (busy || !complete) return;
-    const input = { label: label.trim() || 'Dawarich', baseUrl: baseUrl.trim().replace(/\/+$/, ''), apiKey: apiKey.trim() };
+    const input = { label: labelFor({ label, baseUrl }, accounts), baseUrl: baseUrl.trim().replace(/\/+$/, ''), apiKey: apiKey.trim() };
     busy = true;
     failure = '';
     apiKey = '';
