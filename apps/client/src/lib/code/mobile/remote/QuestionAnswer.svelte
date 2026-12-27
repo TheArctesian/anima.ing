@@ -35,7 +35,10 @@
       invalid = missing;
       const field = event.currentTarget.querySelectorAll('fieldset')[missing];
       const target = field?.querySelector<HTMLTextAreaElement>('textarea') ?? field?.querySelector('input');
-      void tick().then(() => { target?.focus(); });
+      void tick().then(() => {
+        target?.focus();
+        field?.querySelector('[role="status"]')?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      });
       return;
     }
     invalid = null;
@@ -68,12 +71,13 @@
 
 <form onsubmit={answer} onfocusin={revealAnswer}>
   {#each request.questions ?? [] as question, index (question.key)}
+    {@const legendId = formId + '-question-' + String(index)}
     {@const errorId = invalid === index ? formId + '-error-' + String(index) : undefined}
-    {@const validation = { 'aria-describedby': errorId, 'aria-invalid': invalid === index }}
+    {@const validation = { 'aria-describedby': errorId ? legendId + ' ' + errorId : undefined, 'aria-invalid': invalid === index }}
     <fieldset {disabled} oninput={(event) => { edit(event, index); }}>
-      <legend>{question.text}</legend>
+      <legend id={legendId}>{question.text}</legend>
       {#if errorId}
-        <p role="status" id={errorId}>Answer each question before sending. Still unanswered — {question.text}</p>
+        <p role="status" id={errorId}>{question.freeText ? 'Answer each question before sending.' : question.many ? 'Select at least one option.' : 'Choose one option.'}</p>
       {/if}
       {#each question.choices as choice, choiceIndex (choice.id)}
         <label class="remote-choice">

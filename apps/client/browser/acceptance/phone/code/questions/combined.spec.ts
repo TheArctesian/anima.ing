@@ -73,7 +73,8 @@ test('DS-14: identify each missing answer and preserve the completed fields on a
     await expect(control).toBeFocused();
     await expect(control).toHaveAttribute('aria-invalid', 'true');
     await expect(control).toHaveAccessibleDescription(new RegExp(label));
-    const error = page.getByRole('status').filter({ hasText: label });
+    const error = page.getByRole('group', { name: new RegExp(label) }).getByRole('status');
+    await expect(control).toBeInViewport({ ratio: 0.99 });
     await expect(error).toBeInViewport({ ratio: 0.99 });
     expect(state.sent).toHaveLength(0);
     if (control === notes) await notes.fill('Keep changes local.');
