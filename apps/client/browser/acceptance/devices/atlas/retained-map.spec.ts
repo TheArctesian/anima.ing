@@ -94,3 +94,36 @@ test('DEV-003: opening VNC and enlarging text keeps the covered map camera valid
   await vnc.click({ trial: true });
   expect(watch.pageErrors).toEqual([]);
 });
+
+test('DEV-003: without WebGL, manual coordinates and device navigation remain available', async ({ page, watch }, info) => {
+  await page.setViewportSize({ width: 800, height: 900 });
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(window, 'WebGL2RenderingContext');
+    localStorage.setItem('anima.palette', 'nord');
+    localStorage.setItem('anima.theme', 'dark');
+  });
+  await page.goto('/devices');
+  const message = page.getByRole('status').filter({ hasText: 'The 3D map could not load. Devices are still available.' });
+  await expect(message).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('group', { name: '3D device map' }).locator('canvas')).toHaveCount(0);
+  for (const name of ['Zoom in', 'Zoom out']) await expect(page.getByRole('button', { name, exact: true })).toBeDisabled();
+  const device = page.getByRole('link', { name: 'nas', exact: true }).first();
+  await expect(device).toBeVisible();
+  await page.screenshot({ path: info.outputPath('unavailable.png'), animations: 'disabled', scale: 'css' });
+  const editor = page.getByRole('button', { name: 'Set location', exact: true });
+  await editor.press('Enter');
+  await page.getByLabel('Device', { exact: true }).selectOption({ label: 'mac-mini' });
+  await expect(page.getByRole('button', { name: 'Pick on map' })).toHaveCount(0);
+  await page.getByLabel('Location name').fill('Lab');
+  await page.getByLabel('Latitude').fill('53.35');
+  await page.getByLabel('Longitude').fill('-6.26');
+  await expect(page.getByRole('button', { name: 'Save to hub' })).toBeEnabled();
+  await page.screenshot({ path: info.outputPath('manual.png'), animations: 'disabled', scale: 'css' });
+  await editor.press('Enter');
+  await device.press('Enter');
+  await expect(page).toHaveURL(/\/devices\/.+/);
+  await page.goBack();
+  await expect(message).toBeInViewport({ ratio: 1 });
+  await expect(device).toBeVisible();
+  expect(watch.pageErrors).toEqual([]);
+});
