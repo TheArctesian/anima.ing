@@ -25,3 +25,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `786d4b7f2aee5a958e44703c45b51694b23064d2` (2026-12-26). Reviewed the shared phone Settings and confirmation controls on the merged WebKit build. At 320px the cleanup warning wraps above Cancel and Leave hub. The retained runner report remains readable after a failed refresh. The 390px light Leave action fits above navigation. All 18 focused browser checks passed across Chromium, Firefox and WebKit.
 
 - Compared: `6fadc0bfc8a7c4b106a0962db9bb1d543751dd63` (2026-12-27). Checked the screen-sized Agent usage dialog against AU-14 by source. It does not opt in to compact form spacing. All 12 Agent usage browser checks passed. Reviewed the 390px WebKit summary dialog as a compact form consumer. Both consent actions fit with Cancel focused.
+
+- Compared: `1340826d0a1a9dbc20d957ec5312979f315f1ec2` (2026-12-27). After passing the reflow option to confirmation dialogs, inspected the Firefox Agent usage window over Devices against AU-14. Totals, chart, account details and the model table remain visible in the screen preset. All twelve usage checks passed.
