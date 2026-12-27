@@ -55,10 +55,8 @@
   </div>
   {#if timeAxis}
     <div class="times" aria-hidden="true">
-      {#each times as tick, index (tick.at)}
-        {@const at = percentOf(tick.x, PLOT.width)}
-        {@const half = tick.text.includes(':') ? '2.5ch' : '3.5ch'}
-        <span style:inset-inline-start={index === times.length - 1 ? `min(${at}, 100% - ${half})` : at}>{tick.text}</span>
+      {#each times as tick (tick.at)}
+        <span style:--tick={tick.x / PLOT.width}>{tick.text}</span>
       {/each}
     </div>
   {/if}
@@ -141,18 +139,23 @@
   }
 
   .times {
+    container-type: inline-size;
     grid-column: 2;
     block-size: calc(var(--text-xs) * var(--leading-normal));
   }
 
   .times span {
     position: absolute;
-    /* Center on the sample without the untransformed text box increasing scrollWidth.
-       The final label reserves half of the time or date at the plot edge. */
-    display: flex;
-    justify-content: center;
-    inline-size: 0;
+    /* Center the actual glyph run on the sample, constrained to the plot in every typeface. */
+    inset-inline-start: 0;
+    inline-size: max-content;
     white-space: nowrap;
+    --offset: clamp(0px, var(--tick) * 100cqi - 50%, 100cqi - 100%);
+    translate: var(--offset);
+  }
+
+  .times span:dir(rtl) {
+    translate: calc(-1 * var(--offset));
   }
 
   .legend {
