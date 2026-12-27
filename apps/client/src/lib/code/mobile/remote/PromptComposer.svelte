@@ -2,7 +2,7 @@
   import type { Snippet } from 'svelte';
   import CodeIcon from '$lib/code/icons/CodeIcon.svelte';
 
-  import { revealDraft } from '../launch/reveal';
+  import { revealDraft } from '../launch/controls/reveal';
   import Files from '../../nodes/files/Files.svelte';
   import type { DraftFiles } from '../../nodes/files/selection.svelte';
   interface Props {
