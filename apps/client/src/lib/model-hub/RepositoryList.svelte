@@ -144,6 +144,15 @@
     font-size: var(--text-xs);
   }
   button:focus-visible { outline: var(--border-focus) solid var(--focus-ring); outline-offset: calc(-1 * var(--border-focus)); }
+  @container (max-width: 24rem) {
+    button {
+      grid-template-columns: minmax(0, 1fr);
+      padding-inline: var(--space-2);
+      overflow-wrap: anywhere;
+    }
+    .mark { display: none; }
+    .name, .facts, .chips { grid-column: 1; }
+  }
   @container (min-width: 37rem) {
     .group { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 20%) 7rem; }
     button { grid-template-columns: var(--control-md) minmax(0, 1fr) minmax(0, 20%) 7rem; }
