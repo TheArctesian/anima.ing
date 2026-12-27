@@ -15203,6 +15203,7 @@ What the gates do not cover: a real agent that is signed in, a network, and the 
 3. Ask it to add Playwright to the project, to install its Chromium, and to run one test. Expected: the test passes.
 4. Ask it to install a Python package that has native code, for example `numpy` with `uv`, and to use it. Expected: it works.
 5. Ask it to commit the work. Expected: the commit is made. Its author is "Anima agent" when you set no name.
+   Then change a file and commit in the client. Expected: with no name set, the client says that Git needs one.
 6. Look at the hosted applications on the same computer during step 3. Expected: they answer as before.
 
 Result: Open.

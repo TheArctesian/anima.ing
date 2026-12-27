@@ -612,14 +612,21 @@ retain their existing login-shell environment discovery.
 
 The workspace image also provides `/usr/bin/env` for conventional tool shebangs,
 explicit agent user/login names, and a writable temporary-directory environment.
-It carries build tools, the GitHub command line, JavaScript and Python package tools and
-`chromium`, a headless browser. `chromium` runs with no sandbox of its own, because the
-container permits no user namespace: a page has the rights of the agent and no more.
-`NIX_LD` and `NIX_LD_LIBRARY_PATH` let programs that were not built by Nix start; the
-allowlist passes them to an agent. `~/.local/bin` is on the PATH after `/bin`, so an
-installed program cannot take the place of a packaged one. Git has the fallback name
-"Anima agent" until the person or the project sets one. `/tmp` is memory: a quarter of
-the workspace memory, and at least 256 MiB. The `TMPDIR` of each agent is on disk.
+Its Claude Code and Codex are the Linux entries of the reviewed list
+`crates/daemon-core/src/agents/packages/native.json`; they change with an OS update.
+It carries build tools, the GitHub command line and JavaScript and Python package tools.
+`chromium` is a headless browser that a workspace downloads from Playwright, with a fixed
+checksum, at the first use. It runs with no sandbox of its own, because the container
+permits no user namespace: a page has the rights of the agent and no more. Programs that
+were not built by Nix start through the standard Linux loader. `~/.local/bin` is on the
+PATH after `/bin`, so an installed program cannot take the place of a packaged one; npm,
+pnpm, Bun and uv install there. `GIT_CONFIG_SYSTEM` gives an agent the fallback name
+"Anima agent" for its commits. The Git engine of the runner does not get that name: a
+commit that the person makes needs a name of the person or of the project. The image
+gives Claude Code (`/etc/claude-code/CLAUDE.md`) and Codex (`/etc/codex/config.toml`) one
+note about the tools and limits of the workspace, from `os/images/agent-note.md`. `/tmp` is
+memory: a quarter of the workspace memory, and at least 256 MiB. The `TMPDIR` of each
+agent is on disk.
 Provider authentication is still incomplete: existing account reporting/sign-in
 contracts are local-only and cannot simply be serialized into durable hub command
 receipts. The next auth adapter must separate transient human login challenges
