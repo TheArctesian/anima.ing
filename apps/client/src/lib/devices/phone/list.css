@@ -6,6 +6,11 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* A panned phone viewport can otherwise cut through Search and Add. */
+:root[data-keyboard] .phone-devices-head {
+  padding-block-start: max(var(--space-1), var(--visual-block-start, 0px));
+}
+
 .phone-devices-head .device-actions {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -15,9 +20,7 @@
   gap: var(--space-2);
 }
 
-.phone-devices-head .search-icon {
-  display: inline-flex;
-}
+.phone-devices-head .search-icon { display: inline-flex; }
 
 .phone-devices-head .phone-head-button,
 .phone-devices-head .phone-search {
@@ -158,6 +161,12 @@
   font-weight: var(--weight-medium);
   line-height: var(--leading-tight);
   letter-spacing: var(--tracking-small);
+}
+
+/* Let the group label set the height so the filtered shortcuts stay above the keyboard. */
+:root[data-keyboard] .phone-devices .group {
+  block-size: auto;
+  padding-block-end: var(--space-1);
 }
 
 .phone-devices .group .count {
@@ -329,10 +338,8 @@
     overflow-wrap: anywhere;
     white-space: normal;
   }
-}
 
-/* At large text sizes, put the shortcuts after the device status, before the meter rows. */
-@container (width < 16rem) {
+  /* At large text sizes, put the shortcuts after the device status, before the meter rows. */
   .phone-devices .dev:has(.meters):has(.actions:not(:empty)) {
     row-gap: var(--space-1);
   }
