@@ -16,7 +16,8 @@ const WAITING_INSTRUCTIONS: usize = 64;
 
 /// What [`Hub::turn`] waited for.
 pub(super) enum Heard {
-    Instruction(Instruction),
+    /// With the time when it was read: the session may take it later, while it draws what the device sent.
+    Instruction(Instruction, Instant),
     /// The frame that waited to go out has gone: the next one may follow.
     FrameSent,
     Gone,
@@ -43,7 +44,7 @@ pub(super) struct Hub<S> {
     /// The frame on its way out; empty when there is none.
     frame: Vec<u8>,
     sent: Sent,
-    read: mpsc::Receiver<Instruction>,
+    read: mpsc::Receiver<(Instruction, Instant)>,
     write_wait: Duration,
     reader: JoinHandle<()>,
 }
@@ -75,7 +76,7 @@ where
 
     /// The next instruction; `None` when the hub is gone. Safe to drop while waiting.
     pub(super) async fn next(&mut self) -> Option<Instruction> {
-        self.read.recv().await
+        self.read.recv().await.map(|(instruction, _)| instruction)
     }
 
     /// Waits for an instruction while the frame goes out, so a slow client's keys do not wait for its
@@ -83,7 +84,7 @@ where
     pub(super) async fn turn(&mut self) -> Heard {
         if self.sends_frame() {
             tokio::select! {
-                instruction = self.read.recv() => instruction.map_or(Heard::Gone, Heard::Instruction),
+                read = self.read.recv() => heard(read),
                 sent = send_rest(&mut self.write, &self.frame, &mut self.sent, self.write_wait) => {
                     if sent.is_err() {
                         return Heard::Gone;
@@ -94,7 +95,7 @@ where
                 }
             }
         } else {
-            self.next().await.map_or(Heard::Gone, Heard::Instruction)
+            heard(self.read.recv().await)
         }
     }
 
@@ -120,6 +121,12 @@ where
         self.sent = Sent::nothing();
         write_unless_stalled(&mut self.write, wire, self.write_wait).await
     }
+}
+
+fn heard(read: Option<(Instruction, Instant)>) -> Heard {
+    read.map_or(Heard::Gone, |(instruction, at)| {
+        Heard::Instruction(instruction, at)
+    })
 }
 
 fn wire(instructions: &[Instruction]) -> String {
@@ -173,16 +180,20 @@ where
     }
 }
 
-async fn decode<R: AsyncRead + Unpin>(mut from_hub: R, sender: mpsc::Sender<Instruction>) {
+async fn decode<R: AsyncRead + Unpin>(
+    mut from_hub: R,
+    sender: mpsc::Sender<(Instruction, Instant)>,
+) {
     let mut decoder = Decoder::new();
     let mut buffer = vec![0; MAX_INSTRUCTION_BYTES];
     while let Ok(count @ 1..) = from_hub.read(&mut buffer).await {
+        let at = Instant::now();
         let fed = decoder.feed(&buffer[..count]);
         // The bytes may be a `connect` or a part of a credential's answer.
         buffer[..count].zeroize();
         let Ok(instructions) = fed else { return };
         for instruction in instructions {
-            if sender.send(instruction).await.is_err() {
+            if sender.send((instruction, at)).await.is_err() {
                 return;
             }
         }

@@ -95,7 +95,7 @@ it('MOB-015: an immediate status tap submits the pending search once', () => {
     const tally = tallyOf([{ status: 'DOWN' }, { status: 'UP' }]);
     app = mount(PhoneHead, {
       target: document.body,
-      props: { query: DEFAULT_QUERY, tally, onQueryChange, onAddDevice: vi.fn() },
+      props: { items: undefined, query: DEFAULT_QUERY, tally, onQueryChange, onAddDevice: vi.fn() },
     });
     flushSync();
     const search = document.querySelector<HTMLInputElement>('input[type=search]');
