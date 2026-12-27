@@ -1,5 +1,6 @@
 <script lang="ts">
   import './timeline.css';
+  import { historyKeys } from './history/keys';
   import './visual/inspector.css';
   import { REPLAY_MS } from '$lib/agent-threads/live/live.svelte';
   import type { LiveEntry, OpenAsk } from '$lib/agent-threads/live/timeline';
@@ -230,7 +231,7 @@
         onscroll={(event) => scrolled(event.currentTarget)}
         onwheel={byPerson}
         ontouchmove={byPerson}
-        onkeydown={byPerson}
+        onkeydown={historyKeys(byPerson, pauseFollowing, toEnd, scrolled)}
         onpointerdown={byPerson}
         {@attach follow}
       >

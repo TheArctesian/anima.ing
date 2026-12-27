@@ -141,6 +141,12 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 
 - Compared: `e5512e9cca217172c095f397b31770e1b67a7446` (2026-12-27). Compared invalid duration in WebKit and the reopened next-day picker in Chromium after the device and Chat train. Focus stays visible and the form opens with a fresh date. Three browser checks passed.
 
+- Compared: `3f67b7bafca98124e1a5f2539376a80914a06d63` (2026-12-27, DS-10). Checked the narrow desktop Code transcript in WebKit at 320 by 680 with double text. Scroll to end fits above the draft. Keyboard activation places focus on the visible final reply and touch activation retains draft focus. The transient title tooltip appears over the header, clear of the return control.
+
 - Compared: `08732322752321eb5e758406625d79973d0ded65` (2026-12-27). WebKit at 390 px shows a highlighted TypeScript example followed by signed green additions and red deletions. At doubled text the selected model and search stay readable. The desktop workspace file keeps line numbers and distinct syntax colours on the dark background. All 45 source, picker and workspace checks passed.
 
 - Compared: `6e33647e686264900e639581763307409d8b1a2b` (2026-12-27, R-538). The thread mockup shows focus rings on inbox controls but has no summary confirmation frame. In light and dark WebKit at 1280 px, the overflowing summary has the same focus color and weight, with the ring outside the text. End reveals the last warning. Escape restores the draft and focus without sending. Short text adds no Tab stop.
+
+- Compared: `69d980e0b25915bc650477f4ba6c0167ee487d92` (2026-12-27, DS-10). Reviewed keyboard return in narrow WebKit at 320 px doubled text and 390 px default text. Both show the final reply, focus ring and unchanged draft. The transient title tooltip stays in the header. Home and End now move the focused transcript even when its composer resizes.
+
+- Compared: `477b546e527c10388513f9601054d22bf11ffcfc` (2026-12-27, DS-10). Verified the extracted focus handler in narrow WebKit at 320 px with doubled text and 390 px with normal text. Home reveals the first prompt and the return control clears the draft with a visible keyboard ring. The header tooltip remains outside the transcript. All three repetitions passed in each browser.
