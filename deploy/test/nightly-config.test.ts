@@ -104,3 +104,10 @@ test("the nightly and the release both install nasm for the encoder of the gatew
     expect(packages.split(/[\s\\]+/)).toContain("nasm");
   }
 });
+
+test("the lab of the gateway measures the encoder of the releases, with nasm (RA-076, DRS-004)", () => {
+  const lab = readFileSync(join(root, ".github", "workflows", "gateway-lab.yml"), "utf8");
+  const install = lab.indexOf("apt-get install -y --no-install-recommends nasm");
+  expect(install).toBeGreaterThan(0);
+  expect(install).toBeLessThan(lab.indexOf("lab.sh test"));
+});

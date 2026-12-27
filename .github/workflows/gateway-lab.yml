@@ -7,7 +7,7 @@
 # starts it. It holds no secret and can write nothing. No `run` script holds an expression: each
 # value comes in through `env`. Each action is pinned to a commit. The servers listen on
 # 127.0.0.1 only, and the slow link is a proxy in the test process: no job needs a right beyond
-# Docker.
+# Docker and the packages of the runner.
 #
 # The tests run in a release build (lab.sh), so that the numbers are those of the gateway. The
 # caches of rust-cache hold builds for debugging only, so this job reads none of them.
@@ -51,6 +51,11 @@ jobs:
       - uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
         with:
           tool: cargo-nextest@0.9.151
+      # The releases have the encoder of the gateway with its assembly, which is three to four times faster.
+      - name: Install nasm, as the releases do
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends nasm
       # The context `runner` is not given to the `env` of a job, so a step names the file.
       - name: Name the file of the results
         run: echo "ANIMA_GATEWAY_LAB_RESULTS=$RUNNER_TEMP/gateway-lab-results.jsonl" >> "$GITHUB_ENV"
