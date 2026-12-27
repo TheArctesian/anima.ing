@@ -212,3 +212,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `cc7aea0ba0913204e4367993f2b2985de9b43e81` (2026-12-27, M5-10). In the phone Settings stand-in, the full wrong-account result fits above navigation at 320 px with doubled text after resize during refresh. Moving to Terms keeps focus there. This checks the web layout only.
 
 - Compared: `ecce7fff969c70dd0df985e8e81354c7f529b377` (2026-12-28, MOB-019). In WebKit at 390 px the full mobile patch uses muted green additions and red removals, preserving signs and filenames. The phone toolbar stays above the approval. Checked incoming phone app and store billing rows in Settings by source.
+
+- Compared: `339eb3f3ffaaa19592116fd069b960ffcdf0bc09` (2026-12-28, DS-10 and DS-14). Compared with the mobile checkout thread. At 320 px in dark WebKit the approval details expand above Allow once and Decline. At 390 px in light WebKit the two file rows show separate counts and the full patch has red minus and green plus lines. History and New thread frame the title without desktop window controls.
