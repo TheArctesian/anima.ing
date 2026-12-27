@@ -5,9 +5,9 @@ export function historyKeys(
   toEnd: (lane: HTMLElement, smooth: boolean) => void,
   scrolled: (lane: HTMLElement) => void,
 ) {
-  return (event: KeyboardEvent & { currentTarget: HTMLElement }) => {
+  return (event: KeyboardEvent) => {
     byPerson();
-    if (event.target !== event.currentTarget || event.defaultPrevented || event.isComposing ||
+    if (!(event.currentTarget instanceof HTMLElement) || event.target !== event.currentTarget || event.defaultPrevented || event.isComposing ||
         event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.key !== 'Home' && event.key !== 'End') return;
     event.preventDefault();
