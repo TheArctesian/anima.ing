@@ -30,6 +30,7 @@
 {/if}
 {#if container.actionsAvailable && /^[a-f0-9]{64}$/.test(container.id)}
   <FormButton size="sm" tone="ghost" icon="carbon:overflow-menu-vertical" label="Actions for {container.name}"
+    data-container-action="{machineId}:{container.id}"
     onclick={(event) => { onaction(event.currentTarget); }}
   />
 {/if}

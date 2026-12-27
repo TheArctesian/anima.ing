@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, untrack } from 'svelte';
+  import { onDestroy, tick, untrack } from 'svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
@@ -35,6 +35,20 @@
   let observation = $state.raw<Observation | null>(null);
   let timer: ReturnType<typeof setTimeout> | undefined;
   let closed = false;
+  let resultText = $state<HTMLElement>();
+  let healthRegion = $state<HTMLElement>();
+
+  // Only replace keyboard focus lost with a disappearing footer button.
+  async function submit(event: MouseEvent, request: () => Promise<void>): Promise<void> {
+    const button = event.currentTarget;
+    await request();
+    await tick();
+    if (closed || event.detail !== 0 || !(button instanceof HTMLElement) || button.isConnected) return;
+    if (document.activeElement === document.body) {
+      const target = request === readHealth ? healthRegion : resultText;
+      target?.focus();
+    }
+  }
 
   onDestroy(() => {
     closed = true;
@@ -99,7 +113,7 @@
   }
 </script>
 
-<Modal open solid centered icon="carbon:bare-metal-server" title="{name} on {deviceName}" preset="md" onClose={() => { if (!sending) onClose(); }} returnTo={focusAfterClose}>
+<Modal open reflow solid centered icon="carbon:bare-metal-server" title="{name} on {deviceName}" preset="md" onClose={() => { if (!sending) onClose(); }} returnTo={focusAfterClose}>
   {#if status === null}
     <label class="choice">Action
       <Select bind:value={chosen} disabled={sending}>
@@ -117,11 +131,11 @@
       <div><h3>Requested action</h3><strong>{ACTIONS.find((action) => action.value === chosen)?.label}</strong></div>
       <div>
         <h3>Action status</h3>
-        <p role="status" class="result" class:failure={status.state === 'failed'}>{actionMessage(status)}</p>
+        <p bind:this={resultText} tabindex="-1" role="status" class="result" class:failure={status.state === 'failed'}>{actionMessage(status)}</p>
       </div>
     </div>
     {#if actionEnded(status)}
-      <section aria-label="Current container health">
+      <section bind:this={healthRegion} tabindex="-1" aria-label="Current container health">
         <h3>Current container health</h3>
         {#if readingHealth || observation === null}<p role="status">Reading {deviceName}…</p>
         {:else if 'container' in observation}
@@ -148,12 +162,12 @@
         tone={chosen === 'STOP' ? 'danger' : 'primary'}
         busy={sending}
         aria-disabled={chosen === ''}
-        onclick={() => void queue()}
+        onclick={(event) => void submit(event, queue)}
       >{chosen === '' ? 'Queue action' : `Queue ${chosen.toLowerCase()}`}</FormButton>
     {:else if problem !== ''}
-      <FormButton busy={checking} onclick={() => void read()}>Check status</FormButton>
+      <FormButton busy={checking} onclick={(event) => void submit(event, read)}>Check status</FormButton>
     {:else if observation !== null && 'problem' in observation}
-      <FormButton busy={readingHealth} onclick={() => void readHealth()}>Read health again</FormButton>
+      <FormButton busy={readingHealth} onclick={(event) => void submit(event, readHealth)}>Read health again</FormButton>
     {/if}
   {/snippet}
 </Modal>
@@ -161,6 +175,11 @@
 <style>
   .choice, dl, dl div { display: grid; gap: var(--space-2); }
   .choice { font-weight: var(--weight-medium); }
+  .result:focus-visible, section:focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: var(--space-1);
+    border-radius: var(--radius-sm);
+  }
   .receipt {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));

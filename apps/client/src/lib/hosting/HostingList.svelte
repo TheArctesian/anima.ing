@@ -39,8 +39,15 @@
 
   // Retain the action target if the container disappears from the inventory after a refresh.
   function chooseAction(machine: { id: string; name: string }, container: { id: string; name: string }, opener: HTMLElement): void {
+    // A failed health read can unmount the row until retry. A different
+    // container may inherit its name, so only restore an exact match.
+    const key = opener.dataset.containerAction;
     actionTarget = { machineId: machine.id, machineName: machine.name, containerId: container.id, name: container.name,
-      returnTo: () => opener.isConnected ? opener : inventoryTable };
+      returnTo: () => {
+        if (opener.isConnected && opener.dataset.containerAction === key) return opener;
+        const actions = inventoryTable?.querySelectorAll<HTMLButtonElement>('[data-container-action]');
+        return Array.from(actions ?? []).find(button => button.dataset.containerAction === key) ?? inventoryTable;
+      } };
   }
 
   const inventory = $derived(routes === undefined ? store.places : fleetInventory(store.places, store.installs, store.view));
