@@ -36,9 +36,11 @@ async function installStore(page: Page, theme: string): Promise<void> {
   }, { origin: HUB_ORIGIN, token: BEARER_TOKEN, theme, usage });
 }
 
-for (const [width, theme, userAgent] of [[320, 'dark', IPHONE], [390, 'light', IPHONE], [360, 'dark', ANDROID]] as const) {
-  test.describe(`M5-10 hosted billing at ${width}px`, () => {
-    test.use({ userAgent, hasTouch: true, viewport: { width, height: 740 } });
+for (const [width, theme, userAgent, narrow = false] of [
+  [320, 'dark', IPHONE], [390, 'light', IPHONE], [360, 'dark', ANDROID], [320, 'dark', IPHONE, true],
+] as const) {
+  test.describe(`M5-10 hosted billing at ${width}px${narrow ? ' after a resize' : ''}`, () => {
+    test.use({ userAgent, hasTouch: true, viewport: { width: narrow ? 350 : width, height: 740 } });
     test(userAgent === IPHONE ? 'Keep Restore locked until account refresh and report wrong account' : 'Keep Apple actions off Android',
       async ({ page, watch }, info) => {
         await installStore(page, theme);
@@ -69,6 +71,8 @@ for (const [width, theme, userAgent] of [[320, 'dark', IPHONE], [390, 'light', I
           expect(await calls()).toBe('solo restore solo');
           await expect(restore).toBeDisabled();
           await expect(subscribe).toBeDisabled();
+          // Exercise a layout change after the result appears but before the offer refresh finishes.
+          if (narrow) await page.setViewportSize({ width, height: 740 });
           await page.evaluate(() => window.dispatchEvent(new Event('finish-read')));
           await expect(restore).toBeEnabled();
           await expect(restore).toBeFocused();
@@ -90,3 +94,26 @@ for (const [width, theme, userAgent] of [[320, 'dark', IPHONE], [390, 'light', I
       });
   });
 }
+
+test.describe('M5-10 leaving a pending restore', () => {
+  test.use({ userAgent: IPHONE, hasTouch: true, viewport: { width: 320, height: 740 } });
+  test('Keep the reader at the terms when the offer refresh finishes', async ({ page, watch }) => {
+    await installStore(page, 'dark');
+    await page.goto('/settings#settings-billing');
+    const restore = page.getByRole('button', { name: 'Restore purchases' });
+    await expect(restore).toBeVisible();
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    await restore.press('Enter');
+    await expect.poll(() => page.evaluate(() => sessionStorage.getItem('calls')?.trim())).toBe('solo restore solo');
+    const terms = page.getByRole('link', { name: 'Terms', exact: true });
+    await terms.focus();
+    await terms.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await expect(terms).toBeInViewport({ ratio: 0.99 });
+    const top = await terms.evaluate(el => el.getBoundingClientRect().top);
+    await page.evaluate(() => window.dispatchEvent(new Event('finish-read')));
+    await expect(restore).toBeEnabled();
+    await expect(terms).toBeFocused();
+    expect(await terms.evaluate(el => el.getBoundingClientRect().top)).toBeCloseTo(top, 0);
+    expect(watch.pageErrors).toEqual([]);
+  });
+});

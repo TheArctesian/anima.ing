@@ -57,10 +57,20 @@
     await load();
   }
 
-  function showResult(node: HTMLElement): void {
+  function reveal(node: HTMLElement): void {
+    if (!node.isConnected) return;
     const active = document.activeElement;
-    if (active !== document.body && !node.parentElement?.contains(active)) return;
-    if (node.getBoundingClientRect().top < innerHeight) node.scrollIntoView?.({ block: 'nearest' });
+    const focused = node.parentElement?.contains(active);
+    if (!focused && (active !== document.body || node.getBoundingClientRect().top >= innerHeight)) return;
+    node.scrollIntoView?.({ block: 'nearest', behavior: 'instant' });
+  }
+
+  function showResult(node: HTMLElement): void {
+    // The outcome appears before the offer refresh finishes. Recheck its position
+    // when the controls unlock, after wrapping or a font load may have moved it.
+    const settled = busy === null;
+    reveal(node);
+    if (settled && document.fonts?.status === 'loading') void document.fonts.ready.then(() => reveal(node));
   }
 </script>
 
