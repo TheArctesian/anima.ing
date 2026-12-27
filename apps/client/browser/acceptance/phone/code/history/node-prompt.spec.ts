@@ -1,4 +1,4 @@
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../../../../test-hub';
 import { installDesktopShell } from '../../../../gallery/threads/desktop-shell';
 import { EVERY_STATE } from '../../../../gallery/threads/scenario';
@@ -84,6 +84,77 @@ const phones = [
   [390, 844, 100, IPHONE],
 ] as const;
 
+async function openNode(page: Page, scale: number, state: 'ready' | 'empty' | 'resumed' | 'launch') {
+  const context = page.context();
+  await installDesktopShell(context, EVERY_STATE);
+  await installCodeAnswers(context);
+  const session = { request: '0190a000-0000-7000-8002-000000000099', program: 'claude_code', pending: false };
+  const workspace = state === 'resumed' ? { ...row, session } : row;
+  const actions: unknown[] = [];
+  await context.route(`${HUB_ORIGIN}/graphql`, async route => {
+    const body = route.request().postDataJSON() as { query?: string; variables: { input: { request: string; action: unknown } } };
+    if (body.query?.includes('CodeNodeWorkspaces')) {
+      await route.fulfill({ json: { data: { managedCodeWorkspaces: state === 'empty' ? [] : [workspace] } } });
+    } else if (state === 'launch' && body.query?.includes('CodeNodeSubmit')) {
+      const { request, action } = body.variables.input;
+      actions.push(action);
+      await route.fulfill({ json: { data: { queueManagedCodeCommand: request } } });
+    } else await route.fallback();
+  });
+  await page.goto('/code?new');
+  await page.getByRole('button', { name: 'History', exact: true }).tap();
+  await page.getByRole('button', { name: 'Code on a node' }).tap();
+  const node = page.getByRole('region', { name: 'Code on a node' });
+  await expect(node).toBeVisible();
+  await expectPhoneFrame(page);
+  await page.evaluate(size => { document.documentElement.style.fontSize = String(size) + '%'; }, scale);
+  return { node, actions };
+}
+
+function promptCases(width: number, scale: number) {
+  for (const ready of [false, true]) {
+    test(ready ? 'enter a task with the phone keyboard' : 'reach the disabled task controls', async ({ page, watch }, info) => {
+      const { node } = await openNode(page, scale, ready ? 'ready' : 'empty');
+      const field = node.getByRole('textbox', { name: 'Describe the coding task' });
+      const submit = node.getByRole('button', { name: 'Start', exact: true });
+      if (ready) await expect(field).toBeEnabled();
+      else await expect(node.getByText('This node has no coding workspace yet.')).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const shot = async (name: string) => page.screenshot({ path: info.outputPath(name + '.png'), scale: 'css', animations: 'disabled' });
+      await shot('entry');
+      await expect(submit).toBeDisabled();
+      if (width === 360) {
+        await visible(field);
+        await visible(submit);
+      }
+      if (ready) {
+        await checkChoices(node, shot);
+        await field.tap();
+        await expect(field).toBeFocused();
+        await page.evaluate(keyboard, true);
+        await page.keyboard.type('Review the cart');
+        await expect(field).toHaveValue('Review the cart');
+        await expect(submit).toBeEnabled();
+        await visible(field);
+        await shot('keyboard');
+        await tabControls(node, field, submit, info.project.name);
+        if (width === 360) await visible(submit);
+        await page.evaluate(keyboard, false);
+        await expect(field).toBeFocused();
+        await expect(field).toHaveValue('Review the cart');
+      } else {
+        await expect(field).toBeDisabled();
+        await field.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      }
+      await visible(field);
+      await submit.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await visible(submit);
+      await shot('actions');
+      expect(watch.pageErrors).toEqual([]);
+    });
+  }
+}
+
 for (const [width, height, scale, userAgent] of phones) {
   test.describe('Managed workspace at ' + String(width) + 'px ' + String(scale) + '%', () => {
     test.use({ userAgent, viewport: { width, height }, colorScheme: width === 390 ? 'light' : 'dark' });
@@ -91,77 +162,10 @@ for (const [width, height, scale, userAgent] of phones) {
       if (width === 390) await page.addInitScript(() => localStorage.setItem('anima.theme', 'light'));
     });
 
-    for (const ready of [false, true]) {
-      test(ready ? 'enter a task with the phone keyboard' : 'reach the disabled task controls', async ({ page, context, watch }, info) => {
-        await installDesktopShell(context, EVERY_STATE);
-        await installCodeAnswers(context);
-        await context.route(`${HUB_ORIGIN}/graphql`, async route => {
-          if (route.request().postData()?.includes('CodeNodeWorkspaces')) {
-            await route.fulfill({ json: { data: { managedCodeWorkspaces: ready ? [row] : [] } } });
-          } else await route.fallback();
-        });
-        await page.goto('/code?new');
-        await page.getByRole('button', { name: 'History', exact: true }).tap();
-        await page.getByRole('button', { name: 'Code on a node' }).tap();
-        const node = page.getByRole('region', { name: 'Code on a node' });
-        await expect(node).toBeVisible();
-        await expectPhoneFrame(page);
-        await page.evaluate(size => { document.documentElement.style.fontSize = String(size) + '%'; }, scale);
-        const field = node.getByRole('textbox', { name: 'Describe the coding task' });
-        const submit = node.getByRole('button', { name: 'Start', exact: true });
-        if (ready) await expect(field).toBeEnabled();
-        else await expect(node.getByText('This node has no coding workspace yet.')).toBeVisible();
-        await page.evaluate(() => document.fonts.ready);
-        const shot = async (name: string) => page.screenshot({ path: info.outputPath(name + '.png'), scale: 'css', animations: 'disabled' });
-        await shot('entry');
-        await expect(submit).toBeDisabled();
-        if (width === 360) {
-          await visible(field);
-          await visible(submit);
-        }
-        if (ready) {
-          await checkChoices(node, shot);
-          await field.tap();
-          await expect(field).toBeFocused();
-          await page.evaluate(keyboard, true);
-          await page.keyboard.type('Review the cart');
-          await expect(field).toHaveValue('Review the cart');
-          await expect(submit).toBeEnabled();
-          await visible(field);
-          await shot('keyboard');
-          await tabControls(node, field, submit, info.project.name);
-          if (width === 360) await visible(submit);
-          await page.evaluate(keyboard, false);
-          await expect(field).toBeFocused();
-          await expect(field).toHaveValue('Review the cart');
-        } else {
-          await expect(field).toBeDisabled();
-          await field.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
-        }
-        await visible(field);
-        await submit.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
-        await visible(submit);
-        await shot('actions');
-        expect(watch.pageErrors).toEqual([]);
-      });
-    }
+    promptCases(width, scale);
 
-    test('show the resumed agent without suggesting a local permission preference', async ({ page, context, watch }, info) => {
-      await installDesktopShell(context, EVERY_STATE);
-      await installCodeAnswers(context);
-      const session = { request: '0190a000-0000-7000-8002-000000000099', program: 'claude_code', pending: false };
-      await context.route(`${HUB_ORIGIN}/graphql`, async route => {
-        if (route.request().postData()?.includes('CodeNodeWorkspaces')) {
-          await route.fulfill({ json: { data: { managedCodeWorkspaces: [{ ...row, session }] } } });
-        } else await route.fallback();
-      });
-      await page.goto('/code?new');
-      await page.getByRole('button', { name: 'History', exact: true }).tap();
-      await page.getByRole('button', { name: 'Code on a node' }).tap();
-      const node = page.getByRole('region', { name: 'Code on a node' });
-      await expect(node).toBeVisible();
-      await expectPhoneFrame(page);
-      await page.evaluate(size => { document.documentElement.style.fontSize = String(size) + '%'; }, scale);
+    test('show the resumed agent without suggesting a local permission preference', async ({ page, watch }, info) => {
+      const { node } = await openNode(page, scale, 'resumed');
       await expect(node.getByRole('textbox', { name: 'Message the agent' })).toBeVisible();
       await expect(node.getByRole('img', { name: 'Claude Code' })).toBeVisible();
       await expect(node.getByText('Claude', { exact: true })).toBeVisible();
@@ -172,27 +176,8 @@ for (const [width, height, scale, userAgent] of phones) {
       expect(watch.pageErrors).toEqual([]);
     });
 
-    test('pass the visible choices to the synthetic node exactly once', async ({ page, context, watch }, info) => {
-      await installDesktopShell(context, EVERY_STATE);
-      await installCodeAnswers(context);
-      const actions: unknown[] = [];
-      await context.route(`${HUB_ORIGIN}/graphql`, async route => {
-        const body = route.request().postDataJSON() as { query?: string; variables: { input: { request: string; action: unknown } } };
-        if (body.query?.includes('CodeNodeWorkspaces')) {
-          await route.fulfill({ json: { data: { managedCodeWorkspaces: [row] } } });
-        } else if (body.query?.includes('CodeNodeSubmit')) {
-          const { request, action } = body.variables.input;
-          actions.push(action);
-          await route.fulfill({ json: { data: { queueManagedCodeCommand: request } } });
-        } else await route.fallback();
-      });
-      await page.goto('/code?new');
-      await page.getByRole('button', { name: 'History', exact: true }).tap();
-      await page.getByRole('button', { name: 'Code on a node' }).tap();
-      const node = page.getByRole('region', { name: 'Code on a node' });
-      await expect(node).toBeVisible();
-      await expectPhoneFrame(page);
-      await page.evaluate(size => { document.documentElement.style.fontSize = String(size) + '%'; }, scale);
+    test('pass the visible choices to the synthetic node exactly once', async ({ page, watch }, info) => {
+      const { node, actions } = await openNode(page, scale, 'launch');
       const field = node.getByRole('textbox', { name: 'Describe the coding task' });
       await expect(field).toBeEnabled();
       await node.getByRole('combobox', { name: 'Agent program' }).selectOption('claude_code');
