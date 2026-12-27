@@ -28,6 +28,7 @@ export const SCREENS: readonly Screen[] = [
       const devices = usage.getByRole('table', { name: 'By device' });
       await expect(devices).toBeVisible();
       await expect(devices).toContainText('mac-mini');
+      await expect(devices.getByRole('rowheader').first()).toBeInViewport({ ratio: 1 });
     },
   },
   ...ERROR_SCREENS,
