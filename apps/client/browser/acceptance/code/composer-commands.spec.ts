@@ -67,7 +67,7 @@ test.describe('Code on a narrow touch screen', () => {
     await page.keyboard.type('/model');
     const model = page.getByRole('option', { name: /^\/model / });
     await expect(model).toBeInViewport({ ratio: 1 });
-    await page.screenshot({ path: info.outputPath('phone-command.png') });
+    await page.screenshot({ path: info.outputPath('narrow-desktop-command.png') });
     await model.tap();
     await expect(page.getByRole('dialog', { name: 'Model', exact: true })).toBeVisible();
   });
