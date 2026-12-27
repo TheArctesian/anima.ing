@@ -241,7 +241,7 @@
     {#if phone && desktop && !editingAddress}
       <HubSlot host={hubHost(hub.address.origin)} unreachable={unreachable !== null} onchange={() => { editingAddress = true; }} onretry={reloadClient} />
     {:else}
-      <HubLine host={hubHost(hub.address.origin)} fixed={!desktop} bind:editing={editingAddress} bind:text={addressText} problem={addressProblem}
+      <HubLine host={hubHost(hub.address.origin)} fixed={!desktop} {phone} bind:editing={editingAddress} bind:text={addressText} bind:problem={addressProblem}
         onsave={saveAddress} oncancel={cancelAddress} />
     {/if}
   </div>
