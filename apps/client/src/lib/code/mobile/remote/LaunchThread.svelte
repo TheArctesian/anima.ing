@@ -258,7 +258,7 @@
       }} />
   {:else}
   <header class="chat-header">
-    <button type="button" class="icon-button" aria-label={startProject || creating ? "Back to Code" : "History"} onclick={() => onhistory(creating)}><CodeIcon name={startProject || creating ? "arrow-left" : "panel-left"} size="lg" /></button>
+    <button type="button" class="icon-button" aria-label={startProject || creating ? "Back to Code" : "History"} onclick={() => onhistory(creating)}><CodeIcon name={startProject || creating ? "arrow-left" : "history"} size="lg" /></button>
     <h1 id="remote-launch-title">{creating ? (node && suggestions.includes(projectName.trim()) ? 'Saved project' : 'New project') : 'Anima Code'}</h1>
     {#if creating}
       <SavedProjects {nodes} {projects} {machines} {scope} {chooseNode} bind:name={projectName} disabled={locked || fetching || sharing || scope.files.files.length > 0} />
