@@ -51,7 +51,7 @@ async function open(page: Page, match: boolean) {
       send('areas', 1, 0, 0, 160, 96, 160, 96, 160, 96);
       send('rect', 0, 236, 44, 8, 8);
       // OVER draws the marker without clearing pixels outside it.
-      send('cfill', 14, 0, 40, 160, 60, 255);
+      send('cfill', 14, 0, 240, 180, 20, 255);
       send('sync', 2);
     }
   });
@@ -67,8 +67,8 @@ for (const match of [true, false]) {
   test('DRS-004: ' + (match ? 'clip VNC video to two changed regions and restore drawing' : 'keep VNC pictures when the colour probe fails'), async ({ page, watch }, info) => {
     const display = await open(page, match);
     const base = [32, 64, 96];
-    const expected = match ? [[200, 40, 40], [40, 160, 60], base, [235, 235, 235]] : [base, base, base, base];
-    await expect.poll(() => display.locator('canvas').evaluateAll((canvases, { colours, baseColour }) =>
+    const expected = match ? [[200, 40, 40], [240, 180, 20], base, [235, 235, 235]] : [base, base, base, base];
+    await expect.poll(() => display.locator('canvas:visible').evaluateAll((canvases, { colours, baseColour }) =>
       canvases.some(canvas => {
         if (!(canvas instanceof HTMLCanvasElement)) return false;
         const context = canvas.getContext('2d');
