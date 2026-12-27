@@ -69,7 +69,7 @@ impl InstallArgs {
         run_daemon(&["install", "--no-hosting"], None).await?;
         invocation
             .output
-            .note("This computer is enrolled. Its daemon is installed as a user service.");
+            .done("This computer is enrolled. Its daemon is installed as a user service.");
         if !self.no_hosting && std::io::stdin().is_terminal() {
             set_up_hosting(invocation).await;
         }
