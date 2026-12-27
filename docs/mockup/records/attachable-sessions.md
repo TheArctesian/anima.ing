@@ -14,3 +14,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `9c02479357ad59f9188e4c62177ce15493fa0898` (2026-12-26, RA-003). The toolbar, terminal view and search field match the reviewed baacbc2436 sources. WebKit at 800px with doubled text showed three separate icon controls beside the device name. Search kept the no-match text visible and the terminal in place across all three engines.
 
 - Compared: `144e5c5af951df425af1374f26479f2d883e2802` (2026-12-27). WebKit. The 800px rail keeps Live sessions accessible at double text size. Duplicate VNC sessions show seconds only when needed. Landscape Stop targets are at least 44px high. The map and device list restore after resizing. 30 browser checks passed across three engines.
+
+- Compared: `c8b69183b764b9d7fde4c6232dc165c2eb09cad1` (2026-12-27). At 800 px with doubled text, the WebKit SSH and VNC tabs match the session strip figure. The only pixel differences fall within the synthetic terminal prompt below the toolbar. Arrow keys moved focus, Enter switched sessions and the selected tab kept its close control. The proposal for reattachment remains untested here.
