@@ -55,29 +55,6 @@ describe('Plan and billing in Settings on a hosted hub (HM-T68)', () => {
     expect(shown).not.toContain(ESTIMATE_NOTE);
   });
 
-  it('M5-10: in the iPhone app sells Solo through Apple, and no link or text sends the person to pay elsewhere', async () => {
-    const store: AppleStore = {
-      solo: () => Promise.resolve(answered({ state: 'offer', price: '¤1.00', period: 'month' })),
-      subscribe: () => Promise.resolve(answered('solo')),
-      restore: () => Promise.resolve(answered('nothing')),
-      manage: () => Promise.resolve(answered(true)),
-    };
-    const budget = { ...POOL_ANSWER.budget, state: 'paused', used_percent: 100, warning: 100 };
-    await rows(figures({ ...POOL_ANSWER, budget }), store);
-    await tick();
-    flushSync();
-    expect(words()).toContain('Subscribe');
-    expect(words()).not.toContain('in your account');
-    expect([...document.querySelectorAll('a')].filter((link) => link.href.includes('cloud.anima.ing'))).toEqual([]);
-  });
-
-  it('M5-10: a plan bought through Apple shows no price and no invoice of Anima.ing', async () => {
-    await rows(figures({ ...POOL_ANSWER, paid_through: 'apple' }));
-    expect(words()).toContain('Paid through Apple.');
-    expect(words()).toContain('Apple charges your plan.');
-    expect(words()).not.toContain('The invoice for');
-  });
-
   it('says "Not available just now" for a price that a pool before HM-D43 does not give, and keeps the amount', async () => {
     await rows(figures(withHub({ month_price: undefined })));
     const shown = words();
@@ -111,5 +88,30 @@ describe('Plan and billing in Settings on a hosted hub (HM-T68)', () => {
     if (app) await unmount(app);
     await rows({ state: 'unavailable' });
     expect(words()).toContain(NOT_AVAILABLE);
+  });
+});
+
+describe('Plan and billing with Solo bought through Apple (M5-10)', () => {
+  it('M5-10: in the iPhone app sells Solo through Apple, and no link or text sends the person to pay elsewhere', async () => {
+    const store: AppleStore = {
+      solo: () => Promise.resolve(answered({ state: 'offer', price: '¤1.00', period: 'month' })),
+      subscribe: () => Promise.resolve(answered('solo')),
+      restore: () => Promise.resolve(answered('nothing')),
+      manage: () => Promise.resolve(answered(true)),
+    };
+    const budget = { ...POOL_ANSWER.budget, state: 'paused', used_percent: 100, warning: 100 };
+    await rows(figures({ ...POOL_ANSWER, budget }), store);
+    await tick();
+    flushSync();
+    expect(words()).toContain('Subscribe');
+    expect(words()).not.toContain('in your account');
+    expect([...document.querySelectorAll('a')].filter((link) => link.href.includes('cloud.anima.ing'))).toEqual([]);
+  });
+
+  it('M5-10: a plan bought through Apple shows no price and no invoice of Anima.ing', async () => {
+    await rows(figures({ ...POOL_ANSWER, paid_through: 'apple' }));
+    expect(words()).toContain('Paid through Apple.');
+    expect(words()).toContain('Apple charges your plan.');
+    expect(words()).not.toContain('The invoice for');
   });
 });
