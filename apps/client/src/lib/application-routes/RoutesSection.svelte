@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import { overlayCovers } from '$lib/overlay/overlay.svelte';
   import Workspace from '$lib/hosting/workspace/Workspace.svelte';
   import EmptyState from '$lib/states/EmptyState.svelte';
@@ -20,6 +21,11 @@
    * route sends a name to one application on one machine. Add a route is the main action of the toolbar of the list (HSE-021), and of the empty list.
    */
   const { store, adder, now, embedded = false }: { embedded?: boolean;  store: RoutesStore; adder: AddCalls; now?: () => Date } = $props();
+  let section: HTMLDivElement;
+  function cancelDraft(event: MouseEvent): void {
+    store.adding = false;
+    if (event.detail === 0) void tick().then(() => section?.querySelector<HTMLButtonElement>('[data-add-route]')?.focus());
+  }
   let removalStatus = $state<HTMLParagraphElement>();
   // Wait for the confirmation and inspector to release focus before revealing a new receipt.
   let announced = '';
@@ -53,7 +59,7 @@
   });
 </script>
 
-<div class="routes">
+<div class="routes" bind:this={section}>
   {#if store.removalNote !== ''}<p class="note" role="status" tabindex="-1" bind:this={removalStatus}>{store.removalNote}</p>{/if}
   {#if store.notLinux}
     <Notice tone="warning" title={NOT_LINUX} />
@@ -62,7 +68,7 @@
   {:else if store.status !== 'ready'}
     <LoadingState label="Loading the routes" />
   {:else if adding !== null}
-    <AddRouteForm {adding} oncancel={() => { store.adding = false; }} />
+    <AddRouteForm {adding} oncancel={cancelDraft} />
   {:else if shown === null && store.selected !== null}
     <EmptyState title="Route unavailable" line="Open another route from the inventory for this sign-in.">
       {#snippet action()}<FormButton onclick={() => { store.select(null); }}>Back to routes</FormButton>{/snippet}

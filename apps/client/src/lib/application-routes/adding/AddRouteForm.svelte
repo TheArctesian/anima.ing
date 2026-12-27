@@ -16,7 +16,7 @@
   import TargetChoice from './TargetChoice.svelte';
 
   /** Add a route (tasks H21 and H40; mockup routes, Frames 2 and 4). The hub checks the name, the ports and the address. */
-  const { adding, oncancel }: { adding: RouteAdding; oncancel: () => void } = $props();
+  const { adding, oncancel }: { adding: RouteAdding; oncancel: (event: MouseEvent) => void } = $props();
   const kinds = $derived(KIND_CHOICES.filter(({ kind }) => kindOff(kind, adding.hosted) === null).map(({ kind, label }) => ({ value: kind, label })));
   const kindLine = $derived(KIND_CHOICES.find(({ kind }) => kind === adding.draft.kind)?.line ?? '');
   const stream = $derived(isStream(adding.draft.kind));
@@ -25,16 +25,32 @@
     { value: 'PRIVATE', label: 'Private' },
     { value: 'PUBLIC', label: 'Public' },
   ] as const;
+  let heading: HTMLHeadingElement;
+  let error: HTMLDivElement | undefined = $state();
   $effect(() => {
-    void adding.load();
+    void readTargets();
   });
 
+  async function readTargets(event?: MouseEvent): Promise<void> {
+    const title = heading;
+    if (!event?.detail) title.focus();
+    await adding.load();
+    await tick();
+    // Do not reclaim focus from navigation or a different draft after a slow inventory read.
+    if (!title.isConnected || document.activeElement !== title) return;
+    (error?.querySelector('button') ?? selectedKind())?.focus();
+  }
+
   let form = $state<HTMLFormElement>();
+
+  function selectedKind() {
+    return form?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]');
+  }
 
   async function edit(): Promise<void> {
     adding.edit();
     await tick();
-    form?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')?.focus();
+    selectedKind()?.focus();
   }
 
   async function submit(event: SubmitEvent): Promise<void> {
@@ -55,12 +71,12 @@
   <nav class="crumb" aria-label="Breadcrumb">
     <button type="button" class="back" disabled={adding.sending} onclick={oncancel}>Routes</button>
     <span aria-hidden="true">/</span>
-    <h3>Add a route</h3>
+    <h3 bind:this={heading} tabindex="-1">Add a route</h3>
   </nav>
 </div>
 
 {#if adding.status === 'failed'}
-  <ErrorState message={adding.problem} onRetry={() => void adding.load()} />
+  <div bind:this={error}><ErrorState message={adding.problem} onRetry={readTargets} /></div>
 {:else if adding.status === 'loading'}
   <LoadingState label="Reading the applications of your machines" />
 {:else}
@@ -155,7 +171,7 @@
     cursor: pointer;
   }
 
-  .back:focus-visible {
+  h3:focus-visible, .back:focus-visible {
     outline: var(--border-focus) solid var(--focus-ring);
     outline-offset: var(--border-focus);
   }

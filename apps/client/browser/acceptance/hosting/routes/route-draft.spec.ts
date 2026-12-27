@@ -227,3 +227,73 @@ test.describe('Web route on a phone', () => {
     expect(watch.pageErrors).toEqual([]);
   });
 });
+
+async function keyboardDraft(page: Page, hosted: boolean) {
+  const state = await fixture(page, hosted);
+  await page.goto('/hosting/routes');
+  const add = page.getByRole('button', { name: 'Add a route' });
+  await add.press('Enter');
+  return { add, state };
+}
+
+test.describe('H21 route draft keyboard recovery', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  test('keep the keyboard in the draft when inventory fails and retry reaches route settings', async ({ page, watch }, info) => {
+    const { add, state } = await keyboardDraft(page, true);
+    try {
+      await expect(page.getByRole('status', { name: /Reading the applications/ })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Add a route' })).toBeFocused();
+    } finally {
+      state.loading.resolve();
+    }
+    const retry = page.getByRole('button', { name: 'Try again' });
+    await expect(retry).toBeVisible();
+    await page.screenshot({ path: info.outputPath('inventory-error.png'), scale: 'css' });
+    await expect(retry).toBeFocused();
+    await page.keyboard.press('Enter');
+    const web = page.getByRole('radio', { name: 'Web', exact: true });
+    await expect(web).toBeFocused();
+    await expect(web).toBeInViewport();
+    await page.screenshot({ path: info.outputPath('settings.png'), scale: 'css' });
+    await page.getByRole('button', { name: 'Cancel', exact: true }).press('Enter');
+    await expect(add).toBeFocused();
+    expect(state.writes).toEqual([]);
+    expect(watch.pageErrors).toEqual([]);
+  });
+
+  test('a delayed inventory failure respects focus moved to main navigation', async ({ page, watch }) => {
+    const { state } = await keyboardDraft(page, true);
+    const devices = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Devices' });
+    try {
+      await expect(page.getByRole('status', { name: /Reading the applications/ })).toBeVisible();
+      await devices.focus();
+      await expect(devices).toBeFocused();
+    } finally {
+      state.loading.resolve();
+    }
+    await expect(page.getByText('Inventory unavailable.')).toBeVisible();
+    await expect(devices).toBeFocused();
+    expect(state.writes).toEqual([]);
+    expect(watch.pageErrors).toEqual([]);
+  });
+
+  test('leave a pending empty-list draft without allowing a late failure to steal focus', async ({ page, watch }, info) => {
+    const { add, state } = await keyboardDraft(page, false);
+    const response = page.waitForResponse(r => r.request().postData()?.includes('RouteMachines') === true);
+    try {
+      await expect(page.getByRole('status', { name: /Reading the applications/ })).toBeVisible();
+      await page.getByRole('button', { name: 'Routes', exact: true }).press('Enter');
+      await expect(add).toBeVisible();
+    } finally {
+      state.loading.resolve();
+    }
+    await response;
+    await page.screenshot({ path: info.outputPath('cancel.png'), scale: 'css' });
+    await expect(add).toBeFocused();
+    await expect(add).toBeInViewport();
+    await expect(page.getByText('Inventory unavailable.')).toHaveCount(0);
+    expect(state.writes).toEqual([]);
+    expect(watch.pageErrors).toEqual([]);
+  });
+});
