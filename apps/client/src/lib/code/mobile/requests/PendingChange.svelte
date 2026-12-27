@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SourceCode from '../../syntax/SourceCode.svelte';
   import CodeIcon from '$lib/code/icons/CodeIcon.svelte';
   import { changedFiles, total } from '../../panel/diff/patch';
   import type { PendingRequest } from '../transcript.svelte';
@@ -28,13 +29,13 @@
             <span>{@render chevron()}{#each file.path.split('/') as part, index (index)}{#if index > 0}/<wbr />{/if}{part}{/each}
             {@render stats(file.additions, file.deletions)}</span>
           </summary>
-          <pre>{file.patch}</pre>
+          <pre><SourceCode text={file.patch} language="diff" /></pre>
         </details>
       {/each}
       {#if files.length}
-        <details><summary><span>{@render chevron()}Full patch</span></summary><pre>{request.diff}</pre></details>
+        <details><summary><span>{@render chevron()}Full patch</span></summary><pre><SourceCode text={request.diff} language="diff" /></pre></details>
       {:else}
-        <pre>{request.diff}</pre>
+        <pre><SourceCode text={request.diff} language="diff" /></pre>
       {/if}
     </details>
   {/if}
@@ -92,6 +93,7 @@
     border-block-start: var(--border-thin) solid var(--border-subtle);
   }
 
+  pre :global(.patch) { pointer-events: none; }
   pre {
     margin: var(--space-2) 0;
     font-family: var(--font-mono);

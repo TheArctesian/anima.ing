@@ -128,6 +128,9 @@ async function inspectFile(page: Page, change: Locator, files: Locator) {
   const entry = change.locator('details details').first().locator('pre');
   await expect(entry).toBeVisible();
   expect(await entry.textContent()).toBe(first + '\n');
+  await expect(entry.locator('.removed')).toHaveText('-<div>Total</div>');
+  await expect(entry.locator('.added')).toHaveText('+<output>Order total</output>');
+  await checkCounts(entry);
   await capture(page, 'file');
   await checkFocusRing(file);
   await file.press('Space');
