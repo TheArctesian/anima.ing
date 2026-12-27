@@ -151,6 +151,8 @@ export class RoutesStore {
         this.removalNote = `The Hub still lists ${pending.name}. Refresh the routes to check again.`;
         continue;
       }
+      // The pending route can be reopened between the first read and the refresh that confirms removal.
+      if (this.selected === id) this.selected = null;
       this.pendingRemovals.delete(id);
       const identity = `${pending.name} (${id})`;
       this.removalNote = pending.submitted ? `Removed the route for ${identity}.` : `The route for ${identity} was already absent.`;
