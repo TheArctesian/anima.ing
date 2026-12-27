@@ -60,6 +60,15 @@ async function disclosures(node: Locator) {
   await checkSummary(delivery, true);
 }
 
+async function checkChevron(field: Locator) {
+  const style = await field.evaluate(element => {
+    const css = getComputedStyle(element);
+    return { image: css.backgroundImage, room: parseFloat(css.paddingInlineEnd), inset: parseFloat(css.paddingInlineStart) };
+  });
+  expect(style.image).not.toBe('none');
+  expect(style.room).toBeGreaterThan(style.inset);
+}
+
 async function emptyWorkspace(workspace: Locator) {
   await expect(workspace).toBeDisabled();
   await expect(workspace.locator('option:checked')).toHaveText('None');
@@ -80,6 +89,8 @@ async function exerciseHeader(node: Locator, viaHistory: boolean, workspaceReads
   const refresh = node.getByRole('button', { name: 'Refresh nodes' });
   const workspace = node.getByRole('combobox', { name: 'Workspace' });
   await touch(workspace);
+  await checkChevron(node.getByRole('combobox', { name: 'Node', exact: true }));
+  await checkChevron(workspace);
   await emptyWorkspace(workspace);
   await touch(back);
   await touch(refresh);
