@@ -89,6 +89,26 @@
 <style>
   .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 
+  @media (min-width: 768px) {
+    @container (width < 15rem) {
+      .actions { inline-size: 100%; gap: var(--space-2); }
+      .actions > :global(.segmented) {
+        inline-size: 100%;
+        block-size: auto;
+        flex-wrap: wrap;
+      }
+      .actions > :global(button), .actions > :global(.segmented button) {
+        inline-size: 100%;
+        block-size: auto;
+        min-block-size: var(--control-sm);
+        justify-content: center;
+        padding: var(--space-1);
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+    }
+  }
+
   @media (max-width: 767.98px) {
     .actions { gap: var(--space-2); }
     .actions > :global(*) { flex: 1 1 auto; }

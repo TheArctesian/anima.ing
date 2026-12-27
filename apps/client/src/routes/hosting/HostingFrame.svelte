@@ -110,6 +110,19 @@
     clip-path: inset(50%);
   }
 
+  @media (min-width: 768px) {
+    h1 {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      overflow-wrap: anywhere;
+    }
+
+    @container (width < 8rem) {
+      h1 { font-size: var(--text-lg); }
+    }
+  }
+
   @media (max-width: 1100.98px) {
     .hosting { gap: var(--space-4); }
   }

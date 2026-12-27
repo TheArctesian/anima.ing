@@ -338,3 +338,7 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `d082793c3b9c0f356be7cb2047fa31848338568d` (2026-12-28, H196). Checked the Catalogue rows and inspector against the Hosting reference. WebKit at 1280 px in the light theme keeps the selected jellyfin row visible. Refresh has a complete focus outline after a denied read.
 
 - Compared: `e7a0783bf8786033272da57bb146fbf45c93a135` (2026-12-27, HSE-021). Compared WebKit with Hosting Frame 27c. At 800 px the four column names fit on one line. Clear filters sits beside the message in Applications and in the 390 px Containers view. At 800 px and 1440 px the reset keeps the sort order and returns focus to search. The inspector stays closed until the user opens the row again.
+
+- Compared: `bd3a7a9925ab0228abd4bff7989fcb324f1f60fb` (2026-12-28, DS-08). Compared the Hosting Builds header and project controls in WebKit. At 800 px with doubled text the title wraps below Hosting and More projects retains focus on refusal. At 1280 px the recovered selector stays above the original build revision.
+
+- Compared: `09989ac158385697e088968e1dcb9d9661a50722` (2026-12-28, DS-08). Compared desktop Hosting navigation, Projects, Routes and Applications. At 800 px with doubled text WebKit keeps the complete Applications heading above the stacked view switcher and Deploy Compose. Manage projects keeps focus after pagination. The domain action fits. Wide Chromium restores the inline actions and Containers stays selected.
