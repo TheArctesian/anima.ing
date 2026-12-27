@@ -31,14 +31,15 @@ export async function submitPrompt(target: Prompt) {
       throw new Error('The session changed. Nothing was sent. Check the destination and try again.');
     }
   }
-  if (files.length) progress('Preparing files…');
-  const upload = files.length ? await transfer(target, files) : {};
   check();
   if (thread) {
     progress('Checking agent terms…');
     await api.messageTerms(thread, { device, program });
     check();
   }
+  if (files.length) progress('Preparing files…');
+  const upload = files.length ? await transfer(target, files) : {};
+  check();
   const action = thread ? { call: 'send', thread, text: prompt, attachments: [], skills: [] }
     : { call: 'start', program, folder: '/home/agent/workspace', mode, model, effort: null, prompt, worktree: false };
   if (await session.send(device, workspace, { ...action, ...upload })) {
