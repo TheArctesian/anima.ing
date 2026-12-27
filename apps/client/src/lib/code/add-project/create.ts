@@ -1,3 +1,4 @@
+import { REFUSAL_WORDS } from '$lib/agent-threads/live/refusals';
 import type { CallResult } from '$lib/agent-threads/live/live.svelte';
 import type { Action } from '$lib/agent-threads/live/run';
 import type { LocalProject } from '$lib/agent-threads/projects/projects';
@@ -28,7 +29,10 @@ export async function createProject(call: ProjectCall, name: string, location: s
   const result = await call(url === undefined
     ? { call: 'create_project', folder, name: name.trim() }
     : { call: 'clone_project', folder, name: name.trim(), url });
-  if (!result.ok) return { ok: false, words: `${result.words} ${PROJECT_RECOVERY}` };
+  if (!result.ok) {
+    const reason = result.words === REFUSAL_WORDS.cannot_create_project ? 'The project could not be created.' : result.words;
+    return { ok: false, words: `${reason} ${PROJECT_RECOVERY}` };
+  }
   if (result.outcome.outcome !== 'projects' || !result.outcome.projects.some((project) => project.folder === folder)) {
     const operation = url === undefined ? 'Creation' : 'Clone';
     return { ok: false, words: `${operation} was not confirmed. ${PROJECT_RECOVERY}` };
