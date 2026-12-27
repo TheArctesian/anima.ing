@@ -334,3 +334,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `88c87353b3096c2a02dabe9e5eb91a7eceda4b18` (2026-12-27, H129). At 320 and 390 px in WebKit, the machine and route links in Connections have separate touch targets of at least 44 px. The route focus ring fits inside the sheet. Keyboard activation opens the correct route and touch opens the selected machine.
 
 - Compared: `306cd717286164d03c5dcbfcf244ed6a887086dd` (2026-12-27, H129). Compared the WebKit Applications view with Frame 27 of hosting/index.html. In the 320 px dark and 390 px light sheets the machine and route links are distinct targets and the route receives a visible keyboard outline. A single route inventory read populates the page before either link opens.
+
+- Compared: `e7a0783bf8786033272da57bb146fbf45c93a135` (2026-12-27, HSE-021). Compared WebKit with Hosting Frame 27c. At 800 px the four column names fit on one line. Clear filters sits beside the message in Applications and in the 390 px Containers view. At 800 px and 1440 px the reset keeps the sort order and returns focus to search. The inspector stays closed until the user opens the row again.
