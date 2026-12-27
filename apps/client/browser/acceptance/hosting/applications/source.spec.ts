@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import inventory from '../../../../../../crates/anima-cli/tests/it/containers/applications.json' with { type: 'json' };
+import { onOperations } from '../../../gallery/steps';
 import { activityFixture } from '../../../gallery/hosting/applications/fixtures/activity';
 import { HUB_ORIGIN } from '../../../synthetic/access';
 import { expect, test } from '../../../test-hub';
@@ -13,19 +14,24 @@ const saved = {
   pending: 'b'.repeat(40), held: 'NEW_VARIABLE', checkedAt: '2026-12-11T18:00:00Z', problem: 'The repository could not be read.',
 };
 
-async function evidence(page: Page) {
+async function machineFixture(page: Page) {
   await activityFixture(page);
+  const machine = { ...inventory.readable, status: 'UP', metricsSource: 'DAEMON', readings: null,
+    ssh: { enabled: true, credentialStored: true, hostKey: { __typename: 'HostKey' } } };
+  await onOperations(page, ['HostingMachines'], route => {
+    const devices = { edges: [{ node: machine }], pageInfo: { hasNextPage: false, endCursor: null } };
+    return route.fulfill({ json: { data: { devices } } });
+  });
+  return machine;
+}
+
+async function evidence(page: Page) {
+  const machine = await machineFixture(page);
   const calls: string[] = [];
   let resume!: () => void;
   const hold = new Promise<void>(resolve => { resume = resolve; });
-  const machine = { ...inventory.readable, status: 'UP', metricsSource: 'DAEMON', readings: null,
-    ssh: { enabled: true, credentialStored: true, hostKey: { __typename: 'HostKey' } } };
   await page.route(HUB_ORIGIN + '/graphql', async route => {
     const { query, variables } = route.request().postDataJSON() as { query: string; variables: unknown };
-    if (query.includes('query HostingMachines')) {
-      const devices = { edges: [{ node: machine }], pageInfo: { hasNextPage: false, endCursor: null } };
-      return route.fulfill({ json: { data: { devices } } });
-    }
     if (query.includes('query HostingRecordedApplicationSource')) {
       expect(variables).toEqual({ applicationId: inventory.managed });
       calls.push('saved');
@@ -116,6 +122,7 @@ for (const width of [1280, 320, 390]) {
   test.describe('H87 source recovery at ' + String(width) + 'px', () => {
     const phone = width < 768;
     test.use({ viewport: { width, height: 844 }, hasTouch: phone });
+    lateProof(width, phone);
     test('recover applied evidence independently and discard stale proof on refresh', async ({ page, watch }) => {
       const activate = (button: Locator) => phone ? button.tap() : button.press('Enter');
       await page.addInitScript(size => {
@@ -168,5 +175,73 @@ for (const width of [1280, 320, 390]) {
       await verifyConfiguration(page, activate, phone);
       expect(watch.pageErrors).toEqual([]);
     });
+  });
+}
+
+async function heldQueue(page: Page) {
+  const machine = await machineFixture(page);
+  let release!: () => void;
+  const delay = new Promise<void>(resolve => { release = resolve; });
+  const reads = { saved: 0, applied: 0 };
+  await onOperations(page, ['HostingRecordedApplicationSource'], route => {
+    const request = route.request().postDataJSON() as { variables: unknown };
+    expect(request.variables).toEqual({ applicationId: inventory.managed });
+    const applicationSource = ++reads.saved === 1
+      ? { ...saved, held: 'HISTORY_REWRITTEN', problem: null }
+      : { ...saved, commit: saved.pending, pending: null, held: null, problem: null, checkedAt: '2026-12-11T18:02:00Z' };
+    return route.fulfill({ json: { data: { applicationSource } } });
+  });
+  await onOperations(page, ['HostingAppliedRepositorySource'], async route => {
+    const request = route.request().postDataJSON() as { variables: unknown };
+    expect(request.variables).toEqual({ applicationId: inventory.managed, deviceId: machine.id });
+    const first = ++reads.applied === 1;
+    if (first) await delay;
+    const applicationAppliedSource = first
+      ? { commit: settled, settledAt: '2026-12-11T17:40:00Z' }
+      : { commit: saved.commit, settledAt: '2026-12-11T18:01:00Z' };
+    return route.fulfill({ json: { data: { applicationAppliedSource } } });
+  });
+  return { reads, release };
+}
+
+function lateProof(width: number, phone: boolean) {
+  test('a delayed applied commit cannot replace newer evidence after a branch history hold clears', async ({ page, watch }) => {
+    const activate = (button: Locator) => phone ? button.tap() : button.press('Enter');
+    await page.addInitScript(theme => localStorage.setItem('anima.theme', theme), width === 390 ? 'light' : 'dark');
+    const { reads, release } = await heldQueue(page);
+    const source = page.getByRole('region', { name: 'Repository source' });
+    const proof = source.getByRole('region', { name: 'Applied repository evidence' });
+    const reason = source.getByText('Branch history changed', { exact: true });
+    const refresh = source.getByRole('button', { name: 'Read source again' });
+    let late;
+    try {
+      await page.goto('/hosting/machines/' + inventory.readable.id);
+      await activate(page.getByRole('button', { name: /mosaic/ }));
+      await expect(reason).toBeVisible();
+      await expect(proof.getByRole('status')).toContainText('Reading…');
+      await expect.poll(() => reads.applied).toBe(1);
+      await expect(source.getByText('Pending commit', { exact: true }).locator('..').locator('code')).toHaveText(saved.pending);
+      await expect(source.getByText('Last queued commit').locator('..').locator('code')).toHaveText(saved.commit);
+      if (width === 320) await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+      await page.evaluate(() => document.fonts.ready);
+      await capture(page, reason, 'history-hold', false);
+      await activate(refresh);
+      await expect(proof.locator('code')).toHaveText(saved.commit);
+      await expect(reason).toHaveCount(0);
+      late = page.waitForResponse(response => response.request().postData()?.includes('query HostingAppliedRepositorySource') === true);
+    } finally {
+      release();
+    }
+    expect(await (await late).text()).toContain(settled);
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    await expect(proof.locator('code')).toHaveText(saved.commit);
+    await expect(proof.locator('time')).toHaveAttribute('datetime', '2026-12-11T18:01:00Z');
+    await expect(source).not.toContainText(settled);
+    await expect(source).not.toContainText('Pending commit');
+    await expect(source.getByText('Last queued commit').locator('..').locator('code')).toHaveText(saved.pending);
+    await capture(page, proof, 'latest-applied', false);
+    await capture(page, refresh, 'refreshed-source', phone);
+    expect(reads).toEqual({ saved: 2, applied: 2 });
+    expect(watch.pageErrors).toEqual([]);
   });
 }
