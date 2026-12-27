@@ -139,6 +139,8 @@ type Documents = {
     "\n  mutation CodeFixedBotAskers($id: ID!, $revision: Int!, $accounts: [ID!]!) { setBotAskers(id: $id, revision: $revision, accounts: $accounts) { ...CodeFixedBotFields } }\n": typeof types.CodeFixedBotAskersDocument,
     "\n  mutation CodeHubSignInCopy($program: AgentThreadLaunchProgram!, $device: ID!) { copyAgentSignInToHub(program: $program, device: $device) { program deviceId copiedAt } }\n": typeof types.CodeHubSignInCopyDocument,
     "mutation CodeHubSignInRemove($program: AgentThreadLaunchProgram!) { removeHubAgentSignIn(program: $program) }": typeof types.CodeHubSignInRemoveDocument,
+    "\n  subscription CodeHubSignIn($program: AgentThreadLaunchProgram!) { hubAgentSignIn(program: $program) { session state url code expiresAt } }\n": typeof types.CodeHubSignInDocument,
+    "mutation CodeHubSignInReply($session: ID!, $code: String!) { replyHubAgentSignIn(session: $session, code: $code) }": typeof types.CodeHubSignInReplyDocument,
     "\n  query CodeLimits {\n    agentUsage(by: []) {\n      accounts {\n        key\n        shortKey\n        source\n        profile\n        plan\n        reportedAt\n        devices {\n          id\n          name\n        }\n        limits {\n          window\n          usedPercent\n          resetsAt\n          reached\n        }\n      }\n    }\n  }\n": typeof types.CodeLimitsDocument,
     "\n  query MobileCodeConnection($device: ID!) {\n    agentThreadConnection(device: $device) { lastPollAt fresh files }\n  }\n": typeof types.MobileCodeConnectionDocument,
     "\n  mutation MobileRemotePart($input: AgentThreadPartInput!) {\n    uploadAgentThreadPart(input: $input)\n  }\n": typeof types.MobileRemotePartDocument,
@@ -647,6 +649,8 @@ const documents: Documents = {
     "\n  mutation CodeFixedBotAskers($id: ID!, $revision: Int!, $accounts: [ID!]!) { setBotAskers(id: $id, revision: $revision, accounts: $accounts) { ...CodeFixedBotFields } }\n": types.CodeFixedBotAskersDocument,
     "\n  mutation CodeHubSignInCopy($program: AgentThreadLaunchProgram!, $device: ID!) { copyAgentSignInToHub(program: $program, device: $device) { program deviceId copiedAt } }\n": types.CodeHubSignInCopyDocument,
     "mutation CodeHubSignInRemove($program: AgentThreadLaunchProgram!) { removeHubAgentSignIn(program: $program) }": types.CodeHubSignInRemoveDocument,
+    "\n  subscription CodeHubSignIn($program: AgentThreadLaunchProgram!) { hubAgentSignIn(program: $program) { session state url code expiresAt } }\n": types.CodeHubSignInDocument,
+    "mutation CodeHubSignInReply($session: ID!, $code: String!) { replyHubAgentSignIn(session: $session, code: $code) }": types.CodeHubSignInReplyDocument,
     "\n  query CodeLimits {\n    agentUsage(by: []) {\n      accounts {\n        key\n        shortKey\n        source\n        profile\n        plan\n        reportedAt\n        devices {\n          id\n          name\n        }\n        limits {\n          window\n          usedPercent\n          resetsAt\n          reached\n        }\n      }\n    }\n  }\n": types.CodeLimitsDocument,
     "\n  query MobileCodeConnection($device: ID!) {\n    agentThreadConnection(device: $device) { lastPollAt fresh files }\n  }\n": types.MobileCodeConnectionDocument,
     "\n  mutation MobileRemotePart($input: AgentThreadPartInput!) {\n    uploadAgentThreadPart(input: $input)\n  }\n": types.MobileRemotePartDocument,
@@ -1544,6 +1548,14 @@ export function graphql(source: "\n  mutation CodeHubSignInCopy($program: AgentT
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "mutation CodeHubSignInRemove($program: AgentThreadLaunchProgram!) { removeHubAgentSignIn(program: $program) }"): (typeof documents)["mutation CodeHubSignInRemove($program: AgentThreadLaunchProgram!) { removeHubAgentSignIn(program: $program) }"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  subscription CodeHubSignIn($program: AgentThreadLaunchProgram!) { hubAgentSignIn(program: $program) { session state url code expiresAt } }\n"): (typeof documents)["\n  subscription CodeHubSignIn($program: AgentThreadLaunchProgram!) { hubAgentSignIn(program: $program) { session state url code expiresAt } }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "mutation CodeHubSignInReply($session: ID!, $code: String!) { replyHubAgentSignIn(session: $session, code: $code) }"): (typeof documents)["mutation CodeHubSignInReply($session: ID!, $code: String!) { replyHubAgentSignIn(session: $session, code: $code) }"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

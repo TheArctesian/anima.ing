@@ -133,6 +133,9 @@ export const REFUSED_ROOTS: readonly string[] = [
   "setBotAskers",
   "hubAgentSignIns",
   "removeHubAgentSignIn",
+  // The hub signs in to a vendor with the person at the page of that vendor (IT-3, R-771).
+  "hubAgentSignIn",
+  "replyHubAgentSignIn",
   // The copy of a sign-in from a node and the nodes that can give one: a person only (R-770).
   "copyAgentSignInToHub",
   "agentSignInSources",

@@ -5,6 +5,7 @@
 import { programName } from '$lib/agent-threads/thread';
 import type { BrandMark } from '$lib/brands/mark';
 import type { AgentThreadLaunchProgram, Bot, HubSignIn } from '$lib/code/bots/api';
+import { placeOf } from '$lib/code/bots/runner/runner';
 import type { Account, Provider, Server } from '$lib/devices/own-cloud/api';
 import { meaningOf, type ReadingAccount, servicesOf } from '$lib/library/accounts/providers';
 import type { Source } from '$lib/sources/api';
@@ -59,7 +60,7 @@ export interface AgentFacts {
 function agentState(program: AgentThreadLaunchProgram, { signIns, bots, nodes }: AgentFacts): Pick<Integration, 'standing' | 'line'> {
   if (signIns === null) return { standing: 'unknown', line: NOT_READ };
   const copy = signIns.find((each) => each.program === program);
-  if (copy !== undefined) return { standing: 'connected', line: `Copied from ${nodes.get(copy.deviceId) ?? 'a node'}` };
+  if (copy !== undefined) return { standing: 'connected', line: placeOf(copy, nodes) };
   const waiting = botsOnHub(bots, program).length;
   if (waiting === 0) return { standing: 'off', line: 'For bots and sessions on the hub' };
   return { standing: 'attention', line: `${count(waiting, 'bot')} on the hub ${waiting === 1 ? 'needs' : 'need'} it` };

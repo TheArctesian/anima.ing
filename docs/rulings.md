@@ -10780,3 +10780,13 @@ accounts of Library, the key of the VPN exits, and the notification services, wi
 - It approves ITG-014 to ITG-016 and the tasks IT-4 to IT-6 of [extensions-plan.md](plans/extensions-plan.md) (PLN-007).
 - The session chose, under R-919: the key of the VPN exits stays in the keychain of the computer. One entry can save it in both places. The hub gives no credential back.
 - For the sign-in of the hub (IT-3), it asks for the draft of the contract text. It does not approve that text (CON-001).
+
+## R-NEW-hubsignintext — The hub signs in to Claude Code and Codex itself
+
+Operator, 2026-12-27, in chat. The question was: "Do you approve the hub sign-in contract text, including the exception that lets Anima make a vendor login
+on the hub, so I can build the "Sign in" button?" The answer: "yes".
+
+- It approves the draft of the contract (K1, K2 and K12) as written (CON-001). The text is now in Section 8.4 of [hub-runner.md](../contracts/hub-runner.md),
+  in [schema.graphql](../contracts/schema.graphql) and in [database.md](../contracts/database.md), and the draft file is deleted.
+- It adds an exception to BOT-020 of [bots.md](proposals/bots.md): one login of one person, made on the hub, for the bots and sessions of that person.
+- It approves the build of IT-3 of [extensions-plan.md](plans/extensions-plan.md) (PLN-007).

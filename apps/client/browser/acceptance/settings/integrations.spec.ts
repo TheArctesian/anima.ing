@@ -165,3 +165,19 @@ test('ITG-016: the page leads to the places that Anima sends to', async ({ page 
   await expect(page).toHaveURL(/#settings-notifications$/);
   await expect(list(page)).toBeHidden();
 });
+
+test('IT-3: a coding agent with no sign-in on the hub offers Sign in first, and the copy from a computer', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  await row(page, 'Claude Code').click();
+  const agent = detail(page, 'Claude Code');
+  await expect(agent.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
+  await expect(agent.getByText('The hub is not signed in to Claude Code')).toBeVisible();
+  await picture(page, 'phone-agent-sign-in');
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+  await page.getByRole('button', { name: 'Back' }).click();
+  await row(page, 'Codex').click();
+  await expect(detail(page, 'Codex').getByRole('button', { name: 'Sign in again' })).toBeVisible();
+  await expect(detail(page, 'Codex').getByRole('button', { name: 'Remove the copy' })).toBeVisible();
+  await picture(page, 'phone-agent-again');
+});

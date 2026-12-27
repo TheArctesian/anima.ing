@@ -99,6 +99,11 @@ impl Hub {
         }
     }
 
+    /// The routes of the hub, for a server on a real port.
+    pub fn app(&self) -> Router {
+        self.router.clone()
+    }
+
     pub async fn send(&self, request: Request<Body>) -> (StatusCode, String) {
         let mut request = request;
         let peer: SocketAddr = format!("{}:50000", self.client).parse().unwrap();

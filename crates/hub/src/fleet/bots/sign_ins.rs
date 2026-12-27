@@ -1,7 +1,7 @@
-//! The copies of the sign-ins of agent programs that the hub keeps for the bots that run on the
-//! hub (THR-264, the exception of BOT-020 by R-766; task TH204).
+//! The sign-ins of agent programs that the hub keeps for the bots that run on the hub (THR-264, the exception of BOT-020 by R-766; task TH204).
 //!
-//! One copy for each program, copied from one node that the person names. The copy is sealed with
+//! One for each program: a copy from one node that the person names, or a sign-in that the hub made
+//! itself with the person (`hubAgentSignIn`, IT-3), which has no node and stays when a node goes. The copy is sealed with
 //! the credential key of the hub before it reaches the database (SEC-003), and only the runner of
 //! the hub opens it ([`super::runner`]). What this module gives out is [`CopiedSignIn`]: the
 //! program, the node and the time, never a byte of the sign-in, its path or its account. Its
@@ -17,29 +17,25 @@
 //! 14.5, TH205), and each node reports the sign-in state of its programs ([`sources`], K8
 //! Section 14.2): a sign-out on the node deletes the copy that came from it.
 
+mod audit;
 pub mod requests;
 pub mod sources;
 pub(crate) mod workspace;
 
 use chrono::{DateTime, Utc};
-use serde_json::json;
 use sqlx::{PgConnection, PgPool};
 
+pub use audit::{copied_entry, made_entry, refreshed_entry, removed_entry};
+
 use super::{Error, model::Program, runner::SignIn, store::sign_ins as store};
-use crate::{
-    fleet::{
-        credentials::Vault,
-        events::{AuditAction, AuditTarget, Severity, Source, TrailEntry},
-    },
-    ids::DeviceId,
-};
+use crate::{fleet::credentials::Vault, ids::DeviceId};
 
 /// What the hub tells about one copy (K1 `HubAgentSignIn`): no value, no path, no account.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CopiedSignIn {
     pub program: Program,
-    /// The node from which the hub copied it.
-    pub device: DeviceId,
+    /// The node from which the hub copied it; `None` when the hub signed in itself (IT-3).
+    pub device: Option<DeviceId>,
     pub copied_at: DateTime<Utc>,
     /// The revision of the copy (K12 Section 8.1).
     pub copy: u64,
@@ -83,7 +79,7 @@ pub async fn list(db: &PgPool) -> Result<Vec<CopiedSignIn>, Error> {
 pub async fn keep(
     conn: &mut PgConnection,
     (vault, sign_in): (&Vault, &SignIn),
-    (program, device): (Program, DeviceId),
+    (program, device): (Program, Option<DeviceId>),
     now: DateTime<Utc>,
 ) -> Result<CopiedSignIn, Error> {
     let sealed = sign_in
@@ -132,8 +128,8 @@ pub async fn remove_from_device(
 /// What became of a refresh (K12 Section 8.2).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Refreshed {
-    /// The hub replaced its copy, which came from `device`, and set the revision to `copy`.
-    Kept { device: DeviceId, copy: u64 },
+    /// The hub replaced its copy, which came from `device` or its own sign-in, and set the revision to `copy`.
+    Kept { device: Option<DeviceId>, copy: u64 },
     /// A different run refreshed this revision first; the hub keeps its copy.
     Stale,
     /// The copy is gone, or the revision is not one that the hub gave: the bytes are dropped.
@@ -170,81 +166,5 @@ pub async fn refresh(
             Some(next) => Refreshed::Kept { device, copy: next },
             None => Refreshed::Stale,
         },
-    )
-}
-
-/// `agent.sign_in.refresh`: the program, the node and the new revision; never a byte of the
-/// sign-in (K12 Section 8.2).
-#[must_use]
-pub fn refreshed_entry(program: Program, (device, copy): (DeviceId, u64)) -> TrailEntry {
-    TrailEntry {
-        source: Source::Hub,
-        severity: Severity::Info,
-        device: None,
-        message: format!(
-            "The hub kept the refreshed sign-in of {} from a run.",
-            program.as_str()
-        ),
-        action: AuditAction::Update,
-        target: AuditTarget::Device(device),
-        change: json!({
-            "action": "agent.sign_in.refresh",
-            "program": program.as_str(),
-            "deviceId": device.to_string(),
-            "revision": copy,
-        }),
-    }
-}
-
-fn entry(
-    copy: &CopiedSignIn,
-    (action, name): (AuditAction, &str),
-    message: String,
-    cause: &str,
-) -> TrailEntry {
-    TrailEntry {
-        source: Source::Hub,
-        severity: Severity::Info,
-        device: None,
-        message,
-        action,
-        target: AuditTarget::Device(copy.device),
-        change: json!({
-            "action": name,
-            "program": copy.program.as_str(),
-            "deviceId": copy.device.to_string(),
-            "cause": cause,
-        }),
-    }
-}
-
-/// `agent.sign_in.copy`: the program, the node and the cause; never the sign-in, its path or its
-/// account (Section 6.15.1).
-#[must_use]
-pub fn copied_entry(copy: &CopiedSignIn) -> TrailEntry {
-    let message = format!(
-        "The hub copied the sign-in of {} from a node.",
-        copy.program.as_str()
-    );
-    entry(
-        copy,
-        (AuditAction::Create, "agent.sign_in.copy"),
-        message,
-        "person",
-    )
-}
-
-/// `agent.sign_in.remove`: the program, the node and the cause.
-#[must_use]
-pub fn removed_entry(copy: &CopiedSignIn, cause: Removal) -> TrailEntry {
-    let message = format!(
-        "The hub deleted its copy of the sign-in of {}.",
-        copy.program.as_str()
-    );
-    entry(
-        copy,
-        (AuditAction::Delete, "agent.sign_in.remove"),
-        message,
-        cause.as_str(),
     )
 }

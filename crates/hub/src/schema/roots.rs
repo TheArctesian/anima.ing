@@ -132,6 +132,7 @@ struct AgentThreadsToBotsMutation(
     agent_threads::sessions::graphql::Mutation,
     bots::graphql::Mutation,
     bots::graphql::sign_ins::Mutation,
+    bots::graphql::hub_sign_in::Mutation,
     bots::graphql::by_hand::Mutation,
     bots::graphql::sign_in_copy::Mutation,
 );

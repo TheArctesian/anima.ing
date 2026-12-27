@@ -6,6 +6,7 @@
   import type { AgentThreadLaunchProgram } from '../api';
   import type { BotsState } from '../bots.svelte';
   import RunnerFact from './RunnerFact.svelte';
+  import { placeOf } from './runner';
   import { HubSignIns } from './sign-ins.svelte';
 
   interface Props {
@@ -32,11 +33,11 @@
   {#if signIns.list !== null}
     <div class="fact" class:off={signIn === undefined}>
       {#if signIn === undefined}
-        <strong>The hub has no copy of the {name} sign-in</strong>
-        <span>A bot on the hub runs only with a copy of a sign-in from one of your nodes.</span>
+        <strong>The hub is not signed in to {name}</strong>
+        <span>A bot on the hub runs only with a sign-in of its own, or a copy from one of your nodes.</span>
       {:else}
-        <strong>The hub has a copy of the {name} sign-in</strong>
-        <span class="quiet">From {bots.nodes.get(signIn.deviceId) ?? 'a node'} · copied {new Date(signIn.copiedAt).toLocaleString()}</span>
+        <strong>The hub is signed in to {name}</strong>
+        <span class="quiet">{placeOf(signIn, bots.nodes)} · {new Date(signIn.copiedAt).toLocaleString()}</span>
       {/if}
       <a href={resolve(`/settings?integration=agent-${program}#settings-integrations`)}>{signIn === undefined ? `Connect ${name} in Settings` : 'Manage in Settings'}</a>
     </div>

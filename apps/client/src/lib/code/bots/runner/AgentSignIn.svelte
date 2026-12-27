@@ -4,6 +4,8 @@
   import { programName } from '$lib/agent-threads/thread';
   import type { AgentThreadLaunchProgram } from '../api';
   import type { BotsState } from '../bots.svelte';
+  import OwnSignInFlow from './own/OwnSignInFlow.svelte';
+  import { placeOf } from './runner';
   import type { HubSignIns } from './sign-ins.svelte';
   import SignInSources from './SignInSources.svelte';
 
@@ -20,36 +22,48 @@
   const signIn = $derived(signIns.list?.find((each) => each.program === program));
   const name = $derived(programName(program));
 
+  const own = $derived(signIn?.deviceId === null);
+
+  async function changed(): Promise<void> {
+    await Promise.all([signIns.load(), bots.load()]);
+  }
+
   async function copied(): Promise<void> {
     again = false;
     await signIns.load();
   }
 </script>
 
-<!-- The copy of the sign-in of one program on the hub (THR-264, ITG-012). -->
+<!-- The sign-in of one program on the hub: its own, or a copy from a node (THR-264, ITG-012, IT-3). -->
 <div class="sign-in">
   {#if signIns.list === null}
     <p role="status">{signIns.problem ?? 'Reading the sign-ins of the hub…'}</p>
   {:else if signIn === undefined}
-    <strong>The hub has no copy of the {name} sign-in</strong>
-    <p>Bots and sessions on the hub need one. Your computers use the sign-in that they have.</p>
+    <strong>The hub is not signed in to {name}</strong>
+    <p>Bots and sessions on the hub need a sign-in. Your computers use the one that they have.</p>
+    {@render flow(false)}
     <SignInSources {bots} {program} {name} onCopied={copied} />
   {:else}
-    <strong>Copied from {bots.nodes.get(signIn.deviceId) ?? 'a node'}</strong>
+    <strong>{placeOf(signIn, bots.nodes)}</strong>
     <p>{new Date(signIn.copiedAt).toLocaleString()}</p>
+    {@render flow(true)}
     <div class="acts">
-      <FormButton size="sm" aria-expanded={again} onclick={() => (again = !again)}>Copy again</FormButton>
-      <FormButton size="sm" tone="danger" onclick={() => (removing = true)}>Remove the copy</FormButton>
+      <FormButton size="sm" aria-expanded={again} onclick={() => (again = !again)}>{own ? 'Copy from a computer' : 'Copy again'}</FormButton>
+      <FormButton size="sm" tone="danger" onclick={() => (removing = true)}>{own ? 'Remove the sign-in' : 'Remove the copy'}</FormButton>
     </div>
     {#if again}<SignInSources {bots} {program} {name} onCopied={copied} />{/if}
   {/if}
 </div>
 
+{#snippet flow(replaces: boolean)}
+  {#key program}<OwnSignInFlow {program} {name} {replaces} onSignedIn={changed} />{/key}
+{/snippet}
+
 <ConfirmModal
   open={removing}
-  title="Remove the copy of the sign-in"
-  body={`The hub deletes its copy of the ${name} sign-in. Each bot on the hub with ${name} becomes Broken until a node gives a copy again. The sign-in on the node does not change.`}
-  confirmLabel="Remove the copy"
+  title={own ? 'Remove the sign-in of the hub' : 'Remove the copy of the sign-in'}
+  body={own ? `The hub deletes its ${name} sign-in. Each bot on the hub with ${name} becomes Broken until the hub signs in again.` : `The hub deletes its copy of the ${name} sign-in. Each bot on the hub with ${name} becomes Broken until a node gives a copy again. The sign-in on the node does not change.`}
+  confirmLabel={own ? 'Remove the sign-in' : 'Remove the copy'}
   onCancel={() => (removing = false)}
   onConfirm={async () => {
     const result = await bots.api.removeSignIn(program);

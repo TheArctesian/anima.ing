@@ -235,9 +235,14 @@ impl Mutation {
         let trail = Trail::from_context(ctx)?;
         let vault = schema_dependency::<Vault>(ctx)?;
         let mut tx = begin(ctx).await?;
-        let copy = sign_ins::keep(&mut tx, (vault, &sign_in), (program, node.id), trail.now)
-            .await
-            .map_err(to_graphql)?;
+        let copy = sign_ins::keep(
+            &mut tx,
+            (vault, &sign_in),
+            (program, Some(node.id)),
+            trail.now,
+        )
+        .await
+        .map_err(to_graphql)?;
         drop(sign_in);
         trail
             .write(&mut tx, sign_ins::copied_entry(&copy))
