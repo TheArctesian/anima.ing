@@ -1,0 +1,8 @@
+# `anima code terms` (BOT-038, THR-233 to THR-235, R-737).
+query AgentTermsList($device: ID) {
+  agentTerms(device: $device) { program vendor verdict checkedOn url revision confirmedAt }
+}
+
+mutation AgentTermsAnswered($input: AgentTermsInput!) {
+  answerAgentTerms(input: $input) { program vendor verdict checkedOn url revision confirmedAt }
+}

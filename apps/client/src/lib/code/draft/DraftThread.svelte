@@ -19,6 +19,7 @@
   import AddProject from '../add-project/AddProject.svelte';
   import { startFolder } from '../add-project/sources';
   import { folderListOf } from '../add-project/walk.svelte';
+  import { startsAfterTerms } from '../terms/context';
   import { accountWords, type ThreadDraft } from './thread-draft.svelte';
   import { flip, measure, type Places } from '$lib/motion/roles/flip';
 
@@ -44,8 +45,9 @@
   const known = $derived(draftProjects(saved, added));
   const heading = $derived(headingOf(draft.folder, known, draft.scratch));
   const local = localPicker();
+  const confirmed = startsAfterTerms();
   const engine = $derived.by(() => {
-    const base = draft.engine((action) => live.call(action), onStarted, models, () => {
+    const base = draft.engine(confirmed((action) => live.call(action)), onStarted, models, () => {
       loadModels();
       void local?.refresh();
     });

@@ -9,9 +9,9 @@ mod model;
 pub mod provisioning;
 pub(in crate::fleet) mod remote;
 pub(crate) use remote::{HubPlace, MutationPace};
-mod question;
 pub mod sessions;
 mod store;
+pub mod terms;
 mod upload;
 
 pub(in crate::fleet) use upload::{append, append_on_hub};

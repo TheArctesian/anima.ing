@@ -34,6 +34,7 @@
 
 - Compared: `93230d444` (2026-12-23, TH61), by source and component tests. The list Node has the Anima OS computers first and the other computers in a group of their own. A computer that cannot hold a workspace says why and what to do. The memory limits start at 256 MiB. The mockup shows the three.
 - Compared: `bba2f0dbd` (2026-12-24, MA-8), the merge of `dev` and of `bots/th233-draft-card` into `ux/odometer`, by source and component tests. The node view stops its timers when a different page is in view. The layout did not change.
+- Compared: `f8013acf8ffb0fdb47e86213c000ea30808e5a62` (2026-12-27, TH157), by source and component tests: the first start of an agent on a device now waits for the terms dialog, which [frame 3 of the terms warnings](../provider-terms-warnings/index.html) draws. The layout of this screen did not change.
 
 - Compared: `daf829887bc7865c3d78e38b56f767b9cca314cf` (2026-12-28, DS-14). The Nodes mockup includes the entry for creating a project on this computer. The model preference appears inside the phone project form beyond that frame. Reviewed the dark 390 px WebKit form with test-model selected beside Project name. The disclosure uses a trailing chevron and retains the selected value after closing.
 

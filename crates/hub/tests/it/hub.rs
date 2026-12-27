@@ -252,6 +252,23 @@ pub fn hub_sdl() -> String {
     build_schema(dependencies(&pool, clock, Bus::new(1))).sdl()
 }
 
+/// Confirms the terms of each agent program on the hub and on each device of `pool` (THR-233),
+/// for a test that starts threads and is not about the confirmation.
+pub async fn confirm_agent_terms(pool: &PgPool) {
+    sqlx::query(
+        "INSERT INTO agent_threads.terms_confirmations (device_id, program, revision, confirmed_at) \
+         SELECT place.id, row.program, row.revision, now() \
+         FROM (SELECT id FROM devices.devices UNION ALL SELECT null) AS place, \
+              (VALUES ('claude_code', '2026-11-29/restricted/documented'), \
+                      ('codex', '2026-11-29/restricted/documented'), \
+                      ('grok', '2026-11-29/allowed/not_used')) AS row (program, revision) \
+         ON CONFLICT DO NOTHING",
+    )
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
 pub async fn set_operator(pool: &PgPool) {
     access::set_operator(pool, USERNAME, Password::new(PASSWORD.to_owned()), start())
         .await
