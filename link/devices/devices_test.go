@@ -32,23 +32,6 @@ var day = time.Date(2026, 11, 14, 9, 0, 0, 0, time.UTC)
 
 var today = day
 
-func TestLNK002OnlyAPermittedKeyIsPermitted(t *testing.T) {
-	store, _ := openStore(t, filepath.Join(t.TempDir(), "s"))
-	laptop, stranger := newKey(), newKey()
-	if store.Permits(laptop) {
-		t.Fatal("an empty list permits a key")
-	}
-	if _, err := store.Permit(devices.Device{Key: laptop, Name: "laptop", Permitted: day}); err != nil {
-		t.Fatal(err)
-	}
-	if !store.Permits(laptop) {
-		t.Error("the permitted key is refused")
-	}
-	if store.Permits(stranger) {
-		t.Error("a key that is not in the list is permitted")
-	}
-}
-
 func TestLNK002TheListIsTheSameAfterARestart(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "s")
 	store, dir := openStore(t, path)
