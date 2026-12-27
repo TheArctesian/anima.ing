@@ -21,17 +21,17 @@ for (const [width, theme] of [[390, 'dark'], [1280, 'light']] as const) {
     await page.evaluate(() => {
       const shell = Reflect.get(window, '__TAURI_INTERNALS__') as { invoke: (name: string, args?: Record<string, unknown>) => Promise<unknown> };
       const invoke = shell.invoke.bind(shell);
-      const sent: string[] = [];
+      const sent: string[][] = [];
       Reflect.set(window, 'chatPrompts', sent);
       shell.invoke = (name, args) => {
         if (name === 'model_chat_send') {
           const { messages } = args?.['input'] as { messages: { role: string; content: string }[] };
-          sent.push(...messages.filter(message => message.role === 'user').map(message => message.content));
+          sent.push(messages.filter(message => message.role === 'user').map(message => message.content));
         }
         return invoke(name, args);
       };
     });
-    const submissions = () => page.evaluate(() => Reflect.get(window, 'chatPrompts') as string[]);
+    const submissions = () => page.evaluate(() => Reflect.get(window, 'chatPrompts') as string[][]);
     await editor.click();
     for (const [index, line] of lines.entries()) {
       if (index) await page.keyboard.press(index === 1 ? 'Shift+Enter' : 'Alt+Enter');
@@ -45,7 +45,8 @@ for (const [width, theme] of [[390, 'dark'], [1280, 'light']] as const) {
       if (!selection?.rangeCount || !selection.isCollapsed || !el.contains(selection.focusNode)) return false;
       const caret = selection.getRangeAt(0).getBoundingClientRect();
       const bounds = el.getBoundingClientRect();
-      return caret.height > 0 && caret.top >= bounds.top - 1 && caret.bottom <= bounds.bottom + 1;
+      return caret.height > 0 && caret.top >= bounds.top - 1 && caret.bottom <= bounds.bottom + 1
+        && caret.left >= bounds.left - 1 && caret.right <= bounds.right + 1;
     })).toBe(true);
     await expect(editor).toBeInViewport({ ratio: 1 });
     await page.screenshot({ path: info.outputPath('multiline.png'), animations: 'disabled', scale: 'css' });
@@ -55,7 +56,8 @@ for (const [width, theme] of [[390, 'dark'], [1280, 'light']] as const) {
     await expect(replies).toContainText(plainChat.reply);
     const sent = await submissions();
     expect(sent).toHaveLength(1);
-    expect(sent[0]?.split('User request:\n').at(-1)).toEqual(plainChat.prompt);
+    expect(sent[0]).toHaveLength(1);
+    expect(sent[0]?.[0]?.split('User request:\n').at(-1)).toEqual(plainChat.prompt);
     expect(watch.pageErrors).toEqual([]);
   });
 }
