@@ -167,3 +167,47 @@ for (const theme of ['dark', 'light']) {
     await page.screenshot({ path: info.outputPath('draft.png'), animations: 'disabled', scale: 'css' });
   });
 }
+
+for (const touch of [false, true]) {
+  const viewport = touch ? { width: 390, height: 844 } : { width: 1280, height: 800 };
+  test.describe('DS-10: concurrent attachment errors at ' + String(viewport.width) + 'px', () => {
+    test.use({ viewport, hasTouch: touch, reducedMotion: 'reduce' });
+    test('dismiss only the file error shown while the model still rejects images', async ({ page, context }, info) => {
+      await installDesktopShell(context, { ...EVERY_STATE, plainChat: { model: 'local-model', prompt: draft, reply: 'Done.' } });
+      await (await installSyntheticHub(context)).signIn();
+      await page.route(url => url.protocol === 'blob:' && url.origin === HUB_ORIGIN, route => route.continue());
+      await page.addInitScript(theme => localStorage.setItem('anima.theme', theme), touch ? 'light' : 'dark');
+      await page.goto(HUB_ORIGIN + '/code');
+      const mode = page.getByRole('button', { name: 'Chat mode', exact: true });
+      if (touch) await mode.tap();
+      else await mode.press('Enter');
+      const form = page.getByRole('form', { name: 'Chat composer' });
+      const message = form.getByRole('textbox', { name: 'Message' });
+      const send = form.getByRole('button', { name: 'Send', exact: true });
+      const alert = form.getByRole('alert');
+      const dismiss = form.getByRole('button', { name: 'Dismiss file error' });
+      const remove = form.getByRole('button', { name: 'Remove site.png' });
+      await message.fill(draft);
+      await expect(send).toBeEnabled();
+      await attachmentPicker(page, touch)([image, empty]);
+      await expect(dismiss).toBeVisible();
+      await expect(send).toBeDisabled();
+      await page.screenshot({ path: info.outputPath('mixed.png'), animations: 'disabled', scale: 'css' });
+      await expect(alert).toHaveText('empty.txt — The file is empty.');
+      await expect(alert).toBeInViewport({ ratio: 1 });
+      await activate(dismiss, touch);
+      await expect(dismiss).toHaveCount(0);
+      await expect(alert).toHaveText('Choose a model with vision or remove the images.');
+      await expect(alert).toBeInViewport({ ratio: 1 });
+      await expect(send).toBeDisabled();
+      if (!touch) await expect(remove).toBeFocused();
+      await page.screenshot({ path: info.outputPath('model.png'), animations: 'disabled', scale: 'css' });
+      await activate(remove, touch);
+      await expect(alert).toHaveCount(0);
+      await expect(form.getByRole('listitem')).toHaveCount(0);
+      await expect(message).toHaveText(draft);
+      if (!touch) await expect(message).toBeFocused();
+      await expect(send).toBeEnabled();
+    });
+  });
+}

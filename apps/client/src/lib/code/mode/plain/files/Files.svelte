@@ -44,7 +44,8 @@
     {#if files.reading}<p role="status">Reading files locally…</p>{/if}
     {#if problem}
       <div class="problem">
-        <p role="alert">{problem}</p>
+        <!-- Dismiss only clears the file reader error. Show it before any remaining model or size constraint. -->
+        <p role="alert">{files.problem || problem}</p>
         {#if files.problem}<button type="button" aria-label="Dismiss file error" onclick={(event) => void remove(event)}><CodeIcon name="x" /></button>{/if}
       </div>
     {/if}
