@@ -97,13 +97,33 @@ async function capture(page: Page, name: string) {
   await page.screenshot({ path: test.info().outputPath(name + '.png'), scale: 'css', animations: 'disabled' });
 }
 
+async function checkDisclosure(control: Locator, open: boolean) {
+  await expect(control).toHaveCSS('list-style-type', 'none');
+  const marker = control.locator('.chevron[aria-hidden="true"]');
+  await expect(marker.locator('svg')).toBeVisible();
+  await expect.poll(() => marker.evaluate(el => {
+    const transform = getComputedStyle(el).transform;
+    const matrix = new DOMMatrix(transform === 'none' ? undefined : transform);
+    return Math.atan2(matrix.b, matrix.a);
+  })).toBeCloseTo(open ? Math.PI / 2 : 0);
+}
+
+async function checkCounts(control: Locator) {
+  const added = await control.locator('.added').evaluate(el => getComputedStyle(el).color);
+  const removed = await control.locator('.removed').evaluate(el => getComputedStyle(el).color);
+  expect(added).not.toBe(removed);
+}
+
 async function inspectFile(page: Page, change: Locator, files: Locator) {
   const file = change.locator('details details summary').first();
   await expect(file).toHaveText(path + ' · +1 −1');
   await reach(file);
+  await checkDisclosure(file, false);
+  await checkCounts(file);
   await files.press('Tab');
   await expect(file).toBeFocused();
   await file.press('Enter');
+  await checkDisclosure(file, true);
   await expect(file).toBeFocused();
   const entry = change.locator('details details').first().locator('pre');
   await expect(entry).toBeVisible();
@@ -111,6 +131,7 @@ async function inspectFile(page: Page, change: Locator, files: Locator) {
   await capture(page, 'file');
   await checkFocusRing(file);
   await file.press('Space');
+  await checkDisclosure(file, false);
   await expect(entry).toBeHidden();
   await expect(change.getByText('receipt.txt · +1 −0', { exact: true })).toBeVisible();
 }
@@ -134,9 +155,12 @@ for (const [width, height, theme] of [[320, 568, 'dark'], [390, 844, 'light'], [
     await expect(files).toHaveText('View changes · +2 −1');
     await reach(files);
     await capture(page, 'summary');
+    await checkDisclosure(files, false);
+    await checkCounts(files);
     await files.tap();
+    await checkDisclosure(files, true);
     await inspectFile(page, change, files);
-    const full = change.getByText('Full patch', { exact: true });
+    const full = change.locator('summary').filter({ hasText: /^Full patch$/ });
     await reach(full);
     await full.tap();
     const fullText = change.locator('details details').last().locator('pre');
@@ -147,7 +171,8 @@ for (const [width, height, theme] of [[320, 568, 'dark'], [390, 844, 'light'], [
     const fallback = requests.nth(1);
     await expect(fallback.locator(':scope > pre')).toHaveCount(0);
     await expect(fallback.locator('pre')).toBeHidden();
-    const reveal = fallback.getByText('View changes', { exact: true });
+    const reveal = fallback.locator('summary');
+    await expect(reveal).toHaveText('View changes');
     await reach(reveal);
     await reveal.press('Enter');
     await expect(fallback.locator('pre')).toHaveText(raw);
