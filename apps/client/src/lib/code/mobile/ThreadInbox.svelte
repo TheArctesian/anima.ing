@@ -232,7 +232,7 @@
   .utilities button:focus-visible {
     border-radius: var(--radius-pill);
     outline: var(--border-focus) solid var(--focus-ring);
-    outline-offset: var(--space-1);
+    outline-offset: calc(-1 * var(--border-focus));
   }
 
   .utilities button :global(svg) { max-inline-size: var(--target-min-desktop); max-block-size: var(--target-min-desktop); }

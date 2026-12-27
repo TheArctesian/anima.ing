@@ -106,4 +106,10 @@ async function expectFocusRing(button: Locator) {
   await expect(button).toBeFocused();
   await expect(button).toHaveCSS('outline-style', 'solid');
   await expect(button).not.toHaveCSS('outline-width', '0px');
+  await expect(button).toBeInViewport({ ratio: 1 });
+  const outside = await button.evaluate(node => {
+    const style = getComputedStyle(node);
+    return parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+  });
+  expect(outside).toBeLessThanOrEqual(0);
 }
