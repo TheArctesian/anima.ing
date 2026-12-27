@@ -136,23 +136,45 @@ async function inspectFile(page: Page, change: Locator, files: Locator) {
   await expect(change.getByText('receipt.txt · +1 −0', { exact: true })).toBeVisible();
 }
 
+async function inspectFullPatch(page: Page, change: Locator) {
+  const full = change.locator('summary').filter({ hasText: /^Full patch$/ });
+  await reach(full);
+  await full.tap();
+  const fullText = change.locator('details details').last().locator('pre');
+  await expect(fullText).toBeVisible();
+  expect(await fullText.textContent()).toBe(patch);
+  await readEnd(fullText);
+  await capture(page, 'full');
+}
+
+async function openReview(page: Page, width: number, height: number, theme: string) {
+  await page.setViewportSize({ width, height });
+  await installDesktopShell(page.context(), EVERY_STATE);
+  await installCodeAnswers(page.context());
+  await page.addInitScript(choice => localStorage.setItem('anima.theme', choice), theme);
+  const sent = await readOnlyThread(page);
+  await page.goto('/code?thread=attention');
+  const pending = page.getByRole('region', { name: 'Needs you' });
+  const requests = pending.locator('.request');
+  await expect(requests).toHaveCount(3);
+  if (width === 320) await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  const change = requests.first();
+  await expect(change.getByRole('heading')).toHaveText('File change approval');
+  await expect(change.locator(':scope > pre')).toHaveText('Update the order summary');
+  const files = change.locator(':scope > details > summary');
+  await expect(files).toHaveText('View changes · +2 −1');
+  // Resolve the enlarged font metrics before choosing a scroll position in WebKit.
+  await files.evaluate(async el => {
+    el.getBoundingClientRect();
+    await document.fonts.ready;
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+  });
+  return { sent, pending, requests, change, files };
+}
+
 for (const [width, height, theme] of [[320, 568, 'dark'], [390, 844, 'light'], [600, 800, 'dark']] as const) {
   test('MOB-019: inspect a pending patch without sending a decision at ' + String(width) + 'px', async ({ page, watch }) => {
-    await page.setViewportSize({ width, height });
-    await installDesktopShell(page.context(), EVERY_STATE);
-    await installCodeAnswers(page.context());
-    await page.addInitScript(choice => localStorage.setItem('anima.theme', choice), theme);
-    const sent = await readOnlyThread(page);
-    await page.goto('/code?thread=attention');
-    const pending = page.getByRole('region', { name: 'Needs you' });
-    const requests = pending.locator('.request');
-    await expect(requests).toHaveCount(3);
-    if (width === 320) await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
-    const change = requests.first();
-    await expect(change.getByRole('heading')).toHaveText('File change approval');
-    await expect(change.locator(':scope > pre')).toHaveText('Update the order summary');
-    const files = change.locator(':scope > details > summary');
-    await expect(files).toHaveText('View changes · +2 −1');
+    const { sent, pending, requests, change, files } = await openReview(page, width, height, theme);
     await reach(files);
     await capture(page, 'summary');
     await checkDisclosure(files, false);
@@ -160,14 +182,7 @@ for (const [width, height, theme] of [[320, 568, 'dark'], [390, 844, 'light'], [
     await files.tap();
     await checkDisclosure(files, true);
     await inspectFile(page, change, files);
-    const full = change.locator('summary').filter({ hasText: /^Full patch$/ });
-    await reach(full);
-    await full.tap();
-    const fullText = change.locator('details details').last().locator('pre');
-    await expect(fullText).toBeVisible();
-    expect(await fullText.textContent()).toBe(patch);
-    await readEnd(fullText);
-    await capture(page, 'full');
+    await inspectFullPatch(page, change);
     const fallback = requests.nth(1);
     await expect(fallback.locator(':scope > pre')).toHaveCount(0);
     await expect(fallback.locator('pre')).toBeHidden();
@@ -189,3 +204,31 @@ for (const [width, height, theme] of [[320, 568, 'dark'], [390, 844, 'light'], [
     expect(watch.pageErrors).toEqual([]);
   });
 }
+
+test.describe('Android system bars', () => {
+  test.use({ userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 8; wv) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36' });
+
+  test('MOB-019: review a wrapped filename and final patch line at 320px and 200% text', async ({ page, watch }) => {
+    const { sent, change, files } = await openReview(page, 320, 568, 'dark');
+    // Native insets can arrive after the first render. The thread must reflow without a reload.
+    await page.evaluate(() => {
+      const root = document.documentElement;
+      root.dataset['os'] = 'android';
+      root.style.setProperty('--android-top', '29px');
+      root.style.setProperty('--android-bottom', '48px');
+    });
+    await expect(page.locator('body')).toHaveCSS('padding-top', '29px');
+    await expect(page.locator('#main-nav')).toHaveCSS('padding-bottom', '48px');
+    await reach(files);
+    await files.tap();
+    await inspectFile(page, change, files);
+    await inspectFullPatch(page, change);
+    const toolbar = page.getByRole('navigation', { name: 'Code thread' });
+    expect(await toolbar.evaluate(el => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(29);
+    const navTop = await page.locator('#main-nav').evaluate(el => el.getBoundingClientRect().top);
+    const historyEnd = await page.locator('.conversation-history').evaluate(el => el.getBoundingClientRect().bottom);
+    expect(historyEnd).toBeLessThanOrEqual(navTop);
+    expect(sent).toEqual([]);
+    expect(watch.pageErrors).toEqual([]);
+  });
+});
