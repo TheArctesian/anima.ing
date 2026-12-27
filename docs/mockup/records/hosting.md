@@ -326,3 +326,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `0dd7f601cd0194e1ad8cd3da3075116437d0a8b3` (2026-12-27). Checked the 320 dark mismatch warning and the wide light retry view after updating from dev. Both keep selected classes and the recovery action readable. All 12 cleanup checks passed.
 
 - Compared: `acc6fd62516fa6951a69de46a59f35b0d0f07ac3` (2026-12-27). Checked narrow WebKit receipt mismatch and desktop busy-state captures after the device train. The selected cleanup classes, warning, receipt and dismissal remain readable. All 12 browser cases passed across three engines.
+
+- Compared: `51e57cf9dfc3e04025ce4583d96d75aaa7fa0ae7` (2026-12-27). A delayed save leaves the keyboard outline on Device page when the user has already moved there. At 390 px the saved policy keeps quiet hours and power in separate columns with the saved status below. Compared WebKit desktop and phone renders, with all 18 browser checks passing.
