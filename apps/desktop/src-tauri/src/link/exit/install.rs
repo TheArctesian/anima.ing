@@ -2,6 +2,11 @@ use super::{Command, Duration, LinkError, Stdio};
 use sha2::{Digest, Sha256};
 use tokio::net::UnixStream as Channel;
 const SOCKET: &str = "/var/run/anima-exit/control";
+const FOLDER: &str = if cfg!(target_os = "macos") {
+    "/Library/PrivilegedHelperTools/ing.anima.exit"
+} else {
+    "/usr/lib/anima-exit"
+};
 const ROUTER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/router"));
 const ARCHIVE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/archive"));
 const BUNDLE: &str = include_str!(concat!(env!("OUT_DIR"), "/bundle"));
@@ -9,6 +14,11 @@ const INSTALL: &str = include_str!("../../../../../../deploy/exits/install.sh");
 
 pub(super) fn installed() -> bool {
     std::path::Path::new(SOCKET).exists()
+}
+
+// Anima OS and builds without the embedded service keep the service that they have.
+pub(super) fn replaceable() -> bool {
+    !ROUTER.is_empty() && std::path::Path::new(FOLDER).is_dir()
 }
 
 pub(super) async fn install() -> Result<(), LinkError> {
@@ -29,7 +39,7 @@ pub(super) async fn install() -> Result<(), LinkError> {
     let _ = std::fs::remove_dir_all(dir);
     result?;
     for _ in 0..50 {
-        if installed() {
+        if super::adapter::current().await {
             return Ok(());
         }
         tokio::time::sleep(Duration::from_millis(100)).await;

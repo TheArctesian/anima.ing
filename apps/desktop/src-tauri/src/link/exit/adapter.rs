@@ -1,5 +1,5 @@
 #[cfg(unix)]
-use super::install::{channel, install, installed};
+use super::install::{channel, install, installed, replaceable};
 use super::{Duration, LinkError, Options, timeout};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 #[cfg(unix)]
@@ -10,6 +10,11 @@ use tokio::net::windows::named_pipe::{ClientOptions, NamedPipeClient as Channel}
 #[cfg(windows)]
 fn installed() -> bool {
     std::path::Path::new(r"C:\Program Files\Anima Exit\router.exe").is_file()
+}
+
+#[cfg(windows)]
+fn replaceable() -> bool {
+    false
 }
 
 #[cfg(windows)]
@@ -60,10 +65,31 @@ pub(super) async fn control(action: &str) -> Result<String, LinkError> {
     Ok(answer)
 }
 
-pub(super) async fn acquire(port: u16, options: &Options) -> Result<Channel, LinkError> {
-    if !installed() {
+const REVISION: &str = include_str!("../../../../../../link/cmd/exit-router/revision.txt");
+
+// A service from before revisions refuses the question.
+fn outdated(answer: &str) -> bool {
+    let number = |text: &str| text.trim().parse::<u32>().unwrap_or(0);
+    number(answer) < number(REVISION)
+}
+
+pub(super) async fn current() -> bool {
+    installed()
+        && control("revision")
+            .await
+            .is_ok_and(|answer| !outdated(&answer))
+}
+
+// Only an idle service is replaced: a held adapter keeps its kill switch.
+async fn prepare() -> Result<(), LinkError> {
+    if !installed() || (replaceable() && control("status").await? == "idle" && !current().await) {
         install().await?;
     }
+    Ok(())
+}
+
+pub(super) async fn acquire(port: u16, options: &Options) -> Result<Channel, LinkError> {
+    prepare().await?;
     let (reply, mut stream) = call(serde_json::json!({
         "action":"attach",
         "scope":[options.hub, options.caller],
@@ -119,5 +145,18 @@ impl Route {
             }
         }
         self.wait().await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{REVISION, outdated};
+
+    #[test]
+    fn a_service_older_than_the_carried_one_is_outdated() {
+        assert!(outdated("error"));
+        assert!(outdated("1"));
+        assert!(!outdated(REVISION));
+        assert!(!outdated("4000000000"));
     }
 }

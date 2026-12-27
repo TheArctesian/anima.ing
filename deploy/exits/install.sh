@@ -32,7 +32,14 @@ case "$(uname -s)" in
 </dict></plist>
 PLIST
  install -m 0644 service /Library/LaunchDaemons/ing.anima.exit.plist
- launchctl bootstrap system /Library/LaunchDaemons/ing.anima.exit.plist
+ launchctl bootout system/ing.anima.exit 2>/dev/null || true
+ # A service that is still stopping refuses the bootstrap for a moment.
+ tries=0
+ until launchctl bootstrap system /Library/LaunchDaemons/ing.anima.exit.plist; do
+  tries=$((tries + 1))
+  [ "$tries" -lt 10 ]
+  sleep 1
+ done
  ;;
  Linux)
  cat >service <<UNIT
@@ -50,6 +57,7 @@ WantedBy=multi-user.target
 UNIT
  install -m 0644 service /etc/systemd/system/anima-exit.service
  systemctl daemon-reload
- systemctl enable --now anima-exit.service
+ systemctl enable anima-exit.service
+ systemctl restart anima-exit.service
  ;;
 esac
