@@ -113,23 +113,28 @@ window that follows the pointer, and a path with a limit.
 
 | Path | View | Round trip in the session, most | From input to picture, half and 95 % | Pictures in each second |
 | --- | --- | --- | --- | --- |
-| 160 ms, 2 Mbit/s | 1920 by 1080 | 222 ms | 257 and 294 ms | 22 |
-| 160 ms, 2 Mbit/s | 1360 by 765 | 235 ms | 304 and 376 ms | 19 |
-| 160 ms, 8 Mbit/s | 1920 by 1080 | 206 ms | 247 and 287 ms | 24 |
-| 40 ms, 4 Mbit/s | 1920 by 1080 | 85 ms | 143 and 165 ms | 24 |
+| 160 ms, 2 Mbit/s | 1920 by 1080 | 225 ms | 253 and 290 ms | 24 |
+| 160 ms, 2 Mbit/s | 1360 by 765 | 248 ms | 281 and 324 ms | 18 |
+| 160 ms, 8 Mbit/s | 1920 by 1080 | 217 ms | 233 and 277 ms | 24 |
+| 40 ms, 4 Mbit/s | 1920 by 1080 | 87 ms | 139 and 150 ms | 23 |
 
-- The picture is VP8. The times are the higher of the last two runs, and the pictures are the lower. Before the parts that move were copied, the
+- The picture is VP8. The times are the higher of two runs, and the pictures are the lower. Before the parts that move were copied, the
   first row was 897 ms.
 - The time from input to picture includes the round trip of the path, which is 160 ms in the first three rows.
-- The second row does not always meet the target of 250 ms. In ten runs its round trip was between 225 and 273 ms, and four runs missed the target.
-  H.264 ran in turn with five of them: its middle value was 232 ms against 247 ms, and one of its five runs missed.
-- In that view the gateway needs 21 ms to make a frame (half of them): 9 ms to find what changed, and 10 ms to make the picture smaller. The
-  encoder has no part in these two, so they are the next to make faster (DRS-T8).
+- The second row is close to the target of 250 ms. In fourteen runs its round trip was between 219 and 251 ms, and one run missed the target,
+  by 1 ms. Before the two changes below it was between 225 and 273 ms, and four of ten runs missed.
+- In that view the gateway needs about 14 ms to make a frame ready for the encoder (half of them). It needed 21 ms before. The answers and the keys
+  of the client wait during this time, so less of it is still better (DRS-T8).
 
 **What the measurements changed.**
 
-- The first encoder (OpenH264) looked for motion only 64 pixels away in its fast mode. A window that moved more in one frame cost 40 KB. So the gateway finds what moved, and tells the client to copy it. In a view
-  that is smaller than the screen, it copies to the nearest pixel and sends the exact picture when the part is still.
+- The first encoder (OpenH264) looked for motion only 64 pixels away in its fast mode. A window that moved more in one frame cost 40 KB. So the
+  gateway finds what moved, and tells the client to copy it. In a view that is smaller than the screen, it copies to the nearest pixel and sends
+  the exact picture when the part is still.
+- The rate went up to 7.6 Mbit/s on a path of 2 Mbit/s when the stream had few frames, because it counted the bytes of each frame and not those of
+  each second. One large frame then filled the path. Now it goes up only when the stream uses half of it.
+- To make the picture smaller, the gateway adds whole rows before it looks at single pixels. The search for moved parts looks up a place only
+  when it is probably one of those that it seeks. The pictures are the same as before.
 - A picture (PNG or JPEG) is smaller than video for a small change, so each frame has the two together.
 - WebKit (2.52, GTK) draws a whole `VideoFrame` in the place of a part of it. The client draws through a clip, and does not ask for video when
   a known picture has wrong colours.

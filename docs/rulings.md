@@ -10775,8 +10775,8 @@ format only. No nightly and no release had H.264, so no installed program needs 
   ([statement 2035](https://datatracker.ietf.org/ipr/2035/)). The session found no company or pool that sells a licence for VP8, which does not
   prove that there is none. This text is no legal advice.
 - VP8 is not faster for each picture: 9 to 15 ms against 6 to 8 ms of H.264 for a window that moves in 1920 by 1080. In three
-  test scenes its first picture had a quarter to a third of the bytes. The delay from input to picture is the same at full size, and about 10 ms
-  longer in a view that is smaller than the screen (Section 5 of the plan). VP9 took 15 to 22 ms.
+  test scenes its first picture had a quarter to a third of the bytes. The delay from input to picture was the same at full size, and about 10 ms
+  longer in a view that is smaller than the screen. Later changes in the gateway made that view about 20 ms faster (Section 5 of the plan). VP9 took 15 to 22 ms.
 - `crates/vp8/libvpx/` holds the VP8 part of libvpx, with no file changed. The check for known faults in crates does not read it, so a new release of
   libvpx needs a person or a session to run `crates/vp8/vendor.py`.
 - Firefox shows wrong colours for a VP8 picture of more than 576 rows. The client checks this at its start, and such a browser gets the pictures of before.
