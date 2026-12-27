@@ -204,8 +204,10 @@ it('H145 restores the fleet after an empty filtered view without losing the oper
   expect(document.body.textContent).toContain('No machines match these filters.');
   const reset = [...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Clear filters');
   expect(reset).toBeDefined();
+  reset?.focus();
   reset?.click();
   flushSync();
+  expect(document.activeElement).toBe(document.querySelector('input[type="search"]'));
   expect(document.querySelectorAll('tbody tr')).toHaveLength(3);
   expect(store.sort.value).toBe('processor');
   expect(document.body.textContent).not.toContain('No machines match these filters.');

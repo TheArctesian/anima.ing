@@ -33,6 +33,7 @@
     metrics?: Pick<ReturnType<typeof metricsApi>, 'series'>;
     openMachine?: (id: string) => void;
   } = $props();
+  let controls = $state<HTMLDivElement>();
   let selection = $state<string | null>(null);
   const readable = (machine: Machine) => !machine.androidNode && store.tallies[machine.id]?.applications.kind === 'counted';
   let cleaning = $state<{ id: string; name: string } | null>(null);
@@ -50,6 +51,13 @@
     ['models', 'Models'],
     ['volumes', 'Volumes'],
   ] as const;
+
+  function clearFilters(event: MouseEvent): void {
+    store.search = '';
+    store.show = 'all';
+    // The reset button disappears. Preserve keyboard navigation without opening a touch keyboard.
+    if (event.detail === 0) controls?.querySelector<HTMLInputElement>('input[type="search"]')?.focus();
+  }
 </script>
 
 {#if cleanUp && cleaning}
@@ -73,8 +81,10 @@
         {#key selected}<Preview machine={selected} {store} {metrics} />{/key}
       {/if}
     {/snippet}
-    <HostingToolbar find="Find by name or ID" bind:search={store.search} pills={machinePills(store.machines, needsAttention, readable)} bind:pill={store.show} sorts={store.sort.choices} bind:sort={store.sort.value}
-      readAt={store.readAt} busy={store.status === 'loading'} onrefresh={() => void store.load()} />
+    <div bind:this={controls}>
+      <HostingToolbar find="Find by name or ID" bind:search={store.search} pills={machinePills(store.machines, needsAttention, readable)} bind:pill={store.show} sorts={store.sort.choices} bind:sort={store.sort.value}
+        readAt={store.readAt} busy={store.status === 'loading'} onrefresh={() => void store.load()} />
+    </div>
     {#if store.status === 'ready' && store.machines.length === 0}
       <EmptyState title="No devices to show" line="Add a device to see its Hosting readiness." />
     {:else}
@@ -136,7 +146,7 @@
       {#if store.status === 'ready' && shown.length === 0}
         <div class="empty">
           <span role="status">No machines match these filters.</span>
-          <FormButton size="sm" onclick={() => { store.search = ''; store.show = 'all'; }}>Clear filters</FormButton>
+          <FormButton size="sm" onclick={clearFilters}>Clear filters</FormButton>
         </div>
       {/if}
     {/if}
