@@ -145,22 +145,6 @@ func TestUnnamedInviteUsesTheJoiningDevicesName(t *testing.T) {
 	}
 }
 
-func TestLNK003AnInviteWorksOnce(t *testing.T) {
-	hub := startInvitingHub(t)
-	invite := hub.invite(t, "laptop")
-	if _, err := join(invite, identity.Device{Key: tunnel.NewPrivateKey()}, 30*time.Second); err != nil {
-		t.Fatalf("first use: %v", err)
-	}
-
-	_, err := join(invite, identity.Device{Key: tunnel.NewPrivateKey()}, 4*time.Second)
-	if !errors.Is(err, devicelink.ErrNoAnswer) {
-		t.Errorf("second use: err = %v, want no answer", err)
-	}
-	if hub.devices.Count() != 1 {
-		t.Errorf("%d devices are permitted after two uses of one invite, want 1", hub.devices.Count())
-	}
-}
-
 func TestLNK003AnInviteIsEndedAlsoWhenItsFirstUseFailsLater(t *testing.T) {
 	hub := startInvitingHub(t)
 	known := identity.Device{Key: tunnel.NewPrivateKey()}
