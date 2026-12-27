@@ -1,6 +1,6 @@
 # Solo bought through Apple: the iPhone and iPad application and the account
 
-Status: **proposed**, version 0.1, 2026-12-27 (R-NEW-applesolo; task M5-10 of [mobile-plan.md](../docs/plans/mobile-plan.md)). It changes only by a ruling after its acceptance (CON-001). The account site, in its private repository, answers. The shell of the application asks. The web view gets no signed transaction and no token.
+Status: **proposed**, version 0.1, 2026-12-27 (R-974; task M5-10 of [mobile-plan.md](../docs/plans/mobile-plan.md)). It changes only by a ruling after its acceptance (CON-001). The account site, in its private repository, answers. The shell of the application asks. The web view gets no signed transaction and no token.
 
 ## 1. What the application shows
 
