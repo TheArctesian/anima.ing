@@ -15,6 +15,7 @@
   import ApplicationHistory from '../history/ApplicationHistory.svelte';
   import FleetDetail from './FleetDetail.svelte';
   import Reading from './Reading.svelte';
+  import InventoryEmpty from './InventoryEmpty.svelte';
 
   let { store, phones, routes, groups, groupHeader, inventoryRow, toolbar, controls, update, inventoryTable = $bindable() }: {
     store: HostingStore;
@@ -151,8 +152,7 @@
     {:else}
       {#if store.status === 'ready' && summaries.length === 0 && phones.length === 0}
         <tbody><tr><td colspan="6" class="empty">
-          {store.places.length === 0 && !store.android?.hosts.length ? 'No machines available.' : groups.length === 0 && unavailable
-            ? 'Inventory unavailable for this selection.' : containers ? 'No matching containers.' : 'No matching applications.'}
+          <InventoryEmpty {store} {inventoryTable} unavailable={groups.length === 0 && unavailable} />
         </td></tr></tbody>
       {/if}
     {/each}
@@ -275,6 +275,6 @@
     .summary > .reading::before { content: attr(data-label) ' '; color: var(--text-secondary); }
     .summary.containers > .links { display: flex; grid-area: 1 / 4 / 3 / 5; }
     .summary.containers > .links :global(button) { min-inline-size: var(--target-min-touch); }
-    .empty { display: block; }
+    tr:has(> .empty), .empty { display: block; }
   }
 </style>
