@@ -203,4 +203,12 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `8b70495efea39d30a5b552f8dbd2cf2e23da57e4` (2026-12-27). WebKit at 390 px shows both filenames and totals of +2 and −2. The second file retains literal signed source lines. At 320 px with doubled text the filename and counts wrap inside the focus outline above navigation. Phone conversations show the thread controls without desktop buttons.
 
+- Compared: `75da748fcec32ee6ac50a79070ed604fd025943c` (2026-12-27, DS-10). Checked the mobile Code approval against the checkout thread in the mobile mockup. At 320 px dark WebKit the signed patch and decisions fit together, with a visible keyboard ring. At 390 px light with doubled text the card scrolls to both decisions. The older header scrolls partly away at this size. Confirmed the combined toolbar stays visible at 1135b18fc9.
+
+- Compared: `4e7a821e35ca54770cf06ad22ec6ffb857918cfc` (2026-12-27). Rechecked the Code request disclosure after grouping it with the other request components. The 320 px WebKit closed and open captures match the previous comparison. Keyboard focus remains visible at both sizes.
+
+- Compared: `9ab4da77e5296a8d6cd83d5a3e427a3fa3dac161` (2026-12-27, DS-10). Compared mobile Code with the checkout thread in mobile/index.html. WebKit showed both decisions with text doubled and a compact signed patch at 320 px. After a confirmed keyboard decision the second subject has a visible focus ring and the previous receipt is separate. Delayed, reordered and mixed question queues were exercised in all three browser engines.
+
+- Compared: `cc7aea0ba0913204e4367993f2b2985de9b43e81` (2026-12-27, M5-10). In the phone Settings stand-in, the full wrong-account result fits above navigation at 320 px with doubled text after resize during refresh. Moving to Terms keeps focus there. This checks the web layout only.
+
 - Compared: `ecce7fff969c70dd0df985e8e81354c7f529b377` (2026-12-28, MOB-019). In WebKit at 390 px the full mobile patch uses muted green additions and red removals, preserving signs and filenames. The phone toolbar stays above the approval. Checked incoming phone app and store billing rows in Settings by source.

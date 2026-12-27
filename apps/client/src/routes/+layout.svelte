@@ -296,6 +296,10 @@
       padding-block-end: calc(var(--thread-clearance) - var(--phone-page-top) + var(--toast-clearance, var(--phone-bar-block-size)) - var(--safe-block-end));
     }
 
+    .shell > main:has(:global(.mobile-code > .conversation:not(.embedded, [hidden] *, [inert] *) .requests.approval)) {
+      --compact-thread-clearance: calc(var(--phone-page-top) + var(--space-1));
+    }
+
     @media (width <= 24rem) {
       .shell > main { --compact-thread-clearance: var(--space-3); }
     }

@@ -40,7 +40,9 @@
   const conversation = $derived(reader.conversation);
   const summary = $derived(reader.summary);
   const live = $derived(reader.live);
-  const displayedState = $derived(conversation.state);
+  let controls = $state<ReturnType<typeof ThreadControls>>();
+  // The live offer can arrive before the transcript snapshot catches up.
+  const displayedState = $derived(controls?.awaitingAnswer() ? 'needs_you' : conversation.state);
   const shelf = $derived(summary === null ? 'active' : threadShelf(summary, new Date(), scope?.pins.has(id) === true).shelf);
   const marked = $derived(!embedded && scope != null && summary !== null && keepsMarks(summary));
   /** Why the last settle, snooze or wake did not work. */
@@ -170,7 +172,7 @@
     {/snippet}
     {#if remote && scope}
       {#key scope}
-        <ThreadControls native={!summary.onHub} api={remote} {scope} thread={id} {connection} {transcript}>
+        <ThreadControls bind:this={controls} native={!summary.onHub} api={remote} {scope} thread={id} {connection} {transcript}>
           {@render attention()}
         </ThreadControls>
       {/key}

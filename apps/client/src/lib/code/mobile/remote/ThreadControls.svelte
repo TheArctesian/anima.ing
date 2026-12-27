@@ -10,6 +10,8 @@
   import { transferStatus, recoverFirst } from '../files/transfers.svelte';
   import PromptComposer from './PromptComposer.svelte';
   import CommandStatus from './CommandStatus.svelte';
+  import { requestFocus } from '../requests/focus';
+  import RequestDetails from '../requests/RequestDetails.svelte';
   import QuestionAnswer from './QuestionAnswer.svelte';
   import type { RecoveryScope } from './recovery';
   import { followReceipt, watchRemote } from './receipt.svelte';
@@ -58,6 +60,7 @@
   const connected = $derived(connection === 'connected');
   const live = $derived(connected ? offer : null);
   const answers = $derived(live?.actions.includes('answer') === true ? live.requests.filter((request) => !answered.has(answerKey(live.process, request.id))) : []);
+  export function awaitingAnswer(): boolean { return answers.length > 0; }
   const canPrompt = $derived(live?.actions.includes('prompt') === true);
   const stopTargets = $derived(live?.actions.includes('stop') === true ? live.stopTargets : []);
   const endTargets = $derived(stopTargets.filter((target) => target.kind === 'end'));
@@ -98,7 +101,10 @@
 
   $effect(() => {
     if (prompt.receipt?.state === 'recorded') { draft = ''; untrack(() => files.clear()); }
-    if (answer.receipt?.state === 'recorded') answered.add(offeredAnswer);
+    if (answer.receipt?.state === 'recorded') {
+      focus.recorded();
+      answered.add(offeredAnswer);
+    } else if (answer.receipt?.state === 'refused' || answer.error !== null) focus.cancel();
     if (stop.receipt?.state === 'recorded') stopped.add(offeredStop);
   });
 
@@ -134,8 +140,10 @@
     return answer.blocked || answered.has(answerKey(process, request));
   }
 
-  function sendAnswer(current: ControlOffer, request: string, payload: AgentThreadAnswerPayload): void {
+  const focus = requestFocus();
+  function sendAnswer(current: ControlOffer, request: string, payload: AgentThreadAnswerPayload, keyboard: boolean): void {
     if (live !== current || answerDisabled(current.process, request)) return;
+    focus.remember(keyboard);
     offeredAnswer = answerKey(current.process, request);
     const input = { thread, process: current.process, revision: current.revision, request, answer: payload };
     void answer.start((command, reentry) => submitCommand(
@@ -184,32 +192,32 @@
   {@const current = live}
   {#each answers.slice(0, 1) as request (answerKey(current.process, request.id))}
     {@const disabled = answerDisabled(current.process, request.id)}
-    <section class="remote-control requests" aria-labelledby="remote-answer-title">
-      <h2 id="remote-answer-title">Needs you{answers.length > 1 ? " · " + String(answers.length - 1) + " more" : ""}</h2>
-      <h3>{request.kind === 'approval' ? 'Approval request' : 'Question from the agent'}</h3>
-      <pre>{request.subject}</pre>
+    <section class="remote-control requests" class:approval={request.kind === 'approval'} aria-labelledby="remote-answer-title">
+      <h2 class:single={answers.length === 1} id="remote-answer-title">Needs you{answers.length > 1 ? " · " + String(answers.length - 1) + " more" : ""}</h2>
+      <h3 tabindex="-1" {@attach request.subject ? undefined : focus.subject}>{request.kind === 'approval' ? 'Approval request' : 'Question from the agent'}</h3>
+      {#if request.subject}<pre tabindex="-1" {@attach focus.subject}>{request.subject}</pre>{/if}
       {#if request.details}
-        <details><summary>View details</summary><pre>{request.details}</pre></details>
+        <RequestDetails subject={request.subject} details={request.details} />
       {/if}
       {#if request.kind === 'approval'}
         <div class="remote-actions">
           {#if request.decisions?.includes('allow_once')}
-            <FormButton size="lg" {disabled} onclick={() => { sendAnswer(current, request.id, { kind: 'approval', decision: 'allow_once' }); }}>Allow once</FormButton>
+            <FormButton size="lg" reflow {disabled} onclick={(event) => { sendAnswer(current, request.id, { kind: 'approval', decision: 'allow_once' }, event.detail === 0); }}>Allow once</FormButton>
           {/if}
           {#if request.decisions?.includes('decline')}
-            <FormButton size="lg" {disabled} onclick={() => { sendAnswer(current, request.id, { kind: 'approval', decision: 'decline' }); }}>Decline</FormButton>
+            <FormButton size="lg" reflow {disabled} onclick={(event) => { sendAnswer(current, request.id, { kind: 'approval', decision: 'decline' }, event.detail === 0); }}>Decline</FormButton>
           {/if}
           {#if request.decisions?.includes('allow_session')}
             {#each request.rules ?? [] as rule (rule.selector)}
-              <FormButton size="lg" {disabled} onclick={() => {
-                sendAnswer(current, request.id, { kind: 'approval', decision: 'allow_session', selector: rule.selector });
+              <FormButton size="lg" reflow {disabled} onclick={(event) => {
+                sendAnswer(current, request.id, { kind: 'approval', decision: 'allow_session', selector: rule.selector }, event.detail === 0);
               }}><span class="remote-rule">Allow for this session · {rule.label}</span></FormButton>
             {/each}
           {/if}
         </div>
       {:else}
         {#key current.revision}
-          <QuestionAnswer {request} {disabled} send={(values) => { sendAnswer(current, request.id, { kind: 'question', answers: values }); }} />
+          <QuestionAnswer {request} {disabled} send={(values, keyboard) => { sendAnswer(current, request.id, { kind: 'question', answers: values }, keyboard); }} />
         {/key}
       {/if}
     </section>
@@ -220,7 +228,7 @@
   <button class="session-menu" type="button" aria-label="Session controls" onclick={() => { sessionOpen = true; }}><CodeIcon name="ellipsis" size="lg" /></button>
 {/snippet}
 
-{#if hasComposer || stopTargets.length > 0 || prompt.blocked || prompt.receipt !== null || prompt.error !== null
+{#if (hasComposer && answers.length === 0) || stopTargets.length > 0 || prompt.blocked || prompt.receipt !== null || prompt.error !== null
   || answer.blocked || answer.receipt !== null || answer.error !== null || stop.blocked || stop.receipt !== null || stop.error !== null}
   <section class="conversation-actions" aria-label="Thread actions">
     {#each stopTargets.filter((target) => target.kind === 'interrupt') as target (stopKey(target))}
@@ -253,7 +261,7 @@
       <FormButton onclick={() => { sessionOpen = true; }}>Session controls</FormButton>
     {/if}
     <CommandStatus action={prompt} label="Follow-up" offered={canPrompt} hasDraft={hasComposer && answers.length === 0 && draft.trim() !== ''} />
-    <CommandStatus action={answer} label="Answer" offered={answers.length > 0} />
+    <CommandStatus action={answer} label={answers.length > 0 && answer.receipt?.state === 'recorded' ? 'Previous answer' : 'Answer'} offered={answers.length > 0} />
     <CommandStatus action={stop} label="Stop" offered={stopTargets.length > 0} />
   </section>
 {/if}
