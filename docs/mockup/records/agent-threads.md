@@ -144,3 +144,9 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 - Compared: `a58b6eb1605526533217aaabca3cf83b9765ce24` (2026-12-27, DS-10). Rechecked Frame 5 after sharing the greeting artwork. Chromium screenshots match 066811b65a byte for byte for the 320 px choices and draft and both empty and writing views at 390 and 1280 px. The model and Send stay aligned with the compact tools.
 
 - Compared: `b98dd7328a865bf0cb5dc67cfe2cb1b0c762eb59` (2026-12-27). Compared WebKit local and cloud menus on the refreshed Chat writing surface. The local actions give their space to the list without moving the outer edges. Immediate, settled and reverse hover, keyboard and phone checks passed across 36 cases in three engines.
+
+- Compared: `def940443c8a10bd6df23e7ec16e2582f190e3b6` (2026-12-27). Compared custom snooze keyboard recovery at desktop width in dark WebKit and Firefox. Amount and Unit remain aligned with the validation message below Amount. Reopening the next day displays the new date and time and a visible focus ring. Only synthetic listing changes were used.
+
+- Compared: `3ae63aa3a5e4c4012a1bb29a584f3828955f6364` (2026-12-27). Compared invalid duration in WebKit and the reopened next-day picker in Chromium after the dev sync. Focus stays visible and the form opens with a fresh date. Three browser checks passed.
+
+- Compared: `e5512e9cca217172c095f397b31770e1b67a7446` (2026-12-27). Compared invalid duration in WebKit and the reopened next-day picker in Chromium after the device and Chat train. Focus stays visible and the form opens with a fresh date. Three browser checks passed.
