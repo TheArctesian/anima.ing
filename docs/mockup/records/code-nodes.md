@@ -39,3 +39,5 @@
 - Compared: `daf829887bc7865c3d78e38b56f767b9cca314cf` (2026-12-28, DS-14). The Nodes mockup includes the entry for creating a project on this computer. The model preference appears inside the phone project form beyond that frame. Reviewed the dark 390 px WebKit form with test-model selected beside Project name. The disclosure uses a trailing chevron and retains the selected value after closing.
 
 - Compared: `006bdaca252e0d541785e908c7cb73b636946bfa` (2026-12-28, DS-14). Compared the managed project entry with the Nodes workspace flow after moving disclosure styles. The 390 px dark phone gallery shows build-box, studio-mac sign-in and the model chevron beside Project name.
+
+- Compared: `5452a3332a4bace71b71f069ae3109b137416351` (2026-12-28, DS-14). The managed project picker retains the Nodes entry above Computers. Checked expanded package information in WebKit at 360 px following the modal Tab order change.
