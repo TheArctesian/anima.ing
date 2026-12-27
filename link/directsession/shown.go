@@ -142,7 +142,10 @@ func (s *Shown) run(ctx context.Context, door *door, address tunnel.Address, con
 		orders.Close()
 		time.AfterFunc(endLimit, func() { _ = program.Process.Kill() })
 	}()
-	return program.Wait()
+	err = program.Wait()
+	// The hub hears of the end now. The door closes after this and waits up to drainLimit for a display that stays open.
+	control.Close()
+	return err
 }
 
 // offer is the first line of the control stream (K4 Section 15.2). It holds a secret (LNK-008).
