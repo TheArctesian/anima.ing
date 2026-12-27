@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { MediaQuery } from 'svelte/reactivity';
   import { menuPlace } from '../../../kit/menu';
   import { popover } from '$lib/motion/roles/transitions';
   import CodeIcon from '../../../icons/CodeIcon.svelte';
@@ -14,10 +15,11 @@
   let open = $state(false);
   let root = $state<HTMLElement>();
   const systemId = $props.id();
+  const compact = new MediaQuery('(width < 40rem)');
 
   /** Keep the panel outside the scrolling composer, including when the keyboard reduces its height. */
   function place(panel: HTMLElement): void {
-    if (!root || matchMedia('(width < 40rem)').matches) return;
+    if (!root || compact.current) return;
     const gap = Number.parseFloat(getComputedStyle(panel).marginBlockEnd) || 0;
     const spot = menuPlace(
       root.getBoundingClientRect(),
@@ -71,7 +73,7 @@
           <span class="close"><IconButton label="Close Chat settings" icon="x" onclick={close} /></span>
         </div>
         <textarea id={systemId} rows="4" maxlength={MAX_SYSTEM} bind:value={chat.system} {disabled}
-          placeholder="Instructions for every reply in this chat"></textarea>
+          placeholder={compact.current ? 'e.g. Be brief' : 'Instructions for every reply in this chat'}></textarea>
       </div>
       <label class="temperature">
         <span>Temperature<small>{chat.cloud ? `${chat.cloud.name} sets its own.` : 'Lower values make replies more predictable.'}</small></span>
@@ -227,20 +229,28 @@
   }
 
   @media (width < 40rem) {
-    :global([data-frameless-modes]) .panel { --window-strip: var(--code-band); }
-
     /* Follow the visible part of the screen while the phone keyboard moves it. */
     .panel {
-      --visible: var(--visual-block-size, 100dvh);
+      /* The shell releases the navigation inset when the keyboard opens. */
+      --window-strip: var(--code-band);
+      --visible: calc(var(--visual-block-size, 100dvh) - var(--phone-bar-block-size, 0px));
+      --room: calc(var(--visible) - var(--window-strip) - var(--space-4));
       --top: var(--visual-block-start, 0px);
-      inset-block: calc(var(--top) + var(--window-strip, 0px)) calc(100dvh - var(--visible) - var(--top));
+      inset-block: calc(var(--top) + var(--window-strip)) calc(100dvh - var(--visible) - var(--top));
       inset-inline: 0;
       margin: auto;
       block-size: fit-content;
-      max-block-size: calc(var(--visible) - var(--window-strip, 0px) - var(--space-4));
+      max-block-size: var(--room);
     }
     .system, .temperature { padding: var(--space-2); }
-    textarea { max-block-size: calc(var(--visible) * 0.24); }
+    textarea { max-block-size: max(var(--target-min-touch), calc(var(--room) * 0.21)); }
+
+    @container conversation (width < 12rem) {
+      /* Start below the mode switch so the title cannot peek above the panel. */
+      .panel { margin-block-start: var(--space-1); }
+      .system, .temperature { padding-block: var(--space-1); }
+      textarea { margin-block-start: var(--space-1); }
+    }
     .temperature {
       flex-wrap: wrap;
       gap: var(--space-1);

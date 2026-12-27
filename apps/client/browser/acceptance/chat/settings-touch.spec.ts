@@ -16,6 +16,16 @@ async function checkField(field: Locator) {
 
 async function checkPanel(dialog: Locator) {
   await expect(dialog).toBeInViewport({ ratio: 1 });
+  const navigation = dialog.page().getByRole('navigation', { name: 'Main', exact: true });
+  if (await navigation.isVisible()) {
+    await expect.poll(async () => {
+      const [panel, bar] = await Promise.all([dialog.boundingBox(), navigation.boundingBox()]);
+      return panel && bar ? panel.y + panel.height <= bar.y : false;
+    }, { message: 'Chat settings leaves the bottom navigation clear' }).toBe(true);
+  }
+  const modes = dialog.page().getByRole('button', { name: 'Chat mode', exact: true });
+  const toggle = await modes.boundingBox();
+  if (toggle) await expect.poll(async () => (await dialog.boundingBox())?.y).toBeGreaterThanOrEqual(toggle.y + toggle.height);
   const controls = dialog.page().getByRole('group', { name: 'Window', exact: true });
   if (!await controls.isVisible()) return;
   const strip = await controls.boundingBox();
@@ -48,6 +58,7 @@ for (const [width, height, scale, theme] of [[320, 680, 200, 'dark'], [390, 844,
     await expect(dialog).toHaveCSS('opacity', '1');
     await checkPanel(dialog);
     await expect(system).not.toBeFocused();
+    expect(await system.evaluate(field => field.scrollHeight <= field.clientHeight)).toBe(true);
     await checkField(system);
     await checkField(temperature);
     await page.screenshot({ path: info.outputPath('opened.png'), animations: 'disabled', scale: 'css' });
