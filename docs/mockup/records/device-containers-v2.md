@@ -58,3 +58,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `6fadc0bfc8a7c4b106a0962db9bb1d543751dd63` (2026-12-27). Frame 3 retains the Catalogue choice. Checked the 320px WebKit picker against the Hosting reference. The complete filtered recipe fits. In Ports and networks, the container ID wraps above Close. Container switching and network recovery passed on all three browsers.
 
 - Compared: `0e5cea12af9c49e5f8968d52270b59a3aa176a7b` (2026-12-27). Rechecked the Catalogue choice in Frame 3 after extracting the install details. The recipe and single-column facts still fit at 320px. The device Containers surface is unchanged.
+
+- Compared: `09a5c8450e9f59c1beb073829f2efcc72c6efbc8` (2026-12-28, H81). Compared the restart dialog with frame 1 in WebKit at 1280 px. The container and machine name the dialog. Keyboard focus stays on Completed when the health read fails and Read health again is available.
