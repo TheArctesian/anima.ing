@@ -4,7 +4,7 @@ use super::documents::{DeviceDelete, device_delete};
 use super::get::resolve;
 use crate::failure::Failure;
 use crate::invocation::Invocation;
-use crate::output::Table;
+use crate::output::{Phrase, Table};
 
 #[derive(Debug, clap::Args)]
 pub struct DeleteArgs {
@@ -21,11 +21,10 @@ impl DeleteArgs {
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         let hub = invocation.hub()?;
         let id = resolve(&hub, &self.device).await?;
-        let question = format!(
-            "Delete the device {}? Its credentials, checks, heartbeats and metrics go too.",
-            self.device
-        );
-        invocation.prompter.confirm(&question)?;
+        let question = Phrase::from("Delete the device ")
+            .strong(&self.device)
+            .plain("? Its credentials, checks, heartbeats and metrics go too.");
+        invocation.prompter.confirm(question)?;
         let answer = hub
             .run::<DeviceDelete>(device_delete::Variables { id })
             .await?;
