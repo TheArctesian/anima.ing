@@ -47,6 +47,12 @@ func main() {
 	if len(os.Args) != 2 {
 		os.Exit(2)
 	}
+	if os.Args[1] == "idle" {
+		if !idle(socket) {
+			os.Exit(1)
+		}
+		return
+	}
 	uid, err := strconv.Atoi(os.Args[1])
 	if err != nil || serve(uid) != nil {
 		os.Exit(1)
