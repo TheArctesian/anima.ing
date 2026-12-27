@@ -30,8 +30,22 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `e2cc2d5e541b6ab21ab976395c33cb684f2e0f25` (2026-12-27). The empty filtered list keeps the Bots and Settled shelves in place. A long project name wraps above Show all projects. Reset reveals the active threads and preserves keyboard navigation.
 
-- Compared: `00115d314e6b1be6217ddd00c0be297c5de17fdb` (2026-12-27). Reviewed Chat source and signed patches at 1280 and 390 and the dark workspace viewer in WebKit. Source tokens stay legible, patch signs and red and green tints distinguish lines, and the unknown fence stays literal. Chromium, Firefox and WebKit passed 39 checks including text selection and narrow layouts.
+- Compared: `8195eafc7b7174df3dbf942b07979ecb16a43c97` (2026-12-27). Compared the pending changes section on the phone with the thread controls. At 600 pixels the collapsed file summary includes additions and deletions. At 320 pixels keyboard focus encloses the wrapped name. The command request still directs the user to its computer.
 
 - Compared: `289ff3a12dee61ed873a549ac01d310888a0155b` (2026-12-27). After the Chat settings and project draft merges, checked signed red and green rows and TypeScript in the Chromium desktop transcript and dark WebKit file viewer. Literal markup remains inert. All 39 browser and 71 unit cases passed.
 
 - Compared: `f79a044227036e687cda0a576cf2d0dbb5505017` (2026-12-27). At 390px WebKit labels the inferred diff and colors each changed line. Desktop keeps both filename pairs neutral and signed hunk content colored. All 18 checks passed after restoring the inferred label.
+
+- Compared: `435a0e1db8b3bbcc5705f71ee88ce49a3387731d` (2026-12-27, MOB-019). Following WebKit CI 52053270560, compared the focus outline of the first expanded file in a pending patch. At 320 px with double text the stacked toolbar leaves space on both sides of the four-line focus ring in local WebKit. Chromium at 390 and Firefox at 600 also show a complete outline. All 48 local patch, context and follow-up checks passed with the original clearance assertion. Linux WebKit verification remains with CI.
+
+- Compared: `672015296a2883e3e1ba6127b8c9f87b94045597` (2026-12-27). Reviewed iPhone and Android Code conversations at 390 and 360 using mobile user agents. The thread toolbar clears the screen edge, with no desktop frame. Checked refusal recovery and doubled text against the phone bar. All 57 checks passed on the refreshed candidate.
+
+- Compared: `218b02881517fe6179dd3aa1c5a3656e7854635a` (2026-12-27). Compared 360 and 390 phone conversations in Chromium and the 390 WebKit thread on dev 81affeb048. The toolbar has no window controls. At 320 the refused message and retry guidance stay above navigation. All 57 phone checks passed. The separate direct sessions toolbar from cancelled train 406cf45ba1 is absent from this revision.
+
+- Compared: `def940443c8a10bd6df23e7ec16e2582f190e3b6` (2026-12-27). Compared custom snooze keyboard recovery at desktop width in dark WebKit and Firefox. Amount and Unit remain aligned with the validation message below Amount. Reopening the next day displays the new date and time and a visible focus ring. Only synthetic listing changes were used.
+
+- Compared: `3ae63aa3a5e4c4012a1bb29a584f3828955f6364` (2026-12-27). Compared invalid duration in WebKit and the reopened next-day picker in Chromium after the dev sync. Focus stays visible and the form opens with a fresh date. Three browser checks passed.
+
+- Compared: `e5512e9cca217172c095f397b31770e1b67a7446` (2026-12-27). Compared invalid duration in WebKit and the reopened next-day picker in Chromium after the device and Chat train. Focus stays visible and the form opens with a fresh date. Three browser checks passed.
+
+- Compared: `bf67d65c448cb930c1766223cb6193340a9257c2` (2026-12-27, TH226). In WebKit the phone toolbar has a History clock and New thread at opposite ends. The clock opens the History drawer in landscape. Checked the phone shell for desktop window controls before and after rotation. Narrow desktop previews have their own gallery folder.

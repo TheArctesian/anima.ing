@@ -260,3 +260,26 @@ it('Modal: every dialog shares one click listener, and it is removed when the la
   byId('later').click();
   expect(takeOpener(document.body)).toBe(document.body);
 });
+
+it('Modal: Tab resumes next to a focused message without making it a permanent stop', () => {
+  const root = dialog(`
+    <button id="first">First</button>
+    <input type="radio" name="source" id="paste">
+    <input type="radio" name="source" id="project" checked>
+    <p tabindex="-1" id="notice">No repositories</p>
+    <button disabled>Unavailable</button>
+    <button id="next">Next</button>
+    <button id="last">Close</button>
+  `);
+  const notice = root.querySelector<HTMLElement>('#notice');
+  notice?.focus();
+  tab(root, true);
+  expect(document.activeElement?.id).toBe('project');
+  tab(root);
+  expect(document.activeElement?.id).toBe('next');
+  notice?.focus();
+  tab(root);
+  expect(document.activeElement?.id).toBe('next');
+  tab(root, true);
+  expect(document.activeElement?.id).toBe('project');
+});
