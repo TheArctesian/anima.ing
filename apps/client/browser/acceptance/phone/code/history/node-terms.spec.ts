@@ -20,19 +20,21 @@ async function workspace(page: Page, fresh: boolean) {
     url: HUB_ORIGIN + '/synthetic-terms', revision: 'phone-fixture', confirmedAt: null as string | null,
   };
   const submissions: unknown[] = [];
+  let upload = '';
   const answers: string[] = [];
   let device = '';
   let session: typeof first | null = fresh ? null : first;
   await page.route(HUB_ORIGIN + '/graphql', async route => {
     const { query, variables } = route.request().postDataJSON() as {
-      query: string; variables: { device: string; request: string; input: { answer: string; action: unknown; request: string } };
+      query: string; variables: { device: string; request: string; input: { answer: string; action: { call: string }; request: string } };
     };
     if (query.includes('CodeNodeWorkspaces')) {
       device = variables.device;
       return route.fulfill({ json: { data: { managedCodeWorkspaces: [{ ...row, session }] } } });
     }
     if (query.includes('CodeNodeReceipt')) {
-      const receipt = { ...row, device, request: variables.request, state: 'completed', result: null };
+      const result = variables.request === upload ? { outcome: 'attached', id: first.request, received: 11 } : null;
+      const receipt = { ...row, device, request: variables.request, state: 'completed', result };
       return route.fulfill({ json: { data: { managedCodeCommand: receipt } } });
     }
     if (query.includes('AgentTermsOnDevice')) {
@@ -44,6 +46,7 @@ async function workspace(page: Page, fresh: boolean) {
       return route.fulfill({ json: { data: { answerAgentTerms: terms } } });
     }
     if (query.includes('CodeNodeSubmit')) {
+      if (variables.input.action.call === 'attach') upload = variables.input.request;
       submissions.push(variables.input.action);
       return route.fulfill({ json: { data: { queueManagedCodeCommand: variables.input.request } } });
     }
@@ -128,3 +131,17 @@ for (const fresh of [false, true]) {
     expect(watch.pageErrors).toEqual([]);
   });
 }
+
+test('confirm before transferring a new draft and start once with the uploaded file', async ({ page, watch }) => {
+  const { dialog, answers, submissions } = await openDraft(page, true, true);
+  await dialog.getByRole('button', { name: 'Confirm', exact: true }).tap();
+  await expect.poll(() => submissions.length).toBe(2);
+  const draft = (submissions[0] as { thread: string }).thread;
+  expect(draft).toBeTruthy();
+  expect(submissions).toEqual([
+    expect.objectContaining({ call: 'attach', name: 'review.txt', draft: true }),
+    expect.objectContaining({ call: 'start', program: 'codex', prompt, draft, attachments: [first.request] }),
+  ]);
+  expect(answers).toEqual(['confirm']);
+  expect(watch.pageErrors).toEqual([]);
+});

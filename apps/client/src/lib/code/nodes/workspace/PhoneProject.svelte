@@ -124,12 +124,13 @@
     return upload;
   }
 
-  async function authorizedSession() {
+  async function authorizedSession(fresh: Workspace) {
     const session = new NodeSession(api, localStorage, 'anima-code-node:' + hub.address.origin);
     await session.refresh();
     if (session.error || !await setup.authorize() || stop.signal.aborted) {
       throw new Error(session.error || 'Your account changed. Return to Code and try again.');
     }
+    if (fresh.session || scope.files.files.length) await api.messageTerms({ device, program });
     return session;
   }
 
@@ -157,8 +158,7 @@
         open({ ...target, model, workspace: fresh.workspace, generation: fresh.generation }, false);
         return;
       }
-      const session = await authorizedSession();
-      if (fresh.session || scope.files.files.length) await api.messageTerms({ device, program });
+      const session = await authorizedSession(fresh);
       // From the first file or command onwards delivery can be uncertain.
       // Recover using the existing receipts. Never replay the submission.
       safe = false;
