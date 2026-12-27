@@ -69,10 +69,9 @@ async function checkChevron(field: Locator) {
   expect(style.room).toBeGreaterThan(style.inset);
 }
 
-async function emptyWorkspace(workspace: Locator) {
-  await expect(workspace).toBeDisabled();
-  await expect(workspace.locator('option:checked')).toHaveText('None');
-  expect(await workspace.evaluate((select: HTMLSelectElement) => {
+async function selectedLabel(field: Locator, label: string) {
+  await expect(field.locator('option:checked')).toHaveText(label);
+  expect(await field.evaluate((select: HTMLSelectElement) => {
     const style = getComputedStyle(select);
     const text = document.createElement('canvas').getContext('2d');
     const option = select.selectedOptions[0];
@@ -91,7 +90,9 @@ async function exerciseHeader(node: Locator, viaHistory: boolean, workspaceReads
   await touch(workspace);
   await checkChevron(node.getByRole('combobox', { name: 'Node', exact: true }));
   await checkChevron(workspace);
-  await emptyWorkspace(workspace);
+  await expect(workspace).toBeDisabled();
+  await selectedLabel(workspace, 'None');
+  await selectedLabel(node.getByRole('combobox', { name: 'Node', exact: true }), 'build-box');
   await touch(back);
   await touch(refresh);
   const settings = node.getByRole('button', { name: 'Close settings' });

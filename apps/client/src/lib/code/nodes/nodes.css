@@ -33,6 +33,10 @@
 .node-code.phone { overflow-anchor: none; }
 .node-layout.phone { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
 .node-layout.phone .node-picker { max-block-size: 45dvh; }
+/* At large text sizes keep room for the selected node beside the chevron. */
+@media (width < 48rem) {
+  .node-layout.phone .node-picker { padding-inline: min(var(--space-3), 4vi); }
+}
 .node-layout.phone .node-picker label { min-inline-size: min(100%, 10rem); grid-template-columns: minmax(0, 1fr); }
 .node-layout.phone .node-conversation { grid-row: 2; padding-inline: 0; }
 
