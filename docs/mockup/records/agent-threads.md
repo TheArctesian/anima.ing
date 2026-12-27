@@ -148,3 +148,5 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 - Compared: `69d980e0b25915bc650477f4ba6c0167ee487d92` (2026-12-27, DS-10). Reviewed keyboard return in narrow WebKit at 320 px doubled text and 390 px default text. Both show the final reply, focus ring and unchanged draft. The transient title tooltip stays in the header. Home and End now move the focused transcript even when its composer resizes.
 
 - Compared: `477b546e527c10388513f9601054d22bf11ffcfc` (2026-12-27, DS-10). Verified the extracted focus handler in narrow WebKit at 320 px with doubled text and 390 px with normal text. Home reveals the first prompt and the return control clears the draft with a visible keyboard ring. The header tooltip remains outside the transcript. All three repetitions passed in each browser.
+
+- Compared: `591fa8f61e0ef9dd69e38b80ea800c7fe1203ac6` (2026-12-28, DS-10). Compared the Chat reply and composer with agent-threads at 1280 px in WebKit with doubled text. The compact Reply details control expands below the long model name. Keyboard focus and the next draft remain visible in both themes.
