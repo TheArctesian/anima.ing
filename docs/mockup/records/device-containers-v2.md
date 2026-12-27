@@ -62,3 +62,7 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `64beece94d0c12211ee105da0d6bb38207a325cf` (2026-12-26). WebKit. At 320px with doubled text, each requirement now sits above its value. The 390px and desktop drawers retain two columns. TCP and UDP values stay distinct. 9 browser checks passed across three engines.
 
 - Compared: `8bf025a658022f248f11b88919704d6d0e8a18c6` (2026-12-26). WebKit. The 320px sheet at doubled text keeps PostgreSQL on one line clear of Close. The close target measures at least 44px. At 1024px the sheet closes by keyboard. At 1440px the light inspector remains beside the list. 15 browser checks passed across three engines.
+
+- Compared: `50936c374d82de94d945226699a188095c65db96` (2026-12-27). WebKit. The typed Catalogue review keeps image digests in Plan details. The container tabs and fleet rows sit outside this component. The narrow recovery link remains visible above navigation. 6 browser checks passed across three engines.
+
+- Compared: `7ed08241fadd9fa5b660bffa2d9e314358e8caa5` (2026-12-27). The merged source matches the Images and networks comparison at c2004f74347 for Containers and the Plan details comparison at 50936c374d for Catalogue. The storage fields still wrap and the narrow view selector stacks. This checks source identity with both reviewed layouts.
