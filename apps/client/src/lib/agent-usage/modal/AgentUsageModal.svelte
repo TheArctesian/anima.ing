@@ -37,7 +37,7 @@
 
 <!-- Agent usage as a dialog over the page, not a page of the bar (AU-14). It closes with its button, Escape and a press on the
      scrim, and gives the focus back to what opened it. -->
-<Modal open={usageDialog.open} title="Agent usage" size="screen" dismissible onClose={() => { usageDialog.hide(); }}>
+<Modal open={usageDialog.open} title="Agent usage" size="screen" solid dismissible onClose={() => { usageDialog.hide(); }}>
   {#snippet headerActions()}
     <FormButton size="sm" tone="ghost" icon="carbon:renew" label="Refresh" busy={store.status === 'loading'} onclick={reload} />
   {/snippet}
