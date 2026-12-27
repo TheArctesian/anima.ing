@@ -2,9 +2,10 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import type { HostingStore } from '../store.svelte';
 
-  const { store, inventoryTable, unavailable }: {
+  const { store, inventoryTable, clearSelection, unavailable }: {
     store: HostingStore;
     inventoryTable: HTMLTableElement | undefined;
+    clearSelection: () => void;
     unavailable: boolean;
   } = $props();
 
@@ -12,6 +13,8 @@
   const filtered = $derived(store.search.trim() !== '' || store.machine !== '' || store.show !== 'all');
 
   function clearFilters() {
+    // Otherwise restoring the hidden row can reopen its inspector over the search.
+    if (store.open.length) clearSelection();
     store.search = '';
     store.machine = '';
     store.show = 'all';

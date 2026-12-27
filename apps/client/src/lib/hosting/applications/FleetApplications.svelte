@@ -152,7 +152,7 @@
     {:else}
       {#if store.status === 'ready' && summaries.length === 0 && phones.length === 0}
         <tbody><tr><td colspan="6" class="empty">
-          <InventoryEmpty {store} {inventoryTable} unavailable={groups.length === 0 && unavailable} />
+          <InventoryEmpty {store} {inventoryTable} clearSelection={() => select()} unavailable={groups.length === 0 && unavailable} />
         </td></tr></tbody>
       {/if}
     {/each}
