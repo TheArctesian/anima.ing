@@ -29,3 +29,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `78dbf8a09b6d4e3599cf1412719db09aeb61a1e4` (2026-12-26, PRO-073). The only client changes are keyboard handlers and an import. The thread title and project group controls retain their existing markup, labels and styling. Focused component tests check that cancelling input method composition leaves the editor open.
 
 - Compared: `e2cc2d5e541b6ab21ab976395c33cb684f2e0f25` (2026-12-27). The empty filtered list keeps the Bots and Settled shelves in place. A long project name wraps above Show all projects. Reset reveals the active threads and preserves keyboard navigation.
+
+- Compared: `93709a1ebc2420fc081e9532c0f9b1620e567169` (2026-12-27). Compared the narrow Firefox refusal and WebKit worktree switch after a delayed read. The card displays only the second worktree details. The closed popover makes no status request. All 54 remote branch and saved result checks passed with a synthetic desktop shell.
