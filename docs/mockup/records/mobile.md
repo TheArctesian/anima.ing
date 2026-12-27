@@ -190,3 +190,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `8089d1ac11c9a2b3add12bd1236e8c9c4c8fe65c` (2026-12-27, M5-10), by source, after the merge of `dev`. The sign-in screens are the files of `dev` at `7ed3e61e139738b6367eb3e3a343b8237b81f338`, which the comparisons above cover, and the other screens are the files of this branch before the merge.
 
 - Compared: `bf67d65c448cb930c1766223cb6193340a9257c2` (2026-12-27, TH226). In WebKit the phone toolbar has a History clock and New thread at opposite ends. The clock opens the History drawer in landscape. Checked the phone shell for desktop window controls before and after rotation. Narrow desktop previews have their own gallery folder.
+
+- Compared: `e466b4dcd1bc4575e8803a5e6dca57143955e629` (2026-12-27, M5-10). In phone Settings at 320 px after a resize during account refresh, the wrong-account message fits above the bottom bar at doubled type. The WebKit check tabs from Subscribe to Restore and keeps focus through Enter. The separate delayed fragment timer diagnostic is still under investigation.
