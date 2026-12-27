@@ -147,3 +147,33 @@ test('H129: a narrow Hosting page borrows space from the rail without changing t
   await expect(expand).toBeVisible();
   expect(watch.pageErrors).toEqual([]);
 });
+
+test('H129: returning from a temporary rail retains focus and folded model choices', async ({ page, watch }) => {
+  await page.goto('/hosting');
+  const nav = page.getByRole('navigation', { name: 'Hosting sections' });
+  const toggle = nav.getByRole('button', { name: /Hosting sidebar/ });
+  const models = nav.getByRole('link', { name: 'Models', exact: true });
+  const group = nav.getByRole('button', { name: 'Model sections' });
+  const library = nav.getByRole('link', { name: 'Library', exact: true });
+  const zoom = async (size: string) => page.evaluate(value => { document.documentElement.style.fontSize = value; }, size);
+  await group.press('Enter');
+  await expect(group).toHaveAttribute('aria-expanded', 'false');
+  await zoom('200%');
+  await expect(library).toBeVisible();
+  await library.focus();
+  await zoom('');
+  await expect(models).toBeFocused();
+  await expect(group).toHaveAttribute('aria-expanded', 'false');
+  await expect(library).toHaveCount(0);
+
+  await toggle.press('Enter');
+  await zoom('200%');
+  await expect.poll(() => nav.evaluate(node => node.clientWidth)).toBeGreaterThan(80);
+  await toggle.press('Space');
+  await group.focus();
+  await zoom('');
+  await expect(group).toHaveCount(0);
+  await expect(models).toBeFocused();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  expect(watch.pageErrors).toEqual([]);
+});

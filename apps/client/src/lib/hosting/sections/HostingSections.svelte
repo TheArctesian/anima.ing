@@ -41,8 +41,12 @@
       if (!frame?.clientWidth) return;
       const tight = frame.clientWidth < 30 * parseFloat(getComputedStyle(document.documentElement).fontSize);
       if (tight === constrained) return;
-      if (tight) nav.querySelector('.row button:focus')?.closest('.row')?.querySelector('a')?.focus();
-      if (!tight && nav.querySelector('.child a:focus')) desktopModels = true;
+      // Keep focus in the same group when its toggle or a folded child disappears.
+      const nextCompact = tight || narrowRail;
+      if ((nextCompact && nav.querySelector('.row button:focus')) ||
+          (!nextCompact && !desktopModels && nav.querySelector('.child a:focus'))) {
+        nav.querySelector<HTMLAnchorElement>('[data-models]')?.focus();
+      }
       constrained = tight;
       showLabels = false;
     }
@@ -96,7 +100,7 @@
       {/if}
       {#if !section.below || expanded || compact}
         <div class="row" class:child={section.below} class:separator={group || section.path === '/hosting/storage'}>
-          <a href={resolve(section.path)} aria-current={section.path === current.path ? 'page' : undefined}
+          <a data-models={group ? '' : undefined} href={resolve(section.path)} aria-current={section.path === current.path ? 'page' : undefined}
             title={section.title} aria-label={section.title} class:parent={group && !compact && !expanded && current.below}>
             <Icon name={section.icon} />
             <span>{section.title}</span>
