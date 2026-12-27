@@ -30,7 +30,7 @@
 <style>
   .compact { display: none; }
 
-  @container conversation (width < 15rem) {
+  @container conversation (width < 15rem) or (width <= 416px) {
     .compact {
       display: inline-flex;
       align-items: center;
