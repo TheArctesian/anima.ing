@@ -39,8 +39,9 @@
     form?.querySelector('input')?.focus();
   }
 
-  async function close(): Promise<void> {
+  async function close(restoreFocus = true): Promise<void> {
     editing = false;
+    if (!restoreFocus) return;
     await tick();
     actions?.querySelector<HTMLButtonElement>('button')?.focus();
   }
@@ -57,7 +58,9 @@
     } else {
       read = result;
       saved = true;
-      await close();
+      // A slow save may finish after the user has moved to another control.
+      const active = document.activeElement;
+      await close(active === document.body || form?.contains(active) === true);
     }
   }
 </script>

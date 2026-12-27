@@ -92,13 +92,14 @@ for (const width of [320, 1280]) {
 
 const overnight = { start: '23:15', end: '06:45', timeZone: 'America/Argentina/Buenos_Aires' };
 
-async function quietHoursFixture(page: Page) {
+async function quietHoursFixture(page: Page, pending = Promise.resolve()) {
   await machineFixture(page);
   const writes: unknown[] = [];
   await onOperations(page, ['HostingComputePolicies'], route => route.fulfill({ json: { data: { devicePolicies: [POLICY] } } }));
-  await onOperations(page, ['HostingSetComputePolicy'], route => {
+  await onOperations(page, ['HostingSetComputePolicy'], async route => {
     const request = route.request().postDataJSON() as { variables: unknown };
     writes.push(request.variables);
+    await pending;
     const setDevicePolicy = { ...POLICY, quietHours: writes.length === 1 ? null : overnight };
     return route.fulfill({ json: { data: { setDevicePolicy } } });
   });
@@ -169,3 +170,29 @@ for (const width of [320, 390, 1280]) {
     expect(watch.pageErrors).toEqual([]);
   });
 }
+
+test('H71: a delayed policy save preserves focus outside the form', async ({ browserName, page, watch }, info) => {
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  const writes = await quietHoursFixture(page, pending);
+  await page.goto('/hosting/machines/' + POLICY_DEVICE);
+  const panel = page.getByRole('region', { name: 'Compute policy' });
+  const device = page.getByRole('link', { name: 'Device page', exact: true });
+  await panel.getByRole('button', { name: 'Edit policy' }).press('Enter');
+  await panel.getByRole('checkbox', { name: 'Set quiet hours' }).press('Space');
+  await panel.getByRole('button', { name: 'Save policy' }).press('Enter');
+  try {
+    await expect.poll(() => writes.length).toBe(1);
+    const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+    await page.getByRole('link', { name: '← Machines', exact: true }).press(tab);
+    await expect(device).toBeFocused();
+  } finally {
+    release();
+  }
+  await expect(panel.getByRole('status')).toHaveText('Policy saved.');
+  await expect(panel.getByText('None set', { exact: true })).toBeVisible();
+  await expect(device).toBeFocused();
+  await expect(device).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: info.outputPath('retained-focus.png'), scale: 'css', animations: 'disabled' });
+  expect(watch.pageErrors).toEqual([]);
+});
