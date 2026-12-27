@@ -15117,9 +15117,10 @@ Make a check with the name `Delete me` on a device for each of steps 2 and 4.
 
 ## HT-NEW-integrationspage — One page for the accounts of the hub
 
-Status: Open. Tasks IT-1 and IT-2 of [extensions-plan.md](plans/extensions-plan.md), R-NEW-integrationspage.
+Status: Open. Tasks IT-1, IT-2 and IT-4 to IT-6 of [extensions-plan.md](plans/extensions-plan.md), R-NEW-integrationspage, R-NEW-integrationsrest.
 
-Built: Settings, Integrations lists the coding agents, GitHub, each cloud and Dawarich, with a detail for each. The tests
+Built: Settings, Integrations lists the coding agents, GitHub, each cloud, the reading services and Dawarich, with a detail for each. The Vultr key can
+also go into the keychain of the computer, for VPN exits. The tests
 use a hub with sample answers, so no real account was connected, copied or removed. Use a hub that has your accounts.
 
 1. Open Settings, then Integrations. Expect a row for each account that you have, "Connected", and the other rows with "Connect".
@@ -15129,6 +15130,10 @@ use a hub with sample answers, so no real account was connected, copied or remov
 5. Open Devices, Add device, then "Server in your own cloud". Expect your servers, and "Manage accounts", which opens Integrations.
 6. In Code, open a bot that runs on the hub. Expect one line about the sign-in, with a link that opens its agent in Integrations.
 7. Open Integrations on a phone. Expect the list; a row opens its detail in place of the list, and Back returns to the list.
+8. With Library on, open Goodreads or Hardcover and connect your account. Expect "Connected" after the first read. Open Library, then Import.
+   Expect the account with "Review unmatched", and a link that returns to Integrations.
+9. In the desktop application, open Vultr. If you have an account there, enter the key at "VPN exits on this computer" and save it. Expect
+   "This computer has a key for VPN exits". Open the VPN page and its direct orders. Expect no question for a key. Do not rent a server.
 ## HT-532 — The picture of a VNC session as video (DRS-004 to DRS-007)
 
 Status: Open. Task DRS-T5 of [direct-sessions-plan.md](plans/direct-sessions-plan.md); R-972, R-973.

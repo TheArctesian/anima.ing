@@ -141,3 +141,27 @@ test('ITG-010: Projects leads to GitHub, also when a different integration was o
   await expect(page).toHaveURL(/\?integration=agent-codex#settings-integrations$/);
   await visit();
 });
+
+test('ITG-014: with Library on, the reading accounts are here, and Library leads to them', async ({ page, context }) => {
+  await (await installSyntheticHub(context, { fixtures: (loaded) => ({ ...loaded, extensionsOn: ['library'] }) })).signIn();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const shelf = { id: 'r1', provider: 'Goodreads', label: 'Shelf', state: 'ready', checked: AT, nextRun: AT };
+  await onOperations(page, ['LibraryConnections'], (route) => route.fulfill({ json: { data: { libraryConnections: [shelf] } } }));
+  await open(page);
+  await row(page, 'Goodreads').click();
+  await expect(detail(page, 'Goodreads').getByRole('button', { name: 'Refresh Shelf' })).toBeVisible();
+  await picture(page, 'wide-reading');
+  await detail(page, 'Goodreads').getByRole('link', { name: 'Review what it found in Library' }).click();
+  await page.getByRole('button', { name: 'Import' }).click();
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Review unmatched' })).toBeVisible();
+  await page.getByRole('link', { name: 'Connect or manage accounts in Settings' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(detail(page, 'Hardcover')).toBeVisible();
+});
+
+test('ITG-016: the page leads to the places that Anima sends to', async ({ page }) => {
+  await open(page);
+  await list(page).getByRole('link', { name: 'Notifications' }).click();
+  await expect(page).toHaveURL(/#settings-notifications$/);
+  await expect(list(page)).toBeHidden();
+});

@@ -6,20 +6,28 @@
   import type { HubError } from '$lib/hub/hub';
   import type { Account, CloudApi, Provider } from '../api';
 
+  /** A second place on this computer that can take the same credentials, when the person asks for it. */
+  interface Also {
+    readonly label: string;
+    readonly save: (credentials: Readonly<Record<string, string>>) => Promise<unknown>;
+  }
+
   interface Props {
     api: Pick<CloudApi, 'connect'>;
     provider: Provider;
     replaces: Account | null;
+    also?: Also | undefined;
     ondone: () => void;
     /** Without it the form is the first thing of its page, and there is nothing to go back to. */
     oncancel?: () => void;
   }
 
-  const { api, provider, replaces, ondone, oncancel }: Props = $props();
+  const { api, provider, replaces, also, ondone, oncancel }: Props = $props();
   let label = $state('');
   let values = $state<Record<string, string>>({});
   let problem = $state<HubError | null>(null);
   let busy = $state(false);
+  let wanted = $state(false);
   const valueOf = (field: Provider['fields'][number]) => values[field.key] ?? field.choices[0]?.value ?? '';
   const complete = $derived(provider.fields.every((field) => !field.required || valueOf(field).trim() !== ''));
 
@@ -41,6 +49,7 @@
     problem = null;
     const credentials = provider.fields.map((field) => ({ key: field.key, value: valueOf(field).trim() })).filter((one) => one.value !== '');
     const answer = await api.connect({ provider: provider.key, label: label.trim(), credentials, replaces: replaces?.id ?? null });
+    if (answer.ok && wanted) await also?.save(Object.fromEntries(credentials.map((one) => [one.key, one.value])));
     busy = false;
     if (answer.ok) {
       values = {};
@@ -76,6 +85,7 @@
   <Field label="Name (optional)">
     {#snippet children(link)}<Input {...link} maxlength={100} placeholder={provider.name} bind:value={label} />{/snippet}
   </Field>
+  {#if also !== undefined}<label><input type="checkbox" bind:checked={wanted} /> {also.label}</label>{/if}
   <p>This hub keeps the credentials encrypted and never shows them again.</p>
   {#if problem !== null}<p role="alert">{problem.message}</p>{/if}
   <div class="actions">
@@ -106,6 +116,10 @@
     font-size: var(--text-sm);
     color: var(--accent);
     text-underline-offset: var(--space-1);
+  }
+
+  label {
+    font-size: var(--text-sm);
   }
 
   .actions {

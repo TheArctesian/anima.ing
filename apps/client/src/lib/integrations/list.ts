@@ -1,24 +1,25 @@
 /**
- * The rows of Settings > Integrations (ITG-001): one for each agent program, source and cloud provider that the hub
- * knows, connected or not. Pure: a new source or provider of the hub gets its row with no change here.
+ * The rows of Settings > Integrations (ITG-001): one for each agent program, source, cloud provider and reading
+ * service that the hub knows, connected or not. Pure: a new source or provider of the hub gets its row with no change here.
  */
 import { programName } from '$lib/agent-threads/thread';
 import type { BrandMark } from '$lib/brands/mark';
 import type { AgentThreadLaunchProgram, Bot, HubSignIn } from '$lib/code/bots/api';
 import type { Account, Provider, Server } from '$lib/devices/own-cloud/api';
+import { meaningOf, type ReadingAccount, servicesOf } from '$lib/library/accounts/providers';
 import type { Source } from '$lib/sources/api';
 import { healthWords } from '$lib/sources/health';
 
 /** `unknown`: the hub did not say it yet, or the read failed. */
 export type Standing = 'connected' | 'attention' | 'off' | 'unknown';
-export type Kind = 'agent' | 'source' | 'cloud';
+export type Kind = 'agent' | 'source' | 'cloud' | 'reading';
 export type Filter = 'all' | 'connected' | 'attention';
 
 export interface Integration {
   /** `<kind>-<key>`: also its word in the address of the page (ITG-010). */
   readonly id: string;
   readonly kind: Kind;
-  /** The key that the hub knows it by: a program, a source or a provider. */
+  /** The key that the hub knows it by: a program, a source, a provider or a reading service. */
   readonly key: string;
   readonly group: string;
   readonly name: string;
@@ -29,7 +30,7 @@ export interface Integration {
 }
 
 export const PROGRAMS: readonly AgentThreadLaunchProgram[] = ['claude_code', 'codex'];
-export const GROUPS = ['Coding agents', 'Code', 'Clouds', 'Location', 'Other'] as const;
+export const GROUPS = ['Coding agents', 'Code', 'Clouds', 'Books and films', 'Location', 'Other'] as const;
 type Group = (typeof GROUPS)[number];
 
 const SOURCE_GROUPS: Readonly<Record<string, Group>> = { github: 'Code', dawarich: 'Location' };
@@ -107,6 +108,23 @@ export function cloudRows(facts: CloudFacts): readonly Integration[] {
   return facts.providers.map((provider) => ({
     id: `cloud-${provider.key}`, kind: 'cloud', key: provider.key, group: 'Clouds', name: provider.name,
     mark: markOf(provider.key, provider.name), ...cloudState(provider, facts),
+  }));
+}
+
+function readingState(service: string, accounts: readonly ReadingAccount[] | null): Pick<Integration, 'standing' | 'line'> {
+  if (accounts === null) return { standing: 'unknown', line: NOT_READ };
+  const mine = accounts.filter((account) => account.provider === service);
+  const [first] = mine;
+  if (first === undefined) return { standing: 'off', line: 'For Library' };
+  const broken = mine.find((account) => meaningOf(account).attention);
+  if (broken !== undefined) return { standing: 'attention', line: `${broken.label}: ${meaningOf(broken).words}` };
+  return { standing: 'connected', line: mine.length === 1 ? first.label : count(mine.length, 'account') };
+}
+
+/** The services that Library reads (ITG-014). `accounts` is null while the hub did not give them. */
+export function readingRows(accounts: readonly ReadingAccount[] | null): readonly Integration[] {
+  return servicesOf(accounts ?? []).map((service) => ({
+    id: `reading-${service}`, kind: 'reading', key: service, group: 'Books and films', name: service, mark: markOf(service, service), ...readingState(service, accounts),
   }));
 }
 

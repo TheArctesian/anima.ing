@@ -5,9 +5,15 @@
   import RunnerFact from '$lib/code/bots/runner/RunnerFact.svelte';
   import { STATE_WORDS } from '$lib/code/bots/words';
   import OwnCloud from '$lib/devices/own-cloud/OwnCloud.svelte';
+  import { supportsExit } from '$lib/desktop/link/exit';
   import FormButton from '$lib/forms/FormButton.svelte';
+  import { hubIsHosted } from '$lib/hosted/mark';
+  import { useHub } from '$lib/hub/context';
+  import ReadingDetail from '$lib/library/accounts/ReadingDetail.svelte';
   import type { LinkOpening } from '$lib/sources/connect/browser';
   import SourceAccounts from '$lib/sources/SourceAccounts.svelte';
+  import ExitKeyPart from '$lib/vpn/exit-key/ExitKeyPart.svelte';
+  import { exitKeyOf } from '$lib/vpn/exit-key/exit-key.svelte';
   import type { IntegrationsState } from './integrations.svelte';
   import { botsOnHub, type Integration, PROGRAMS } from './list';
   import StandingMark from './StandingMark.svelte';
@@ -24,6 +30,10 @@
 
   const { integrations, row, active, onback, now, opener }: Props = $props();
   const id = $props.id();
+  const hub = useHub();
+  /** Vultr also rents the VPN exits of a desktop computer; a hosted hub has no VPN (R-222). */
+  const exitKey = $derived(row.id === 'cloud-vultr' && supportsExit() && !hubIsHosted(hub.address.origin) ? exitKeyOf(hub.address.origin) : undefined);
+  const also = $derived(exitKey === undefined ? undefined : { label: 'Also use this key for VPN exits on this computer', save: (credentials: Readonly<Record<string, string>>) => exitKey.save(credentials['api_key'] ?? '') });
   const program = $derived(row.kind === 'agent' ? PROGRAMS.find((each) => each === row.key) : undefined);
   const provider = $derived(row.kind === 'cloud' ? integrations.providers.find((each) => each.key === row.key) : undefined);
   const users = $derived(program === undefined ? [] : botsOnHub(integrations.bots.list, program));
@@ -47,7 +57,10 @@
     {/if}
     <div class="part"><RunnerFact bots={integrations.bots} {program} /></div>
   {:else if provider !== undefined}
-    <div class="part"><OwnCloud cloud={integrations.cloud} {provider} {active} /></div>
+    <div class="part"><OwnCloud cloud={integrations.cloud} {provider} {active} {also} /></div>
+    {#if exitKey !== undefined}<div class="part"><ExitKeyPart {exitKey} /></div>{/if}
+  {:else if row.kind === 'reading'}
+    <div class="part"><ReadingDetail reading={integrations.reading} service={row.key} {active} /></div>
   {:else}
     <div class="part"><SourceAccounts store={integrations.sources} source={row} {now} {opener} /></div>
   {/if}

@@ -1,14 +1,17 @@
 <script lang="ts">
   import { tick, untrack } from 'svelte';
+  import { resolve } from '$app/paths';
   import { botsApi } from '$lib/code/bots/api';
   import { BotsState } from '$lib/code/bots/bots.svelte';
   import { HubSignIns } from '$lib/code/bots/runner/sign-ins.svelte';
   import { cloudApi } from '$lib/devices/own-cloud/api';
   import { OwnCloudState } from '$lib/devices/own-cloud/own-cloud.svelte';
+  import { useExtensions } from '$lib/extensions/store.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Input from '$lib/forms/input/Input.svelte';
   import Segmented from '$lib/forms/segmented/Segmented.svelte';
   import { useHub } from '$lib/hub/context';
+  import { ReadingAccounts } from '$lib/library/accounts/reading.svelte';
   import { sourcesApi } from '$lib/sources/api';
   import type { LinkOpening } from '$lib/sources/connect/browser';
   import { SourcesStore } from '$lib/sources/store.svelte';
@@ -29,11 +32,14 @@
   }
 
   const { asked = null, active = true, onopen, now, opener }: Props = $props();
+  const extensions = useExtensions();
+  const library = $derived(extensions.isOn('library'));
   // The hub is fixed for the life of the section.
   const integrations = untrack(() => {
     const hub = useHub();
     const bots = new BotsState(botsApi(hub));
-    return new IntegrationsState({ bots, signIns: new HubSignIns(bots), sources: new SourcesStore(sourcesApi(hub)), cloud: new OwnCloudState(cloudApi(hub)) });
+    const cloud = new OwnCloudState(cloudApi(hub));
+    return new IntegrationsState({ bots, signIns: new HubSignIns(bots), sources: new SourcesStore(sourcesApi(hub)), cloud, reading: new ReadingAccounts(hub), library: () => library });
   });
   let filter = $state<Filter>('all');
   let query = $state('');
@@ -52,6 +58,10 @@
 
   $effect(() => {
     if (active) untrack(() => void integrations.load());
+  });
+  // The list of extensions can come after the page.
+  $effect(() => {
+    if (active && library && !integrations.loading && integrations.reading.list === null && integrations.reading.problem === null) untrack(() => void integrations.reading.load());
   });
   $effect(() => () => {
     integrations.stop();
@@ -98,7 +108,10 @@
     </div>
   {/if}
   <div class="integration-columns" bind:this={panes}>
-    <div class="list" aria-busy={integrations.loading}><IntegrationList rows={shown} current={open?.id} onchoose={choose} /></div>
+    <div class="list" aria-busy={integrations.loading}>
+      <IntegrationList rows={shown} current={open?.id} onchoose={choose} />
+      <p class="elsewhere">Email, ntfy, webhooks and Apprise are in <a href={resolve('/settings#settings-notifications')}>Notifications</a>.</p>
+    </div>
     {#if open !== undefined}
       <!-- Safari gives a button no focus on a click, so a press counts too. -->
       <div class="detail" role="presentation" onfocusin={keep} onpointerdown={keep}>{#key open.id}<IntegrationDetail {integrations} row={open} {active} onback={back} {now} {opener} />{/key}</div>
@@ -140,6 +153,18 @@
     border: var(--border-thin) solid var(--border-subtle);
     border-radius: var(--radius-panel);
     background: var(--surface-raised);
+  }
+
+  .elsewhere {
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border-block-start: var(--border-thin) solid var(--border-subtle);
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+  }
+
+  .elsewhere a {
+    color: var(--accent);
   }
 
   .detail {

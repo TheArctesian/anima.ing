@@ -10770,3 +10770,13 @@ contract, records them and lists them in its report. R-919 says this for a diffe
 - Nothing changes for a client, a hub or a gateway that does not know the pair. Each gets the pictures of before.
 - The session chose the codec: H.264 with OpenH264, built from its source (OD-DRS5 of [direct-sessions-plan.md](plans/direct-sessions-plan.md)). The licence of the
   patents is open (OD-DRS6).
+
+## R-NEW-integrationsrest — The rest of the accounts comes into Integrations
+
+Operator, 2026-12-27, in chat. The session listed what the Integrations page does not have: a sign-in of the hub itself for Claude Code and Codex, the reading
+accounts of Library, the key of the VPN exits, and the notification services, with the advice to keep the last ones in Notifications and link to them. The answer:
+"Well let's add all this in".
+
+- It approves ITG-014 to ITG-016 and the tasks IT-4 to IT-6 of [extensions-plan.md](plans/extensions-plan.md) (PLN-007).
+- The session chose, under R-919: the key of the VPN exits stays in the keychain of the computer. One entry can save it in both places. The hub gives no credential back.
+- For the sign-in of the hub (IT-3), it asks for the draft of the contract text. It does not approve that text (CON-001).

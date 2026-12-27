@@ -6,9 +6,10 @@ import type { HubResult } from '$lib/hub/hub';
 import { account } from '$lib/sources/sources.fixture';
 import IntegrationsSection from './IntegrationsSection.svelte';
 
-const mocks = vi.hoisted(() => ({ hub: undefined as unknown }));
+const mocks = vi.hoisted(() => ({ hub: undefined as unknown, on: [] as string[] }));
 
 vi.mock('$lib/hub/context', () => ({ useHub: () => mocks.hub }));
+vi.mock('$lib/extensions/store.svelte', () => ({ useExtensions: () => ({ isOn: (key: string) => mocks.on.includes(key) }) }));
 vi.mock('motion', async (original) => (await import('$lib/code/screen.fixture')).fakeMotion(original));
 
 const showScreen = useScreen();
@@ -30,7 +31,8 @@ const ANSWERS: Readonly<Record<string, unknown>> = {
 
 interface Shown extends Record<string, unknown> { asked?: string | null; active?: boolean; onopen?: (id: string | null) => void }
 
-async function open(props: Shown = {}, answers: Readonly<Record<string, unknown>> = {}) {
+async function open(props: Shown = {}, answers: Readonly<Record<string, unknown>> = {}, on: string[] = []) {
+  mocks.on = on;
   const sent: { operation: string; variables: unknown }[] = [];
   mocks.hub = {
     request: (document: { definitions: { name?: { value: string } }[] }, variables: unknown): Promise<HubResult<unknown>> => {
@@ -156,4 +158,25 @@ it('ITG-013: a part that fails is named and the other rows stay', async () => {
   expect(alert.textContent).toContain('Could not read the coding agents');
   expect(alert.textContent).not.toContain('sources');
   expect(names()).toContain('GitHub');
+});
+
+it('ITG-014: with Library on, the reading services are rows, and one that needs the person says so', async () => {
+  const goodreads = { id: 'r1', provider: 'Goodreads', label: 'Shelf', state: 'expired', checked: null, nextRun: '' };
+  const sent = await open({}, { LibraryConnections: { libraryConnections: [goodreads] } }, ['library']);
+  expect(names().slice(-5)).toEqual(['Audible', 'Goodreads', 'Hardcover', 'Letterboxd', 'Dawarich']);
+  expect(sent.filter((each) => each.operation === 'LibraryConnections')).toHaveLength(1);
+  await choose('Goodreads');
+  expect(detail().textContent).toContain('Needs attention');
+  expect(detail().textContent).toContain('The approval ended.');
+});
+
+it('ITG-014: with Library off, the page asks for no reading account', async () => {
+  const sent = await open();
+  expect(names()).not.toContain('Goodreads');
+  expect(sent.map((each) => each.operation)).not.toContain('LibraryConnections');
+});
+
+it('ITG-013: the page names the reading accounts when only they cannot be read', async () => {
+  await open({}, {}, ['library']);
+  expect(document.querySelector('.unread')?.textContent).toContain('Could not read the reading accounts: No LibraryConnections.');
 });
