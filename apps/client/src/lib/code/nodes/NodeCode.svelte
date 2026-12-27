@@ -3,7 +3,7 @@
   const panelPage = usePage();
   import Files from './files/Files.svelte';
   import { Conversations } from './files/conversations';
-  import { transfer } from './files/transfer';
+  import { submitPrompt } from './files/submit';
   import ThreadConversation from '../mobile/ThreadConversation.svelte';
   import { mobileCodeApi } from '../mobile/api';
   import Approval from './Approval.svelte';
@@ -154,7 +154,6 @@
     if (!canSend || !workspace) return;
     const row = workspace;
     const original = draft;
-    const prompt = original.text;
     const current = thread;
     const dest = device;
     const program = activeProgram;
@@ -162,32 +161,14 @@
     problem = '';
     try {
       if (mismatch) throw new Error('Use the selected agent and Ask first permissions with this local model.');
-      if (files.files.length) progress = 'Preparing files…';
-      const upload = files.files.length ? await transfer({
-        api, device, workspace, thread, signal: stop.signal, progress: (text) => { progress = text; },
-      }, files.files) : {};
-      if (stop.signal.aborted) return;
-      if (changed(dest, current, row)) {
-        throw new Error('The project changed. Check the destination and try again.');
-      }
-      if (current) {
-        progress = 'Checking agent terms…';
-        await api.messageTerms(current, { device: dest, program });
-        if (stop.signal.aborted) return;
-        if (changed(dest, current, row) || program !== activeProgram || original !== draft || prompt !== draft.text
-          || pending || access?.available === false) {
-          throw new Error('The session changed. Nothing was sent. Check the destination and try again.');
-        }
-      }
-      const action = thread ? { call:'send', thread, text:prompt, attachments:[], skills:[] }
-        : { call:'start', program:provider, folder:'/home/agent/workspace', mode, model:selectedModel, effort:null, prompt, worktree:false };
-      if (await session.send(device, workspace, { ...action, ...upload })) {
-        const intent = session.intents.at(-1);
-        if (intent) original.queued(intent.request, prompt, original.files.files);
-        original.text = '';
-        original.files.clear();
-      }
+      await submitPrompt({
+        api, session, device, workspace, thread, program, draft, mode, model: selectedModel,
+        signal: stop.signal, progress: (text) => { progress = text; },
+        current: () => !changed(dest, current, row) && program === activeProgram && original === draft
+          && !pending && access?.available !== false,
+      });
     } catch (cause) {
+      if (stop.signal.aborted) return;
       sendError = cause instanceof Error ? cause.message : 'Could not send your message. Try again.';
     } finally { progress = ''; }
   }
