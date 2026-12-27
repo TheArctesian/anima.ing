@@ -104,4 +104,52 @@ struct PreviewRecoveryTests {
       #expect(view.window == nil)
     }
   }
+
+  @available(iOS 17, *)
+  @Test func doneReleasesPreviewInputBeforeTheDraftResumes() async throws {
+    // The hostless runner has no Tauri window. Keep an editable draft in the
+    // same window and return to it through the preview's real Done action.
+    let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 568))
+    defer { window.isHidden = true }
+    let host = UIViewController()
+    let draft = UITextView(frame: window.bounds)
+    host.view.addSubview(draft)
+    window.rootViewController = host
+    window.makeKeyAndVisible()
+    draft.text = "Review."
+    try #require(draft.becomeFirstResponder())
+    draft.selectedRange = NSRange(location: 6, length: 0)
+
+    let configuration = WKWebViewConfiguration()
+    configuration.websiteDataStore = .nonPersistent()
+    let web = OfflinePreview(frame: .zero, configuration: configuration)
+    let destination = try #require(URL(string: "https://preview.invalid/.anima/handoff"))
+    let local = try #require(URL(string: "https://preview.invalid/app/"))
+    let page = PreviewPage(preview: PreviewNavigation(destination: destination), browser: web)
+    defer { page.stop() }
+    page.dismissPreview = { [weak page, weak window] in
+      page?.stop()
+      window?.rootViewController = host
+    }
+    window.rootViewController = UINavigationController(rootViewController: page)
+    window.layoutIfNeeded()
+    try #require(web.show("Check input", at: local) != nil)
+    try await waitForDocument("Check input", in: web)
+    let active = try await web.evaluateJavaScript("document.querySelector('input').focus(); document.activeElement.tagName")
+    try #require(active as? String == "INPUT")
+    web.becomeFirstResponder()
+    func ownsInput(_ view: UIView) -> Bool {
+      view.isFirstResponder || view.subviews.contains(where: ownsInput)
+    }
+    try #require(ownsInput(web) && !draft.isFirstResponder)
+    try activate(#require(page.navigationItem.leftBarButtonItem))
+    try #require(window.rootViewController === host && web.superview == nil)
+    #expect(!ownsInput(web))
+    #expect(web.navigationDelegate == nil)
+    try #require(draft.becomeFirstResponder())
+    #expect(draft.selectedRange == NSRange(location: 6, length: 0))
+    draft.insertText(" changes")
+    #expect(draft.text == "Review changes.")
+    #expect(!ownsInput(web))
+  }
 }
