@@ -46,6 +46,23 @@ async function readableLines(reply: Locator) {
   });
 }
 
+async function swipeDraft(input: Locator, up: boolean) {
+  const page = input.page();
+  const box = await input.boundingBox();
+  if (!box) throw new Error('Missing draft field');
+  const session = await page.context().newCDPSession(page);
+  const point = (delta: number) => [{ x: box.x + box.width / 2, y: box.y + box.height / 2 + (up ? -delta : delta) }];
+  try {
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point(0) });
+    for (const distance of [18, 36, 54, 72, 90, 108]) {
+      await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: point(distance) });
+    }
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  } finally {
+    await session.detach();
+  }
+}
+
 async function readDraft(input: Locator) {
   const page = input.page();
   const position = () => input.evaluate((field: HTMLTextAreaElement) => {
@@ -61,6 +78,13 @@ async function readDraft(input: Locator) {
       }),
     };
   });
+  // Exercise a wheel on the draft before a tap or keyboard moves the caret.
+  await input.hover();
+  await expect.poll(position).toMatchObject({ first: true, clear: true });
+  await page.mouse.wheel(0, 120);
+  await expect.poll(position).toMatchObject({ last: true, clear: true });
+  await page.mouse.wheel(0, -120);
+  await expect.poll(position).toMatchObject({ first: true, clear: true });
   await input.tap({ position: { x: 18, y: 26 } });
   await expect(input).toBeFocused();
   await page.keyboard.press('Home');
@@ -75,10 +99,14 @@ async function readDraft(input: Locator) {
   await expect.poll(async () => (await position()).caret).toBeLessThan('Explain '.length);
   await page.keyboard.press('Home');
   await expect.poll(position).toMatchObject({ first: true, clear: true });
-  // Playwright exposes touch taps but no trusted swipe. Scroll the field with
-  // the wheel, then place the caret by tapping past the second word.
-  await input.hover();
-  await page.mouse.wheel(0, 120);
+  if (test.info().project.name === 'chromium') {
+    await swipeDraft(input, true);
+    await expect.poll(position).toMatchObject({ last: true, clear: true });
+    await swipeDraft(input, false);
+    await expect.poll(position).toMatchObject({ first: true, clear: true });
+  }
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('End');
   await expect.poll(position).toMatchObject({ last: true, clear: true });
   await input.tap({ position: { x: 195, y: 30 } });
   await expect.poll(position).toMatchObject({ caret: 'Explain changes'.length, last: true, clear: true });
