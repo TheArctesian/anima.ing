@@ -74,3 +74,45 @@ for (const theme of ['dark', 'light']) {
     await expect(message).toHaveText(fixture.prompt);
   });
 }
+
+for (const theme of ['dark', 'light']) {
+  test('DS-10: resetting Chat settings clears the custom marker in ' + theme, async ({ page }, info) => {
+    await page.addInitScript(choice => localStorage.setItem('anima.theme', choice), theme);
+    await page.goto(HUB_ORIGIN + '/code');
+    await page.getByRole('button', { name: 'Chat mode', exact: true }).click();
+    const form = page.getByRole('form', { name: 'Chat composer' });
+    const message = form.getByRole('textbox', { name: 'Message', exact: true });
+    const trigger = form.getByRole('button', { name: /^Chat settings/ });
+    const panel = form.getByRole('dialog', { name: 'Chat settings' });
+    const system = panel.getByRole('textbox', { name: 'System prompt' });
+    const temperature = panel.getByRole('combobox', { name: /^Temperature/ });
+    await expect(form.getByRole('button', { name: 'Model, ' + fixture.model })).toBeVisible();
+    await message.fill(fixture.prompt);
+    await trigger.press('Space');
+    await expect(system).toBeFocused();
+    await system.fill('Answer briefly.');
+    await temperature.selectOption({ label: '0.5' });
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(trigger).toHaveAccessibleName('Chat settings, custom');
+    await page.keyboard.press('Enter');
+    await expect(system).toBeFocused();
+    await expect(system).toHaveValue('Answer briefly.');
+    await system.fill('');
+    await expect(trigger).toHaveAccessibleName('Chat settings, custom');
+    await temperature.selectOption({ label: 'Default' });
+    await expect(trigger).toHaveAccessibleName('Chat settings');
+    await expect(form.locator('.trigger.custom')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(message).toHaveText(fixture.prompt);
+    await page.screenshot({ path: info.outputPath('reset.png'), scale: 'css', animations: 'disabled' });
+    await page.keyboard.press('Space');
+    await expect(system).toHaveValue('');
+    await expect(temperature.locator('option:checked')).toHaveText('Default');
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+  });
+}
