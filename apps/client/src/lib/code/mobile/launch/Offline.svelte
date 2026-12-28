@@ -12,15 +12,26 @@
   const api = wakeApi(useHub());
   let checking = $state('');
   let message = $state('');
+  let warningFor = $state('');
+  // A manual refresh may remove only the woken computer and leave this disclosure mounted.
+  $effect(() => {
+    if (warningFor && !computers.some(item => item.id === warningFor)) {
+      message = '';
+      warningFor = '';
+    }
+  });
   let closed = false;
   onDestroy(() => { closed = true; });
 
   async function wake(computer: InboxNode) {
     if (checking || !computer.macAddress) return;
     checking = computer.id;
+    warningFor = '';
+    message = '';
     const result = await api.wakeDevice(computer.id);
     if (!result.ok) {
       checking = '';
+      warningFor = computer.id;
       message = result.error.message;
       return;
     }
@@ -30,11 +41,12 @@
       if (closed) return;
       await refresh();
       if (!computers.some((item) => item.id === computer.id)) {
-        message = 'Check Run on for ' + computer.name + '.';
+        message = 'Check available projects for ' + computer.name + '.';
         checking = '';
         return;
       }
     }
+    warningFor = computer.id;
     message = 'Still offline. Check the computer’s power and network, then refresh.';
     checking = '';
   }

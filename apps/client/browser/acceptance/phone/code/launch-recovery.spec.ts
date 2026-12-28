@@ -212,8 +212,8 @@ test.describe('iPhone delayed computer recovery', () => {
     await expect(offline).toContainText('Offline computers (1)');
     await expect(page.getByText('spare · Offline')).toBeVisible();
     await expect(wake).toHaveCount(0);
-    await capture(page, refresh, 'refreshed');
     await expect(timeout).toHaveCount(0);
+    await capture(page, refresh, 'refreshed');
     await page.getByRole('button', { name: 'Choose project', exact: true }).tap();
     const dialog = page.getByRole('dialog', { name: 'Project & agent' });
     const project = dialog.getByRole('button', { name: /srv\/work\/anima/ });
