@@ -29,6 +29,16 @@ async function capture(page: Page, target: Locator, name: string) {
   await page.screenshot({ path: test.info().outputPath(name + '.png'), scale: 'css', animations: 'disabled' });
 }
 
+async function launchActions(page: Page) {
+  const agent = page.getByRole('button', { name: 'Choose agent and access' });
+  const start = page.getByRole('button', { name: 'Start thread' });
+  const a = await agent.boundingBox(), b = await start.boundingBox();
+  if (!a || !b) throw new Error('Launch controls missing');
+  expect(a.x + a.width <= b.x || a.y + a.height <= b.y || b.x + b.width <= a.x || b.y + b.height <= a.y,
+    'The agent selector and start action must not overlap').toBe(true);
+  await capture(page, agent, 'choose-agent');
+}
+
 async function draft(page: Page, scale: number) {
   await page.goto('/code');
   await page.getByRole('button', { name: 'New thread', exact: true }).tap();
@@ -84,6 +94,7 @@ test.describe('Android offline computer recovery', () => {
     await expect(offline).toHaveCount(0);
     await expect(retry).toHaveCount(0);
     await expect(field).toHaveValue(prompt);
+    await launchActions(page);
     await capture(page, field, 'recovered');
     await field.tap();
     await expect(field).toBeFocused();
