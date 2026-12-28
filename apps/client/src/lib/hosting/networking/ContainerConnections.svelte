@@ -53,7 +53,19 @@
   <section aria-label="Reported ports" class="facts">
     <h3><Icon name="carbon:link" />Published and exposed ports</h3>
     {#if container.reportedPorts.length > 0}
-      <ul class="ports">{#each container.reportedPorts as port, position (position)}<li><code>{port}</code></li>{/each}</ul>
+      <ul class="ports">
+        {#each container.reportedPorts as port, position (position)}
+          {@const arrow = port.indexOf('->')}
+          <li>
+            {#if arrow < 0}
+              <code>{port}</code>
+            {:else}
+              {@const source = port.lastIndexOf(':', arrow) + 1}
+              <code>{port.slice(0, source)}<wbr /><span>{port.slice(source, arrow)}</span><wbr /><span>{port.slice(arrow)}</span></code>
+            {/if}
+          </li>
+        {/each}
+      </ul>
     {:else}<span class="muted">Docker reported no ports.</span>{/if}
   </section>
   <section aria-label="Networks" class="facts networks">
@@ -118,6 +130,7 @@
     border-radius: var(--radius-md);
     min-inline-size: 0;
   }
+  .ports code span { display: inline-block; max-inline-size: 100%; }
   .network + .network { margin-block-start: var(--space-1); }
   code { font-family: var(--font-mono); overflow-wrap: anywhere; }
 

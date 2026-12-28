@@ -96,6 +96,14 @@ function recovery(mode: NetworkMode) {
     }
     await expect(dialog).toHaveCSS('opacity', '1');
     await expect(networks.getByRole('alert')).toContainText('Network inventory unavailable.');
+    const port = dialog.getByRole('region', { name: 'Reported ports' }).locator('code');
+    await page.evaluate(() => document.fonts.ready);
+    await expect(port).toHaveText('0.0.0.0:3000->3000/tcp');
+    expect(await port.evaluate(node => [...node.querySelectorAll('span')].map(part => {
+      const range = document.createRange();
+      range.selectNodeContents(part);
+      return [part.textContent, new Set([...range.getClientRects()].map(rect => rect.top)).size];
+    }))).toEqual([['3000', 1], ['->3000/tcp', 1]]);
     const retry = networks.getByRole('button', { name: 'Read again' });
     await retry.scrollIntoViewIfNeeded();
     await expect(retry).toBeInViewport({ ratio: 1 });

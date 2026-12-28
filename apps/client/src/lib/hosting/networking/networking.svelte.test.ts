@@ -55,6 +55,8 @@ it('H83 discovers only the selected machine and joins its reported network names
   flushSync();
   expect(networks.mock.calls).toEqual([[target.id], [target.id]]);
   expect(dialog?.textContent).toContain('0.0.0.0:8080->80/tcp');
+  const ports = dialog?.querySelectorAll('[aria-label="Reported ports"] code') ?? [];
+  expect([...ports].map(port => port.textContent)).toEqual(['0.0.0.0:8080->80/tcp', '443/tcp']);
   expect(dialog?.textContent).toContain('paper_front');
   expect(dialog?.textContent).not.toContain('paper_shadow');
   expect(calls.logs.detailsAsked).toEqual([]);

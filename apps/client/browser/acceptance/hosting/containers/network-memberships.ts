@@ -51,6 +51,7 @@ export async function checkMemberships(dialog: Locator, touch: boolean) {
   const rows = networks.getByRole('listitem');
   await expect(rows).toHaveCount(2);
   await checkKeyboardFocus(networks.getByRole('heading'));
+  await dialog.page().screenshot({ path: test.info().outputPath('loaded-focus.png'), scale: 'css', animations: 'disabled' });
   await expect(networks.getByRole('alert')).toHaveCount(0);
   await expect(networks).not.toContainText('tracks_shadow');
   const external = rows.filter({ hasText: 'tracks_default' });
