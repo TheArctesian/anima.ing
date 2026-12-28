@@ -30,8 +30,9 @@
         {@const activity = dailyActivity(pages,Date.now())}
         {@const total = activity.total === 1 ? '1 commit' : String(activity.total) + ' commits'}
         {@const peak = Math.max(1,...activity.days.map(day => day.count))}
-        <div class="bars" role="img" aria-label={activity.days.map(day => day.date + ' · ' + String(day.count)).join(', ')}>
-          {#if activity.total === 0}<span class="quiet">{activity.partial ? 'No commits in available data' : 'No commits recorded'}</span>{/if}
+        {@const summary = activity.partial ? 'No commits in available data' : 'No commits recorded'}
+        <div aria-description={activity.total ? undefined : summary} class="bars" role="img" aria-label={activity.days.map(day => day.date + ' · ' + String(day.count)).join(', ')}>
+          {#if activity.total === 0}<span class="quiet">{summary}</span>{/if}
           {#each activity.days as day (day.date)}
             <span class="bar" class:positive={day.count > 0} title={day.date + ' UTC · ' + String(day.count) + (day.count === 1 ? ' commit' : ' commits')} style:height={String(day.count / peak * 100) + '%'}></span>
           {/each}
