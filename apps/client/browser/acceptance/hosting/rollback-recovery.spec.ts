@@ -11,7 +11,18 @@ const apply = { id: 'apply-updated', applicationId, deviceId, state: 'done', rea
 const receipt = { ...apply, id: '0190a000-0000-7000-8004-000000000084', state: 'queued', health: null, dataNotRestored: null };
 const refusal = 'Installation verification is busy.';
 
-async function start(page: Page, foreign = false) {
+const otherId = '0190a000-0000-7000-8004-000000000085';
+
+function statusAt(read: number, missing: boolean) {
+  if (missing) {
+    if (read === 1) return null;
+    return { ...receipt, id: read === 2 ? otherId : receipt.id, state: 'done', health: 'healthy', dataNotRestored: true };
+  }
+  return read === 1 ? { ...receipt, deviceId: 'other', state: 'done' }
+    : { ...receipt, state: 'done', health: 'unhealthy', dataNotRestored: true };
+}
+
+async function start(page: Page, scenario: 'refusal' | 'foreign' | 'missing' = 'refusal') {
   const writes: unknown[] = [];
   const reads: unknown[] = [];
   await onOperations(page, ['HostingApplyTargets'], route => route.fulfill({
@@ -23,16 +34,15 @@ async function start(page: Page, foreign = false) {
   });
   await onOperations(page, ['HostingQueueBack'], route => {
     writes.push((route.request().postDataJSON() as { variables: unknown }).variables);
-    if (writes.length === 1 && !foreign) {
+    if (writes.length === 1 && scenario === 'refusal') {
       return route.fulfill({ json: { errors: [{ message: refusal, extensions: { code: 'CONFLICT' } }] } });
     }
-    const queueApplicationBack = foreign ? { ...receipt, applicationId: 'different-application' } : receipt;
+    const queueApplicationBack = scenario === 'foreign' ? { ...receipt, applicationId: 'different-application' } : receipt;
     return route.fulfill({ json: { data: { queueApplicationBack } } });
   });
   await onOperations(page, ['HostingBackStatus'], route => {
     reads.push((route.request().postDataJSON() as { variables: unknown }).variables);
-    const applicationBack = reads.length === 1 ? { ...receipt, deviceId: 'other', state: 'done' }
-      : { ...receipt, state: 'done', health: 'unhealthy', dataNotRestored: true };
+    const applicationBack = statusAt(reads.length, scenario === 'missing');
     return route.fulfill({ json: { data: { applicationBack } } });
   });
   await page.goto('/hosting');
@@ -53,7 +63,16 @@ async function capture(panel: Locator, action: Locator, file: string, phone: boo
   await panel.page().screenshot({ path: test.info().outputPath(file + '.png'), animations: 'disabled', scale: 'css' });
   expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   await expect(action).toBeInViewport({ ratio: 1 });
-  if (phone) expect((await action.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  if (phone) {
+    // Firefox can lose precision subtracting fractional endpoints in Playwright's boundingBox.
+    const target = await action.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      const clear = [box.top + 1, box.bottom - 1].every(y => el.contains(document.elementFromPoint(box.x + box.width / 2, y)));
+      return { height: box.height, clear };
+    });
+    expect(target.height).toBeGreaterThanOrEqual(44);
+    expect(target.clear).toBe(true);
+  }
 }
 
 for (const [width, theme] of [[320, 'dark'], [390, 'light'], [800, 'light'], [1280, 'dark'], [1280, 'light']] as const) {
@@ -106,7 +125,7 @@ for (const [width, theme] of [[320, 'dark'], [390, 'light'], [800, 'light'], [12
 }
 
 test('H91 an uncertain queue receipt cannot be resubmitted by cancelling and reopening review', async ({ page }) => {
-  const { panel, open, queue, cancel, writes, reads } = await start(page, true);
+  const { panel, open, queue, cancel, writes, reads } = await start(page, 'foreign');
   await open.press('Enter');
   await queue.press('Enter');
   await expect(panel.getByRole('alert')).toContainText('different rollback receipt');
@@ -119,3 +138,45 @@ test('H91 an uncertain queue receipt cannot be resubmitted by cancelling and reo
   expect(writes).toEqual([{ applicationId }]);
   expect(reads).toEqual([]);
 });
+
+for (const [width, theme] of [[390, 'light'], [1280, 'dark']] as const) {
+  const phone = width < 768;
+  test.describe('H91 receipt identity at ' + String(width) + 'px', () => {
+    test.use({ viewport: { width, height: 844 }, hasTouch: phone });
+
+    test('a missing status and a different rollback on the same application keep the original receipt', async ({ page, watch }, info) => {
+      await page.addInitScript(value => localStorage.setItem('anima.theme', value), theme);
+      const { panel, open, queue, writes, reads } = await start(page, 'missing');
+      const activate = (button: Locator) => phone ? button.tap() : button.press('Enter');
+      await activate(open);
+      await activate(queue);
+      const alert = panel.getByRole('alert');
+      const status = panel.getByRole('status');
+      const retry = panel.getByRole('button', { name: 'Read rollback status again' });
+      for (const [shot, message] of [
+        ['missing', 'The rollback status is unavailable. Read the same receipt again.'],
+        ['mismatch', 'The Hub returned a different rollback receipt.'],
+      ] as const) {
+        await expect(alert).toHaveText(message);
+        await checkAlertContrast(alert);
+        await expect(status).toHaveText('Last observed. Queued for the device.');
+        await expect(panel).toContainText(receipt.id);
+        await expect(panel).not.toContainText(otherId);
+        await expect(queue).toHaveCount(0);
+        await expect(retry).toBeEnabled();
+        await capture(panel, retry, shot, phone);
+        await activate(retry);
+      }
+      await expect(status).toContainText('The application is healthy.');
+      await expect(status).toContainText('The data in its volumes was not brought back.');
+      await expect(alert).toHaveCount(0);
+      await expect(panel.getByRole('button')).toHaveCount(0);
+      await expect(panel).toContainText(receipt.id);
+      await status.evaluate(el => el.scrollIntoView({ block: 'center' }));
+      await page.screenshot({ path: info.outputPath('confirmed.png'), scale: 'css', animations: 'disabled' });
+      expect(reads).toEqual([{ id: receipt.id }, { id: receipt.id }, { id: receipt.id }]);
+      expect(writes).toEqual([{ applicationId }]);
+      expect(watch.pageErrors).toEqual([]);
+    });
+  });
+}
