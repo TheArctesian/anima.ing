@@ -198,6 +198,14 @@ it('H91: reads the same rollback receipt after a temporary refusal and rejects a
   flushSync();
   expect(document.body.textContent).toContain('The application is healthy.');
   expect(document.body.textContent).toContain('The data in its volumes was not brought back.');
+  button('Close').click();
+  flushSync();
+  await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull());
+  button('Deploy Compose').click();
+  flushSync();
+  expect(document.body.textContent).toContain('back-1');
+  expect(document.body.textContent).toContain('The data in its volumes was not brought back.');
+  expect(document.body.textContent).not.toContain('Go back to earlier images');
   expect(status.mock.calls).toEqual([['back-1'], ['back-1'], ['back-1']]);
   expect(queued).toHaveBeenCalledExactlyOnceWith(APPLICATION);
 });
@@ -270,7 +278,6 @@ it('H85 withholds a different queue receipt and never treats it as the submitted
   expect(queue).toHaveBeenCalledTimes(1);
 });
 
-
 it('H91 forgets a pending rollback when the account changes and ignores the late receipt', async () => {
   const queued = await applied(APPLICATION, true);
   let finish!: (value: Awaited<ReturnType<BackCalls['queue']>>) => void;
@@ -282,7 +289,7 @@ it('H91 forgets a pending rollback when the account changes and ignores the late
   expect(queued).toHaveBeenCalledExactlyOnceWith(APPLICATION);
   invalidateSession();
   flushSync();
-  expect(document.querySelector('[role="dialog"]')).toBeNull();
+  await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull());
   finish({ ok: true, value: {
     id: 'other-session', applicationId: APPLICATION, deviceId: 'm-pop', state: 'done',
     reason: null, health: 'healthy', dataNotRestored: true,
