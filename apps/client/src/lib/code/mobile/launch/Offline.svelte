@@ -56,6 +56,7 @@
 
 <style>
   details { min-inline-size: 0; overflow-wrap: anywhere; }
+  details > :is(div, button) { margin-block-start: var(--space-2); }
   div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
   summary, button { cursor: pointer; min-block-size: var(--target-min-touch); align-content: center; }
   button { color: var(--text); background: var(--surface-raised); font: inherit; padding-inline: var(--space-3); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); max-inline-size: 100%; overflow-wrap: anywhere; }

@@ -56,7 +56,7 @@ test.describe('Android offline computer recovery', () => {
         wakes.push(variables.deviceId);
         return route.fulfill({ json: unavailable });
       }
-      if (query.includes('MobileRemoteTargets') && wakes.length && !ready) return route.fulfill({ json: unavailable });
+      if (query.includes('agentThreadStartTargets') && wakes.length && !ready) return route.fulfill({ json: unavailable });
       if (query.includes('MobileRemoteStart')) starts++;
       return route.fallback();
     });
@@ -113,7 +113,8 @@ test.describe('iPhone first prompt recovery', () => {
     await expect(page.getByText('Thread started on the computer.')).toBeVisible();
     await expect.poll(() => reads.length).toBeGreaterThan(0);
     const retry = page.getByRole('button', { name: 'Check first prompt' });
-    await expect(retry).toBeEnabled({ timeout: 3000 });
+    await expect(page.getByText('The hub could not confirm whether the first prompt arrived.')).toBeVisible();
+    await expect(retry).toBeEnabled();
     await capture(page, retry, 'receipt-unavailable');
     recovered = true;
     await retry.tap();
