@@ -9,21 +9,23 @@ async function clearEdges(target: Locator) {
   })).toBe(true);
 }
 
-export async function checkReview(panel: Locator) {
+export async function checkReview(panel: Locator, kind: string, destination: string) {
   const page = panel.page();
-  const warning = panel.getByText(/UDP requires a direct network path/);
+  const details = kind === 'Redirect'
+    ? [panel.getByText(destination, { exact: true }), panel.getByText(/The route starts pending/)]
+    : [panel.getByText(/UDP requires a direct network path/)];
   const edit = page.getByRole('button', { name: 'Back to edit' });
   const add = page.getByRole('button', { name: 'Add route', exact: true });
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: test.info().outputPath('first-review.png'), scale: 'css', animations: 'disabled' });
-  for (const item of [panel.getByRole('heading'), warning, edit, add]) await clearEdges(item);
+  for (const item of [panel.getByRole('heading'), ...details, edit, add]) await clearEdges(item);
   for (const action of [edit, add]) expect((await action.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   const size = await page.evaluate(() => {
     const previous = document.documentElement.style.fontSize;
     document.documentElement.style.fontSize = '200%';
     return previous;
   });
-  for (const item of [warning, edit, add]) {
+  for (const item of [...details, edit, add]) {
     await item.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await clearEdges(item);
   }

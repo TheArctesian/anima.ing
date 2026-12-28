@@ -131,7 +131,7 @@ for (const [width, kind] of [[320, 'UDP stream'], [390, 'Redirect'], [1280, 'TCP
         await expect(panel.getByText(text, { exact: true })).toBeVisible();
       }
       if (udp) await expect(panel).toContainText('UDP requires a direct network path');
-      if (udp) await checkReview(panel);
+      if (width < 768) await checkReview(panel, kind, destination);
       await capture(panel, 'review');
       expect(writes).toEqual([]);
       const submit = page.getByRole('button', { name: 'Add route', exact: true });
@@ -188,6 +188,35 @@ test('H21: Web route locks the draft until the hub answers and restores editing 
 });
 
 test.describe('Web route on a phone', () => {
+  test.use({ viewport: { width: 320, height: 700 }, hasTouch: true });
+  test('H21: a delayed Web refusal leaves focus on main navigation and preserves the draft', async ({ page, watch }, info) => {
+    const { writes, sending } = await openForm(page, false);
+    const target = page.getByRole('radio', { name: new RegExp(app) });
+    const name = page.getByLabel('Name', { exact: true });
+    const devices = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Devices' });
+    await target.check();
+    await name.fill('wiki.example.test');
+    await name.press('Enter');
+    try {
+      await expect(name).toBeDisabled();
+      await expect.poll(() => writes.length).toBe(1);
+      await devices.focus();
+      await expect(devices).toBeFocused();
+    } finally {
+      sending.resolve();
+    }
+    await expect(page.getByText(conflict)).toBeVisible();
+    await expect(name).toBeEnabled();
+    await expect(name).toHaveValue('wiki.example.test');
+    await expect(target).toBeChecked();
+    await expect(devices).toBeFocused();
+    await page.screenshot({ path: info.outputPath('navigation-refusal.png'), scale: 'css' });
+    expect(writes).toHaveLength(1);
+    expect(watch.pageErrors).toEqual([]);
+  });
+});
+
+test.describe('Web route correction on a phone', () => {
   test.use({ viewport: { width: 320, height: 700 }, hasTouch: true });
   test('H21: submit from Name, recover focus after refusal and open the corrected route', async ({ page, watch }) => {
     const { writes, sending } = await openForm(page, false);
