@@ -36,6 +36,7 @@
     box-sizing: border-box;
     block-size: 100%;
     overflow: auto;
+    scroll-padding-block: var(--space-2);
     padding: var(--space-2) var(--space-3);
     border-block-start: var(--border-thin) solid var(--border-subtle);
     font-size: var(--code-text-meta);
