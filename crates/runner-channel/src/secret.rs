@@ -1,5 +1,5 @@
 //! The values of a run that must never reach a log (LOG-007, K12 Sections 5.4 and 7.2): the plain
-//! sign-in, the git token and the prompt. None of these types has `Debug`, `Display`, `Clone` or
+//! sign-in, the git token, the prompt and the codes of a sign-in of the hub. None of these types has `Debug`, `Display`, `Clone` or
 //! `Serialize`; each wipes its bytes on drop. A message that holds one writes it through the
 //! `serialize_with` functions of this module, into a frame buffer that is itself wiped.
 
@@ -108,6 +108,32 @@ impl Prompt {
     }
 }
 
+/// The largest code of a sign-in of the hub (K12 Section 8.4).
+pub const LOGIN_CODE_LARGEST: usize = 1024;
+
+/// A code of a sign-in of the hub (K12 Section 8.4): the one that a vendor shows to a person, or
+/// the one that the program shows for the page of the vendor. One line of plain characters.
+pub struct LoginCode(Zeroizing<String>);
+
+impl LoginCode {
+    /// Takes the code, or `None` when it is empty, over 1,024 characters or holds a character
+    /// other than `A-Z a-z 0-9 _ . ~ # -`, so it can never add a line to the input of a program.
+    #[must_use]
+    pub fn new(text: Zeroizing<String>) -> Option<Self> {
+        ((1..=LOGIN_CODE_LARGEST).contains(&text.len())
+            && text
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"_.~#-".contains(&b)))
+        .then_some(Self(text))
+    }
+
+    /// The code. Never log, print or keep a copy of it.
+    #[must_use]
+    pub fn expose(&self) -> &str {
+        &self.0
+    }
+}
+
 /// The serde form of a [`SignIn`]: standard base64 of 1 to 65,536 bytes.
 pub mod sign_in_base64 {
     use super::{Deserializer, Serializer, SignIn, Zeroizing, decode_base64, encode_base64};
@@ -159,6 +185,24 @@ pub mod prompt_text {
     pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Prompt, D::Error> {
         let text: Zeroizing<String> = owned_text(deserializer)?;
         Prompt::new(text).ok_or_else(|| serde::de::Error::custom("prompt size"))
+    }
+}
+
+/// The serde form of a [`LoginCode`]: a string.
+pub mod login_code_text {
+    use super::{Deserializer, LoginCode, Serializer, Zeroizing, owned_text};
+
+    /// # Errors
+    /// Never for a string serializer.
+    pub fn serialize<S: Serializer>(value: &LoginCode, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(value.expose())
+    }
+
+    /// # Errors
+    /// Not a string of 1 to 1,024 plain characters.
+    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<LoginCode, D::Error> {
+        let text: Zeroizing<String> = owned_text(deserializer)?;
+        LoginCode::new(text).ok_or_else(|| serde::de::Error::custom("login code"))
     }
 }
 

@@ -4,7 +4,7 @@
 //! to `runner` alone, so no GraphQL type, MCP tool, log line, error or event can reach them. The
 //! type implements no `Debug`, `Display`, `Clone`, `Serialize` or `PartialEq`. The sealed form
 //! is made with the credential key of the hub ([`Vault`]), bound to the program and to the node
-//! that the copy came from, so a sealed value moved to a different row does not open.
+//! that the copy came from (or to the hub, for a sign-in that the hub made itself, IT-3), so a sealed value moved to a different row does not open.
 
 use crate::{
     fleet::{
@@ -32,7 +32,7 @@ pub enum Refused {
 pub struct SignIn(Secret);
 
 impl SignIn {
-    /// Takes the bytes that a node sent.
+    /// Takes the bytes that a node or the runner sent.
     ///
     /// # Errors
     /// [`Refused`] for an empty sign-in or one larger than [`LARGEST`].
@@ -50,14 +50,14 @@ impl SignIn {
         self.0.expose()
     }
 
-    /// Seals the sign-in for the row of `program`, copied from `device`.
+    /// Seals the sign-in for the row of `program`, copied from `device`, or made on the hub.
     ///
     /// # Errors
     /// [`credentials::Error::Random`] when the OS random source gives no nonce.
     pub(in crate::fleet::bots) fn seal(
         &self,
         vault: &Vault,
-        (program, device): (Program, DeviceId),
+        (program, device): (Program, Option<DeviceId>),
     ) -> Result<Sealed, credentials::Error> {
         vault.seal(&self.0, &context(program, device))
     }
@@ -71,12 +71,13 @@ impl SignIn {
 pub(in crate::fleet::bots::runner) fn open(
     vault: &Vault,
     sealed: &Sealed,
-    (program, device): (Program, DeviceId),
+    (program, device): (Program, Option<DeviceId>),
 ) -> Result<SignIn, credentials::Error> {
     vault.open(sealed, &context(program, device)).map(SignIn)
 }
 
-/// `bots.hub_sign_ins:<program>:<device>`.
-fn context(program: Program, device: DeviceId) -> Vec<u8> {
-    format!("{CONTEXT}:{}:{device}", program.as_str()).into_bytes()
+/// `bots.hub_sign_ins:<program>:<device>`, or `:hub` for a sign-in that the hub made itself.
+fn context(program: Program, device: Option<DeviceId>) -> Vec<u8> {
+    let from = device.map_or_else(|| "hub".to_owned(), |device| device.to_string());
+    format!("{CONTEXT}:{}:{from}", program.as_str()).into_bytes()
 }

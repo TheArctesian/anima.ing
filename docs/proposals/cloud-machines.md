@@ -450,7 +450,8 @@ only the CLI tool's own context on the person's computer (see "Conflicts that ne
 
 - **Where.** The crate `crates/providers/cloud-servers` speaks to the providers. The hub domain is
   `crates/hub/src/fleet/cloud_servers`. The commands are `anima cloud account` and `anima cloud server`. The client has
-  "Add device", "Server in your own cloud", on each platform.
+  "Add device", "Server in your own cloud", on each platform. Since task IT-1 of
+  [extensions-plan.md](../plans/extensions-plan.md) the accounts are in Settings > Integrations (ITG-011).
 - **The size.** Only x86 types are offered, because the daemon is released for `linux-x86_64`.
 - **Limit.** The hub sends at most 10 orders a minute. CVM-031 adds the limits of an account.
 - **What stays on the machine.** Cloud-init and the metadata address of the provider keep the user data with the
