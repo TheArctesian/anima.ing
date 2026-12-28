@@ -11,6 +11,9 @@
   let name = $state('');
   let phase = $state<'loading' | 'ready' | 'failed' | 'unserved'>('loading');
   let problem = $state('');
+  const refusalId = $props.id();
+  let refusal = $state<{ program: AgentTerms['program']; message: string } | null>(null);
+  const failedRow = $derived(rows.find(row => row.program === refusal?.program));
   let busy = $state(false);
 
   async function load(): Promise<void> {
@@ -36,6 +39,7 @@
   async function change(row: AgentTerms): Promise<void> {
     if (busy) return;
     busy = true;
+    refusal = null;
     const at = { device: deviceId, program: row.program };
     if (row.confirmedAt == null) {
       await askTerms(terms, at, row, name);
@@ -43,7 +47,7 @@
     } else {
       const result = await terms.answer(at, row.revision, 'withdraw');
       await load();
-      if (!result.ok) problem = result.error.message;
+      if (!result.ok) refusal = { program: row.program, message: result.error.message };
     }
     busy = false;
   }
@@ -62,10 +66,17 @@
             <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the page of the vendor's terms, not a route of this app -->
             <span class="detail">{VERDICTS[row.verdict]} by its terms · <a href={row.url} target="_blank" rel="noreferrer">{row.vendor}’s terms</a>, checked {checkedOn(row.checkedOn)}</span>
           </span>
-          <FormButton size="sm" disabled={busy} aria-label="{row.confirmedAt == null ? 'Confirm' : 'Withdraw'} {AGENT_NAMES[row.program]}" onclick={() => void change(row)}>{row.confirmedAt == null ? 'Confirm' : 'Withdraw'}</FormButton>
+          <FormButton size="sm" reflow aria-disabled={busy} aria-describedby={row === failedRow ? refusalId : undefined}
+            aria-label="{row.confirmedAt == null ? 'Confirm' : 'Withdraw'} {AGENT_NAMES[row.program]}" onclick={() => void change(row)}>{row.confirmedAt == null ? 'Confirm' : 'Withdraw'}</FormButton>
+          {#if row === failedRow && refusal}
+            <p id={refusalId} class="message" role="status">{refusal.message}</p>
+          {/if}
         </li>
       {/each}
     </ul>
+    {#if refusal && !failedRow}
+      <p class="message" role="status">{refusal.message}</p>
+    {/if}
     {#if problem}
       <p class="message" role="status">
         {problem}
@@ -76,6 +87,12 @@
 {/if}
 
 <style>
+  .overview-card {
+    container-type: inline-size;
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
+  }
+
   .lead,
   .message {
     margin: 0;
@@ -84,7 +101,9 @@
   }
 
   .message {
+    flex-basis: 100%;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-3);
   }
@@ -99,6 +118,7 @@
 
   li {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-3);
     min-block-size: var(--space-12);
@@ -116,6 +136,11 @@
     flex-direction: column;
     gap: var(--space-1);
     min-inline-size: 0;
+  }
+
+  @container (width < 18rem) {
+    .what { flex-basis: 100%; }
+    li :global(button) { inline-size: 100%; }
   }
 
   .name {

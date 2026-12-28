@@ -57,3 +57,5 @@
 
 - Compared: `6fc28827b3246d9b47e16357e0227320c75410a0` (2026-12-26, BLD-080). After the rename keyboard changes landed, both WebKit captures of the release navigator still match the dark and light references byte for byte. All six keyboard cases passed in WebKit, Chromium and Firefox.
 - Compared: `f8013acf8ffb0fdb47e86213c000ea30808e5a62` (2026-12-27, TH157), in WebKit in dark at 390 and 1280 px with made-up data, and by source: Device details has one more card, Agents, between About and Work, only for a device whose metrics come from its daemon. [Frame 8 of the device overview](../device-overview-v2/index.html) draws it; this mockup does not. The other cards and the header are unchanged.
+
+- Compared: `1c40b01ecf76a7bd41b53a1d9380b08f97ebded3` (2026-12-28, DS-14). Compared the device workspace by source. The card grid and wrapping rules are scoped to Agents. The workspace chrome and storage rows are unchanged.
