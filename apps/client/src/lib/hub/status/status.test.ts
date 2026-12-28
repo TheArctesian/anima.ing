@@ -28,6 +28,10 @@ describe('nextStatus', () => {
     expect(nextStatus(at(from), signal, NOW)).toEqual({ connection, lastContactAt });
   });
 
+  it('NET-004: a refused token still counts as contact', () => {
+    expect(nextStatus(INITIAL_STATUS, 'refused', NOW)).toEqual({ connection: 'connected', lastContactAt: NOW });
+  });
+
   it('FND-007: the oldest copy shown is kept, a failure keeps it, and an answer ends it and counts that', () => {
     const shown = withCopyShown(withCopyShown(at('unreachable'), NOW), EARLIER);
     expect(withCopyShown(shown, NOW).copyFrom).toEqual(EARLIER);
