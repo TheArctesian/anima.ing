@@ -13,8 +13,6 @@ const ISOLATION: &[&str] = &[
     "--restart=no",
     "--oom-score-adj=500",
     "--tmpfs",
-    "/tmp:rw,nosuid,nodev,size=268435456",
-    "--tmpfs",
     "/run:rw,nosuid,nodev,size=67108864",
     "--tmpfs",
     "/run/anima:rw,nosuid,nodev,noexec,size=1048576,uid=1000,gid=1000,mode=0755",
@@ -23,6 +21,16 @@ const ISOLATION: &[&str] = &[
     "--tmpfs",
     "/run/anima-claude:rw,nosuid,nodev,noexec,size=67108864,uid=1000,gid=1000,mode=0700",
 ];
+
+const LEAST_TEMPORARY_BYTES: u64 = 256 * 1024 * 1024;
+
+/// The mount of `/tmp`. It holds memory of the workspace, so it takes a quarter of that memory
+/// at most, and not less than 256 MiB. The runner gives each agent a `TMPDIR` on disk; only the
+/// programs that name `/tmp` themselves write here.
+fn temporary(memory_bytes: u64) -> String {
+    let size = (memory_bytes / 4).max(LEAST_TEMPORARY_BYTES);
+    format!("--tmpfs=/tmp:rw,nosuid,nodev,size={size}")
+}
 
 /// The socat address of the runner's owner ingress: an abstract name in the workspace network
 /// namespace, which only the runner holds, so a process of the agent's uid cannot replace it.
@@ -109,6 +117,7 @@ async fn create_container(state: &Record, digest: &str) -> Result<String> {
     let home = record::home(state.workspace);
     let mount = format!("type=bind,source={},target=/home/agent", home.display());
     let memory = resources.memory_bytes.to_string();
+    let temporary = temporary(resources.memory_bytes);
     let cpus = format!(
         "{}.{:03}",
         resources.cpu_millis / 1000,
@@ -133,6 +142,7 @@ async fn create_container(state: &Record, digest: &str) -> Result<String> {
         "--dns=1.1.1.1",
         "--dns=1.0.0.1",
         "--cgroup-parent=anima-agents.slice",
+        &temporary,
         "--memory",
         &memory,
         "--memory-swap",
@@ -251,4 +261,23 @@ async fn runner_ready(container: &str) -> bool {
             })
         })
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_temporary_folder_follows_the_memory_of_the_workspace() {
+        const GIB: u64 = 1024 * 1024 * 1024;
+        assert_eq!(
+            temporary(8 * GIB),
+            format!("--tmpfs=/tmp:rw,nosuid,nodev,size={}", 2 * GIB)
+        );
+        assert_eq!(
+            temporary(GIB / 4),
+            "--tmpfs=/tmp:rw,nosuid,nodev,size=268435456",
+            "a small workspace keeps the least size"
+        );
+    }
 }
