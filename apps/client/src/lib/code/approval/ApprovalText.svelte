@@ -1,13 +1,15 @@
 <script lang="ts">
   import FormButton from '$lib/forms/FormButton.svelte';
+  import SourceCode from '../syntax/SourceCode.svelte';
   import { approvalPreview, visibleApprovalText } from './approval';
 
-  const { label, text }: { label: string; text: string } = $props();
+  const { label, text, patch = false }: { label: string; text: string; patch?: boolean } = $props();
   const id = $props.id();
   const normalized = $derived(text.replace(/\r\n?/gu, '\n'));
   const preview = $derived(approvalPreview(normalized));
   let openText = $state<string | null>(null);
   const expanded = $derived(openText === normalized);
+  const visible = $derived(visibleApprovalText(expanded || preview === normalized ? normalized : preview + '…'));
   const SCROLL_STEP = 40;
 
   function onkeydown(event: KeyboardEvent & { currentTarget: HTMLElement }): void {
@@ -21,7 +23,7 @@
 
 <div class="detail">
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (the focused detail scrolls with the arrow keys) -->
-  <code {id} tabindex="0" role="group" aria-label={label} data-own-keys {onkeydown}>{visibleApprovalText(expanded || preview === normalized ? normalized : preview + '…')}</code>
+  <code {id} class:preview={patch} tabindex="0" role="group" aria-label={label} data-own-keys {onkeydown}>{#if patch}<SourceCode text={visible} language="diff" />{:else}{visible}{/if}</code>
   {#if preview !== normalized}
     <FormButton size="sm" tone="ghost" aria-controls={id} aria-expanded={expanded} onclick={() => (openText = expanded ? null : normalized)}>{expanded ? 'Show less' : 'Show more'}</FormButton>
   {/if}
@@ -51,6 +53,8 @@
     scrollbar-width: thin;
     user-select: text;
   }
+
+  code.preview { background: var(--surface-sunken); }
 
   code:focus-visible {
     border-radius: var(--radius-sm);
