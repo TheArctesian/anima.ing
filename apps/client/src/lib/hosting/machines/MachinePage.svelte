@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import { resolve } from '$app/paths';
   import type { AddCalls } from '$lib/application-routes/adding/api';
   import RoutesSection from '$lib/application-routes/RoutesSection.svelte';
@@ -37,6 +38,21 @@
   let chosen = $state('');
   const sections = ['Applications', 'Models', 'Volumes', 'Routes'] as const;
 
+  let reading: HTMLDivElement | undefined = $state();
+  let failure: HTMLDivElement | undefined = $state();
+  let title: HTMLHeadingElement | undefined = $state();
+
+  function retry(event?: MouseEvent): void {
+    void store.load();
+    if (event?.detail === 0) void tick().then(() => reading?.focus());
+  }
+
+  // Leave focus alone if the user moved elsewhere while the lookup was pending.
+  $effect.pre(() => {
+    if (store.status === 'loading' || !reading?.matches(':focus')) return;
+    void tick().then(() => (title ?? failure?.querySelector('button'))?.focus());
+  });
+
   function install(): void {
     chosen = store.id;
     picking = true;
@@ -44,16 +60,16 @@
 </script>
 
 {#if store.status === 'failed'}
-  <ErrorState message={store.problem} onRetry={() => void store.load()} />
-{:else if store.machine === null}
-  <LoadingState label="Loading the machine" />
+  <div bind:this={failure}><ErrorState message={store.problem} onRetry={retry} /></div>
+{:else if store.machine === null || (store.status === 'loading' && store.problem !== '')}
+  <div tabindex="-1" bind:this={reading}><LoadingState label="Loading the machine" /></div>
 {:else}
   {@const machine = store.machine}
   <header class="head">
     <a href={resolve('/hosting/machines')}>← Machines</a>
     <div class="identity">
       <div class="line">
-        <h2>{machine.name}</h2>
+        <h2 tabindex="-1" bind:this={title}>{machine.name}</h2>
         <MachineStatus state={machine.state} />
       </div>
       <div class="line">
@@ -114,6 +130,28 @@
 {/if}
 
 <style>
+  @media (pointer: coarse), (max-width: 767.98px) {
+    .head a, .overview :global(.panel a) {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--target-min-touch);
+    }
+    .head :global(button), .overview :global(.panel button) {
+      min-block-size: var(--target-min-touch);
+      max-inline-size: 100%;
+      block-size: auto;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .identity :global(.report time) { white-space: normal; }
+
+  :global(:root[data-font-ui='opendyslexic']) .head :is(a, h2, :global(button)),
+  :global(:root[data-font-ui='opendyslexic']) .overview :global(.panel :is(h3, dt, dd, button)) {
+    line-height: var(--leading-relaxed);
+  }
+
   .overview {
     container-type: inline-size;
     display: grid;
@@ -152,6 +190,7 @@
 
   .identity {
     flex: 1 1 20rem;
+    grid-template-columns: minmax(0, 1fr);
     display: grid;
     gap: var(--space-1);
     min-inline-size: 0;
