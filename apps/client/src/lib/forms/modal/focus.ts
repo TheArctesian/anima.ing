@@ -1,6 +1,12 @@
-export const FOCUSABLE = 'a[href], button, input:not([type="hidden"]), select, textarea, [tabindex]';
+export const FOCUSABLE = 'a[href], button, input:not([type="hidden"]), select, textarea, details > summary:first-of-type, [tabindex]';
 
 function reachable(element: HTMLElement): boolean {
+  // A closed disclosure exposes only its first summary, including inside another disclosure.
+  let closed = element.parentElement?.closest('details:not([open])');
+  while (closed) {
+    if (!closed.querySelector(':scope > summary')?.contains(element)) return false;
+    closed = closed.parentElement?.closest('details:not([open])');
+  }
   return (
     element.tabIndex >= 0 &&
     !element.matches(':disabled') &&
