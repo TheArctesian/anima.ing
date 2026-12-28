@@ -8,7 +8,10 @@ test('HSE-008: the Compose project keeps keyboard focus through expansion and co
   const project = page.getByRole('button', { name: 'tracks', exact: true });
   const worker = page.getByRole('link', { name: 'tracks-worker-1', exact: true });
   await expect(project).toHaveAttribute('aria-expanded', 'false');
-  await project.focus();
+  await project.press('Tab');
+  await expect(project).not.toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(project).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(project).toHaveAttribute('aria-expanded', 'true');
   await expect(worker).toBeVisible();
