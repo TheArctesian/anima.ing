@@ -108,6 +108,16 @@ for (const [device, userAgent] of [['Android', ANDROID], ['iPhone', IPHONE]] as 
       });
       expect(spare, 'All displays must fit before the arrow').toBeGreaterThanOrEqual(0);
       await page.screenshot({ path: info.outputPath('rotated-menu.png'), animations: 'disabled', scale: 'css' });
+      // Just above the icon breakpoint, keep all six controls usable alongside the full label.
+      await page.setViewportSize({ width: 530, height: 320 });
+      const controls = bar.locator('button, select, input');
+      await expect(controls).toHaveCount(6);
+      for (const control of await controls.all()) {
+        await expect(control).toBeInViewport({ ratio: 0.99 });
+        expect((await control.boundingBox())?.width).toBeGreaterThanOrEqual(44);
+      }
+      await expect(items.last()).toBeFocused();
+      await page.screenshot({ path: info.outputPath('narrow-landscape.png'), animations: 'disabled', scale: 'css' });
       await page.keyboard.press('Escape');
       await expect(menu).toHaveCount(0);
       await expect(keys).toBeFocused();
