@@ -1,4 +1,5 @@
 mod marks;
+mod question;
 pub use marks::{HistoryQuery, MarkMutation};
 mod remote;
 /// The K1 enum `AgentThreadLaunchProgram`, which the bots of Code also name (TH189).
@@ -15,7 +16,7 @@ use uuid::Uuid;
 
 use super::{
     model::{Entry, Filter, Question, Summary},
-    question, store,
+    store,
 };
 use crate::{
     api_errors::{FieldError, internal, invalid, pool},

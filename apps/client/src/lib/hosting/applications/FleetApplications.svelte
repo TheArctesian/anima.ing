@@ -47,6 +47,11 @@
     store.open = key && key !== selection?.row.key ? [key] : [];
     store.pane?.store.close();
   }
+  function closeRow(button: HTMLButtonElement): void {
+    // This control disappears on close. The row heading remains in the tab order.
+    button.closest('tr')?.querySelector<HTMLButtonElement>('th button')?.focus();
+    select();
+  }
   function move(step: number): void {
     select(rows[index + step]?.row.key);
   }
@@ -127,7 +132,7 @@
           <td class="links">
             {#if containers && open}
               <button type="button" aria-expanded="true" aria-label="Close details for {row.name} on {machine}"
-                onclick={() => select()}>Close details</button>
+                onclick={(event) => closeRow(event.currentTarget)}>Close details</button>
             {:else if containers && single}
               {@render controls(group, single)}
             {:else}
