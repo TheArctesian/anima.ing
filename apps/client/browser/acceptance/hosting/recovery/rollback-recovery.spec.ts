@@ -255,8 +255,12 @@ test.describe('H91 closing Deploy Compose during queue', () => {
         await launch.tap();
         await expect(queue).toHaveAttribute('aria-busy', 'true', { timeout: 2000 });
         await expect(queue).toBeDisabled();
+        await expect(dialog).toHaveCSS('opacity', '1');
         await capture('pending');
-        if (scenario === 'internal') await close.tap();
+        if (scenario === 'internal') {
+          await close.tap();
+          await expect(dialog).toHaveCount(0);
+        }
       } finally {
         release();
       }
@@ -273,6 +277,8 @@ test.describe('H91 closing Deploy Compose during queue', () => {
       await close.tap();
       await expect(dialog).toHaveCount(0);
       await launch.tap();
+      await expect(dialog).toHaveCSS('opacity', '1');
+      await expect(panel.getByRole('alert')).toContainText(scenario === 'internal' ? 'Check application History' : 'Read the same receipt again');
       await expect(open).toHaveCount(0);
       await capture('retained');
       await switchApply(page, otherId);
