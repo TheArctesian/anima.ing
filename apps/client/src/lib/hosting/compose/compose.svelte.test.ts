@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { invalidateSession } from '$lib/access/session';
 import { installAnimations } from '$lib/forms/animations.fixture';
 import { fakeHosting } from '../hosting.fixture';
 import ComposeApply from './ComposeApply.svelte';
@@ -267,4 +268,30 @@ it('H85 withholds a different queue receipt and never treats it as the submitted
   flushSync();
   expect(button('Queue apply')).toBeTruthy();
   expect(queue).toHaveBeenCalledTimes(1);
+});
+
+
+it('H91 forgets a pending rollback when the account changes and ignores the late receipt', async () => {
+  const queued = await applied(APPLICATION, true);
+  let finish!: (value: Awaited<ReturnType<BackCalls['queue']>>) => void;
+  queued.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+  button('Go back to earlier images').click();
+  flushSync();
+  button('Queue image rollback').click();
+  flushSync();
+  expect(queued).toHaveBeenCalledExactlyOnceWith(APPLICATION);
+  invalidateSession();
+  flushSync();
+  expect(document.querySelector('[role="dialog"]')).toBeNull();
+  finish({ ok: true, value: {
+    id: 'other-session', applicationId: APPLICATION, deviceId: 'm-pop', state: 'done',
+    reason: null, health: 'healthy', dataNotRestored: true,
+  } });
+  await Promise.resolve();
+  button('Deploy Compose').click();
+  await Promise.resolve();
+  flushSync();
+  expect(document.body.textContent).not.toContain('Deployment receipt');
+  expect(document.body.textContent).not.toContain('other-session');
+  expect(document.body.textContent).not.toContain('Go back to earlier images');
 });

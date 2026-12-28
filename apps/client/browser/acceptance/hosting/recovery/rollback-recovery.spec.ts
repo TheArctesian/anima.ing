@@ -22,7 +22,7 @@ function statusAt(read: number, missing: boolean) {
     : { ...receipt, state: 'done', health: 'unhealthy', dataNotRestored: true };
 }
 
-async function start(page: Page, scenario: 'refusal' | 'foreign' | 'missing' | 'lost' | 'internal' | 'malformed' = 'refusal') {
+async function start(page: Page, scenario: 'refusal' | 'foreign' | 'missing' | 'lost' | 'internal' | 'malformed' = 'refusal', held?: Promise<void>) {
   const writes: unknown[] = [];
   const reads: unknown[] = [];
   await onOperations(page, ['HostingApplyTargets'], route => route.fulfill({
@@ -32,8 +32,9 @@ async function start(page: Page, scenario: 'refusal' | 'foreign' | 'missing' | '
     expect((route.request().postDataJSON() as { variables: unknown }).variables).toEqual({ id: apply.id });
     return route.fulfill({ json: { data: { applicationApply: apply } } });
   });
-  await onOperations(page, ['HostingQueueBack'], route => {
+  await onOperations(page, ['HostingQueueBack'], async route => {
     writes.push((route.request().postDataJSON() as { variables: unknown }).variables);
+    await held;
     if (scenario === 'lost') return route.abort('failed');
     if (scenario === 'malformed') return route.fulfill({ json: { data: { queueApplicationBack: null } } });
     if (scenario === 'internal') return route.fulfill({ json: { errors: [{ message: 'Unexpected failure.', extensions: { code: 'INTERNAL' } }] } });
@@ -231,4 +232,73 @@ for (const [width, scenario] of [[390, 'lost'], [1280, 'internal'], [320, 'malfo
       expect(watch.pageErrors).toEqual([]);
     });
   });
+}
+
+test.describe('H91 closing Deploy Compose during queue', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  for (const scenario of ['internal', 'missing'] as const) {
+    test('retain the ' + scenario + ' result across dialog close and a different apply', async ({ page, watch }, info) => {
+      let release!: () => void;
+      const held = new Promise<void>(resolve => { release = resolve; });
+      const { panel, open, queue, writes, reads } = await start(page, scenario, held);
+      const dialog = page.getByRole('dialog', { name: 'Deploy Compose' });
+      const close = dialog.getByRole('button', { name: 'Close', exact: true });
+      const launch = page.getByRole('button', { name: 'Deploy Compose' });
+      const capture = (name: string) => page.screenshot({ path: info.outputPath(name + '.png'), scale: 'css', animations: 'disabled' });
+      try {
+        await open.tap();
+        await queue.tap();
+        await expect.poll(() => writes.length).toBe(1);
+        await close.tap();
+        await expect(dialog).toHaveCount(0);
+        await launch.tap();
+        await expect(queue).toHaveAttribute('aria-busy', 'true', { timeout: 2000 });
+        await expect(queue).toBeDisabled();
+        await capture('pending');
+        if (scenario === 'internal') await close.tap();
+      } finally {
+        release();
+      }
+      if (scenario === 'internal') {
+        await expect(dialog).toHaveCount(0);
+        await launch.tap();
+        await expect(panel.getByRole('alert')).toContainText('Check application History');
+        await expect(queue).toBeDisabled();
+      } else {
+        await expect(panel).toContainText(receipt.id);
+        await expect(panel.getByRole('alert')).toContainText('Read the same receipt again');
+        await expect(queue).toHaveCount(0);
+      }
+      await close.tap();
+      await expect(dialog).toHaveCount(0);
+      await launch.tap();
+      await expect(open).toHaveCount(0);
+      await capture('retained');
+      await switchApply(page, otherId);
+      await expect(open).toBeVisible();
+      await open.tap();
+      await expect(queue).toBeEnabled();
+      await switchApply(page, apply.id);
+      if (scenario === 'internal') await expect(queue).toBeDisabled();
+      else await expect(panel).toContainText(receipt.id);
+      await expect(open).toHaveCount(0);
+      expect(writes).toEqual([{ applicationId }]);
+      expect(reads).toEqual(scenario === 'internal' ? [] : [{ id: receipt.id }]);
+      expect(watch.pageErrors).toEqual([]);
+    });
+  }
+});
+
+async function switchApply(page: Page, id: string) {
+  await onOperations(page, ['HostingApplyStatus'], route => {
+    expect((route.request().postDataJSON() as { variables: unknown }).variables).toEqual({ id });
+    return route.fulfill({ json: { data: { applicationApply: { ...apply, id } } } });
+  });
+  const dialog = page.getByRole('dialog', { name: 'Deploy Compose' });
+  await dialog.getByRole('button', { name: 'New apply' }).tap();
+  await dialog.getByText('Track an apply').tap();
+  await dialog.getByRole('textbox', { name: 'Apply ID' }).fill(id);
+  await dialog.getByRole('button', { name: 'Check status' }).tap();
+  await expect(dialog.getByRole('region', { name: 'Deployment receipt' })).toContainText(id);
 }

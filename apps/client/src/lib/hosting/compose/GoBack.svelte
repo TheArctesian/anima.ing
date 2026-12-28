@@ -1,31 +1,32 @@
 <script lang="ts">
-  import { onDestroy, tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
+  import type { RollbackAttempt } from './deployment/rollbacks.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import { queueReceipt } from './deployment/receipt';
   import { backEnded, backMessage, type BackCalls, type BackStatus } from './api';
 
   interface Props {
     calls: BackCalls;
+    attempt: RollbackAttempt;
     applicationId: string;
     deviceId: string;
     onRestored: (deviceId: string) => void;
   }
 
-  const { calls, applicationId, deviceId, onRestored }: Props = $props();
+  const props: Props = $props();
+  // Keyed by attempt. A late answer must never use the next apply's props.
+  const { calls, attempt, applicationId, deviceId, onRestored } = untrack(() => props);
   let panel = $state<HTMLElement>();
-  let reviewing = $state(false);
-  let queueUncertain = $state(false);
+  let reviewing = $state(untrack(() => attempt.sending || attempt.uncertain || attempt.problem !== ''));
   let reviewHeading = $state<HTMLElement>();
-  let back = $state.raw<BackStatus | null>(null);
-  let sending = $state(false);
-  let reading = $state(false);
-  let problem = $state('');
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let gone = false;
+  const back = $derived(attempt.back);
 
-  onDestroy(() => {
-    gone = true;
-    clearTimeout(timer);
+  // Only poll while mounted. A queue or receipt read already in flight can finish while closed.
+  $effect(() => {
+    if (!back || backEnded(back) || attempt.reading || attempt.problem !== '') return;
+    const id = back.id;
+    const timer = setTimeout(() => void read(id), 2500);
+    return () => clearTimeout(timer);
   });
 
   async function review(): Promise<void> {
@@ -36,7 +37,7 @@
 
   async function cancel(): Promise<void> {
     reviewing = false;
-    if (!queueUncertain) problem = '';
+    if (!attempt.uncertain) attempt.problem = '';
     await tick();
     panel?.querySelector('button')?.focus();
   }
@@ -46,15 +47,15 @@
   }
 
   async function goBack(button: HTMLButtonElement): Promise<void> {
-    if (!reviewing || sending || queueUncertain || back !== null) return;
-    sending = true;
-    problem = '';
+    if (!reviewing || attempt.sending || attempt.uncertain || back !== null) return;
+    attempt.sending = true;
+    attempt.problem = '';
     const answer = await calls.queue(applicationId);
-    sending = false;
-    if (gone) return;
+    attempt.sending = false;
+    if (!attempt.active) return;
     // Use the same explicit refusal codes as Compose deployment. A lost answer may hide an accepted request.
     if (!answer.ok && queueReceipt(answer, { applicationId, deviceId }) !== null) {
-      problem = answer.error.message;
+      attempt.problem = answer.error.message;
       return;
     }
     if (!answer.ok || !matches(answer.value)) {
@@ -67,8 +68,8 @@
 
   async function unconfirmed(button: HTMLButtonElement, target: BackStatus | null): Promise<void> {
     const focused = button.matches(':focus');
-    queueUncertain = true;
-    problem = target
+    attempt.uncertain = true;
+    attempt.problem = target
       ? 'The Hub returned a different rollback receipt. Check the application before trying again.'
       : 'The Hub did not confirm this rollback. Check application History before trying again.';
     await tick();
@@ -76,35 +77,25 @@
   }
 
   function show(value: BackStatus): void {
-    back = value;
+    attempt.back = value;
     if (value.state === 'done') onRestored(value.deviceId);
-    later();
-  }
-
-  function later(): void {
-    clearTimeout(timer);
-    if (back !== null && !backEnded(back)) {
-      const id = back.id;
-      timer = setTimeout(() => void read(id), 2500);
-    }
   }
 
   async function read(id: string): Promise<void> {
-    if (reading || back?.id !== id || backEnded(back)) return;
-    clearTimeout(timer);
-    reading = true;
+    if (attempt.reading || back?.id !== id || backEnded(back)) return;
+    attempt.reading = true;
     const answer = await calls.status(id);
-    reading = false;
-    if (gone) return;
+    attempt.reading = false;
+    if (!attempt.active) return;
     if (!answer.ok || answer.value === null) {
-      problem = 'The rollback status is unavailable. Read the same receipt again.';
+      attempt.problem = 'The rollback status is unavailable. Read the same receipt again.';
       return;
     }
     if (answer.value.id !== id || !matches(answer.value)) {
-      problem = 'The Hub returned a different rollback receipt.';
+      attempt.problem = 'The Hub returned a different rollback receipt.';
       return;
     }
-    problem = '';
+    attempt.problem = '';
     show(answer.value);
   }
 </script>
@@ -119,8 +110,8 @@
       </dl>
       <p>Use the earlier images kept on this device. Volumes keep their current data, which may be incompatible with the earlier version.</p>
       <div class="actions">
-        <FormButton size="sm" disabled={sending} onclick={() => void cancel()}>Cancel rollback</FormButton>
-        <FormButton size="sm" tone="primary" busy={sending} disabled={queueUncertain} onclick={(event) => void goBack(event.currentTarget)}>Queue image rollback</FormButton>
+        <FormButton size="sm" disabled={attempt.sending} onclick={() => void cancel()}>Cancel rollback</FormButton>
+        <FormButton size="sm" tone="primary" busy={attempt.sending} disabled={attempt.uncertain} onclick={(event) => void goBack(event.currentTarget)}>Queue image rollback</FormButton>
       </div>
     {:else}
       <h3>Image rollback</h3>
@@ -129,15 +120,15 @@
     {/if}
   {:else}
     <h3>Rollback receipt</h3>
-    <p role="status">{problem !== '' ? 'Last observed. ' : ''}{backMessage(back)}</p>
+    <p role="status">{attempt.problem !== '' ? 'Last observed. ' : ''}{backMessage(back)}</p>
     <div class="actions">
       <p class="identifier">Rollback ID <code>{back.id}</code></p>
       {#if !backEnded(back)}
-        <FormButton size="sm" busy={reading} onclick={() => void read(back?.id ?? '')}>{problem === '' ? 'Read rollback status' : 'Read rollback status again'}</FormButton>
+        <FormButton size="sm" busy={attempt.reading} onclick={() => void read(back?.id ?? '')}>{attempt.problem === '' ? 'Read rollback status' : 'Read rollback status again'}</FormButton>
       {/if}
     </div>
   {/if}
-  {#if problem !== ''}<p class="error" role="alert" tabindex="-1">{problem}</p>{/if}
+  {#if attempt.problem !== ''}<p class="error" role="alert" tabindex="-1">{attempt.problem}</p>{/if}
 </section>
 
 <style>

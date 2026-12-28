@@ -1,17 +1,19 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import type { RollbackAttempt } from './rollbacks.svelte';
   import GoBack from '../GoBack.svelte';
   import { statusMessage, type ApplyStatus, type BackCalls } from '../api';
 
   interface Props {
     status: ApplyStatus;
+    attempt: RollbackAttempt | undefined;
     machine: string | undefined;
     back: BackCalls | undefined;
     focusOnOpen: boolean;
     onApplied: (id: string) => void;
   }
 
-  const { status, machine, back, focusOnOpen, onApplied }: Props = $props();
+  const { status, attempt, machine, back, focusOnOpen, onApplied }: Props = $props();
   let heading = $state<HTMLParagraphElement>();
   onMount(() => { if (focusOnOpen) heading?.focus(); });
 </script>
@@ -29,8 +31,10 @@
     </dl>
   </details>
 </section>
-{#if back !== undefined && status.state === 'done'}
-  {#key status.id}<GoBack calls={back} applicationId={status.applicationId} deviceId={status.deviceId} onRestored={onApplied} />{/key}
+{#if back !== undefined && attempt !== undefined && status.state === 'done'}
+  {#key attempt}
+    <GoBack calls={back} {attempt} applicationId={status.applicationId} deviceId={status.deviceId} onRestored={onApplied} />
+  {/key}
 {/if}
 
 <style>

@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { onDestroy, tick } from 'svelte';
+  import { onDestroy, onMount, tick } from 'svelte';
+  import { watchSessionReset } from '$lib/access/session';
+  import { Rollbacks, type RollbackAttempt } from './deployment/rollbacks.svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Input from '$lib/forms/input/Input.svelte';
@@ -58,7 +60,27 @@
   const fileReady = $derived(compose.trim() !== '' && syntax?.syntaxValid !== false);
   const ready = $derived(target !== '' && !fileLimit && (fromRepository ? sourceReady : fileReady));
 
+  const rollbacks = new Rollbacks();
+  let attempt = $state.raw<RollbackAttempt>();
+
+  function receive(next: ApplyStatus): void {
+    status = next;
+    attempt = next.state === 'done' ? rollbacks.forApply(next) : undefined;
+  }
+
+  onMount(() => watchSessionReset(() => {
+    rollbacks.clear();
+    attempt = undefined;
+    if (status?.state === 'done') {
+      close();
+      status = null;
+      trackId = '';
+      directReceipt = false;
+    }
+  }));
+
   onDestroy(() => {
+    rollbacks.clear();
     clearTimeout(timer);
     open = false;
   });
@@ -164,7 +186,7 @@
     }
     onQueued?.(receipt.value, composeName(input.composeFile));
     clearDraft();
-    status = receipt.value;
+    receive(receipt.value);
     checkLater();
   }
 
@@ -193,7 +215,7 @@
     compose = '';
     environment = '';
     syntax = null;
-    status = answer.value;
+    receive(answer.value);
     checkLater();
   }
 
@@ -223,8 +245,8 @@
     unconfirmed = null;
     const wasDone = status?.state === 'done';
     clearDraft();
-    status = receipt.value;
-    if (status.state === 'done' && !wasDone) onApplied(status.deviceId);
+    receive(receipt.value);
+    if (receipt.value.state === 'done' && !wasDone) onApplied(receipt.value.deviceId);
     checkLater();
   }
 
@@ -233,6 +255,7 @@
     target = retry ? status?.deviceId ?? '' : '';
     applicationId = retry ? status?.applicationId ?? '' : '';
     status = null;
+    attempt = undefined;
     draftId = '';
     unconfirmed = null;
     directReceipt = false;
@@ -250,7 +273,7 @@
 {#if open}
   <Modal open solid reflow={status !== null} title="Deploy Compose" preset="lg" onClose={close} returnTo={() => returnFocus}>
     {#if status !== null}
-      <ApplyReceipt {status} machine={targets?.find((option) => option.id === status?.deviceId)?.name}
+      <ApplyReceipt {status} {attempt} machine={targets?.find((option) => option.id === status?.deviceId)?.name}
         back={nothingKept ? undefined : calls.back} focusOnOpen={directReceipt} {onApplied} />
     {:else if review !== null}
       <ComposeReview machine={review.machine} deviceId={review.input.deviceId}
