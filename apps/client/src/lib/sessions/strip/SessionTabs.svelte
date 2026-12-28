@@ -1,5 +1,6 @@
 <script lang="ts">
   import { flushSync, tick, untrack } from 'svelte';
+  import { isMobile } from '$lib/platform/mobile';
   import { motionPreference } from '$lib/motion/preference';
   import { flip, measure } from '$lib/motion/roles/flip';
   import { useSessions } from '../sessions.svelte';
@@ -134,7 +135,7 @@
 
 <div class="strip-frame">
 <div class="strip" role="tablist" aria-label="Sessions" hidden={!reserved && sessions.tabs.length === 0} class:leaving class:overflow={edges.start || edges.end} bind:this={strip}
-  data-tauri-drag-region={sessions.active?.protocol === 'VNC' ? '' : undefined}
+  data-tauri-drag-region={!isMobile(navigator) && sessions.active?.protocol === 'VNC' ? '' : undefined}
   {@attach stripEdges((next) => { edges = next; })}>
   {#each sessions.tabs as tab, index (tab.id)}
     {@const selected = sessions.active?.id === tab.id}
