@@ -222,8 +222,11 @@ test.describe('iPhone delayed computer recovery', () => {
     await dialog.getByLabel('Requested access').selectOption('ask');
     await dialog.getByRole('button', { name: 'Done', exact: true }).tap();
     await expect(field).toHaveValue(prompt);
-    await expect(page.getByRole('button', { name: 'Start thread' })).toBeEnabled();
+    const start = page.getByRole('button', { name: 'Start thread' });
+    await expect(start).toBeEnabled();
     await capture(page, field, 'ready');
+    await capture(page, start, 'start-action');
+    await start.tap({ trial: true });
     expect(state.wakes).toEqual(['dev-2']);
     expect(state.starts).toBe(0);
     expect(watch.pageErrors).toEqual([]);
