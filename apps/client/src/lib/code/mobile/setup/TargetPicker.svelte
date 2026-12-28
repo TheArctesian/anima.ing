@@ -14,6 +14,7 @@
     disabled: boolean;
   } = $props();
   let query = $state('');
+  let field: HTMLInputElement;
   let path = $state<string | null>(null);
   const browsing = $derived(path !== null && !query.trim());
   const groups = $derived.by(() => {
@@ -44,7 +45,13 @@
 
 <div class="search">
   <CodeIcon name="search" size="md" />
-  <input {@attach followKeyboard} aria-label="Find a project" type="search" bind:value={query} placeholder="Find a project" />
+  <input bind:this={field} {@attach followKeyboard} aria-label="Find a project" type="search" bind:value={query} placeholder="Find a project" />
+  {#if query}
+    <button type="button" class="clear" aria-label="Clear project search" onclick={() => {
+      query = '';
+      field.focus();
+    }}><CodeIcon name="x" /></button>
+  {/if}
 </div>
 {#if !query.trim()}
   <div class="browse">
@@ -89,8 +96,29 @@
 
 <style>
   .search, .name { display: flex; align-items: center; gap: var(--space-2); color: var(--text-secondary); }
-  .search { padding-inline: var(--space-3); border-radius: var(--space-3); background: var(--surface-sunken); }
+  .search { container-type: inline-size; padding-inline: var(--space-3); border-radius: var(--space-3); background: var(--surface-sunken); }
+  .search:has(.clear) { padding-inline-end: var(--space-1); }
+  .search:has(input:focus) { outline: var(--border-focus) solid var(--focus-ring); }
+  .search:has(input:focus) input { outline: none; }
+  @container (width < 10rem) {
+    .search > :global(.code-icon) { display: none; }
+  }
+  .clear {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: var(--target-min-touch);
+    block-size: var(--target-min-touch);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    color: inherit;
+    background: transparent;
+  }
+  .clear:hover { color: var(--text); background: var(--surface-hover); }
+  input::-webkit-search-cancel-button { appearance: none; }
   input {
+    appearance: none;
     min-inline-size: 0;
     flex: 1;
     min-block-size: var(--target-min-touch);
@@ -162,7 +190,7 @@
   small { grid-column: 1; color: var(--text-secondary); font-size: var(--text-sm); }
   .machine button + button { margin-block-start: var(--space-1); }
   .machine button[aria-pressed="true"] { background: var(--accent-tint); }
-  button :global(.code-icon) { grid-area: 1 / 2 / 3; color: var(--accent); }
+  .machine button :global(.code-icon) { grid-area: 1 / 2 / 3; color: var(--accent); }
   /* In short landscape windows the search field and Close share the first row.
      Leave the first match actionable with the software keyboard still open. */
   @media (max-height: 28rem) and (min-width: 30rem) {
@@ -191,7 +219,7 @@
       padding-block: var(--space-1);
     }
     :global(:root[data-keyboard]) small { grid-column: 2; }
-    :global(:root[data-keyboard]) button :global(.code-icon) { grid-area: 1 / 3; }
+    :global(:root[data-keyboard]) .machine button :global(.code-icon) { grid-area: 1 / 3; }
   }
   @container (width < 12rem) {
     .machine button { padding-inline: var(--space-2); }

@@ -34,6 +34,34 @@ async function checkPicker(dialog: Locator, project: Locator) {
   })).toBeLessThanOrEqual(2);
 }
 
+async function typeLongQuery(search: Locator) {
+  await search.fill('absent-');
+  await search.pressSequentially('folder');
+  await expect(search).toHaveValue('absent-folder');
+  await expect.poll(() => search.evaluate((field: HTMLInputElement) =>
+    field.selectionStart === field.value.length && field.scrollWidth - field.scrollLeft <= field.clientWidth + 1,
+  )).toBe(true);
+}
+
+async function clearQuery(dialog: Locator, search: Locator, keyboard: boolean) {
+  const clear = dialog.getByRole('button', { name: 'Clear project search' });
+  await clear.scrollIntoViewIfNeeded();
+  await expect(clear).toBeInViewport({ ratio: 1 });
+  const field = await search.boundingBox();
+  const hit = await clear.boundingBox();
+  if (!field || !hit) throw new Error('Missing project search controls');
+  expect(Math.min(hit.width, hit.height)).toBeGreaterThanOrEqual(44);
+  expect(field.x + field.width).toBeLessThanOrEqual(hit.x);
+  if (keyboard) {
+    await search.press(test.info().project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
+    await expect(clear).toBeFocused();
+    await search.page().keyboard.press('Enter');
+  } else await clear.tap();
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('');
+  await expect(clear).toHaveCount(0);
+}
+
 for (const width of [320, 390, 600, 568]) {
   test(`DS-14: retain the selected project while browsing and filtering at ${width}px`, async ({ page, context, watch }, info) => {
     const height = width === 568 ? 320 : 844;
@@ -82,14 +110,14 @@ for (const width of [320, 390, 600, 568]) {
     await expect(project).toHaveAttribute('aria-pressed', 'true');
     await expect(selected).toHaveCount(0);
     if (width === 390) await page.setViewportSize({ width, height: 440 });
-    await search.fill('absent-folder');
+    await typeLongQuery(search);
     await expect(search).toBeFocused();
     await expect(dialog.getByText(/No matches/)).toBeVisible();
     await expect(selected).toBeVisible();
     await selected.evaluate(node => node.scrollIntoView({ block: 'center' }));
     await page.screenshot({ path: info.outputPath('filtered.png') });
     expect(await selected.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
-    await search.clear();
+    await clearQuery(dialog, search, keyboard);
     if (width === 390) await page.setViewportSize({ width, height });
     await pick('Show all projects');
     await expect(project).toHaveAttribute('aria-pressed', 'true');
