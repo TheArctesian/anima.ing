@@ -68,7 +68,8 @@
   <!-- The top row holds the window buttons on a Mac, and moves the window there (data-tauri-drag-region). -->
   <!-- Collapsed, the bar is one rail on every page, the rail of the page Code: the top row holds the window buttons
        alone, and the mark below it opens the bar (operator, 2026-11-22). -->
-  <div class="bar" class:empty={!(canCollapse && ontogglecollapse && !collapsed)} data-tauri-drag-region>
+  <div class="bar" class:empty={!(canCollapse && ontogglecollapse && !collapsed)}
+    data-tauri-drag-region={capabilities().overlayTitleBar || capabilities().framelessWindow ? '' : undefined}>
     {#if canCollapse && ontogglecollapse && !collapsed}
       <CollapseToggle {collapsed} ontoggle={ontogglecollapse} />
     {/if}
