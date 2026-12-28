@@ -2166,6 +2166,16 @@ a short-lived Compose health check with the app-linked CLI on each machine. Conf
 receipts, remove only those two applications and check the removal receipts. On the earlier
 hub, desktop submissions on both Intel and AMD nodes reached healthy but the linked CLI was refused.
 
+**H351, open on a released Anima OS image and hub.** The tests used a test SSH server that answers
+with fixed text. No test ran a Docker check on an Anima OS machine. Use a hub with H351.
+
+1. On a machine with an OS image from before H348, open the Docker check of an installed
+   application. Expected: Down, with "the Anima OS Docker socket is restricted for the SSH account".
+2. Install an OS image with H348 on that machine. Expected: the check is Up in 2 minutes, if the
+   container runs and is healthy.
+3. Stop the container. Expected: the check is Down, with "the container is exited". Start the container
+   again. Expected: the check is Up.
+
 **H348, open on a released Anima OS image and hub.** With an existing Compose project, connect
 as the appliance admin. Check that plain `docker ps` remains denied. Compare `anima containers list`,
 `storage`, `networks` and `updates` for the device with the inventory from the local operator.
