@@ -56,7 +56,7 @@
       <ul class="ports">{#each container.reportedPorts as port, position (position)}<li><code>{port}</code></li>{/each}</ul>
     {:else}<span class="muted">Docker reported no ports.</span>{/if}
   </section>
-  <section aria-label="Networks" class="facts">
+  <section aria-label="Networks" class="facts networks">
     <h3 bind:this={heading} tabindex="-1"><Icon name="carbon:network-enterprise" />Networks</h3>
     {#if status === 'reading'}<span role="status" class="muted">Reading networks on {machineName}…</span>
     {:else if status === 'failed'}<span role="alert">{problem}</span>
@@ -120,4 +120,10 @@
   }
   .network + .network { margin-block-start: var(--space-1); }
   code { font-family: var(--font-mono); overflow-wrap: anywhere; }
+
+  @media (pointer: coarse) {
+    section.networks > :global(button) {
+      min-block-size: max(var(--control-md), var(--target-min-touch));
+    }
+  }
 </style>
