@@ -3,10 +3,15 @@ import { expect, test } from '../../../test-hub';
 
 async function clearEdges(target: Locator) {
   await expect(target).toBeInViewport({ ratio: 0.99 });
-  expect(await target.evaluate(el => {
+  const hit = await target.evaluate(el => {
     const box = el.getBoundingClientRect();
-    return [box.top + 2, box.bottom - 2].every(y => el.contains(document.elementFromPoint(box.x + box.width / 2, y)));
-  })).toBe(true);
+    const edges = [box.top + 2, box.bottom - 2].map(y => {
+      const above = document.elementFromPoint(box.x + box.width / 2, y);
+      return el.contains(above) ? null : above?.tagName ?? 'outside';
+    });
+    return { label: el.textContent, top: box.top, bottom: box.bottom, edges };
+  });
+  expect(hit.edges, JSON.stringify(hit)).toEqual([null, null]);
 }
 
 export async function checkReview(panel: Locator, kind: string, destination: string) {

@@ -85,7 +85,8 @@
     overflow-wrap: anywhere;
   }
   @media (max-width: 767.98px) {
-    .review { padding: var(--space-3); }
+    .review { padding: var(--space-3); gap: var(--space-2); }
+    h4 { scroll-margin-block-start: var(--space-3); }
     dl { row-gap: var(--space-2); }
 
     .fact {

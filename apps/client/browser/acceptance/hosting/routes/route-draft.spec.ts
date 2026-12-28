@@ -41,12 +41,12 @@ async function openForm(page: Page, hosted: boolean) {
   return state;
 }
 
-for (const [width, kind] of [[320, 'UDP stream'], [390, 'Redirect'], [1280, 'TCP stream']] as const) {
+for (const [width, kind, compact = false] of [[320, 'UDP stream'], [320, 'UDP stream', true], [390, 'Redirect'], [1280, 'TCP stream']] as const) {
   const udp = kind === 'UDP stream';
   const transport = udp ? 'UDP_STREAM' : 'TCP_STREAM';
   const port = udp ? 1194 : 993;
-  test.describe('H110 at ' + String(width) + 'px', () => {
-    test.use({ viewport: { width, height: 844 }, hasTouch: width < 768 });
+  test.describe('H110 at ' + String(width) + (compact ? 'px with larger type' : 'px'), () => {
+    test.use({ viewport: { width, height: compact ? 800 : 844 }, hasTouch: width < 768 });
     test('recover targets, review ' + kind + ' and edit after a refusal', async ({ page }) => {
       const hosted = kind === 'Redirect';
       const { writes, sending } = await openForm(page, hosted);
@@ -66,6 +66,7 @@ for (const [width, kind] of [[320, 'UDP stream'], [390, 'Redirect'], [1280, 'TCP
         await page.getByLabel('Protocol', { exact: true }).selectOption(protocol);
       }
       const review = page.getByRole('button', { name: 'Review route' });
+      if (compact) await page.evaluate(() => { document.documentElement.style.fontSize = '112.5%'; });
       await review.click();
       const panel = page.getByRole('region', { name: /^Review / });
       await expect(panel.getByRole('heading')).toBeFocused();

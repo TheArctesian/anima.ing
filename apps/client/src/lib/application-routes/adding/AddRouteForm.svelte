@@ -239,5 +239,6 @@
     .form :global([role="radio"]) { min-block-size: var(--target-min-touch); }
     .form { --control-md: var(--target-min-touch); }
     .toolbar > .grow { flex-basis: 100%; }
+    .toolbar > .grow:empty { display: none; }
   }
 </style>
