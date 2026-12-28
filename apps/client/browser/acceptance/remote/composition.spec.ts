@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { IPHONE, expectPhoneFrame } from '../../gallery/code-phone/phone-frame';
 import { standInShell } from '../../design/shell';
 import { BEARER_TOKEN } from '../../synthetic/access';
@@ -66,6 +67,25 @@ test('MOB-021: phone composition keeps preedit local and sends committed keys ex
   expect(watch.pageErrors).toEqual([]);
 });
 
+async function expectDisplayLabel(bar: Locator): Promise<void> {
+  const picker = bar.getByRole('combobox', { name: 'Displays' });
+  await expect(picker).toHaveValue('all');
+  await bar.page().evaluate(() => document.fonts.ready.then(() => undefined));
+  const spare = await picker.evaluate((select: HTMLSelectElement) => {
+    const style = getComputedStyle(select);
+    const label = document.createElement('span');
+    label.style.cssText = 'position:absolute;white-space:pre;visibility:hidden';
+    label.style.font = style.font;
+    label.style.letterSpacing = style.letterSpacing;
+    label.textContent = select.selectedOptions[0]?.text ?? '';
+    document.body.append(label);
+    const width = label.getBoundingClientRect().width;
+    label.remove();
+    return select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - width;
+  });
+  expect(spare, 'All displays must fit before the arrow').toBeGreaterThanOrEqual(0);
+}
+
 for (const [device, userAgent] of [['Android', ANDROID], ['iPhone', IPHONE]] as const) {
   test.describe(device + ' VNC input after rotation', () => {
     test.use({ userAgent });
@@ -91,26 +111,11 @@ for (const [device, userAgent] of [['Android', ANDROID], ['iPhone', IPHONE]] as 
       await expect(items.last()).toBeInViewport({ ratio: 0.99 });
       await expect(items.last()).toBeFocused();
       await expectPhoneFrame(page);
-      const picker = bar.getByRole('combobox', { name: 'Displays' });
-      await expect(picker).toHaveValue('all');
-      await page.evaluate(() => document.fonts.ready.then(() => undefined));
-      const spare = await picker.evaluate((select: HTMLSelectElement) => {
-        const style = getComputedStyle(select);
-        const label = document.createElement('span');
-        label.style.cssText = 'position:absolute;white-space:pre;visibility:hidden';
-        label.style.font = style.font;
-        label.style.letterSpacing = style.letterSpacing;
-        label.textContent = select.selectedOptions[0]?.text ?? '';
-        document.body.append(label);
-        const width = label.getBoundingClientRect().width;
-        label.remove();
-        return select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - width;
-      });
-      expect(spare, 'All displays must fit before the arrow').toBeGreaterThanOrEqual(0);
+      await expectDisplayLabel(bar);
       await page.screenshot({ path: info.outputPath('rotated-menu.png'), animations: 'disabled', scale: 'css' });
       // Just above the icon breakpoint, keep all six controls usable alongside the full label.
       await page.setViewportSize({ width: 530, height: 320 });
-      const controls = bar.locator('button, select, input');
+      const controls = bar.locator('button:not([role="menuitem"]), select, input');
       await expect(controls).toHaveCount(6);
       for (const control of await controls.all()) {
         await expect(control).toBeInViewport({ ratio: 0.99 });
