@@ -1,7 +1,7 @@
-import { checkAlertContrast } from './recovery/alert-contrast';
+import { checkAlertContrast } from './alert-contrast';
 import type { Locator, Page } from '@playwright/test';
-import { onOperations } from '../../gallery/steps';
-import { expect, test } from '../../test-hub';
+import { onOperations } from '../../../gallery/steps';
+import { expect, test } from '../../../test-hub';
 
 test.use({ signedIn: true, reducedMotion: 'reduce' });
 
@@ -22,7 +22,7 @@ function statusAt(read: number, missing: boolean) {
     : { ...receipt, state: 'done', health: 'unhealthy', dataNotRestored: true };
 }
 
-async function start(page: Page, scenario: 'refusal' | 'foreign' | 'missing' = 'refusal') {
+async function start(page: Page, scenario: 'refusal' | 'foreign' | 'missing' | 'lost' | 'internal' | 'malformed' = 'refusal') {
   const writes: unknown[] = [];
   const reads: unknown[] = [];
   await onOperations(page, ['HostingApplyTargets'], route => route.fulfill({
@@ -34,6 +34,9 @@ async function start(page: Page, scenario: 'refusal' | 'foreign' | 'missing' = '
   });
   await onOperations(page, ['HostingQueueBack'], route => {
     writes.push((route.request().postDataJSON() as { variables: unknown }).variables);
+    if (scenario === 'lost') return route.abort('failed');
+    if (scenario === 'malformed') return route.fulfill({ json: { data: { queueApplicationBack: null } } });
+    if (scenario === 'internal') return route.fulfill({ json: { errors: [{ message: 'Unexpected failure.', extensions: { code: 'INTERNAL' } }] } });
     if (writes.length === 1 && scenario === 'refusal') {
       return route.fulfill({ json: { errors: [{ message: refusal, extensions: { code: 'CONFLICT' } }] } });
     }
@@ -176,6 +179,55 @@ for (const [width, theme] of [[390, 'light'], [1280, 'dark']] as const) {
       await page.screenshot({ path: info.outputPath('confirmed.png'), scale: 'css', animations: 'disabled' });
       expect(reads).toEqual([{ id: receipt.id }, { id: receipt.id }, { id: receipt.id }]);
       expect(writes).toEqual([{ applicationId }]);
+      expect(watch.pageErrors).toEqual([]);
+    });
+  });
+}
+
+for (const [width, scenario] of [[390, 'lost'], [1280, 'internal'], [320, 'malformed']] as const) {
+  const phone = width < 768;
+  test.describe('H91 unconfirmed rollback at ' + String(width) + 'px', () => {
+    test.use({ viewport: { width, height: 844 }, hasTouch: phone });
+    test('a ' + scenario + ' queue response blocks another submission through cancel and reopen', async ({ page, watch }, info) => {
+      await page.addInitScript(theme => localStorage.setItem('anima.theme', theme), phone ? 'light' : 'dark');
+      const { panel, open, queue, cancel, writes, reads } = await start(page, scenario);
+      const activate = (button: Locator) => phone ? button.tap() : button.press('Enter');
+      await activate(open);
+      await activate(queue);
+      const alert = panel.getByRole('alert');
+      await expect(alert).toBeVisible({ timeout: 3000 });
+      if (!phone) await expect(alert).toBeFocused({ timeout: 2000 });
+      await page.screenshot({ path: info.outputPath('outcome.png'), scale: 'css' });
+      await expect(queue).toBeDisabled({ timeout: 1500 });
+      await expect(alert).toContainText('Check application History');
+      await expect(alert).toBeInViewport({ ratio: 1 });
+      await checkAlertContrast(alert);
+      await expect(panel.getByRole('status')).toHaveCount(0);
+      await expect(cancel).toBeEnabled();
+      await activate(cancel);
+      await expect(open).toBeFocused();
+      await activate(open);
+      await expect(queue).toBeDisabled();
+      await expect(alert).toContainText('Check application History');
+      await capture(panel, cancel, 'reopened', phone);
+      if (scenario === 'lost') {
+        const toast = page.getByText('We can’t reach your hub', { exact: true });
+        await expect(toast).toBeVisible();
+        const dialog = page.getByRole('dialog', { name: 'Deploy Compose' });
+        for (const name of ['Close', 'New apply']) {
+          const button = dialog.getByRole('button', { name, exact: true });
+          await expect.poll(() => button.evaluate(node => {
+            const box = node.getBoundingClientRect();
+            return [box.top + 2, box.top + box.height / 2, box.bottom - 2].every(y =>
+              node.contains(document.elementFromPoint(box.left + box.width / 2, y)));
+          }), { timeout: 2000 }).toBe(true);
+          await button.tap({ trial: true });
+        }
+        await expect(toast).toBeVisible();
+        await page.screenshot({ path: info.outputPath('clearance.png'), scale: 'css', animations: 'disabled' });
+      }
+      expect(writes).toEqual([{ applicationId }]);
+      expect(reads).toEqual([]);
       expect(watch.pageErrors).toEqual([]);
     });
   });

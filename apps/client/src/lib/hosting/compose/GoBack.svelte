@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy, tick } from 'svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
+  import { queueReceipt } from './deployment/receipt';
   import { backEnded, backMessage, type BackCalls, type BackStatus } from './api';
 
   interface Props {
@@ -40,28 +41,38 @@
     panel?.querySelector('button')?.focus();
   }
 
-  function matches(target: BackStatus): boolean {
-    return target.id !== '' && target.applicationId === applicationId && target.deviceId === deviceId;
+  function matches(target: BackStatus | null): boolean {
+    return typeof target?.id === 'string' && target.id.trim() !== '' && target.applicationId === applicationId && target.deviceId === deviceId;
   }
 
-  async function goBack(): Promise<void> {
+  async function goBack(button: HTMLButtonElement): Promise<void> {
     if (!reviewing || sending || queueUncertain || back !== null) return;
     sending = true;
     problem = '';
     const answer = await calls.queue(applicationId);
     sending = false;
     if (gone) return;
-    if (!answer.ok) {
+    // Use the same explicit refusal codes as Compose deployment. A lost answer may hide an accepted request.
+    if (!answer.ok && queueReceipt(answer, { applicationId, deviceId }) !== null) {
       problem = answer.error.message;
       return;
     }
-    if (!matches(answer.value)) {
-      queueUncertain = true;
-      problem = 'The Hub returned a different rollback receipt. Check the application before trying again.';
+    if (!answer.ok || !matches(answer.value)) {
+      await unconfirmed(button, answer.ok ? answer.value : null);
       return;
     }
     reviewing = false;
     show(answer.value);
+  }
+
+  async function unconfirmed(button: HTMLButtonElement, target: BackStatus | null): Promise<void> {
+    const focused = button.matches(':focus');
+    queueUncertain = true;
+    problem = target
+      ? 'The Hub returned a different rollback receipt. Check the application before trying again.'
+      : 'The Hub did not confirm this rollback. Check application History before trying again.';
+    await tick();
+    if (focused && (document.activeElement === button || document.activeElement === document.body)) panel?.querySelector<HTMLElement>('.error')?.focus();
   }
 
   function show(value: BackStatus): void {
@@ -109,7 +120,7 @@
       <p>Use the earlier images kept on this device. Volumes keep their current data, which may be incompatible with the earlier version.</p>
       <div class="actions">
         <FormButton size="sm" disabled={sending} onclick={() => void cancel()}>Cancel rollback</FormButton>
-        <FormButton size="sm" tone="primary" busy={sending} disabled={queueUncertain} onclick={() => void goBack()}>Queue image rollback</FormButton>
+        <FormButton size="sm" tone="primary" busy={sending} disabled={queueUncertain} onclick={(event) => void goBack(event.currentTarget)}>Queue image rollback</FormButton>
       </div>
     {:else}
       <h3>Image rollback</h3>
@@ -126,7 +137,7 @@
       {/if}
     </div>
   {/if}
-  {#if problem !== ''}<p class="error" role="alert">{problem}</p>{/if}
+  {#if problem !== ''}<p class="error" role="alert" tabindex="-1">{problem}</p>{/if}
 </section>
 
 <style>
@@ -184,6 +195,8 @@
   @media (max-width: 767.98px) {
     .back :global(button) { min-block-size: var(--target-min-touch); }
   }
+
+  .error:focus-visible { outline: var(--border-focus) solid var(--focus-ring); }
 
   .error {
     color: var(--status-down-text);

@@ -11,7 +11,8 @@
 
 @media (max-width: 36rem), (max-height: 28rem) {
   .frame[role="presentation"][data-form-reflow] {
-    padding-block: var(--safe-block-start) var(--safe-block-end);
+    /* The stack already measures the phone bar and safe inset. Keep form actions above its top edge. */
+    padding-block: var(--safe-block-start) max(var(--safe-block-end), var(--toast-clearance, 0px));
     padding-inline: max(var(--safe-inline-start), 2vw) max(var(--safe-inline-end), 2vw);
     align-items: center;
   }
