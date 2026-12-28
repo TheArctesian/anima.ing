@@ -613,7 +613,7 @@ retain their existing login-shell environment discovery.
 The workspace image also provides `/usr/bin/env` for conventional tool shebangs,
 explicit agent user/login names, and a writable temporary-directory environment.
 Its Claude Code and Codex are the Linux entries of the reviewed list
-`crates/daemon-core/src/agents/packages/native.json`; they change with an OS update.
+`crates/daemon-core/src/agents/packages/native.json`; they change only with an OS update (R-976).
 It carries build tools, the GitHub command line and JavaScript and Python package tools.
 `chromium` is a headless browser that a workspace downloads from Playwright, with a fixed
 checksum, at the first use. It runs with no sandbox of its own, because the container
