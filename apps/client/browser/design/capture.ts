@@ -99,6 +99,7 @@ const PAGES = 5;
 
 interface Shot { readonly file: string; readonly name: string; readonly size: string; readonly theme: string; readonly width: number; readonly height: number; readonly text: string; readonly problem?: string }
 const shots: Shot[] = [];
+const failures: { size: string; theme: string; name: string; problem: string }[] = [];
 const browser = await webkit.launch();
 
 /** The picture once two in a row are the same: a busy computer can still be drawing or fading a page in. */
@@ -144,9 +145,10 @@ async function shoot(context: BrowserContext, size: keyof typeof SIZES, theme: s
     const text = (await page.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ').slice(0, 260);
     shots.push({ file, name, size, theme, width, height, text, ...(problem === undefined ? {} : { problem }) });
   } catch (error) {
-    console.warn(size, theme, name, String(error).split('\n')[0]);
+    failures.push({ size, theme, name, problem: String(error) });
+  } finally {
+    await page.close();
   }
-  await page.close();
 }
 
 async function capture(size: keyof typeof SIZES, theme: 'light' | 'dark'): Promise<void> {
@@ -169,4 +171,11 @@ const THEMES = (process.env.DESIGN_THEMES ?? 'light,dark').split(',') as ('light
 for (const theme of THEMES) for (const size of ['desktop', 'phone'] as const) await capture(size, theme);
 await browser.close();
 writeFileSync(`${folder}/shots-${THEMES.join('-')}.json`, JSON.stringify(shots, null, 1));
-console.log(`${String(shots.length)} shots; not as asked: ${shots.filter((shot) => shot.problem !== undefined).map((shot) => `${shot.size}/${shot.theme}/${shot.name}`).join(', ')}`);
+for (const shot of shots) {
+  const { size, theme, name, problem } = shot;
+  if (problem !== undefined) failures.push({ size, theme, name, problem });
+}
+writeFileSync(`${folder}/failures-${THEMES.join('-')}.json`, JSON.stringify(failures, null, 1));
+console.log(`${String(shots.length)} shots, ${String(failures.length)} capture failures`);
+for (const { size, theme, name, problem } of failures) console.error(size, theme, name, problem);
+if (failures.length > 0) process.exitCode = 1;
