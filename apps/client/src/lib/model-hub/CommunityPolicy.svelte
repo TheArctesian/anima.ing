@@ -20,14 +20,14 @@
     disabled={store.communityUpdating}
     onchange={change}
   />
-  <p id="{id}-note">Allow searches across public owners on this hub. Only a signed-in operator can change this setting. Search words are sent to Hugging Face.</p>
   {#if store.communityProblem !== ''}<p class="error" role="alert">{store.communityProblem}</p>{/if}
+  <p id="{id}-note">Allow searches across public owners on this hub. Only a signed-in operator can change this setting. Search words are sent to Hugging Face.</p>
 </section>
 
 <style>
   .policy {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
     align-items: center;
     padding: var(--space-4);
@@ -36,13 +36,14 @@
   }
 
   h3 {
+    flex: 1 1 10em;
     margin: 0;
     font-size: var(--text-sm);
     font-weight: var(--weight-medium);
   }
 
   p {
-    grid-column: 1 / -1;
+    flex-basis: 100%;
     margin: 0;
     color: var(--text-secondary);
     font-size: var(--text-sm);
