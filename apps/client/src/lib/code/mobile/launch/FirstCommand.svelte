@@ -4,9 +4,10 @@
   import type { RecoveryScope } from '../remote/recovery';
   import { watchRemote } from '../remote/receipt.svelte';
   import { commandMessage, commandWaiting } from '../remote/status';
-  const { api, scope, id }: { api: RemoteCodeApi; scope: RecoveryScope; id: string } = $props();
+  const { api, scope, id, focusThread }: { api: RemoteCodeApi; scope: RecoveryScope; id: string; focusThread?: () => void } = $props();
   let first = $state.raw<CommandReceipt | null>(null);
   let retry = $state<(() => void) | null>(null);
+  let focusedRetry: HTMLButtonElement | undefined;
   let busy = $state(false);
   $effect(() => {
     const command = id;
@@ -25,6 +26,7 @@
       checking = false;
       if (!active) return;
       busy = false;
+      if (result.ok && focusedRetry && document.activeElement === focusedRetry) focusThread?.();
       retry = result.ok ? null : () => { void readFirst(id); };
       first = result.ok ? result.value : null;
       settled = result.ok && !commandWaiting(result.value);
@@ -40,7 +42,10 @@
 
 {#if retry}
   <p role="status">The hub could not confirm whether the first prompt arrived.</p>
-  <FormButton size="lg" {busy} onclick={retry}>Check first prompt</FormButton>
+  <FormButton size="lg" reflow {busy} onclick={retry}
+    onfocus={event => { focusedRetry = event.currentTarget; }} onblur={() => { focusedRetry = undefined; }}>Check first prompt</FormButton>
 {:else if first !== null}
   <p role="status">First prompt · {commandMessage(first)}</p>
+{:else if busy}
+  <p role="status">Checking first prompt delivery…</p>
 {/if}
