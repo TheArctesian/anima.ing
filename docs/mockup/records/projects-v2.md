@@ -39,3 +39,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `bba2f0dbd` (2026-12-24, MA-8), the merge of `dev` and of `bots/th233-draft-card` into `ux/odometer`, by source and component tests. The numbers of the list roll when they change, and the page keeps its view when the reader comes back. The layout did not change.
 
 - Compared: `78dbf8a09b6d4e3599cf1412719db09aeb61a1e4` (2026-12-26, PRO-073). The only client changes are keyboard handlers and an import. The thread title and project group controls retain their existing markup, labels and styling. Focused component tests check that cancelling input method composition leaves the editor open.
+
+- Compared: `6b6d6c5c78034e1a29e19f42ad8654c78f995c48` (2026-12-28, DS-11). Compared the project grid in WebKit at 1280 and 390 px and at 320 px with doubled text. The Imported status now moves under the name and repository when space runs out. The activity chart keeps all 28 days, distinguishes a partial read from an empty month, and shows an unavailable message on failure. This comparison covers the card only.
