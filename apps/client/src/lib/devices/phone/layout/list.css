@@ -318,3 +318,13 @@
     margin-inline-start: 0;
   }
 }
+
+/* In short landscape views a stacked shortcut can scroll its computer name offscreen. */
+@media (orientation: landscape) {
+  @container (12rem <= width < 16rem) {
+    .phone-devices .dev:has(.device-action:only-child):not(:has(.meters)) {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
+    }
+  }
+}
