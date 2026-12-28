@@ -34,7 +34,7 @@
       <span hidden id={descriptionId}>{descriptions[index]}</span>
       <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (the keyboard can reach and pan the scroll container) -->
       <pre tabindex="0" role="group" aria-label="Code" aria-describedby={descriptionId} data-own-keys onkeydown={pan}
-        data-language={block.language === '' ? undefined : block.language}><code><SourceCode text={block.text} language={block.language} /></code></pre>
+        data-language={block.language === '' ? undefined : block.language}><code><SourceCode pinSigns text={block.text} language={block.language} /></code></pre>
     {:else if block.kind === 'heading'}
       <p class="heading" role="heading" aria-level={Math.min(block.level + 2, 6)}><InlineText parts={block.inline} /></p>
     {:else if block.kind === 'list'}
@@ -83,7 +83,8 @@
 
   pre {
     margin: 0;
-    padding: var(--space-3) var(--space-4);
+    --code-inset: var(--space-4);
+    padding: var(--space-3) var(--code-inset);
     border: var(--border-thin) solid var(--border-subtle);
     border-radius: var(--radius-md);
     background: var(--surface-sunken);
