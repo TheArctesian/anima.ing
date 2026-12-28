@@ -82,7 +82,7 @@
 }
 
 /* Keep absolutely positioned message headings inside the scrolling transcript. */
-.conversation-history { position: relative; flex: 1; min-block-size: var(--space-16); overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable; }
+.conversation-history { position: relative; flex: 1; min-block-size: var(--space-16); overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable; scroll-padding-block-end: var(--space-1); }
 
 .frame:has(.code-project) { align-items: end; }
 .surface:has(.code-project), .surface:has(.code-history) { box-sizing: border-box; min-inline-size: 0; border-radius: var(--space-6); }

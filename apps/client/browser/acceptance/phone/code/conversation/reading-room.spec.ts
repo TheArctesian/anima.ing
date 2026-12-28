@@ -63,9 +63,8 @@ async function swipeDraft(input: Locator, up: boolean) {
   }
 }
 
-async function readDraft(input: Locator) {
-  const page = input.page();
-  const position = () => input.evaluate((field: HTMLTextAreaElement) => {
+function draftPosition(input: Locator) {
+  return input.evaluate((field: HTMLTextAreaElement) => {
     const style = getComputedStyle(field);
     const trailing = parseFloat(style.paddingBottom) + (parseFloat(style.lineHeight) - parseFloat(style.fontSize)) / 2;
     return {
@@ -78,6 +77,27 @@ async function readDraft(input: Locator) {
       }),
     };
   });
+}
+
+async function settledEdit(input: Locator) {
+  const page = input.page();
+  const position = () => draftPosition(input);
+  // A fast swipe can keep scrolling after the first correct frame.
+  const settled = await input.evaluate(async field => {
+    for (let frame = 0; frame < 24; frame++) await new Promise(requestAnimationFrame);
+    return field.scrollHeight - field.clientHeight - field.scrollTop;
+  });
+  expect(settled).toBeLessThanOrEqual(1);
+  await page.screenshot({ path: test.info().outputPath('edited.png'), scale: 'css' });
+  await page.mouse.wheel(0, -120);
+  await expect.poll(position).toMatchObject({ first: true, clear: true });
+  await page.mouse.wheel(0, 120);
+  await expect.poll(position).toMatchObject({ last: true, clear: true });
+}
+
+async function readDraft(input: Locator) {
+  const page = input.page();
+  const position = () => draftPosition(input);
   // Exercise a wheel on the draft before a tap or keyboard moves the caret.
   await input.hover();
   await expect.poll(position).toMatchObject({ first: true, clear: true });
@@ -117,7 +137,20 @@ async function readDraft(input: Locator) {
   await expect.poll(position).toMatchObject({ caret: 'Explain changes'.length, last: true, clear: true });
   await page.keyboard.type('!');
   await expect(input).toHaveValue('Explain changes!');
-  await page.screenshot({ path: test.info().outputPath('edited.png'), scale: 'css' });
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await expect.poll(position).toMatchObject({ caret: 'Explain changes!'.length, last: true, clear: true });
+  await settledEdit(input);
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Home');
+  await expect.poll(position).toMatchObject({ first: true, clear: true });
+  await input.evaluate((field: HTMLTextAreaElement) => field.setSelectionRange(1, 1));
+  await page.keyboard.type('x');
+  await expect(input).toHaveValue('Exxplain changes!');
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await expect.poll(position).toMatchObject({ caret: 2, first: true, clear: true });
+  await page.keyboard.press('Backspace');
+  await expect(input).toHaveValue('Explain changes!');
+  await expect.poll(position).toMatchObject({ caret: 1, first: true, clear: true });
 }
 
 for (const height of [700, 568]) {
