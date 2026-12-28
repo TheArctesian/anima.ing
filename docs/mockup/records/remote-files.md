@@ -28,3 +28,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `60dd21d44814ad7569096d69f728e238204a45fd` (2026-12-28, DS-12). Checked the shared session tab strip against the live-session reference. Only a VNC tab on a computer claims a window drag region. Verified the WebKit desktop strip and phone dock. No transfer, approval or SSH file interaction changed or was exercised by these VNC cases.
 
 - Compared: `1b8d2579b890fcde1c143e57601abfd34430a1a5` (2026-12-28, MOB-021). Compared the session layout with the live SSH view in frame 2. The change applies only to the docked VNC picker. Its landscape label clears the arrow at 530 and 568 px in WebKit. The desktop VNC policy and tab controls remain reachable. SSH file controls are outside this selector.
+
+- Compared: `b0858f70eac48b57e9e45e1ff2ba1571d6953a92` (2026-12-28, MOB-021). Compared the session strip shared with frame 2 after integrating the VNC drag and picker changes. Desktop VNC stays flush beside the sidebar, and the phone dock keeps the keyboard control separate from the display picker. No file panel changes.
