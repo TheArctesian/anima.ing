@@ -22,6 +22,8 @@
   let plan = $state.raw<RemovalPlan | null>(null);
   let planning = $state(false);
   let planProblem = $state('');
+  let retryPlan = $state(false);
+  let observed = $state<HTMLParagraphElement>();
   let problem = $state('');
   let reading = $state(false);
   let cycle = 0;
@@ -54,18 +56,22 @@
     if (attempt === undefined) await readPlan();
   }
 
-  async function readPlan(): Promise<void> {
+  async function readPlan(trigger?: HTMLButtonElement): Promise<void> {
     const id = applicationId;
     if (id === null || planning) return;
     const current = cycle;
     plan = null;
     planProblem = '';
+    retryPlan = trigger !== undefined;
     planning = true;
     const result = await store.removal.review(machineId, id);
     if (current !== cycle) return;
     planning = false;
     if (result.ok) plan = result.value;
-    else planProblem = 'The Hub could not read the removal impact for this selection.';
+    else planProblem = 'The Hub could not read the removal impact.';
+    retryPlan = !result.ok || result.value.routeRead !== 'observed';
+    // Only hand off focus when the disappearing retry still owns it.
+    if (!retryPlan && trigger?.matches(':focus')) observed?.focus({ preventScroll: true });
   }
 
   function close(): void {
@@ -141,12 +147,16 @@
     {:else if attempt?.kind === 'unverified'}
       <p role="alert">{attempt.notice}</p>
     {:else if status === null}
-      <p>Observed on <strong>{machineName}</strong>. <span class="note">The Hub resolves the current machine when submission starts.</span></p>
-      <RemovalImpact {plan} loading={planning} />
-      {#if planProblem !== ''}<p class="error" role="alert">{planProblem}</p>{/if}
-      {#if !planning && (planProblem !== '' || plan?.routeRead !== 'observed')}
-        <div class="retry"><FormButton size="sm" tone="ghost" onclick={() => void readPlan()}>Read impact again</FormButton></div>
+      {#if retryPlan}
+        <div class="retry">
+          {#if planning}<p role="status">Reading removal impact…</p>
+          {:else if planProblem}<p class="error" role="alert">{planProblem}</p>
+          {:else}<p>Route references are incomplete.</p>{/if}
+          <FormButton size="sm" busy={planning} onclick={(event) => void readPlan(event.currentTarget)}>Read impact again</FormButton>
+        </div>
       {/if}
+      <p bind:this={observed} tabindex="-1">Observed on <strong>{machineName}</strong>. <span class="note">The Hub resolves the current machine when submission starts.</span></p>
+      <RemovalImpact {plan} loading={planning} />
       <fieldset>
         <legend>Additional deletion</legend>
         <label class="option"><input type="checkbox" bind:checked={volumes} disabled={sending} /> <span>Also delete managed volumes, bind data and retained copies<small>The machine refuses it unless its setting "The hub may delete volumes" is on.</small></span></label>
@@ -202,6 +212,9 @@
     border: 0;
     min-inline-size: 0;
   }
+
+  p:focus-visible { outline: var(--border-focus) solid var(--focus-ring); }
+  .retry { font-size: var(--text-sm); }
 
   .retry :global(button) {
     max-inline-size: 100%;
