@@ -59,7 +59,7 @@
 
   .file { color: var(--text-secondary); }
   .hunk {
-    color: color-mix(in srgb, var(--accent), var(--text));
+    color: var(--diff-hunk-text);
     background: var(--accent-tint);
   }
 </style>
