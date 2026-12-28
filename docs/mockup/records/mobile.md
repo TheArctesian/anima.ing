@@ -264,3 +264,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `4963f9b9f9563333958f45ab0f97c4ab1b7a7317` (2026-12-28, DS-14). Rechecked the phone Conversation after extracting transcript scroll handling. At 320 px in WebKit, the focused patch stays above the new follow-up field while reading earlier messages. Both changed lines remain visible at the end of the transcript with 150 percent text.
 
 - Compared: `f3233ff5d139bf7a867bd831547a5fa67f165f3f` (2026-12-29, DS-14). Compared Bot draft with WebKit at 320 px and double text size. Review in New bot wraps within the card. The name uses a full row and both actions stay inside the sheet. At 390 px the actions share a row.
+
+- Compared: `037547ac3f4368e5de6cc77981542ed122c0fc5e` (2026-12-29, DS-14). Compared the Bot draft and New bot sheet in WebKit at 320 px with double text. Europe/London fits on one line in both places. After rotating to 844 by 320, the field, Cancel and Create are visible together.
