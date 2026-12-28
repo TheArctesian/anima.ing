@@ -1,4 +1,5 @@
 import type { Locator } from '@playwright/test';
+import { HUB_ORIGIN } from '../../../../synthetic/access';
 import { expect, test } from '../../../../test-hub';
 import { ANDROID, expectPhoneFrame } from '../../../../gallery/code-phone/phone-frame';
 import { installCodeAnswers } from '../../../../gallery/code-phone/answers';
@@ -45,12 +46,59 @@ async function readableLines(reply: Locator) {
   });
 }
 
+async function readDraft(input: Locator) {
+  const page = input.page();
+  const position = () => input.evaluate((field: HTMLTextAreaElement) => {
+    const style = getComputedStyle(field);
+    const trailing = parseFloat(style.paddingBottom) + (parseFloat(style.lineHeight) - parseFloat(style.fontSize)) / 2;
+    return {
+      caret: field.selectionStart,
+      first: field.scrollTop <= trailing,
+      last: field.scrollHeight - field.clientHeight - field.scrollTop <= trailing + 1,
+      clear: [2, field.clientHeight - 2].every(y => {
+        const box = field.getBoundingClientRect();
+        return document.elementFromPoint(box.left + box.width / 2, box.top + y) === field;
+      }),
+    };
+  });
+  await input.tap({ position: { x: 18, y: 26 } });
+  await expect(input).toBeFocused();
+  await page.keyboard.press('Home');
+  await expect.poll(position).toMatchObject({ first: true, clear: true });
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(async () => (await position()).caret).toBeGreaterThanOrEqual('Explain '.length);
+  // In macOS WebKit End scrolls to the end without moving the caret.
+  await page.keyboard.press('End');
+  await expect.poll(position).toMatchObject({ last: true, clear: true });
+  await page.screenshot({ path: test.info().outputPath('end.png'), scale: 'css' });
+  await page.keyboard.press('ArrowUp');
+  await expect.poll(async () => (await position()).caret).toBeLessThan('Explain '.length);
+  await page.keyboard.press('Home');
+  await expect.poll(position).toMatchObject({ first: true, clear: true });
+  // Playwright exposes touch taps but no trusted swipe. Scroll the field with
+  // the wheel, then place the caret by tapping past the second word.
+  await input.hover();
+  await page.mouse.wheel(0, 120);
+  await expect.poll(position).toMatchObject({ last: true, clear: true });
+  await input.tap({ position: { x: 195, y: 30 } });
+  await expect.poll(position).toMatchObject({ caret: 'Explain changes'.length, last: true, clear: true });
+  await page.keyboard.type('!');
+  await expect(input).toHaveValue('Explain changes!');
+  await page.screenshot({ path: test.info().outputPath('edited.png'), scale: 'css' });
+}
+
 for (const height of [700, 568]) {
   test('DS-10: read the final reply above the Android composer at 200% text and 320 by ' + String(height), async ({ page, context, watch }, info) => {
     await page.setViewportSize({ width: 320, height });
     await installDesktopShell(context, EVERY_STATE);
     await installCodeAnswers(context);
     await context.addInitScript(() => localStorage.setItem('anima.theme', 'dark'));
+    const submissions: string[] = [];
+    page.on('request', request => {
+      if (request.url() === HUB_ORIGIN + '/graphql' && request.postData()?.includes('MobileRemotePrompt')) {
+        submissions.push(request.url());
+      }
+    });
     await page.goto('/code?thread=attention');
     const input = page.getByRole('textbox', { name: 'Follow-up' });
     await expect(input).toBeEditable();
@@ -89,6 +137,13 @@ for (const height of [700, 568]) {
     await page.screenshot({ path: info.outputPath('draft.png'), scale: 'css' });
     expect(await send.evaluate(node => node.getBoundingClientRect().bottom)).toBeLessThanOrEqual(bar);
     await expect.poll(async () => (await readableLines(reply)).lastVisible).toBe(true);
+    if (height === 568) {
+      await readDraft(input);
+      expect((await readableLines(reply)).allReachable).toBe(true);
+      await expect(input).toHaveValue('Explain changes!');
+      expect(await send.evaluate(node => node.getBoundingClientRect().bottom)).toBeLessThanOrEqual(bar);
+    }
+    expect(submissions).toEqual([]);
     await expectPhoneFrame(page);
     expect(watch.pageErrors).toEqual([]);
   });
