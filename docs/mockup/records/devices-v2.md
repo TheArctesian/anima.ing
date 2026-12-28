@@ -141,3 +141,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `2e298e665814784d7f99138020d1008944af9195` (2026-12-28, NAV-005). Compared the Devices list and map beside the expanded and collapsed Mac sidebar in WebKit. The list keeps Search and Add device in the panel and the sidebar toggle stays clear of the list.
 
 - Compared: `01fc109199bc7f76c6d768b644d039e746d32527` (2026-12-28, MOB-015). Compared the connection icons at the end of each row with Firefox at 320 px and doubled text. The phone puts the actions below the name. With the list filtered to gpu-box, the focus outline around SSH or VNC clears the bottom navigation. Only the scroll position changes.
+
+- Compared: `e472f751ce4430326602e1c18510ab14d2c39a08` (2026-12-28, MOB-015). Compared the device row actions after the navigation change in WebKit. At 390 px the SSH and VNC icons sit beside the device. At 320 px with doubled text they move below the name. On both Android dark and iPhone light profiles the keyboard outline stays above the bottom bar, including the 34 px iPhone inset.
