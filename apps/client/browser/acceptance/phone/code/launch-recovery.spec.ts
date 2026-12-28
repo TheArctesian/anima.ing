@@ -1,0 +1,129 @@
+import type { Locator, Page } from '@playwright/test';
+import { expect, test } from '../../../test-hub';
+import { HUB_ORIGIN } from '../../../synthetic/access';
+import { installCodeAnswers } from '../../../gallery/code-phone/answers';
+import { ANDROID, expectPhoneFrame, IPHONE } from '../../../gallery/code-phone/phone-frame';
+import { installDesktopShell } from '../../../gallery/threads/desktop-shell';
+import { EVERY_STATE } from '../../../gallery/threads/scenario';
+
+const address = HUB_ORIGIN + '/graphql';
+const prompt = 'Keep my draft while checking the lab';
+const unavailable = { data: null, errors: [{ message: 'The relay is unavailable.', extensions: { code: 'UNAVAILABLE' } }] };
+test.use({ signedIn: true, hasTouch: true, reducedMotion: 'reduce' });
+test.beforeEach(async ({ context }) => {
+  await installDesktopShell(context, EVERY_STATE);
+  await installCodeAnswers(context);
+});
+
+async function capture(page: Page, target: Locator, name: string) {
+  await target.evaluate(node => node.scrollIntoView({ block: 'center' }));
+  await expect.poll(() => target.evaluate(node => {
+    const box = node.getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    return node.scrollWidth <= node.clientWidth + 1 && node.scrollHeight <= node.clientHeight + 1
+      && [box.top + 1, box.bottom - 1].every(y => node.contains(document.elementFromPoint(x, y)));
+  })).toBe(true);
+  await expectPhoneFrame(page);
+  await page.screenshot({ path: test.info().outputPath(name + '.png'), scale: 'css', animations: 'disabled' });
+}
+
+async function draft(page: Page, scale: number) {
+  await page.goto('/code');
+  await page.getByRole('button', { name: 'New thread', exact: true }).tap();
+  const field = page.getByLabel('First prompt');
+  await field.fill(prompt);
+  await page.evaluate(async size => {
+    document.documentElement.style.fontSize = String(size) + '%';
+    await document.fonts.ready;
+  }, scale);
+  return field;
+}
+
+test.describe('Android offline computer recovery', () => {
+  test.use({ userAgent: ANDROID, viewport: { width: 320, height: 568 } });
+  test('a refused wake and failed target refresh preserve the new thread draft', async ({ page, watch }) => {
+    const wakes: string[] = [];
+    let ready = false;
+    let starts = 0;
+    await page.route(address, async route => {
+      const { query, variables } = route.request().postDataJSON() as { query: string; variables: { deviceId: string } };
+      if (query.includes('CodeInboxNodes')) {
+        const node = { id: 'dev-4', name: 'lab', status: ready ? 'UP' : 'DOWN', os: 'WINDOWS', metricsSource: 'DAEMON', macAddress: '02:00:00:00:00:04' };
+        const devices = { edges: [{ node }], pageInfo: { hasNextPage: false, endCursor: null } };
+        return route.fulfill({ json: { data: { devices } } });
+      }
+      if (query.includes('WakeDevice')) {
+        wakes.push(variables.deviceId);
+        return route.fulfill({ json: unavailable });
+      }
+      if (query.includes('MobileRemoteTargets') && wakes.length && !ready) return route.fulfill({ json: unavailable });
+      if (query.includes('MobileRemoteStart')) starts++;
+      return route.fallback();
+    });
+    const field = await draft(page, 200);
+    const offline = page.locator('summary').filter({ hasText: 'Offline computers' });
+    await offline.tap();
+    const wake = page.getByRole('button', { name: 'Wake lab' });
+    await wake.tap();
+    const message = page.locator('details').getByText('The relay is unavailable.');
+    await expect(message).toBeVisible();
+    await capture(page, message, 'wake-refused');
+    await expect(wake).toBeEnabled();
+    await page.getByRole('button', { name: 'Refresh computers' }).tap();
+    const retry = page.getByRole('button', { name: 'Refresh list', exact: true });
+    await expect(retry).toBeEnabled();
+    await expect(field).toHaveValue(prompt);
+    await capture(page, retry, 'refresh-list');
+    ready = true;
+    await retry.tap();
+    await expect(offline).toHaveCount(0);
+    await expect(retry).toHaveCount(0);
+    await expect(field).toHaveValue(prompt);
+    await capture(page, field, 'recovered');
+    expect(wakes).toEqual(['dev-4']);
+    expect(starts).toBe(0);
+    expect(watch.pageErrors).toEqual([]);
+  });
+});
+
+test.describe('iPhone first prompt recovery', () => {
+  test.use({ userAgent: IPHONE, viewport: { width: 390, height: 844 } });
+  test('a missing first prompt receipt can be checked without starting again', async ({ page, watch }) => {
+    const starts: string[] = [], reads: string[] = [];
+    let recovered = false;
+    await page.route(address, async route => {
+      const { query, variables } = route.request().postDataJSON() as { query: string; variables: { input: { launch: string }; command: string } };
+      if (query.includes('MobileRemoteStart')) {
+        starts.push(variables.input.launch);
+        const startAgentThread = { launch: variables.input.launch, state: 'started', binding: 'bound', thread: 'attention', firstCommand: 'first' };
+        return route.fulfill({ json: { data: { startAgentThread } } });
+      }
+      if (query.includes('MobileRemoteCommand')) {
+        reads.push(variables.command);
+        const agentThreadCommand = { command: variables.command, state: 'refused', cause: 'device_offline' };
+        return route.fulfill({ json: recovered ? { data: { agentThreadCommand } } : unavailable });
+      }
+      return route.fallback();
+    });
+    await page.goto('/code');
+    await page.getByRole('button', { name: 'New project' }).tap();
+    await page.getByLabel('Project name').fill('Clock');
+    await page.getByLabel('First prompt').fill(prompt);
+    await page.getByRole('button', { name: 'Start thread' }).tap();
+    await expect(page.getByText('Thread started on the computer.')).toBeVisible();
+    await expect.poll(() => reads.length).toBeGreaterThan(0);
+    const retry = page.getByRole('button', { name: 'Check first prompt' });
+    await expect(retry).toBeEnabled({ timeout: 3000 });
+    await capture(page, retry, 'receipt-unavailable');
+    recovered = true;
+    await retry.tap();
+    const refusal = page.getByText('First prompt · The computer or hub refused the action. The computer is offline.');
+    await expect(refusal).toBeVisible({ timeout: 3000 });
+    await expect(retry).toHaveCount(0);
+    await capture(page, refusal, 'receipt-refused');
+    await expect(page.getByRole('link', { name: 'Open thread' })).toHaveAttribute('href', '/code?thread=attention');
+    expect(starts).toHaveLength(1);
+    expect(new Set(reads)).toEqual(new Set(['first']));
+    expect(watch.pageErrors).toEqual([]);
+  });
+});
