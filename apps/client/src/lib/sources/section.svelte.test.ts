@@ -3,7 +3,9 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { installAnimations } from '$lib/forms/animations.fixture';
 import { account, fakeHub, NOW, run, type FakeHub } from './sources.fixture';
-import SourcesSection from './SourcesSection.svelte';
+import SourceAccounts from './SourceAccounts.svelte';
+import { sourcesApi } from './api';
+import { SourcesStore } from './store.svelte';
 
 const mocks = vi.hoisted(() => ({ hub: undefined as unknown }));
 
@@ -30,6 +32,7 @@ beforeEach(() => {
 afterEach(async () => {
   if (app !== undefined) await unmount(app);
   app = undefined;
+  store?.stop();
   document.body.replaceChildren();
 });
 
@@ -38,10 +41,15 @@ async function settled(): Promise<void> {
   flushSync();
 }
 
+const GITHUB = { key: 'github', name: 'GitHub' };
+let store: SourcesStore | undefined;
+
 async function open(...accounts: ReturnType<typeof account>[]): Promise<void> {
   hub = fakeHub(accounts);
   mocks.hub = hub;
-  app = mount(SourcesSection, { target: document.body, props: { now: () => NOW } });
+  store = new SourcesStore(sourcesApi(hub));
+  void store.ensureLoaded();
+  app = mount(SourceAccounts, { target: document.body, props: { store, source: GITHUB, now: () => NOW } });
   flushSync();
   await settled();
 }
@@ -229,4 +237,15 @@ it('PRJ-018: the key field hides what is typed, is not named for the browser, an
     expect(error).toBeTruthy();
     expect(descriptions).toContain(error);
   }
+});
+
+it('SRC-003: a section that closes while it still reads leaves no open subscription', async () => {
+  const watched = vi.fn(() => () => undefined);
+  const quick = new SourcesStore(sourcesApi({ ...fakeHub([]), subscribe: watched }));
+  const reading = quick.ensureLoaded();
+  quick.stop();
+  await reading;
+  expect(watched).not.toHaveBeenCalled();
+  await quick.ensureLoaded();
+  expect(watched).toHaveBeenCalledOnce();
 });

@@ -105,7 +105,7 @@ async fn th215_a_runner_that_proves_itself_on_the_socket_shows_ready(pool: PgPoo
         .await
         .expect("the hub proves itself");
     let ready = json!({
-        "type": "ready", "protocol": 1, "runnerVersion": "0.9.3",
+        "type": "ready", "protocol": 2, "runnerVersion": "0.9.3",
         "catalogue": [{"program": "claude_code", "version": "2.3.1"}, {"program": "codex", "version": "0.71.0"}],
         "installed": [{"program": "codex", "version": "0.71.0"}],
         "slots": 2,

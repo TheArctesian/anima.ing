@@ -7,11 +7,13 @@
 
   import { useHub } from '$lib/hub/context';
   import { read, write } from '../runtime/preferences';
+  import { exitKeyOf } from '../exit-key/exit-key.svelte';
   import { rentals, update, cost } from '../runtime/rentals';
   import { onMount } from 'svelte';
   import type { Location } from './locations';
   const origin = useHub().address.origin;
-  let saved = $state(read(origin, '.vault') === 'yes');
+  const exitKey = exitKeyOf(origin);
+  const saved = $derived(exitKey.saved);
   let plans = $state<{ id: string; monthly_cost: number }[]>([]);
   let history = $state(rentals(origin));
   let now = $state(Date.now());
@@ -28,13 +30,9 @@
   async function credential(): Promise<void> {
     busy = true;
     error = '';
-    try {
-      await cloud({ action: saved ? 'forget-key' : 'save-key', token, vault: origin });
-      saved = !saved;
-      token = '';
-      write(origin, '.vault', saved ? 'yes' : '');
-    } catch { error = 'Could not update the system credential store.'; }
-    finally { busy = false; }
+    if (await (saved ? exitKey.forget() : exitKey.save(token))) token = '';
+    else error = exitKey.problem;
+    busy = false;
   }
   let plan = $state('');
   let name = $state('');
@@ -129,6 +127,7 @@
     <Input aria-label="Order name"  placeholder="Order name" bind:value={name} oninput={() => { host = undefined; confirm = ''; }} />
     {#if !saved}
       <Input aria-label="Provider API key"  type="password" autocomplete="off" placeholder="Provider API key" bind:value={token} />
+      <small>Or save it once with your cloud account: Settings, Integrations.</small>
     {/if}
     <FormButton tone="ghost" aria-disabled={saved ? history.some((r) => r.onDisconnect || !!r.expiry) : !token}
       onclick={() => void credential()}>{saved ? 'Forget saved key' : 'Save key in system keychain'}</FormButton>

@@ -18,7 +18,7 @@ async fn k12_5_3_the_first_frame_is_ready_with_the_slots_and_the_egress() {
     };
     assert_eq!(
         (ready.slots, ready.egress, ready.protocol),
-        (2, Egress::Restricted, 1)
+        (2, Egress::Restricted, 2)
     );
     assert_eq!(ready.limits, RESTRICTED.limits);
     assert!(ready.catalogue.is_empty() && ready.installed.is_empty() && ready.runs.is_empty());
@@ -103,7 +103,7 @@ async fn k12_6_an_install_with_no_recipe_fails_with_its_cause() {
 async fn k12_4_3_a_second_hello_closes_the_channel_as_malformed() {
     let mut runner = given::runner_with(given::vendor(&[]), RESTRICTED);
     runner.next().await;
-    runner.send(&json!({"type": "hello", "protocol": 1, "challenge": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="})).await;
+    runner.send(&json!({"type": "hello", "protocol": 2, "challenge": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="})).await;
     assert_eq!(runner.served.await.expect("served"), Close::Malformed);
 }
 

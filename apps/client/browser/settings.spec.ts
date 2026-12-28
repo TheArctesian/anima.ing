@@ -11,6 +11,10 @@ test('PRJ-039: GitHub connection guidance and actions fit at narrow and medium w
       await route.fulfill({ json: { data: { sources: [{ key: 'github', connectPageUrl: 'https://hub.anima.ing/connect/github' }] } } });
       return;
     }
+    if (request.query.startsWith('query Sources ')) {
+      await route.fulfill({ json: { data: { sources: [{ key: 'github', name: 'GitHub', accounts: [] }] } } });
+      return;
+    }
     if (!request.query.startsWith('query GithubConnect ')) return route.fallback();
     await route.fulfill({ json: { data: { githubConnect: {
       id: 'waiting-attempt',
@@ -29,6 +33,7 @@ test('PRJ-039: GitHub connection guidance and actions fit at narrow and medium w
   });
   await openSettings(page, 'Integrations');
   const integrations = page.getByRole('region', { name: 'Integrations' });
+  await integrations.locator('.list').getByRole('button', { name: 'GitHub' }).click();
   const hint = integrations.getByText('Makes a GitHub App in your account', { exact: false });
   const waiting = integrations.getByText('Waiting for you on GitHub', { exact: false });
   const actions = ['Continue in browser', 'Cancel', 'Use key file'];
