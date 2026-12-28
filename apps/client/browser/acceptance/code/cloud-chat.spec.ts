@@ -1,8 +1,11 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { installDesktopShell } from '../../gallery/threads/desktop-shell';
 import { EVERY_STATE } from '../../gallery/threads/scenario';
 import { HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
+
+// Compare the rendered marks, including the local provider fallback. Skip the hidden compact trigger.
+const mark = (control: Locator) => control.locator('svg:visible').first().locator('path').first();
 
 test('sends to each provider on the plan of the person only after they agree', async ({ context, page }) => {
   const fixture = { model: 'local-model', cloud: ['@claude/opus', '@claude/sonnet', '@chatgpt/gpt-6.1-terra'], prompt: 'Hi', reply: 'Hello.', followup: { prompt: 'And you?', reply: 'Fine.' } };
@@ -10,15 +13,25 @@ test('sends to each provider on the plan of the person only after they agree', a
   await (await installSyntheticHub(context)).signIn();
   await page.goto(`${HUB_ORIGIN}/code`);
   await page.getByRole('button', { name: 'Chat mode', exact: true }).click();
-  await page.getByRole('button', { name: 'Model, local-model' }).click();
+  const local = page.getByRole('button', { name: 'Model, local-model' });
+  await local.click();
   const picker = page.getByRole('dialog', { name: 'Model' });
   await expect(picker.getByText('Cloud', { exact: true })).toBeVisible();
   const edge = async (): Promise<number> => { const box = await picker.boundingBox(); return Math.round((box?.x ?? 0) + (box?.width ?? 0)); };
   await expect(picker.getByText('Anima', { exact: true })).toBeVisible();
+  const localPath = await mark(local).getAttribute('d');
+  const claude = await mark(picker.getByRole('option', { name: /Claude Opus/ })).getAttribute('d');
+  const openai = await mark(picker.getByRole('option', { name: /GPT-6.1 Terra/ })).getAttribute('d');
+  if (!localPath || !claude || !openai) throw new Error('Missing provider mark');
+  expect(new Set([localPath, claude, openai]).size).toBe(3);
+  await expect(mark(picker.getByRole('option', { name: /local-model/ }))).toHaveAttribute('d', localPath);
   const before = await edge();
   await picker.getByRole('option', { name: /Claude Opus/ }).hover();
   expect(Math.abs(await edge() - before)).toBeLessThanOrEqual(2);
   await picker.getByRole('option', { name: /Claude Opus/ }).click();
+  const opus = page.getByRole('button', { name: /^Model, Claude Opus/ });
+  await expect(mark(opus)).toHaveAttribute('d', claude);
+  await opus.screenshot({ path: test.info().outputPath('anthropic.png'), scale: 'css' });
   await expect(page.getByText('Cloud · Anthropic')).toBeVisible();
   await page.getByRole('textbox', { name: 'Message' }).fill('Hi');
   await page.keyboard.press('Enter');
@@ -27,8 +40,11 @@ test('sends to each provider on the plan of the person only after they agree', a
   await expect(page.getByRole('article')).toHaveCount(0);
   await notice.getByRole('button', { name: 'Send to Anthropic' }).click();
   await expect(page.getByRole('article', { name: 'Reply from Claude Opus' })).toContainText('Claude Opus · Cloud · Anthropic');
-  await page.getByRole('button', { name: /^Model, Claude Opus/ }).click();
+  await opus.click();
   await picker.getByRole('option', { name: /GPT-6.1 Terra/ }).click();
+  const terra = page.getByRole('button', { name: /^Model, GPT-6.1 Terra/ });
+  await expect(mark(terra)).toHaveAttribute('d', openai);
+  await terra.screenshot({ path: test.info().outputPath('openai.png'), scale: 'css' });
   await page.getByRole('textbox', { name: 'Message' }).fill('And you?');
   await page.keyboard.press('Enter');
   const second = page.getByRole('dialog', { name: 'Send to OpenAI?' });
