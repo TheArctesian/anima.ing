@@ -115,23 +115,11 @@ pub(in crate::work) async fn list_with_target(
         )
         .await
         .map_err(Error::Link)?;
-    if output.exit_status == Some(1)
-        && device
-            .distribution
-            .as_ref()
-            .is_some_and(|d| d.as_str() == "anima")
+    if docker::socket_restricted(&mut link, device, &output, LIST_LIMIT)
+        .await
+        .map_err(Error::Link)?
     {
-        let probe =
-            FixedCommand::new("test -S /var/run/docker.sock && test ! -w /var/run/docker.sock");
-        if link
-            .run(&probe, LIST_LIMIT)
-            .await
-            .map_err(Error::Link)?
-            .exit_status
-            == Some(0)
-        {
-            return Err(Error::RestrictedSocket);
-        }
+        return Err(Error::RestrictedSocket);
     }
     Ok((docker::containers(&output)?, link.target_ip()))
 }
