@@ -149,3 +149,83 @@ test.describe('iPhone first prompt recovery', () => {
     expect(watch.pageErrors).toEqual([]);
   });
 });
+
+async function delayedWake(page: Page) {
+  const state = { online: false, reads: 0, wakes: [] as string[], starts: 0 };
+  await page.route(address, async route => {
+    const { query, variables } = route.request().postDataJSON() as { query: string; variables: { deviceId: string } };
+    if (query.includes('CodeInboxNodes')) {
+      const devices = [
+        { id: 'dev-4', name: 'spare', status: 'DOWN', os: 'WINDOWS', metricsSource: 'DAEMON' },
+        { id: 'dev-2', name: 'build-box', status: state.online ? 'UP' : 'DOWN', os: 'WINDOWS', metricsSource: 'DAEMON', macAddress: '02:00:00:00:00:02' },
+      ];
+      const edges = devices.map(node => ({ node }));
+      return route.fulfill({ json: { data: { devices: { edges, pageInfo: { hasNextPage: false, endCursor: null } } } } });
+    }
+    if (query.includes('WakeDevice')) {
+      state.wakes.push(variables.deviceId);
+      const wakeDevice = { route: 'LINK_DEVICE', sentAt: new Date().toISOString(), relayName: 'relay' };
+      return route.fulfill({ json: { data: { wakeDevice } } });
+    }
+    if (query.includes('MobileRemoteTargets')) {
+      state.reads++;
+      if (state.online) return route.fallback();
+      const active = { device: 'dev-1', project: 'github.com/acme/anima', folder: '/Users/you/anima', program: 'claude_code',
+        expiresAt: new Date(Date.now() + 3_600_000).toISOString() };
+      return route.fulfill({ json: { data: { agentThreadStartTargets: [active] } } });
+    }
+    if (query.includes('MobileRemoteStart')) state.starts++;
+    return route.fallback();
+  });
+  return state;
+}
+
+test.describe('iPhone delayed computer recovery', () => {
+  test.use({ userAgent: IPHONE, viewport: { width: 320, height: 568 } });
+  test('a late computer after wake timeout can be selected without losing the draft or waking twice', async ({ page, watch }) => {
+    await page.clock.install();
+    const state = await delayedWake(page);
+    const field = await draft(page, 200);
+    const offline = page.locator('summary').filter({ hasText: 'Offline computers' });
+    await expect(offline).toContainText('Offline computers (2)');
+    await offline.tap();
+    const wake = page.getByRole('button', { name: 'Wake build-box' });
+    const refresh = page.getByRole('button', { name: 'Refresh computers' });
+    await wake.tap();
+    const pending = page.getByText('Wake request sent. Checking for build-box…');
+    await expect(pending).toBeVisible();
+    await capture(page, pending, 'checking');
+    for (let check = 0; check < 6; check++) {
+      await expect(wake).toBeDisabled();
+      const before = state.reads;
+      await page.clock.fastForward(5100);
+      await expect.poll(() => state.reads).toBeGreaterThan(before);
+      await expect(refresh).toBeEnabled();
+    }
+    const timeout = page.getByText('Still offline. Check the computer’s power and network, then refresh.');
+    await expect(timeout).toBeVisible();
+    await expect(wake).toBeEnabled();
+    await expect(field).toHaveValue(prompt);
+    await capture(page, timeout, 'timeout');
+    state.online = true;
+    await refresh.tap();
+    await expect(offline).toContainText('Offline computers (1)');
+    await expect(page.getByText('spare · Offline')).toBeVisible();
+    await expect(wake).toHaveCount(0);
+    await capture(page, refresh, 'refreshed');
+    await expect(timeout).toHaveCount(0);
+    await page.getByRole('button', { name: 'Choose project', exact: true }).tap();
+    const dialog = page.getByRole('dialog', { name: 'Project & agent' });
+    const project = dialog.getByRole('button', { name: /srv\/work\/anima/ });
+    await project.tap();
+    await expect(project).toHaveAttribute('aria-pressed', 'true');
+    await dialog.getByLabel('Requested access').selectOption('ask');
+    await dialog.getByRole('button', { name: 'Done', exact: true }).tap();
+    await expect(field).toHaveValue(prompt);
+    await expect(page.getByRole('button', { name: 'Start thread' })).toBeEnabled();
+    await capture(page, field, 'ready');
+    expect(state.wakes).toEqual(['dev-2']);
+    expect(state.starts).toBe(0);
+    expect(watch.pageErrors).toEqual([]);
+  });
+});
