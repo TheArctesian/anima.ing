@@ -70,8 +70,14 @@ export async function managedProject(page: Page): Promise<void> {
   await checkWidth(page);
 }
 
+// WebKit can attribute an unrelated blocked store lookup to addStyleTag.
+async function scaleText(page: Page, percent: 150 | 200) {
+  await page.evaluate(size => document.documentElement.style.setProperty('font-size', String(size) + '%', 'important'), percent);
+  await expect(page.locator('html')).toHaveCSS('font-size', percent === 150 ? '24px' : '32px');
+}
+
 export async function largeProject(page: Page): Promise<void> {
-  await page.addStyleTag({ content: 'html { font-size: 150% !important; }' });
+  await scaleText(page, 150);
   await page.getByRole('button', { name: 'New project' }).click();
   const name = page.getByLabel('Project name');
   await name.fill('../invalid');
@@ -89,10 +95,10 @@ export async function largeProject(page: Page): Promise<void> {
   await expect(submit).toBeInViewport({ ratio: 0.99 });
   await submit.click({ trial: true });
   await checkWidth(page);
-  await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+  await scaleText(page, 200);
   await checkWidth(page);
   await submit.click({ trial: true });
-  await page.addStyleTag({ content: 'html { font-size: 150% !important; }' });
+  await scaleText(page, 150);
   await page.setViewportSize(size);
   const back = page.getByRole('button', { name: 'Back to Code' });
   await back.click();
@@ -147,7 +153,7 @@ export async function customLocation(page: Page, refusal = false): Promise<void>
     if (!route.request().postData()?.includes('MobileRemoteStart')) return route.fallback();
     await route.fulfill({ json: { errors: [{ message: 'Test refusal', extensions: { code: 'target_unavailable' } }] } });
   });
-  if (refusal) await page.addStyleTag({ content: 'html { font-size: 150% !important; }' });
+  if (refusal) await scaleText(page, 150);
   const launch = page.waitForRequest((request) => request.postData()?.includes('MobileRemoteStart') === true);
   await start.click();
   expect((await launch).postDataJSON()).toMatchObject({ variables: { input: { folder: child.folder + '/Clock', access: 'ask', files: batch } } });
