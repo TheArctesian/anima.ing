@@ -2,6 +2,7 @@
   import { onDestroy, onMount, tick } from 'svelte';
   import { watchSessionReset } from '$lib/access/session';
   import { Rollbacks, type RollbackAttempt } from './deployment/rollbacks.svelte';
+  import type { HubResult } from '$lib/hub/hub';
   import { SvelteSet } from 'svelte/reactivity';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Input from '$lib/forms/input/Input.svelte';
@@ -121,6 +122,11 @@
     clearDraft();
   }
 
+  function revealUnconfirmed(message: HTMLElement): void {
+    // The dialog body may still be scrolled to the last field in the previous draft.
+    message.scrollIntoView?.({ block: 'center', behavior: 'instant' });
+  }
+
   function clearDraft(): void {
     review = null;
     compose = '';
@@ -169,7 +175,12 @@
     }
     sending = true;
     problem = '';
-    const receipt = queueReceipt(await calls.queue(input), input);
+    finishQueue(await calls.queue(input), input, fromExistingId, input.composeFile);
+  }
+
+  function finishQueue(answer: HubResult<ApplyStatus>, input: Pick<ComposeDraft, 'applicationId' | 'deviceId' | 'keepPrevious'>,
+    fromExistingId: boolean, file: string): void {
+    const receipt = queueReceipt(answer, input);
     sending = false;
     if (!open) return;
     if (receipt !== null && 'problem' in receipt) {
@@ -184,39 +195,40 @@
       clearDraft();
       return;
     }
-    onQueued?.(receipt.value, composeName(input.composeFile));
+    onQueued?.(receipt.value, composeName(file));
     clearDraft();
     receive(receipt.value);
     checkLater();
   }
 
+  function repositoryApplicationId(id: string): string {
+    if (id !== '') return canonicalUuid(id) ?? id;
+    if (draftId === '') draftId = crypto.randomUUID();
+    return draftId;
+  }
+
   async function queueRepository(): Promise<void> {
-    if (!fromRepository || !ready || sending || reading || status !== null) return;
-    sending = true;
-    problem = '';
+    if (!fromRepository || !ready || sending || reading || status !== null || unconfirmed !== null) return;
+    if (onlyId !== null && onlyId !== target) {
+      problem = 'The target changed. Choose the machine and review it again.';
+      return;
+    }
     const id = applicationId.trim();
-    if (id === '' && draftId === '') draftId = crypto.randomUUID();
-    const common = {
+    const input = {
       deviceId: target,
-      applicationId: id === '' ? draftId : id,
+      applicationId: repositoryApplicationId(id),
       environmentFile: environment === '' ? null : environment,
       pull: id === '' || pull,
       keepPrevious,
+      ...source, ref: source.ref.trim(), path: source.path.trim(),
     };
-    nothingKept = id === '' || !keepPrevious;
-    const answer = await calls.queueFromRepository({ ...common, ...source, ref: source.ref.trim(), path: source.path.trim() });
-    sending = false;
-    if (!open) return;
-    if (!answer.ok) {
-      problem = answer.error.message;
+    if (unresolved.has(applyBinding(input))) {
+      problem = 'Track the earlier apply before trying this application and machine again.';
       return;
     }
-    onQueued?.(answer.value, composeName(compose));
-    compose = '';
-    environment = '';
-    syntax = null;
-    receive(answer.value);
-    checkLater();
+    sending = true;
+    problem = '';
+    finishQueue(await calls.queueFromRepository(input), input, id !== '', compose);
   }
 
   function checkLater(): void {
@@ -271,7 +283,7 @@
 <FormButton size="sm" tone="primary" icon="carbon:add" onclick={(event) => void openFrom(event.currentTarget)}>Deploy Compose</FormButton>
 
 {#if open}
-  <Modal open solid reflow={status !== null} title="Deploy Compose" preset="lg" onClose={close} returnTo={() => returnFocus}>
+  <Modal open solid reflow={status !== null || unconfirmed !== null} title="Deploy Compose" preset="lg" onClose={close} returnTo={() => returnFocus}>
     {#if status !== null}
       <ApplyReceipt {status} {attempt} machine={targets?.find((option) => option.id === status?.deviceId)?.name}
         back={nothingKept ? undefined : calls.back} focusOnOpen={directReceipt} {onApplied} />
@@ -281,7 +293,7 @@
         pull={review.input.pull} keepPrevious={review.input.keepPrevious} environmentAttached={review.input.environmentFile !== null} />
     {:else}
       {#if unconfirmed !== null}
-        <p role="alert">The Hub did not confirm this deployment. Track its apply ID or prepare a different application or machine.</p>
+        <p role="alert" {@attach revealUnconfirmed}>The Hub did not confirm this deployment. Track its apply ID or prepare a different application or machine.</p>
         <KeyValueList pairs={[
           { label: 'Device ID', value: unconfirmed.deviceId, mono: true },
           { label: 'Application ID', value: unconfirmed.applicationId, mono: true },

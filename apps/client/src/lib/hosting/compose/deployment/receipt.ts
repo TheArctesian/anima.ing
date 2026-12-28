@@ -36,7 +36,8 @@ export function queueReceipt(answer: HubResult<ApplyStatus>, expected: Binding):
       ? { problem: answer.error.message }
       : null;
   }
-  return answer.value.id !== '' && sameBinding(answer.value, expected) ? { value: answer.value } : null;
+  const value = answer.value;
+  return typeof value?.id === 'string' && value.id.trim() !== '' && sameBinding(value, expected) ? { value } : null;
 }
 
 export function readReceipt(answer: HubResult<ApplyStatus | null>, id: string, expected: Binding | null, onlyId: string | null): ReadReceipt {

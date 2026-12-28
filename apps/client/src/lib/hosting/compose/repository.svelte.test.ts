@@ -3,6 +3,7 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { installAnimations } from '$lib/forms/animations.fixture';
 import { fakeHosting } from '../hosting.fixture';
+import type { ApplyCalls } from './api';
 import ComposeApply from './ComposeApply.svelte';
 
 let mounted: ReturnType<typeof mount> | undefined;
@@ -34,7 +35,9 @@ function choose(field: HTMLSelectElement, value: string): void {
 }
 
 it('queues from a repository by its path and branch, warns before Auto, and keeps a commit pinned', async () => {
-  const queueFromRepository = vi.fn(async () => ({ ok: true as const, value: { id: 'apply-2', applicationId: 'app-2', deviceId: 'm-pop', state: 'queued', reason: null, health: null } }));
+  const queueFromRepository = vi.fn<ApplyCalls['queueFromRepository']>(async input => ({
+    ok: true as const, value: { id: 'apply-2', applicationId: input.applicationId ?? '', deviceId: 'm-pop', state: 'queued', reason: null, health: null },
+  }));
   const queue = vi.fn();
   const calls = { ...fakeHosting().apply, queue, queueFromRepository };
   mounted = mount(ComposeApply, { target: document.body, props: { calls, onlyId: 'm-pop', preferredId: 'm-pop', onApplied: vi.fn() } });
@@ -75,8 +78,8 @@ it('H86 reads an exact branch and freezes only the selected commit for the exist
   const sourceBranches = vi.fn<NonNullable<import('./api').ApplyCalls['sourceBranches']>>()
     .mockResolvedValueOnce({ ok: true, value: { rows: [{ name: 'main', sha, protected: true, default: true }], next: null, read: { ...read, stale: true } } })
     .mockResolvedValueOnce({ ok: true, value: { rows: [{ name: 'main', sha, protected: true, default: true }], next: null, read } });
-  const queueFromRepository = vi.fn(async () => ({
-    ok: true as const, value: { id: 'apply-86', applicationId: 'app-86', deviceId: 'm-pop', state: 'queued', reason: null, health: null },
+  const queueFromRepository = vi.fn<ApplyCalls['queueFromRepository']>(async input => ({
+    ok: true as const, value: { id: 'apply-86', applicationId: input.applicationId ?? '', deviceId: 'm-pop', state: 'queued', reason: null, health: null },
   }));
   const calls = { ...fakeHosting().apply, queueFromRepository, sourceBranches };
   mounted = mount(ComposeApply, { target: document.body, props: { calls, onlyId: 'm-pop', preferredId: 'm-pop', onApplied: vi.fn() } });
@@ -112,4 +115,51 @@ it('H86 reads an exact branch and freezes only the selected commit for the exist
   expect(queueFromRepository).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
     repository: 'repo-1', ref: sha, path: 'deploy/compose.yaml', follow: 'PINNED',
   }));
+  expect(document.body.textContent).toContain('apply-86');
+});
+
+it('H86 withholds another application’s receipt and blocks a repeat update after preparing a different apply', async () => {
+  const application = '0190a000-0000-7000-8009-000000000086';
+  const queueFromRepository = vi.fn<ApplyCalls['queueFromRepository']>(async () => ({
+    ok: true as const, value: { id: 'wrong', applicationId: 'other', deviceId: 'm-pop', state: 'done', reason: null, health: 'healthy' },
+  }));
+  const onQueued = vi.fn();
+  const calls = { ...fakeHosting().apply, queueFromRepository, status: vi.fn() };
+  mounted = mount(ComposeApply, { target: document.body, props: { calls, onlyId: 'm-pop', preferredId: 'm-pop', onApplied: vi.fn(), onQueued } });
+  button('Deploy Compose').click();
+  await Promise.resolve();
+  flushSync();
+  const source = [...document.querySelectorAll<HTMLInputElement>('input[type=radio]')].find(radio => radio.parentElement?.textContent.includes('From a repository'));
+  if (!source) throw new Error('Missing repository choice');
+  source.click();
+  flushSync();
+  await Promise.resolve();
+  flushSync();
+  const reference = document.querySelector<HTMLInputElement>('.grid input');
+  if (!reference) throw new Error('Missing reference');
+  text(reference, 'main');
+  const update = (id: string) => {
+    const field = [...document.querySelectorAll<HTMLInputElement>('input')].find(input => input.parentElement?.textContent.includes('Application ID'));
+    if (!field) throw new Error('Missing application ID');
+    text(field, id);
+    button('Queue apply').click();
+    flushSync();
+  };
+  update(application);
+  await Promise.resolve();
+  flushSync();
+  expect(document.body.textContent).toContain('did not confirm');
+  expect(document.body.textContent).not.toContain('wrong');
+  button('Prepare a different apply').click();
+  await Promise.resolve();
+  flushSync();
+  await Promise.resolve();
+  flushSync();
+  update(application.toUpperCase());
+  await Promise.resolve();
+  flushSync();
+  expect(document.body.textContent).toContain('Track the earlier apply');
+  expect(queueFromRepository).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ applicationId: application }));
+  expect(onQueued).not.toHaveBeenCalled();
+  expect(calls.status).not.toHaveBeenCalled();
 });
