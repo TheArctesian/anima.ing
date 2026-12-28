@@ -37,7 +37,12 @@ for (const width of [320, 390]) {
         await expect(toggle).toBeInViewport({ ratio: 1, timeout: 1000 });
       }).toPass({ timeout: 10000 });
     }
+    // Measure the closed shelf only once the populated inbox is ready to receive a tap.
+    if (width === 390) await expect(page.getByText('release-notes', { exact: true })).toBeVisible();
+    await toggle.tap({ trial: true });
+    await expect(toggle).toBeInViewport({ ratio: 1 });
     const start = await toggle.evaluate(button => button.getBoundingClientRect().top);
+    if (width === 390) expect(start).toBeGreaterThan(0);
     await toggle.tap();
     const row = page.getByRole('list', { name: 'Snoozed' }).getByRole('link', { name: /Read the audit/ });
     const nav = page.getByRole('navigation', { name: 'Main' });
