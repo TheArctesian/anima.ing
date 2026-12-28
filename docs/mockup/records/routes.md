@@ -83,3 +83,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `f9bede8b7b93955384f633ca30f187edd03051c9` (2026-12-28, IT-3), by source, after a merge of `dev`. The files that changed after the line above are those of this branch, compared in its own lines above. `dev` changed none of them, and the screens that it changed have its own lines.
 
 - Compared: `f1161f44517d65bb0350caff896c758e8a37baa7` (2026-12-28, H21, H110). Compared WebKit with frames 2 and 4a. On a 320 px phone the UDP warning and both review actions clear the navigation on entry. With doubled text the warning wraps and the actions stack within reach by scrolling. After a Web refusal the route name retains its value and focus. Cancel returns keyboard focus to Add a route.
+
+- Compared: `a0ac2fcbb24fff5029fc43bbd0461ca39f3aedc3` (2026-12-28, H110). Compared Frame 4a against synthetic WebKit. At 320 px the direct UDP requirement is under the heading, short facts read across and both actions clear the bottom navigation on entry. At doubled text the facts wrap and the actions stack. At 390 px the full redirect destination wraps above the pending notice and actions.
