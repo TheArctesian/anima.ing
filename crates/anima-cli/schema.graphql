@@ -32,6 +32,8 @@
 # the cloud servers and KeyPermission.CLOUD_SERVERS.
 # R-939 (operator, 2026-12-24; CON-001) adds KeepAwakeMode, KeepAwakeState, DeviceKeepAwake, Device.keepAwake
 # and setDeviceKeepAwake.
+# R-976 (operator, 2026-12-27; CON-001; task IT-3) adds the subscription hubAgentSignIn, the mutation
+# replyHubAgentSignIn, HubAgentSignInStep and HubAgentSignInState, and makes HubAgentSignIn.deviceId nullable.
 # Conventions: contracts/conventions.md.
 # A token of the kind command_line (R-383) may do what a login token may do, except issueCommandLineToken.
 # Every operation needs a valid token, except `login`, `signInBrowser`, `hostedDeviceInvite`, `hostedLinkAddress`, `claimDeviceToken`, `hostedBrowserTicket`, `hostedBrowserSignIn` and `claimComputerEnrolment` (API-003, D-4, R-111, R-129, HMD-061, HM-T33).
@@ -6487,12 +6489,35 @@ enum BotReason {
   EDITED
 }
 
-"The copy of the sign-in of one program on the hub (THR-264). It holds no value, no path and no account name (MCP-004)."
+"The sign-in of one program that the hub holds (THR-264). It holds no value, no path and no account name (MCP-004)."
 type HubAgentSignIn {
   program: AgentThreadLaunchProgram!
-  "The node from which the hub copied it."
-  deviceId: ID!
+  "The node from which the hub copied it. Null when the hub signed in itself (hubAgentSignIn, K12 Section 8.4)."
+  deviceId: ID
+  "When the hub copied it, or when the hub signed in itself."
   copiedAt: DateTime!
+}
+
+"One step of a sign-in of the hub (K12 Section 8.4)."
+type HubAgentSignInStep {
+  session: ID!
+  state: HubAgentSignInState!
+  "With CHALLENGE only: the page of the vendor."
+  url: String
+  "With CHALLENGE only, for a program that shows a code to enter there."
+  code: String
+  expiresAt: DateTime!
+}
+
+enum HubAgentSignInState {
+  STARTING
+  INSTALLING
+  CHALLENGE
+  CHECKING
+  SUCCEEDED
+  FAILED
+  EXPIRED
+  CANCELLED
 }
 
 "What one node reports about one program (K8 Section 14.2, R-770). No account, address, path or token."
@@ -7428,6 +7453,8 @@ type Mutation {
   copyAgentSignInToHub(program: AgentThreadLaunchProgram!, device: ID!): HubAgentSignIn!
   "Delete the copy of the sign-in of a program on the hub. Each bot on the hub with that program becomes BROKEN with HUB_SIGN_IN_MISSING. Tier confirm. Person only, in the app or a browser: a login or browser token, never an API key, never a command-line token (R-771), and FORBIDDEN for a request that declares an AI agent. No MCP tool (MCP-004). False when the hub held no copy."
   removeHubAgentSignIn(program: AgentThreadLaunchProgram!): Boolean!
+  "Give the code that the page of the vendor showed. Only the session that opened the sign-in. False when the sign-in ended. Person only, in the app or a browser: a login or browser token, never an API key, never a command-line token (R-771). No MCP tool (MCP-004)."
+  replyHubAgentSignIn(session: ID!, code: String!): Boolean!
   hostedCommandLineClaim(cloudKey: String!, computer: String!): HostedDeviceInvite!
   claimCommandLineToken(claim: String!): RemoteAuthPayload!
 
@@ -7900,6 +7927,8 @@ type Mutation {
 type Subscription {
   managedCodeProviderLogin(device: ID!, input: ManagedCodeProviderLoginInput!): JSON!
   agentThreadEntries(id: ID!, afterSequence: String!): AgentThreadEntry!
+  "Sign the hub in to a program. Ends the sign-in when the client ends the subscription. Person only, in the app or a browser: a login or browser token, never an API key, never a command-line token (R-771). CONFLICT while a different sign-in of that program is open. UNAVAILABLE when the hub has no runner that is ready. No MCP tool (MCP-004)."
+  hubAgentSignIn(program: AgentThreadLaunchProgram!): HubAgentSignInStep!
 
   deviceStatusChanged(deviceId: ID): DeviceStatusChange!
   heartbeatAdded(checkId: ID, deviceId: ID): HeartbeatAdded!

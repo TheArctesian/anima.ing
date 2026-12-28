@@ -1,12 +1,13 @@
 <script lang="ts">
-  import FormButton from '$lib/forms/FormButton.svelte';
-  import ConfirmModal from '$lib/forms/modal/ConfirmModal.svelte';
+  import { untrack } from 'svelte';
+  import { resolve } from '$app/paths';
   import { programName } from '$lib/agent-threads/thread';
-  import type { AgentThreadLaunchProgram, HubRunner, HubSignIn } from '../api';
+  import { usePage } from '$lib/page/workspace/context';
+  import type { AgentThreadLaunchProgram } from '../api';
   import type { BotsState } from '../bots.svelte';
-  import { refusalWords } from '../bots.svelte';
-  import { programWords, runnerWords, sizeWords } from './runner';
-  import SignInSources from './SignInSources.svelte';
+  import RunnerFact from './RunnerFact.svelte';
+  import { placeOf } from './runner';
+  import { HubSignIns } from './sign-ins.svelte';
 
   interface Props {
     bots: BotsState;
@@ -14,66 +15,35 @@
   }
 
   const { bots, program }: Props = $props();
-  let runner = $state.raw<HubRunner | null>(null);
-  let signIns = $state.raw<readonly HubSignIn[] | null>(null);
-  let problem = $state<string | null>(null);
-  let removing = $state(false);
-  const words = $derived(runner === null ? null : runnerWords(runner));
-  const signIn = $derived(signIns?.find((each) => each.program === program));
+  const page = usePage();
+  // The bots of the page are fixed for its life.
+  const signIns = untrack(() => new HubSignIns(bots));
+  const signIn = $derived(signIns.list?.find((each) => each.program === program));
   const name = $derived(programName(program));
 
-  async function load(): Promise<void> {
-    const [readRunner, readSignIns] = await Promise.all([bots.api.runner(), bots.api.signIns()]);
-    if (readRunner.ok) runner = readRunner.value;
-    if (readSignIns.ok) signIns = readSignIns.value;
-    problem = !readRunner.ok ? readRunner.error.message : !readSignIns.ok ? refusalWords(readSignIns) : null;
-  }
-
+  // The page stays mounted while the person copies the sign-in in Settings, so each return reads again.
   $effect(() => {
-    void load();
+    if (page.active) void signIns.load();
   });
 </script>
 
-<!-- The place "the hub" of a bot: its runner (K12, R-772) and the copy of the sign-in of its program (THR-264). -->
+<!-- The place "the hub" of a bot: its runner, and if the hub has the sign-in of its program (THR-264, ITG-012). -->
 <section class="place" aria-label="The hub as the place of this bot">
-  {#if words !== null && runner !== null}
-    <div class="fact" class:off={!words.ready}>
-      <strong>{words.title}</strong>
-      {#if words.detail !== null}<span>{words.detail}</span>{/if}
-      <span class="quiet">{name}: {programWords(runner, program)}{#if sizeWords(runner) !== null} · {sizeWords(runner)}{/if}</span>
-    </div>
-  {/if}
-  {#if signIns !== null}
+  <div class="fact"><RunnerFact {bots} {program} /></div>
+  {#if signIns.list !== null}
     <div class="fact" class:off={signIn === undefined}>
       {#if signIn === undefined}
-        <strong>The hub has no copy of the {name} sign-in</strong>
-        <span>A bot on the hub runs only with a copy of a sign-in from one of your nodes.</span>
-        <SignInSources {bots} {program} {name} onCopied={load} />
+        <strong>The hub is not signed in to {name}</strong>
+        <span>A bot on the hub runs only with a sign-in of its own, or a copy from one of your nodes.</span>
       {:else}
-        <strong>The hub has a copy of the {name} sign-in</strong>
-        <span class="quiet">From {bots.nodes.get(signIn.deviceId) ?? 'a node'} · copied {new Date(signIn.copiedAt).toLocaleString()}</span>
-        <span class="acts"><FormButton size="sm" tone="danger" onclick={() => (removing = true)}>Remove the copy</FormButton></span>
+        <strong>The hub is signed in to {name}</strong>
+        <span class="quiet">{placeOf(signIn, bots.nodes)} · {new Date(signIn.copiedAt).toLocaleString()}</span>
       {/if}
+      <a href={resolve(`/settings?integration=agent-${program}#settings-integrations`)}>{signIn === undefined ? `Connect ${name} in Settings` : 'Manage in Settings'}</a>
     </div>
   {/if}
-  {#if problem !== null}<p class="problem" role="status">{problem}</p>{/if}
+  {#if signIns.problem !== null}<p class="problem" role="status">{signIns.problem}</p>{/if}
 </section>
-
-<ConfirmModal
-  open={removing}
-  title="Remove the copy of the sign-in"
-  body={`The hub deletes its copy of the ${name} sign-in. Each bot on the hub with ${name} becomes Broken until a node gives a copy again. The sign-in on the node does not change.`}
-  confirmLabel="Remove the copy"
-  onCancel={() => (removing = false)}
-  onConfirm={async () => {
-    const result = await bots.api.removeSignIn(program);
-    if (result.ok) {
-      removing = false;
-      await Promise.all([load(), bots.load()]);
-    }
-    return result;
-  }}
-/>
 
 <style>
   .place {
@@ -92,6 +62,10 @@
     font-size: var(--text-sm);
   }
 
+  .fact:empty {
+    display: none;
+  }
+
   .fact.off strong {
     color: var(--status-warning-text);
   }
@@ -105,9 +79,18 @@
     font-size: var(--code-text-meta);
   }
 
-  .acts {
-    display: flex;
-    justify-content: flex-end;
+  a {
+    align-self: flex-start;
+    color: var(--accent);
+    text-underline-offset: var(--space-1);
+  }
+
+  @media (pointer: coarse) {
+    a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--target-min-touch);
+    }
   }
 
   .problem {

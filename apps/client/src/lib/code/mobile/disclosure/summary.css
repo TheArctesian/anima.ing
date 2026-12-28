@@ -1,0 +1,20 @@
+.code-phone-disclosure {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-block-size: var(--target-min-touch);
+  padding-inline: var(--space-1);
+  list-style: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.code-phone-disclosure::-webkit-details-marker { display: none; }
+.code-phone-disclosure > .code-icon:last-child { color: var(--text-secondary); }
+details[open] > .code-phone-disclosure > .code-icon:last-child { transform: rotate(180deg); }
+
+.code-phone-disclosure:focus-visible {
+  outline: var(--border-focus) solid var(--focus-ring);
+  outline-offset: calc(-1 * var(--border-focus));
+}

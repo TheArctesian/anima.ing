@@ -26,3 +26,7 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `84ed43770f6fcd357139a5fa806030921f0e2425` (2026-12-27, RA-050 and RA-054). Compared the active session controls with attachable-sessions/index.html. The WebKit phone captures show the same session identity during reconnection and a restored shell with unlatched Ctrl and Alt keys. Disconnected input is inert and Reconnect accepts a touch.
 
 - Compared: `60dd21d44814ad7569096d69f728e238204a45fd` (2026-12-28, DS-12). Compared the affected Sessions strip with the computer and phone session frames. WebKit at 1440 px keeps the VNC strip flush with the sidebar and preserves desktop dragging. In the phone layout no desktop drag region remains. The six controls fit in landscape and with simulated phone insets. Terminal attachment behavior is outside this change.
+
+- Compared: `1b8d2579b890fcde1c143e57601abfd34430a1a5` (2026-12-28, MOB-021). Compared with the phone session in frame 3. The VNC shortcut menu retains focus through landscape rotation. At 530 and 568 px in WebKit the dock shows All displays beside the arrow, with room for Keys and typing. Portrait keeps the compact icon. The session stays connected.
+
+- Compared: `b0858f70eac48b57e9e45e1ff2ba1571d6953a92` (2026-12-28, MOB-021). Rechecked frames 1 and 3 with the VNC session strip and picker together. WebKit at 1440 px shows the session across the available desktop width. On the simulated phone the display label clears its arrow in landscape and the keyboard regains focus after returning to portrait.

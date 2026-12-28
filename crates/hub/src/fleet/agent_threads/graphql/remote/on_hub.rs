@@ -92,7 +92,7 @@ fn answer(refused: &HubRefusal) -> async_graphql::Error {
             "The hub cannot clone the repository of this project: it needs its default branch.",
         )]),
         HubRefusal::SignInMissing => coded(
-            "HUB_SIGN_IN_MISSING: copy the sign-in of the program to the hub first.",
+            "HUB_SIGN_IN_MISSING: sign the hub in to the program, or copy a sign-in to it, first.",
             ErrorCode::Unavailable,
         ),
         HubRefusal::ProgramNotInstalled => coded(

@@ -48,7 +48,7 @@ async fn k12_4_2_a_hub_whose_proof_is_wrong_is_not_trusted() {
     let (mut hub_end, mut runner_end) = duplex(4096);
     // A false hub: it sends a challenge, then a welcome with a proof made without the token.
     let hub = tokio::spawn(async move {
-        let hello = json!({"type": "hello", "protocol": 1, "challenge": STANDARD.encode([3; 32])});
+        let hello = json!({"type": "hello", "protocol": 2, "challenge": STANDARD.encode([3; 32])});
         frame::write(&mut hub_end, &serde_json::to_vec(&hello).expect("json"))
             .await
             .expect("sent");
@@ -102,12 +102,12 @@ fn hello_frame(proof: &[u8; 32], nonce: &[u8; 32], protocol: u32) -> Vec<u8> {
 
 #[tokio::test]
 async fn k12_11_a_runner_of_a_different_protocol_gets_refused_protocol() {
-    let (refused, reply) = runner_sends(|_| hello_frame(&[0; 32], &[0; 32], 2)).await;
+    let (refused, reply) = runner_sends(|_| hello_frame(&[0; 32], &[0; 32], 3)).await;
     assert_eq!(
         refused,
         Err(Refusal::Protocol {
             version: version("2.0.0"),
-            protocol: 2
+            protocol: 3
         })
     );
     let Some(FromHub::Welcome(welcome)) = reply else {
@@ -126,7 +126,11 @@ async fn k12_4_2_a_replayed_hello_of_an_old_challenge_is_refused() {
     let mut captured = Vec::new();
     let (first, _) = runner_sends(|challenge| {
         let proof = token(1).runner_proof(challenge, &Nonce::from_bytes(nonce));
-        captured = hello_frame(crate::proof::Base64Bytes::bytes(&proof), &nonce, 1);
+        captured = hello_frame(
+            crate::proof::Base64Bytes::bytes(&proof),
+            &nonce,
+            crate::PROTOCOL,
+        );
         captured.clone()
     })
     .await;

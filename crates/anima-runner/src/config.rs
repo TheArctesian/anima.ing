@@ -10,6 +10,8 @@ pub struct Users {
     pub hub: u32,
     pub supervisor: u32,
     pub install: u32,
+    /// The user of a sign-in of the hub itself (K12 Section 8.4).
+    pub login: u32,
     /// The user of slot 0; slot `n` is this + `n`.
     pub first_run: u32,
 }
@@ -19,6 +21,7 @@ impl Users {
         hub: 10_001,
         supervisor: 10_003,
         install: 10_004,
+        login: 10_005,
         first_run: 10_100,
     };
 }
