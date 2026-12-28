@@ -1,3 +1,4 @@
+import { expectPhoneFrame } from '../../../gallery/code-phone/phone-frame';
 import type { Locator } from '@playwright/test';
 import { expect, test } from '../../../test-hub';
 import { installDesktopShell } from '../../../gallery/threads/desktop-shell';
@@ -160,3 +161,59 @@ test('keep project actions in reach after selection and refresh', async ({ page,
   await expect(page.getByText('Supervised', { exact: true })).toBeVisible();
   expect(watch.pageErrors).toEqual([]);
 });
+
+function showPhoneKeyboard(height: number) {
+  const area = window.visualViewport;
+  if (!area) throw new Error('Missing visual viewport');
+  Object.defineProperties(area, {
+    offsetTop: { configurable: true, value: height ? 12 : 0 },
+    height: { configurable: true, value: height || innerHeight },
+  });
+  area.dispatchEvent(new Event('resize'));
+}
+
+async function aboveKeyboard(control: Locator) {
+  await expect.poll(() => control.evaluate(node => {
+    const area = window.visualViewport;
+    const { left, width, top, bottom } = node.getBoundingClientRect();
+    return area && top >= area.offsetTop && bottom <= area.offsetTop + area.height &&
+      [top + 2, bottom - 2].every(y => node.contains(document.elementFromPoint(left + width / 2, y)));
+  })).toBe(true);
+}
+
+for (const [width, height, visible] of [[390, 844, 380], [568, 320, 200]] as const) {
+  test('DS-14: search projects above the phone keyboard at ' + width + 'px', async ({ page, context, watch }, info) => {
+    await page.setViewportSize({ width, height });
+    await installDesktopShell(context, EVERY_STATE);
+    await installCodeAnswers(context);
+    await page.goto('/code?new');
+    if (width === 568) await page.addStyleTag({ content: ':root { --safe-inline-start: 44px; --safe-inline-end: 44px; --safe-block-end: 20px; }' });
+    const draft = page.getByLabel('First prompt');
+    await draft.fill('Keep the checkout total.');
+    const choose = page.getByRole('button', { name: 'Choose project' });
+    await choose.tap();
+    const dialog = page.getByRole('dialog', { name: 'Project & agent' });
+    const search = dialog.getByRole('searchbox', { name: 'Find a project' });
+    await search.tap();
+    await page.evaluate(showPhoneKeyboard, visible);
+    await expect(page.locator('html')).toHaveAttribute('data-keyboard', '');
+    await page.keyboard.type('anima');
+    await expect(search).toBeFocused();
+    await expect(dialog.getByRole('button', { name: /srv\/work\/anima/ })).toBeVisible();
+    await expectPhoneFrame(page);
+    await page.screenshot({ path: info.outputPath('search.png'), animations: 'disabled', scale: 'css' });
+    await aboveKeyboard(search);
+    for (const name of ['Close', 'Refresh targets', 'Done']) await aboveKeyboard(dialog.getByRole('button', { name, exact: true }));
+    if (width === 568) {
+      const box = await dialog.boundingBox();
+      expect(box && box.x >= 44 && box.x + box.width <= width - 44).toBe(true);
+    }
+    await page.evaluate(showPhoneKeyboard, 0);
+    await expect(page.locator('html')).not.toHaveAttribute('data-keyboard', '');
+    await dialog.getByRole('button', { name: 'Close', exact: true }).tap();
+    await expect(dialog).toHaveCount(0);
+    await expect(choose).toBeFocused();
+    await expect(draft).toHaveValue('Keep the checkout total.');
+    expect(watch.pageErrors).toEqual([]);
+  });
+}
