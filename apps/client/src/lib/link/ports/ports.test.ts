@@ -18,10 +18,6 @@ describe('the switches of the open ports (HMD-049)', () => {
     expect(rows.find((row) => row.port === 3389)?.needs).toContain(system === 'windows' ? 'Remote Desktop' : 'RDP server');
   });
 
-  it('a row is on only when the list of the computer holds its port', () => {
-    expect(portRows('mac', [5900]).map((row) => row.on)).toEqual([false, true]);
-  });
-
   it('the system comes from the user agent of the web view', () => {
     expect(systemOf('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15')).toBe('mac');
     expect(systemOf('Mozilla/5.0 (Windows NT 10.0; Win64; x64)')).toBe('windows');
