@@ -21,12 +21,25 @@
   }
 
   let { value = $bindable(), label, action, ready, locked = false, expanded = false, start = false, resume = false, placeholder = 'Message', submit, children, leading, files }: Props = $props();
+
+  // Chromium can reset a one-line textarea to its first row after a wrapped edit.
+  function revealEnd(event: Event): void {
+    const field = event.currentTarget;
+    if (expanded || !(field instanceof HTMLTextAreaElement) || (event instanceof InputEvent && event.isComposing)) return;
+    const end = field.value.length;
+    if (field.selectionStart !== end) return;
+    requestAnimationFrame(() => {
+      if (document.activeElement === field && field.value.length === end && field.selectionStart === end) {
+        field.scrollTop = field.scrollHeight;
+      }
+    });
+  }
 </script>
 
 <form class="composer" class:expanded class:stacked={!expanded && (!!files || leading !== undefined)} class:with-leading={leading !== undefined} onsubmit={submit}>
   <label>
     <span class="sr-only">{label}</span>
-    <textarea onpaste={(event) => files?.paste(event)} bind:value rows="1" disabled={locked} {placeholder} aria-label={label}></textarea>
+    <textarea oninput={revealEnd} onpaste={(event) => files?.paste(event)} bind:value rows="1" disabled={locked} {placeholder} aria-label={label}></textarea>
   </label>
   <div class="composer-footer">
     {#if leading}<div class="leading">{@render leading()}</div>{/if}

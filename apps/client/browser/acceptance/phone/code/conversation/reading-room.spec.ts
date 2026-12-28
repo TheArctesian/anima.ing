@@ -117,7 +117,20 @@ async function readDraft(input: Locator) {
   await expect.poll(position).toMatchObject({ caret: 'Explain changes'.length, last: true, clear: true });
   await page.keyboard.type('!');
   await expect(input).toHaveValue('Explain changes!');
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await expect.poll(position).toMatchObject({ caret: 'Explain changes!'.length, last: true, clear: true });
   await page.screenshot({ path: test.info().outputPath('edited.png'), scale: 'css' });
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Home');
+  await expect.poll(position).toMatchObject({ first: true, clear: true });
+  await input.evaluate((field: HTMLTextAreaElement) => field.setSelectionRange(1, 1));
+  await page.keyboard.type('x');
+  await expect(input).toHaveValue('Exxplain changes!');
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await expect.poll(position).toMatchObject({ caret: 2, first: true, clear: true });
+  await page.keyboard.press('Backspace');
+  await expect(input).toHaveValue('Explain changes!');
+  await expect.poll(position).toMatchObject({ caret: 1, first: true, clear: true });
 }
 
 for (const height of [700, 568]) {
