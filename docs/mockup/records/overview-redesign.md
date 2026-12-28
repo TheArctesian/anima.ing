@@ -61,3 +61,5 @@
 - Compared: `83f30a488a257d1d08537f8c09947d410d36fc30` (2026-12-27, IT-1, IT-2), by source. This mockup draws no dialog of your own cloud. The page of a device did not change.
 - Compared: `f8013acf8ffb0fdb47e86213c000ea30808e5a62` (2026-12-27, TH157), in WebKit in dark at 390 and 1280 px with made-up data, and by source: Device details has one more card, Agents, between About and Work, only for a device whose metrics come from its daemon. [Frame 8 of the device overview](../device-overview-v2/index.html) draws it; this mockup does not. The other cards and the header are unchanged.
 - Compared: `0bc4a099210575a84b74b094cb7a06420744967f` (2026-12-28, IT-3), by source, after a merge of `dev`. The files that changed after the line above are those of this branch, compared in its own lines above. `dev` changed none of them, and the screens that it changed have their own lines.
+
+- Compared: `1c40b01ecf76a7bd41b53a1d9380b08f97ebded3` (2026-12-28, DS-14). Compared the Overview prototype by source. The wrapping treatment belongs to the Agents card and leaves the resource trends layout unchanged.
