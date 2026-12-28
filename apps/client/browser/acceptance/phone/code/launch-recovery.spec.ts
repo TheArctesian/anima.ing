@@ -20,9 +20,9 @@ async function capture(page: Page, target: Locator, name: string) {
   await expect.poll(() => target.evaluate(node => {
     const box = node.getBoundingClientRect();
     const x = box.left + box.width / 2;
-    // The composer intentionally scrolls long drafts within a bounded height.
-    const editable = node instanceof HTMLTextAreaElement && /auto|scroll/.test(getComputedStyle(node).overflowY);
-    return node.scrollWidth <= node.clientWidth + 1 && (node.scrollHeight <= node.clientHeight + 1 || editable)
+    // Firefox can report visible overflow for a scrolling textarea. Verify its actual scroll range.
+    if (node instanceof HTMLTextAreaElement) node.scrollTop = node.scrollHeight;
+    return node.scrollWidth <= node.clientWidth + 1 && node.scrollHeight <= node.clientHeight + node.scrollTop + 1
       && [box.top + 1, box.bottom - 1].every(y => node.contains(document.elementFromPoint(x, y)));
   })).toBe(true);
   await expectPhoneFrame(page);
