@@ -78,13 +78,17 @@
       <label class="temperature">
         <span>Temperature<small>{chat.cloud ? `${chat.cloud.name} sets its own.` : 'Lower values make replies more predictable.'}</small></span>
         <span class="choice">
-          <select bind:value={chat.temperature} disabled={disabled || chat.cloud !== undefined}>
-            <option value={null}>Default</option>
-            {#each levels as level (level)}
-              <option value={level}>{level.toFixed(1)}</option>
-            {/each}
-          </select>
-          <CodeIcon name="chevron-down" />
+          {#if chat.cloud}
+            <select disabled><option>Auto</option></select>
+          {:else}
+            <select bind:value={chat.temperature} {disabled}>
+              <option value={null}>Default</option>
+              {#each levels as level (level)}
+                <option value={level}>{level.toFixed(1)}</option>
+              {/each}
+            </select>
+            <CodeIcon name="chevron-down" />
+          {/if}
         </span>
       </label>
     </div>
@@ -192,7 +196,7 @@
     border-radius: var(--radius-md);
   }
 
-  .choice:hover { background: var(--surface-hover); }
+  .choice:has(select:enabled):hover { background: var(--surface-hover); }
 
   .choice:has(:focus-visible) {
     outline: var(--border-focus) solid var(--focus-ring);
@@ -200,7 +204,13 @@
 
   select {
     padding: var(--space-1) var(--space-6) var(--space-1) var(--space-2);
-    cursor: pointer;
+  }
+
+  select:enabled { cursor: pointer; }
+
+  select:only-child {
+    padding-inline-end: var(--space-2);
+    color: var(--text-secondary);
   }
 
   .choice :global(.code-icon) {
