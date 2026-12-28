@@ -63,3 +63,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `f9bede8b7b93955384f633ca30f187edd03051c9` (2026-12-28, IT-3), by source, after a merge of `dev`. The files that changed after the line above are those of this branch, compared in its own lines above. `dev` changed none of them, and the screens that it changed have its own lines.
 
 - Compared: `6e9124d180a822d11efa02e103d2518f160bac9f` (2026-12-26, TC3). Reviewed the desktop inbox action row and the 390px wrapped code block after a copy failure. Actions fit and the failure stays beside the retry control. The delivery branch passed 27 browser checks including pointer, keyboard and touch.
+
+- Compared: `dd512e9b022f73748849f2608f42d8f40f95df16` (2026-12-28, DS-10). Inspected the Code inbox in WebKit. The program tooltip leaves the thread title visible, and hidden actions pass presses through to the row.
