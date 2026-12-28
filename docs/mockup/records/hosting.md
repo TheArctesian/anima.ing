@@ -335,7 +335,11 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `306cd717286164d03c5dcbfcf244ed6a887086dd` (2026-12-27, H129). Compared the WebKit Applications view with Frame 27 of hosting/index.html. In the 320 px dark and 390 px light sheets the machine and route links are distinct targets and the route receives a visible keyboard outline. A single route inventory read populates the page before either link opens.
 
+- Compared: `1e76d33a676d9e63c106ff43bd6d5b248d308733` (2026-12-28, HSE-021). The Containers row keeps its controls in place after inline close. Checked WebKit at 1440 px. Focus returns to the visible ollama row opener and the next Enter reopens the inspector. The new check reproduced lost focus in Chromium before the fix. All nine container close and fleet link checks passed in the three engines.
+
 - Compared: `d082793c3b9c0f356be7cb2047fa31848338568d` (2026-12-28, H196). Checked the Catalogue rows and inspector against the Hosting reference. WebKit at 1280 px in the light theme keeps the selected jellyfin row visible. Refresh has a complete focus outline after a denied read.
+
+- Compared: `6391a5501b2fd28edae553e5940e2ed3014d28a5` (2026-12-28, HSE-021). Rechecked Containers with the Catalogue cloud changes from dev. Inline close still focuses the row and Enter reopens the inspector. All 21 browser checks passed across the three engines.
 
 - Compared: `e2dc3b3299111551d5bda24ec6a29d90a06f1770` (2026-12-26). WebKit. At 1280 dark the selected machine stays highlighted and the failed CPU history has a local retry. At 1440 light empty history retains heading focus. The chart returns in place after recovery. 6 browser checks passed across three engines.
 

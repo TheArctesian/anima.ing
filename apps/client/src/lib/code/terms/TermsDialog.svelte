@@ -30,7 +30,7 @@
 </script>
 
 <!-- The one-time terms confirmation (THR-233; mockup provider-terms-warnings, frame 3). -->
-<Modal open title="Use {name} on {question.place}?" onClose={notNow} closeOnScrim={false}>
+<Modal open solid reflow title="Use {name} on {question.place}?" onClose={notNow} closeOnScrim={false}>
   <p>{copy.lead}</p>
   <p class="shared">{sharedWith(terms.program, terms.vendor)}</p>
   <div>
