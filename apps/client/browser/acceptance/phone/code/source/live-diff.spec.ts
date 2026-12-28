@@ -149,12 +149,14 @@ test('DS-10: a late composer keeps an earlier focused patch and its horizontal p
   try {
     await expect(last).toBeInViewport({ ratio: 0.99 });
     await page.evaluate(() => document.fonts.ready);
-    await patch.focus();
+    // Reach the earlier reply before using the keyboard to pan it.
     await patch.evaluate(el => {
       el.scrollIntoView({ block: 'end', behavior: 'instant' });
       el.closest('.conversation-history')?.scrollBy({ top: 8, behavior: 'instant' });
-      el.scrollLeft = 48;
     });
+    await expect(page.getByRole('button', { name: /Jump to latest message/u })).toBeVisible();
+    await expect(patch).toBeInViewport({ ratio: 1 });
+    await patch.press('ArrowRight');
     await expect(patch).toBeFocused();
     await expect(patch).toBeInViewport({ ratio: 1 });
     offset = await patch.evaluate(el => el.scrollLeft);
