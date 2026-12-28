@@ -274,7 +274,7 @@ describe('checks tab (CHK-005, Section 6.4)', () => {
     expect(fake.requests.some((request) => request.operation === 'DeleteCheck')).toBe(false);
     button('Delete ping', '[role="dialog"]').click();
     await settle();
-    expect(fake.requests.filter((request) => request.operation === 'DeleteCheck')).toHaveLength(1);
+    expect(fake.requests.filter((request) => request.operation === 'DeleteCheck').map((request) => request.variables)).toEqual([{ id: 'c1' }]);
     expect(document.querySelector('.rows')?.textContent).toContain('No checks yet');
   });
 });
