@@ -77,3 +77,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `304e61b3401ab46d18738915c00238498e5db868` (2026-12-27, H21, H108, H110). Rechecked frames 2 and 4a in WebKit after integrating the phone account changes. The narrow review wraps the destination and application within the card. Both actions clear the bottom bar. The target and pending Web submission match the previous captures.
 
 - Compared: `306cd717286164d03c5dcbfcf244ed6a887086dd` (2026-12-27, H113). Rechecked the route inspector against Frame 3 in WebKit. The failed verification retains the selected route, the search and its focus ring. Opening the Applications overview no longer subscribes the page to the inventory it loads.
+
+- Compared: `f1161f44517d65bb0350caff896c758e8a37baa7` (2026-12-28, H21, H110). Compared WebKit with frames 2 and 4a. On a 320 px phone the UDP warning and both review actions clear the navigation on entry. With doubled text the warning wraps and the actions stack within reach by scrolling. After a Web refusal the route name retains its value and focus. Cancel returns keyboard focus to Add a route.

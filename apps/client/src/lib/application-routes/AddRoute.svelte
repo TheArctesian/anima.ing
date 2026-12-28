@@ -5,4 +5,4 @@
   const { onadd }: { onadd: () => void } = $props();
 </script>
 
-<FormButton tone="primary" icon="carbon:add" onclick={onadd}>Add a route</FormButton>
+<FormButton data-add-route tone="primary" icon="carbon:add" onclick={onadd}>Add a route</FormButton>
