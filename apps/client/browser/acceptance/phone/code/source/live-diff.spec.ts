@@ -149,11 +149,15 @@ test('DS-10: a late composer keeps an earlier focused patch and its horizontal p
   try {
     await expect(last).toBeInViewport({ ratio: 0.99 });
     await page.evaluate(() => document.fonts.ready);
-    // Reach the earlier reply before using the keyboard to pan it.
+    // Scroll the transcript once. A second scroll in the same frame can replace the first in WebKit.
+    await expect(page.locator('.conversation-history .latest')).toBeInViewport();
     await patch.evaluate(el => {
-      el.scrollIntoView({ block: 'end', behavior: 'instant' });
-      el.closest('.conversation-history')?.scrollBy({ top: 8, behavior: 'instant' });
+      const history = el.closest<HTMLElement>('.conversation-history');
+      if (!history) throw new Error('Missing conversation history');
+      const distance = el.getBoundingClientRect().bottom - history.getBoundingClientRect().bottom;
+      history.scrollBy({ top: distance + 8, behavior: 'instant' });
     });
+    await expect(last).not.toBeInViewport();
     await expect(page.getByRole('button', { name: /Jump to latest message/u })).toBeVisible();
     await expect(patch).toBeInViewport({ ratio: 1 });
     await patch.press('ArrowRight');
