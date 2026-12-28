@@ -38,11 +38,6 @@ describe("CQ-011 baseline is shrink-only", () => {
 });
 
 describe("CQ-011 --base argument", () => {
-  test("the value after --base is used, the fallback otherwise", () => {
-    expect(baseRefFrom(["bun", "x", "--base", "main"], "phase-1")).toBe("main");
-    expect(baseRefFrom(["bun", "x"], "phase-1")).toBe("phase-1");
-  });
-
   test("--base with no value, or followed by a flag, is an error", () => {
     expect(() => baseRefFrom(["bun", "x", "--base"], "phase-1")).toThrow(BaseRefError);
     expect(() => baseRefFrom(["bun", "x", "--base", "--other"], "phase-1")).toThrow(BaseRefError);

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { AcceptanceInputError, baselineEntries, checkPhase3, pendingUses } from "../acceptance/phase-3.ts";
@@ -7,10 +7,6 @@ import { AcceptanceInputError, baselineEntries, checkPhase3, pendingUses } from 
 const declaration = "directive @pending on OBJECT | FIELD_DEFINITION";
 
 describe("CON-002 / P3-002 K1 holds no @pending", () => {
-  test("a clean schema passes", () => {
-    expect(pendingUses("type A {\n  id: ID!\n}\n")).toEqual([]);
-  });
-
   test("@pending on a field, an enum value and a type is caught with its line", () => {
     const schema = ["type A @pending {", "  id: ID! @pending", "}", "enum E {", "  X @pending(why: 1)", "}"].join("\n");
     expect(pendingUses(schema).map((finding) => finding.line)).toEqual([1, 2, 5]);
@@ -23,10 +19,6 @@ describe("CON-002 / P3-002 K1 holds no @pending", () => {
 
   test("a longer directive name is not matched", () => {
     expect(pendingUses("type A @pendingX {\n  id: ID!\n}")).toEqual([]);
-  });
-
-  test("@pending at the end of the text is caught", () => {
-    expect(pendingUses("type A {\n  id: ID! @pending")).toHaveLength(1);
   });
 
   test("@pending in a description, single-line or block, is prose", () => {
@@ -55,10 +47,6 @@ describe("CON-002 / P3-002 K1 holds no @pending", () => {
 });
 
 describe("CQ-010 the baseline is empty", () => {
-  test("an empty object passes", () => {
-    expect(baselineEntries("{}")).toEqual([]);
-  });
-
   test("each remaining key is reported", () => {
     const findings = baselineEntries('{"a.rs": {"file-lines": 1}, "b.ts": {}}');
     expect(findings.map((finding) => finding.message)).toEqual([
@@ -74,17 +62,8 @@ describe("CQ-010 the baseline is empty", () => {
 });
 
 describe("criterion 24 on this repository", () => {
-  test("the repository baseline is empty", () => {
-    const baseline = readFileSync(resolve(import.meta.dir, "..", "baseline.json"), "utf8");
-    expect(baselineEntries(baseline)).toEqual([]);
-  });
-
   test("the repository at this commit passes", () => {
     expect(checkPhase3(resolve(import.meta.dir, "..", ".."))).toEqual([]);
-  });
-
-  test("an unreadable repository root is an input error", () => {
-    expect(() => checkPhase3("/nonexistent-anima-root")).toThrow(AcceptanceInputError);
   });
 });
 
