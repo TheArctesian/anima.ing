@@ -11,7 +11,7 @@
   import type { Mode } from '$lib/agent-threads/live/run';
   import { dedicated, targetKey } from './targets';
 
-  let accessSelect: HTMLSelectElement | undefined;
+  let accessSelect = $state<HTMLSelectElement>();
   let { choosing = $bindable(), selected = $bindable(), hubTarget = $bindable(), access = $bindable(), prepareProject,
     setup, onnodes, targets, machines, scope, locked, fetching, failure, loadTargets }: {
     choosing: boolean; selected: StartTarget | null; access: Mode | ''; prepareProject: (target: StartTarget, name: string, instruction: string) => void;
@@ -89,6 +89,9 @@
 
 <style>
   .setup-fields { margin: 0; padding: 0; border: 0; background: transparent; }
+  label { padding-block-end: var(--space-2); }
+  select { scroll-margin-block-end: var(--space-2); }
+
   .picker-footer {
     container-type: inline-size;
     inline-size: 100%;
