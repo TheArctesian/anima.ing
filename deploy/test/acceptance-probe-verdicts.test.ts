@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { K7_COUNTERS, K7_FAMILIES, WINDOWS, familiesVerdict } from "../acceptance/exposition.ts";
 import { hubOrigin, proxyConfigured } from "../acceptance/hub-requests.ts";
 import type { Family } from "../acceptance/prometheus-text.ts";
-import { PERMISSION_GATED_ROOTS, QUERY_ROOTS, REFUSED_ROOTS } from "../acceptance/refused-roots.ts";
+import { PERMISSION_GATED_ROOTS, REFUSED_ROOTS } from "../acceptance/refused-roots.ts";
 import * as refusals from "../acceptance/refusals.ts";
 import { fixedHeadersVerdict, immutableAssetPath, policyVerdict } from "../acceptance/static-headers.ts";
 
@@ -40,9 +40,10 @@ describe("the probe's copies of the hub's lists", () => {
       return [...block.matchAll(/^ {2}(\w+)[(:]/gm)].map((match) => String(match[1]));
     };
     for (const root of [...REFUSED_ROOTS, ...PERMISSION_GATED_ROOTS]) {
-      const query = QUERY_ROOTS.includes(root);
-      expect({ root, found: fields(query ? "Query" : "Mutation").includes(root) }).toEqual({ root, found: true });
-      expect(refusals.refusedRootDocument(root)).toStartWith(query ? "query {" : "mutation {");
+      const operation = refusals.operationOf(root);
+      const type = { query: "Query", mutation: "Mutation", subscription: "Subscription" }[operation];
+      expect({ root, found: fields(type).includes(root) }).toEqual({ root, found: true });
+      expect(refusals.refusedRootDocument(root)).toStartWith(`${operation} {`);
     }
   });
 

@@ -34,6 +34,7 @@ pub fn from_runner(message: &FromRunner) -> bool {
         FromRunner::Events(events) => events_hold(events),
         FromRunner::Refresh(refresh) => copy_holds(refresh.copy),
         FromRunner::Installed(installed) => installed_holds(installed),
+        FromRunner::LoginStep(step) => super::login::step_holds(step),
         _ => true,
     }
 }
