@@ -38,6 +38,8 @@ pub(crate) enum Answer {
         status: u32,
     },
     Echo,
+    /// Fails each `docker` command and succeeds for each other one.
+    RestrictedDocker,
     Hang,
     /// Closes the channel with no exit status, as a command ended by a signal does.
     NoStatus,
@@ -139,6 +141,10 @@ async fn reply(handle: server::Handle, channel: ChannelId, answer: Answer, line:
             status,
         } => (stdout, stderr, status),
         Answer::Echo => ([line, b"\n".to_vec()].concat(), Vec::new(), 0),
+        Answer::RestrictedDocker => {
+            let docker = line.windows(9).any(|part| part == b"docker ps");
+            (Vec::new(), Vec::new(), u32::from(docker))
+        }
         Answer::NoStatus => {
             let _ = async {
                 handle.eof(channel).await?;

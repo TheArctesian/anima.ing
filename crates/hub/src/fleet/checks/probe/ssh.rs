@@ -43,15 +43,25 @@ fn link_failure(error: &LinkError) -> Failure {
 async fn run(
     reach: &Reach<'_>,
     device: &Device,
-    command: &FixedCommand,
-    (limit, now): (std::time::Duration, DateTime<Utc>),
+    (config, command): (&CheckConfig, &FixedCommand),
+    now: DateTime<Utc>,
 ) -> Result<CommandOutput, Failure> {
+    let limit = config.timeout();
     let mut link = ssh::link(reach.db, reach.vault, reach.policy, device, now)
         .await
         .map_err(|error| link_failure(&error))?;
-    link.run(command, limit)
+    let output = link
+        .run(command, limit)
         .await
-        .map_err(|error| link_failure(&error))
+        .map_err(|error| link_failure(&error))?;
+    if matches!(config, CheckConfig::Docker { .. })
+        && ssh::docker::socket_restricted(&mut link, device, &output, limit)
+            .await
+            .map_err(|error| link_failure(&error))?
+    {
+        return Err(Failure::DockerRestricted);
+    }
+    Ok(output)
 }
 
 pub(in crate::fleet::checks) async fn observe_listing(
@@ -62,12 +72,14 @@ pub(in crate::fleet::checks) async fn observe_listing(
 ) -> ProbeResult {
     let (command, read, name): (FixedCommand, fn(&CommandOutput, &str) -> ProbeResult, &str) =
         match config {
-            CheckConfig::Docker { container, .. } => (docker::command(), docker::read, container),
+            CheckConfig::Docker { container, .. } => {
+                (docker::command(device), docker::read, container)
+            }
             CheckConfig::Systemd { unit, .. } => (systemd::command(), systemd::read, unit),
             _ => return ProbeResult::failed(&Failure::NotProbed),
         };
     let attempt = async {
-        match run(reach, device, &command, (config.timeout(), now)).await {
+        match run(reach, device, (config, &command), now).await {
             Ok(output) => read(&output, name),
             Err(failure) => ProbeResult::failed(&failure),
         }

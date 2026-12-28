@@ -3,10 +3,7 @@
 use serde_json::json;
 
 use super::{assert_unreadable_outputs, finished, verdict};
-use crate::fleet::{
-    checks::probe::{ProbeResult, docker},
-    ssh::FixedCommand,
-};
+use crate::fleet::checks::probe::{ProbeResult, docker};
 
 fn line(names: &str, state: &str, status: &str) -> String {
     json!({
@@ -45,17 +42,6 @@ fn one(state: &str, status: &str) -> (&'static str, Option<String>) {
 
 fn down(message: &str) -> (&'static str, Option<String>) {
     ("down", Some(message.to_owned()))
-}
-
-#[test]
-fn chk_012_the_docker_command_is_static_text_and_never_names_the_container() {
-    let expected = FixedCommand::new("docker")
-        .arg("ps")
-        .arg("-a")
-        .arg("--no-trunc")
-        .arg("--format")
-        .arg("'{{json .}}'");
-    assert_eq!(docker::command(), expected);
 }
 
 #[test]
