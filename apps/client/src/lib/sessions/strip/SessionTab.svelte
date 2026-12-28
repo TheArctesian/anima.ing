@@ -26,6 +26,27 @@
   let menuOpen = $state(false);
   let button: HTMLButtonElement | undefined = $state();
 
+  // Browser focus reveals the tab button, but the close button is its sibling.
+  // Only adjust the strip on focus, selection or resize so manual scrolling still works.
+  function revealSlot(slot: HTMLElement, strip: HTMLElement): void {
+    const tab = slot.getBoundingClientRect();
+    const view = strip.getBoundingClientRect();
+    if (tab.left < view.left) strip.scrollLeft += tab.left - view.left;
+    else if (tab.right > view.right) strip.scrollLeft += tab.right - view.right;
+  }
+
+  $effect(() => {
+    const slot = button?.closest<HTMLElement>('[data-slot]');
+    const strip = slot?.parentElement;
+    if (!selected || !slot || !strip || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      if (!strip.contains(document.activeElement) || slot.contains(document.activeElement)) revealSlot(slot, strip);
+    });
+    observer.observe(strip);
+    observer.observe(slot);
+    return () => observer.disconnect();
+  });
+
   /** The keyboard way to the tab menu (APG): Shift+F10 or the ContextMenu key. */
   function key(event: KeyboardEvent): void {
     if (onpopout === undefined) return;
@@ -47,6 +68,10 @@
   aria-keyshortcuts={shortcuts}
   data-tab
   bind:this={button}
+  onfocus={(event) => {
+    const slot = event.currentTarget.closest<HTMLElement>('[data-slot]');
+    if (slot?.parentElement) revealSlot(slot, slot.parentElement);
+  }}
   onclick={onselect}
   onkeydown={key}
   {@attach press()}
