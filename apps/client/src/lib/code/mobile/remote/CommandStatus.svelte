@@ -24,7 +24,7 @@
   <p role="status">{label} · Checking the action…</p>
 {/if}
 {#if action.error !== null}
-  <p role="status">{label} · {remoteError(action.error)}</p>
+  <p class:recovery={hasDraft && !action.blocked} role="status">{label} · {remoteError(action.error)}</p>
 {/if}
 {#if action.canRetry}
   <FormButton size="lg" reflow onclick={() => { void action.retry(); }}>Retry same {label.toLowerCase()}</FormButton>

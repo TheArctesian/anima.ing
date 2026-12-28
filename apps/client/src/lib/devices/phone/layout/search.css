@@ -1,0 +1,55 @@
+/* Search and Add share one row. Late status updates stay below both controls. */
+.phone-devices-head {
+  container-type: inline-size;
+  padding-block-start: var(--space-1);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* A panned phone viewport can otherwise cut through Search and Add. */
+:root[data-keyboard] .phone-devices-head {
+  padding-block-start: max(var(--space-1), var(--visual-block-start, 0px));
+}
+
+/* With the keyboard up, keep the no-match heading and reset action together.
+   The search icon and repeated instruction can return when editing ends. */
+:root[data-keyboard] .phone-devices-head:has(input:not(:placeholder-shown)) ~ .results.phone .empty {
+  padding: var(--space-2) 0;
+}
+
+:root[data-keyboard] .phone-devices-head:has(input:not(:placeholder-shown)) ~ .results.phone .empty > :is(span, p) {
+  display: none;
+}
+
+.phone-devices-head .device-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: var(--target-min-touch);
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.phone-devices-head .search-icon { display: inline-flex; }
+
+.phone-devices-head .phone-head-button,
+.phone-devices-head .phone-search {
+  box-sizing: border-box;
+  border-radius: var(--radius-lg);
+  block-size: max(var(--target-min-touch), var(--control-sm));
+}
+
+.phone-devices-head .phone-search {
+  margin-block-start: 0;
+  min-inline-size: 0;
+}
+
+.phone-devices-head .phone-head-button {
+  background: var(--surface-raised);
+  color: var(--accent);
+  border: var(--border-thin) solid var(--border-subtle);
+}
+
+.phone-devices-head .phone-head-button:active {
+  background: var(--surface-hover);
+}
