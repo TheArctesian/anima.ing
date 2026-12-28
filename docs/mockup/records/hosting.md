@@ -340,3 +340,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `d082793c3b9c0f356be7cb2047fa31848338568d` (2026-12-28, H196). Checked the Catalogue rows and inspector against the Hosting reference. WebKit at 1280 px in the light theme keeps the selected jellyfin row visible. Refresh has a complete focus outline after a denied read.
 
 - Compared: `6391a5501b2fd28edae553e5940e2ed3014d28a5` (2026-12-28, HSE-021). Rechecked Containers with the Catalogue cloud changes from dev. Inline close still focuses the row and Enter reopens the inspector. All 21 browser checks passed across the three engines.
+
+- Compared: `d936782266c735676123d9679462faf15075428f` (2026-12-28, HSE-002). Frame 1 shows a right chevron for a closed project and a down chevron for an open one. Checked the shared name control in the synthetic NAS Containers tab in WebKit. At 1280 px in dark mode the focus outline encloses the chevron and name, clear of the management badge. Enter expands and Space collapses while focus stays on the project. The comparison covers the project control only.
