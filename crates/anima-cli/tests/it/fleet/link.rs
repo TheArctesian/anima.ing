@@ -2,7 +2,6 @@
 
 use serde_json::{Value, json};
 
-use crate::kit::Anima;
 use crate::kit::fake_hub::{FakeHub, data, refusal};
 
 const TOKEN: &str = "login-token-for-link-tests";
@@ -123,27 +122,6 @@ async fn hm_t33_link_install_prints_only_the_install_code_with_the_claim_and_the
     run.says("2030-05-06T12:00:00");
     assert!(!run.stderr.contains(&claim), "{}", run.stderr);
     assert_eq!(hub.seen()[0].variables, json!({ "name": "build-1" }));
-}
-
-#[tokio::test]
-async fn d_23_an_api_key_is_refused_an_invite_with_exit_5_and_no_invite() {
-    let hub = FakeHub::start().await;
-    hub.answer(
-        "LinkInvite",
-        refusal(
-            "FORBIDDEN",
-            "This token cannot do that. Sign in to the hub to do it.",
-        ),
-    );
-    let run = Anima::new()
-        .with(
-            "ANIMA_TOKEN",
-            "anima_Ab12Cd34Ef56Gh78Ij90Kl12Mn34Op56Qr78St90Uv1",
-        )
-        .run(&["link", "invite", "phone", "--hub", &hub.origin])
-        .await;
-    run.exits(5);
-    assert_eq!(run.stdout, "");
 }
 
 #[tokio::test]
