@@ -10773,7 +10773,7 @@ site stays, and a hub on Solo is the same hub whichever way it was paid for.
 It does not decide: the price in the App Store, the sale of extra use or of a different plan through Apple, or the change of
 a server or a production deploy. Each of these gets its own yes. The price is not written in this repository (R-434).
 
-## R-976 — Claude Code and Codex on Anima OS change only with the OS
+## R-NEW-agentversions — Claude Code and Codex on Anima OS change only with the OS
 
 Operator, 2026-12-28, first-hand in the chat of the session of OS3-R29. The question: how updates of Claude Code and Codex reach
 Anima OS. The options: tested versions between the OS releases, with a signed list and a way back (recommended by the session);

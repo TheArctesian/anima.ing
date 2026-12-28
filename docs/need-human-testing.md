@@ -15191,7 +15191,7 @@ path with a limit, and a decoder of the test. The code of the client also played
 
 Result: Open.
 
-## HT-533 — An agent builds, installs and browses in a managed workspace (OS3-R29)
+## HT-NEW-agentworkspace — An agent builds, installs and browses in a managed workspace (OS3-R29)
 
 Status: Open. Task OS3-R29 of [spare-computer-os.md](proposals/spare-computer-os.md).
 

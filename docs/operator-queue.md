@@ -824,7 +824,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-525 | One command on a real device |
 | HT-526 | The question before a destructive action, in a real coding agent |
 | HT-532 | The picture of a VNC session as video (DRS-004 to DRS-007) |
-| HT-533 | An agent builds, installs and browses in a managed workspace (OS3-R29) |
+| HT-NEW-agentworkspace | An agent builds, installs and browses in a managed workspace (OS3-R29) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |
