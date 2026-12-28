@@ -1,12 +1,24 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import Switch from '$lib/forms/switch/Switch.svelte';
   import type { HubStore } from './store.svelte';
 
   const { store }: { store: HubStore } = $props();
   const id = $props.id();
 
+  async function update(next: boolean) {
+    const refresh = !next && store.scope === 'COMMUNITY';
+    if (!(await store.setCommunity(next)) || !refresh) return;
+    // The shorter approved list can move the focused switch above the viewport.
+    await tick();
+    const control = document.getElementById(id);
+    if (control && control === document.activeElement) {
+      control.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    }
+  }
+
   function change(next: boolean): false {
-    void store.setCommunity(next);
+    void update(next);
     return false;
   }
 </script>
@@ -14,6 +26,7 @@
 <section class="policy" aria-labelledby="{id}-label">
   <h3 id="{id}-label">Community search policy</h3>
   <Switch
+    {id}
     checked={store.settings.community}
     labelledby="{id}-label"
     describedby="{id}-note"
@@ -33,6 +46,10 @@
     padding: var(--space-4);
     border-radius: var(--radius-lg);
     background: var(--surface-raised);
+  }
+
+  .policy :global([role="switch"]) {
+    scroll-margin-block: var(--space-4);
   }
 
   h3 {

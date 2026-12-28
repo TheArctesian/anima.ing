@@ -46,12 +46,13 @@ async function unobstructed(control: Locator) {
   })).toBe(true);
 }
 
-for (const width of [320, 1280]) {
-  test.describe('Community policy at ' + String(width) + 'px', () => {
-    test.use({ hasTouch: width === 320, viewport: { width, height: 844 } });
+for (const [width, height, scale] of [[320, 844, 200], [1280, 844, 100], [320, 640, 200], [390, 844, 150]] as const) {
+  const tap = height === 640 || width === 390;
+  test.describe('Community policy at ' + String(width) + 'px' + (tap ? ' by touch' : ''), () => {
+    test.use({ hasTouch: width !== 1280, viewport: { width, height } });
     test('a refused change keeps community results and a keyboard retry restores approved publishers', async ({ page, watch, hub }, info) => {
       const { scopes, changes, release } = await policyFixture(page);
-      await search(page, width === 320 ? 200 : 100);
+      await search(page, scale);
       const policy = page.getByRole('region', { name: 'Community search policy' });
       const toggle = policy.getByRole('switch');
       const error = policy.getByRole('alert');
@@ -62,7 +63,8 @@ for (const width of [320, 1280]) {
       await expect(toggle).toBeChecked();
       await expect(toggle).toHaveAccessibleDescription(/Search words are sent to Hugging Face/);
       try {
-        await toggle.press('Space');
+        if (tap) await toggle.tap();
+        else await toggle.press('Space');
         await expect(toggle).toBeDisabled();
         await expect(toggle).toBeChecked();
         await expect(toggle).toBeFocused();
@@ -91,8 +93,14 @@ for (const width of [320, 1280]) {
       await expect(page.getByRole('listitem').filter({ hasText: 'example/demo' })).toHaveCount(1);
       await expect(error).toHaveCount(0);
       await expect(toggle).toBeFocused();
-      await capture('approved-only');
       await unobstructed(toggle);
+      await expect.poll(() => toggle.evaluate(node => {
+        const style = getComputedStyle(node);
+        const ring = Number.parseFloat(style.outlineWidth) + Number.parseFloat(style.outlineOffset);
+        const rect = node.getBoundingClientRect();
+        return rect.top >= ring && rect.bottom + ring <= innerHeight;
+      })).toBe(true);
+      await capture('approved-only');
       expect(scopes).toEqual(['APPROVED', 'COMMUNITY', 'APPROVED']);
       expect(changes).toEqual([{ on: false }, { on: false }]);
       expect(hub.recording.foreignRequests).toBe(0);
