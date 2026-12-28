@@ -1,6 +1,6 @@
 import { expect, test } from '../test-hub';
 import { standInShell } from '../design/shell';
-import { HUB_ORIGIN } from '../synthetic/access';
+import { BEARER_TOKEN, HUB_ORIGIN } from '../synthetic/access';
 
 for (const [name, platform, theme] of [
   ['Windows', 'Windows NT 10.0; Win64; x64', 'dark'],
@@ -12,7 +12,7 @@ for (const [name, platform, theme] of [
       userAgent: 'Mozilla/5.0 (' + platform + ') AppleWebKit/537.36 Chrome/145.0.0.0 Safari/537.36',
     });
     test('retain the desktop drag region and keyboard navigation in Devices', async ({ page, watch }, info) => {
-      await page.addInitScript(standInShell, { origin: HUB_ORIGIN, port: 1234, linkKey: 'synthetic' });
+      await page.addInitScript(standInShell, { origin: HUB_ORIGIN, port: 1234, linkKey: 'synthetic', token: BEARER_TOKEN });
       await page.addInitScript(value => localStorage.setItem('anima.theme', value), theme);
       await page.goto('/devices');
       const nav = page.getByRole('navigation', { name: 'Main', exact: true });
@@ -22,6 +22,7 @@ for (const [name, platform, theme] of [
       await expect(devices).toHaveAttribute('aria-current', 'page');
       const search = page.getByRole('searchbox', { name: 'Search by name' });
       await expect(search).toBeVisible();
+      await expect(page.getByRole('link', { name: /^mac-mini/ }).first()).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({ path: info.outputPath('expanded.png'), scale: 'css', animations: 'disabled' });
       await nav.getByRole('button', { name: 'Collapse sidebar' }).press('Enter');
