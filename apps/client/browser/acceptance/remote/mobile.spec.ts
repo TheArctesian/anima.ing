@@ -93,6 +93,7 @@ function displayControls() {
     const field = bar.getByRole('textbox', { name: 'Type on remote computer' });
     const picker = bar.getByRole('combobox', { name: 'Displays' });
     await expect(field).toBeVisible();
+    await expectPhoneFrame(page);
     await expect(picker.locator('option')).toHaveCount(3);
     const keys = bar.getByRole('button', { name: 'Keys', exact: true });
     await expect(keys).toBeVisible();
@@ -150,6 +151,7 @@ function keyboardInsets() {
     const bar = page.locator('.toolbar.docked');
     const field = bar.getByRole('textbox', { name: 'Type on remote computer' });
     await expect(field).toBeVisible();
+    await expectPhoneFrame(page);
     await page.addStyleTag({ content: `:root {
       --safe-block-start: 24px !important;
       --safe-block-end: 34px !important;
