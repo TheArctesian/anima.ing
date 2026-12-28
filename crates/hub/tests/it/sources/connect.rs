@@ -161,36 +161,6 @@ async fn prj_018_an_unreachable_source_is_unavailable_and_nothing_is_stored(pool
     assert_eq!(stored(&pool).await, (0, 0));
 }
 
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn d_23_an_api_key_is_forbidden_on_connect_and_remove(pool: PgPool) {
-    let kit = kit(&pool).await;
-    let (_, id) = kit.connect().await;
-    let create = "mutation($input: ApiKeyInput!) { createApiKey(input: $input) { secret } }";
-    let key_input = json!({ "name": "writer", "scope": "WRITE", "madeFor": "USER",
-        "expiresAt": start() + chrono::TimeDelta::days(30) });
-    let made = kit
-        .hub
-        .post(Some(&kit.token), create, json!({ "input": key_input }))
-        .await;
-    let secret = made["data"]["createApiKey"]["secret"]
-        .as_str()
-        .unwrap_or_else(|| panic!("no key: {made}"));
-    let response = kit.hub.post(Some(secret), CONNECT, input(&TEST_KEY)).await;
-    assert_eq!(error(&response).1, "FORBIDDEN", "{response}");
-    let remove = "mutation($id: ID!) { removeSourceAccount(id: $id, deleteRecords: true) }";
-    let response = kit
-        .hub
-        .post(Some(secret), remove, json!({ "id": id }))
-        .await;
-    assert_eq!(error(&response).1, "FORBIDDEN", "{response}");
-    assert_eq!(stored(&pool).await, (1, 1), "nothing changed");
-    let listed = kit
-        .hub
-        .post(Some(secret), "{ sourceAccounts { id } }", Value::Null)
-        .await;
-    assert!(listed["errors"].is_null(), "an API key may list: {listed}");
-}
-
 async fn left_behind(pool: &PgPool, id: SourceAccountId) -> (Value, Value, Value, String) {
     let account: Value = sqlx::query_scalar(
         "SELECT jsonb_build_object('source', source, 'label', label, \

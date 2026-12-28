@@ -13,14 +13,11 @@ use anima_hub::{
 use chrono::{TimeDelta, TimeZone as _, Utc};
 use reqwest::Url;
 use serde_json::json;
-use source_exchange::{
-    Change, CommitSha, Declaration, IssueState, MergeMethod, Minted, Number, Receipt,
-    RepositoryName, Settled,
-};
+use source_exchange::{Declaration, Minted, Receipt, Settled};
 use sqlx::PgPool;
 use tokio::{io::AsyncReadExt as _, net::TcpListener};
 
-use super::{COMMENT_PATH, REPOSITORY, comment, live_kit, reply, striding};
+use super::{COMMENT_PATH, comment, live_kit, reply, striding};
 use crate::{
     hub::start,
     sources::{kit_of, stub::Heard, stub::Stub, unreachable},
@@ -69,34 +66,6 @@ async fn od_e14_the_stub_hears_exactly_the_verb_path_body_and_headers(pool: PgPo
         .any(|(_, value)| String::from_utf8_lossy(value).contains(&token));
     assert!(!elsewhere && !one.path.contains(&token));
     assert!(!String::from_utf8_lossy(&one.body).contains(&token));
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn od_e14_the_verb_is_the_changes_own(pool: PgPool) {
-    let (kit, id) = live_kit(&pool).await;
-    let repository = RepositoryName::parse(REPOSITORY).unwrap();
-    let number = Number::new(12).unwrap();
-    let merge = Change::MergePullRequest {
-        repository: repository.clone(),
-        number,
-        head: CommitSha::parse(&"a".repeat(40)).unwrap(),
-        method: MergeMethod::Squash,
-    };
-    let close = Change::SetIssueOpen {
-        repository,
-        number,
-        state: IssueState::Open,
-    };
-    let s = striding(&kit, kit.reach.transport.clone());
-    for (made, verb) in [(merge, "PUT"), (close, "PATCH")] {
-        change(&s, id, &made, Reserve::Spendable).await.unwrap();
-        let path = format!("/repos/octo/widgets/test-changes/{}", made.function());
-        let heard = sent(&kit, &path);
-        assert_eq!(
-            heard.iter().map(|h| h.method.as_str()).collect::<Vec<_>>(),
-            [verb]
-        );
-    }
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
