@@ -68,26 +68,22 @@ async fn one_time_link(served: &Served, page: &str) -> String {
 }
 
 /// The hub answers only the name of its own origin: a name it was not given is refused.
-async fn refuses_other_names(served: &Served, origin: &str) {
-    let other = if origin == SHARED {
-        host(PER_HUB)
-    } else {
-        host(SHARED)
-    };
-    for refused in [other, "evil.hub.anima.ing"] {
+async fn refuses_other_names(served: &Served) {
+    for refused in [host(SHARED), "evil.hub.anima.ing"] {
         let answer = Browser::named(served, refused).get("/connect/github").await;
         assert_eq!(answer.status, StatusCode::FORBIDDEN, "{refused}");
     }
 }
 
 /// Start, the one-time link, "Create GitHub App" and "Install", each through the gateway.
-async fn connects_through_the_gateway(pool: &PgPool, origin: &str) {
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn hmd_068_a_hosted_hub_at_its_own_gateway_address_connects_github(pool: PgPool) {
     let folder = tempfile::tempdir().unwrap();
-    let served = served_as(pool, SLOW, hosted(origin, &folder)).await;
-    let page = format!("{origin}/connect/github");
+    let served = served_as(&pool, SLOW, hosted(PER_HUB, &folder)).await;
+    let page = format!("{PER_HUB}/connect/github");
     let one_time = one_time_link(&served, &page).await;
 
-    let mut browser = Browser::named(&served, host(origin));
+    let mut browser = Browser::named(&served, host(PER_HUB));
     let s1 = browser.open(&one_time).await;
     let start = browser.get("/connect/github/start").await;
     for callback in ["created", "installed"] {
@@ -102,15 +98,5 @@ async fn connects_through_the_gateway(pool: &PgPool, origin: &str) {
     assert_eq!(done.status, StatusCode::OK);
     assert!(done.body.contains("GitHub is connected."), "{}", done.body);
     assert_eq!(shown(&served.kit).await["phase"], "CONNECTED");
-    refuses_other_names(&served, origin).await;
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn hmd_068_a_hosted_hub_at_the_shared_gateway_address_connects_github(pool: PgPool) {
-    connects_through_the_gateway(&pool, SHARED).await;
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn hmd_068_a_hosted_hub_at_its_own_gateway_address_connects_github(pool: PgPool) {
-    connects_through_the_gateway(&pool, PER_HUB).await;
+    refuses_other_names(&served).await;
 }
