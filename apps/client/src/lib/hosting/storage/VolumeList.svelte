@@ -23,7 +23,8 @@
    */
   const { store, machineDetail = false, cleanUp }: { store: VolumeStore; machineDetail?: boolean; cleanUp?: CleanUpCalls } = $props();
   let reviewing = $state<{ id: string; name: string } | null>(null);
-  const pending = $derived(store.places.some((place) => place.status === 'loading'));
+  const pending = $derived(store.places.some((place) =>
+    place.status === 'loading' && (store.machine === '' || store.machine === place.id)));
   const failed = $derived(store.places.filter((place) => place.status === 'failed').length);
 
   const groups = $derived(volumeGroups(store.places, { search: store.search, machine: store.machine, show: store.show, sort: store.sort.value }, machineDetail));
