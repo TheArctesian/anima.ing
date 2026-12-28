@@ -10,6 +10,15 @@ const address = HUB_ORIGIN + '/graphql';
 const prompt = 'Keep my draft while checking the lab';
 const unavailable = { data: null, errors: [{ message: 'The relay is unavailable.', extensions: { code: 'UNAVAILABLE' } }] };
 
+async function start(page: Page) {
+  await page.goto('/code');
+  await page.getByRole('button', { name: 'New project' }).tap();
+  await page.getByLabel('Project name').fill('Clock');
+  await page.getByLabel('First prompt').fill(prompt);
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await page.getByRole('button', { name: 'Start thread' }).tap();
+}
+
 async function check(page: Page, text: string, name: string) {
   const status = page.getByRole('status').filter({ hasText: text });
   await expect(status).toBeVisible();
@@ -46,12 +55,7 @@ for (const [width, height, theme, userAgent] of [
         const agentThreadCommand = { command: variables.command, state };
         return route.fulfill({ json: state === 'unknown' ? unavailable : { data: { agentThreadCommand } } });
       });
-      await page.goto('/code');
-      await page.getByRole('button', { name: 'New project' }).tap();
-      await page.getByLabel('Project name').fill('Clock');
-      await page.getByLabel('First prompt').fill(prompt);
-      await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
-      await page.getByRole('button', { name: 'Start thread' }).tap();
+      await start(page);
       const open = page.getByRole('link', { name: 'Open thread' });
       try {
         await expect(open).toBeVisible();
@@ -62,8 +66,13 @@ for (const [width, height, theme, userAgent] of [
       await expect(retry).toBeEnabled();
       await check(page, 'The hub could not confirm whether the first prompt arrived.', 'unavailable');
       expect(await retry.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+      await open.focus();
+      await page.keyboard.press('Shift+Tab');
+      await expect(retry).toBeFocused();
+      await expect(retry).toBeInViewport({ ratio: 1 });
+      await page.screenshot({ path: test.info().outputPath('retry.png'), scale: 'css', animations: 'disabled' });
       state = 'waiting';
-      await retry.press('Enter');
+      await page.keyboard.press('Enter');
       await check(page, 'First prompt · Waiting for the computer.', 'pending');
       await expect(open).toBeFocused();
       for (const [next, message] of [
