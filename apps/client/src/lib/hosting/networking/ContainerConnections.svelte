@@ -15,16 +15,19 @@
   } = $props();
 
   let status = $state<'reading' | 'ready' | 'failed'>('reading');
-  let problem = $state('');
+  let problem = $state<string | null>(null);
+  let heading: HTMLHeadingElement;
   let networks = $state.raw<readonly ContainerNetwork[]>([]);
   const memberships = $derived(networks.filter((network) => network.containers.includes(container.name)));
 
-  async function load(): Promise<void> {
+  async function load(trigger?: HTMLButtonElement): Promise<void> {
     status = 'reading';
     const result = await read();
     if (result.ok) {
       networks = result.value;
       status = 'ready';
+      problem = null;
+      if (trigger?.matches(':focus')) heading.focus();
     } else {
       networks = [];
       problem = result.error.message;
@@ -54,9 +57,9 @@
     {:else}<span class="muted">Docker reported no ports.</span>{/if}
   </section>
   <section aria-label="Networks" class="facts">
-    <h3><Icon name="carbon:network-enterprise" />Networks</h3>
+    <h3 bind:this={heading} tabindex="-1"><Icon name="carbon:network-enterprise" />Networks</h3>
     {#if status === 'reading'}<span role="status" class="muted">Reading networks on {machineName}…</span>
-    {:else if status === 'failed'}<span role="alert">{problem}</span><FormButton reflow size="sm" onclick={() => void load()}>Read again</FormButton>
+    {:else if status === 'failed'}<span role="alert">{problem}</span>
     {:else}
       {#if memberships.length > 0}<p class="muted">Docker reports this container name on these networks.</p>{/if}
       <ul>
@@ -64,6 +67,9 @@
           <li class="network"><b>{network.name}</b><span class="muted">{network.driver} · {network.scope}{network.internal ? ' · Internal' : ''}</span></li>
         {:else}<li class="muted">Docker reported this name on no network.</li>{/each}
       </ul>
+    {/if}
+    {#if problem !== null}
+      <FormButton reflow size="sm" busy={status === 'reading'} onclick={(event) => void load(event.currentTarget)}>Read again</FormButton>
     {/if}
   </section>
   <div class="identity"><span class="muted">Container ID</span> <code>{container.id}</code></div>
@@ -103,6 +109,7 @@
   .identity code { font-size: var(--text-xs); user-select: all; }
   h3, p, ul { margin: 0; }
   h3 { font-size: var(--text-md); font-weight: var(--weight-medium); }
+  h3:focus-visible { outline: var(--border-focus) solid var(--focus-ring); }
   h3 :global(.icon) { color: var(--accent); }
   ul { padding: 0; list-style: none; }
   .ports li, .network {

@@ -73,6 +73,7 @@ for (const width of [1280, 320, 390]) {
 
     recovery(width, phone);
     dismissPending(width, phone);
+    emptyAfterRetry(width);
 
     test('switching containers clears previous ports, image status and network memberships', async ({ page, watch }) => {
       const activate = await inventory(page, width);
@@ -199,6 +200,61 @@ function dismissPending(width: number, phone: boolean) {
     await activate(close);
     await expect(opener('tracks-app-1')).toBeFocused();
     expect(reads()).toBe(2);
+    expect(hub.recording.where({ operation: 'ContainerDetail' })).toHaveLength(0);
+    expect(watch.pageErrors).toEqual([]);
+  });
+}
+
+function emptyAfterRetry(width: number) {
+  test('keyboard retry survives another failure and an empty network report', async ({ page, hub, watch }, info) => {
+    let reads = 0;
+    let resume!: () => void;
+    const held = new Promise<void>(resolve => { resume = resolve; });
+    await page.route(HUB_ORIGIN + '/graphql', async route => {
+      const wire = route.request().postDataJSON() as { query: string; variables: unknown };
+      if (!wire.query.includes('query ContainerNetworks')) return route.fallback();
+      expect(wire.variables).toEqual({ deviceId: DEVICE_IDS.nas });
+      if (++reads === 3) {
+        await held;
+        return route.fulfill({ json: { data: { containerNetworks: [] } } });
+      }
+      const message = reads === 1 ? 'Network lookup unavailable.' : 'Still unable to read networks.';
+      return route.fulfill({ json: { errors: [{ message, extensions: { code: 'CONFLICT' } }] } });
+    });
+    const activate = await inventory(page, width);
+    const opener = page.getByRole('button', { name: 'Ports and networks for tracks-app-1', exact: true });
+    await activate(opener);
+    const dialog = page.getByRole('dialog', { name: 'Ports and networks' });
+    await expect(dialog).toHaveCSS('opacity', '1');
+    const close = dialog.getByRole('button', { name: 'Close', exact: true });
+    const networks = dialog.getByRole('region', { name: 'Networks' });
+    const retry = networks.getByRole('button', { name: 'Read again' });
+    await expect(networks.getByRole('alert')).toHaveText('Network lookup unavailable.');
+    await retry.press('Enter');
+    await expect(networks.getByRole('alert')).toHaveText('Still unable to read networks.');
+    await page.screenshot({ path: info.outputPath('repeated.png'), scale: 'css' });
+    await expect(retry).toBeFocused({ timeout: 1500 });
+    await expect(retry).toBeInViewport({ ratio: 1 });
+    try {
+      await page.keyboard.press('Space');
+      await expect(networks.getByRole('status')).toContainText('Reading networks on nas');
+      await expect(retry).toBeFocused();
+      await expect(retry).toBeDisabled();
+      await page.keyboard.press('Enter');
+      if (width === 390) await page.keyboard.press('Tab');
+    } finally {
+      resume();
+    }
+    await expect(networks.getByRole('listitem')).toHaveText('Docker reported this name on no network.');
+    await expect(retry).toHaveCount(0);
+    await expect(networks.getByRole('alert')).toHaveCount(0);
+    await expect(dialog).toContainText('0.0.0.0:3000->3000/tcp');
+    await expect(width === 390 ? close : networks.getByRole('heading')).toBeFocused();
+    await expect(networks.getByRole('listitem')).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: info.outputPath('empty.png'), scale: 'css' });
+    await page.keyboard.press('Escape');
+    await expect(opener).toBeFocused();
+    expect(reads).toBe(3);
     expect(hub.recording.where({ operation: 'ContainerDetail' })).toHaveLength(0);
     expect(watch.pageErrors).toEqual([]);
   });
