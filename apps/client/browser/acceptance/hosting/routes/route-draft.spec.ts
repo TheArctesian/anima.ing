@@ -1,3 +1,4 @@
+import { checkReview } from './review-layout';
 import type { Locator, Page } from '@playwright/test';
 import inventory from '../../../../../../crates/anima-cli/tests/it/containers/routes.json' with { type: 'json' };
 import { onOperations } from '../../../gallery/steps';
@@ -130,6 +131,7 @@ for (const [width, kind] of [[320, 'UDP stream'], [390, 'Redirect'], [1280, 'TCP
         await expect(panel.getByText(text, { exact: true })).toBeVisible();
       }
       if (udp) await expect(panel).toContainText('UDP requires a direct network path');
+      if (udp) await checkReview(panel);
       await capture(panel, 'review');
       expect(writes).toEqual([]);
       const submit = page.getByRole('button', { name: 'Add route', exact: true });
