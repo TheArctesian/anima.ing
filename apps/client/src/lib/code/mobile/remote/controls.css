@@ -143,6 +143,25 @@
   .access-label { overflow-wrap: anywhere; display: inline-block; padding-inline-start: var(--space-2); font-size: var(--text-sm); }
 }
 
+.new-conversation:has(> .chat-header > .computer) { container: phone-launch / inline-size; }
+
+/* Leave the heading room to wrap by word when the saved project picker is present. */
+@container phone-launch (inline-size < 18rem) {
+  .new-conversation .chat-header:has(> .computer) {
+    flex-wrap: wrap;
+    gap: min(var(--space-3), 4vw);
+    > .icon-button { padding: 0; }
+    h1 { flex: 1; min-inline-size: 0; font-size: var(--text-lg); }
+    > .computer {
+      flex-basis: 100%;
+      justify-content: space-between;
+      padding-inline: var(--space-2);
+      background: var(--surface-raised);
+      border-radius: var(--radius-md);
+    }
+  }
+}
+
 /* On a short phone at enlarged type, scroll a long draft before Send reaches the bottom bar. */
 @media (height <= 44rem) {
   @container phone-thread (inline-size < 14rem) {
