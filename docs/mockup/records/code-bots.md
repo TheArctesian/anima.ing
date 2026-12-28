@@ -61,3 +61,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `34086d654882b38486228398d594c6f61f9756d5` (2026-12-27, MOB-019). Compared the nested file summary with the signed patch reference in code-bots/index.html. The 320 px and 390 px captures preserve the signed green and red counts and a focus ring around the filename. Body syntax colours are tracked separately.
 - Compared: `f9bede8b7b93955384f633ca30f187edd03051c9` (2026-12-28, IT-3), by source, after a merge of `dev`. The files that changed after the line above are those of this branch, compared in its own lines above. `dev` changed none of them, and the screens that it changed have its own lines.
+
+- Compared: `6e9124d180a822d11efa02e103d2518f160bac9f` (2026-12-26, TC3). Reviewed the desktop inbox action row and the 390px wrapped code block after a copy failure. Actions fit and the failure stays beside the retry control. The delivery branch passed 27 browser checks including pointer, keyboard and touch.

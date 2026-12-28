@@ -21,6 +21,14 @@
   const { text, streaming = false, visual }: Props = $props();
   const blocks = $derived(markdownBlocks(text));
   const visualBlocks = $derived(visual === undefined ? undefined : visualReplies(blocks, streaming));
+  // Only fences rendered as code count. A completed diagram can replace its streaming source.
+  const codePositions = $derived.by(() => {
+    let position = 0;
+    return blocks.map((block, index) => {
+      if (block.kind === 'code' && !visualBlocks?.has(index)) position += 1;
+      return position;
+    });
+  });
 
 </script>
 
@@ -48,7 +56,7 @@
         <div class="fresh"><ImageReply presentation={entry} visual={reply} /></div>
       {/if}
     {:else if block.kind === 'code'}
-      <div class="fresh"><CodeBlock language={block.language} text={block.text} {streaming} /></div>
+      <div class="fresh"><CodeBlock position={codePositions[index]} language={block.language} text={block.text} {streaming} /></div>
     {:else if block.kind === 'heading'}
       <p class="fresh heading level-{Math.min(block.level, 4)}" role="heading" aria-level={Math.min(block.level + 3, 6)}><InlineText parts={block.inline} /></p>
     {:else if block.kind === 'list'}
