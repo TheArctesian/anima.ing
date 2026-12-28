@@ -53,4 +53,16 @@
     font-size: var(--text-sm);
     white-space: nowrap;
   }
+
+  @container (max-width: 24rem) {
+    .repository {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: var(--space-1) var(--space-2);
+      padding-block-start: var(--space-3);
+    }
+    .name { grid-column: 2 / -1; }
+    .state { grid-column: 2; white-space: normal; overflow-wrap: anywhere; }
+    .repository :global(button) { min-block-size: var(--target-min-touch); }
+  }
 </style>
