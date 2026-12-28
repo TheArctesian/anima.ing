@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../../../test-hub';
 import { HUB_ORIGIN } from '../../../synthetic/access';
 import { DEVICE_IDS } from '../../screens';
+import { checkLayout } from './network-inventory';
 
 const privateName = 'tracks_restricted_database_replication_network';
 
@@ -25,10 +26,17 @@ export async function retryWithMemberships(page: Page) {
   return () => reads;
 }
 
-export async function checkMemberships(dialog: Locator) {
+export async function checkMemberships(dialog: Locator, touch: boolean) {
   const networks = dialog.getByRole('region', { name: 'Networks' });
   await expect(networks.getByRole('alert')).toHaveText('Networks unavailable.');
-  await networks.getByRole('button', { name: 'Read again' }).press('Enter');
+  const retry = networks.getByRole('button', { name: 'Read again' });
+  const close = dialog.getByRole('button', { name: 'Close', exact: true });
+  await retry.scrollIntoViewIfNeeded();
+  await expect(retry).toBeInViewport({ ratio: 1 });
+  await expect(retry).toBeEnabled();
+  await checkLayout(dialog, close, retry, touch);
+  if (touch) await retry.tap({ trial: true });
+  await retry.press('Enter');
   const rows = networks.getByRole('listitem');
   await expect(rows).toHaveCount(2);
   await expect(networks.getByRole('heading')).toBeFocused();
@@ -41,7 +49,8 @@ export async function checkMemberships(dialog: Locator) {
   await expect(internal).toContainText('bridge · local · Internal');
   await internal.evaluate(node => node.scrollIntoView({ block: 'center' }));
   await expect(internal).toBeInViewport({ ratio: 1 });
-  await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(close).toBeEnabled();
+  await expect(close).toBeInViewport({ ratio: 1 });
   for (const target of [dialog, networks, external, internal]) {
     expect(await target.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   }
