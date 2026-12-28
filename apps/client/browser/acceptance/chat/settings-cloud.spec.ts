@@ -1,4 +1,4 @@
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../../test-hub';
 import { installDesktopShell } from '../../gallery/threads/desktop-shell';
 import { EVERY_STATE } from '../../gallery/threads/scenario';
@@ -20,24 +20,66 @@ async function changeModel(model: Locator, name: string, touch: boolean) {
 }
 
 for (const [width, height, scale, theme, touch] of [[1280, 800, 100, 'dark', false], [390, 844, 200, 'light', true]] as const) {
+  async function openChat(page: Page) {
+    const activate = (control: Locator) => touch ? control.tap() : control.press('Enter');
+    await page.setViewportSize({ width, height });
+    await installDesktopShell(page.context(), { ...EVERY_STATE, plainChat });
+    await page.addInitScript(value => localStorage.setItem('anima.theme', value), theme);
+    await page.goto('/code');
+    await activate(page.getByRole('button', { name: 'Chat mode', exact: true }));
+    const form = page.getByRole('form', { name: 'Chat composer' });
+    const message = form.getByRole('textbox', { name: 'Message', exact: true });
+    const model = form.getByRole('button', { name: /^Model, / });
+    const trigger = form.getByRole('button', { name: /^Chat settings/ });
+    const dialog = form.getByRole('dialog', { name: 'Chat settings' });
+    const system = dialog.getByRole('textbox', { name: 'System prompt' });
+    const temperature = dialog.getByRole('combobox', { name: /^Temperature/ });
+    return { activate, form, message, model, trigger, dialog, system, temperature };
+  }
+
+  function checkIndicator() {
+    test('only settings applied to the chosen model mark the trigger as custom', async ({ page, watch }, info) => {
+      const { activate, form, model, trigger, dialog, system, temperature } = await openChat(page);
+      const dot = form.locator('.trigger.custom');
+      await expect(model).toHaveAccessibleName('Model, local-model');
+      await page.evaluate(size => { document.documentElement.style.fontSize = String(size) + '%'; }, scale);
+      await expect(trigger).toHaveAccessibleName('Chat settings');
+      await activate(trigger);
+      await temperature.selectOption({ label: '0.5' });
+      if (touch) await dialog.getByRole('button', { name: 'Close Chat settings' }).tap();
+      else await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(trigger).toHaveAccessibleName('Chat settings, custom');
+      await expect(dot).toHaveCount(1);
+      await changeModel(model, 'Claude Opus', touch);
+      await expect(trigger).toHaveAccessibleName('Chat settings');
+      await expect(dot).toHaveCount(0);
+      await page.screenshot({ path: info.outputPath('automatic.png'), scale: 'css', animations: 'disabled' });
+      await activate(trigger);
+      await system.fill('Be brief.');
+      await expect(trigger).toHaveAccessibleName('Chat settings, custom');
+      await expect(dot).toHaveCount(1);
+      await system.fill('   ');
+      await expect(trigger).toHaveAccessibleName('Chat settings');
+      await system.fill('');
+      if (touch) await dialog.getByRole('button', { name: 'Close Chat settings' }).tap();
+      else await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await changeModel(model, 'local-model', touch);
+      await expect(trigger).toHaveAccessibleName('Chat settings, custom');
+      await expect(dot).toHaveCount(1);
+      await activate(trigger);
+      await expect(temperature.locator('option:checked')).toHaveText('0.5');
+      expect(watch.pageErrors).toEqual([]);
+    });
+  }
+
   test.describe(`DS-10 Chat settings at ${width}px and ${scale}% text`, () => {
     test.use({ signedIn: true, hasTouch: touch, colorScheme: theme, reducedMotion: touch ? 'reduce' : 'no-preference' });
 
-    test('cloud models manage temperature while preserving local preferences', async ({ page, context, watch }, info) => {
-      const activate = (control: Locator) => touch ? control.tap() : control.press('Enter');
-      await page.setViewportSize({ width, height });
-      await installDesktopShell(context, { ...EVERY_STATE, plainChat });
-      await page.addInitScript(value => localStorage.setItem('anima.theme', value), theme);
-      await page.goto('/code');
-      await activate(page.getByRole('button', { name: 'Chat mode', exact: true }));
-      const form = page.getByRole('form', { name: 'Chat composer' });
-      const message = form.getByRole('textbox', { name: 'Message', exact: true });
-      const model = form.getByRole('button', { name: /^Model, / });
-      const trigger = form.getByRole('button', { name: /^Chat settings/ });
-      const dialog = form.getByRole('dialog', { name: 'Chat settings' });
-      const system = dialog.getByRole('textbox', { name: 'System prompt' });
-      const temperature = dialog.getByRole('combobox', { name: /^Temperature/ });
-
+    checkIndicator();
+    test('cloud models manage temperature while preserving local preferences', async ({ page, watch }, info) => {
+      const { activate, message, model, trigger, dialog, system, temperature } = await openChat(page);
       async function closeSettings() {
         if (touch) await dialog.getByRole('button', { name: 'Close Chat settings' }).tap();
         else await page.keyboard.press('Escape');
