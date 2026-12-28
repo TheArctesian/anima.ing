@@ -264,8 +264,8 @@
   }
 
   .file-band {
-    /* Keep the clickable file clear of the panel and window resize edges. */
-    padding-inline: var(--space-2);
+    /* The panel resize handle and WebKit overlay scrollbar intercept edge clicks. */
+    padding-inline: var(--space-2) var(--space-4);
     display: flex;
     align-items: center;
     margin: 0;
