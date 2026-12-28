@@ -3,6 +3,7 @@ import { expect, test } from '../../../test-hub';
 import { HUB_ORIGIN } from '../../../synthetic/access';
 import { installSyntheticHub } from '../../../synthetic/synthetic-hub';
 import { DEVICE_IDS } from '../../screens';
+import { delayFirstRetry, failFirstRead } from './network-reads';
 
 test.use({
   reducedMotion: 'reduce',
@@ -19,22 +20,6 @@ test.use({
     await use(hub);
   },
 });
-
-async function failFirstRead(page: Page) {
-  let reads = 0;
-  let resume!: () => void;
-  const hold = new Promise<void>(resolve => { resume = resolve; });
-  await page.route(HUB_ORIGIN + '/graphql', async route => {
-    const wire = route.request().postDataJSON() as { query: string; variables: unknown };
-    if (!wire.query.includes('query ContainerNetworks')) return route.fallback();
-    expect(wire.variables).toEqual({ deviceId: DEVICE_IDS.nas });
-    reads++;
-    if (reads > 1) return route.fallback();
-    await hold;
-    return route.fulfill({ json: { errors: [{ message: 'Network inventory unavailable.', extensions: { code: 'CONFLICT' } }] } });
-  });
-  return { resume, reads: () => reads };
-}
 
 async function checkLayout(dialog: Locator, close: Locator, retry: Locator, phone: boolean) {
   await expect(close).toBeInViewport({ ratio: 1 });
@@ -74,6 +59,7 @@ for (const width of [1280, 320, 390]) {
     recovery(width, phone);
     dismissPending(width, phone);
     emptyAfterRetry(width);
+    reopenDuringRetry(width);
 
     test('switching containers clears previous ports, image status and network memberships', async ({ page, watch }) => {
       const activate = await inventory(page, width);
@@ -255,6 +241,51 @@ function emptyAfterRetry(width: number) {
     await page.keyboard.press('Escape');
     await expect(opener).toBeFocused();
     expect(reads).toBe(3);
+    expect(hub.recording.where({ operation: 'ContainerDetail' })).toHaveLength(0);
+    expect(watch.pageErrors).toEqual([]);
+  });
+}
+
+function reopenDuringRetry(width: number) {
+  test('a late successful retry cannot clear a newer error after reopening the same container', async ({ page, hub, watch }, info) => {
+    const { release, reads } = await delayFirstRetry(page);
+    const activate = await inventory(page, width);
+    const opener = page.getByRole('button', { name: 'Ports and networks for tracks-app-1', exact: true });
+    const dialog = page.getByRole('dialog', { name: 'Ports and networks' });
+    const networks = dialog.getByRole('region', { name: 'Networks' });
+    const retry = networks.getByRole('button', { name: 'Read again' });
+    const alert = networks.getByRole('alert');
+    let response;
+    try {
+      await activate(opener);
+      await expect(alert).toHaveText('First read failed.');
+      await retry.press('Enter');
+      await expect.poll(reads).toBe(2);
+      await expect(retry).toBeDisabled();
+      await activate(dialog.getByRole('button', { name: 'Close', exact: true }));
+      await expect(opener).toBeFocused();
+      await activate(opener);
+      await expect(alert).toHaveText('Newer read failed.');
+      await retry.focus();
+      response = page.waitForResponse(reply => reply.request().postData()?.includes('query ContainerNetworks') === true);
+    } finally {
+      release();
+    }
+    const stale = await response;
+    expect(await stale.text()).toContain('tracks_default');
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    await expect(alert).toHaveText('Newer read failed.');
+    await expect(networks.getByRole('listitem')).toHaveCount(0);
+    await expect(retry).toBeFocused();
+    await expect(retry).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: info.outputPath('reopened.png'), scale: 'css', animations: 'disabled' });
+    await page.keyboard.press('Space');
+    await expect(networks.getByText('tracks_default')).toBeVisible();
+    await expect(networks.getByRole('heading')).toBeFocused();
+    await expect(alert).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(opener).toBeFocused();
+    expect(reads()).toBe(4);
     expect(hub.recording.where({ operation: 'ContainerDetail' })).toHaveLength(0);
     expect(watch.pageErrors).toEqual([]);
   });
