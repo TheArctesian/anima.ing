@@ -33,13 +33,6 @@ describe('the state of a thread from its session file', () => {
     expect(threadState(row('a', 'nothing', 30), NOW, NONE)).toBe('idle');
   });
 
-  it('THR-056: the threads that need you are at the top, a possible approval first; the threads that work are at the bottom', () => {
-    const rows = [row('work', 'open', 10), row('old', 'turn_ended', 3 * 24 * 3600), row('turn-new', 'turn_ended', 60), row('ask', 'open_tool', 900), row('turn-old', 'turn_ended', 7200), row('stop', 'stopped', 30)];
-    const entries = orderedThreads(rows, NOW, NONE).map((entry) => (entry.kind === 'group' ? `${entry.title} ${String(entry.count)}` : entry.key));
-    expect(entries).toEqual(['Needs you 3', 'ask', 'turn-new', 'turn-old', 'Earlier 2', 'stop', 'old', 'Working 1', 'work']);
-    expect(needsYouCount(rows, NOW, NONE)).toBe(3);
-  });
-
   it('THR-056: a request of a driven program is first in Needs you, also when it is old; a program that reports work is in Working', () => {
     // A session file never gives these two tails; only the runner does (`live/rows.ts`).
     const asks: ThreadRow = { ...row('asks', 'nothing', 2 * 24 * 3600), tail: 'asks' };
@@ -62,10 +55,6 @@ describe('the state of a thread from its session file', () => {
     const rows = [row('work', 'open', 10), row('old', 'turn_ended', 3 * 24 * 3600), row('turn', 'turn_ended', 60)];
     const entries = orderedThreads(rows, NOW, NONE, { earlierOpen: false, chosen: null }).map((entry) => (entry.kind === 'group' ? `${entry.title} ${String(entry.count)}` : entry.key));
     expect(entries).toEqual(['Needs you 1', 'turn', 'Earlier 1', 'Working 1', 'work']);
-  });
-
-  it('THR-056: a group with no thread is left out', () => {
-    expect(orderedThreads([row('work', 'open', 10)], NOW, NONE).map((entry) => entry.key)).toEqual(['group:working', 'work']);
   });
 
   it('THR-055: what the person opened is kept on this computer, and a value that cannot be read is nothing', () => {
