@@ -137,3 +137,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `c1c44664b72d3c6b8ff732ba4dad65e6ba5b9e45` (2026-12-28, IT-3), by source, after a merge of `dev`. The files that changed after the line above are those of this branch, compared in its own lines above. `dev` changed none of them, and the screens that it changed have their own lines.
 
 - Compared: `afdcb476146e5987a8b6a74e6d28730235ec9f45` (2026-12-28, NAV-005). Compared frames 1 and 2 with the populated device list at 1280 px in dark and light WebKit. Search, Add device and the rows remain visible alongside the expanded sidebar and the collapsed rail. This comparison covers navigation and inventory layout. The globe was still drawing in the first capture.
+
+- Compared: `2e298e665814784d7f99138020d1008944af9195` (2026-12-28, NAV-005). Compared the Devices list and map beside the expanded and collapsed Mac sidebar in WebKit. The list keeps Search and Add device in the panel and the sidebar toggle stays clear of the list.
