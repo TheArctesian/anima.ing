@@ -40,3 +40,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `9bca8711b49e203adc9663fbaf4f822d5a98a9a0` (2026-12-27). WebKit. At double text size the matching mac-mini sessions now show 10:01:27 and 10:01:03 beside the device name while the other session retains the short time. The last Stop button receives visible focus and landscape touch targets measure at least 44px. 24 browser checks passed across three engines.
 
 - Compared: `83db01ce332bf6145d7272523bfa2b0207dc5513` (2026-12-28, EXT-001). Compared the narrow bar in WebKit at 800 px. Extensions stays selected on the rail while the list reflows around Personal map at doubled text.
+
+- Compared: `afdcb476146e5987a8b6a74e6d28730235ec9f45` (2026-12-28, NAV-005). Compared frames 1 and 2 with the 1280 px WebKit sidebar on Windows dark and macOS light profiles. The expanded Windows brand retains its drag region. The active Devices row and keyboard collapse button remain clear of the window controls. Enter restores the sidebar from the rail.

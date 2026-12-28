@@ -20,6 +20,18 @@ test('aliases and multiple grammars preserve all source text', async () => {
   }
 });
 
+test('known descriptor fallbacks use JSON colours without changing incomplete source', async () => {
+  const source = '{"fallback":"<button>text</button>","values":[12,';
+  const tokens = await highlight(source, 'json');
+  expect(tokens?.flat().map(token => token.content).join('')).toBe(source);
+  expect(new Set(tokens?.flat().map(token => token.color)).size).toBeGreaterThan(1);
+  for (const label of ['anima-chart-v1', 'anima-compare-v1', 'anima-image-v1', 'anima-gallery-v1']) {
+    expect(await highlight(source, label)).toEqual(tokens);
+  }
+  expect(await highlight(source, 'anima-chart-v2')).toBeNull();
+  expect(await highlight('x'.repeat(2001), 'anima-image-v1')).toBeNull();
+});
+
 test('unknown language keys and oversized blocks stay plain', async () => {
   for (const name of ['unknown', '__proto__', 'constructor', '../ts']) expect(await highlight('hello', name)).toBeNull();
   expect(await highlight('x'.repeat(2001), 'ts')).toBeNull();

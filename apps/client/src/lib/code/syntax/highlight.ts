@@ -39,6 +39,8 @@ const grammars = {
 };
 
 const aliases = new Map(Object.entries({
+  // Literal descriptor fallbacks keep their original labels and use the bounded JSON grammar.
+  'anima-chart-v1': 'json', 'anima-compare-v1': 'json', 'anima-image-v1': 'json', 'anima-gallery-v1': 'json',
   ts: 'typescript', js: 'javascript', mjs: 'javascript', cjs: 'javascript', py: 'python', rb: 'ruby',
   rs: 'rust', golang: 'go', kt: 'kotlin', cs: 'csharp', 'c#': 'csharp', 'c++': 'cpp', hpp: 'cpp', h: 'c',
   sh: 'shellscript', shell: 'shellscript', bash: 'shellscript', zsh: 'shellscript', ps1: 'powershell',
