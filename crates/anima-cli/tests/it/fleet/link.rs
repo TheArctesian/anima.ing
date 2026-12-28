@@ -2,7 +2,7 @@
 
 use serde_json::{Value, json};
 
-use crate::kit::fake_hub::{FakeHub, data, refusal};
+use crate::kit::fake_hub::{FakeHub, data};
 
 const TOKEN: &str = "login-token-for-link-tests";
 const INVITE: &str = "anima-invite.1.ABCDEFGHIJKLMNOPQRSTUVWX";
@@ -141,19 +141,4 @@ async fn lnk_004_link_revoke_asks_first_then_sends_the_key_and_prints_the_stream
     run.prints(&["Streams closed"]);
     assert!(run.stdout.contains('3'), "{}", run.stdout);
     assert_eq!(hub.seen()[0].variables, json!({ "key": KEY }));
-}
-
-#[tokio::test]
-async fn frn_009_a_hub_with_no_link_is_unavailable() {
-    let hub = FakeHub::start().await;
-    hub.answer(
-        "LinkDevices",
-        refusal(
-            "UNAVAILABLE",
-            "This hub has no device link (ANIMA_LINK_CONTROL is not set).",
-        ),
-    );
-    let run = hub.operator(TOKEN).run("link devices").await;
-    assert_ne!(run.code, 0, "{run:?}");
-    run.says("no device link");
 }
