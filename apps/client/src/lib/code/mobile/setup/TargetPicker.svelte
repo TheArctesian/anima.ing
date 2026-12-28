@@ -163,6 +163,36 @@
   .machine button + button { margin-block-start: var(--space-1); }
   .machine button[aria-pressed="true"] { background: var(--accent-tint); }
   button :global(.code-icon) { grid-area: 1 / 2 / 3; color: var(--accent); }
+  /* In short landscape windows the search field and Close share the first row.
+     Leave the first match actionable with the software keyboard still open. */
+  @media (max-height: 28rem) and (min-width: 30rem) {
+    :global(:root[data-keyboard] .surface:has([data-project-targets])) {
+      padding-block: var(--space-2);
+      gap: var(--space-1);
+    }
+    :global(:root[data-keyboard] .surface:has([data-project-targets]) > h2) {
+      position: absolute;
+      clip-path: inset(50%);
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+    }
+    :global(:root[data-keyboard] .surface:has([data-project-targets]) > [data-dismiss]) {
+      inset-block-start: var(--space-2);
+    }
+    :global(:root[data-keyboard] .body:has([data-project-targets])) {
+      margin-inline-end: var(--target-min-touch);
+      padding-inline-end: var(--space-1);
+    }
+    :global(:root[data-keyboard] .code-project:has([data-project-targets])) { gap: var(--space-1); }
+    :global(:root[data-keyboard]) .name { padding-block: var(--space-1); }
+    :global(:root[data-keyboard]) .machine button {
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      padding-block: var(--space-1);
+    }
+    :global(:root[data-keyboard]) small { grid-column: 2; }
+    :global(:root[data-keyboard]) button :global(.code-icon) { grid-area: 1 / 3; }
+  }
   @container (width < 12rem) {
     .machine button { padding-inline: var(--space-2); }
   }

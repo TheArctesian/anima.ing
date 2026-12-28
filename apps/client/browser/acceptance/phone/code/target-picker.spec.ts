@@ -203,6 +203,9 @@ for (const [width, height, visible] of [[390, 844, 380], [568, 320, 200]] as con
     await expectPhoneFrame(page);
     await page.screenshot({ path: info.outputPath('search.png'), animations: 'disabled', scale: 'css' });
     await aboveKeyboard(search);
+    const first = dialog.getByRole('button', { name: /Users\/you\/anima Claude Code/i });
+    await aboveKeyboard(first);
+    expect(await first.evaluate(node => node.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
     for (const name of ['Close', 'Refresh targets', 'Done']) await aboveKeyboard(dialog.getByRole('button', { name, exact: true }));
     if (width === 568) {
       const box = await dialog.boundingBox();
