@@ -29,18 +29,21 @@
   // Browser focus reveals the tab button, but the close button is its sibling.
   // Only adjust the strip on focus, selection or resize so manual scrolling still works.
   function revealSlot(slot: HTMLElement, strip: HTMLElement): void {
-    const tab = slot.getBoundingClientRect();
-    const view = strip.getBoundingClientRect();
-    if (tab.left < view.left) strip.scrollLeft += tab.left - view.left;
-    else if (tab.right > view.right) strip.scrollLeft += tab.right - view.right;
+    // The opening transform moves the painted box, but not the slot's final layout position.
+    const left = slot.offsetLeft;
+    const right = left + slot.offsetWidth;
+    if (left < strip.scrollLeft) strip.scrollLeft = left;
+    else if (right > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = right - strip.clientWidth;
   }
 
   $effect(() => {
     const slot = button?.closest<HTMLElement>('[data-slot]');
     const strip = slot?.parentElement;
-    if (!selected || !slot || !strip || typeof ResizeObserver === 'undefined') return;
+    if (!focusable || !slot || !strip || typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(() => {
-      if (!strip.contains(document.activeElement) || slot.contains(document.activeElement)) revealSlot(slot, strip);
+      const focused = document.activeElement?.closest<HTMLElement>('[data-slot]:not([data-closing])');
+      if (focused?.parentElement === strip) revealSlot(focused, strip);
+      else if (selected) revealSlot(slot, strip);
     });
     observer.observe(strip);
     observer.observe(slot);
