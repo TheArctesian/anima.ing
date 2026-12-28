@@ -352,3 +352,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `b7952656bcd2a8771443ca263b3e3ef97820bbd7` (2026-12-29, DS-08). Compared Community search policy with WebKit at 1280 px and at 320 px with 200 percent text. The heading wraps between words. The refusal stays next to the switch and above navigation. Retry keeps focus on the switch and shows only approved repositories.
 
 - Compared: `be5b5b45858233a45adb3ce06295b04b23e053ad` (2026-12-29, DS-08). On WebKit at 320 by 640 and 390 by 844 with enlarged text, the switch stays focused through refusal and retry. After the list shrinks, the switch and the complete focus outline stay in view.
+
+- Compared: `c77e32207e7c0d85db338dd104a8857464c1910e` (2026-12-29, DS-08). Compared Community search policy with WebKit on the narrow phone at double text size. The refreshed list reads 1 repository. The search field retains its focus outline and typed query after the approved results replace the previous list.
