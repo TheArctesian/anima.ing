@@ -1,8 +1,18 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { onOperations } from '../../../gallery/steps';
 import { installSyntheticHub } from '../../../synthetic/synthetic-hub';
 
 const now = new Date('2026-02-28T12:00:00Z');
+
+async function checkHeading(card: Locator) {
+  const name = card.getByRole('link', { name: 'anima', exact: true });
+  await name.evaluate(el => el.scrollIntoView({ block: 'center' }));
+  const heading = await name.boundingBox();
+  const status = await card.locator('.top .state').boundingBox();
+  if (!heading || !status) throw new Error('Project heading or state is missing');
+  expect(status.x >= heading.x + heading.width || status.y >= heading.y + heading.height).toBe(true);
+  expect(await name.evaluate(el => el.clientHeight <= Math.ceil(parseFloat(getComputedStyle(el).lineHeight)))).toBe(true);
+}
 
 for (const state of ['zero', 'one', 'partial', 'unavailable'] as const) {
   test('PRO-071: project graph distinguishes ' + state, async ({ page }, info) => {
@@ -30,13 +40,12 @@ for (const state of ['zero', 'one', 'partial', 'unavailable'] as const) {
           document.documentElement.style.fontSize = String(size) + '%';
           await document.fonts.ready;
         }, width === 320 ? 200 : 100);
-        const name = card.getByRole('link', { name: 'anima', exact: true });
-        await name.evaluate(el => el.scrollIntoView({ block: 'center' }));
-        const heading = await name.boundingBox();
-        const status = await card.locator('.state').boundingBox();
-        if (!heading || !status) throw new Error('Project heading or state is missing');
-        expect(status.x >= heading.x + heading.width || status.y >= heading.y + heading.height).toBe(true);
-        expect(await name.evaluate(el => el.clientHeight <= Math.ceil(parseFloat(getComputedStyle(el).lineHeight)))).toBe(true);
+        await checkHeading(card);
+        if (state !== 'unavailable') {
+          const days = graph.locator('.bar');
+          await expect(days).toHaveCount(28);
+          expect(await days.evaluateAll(nodes => nodes.every(el => el.getBoundingClientRect().width >= 1))).toBe(true);
+        }
         await page.screenshot({ path: info.outputPath('grid-' + String(width) + '.png'), scale: 'css', animations: 'disabled' });
         expect(await card.evaluate(el => el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().right <= innerWidth)).toBe(true);
       }
