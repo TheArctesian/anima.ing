@@ -1,4 +1,5 @@
 .thread-rows {
+  container: thread-rows / inline-size;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -54,4 +55,30 @@ a.thread-line:hover { background: var(--surface-base); }
   color: var(--text-secondary);
   font-size: var(--text-xs);
   white-space: nowrap;
+}
+
+/* Leave room for a readable title when text is enlarged or History opens in a sheet. */
+@container thread-rows (width < 18rem) {
+  a.thread-line {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: var(--space-1);
+  }
+
+  .thread-line .labels { grid-column: 2; }
+  .thread-line .activity {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .thread-line strong {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+@container thread-rows (width < 13rem) {
+  a.thread-line .mark { display: none; }
+  a.thread-line .labels { grid-column: 1 / -1; }
 }
