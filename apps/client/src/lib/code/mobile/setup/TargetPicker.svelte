@@ -29,11 +29,22 @@
     }
     return result;
   });
+
+  function followKeyboard(input: HTMLInputElement) {
+    const area = window.visualViewport;
+    const reveal = () => requestAnimationFrame(() => {
+      if (document.activeElement === input && document.documentElement.hasAttribute('data-keyboard')) {
+        input.scrollIntoView({ block: 'start', behavior: 'instant' });
+      }
+    });
+    area?.addEventListener('resize', reveal);
+    return () => area?.removeEventListener('resize', reveal);
+  }
 </script>
 
 <div class="search">
   <CodeIcon name="search" size="md" />
-  <input aria-label="Find a project" type="search" bind:value={query} placeholder="Find a project" />
+  <input {@attach followKeyboard} aria-label="Find a project" type="search" bind:value={query} placeholder="Find a project" />
 </div>
 {#if !query.trim()}
   <div class="browse">
@@ -92,6 +103,15 @@
   .browse { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); overflow-wrap: anywhere; }
   .browse button { min-block-size: var(--target-min-touch); font: inherit; color: var(--accent); background: transparent; border: 0; }
   .targets { min-inline-size: 0; container-type: inline-size; }
+
+  /* Keep the project actions above a keyboard that overlays the layout viewport. */
+  :global(:root[data-keyboard] .frame:has([data-project-targets])) {
+    inset-block: var(--visual-block-start, 0px) auto;
+    block-size: var(--visual-block-size, 100dvh);
+    box-sizing: border-box;
+    padding-block-end: 0;
+  }
+  input { scroll-margin-block-start: var(--space-1); }
 
   /* Leave the title and dismissal action outside the scrolling project list. */
   :global(.surface:has([data-project-targets]) > h2) {
