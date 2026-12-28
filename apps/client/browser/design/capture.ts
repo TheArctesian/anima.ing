@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { webkit, type BrowserContext, type Page } from '@playwright/test';
+import { expectPhoneFrame } from '../gallery/code-phone/phone-frame';
 import { PAGE_ORIGIN } from './ports';
 
 // Photographs every route of the design environment: `bun browser/design/capture.ts <folder> [name filter]`.
@@ -123,6 +124,10 @@ async function shoot(context: BrowserContext, size: keyof typeof SIZES, theme: s
     });
     await page.goto(`${ORIGIN}${path}`, { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(name.startsWith('devices') ? 3000 : 1800);
+    if (size === 'phone' && name === 'code') {
+      await page.getByRole('group', { name: 'Code workspace', exact: true }).waitFor({ state: 'visible' });
+      await expectPhoneFrame(page);
+    }
     if (act !== undefined) {
       await act(page).catch((error: unknown) => { problem = String(error).split('\n')[0]; });
       await page.waitForTimeout(700);
