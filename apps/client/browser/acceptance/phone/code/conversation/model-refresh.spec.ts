@@ -14,7 +14,7 @@ test('DS-14: refreshing the phone runtime list keeps keyboard focus and the unse
   await installDesktopShell(context, EVERY_STATE);
   await installCodeAnswers(context);
   let reads = 0;
-  let release = () => {};
+  let release!: () => void;
   const response = new Promise<void>(resolve => { release = resolve; });
   await page.route(HUB_ORIGIN + '/graphql', async route => {
     const { query } = route.request().postDataJSON() as { query: string };
@@ -53,7 +53,8 @@ test('DS-14: refreshing the phone runtime list keeps keyboard focus and the unse
   await expect(prompt).toHaveValue('Keep my draft');
   expect(reads).toBe(2);
   await page.screenshot({ path: info.outputPath('refreshed.png'), scale: 'css' });
-  await page.keyboard.press('Shift+Tab');
+  const previous = info.project.name === 'webkit' && process.platform === 'darwin' ? 'Shift+Alt+Tab' : 'Shift+Tab';
+  await page.keyboard.press(previous);
   await expect(action('reviewer')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByLabel('Installed model ID')).toHaveValue('reviewer');
