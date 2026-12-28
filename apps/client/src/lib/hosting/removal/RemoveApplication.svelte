@@ -131,7 +131,7 @@
 <FormButton size="sm" tone="ghost" aria-label="Remove {row.name}" onclick={(event) => void show(event.currentTarget)}>Remove</FormButton>
 
 {#if opener !== null}
-  <Modal open solid title="Remove {row.name}" preset={applicationId !== null && attempt?.kind !== 'unverified' && status === null ? 'lg' : 'md'} onClose={close} returnTo={() => back}>
+  <Modal open reflow solid title="Remove {row.name}" preset={applicationId !== null && attempt?.kind !== 'unverified' && status === null ? 'lg' : 'md'} onClose={close} returnTo={() => back}>
     {#if applicationId === null}
       <p>Anima did not install {row.name}, so Anima cannot remove it. Nothing is removed from here.</p>
       <dl>
@@ -145,7 +145,7 @@
       <RemovalImpact {plan} loading={planning} />
       {#if planProblem !== ''}<p class="error" role="alert">{planProblem}</p>{/if}
       {#if !planning && (planProblem !== '' || plan?.routeRead !== 'observed')}
-        <FormButton size="sm" tone="ghost" onclick={() => void readPlan()}>Read impact again</FormButton>
+        <div class="retry"><FormButton size="sm" tone="ghost" onclick={() => void readPlan()}>Read impact again</FormButton></div>
       {/if}
       <fieldset>
         <legend>Additional deletion</legend>
@@ -203,6 +203,14 @@
     min-inline-size: 0;
   }
 
+  .retry :global(button) {
+    max-inline-size: 100%;
+    block-size: auto;
+    min-block-size: var(--target-min-touch);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   .option, .storage {
     border: var(--border-thin) solid var(--border-subtle);
     background: var(--surface-base);
@@ -224,6 +232,12 @@
     font-size: var(--text-sm);
   }
 
+  @media (max-width: 36rem) {
+    dl { grid-template-columns: minmax(0, 1fr); }
+    dt:not(:first-child) { margin-block-start: var(--space-2); }
+    .option, .storage { padding: var(--space-2); }
+  }
+
   dt {
     font-weight: 500;
   }
@@ -242,6 +256,7 @@
 
   .option span,
   .name {
+    min-inline-size: 0;
     display: grid;
     gap: var(--space-1);
   }
