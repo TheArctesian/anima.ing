@@ -63,6 +63,34 @@ const CONNECT_GITHUB_APP = graphql(`
   }
 `);
 
+const CONNECT_DAWARICH = graphql(`
+  mutation ConnectDawarich($input: DawarichInput!) {
+    connectDawarich(input: $input) {
+      id
+      sourceKey
+      label
+      instanceKey
+      health
+      pausedBy
+      lastSyncAt
+      lastError
+      syncing
+      runs(first: 20) {
+        id
+        trigger
+        startedAt
+        endedAt
+        outcome
+        inserted
+        changed
+        unchanged
+        removed
+        error
+      }
+    }
+  }
+`);
+
 const SYNC_SOURCE_ACCOUNT = graphql(`
   mutation SyncSourceAccount($id: ID!) {
     syncSourceAccount(id: $id) {
@@ -200,10 +228,18 @@ export interface GithubAppInput {
   readonly privateKey: string;
 }
 
+/** `apiKey` is a secret: send it, then drop it (R-261). */
+export interface DawarichInput {
+  readonly label: string;
+  readonly baseUrl: string;
+  readonly apiKey: string;
+}
+
 /** A refused call comes back with the hub's own words. */
 export interface SourcesApi {
   list(): Promise<HubResult<readonly Source[]>>;
   connectGithubApp(input: GithubAppInput): Promise<HubResult<SourceAccount>>;
+  connectDawarich(input: DawarichInput): Promise<HubResult<SourceAccount>>;
   sync(id: string): Promise<HubResult<SourceAccount>>;
   setPaused(id: string, paused: boolean): Promise<HubResult<SourceAccount>>;
   /** `deleteRecords` false keeps the records the account brought in. */
@@ -219,6 +255,7 @@ export function sourcesApi(hub: Pick<Hub, 'request' | 'subscribe'>): SourcesApi 
   return {
     list: async () => mapValue(await hub.request(SOURCES, {}), (value) => value.sources),
     connectGithubApp: async (input) => mapValue(await hub.request(CONNECT_GITHUB_APP, { input }), (value) => value.connectGithubApp),
+    connectDawarich: async (input) => mapValue(await hub.request(CONNECT_DAWARICH, { input }), (value) => value.connectDawarich),
     sync: async (id) => mapValue(await hub.request(SYNC_SOURCE_ACCOUNT, { id }), (value) => value.syncSourceAccount),
     setPaused: async (id, paused) => mapValue(await hub.request(SET_SOURCE_ACCOUNT_PAUSED, { id, paused }), (value) => value.setSourceAccountPaused),
     remove: async (id, deleteRecords) => mapValue(await hub.request(REMOVE_SOURCE_ACCOUNT, { id, deleteRecords }), (value) => value.removeSourceAccount),

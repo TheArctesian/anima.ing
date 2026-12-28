@@ -105,7 +105,7 @@ pub async fn next_line<R: AsyncBufRead + Unpin>(reader: &mut R, most: usize) -> 
     }
 }
 
-const fn program_of(program: Program) -> drive::Program {
+pub(in crate::supervisor) const fn program_of(program: Program) -> drive::Program {
     match program {
         Program::ClaudeCode => drive::Program::ClaudeCode,
         Program::Codex => drive::Program::Codex,
