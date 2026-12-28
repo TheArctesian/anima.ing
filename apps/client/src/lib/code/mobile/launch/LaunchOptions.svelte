@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
   import DesktopWorkspace from '../setup/DesktopWorkspace.svelte';
   import WorkspaceOptions from '../setup/WorkspaceOptions.svelte';
@@ -10,6 +11,7 @@
   import type { Mode } from '$lib/agent-threads/live/run';
   import { dedicated, targetKey } from './targets';
 
+  let accessSelect: HTMLSelectElement | undefined;
   let { choosing = $bindable(), selected = $bindable(), hubTarget = $bindable(), access = $bindable(), prepareProject,
     setup, onnodes, targets, machines, scope, locked, fetching, failure, loadTargets }: {
     choosing: boolean; selected: StartTarget | null; access: Mode | ''; prepareProject: (target: StartTarget, name: string, instruction: string) => void;
@@ -31,17 +33,22 @@
       }} />
       {#if !fetching}<Computers refresh={loadTargets} {targets} expanded={setup} />{/if}
       {#if targets.length > 0}
-        <TargetPicker {targets} {machines} {selected} disabled={locked || fetching || scope.files.files.length > 0} choose={(target) => {
+        <TargetPicker {targets} {machines} {selected} disabled={locked || fetching || scope.files.files.length > 0} choose={(target, pointer) => {
           hubTarget = null;
           if (selected !== target) access = dedicated(target) ? 'ask' : '';
           selected = target;
           scope.rememberTarget(targetKey(target));
+          if (pointer && !access) {
+            void tick().then(() => {
+              if (choosing && selected === target && !access) accessSelect?.scrollIntoView({ block: 'nearest' });
+            });
+          }
         }} />
       {#if !hubTarget}
       {#if !selected || !dedicated(selected)}
       <label>
         Requested access
-        <select bind:value={access} disabled={locked || selected === null || fetching}>
+        <select bind:this={accessSelect} bind:value={access} disabled={locked || selected === null || fetching}>
           <option value="">Choose access</option>
           <option value="ask">Supervised</option>
           <option value="accept_edits">Accept edits</option>

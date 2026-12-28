@@ -10,7 +10,7 @@
     targets: readonly StartTarget[];
     machines: ReadonlyMap<string, string>;
     selected: StartTarget | null;
-    choose: (target: StartTarget) => void;
+    choose: (target: StartTarget, pointer: boolean) => void;
     disabled: boolean;
   } = $props();
   let query = $state('');
@@ -57,8 +57,8 @@
         </button>
       {/each}
       {#each matches as target (target)}
-        <button type="button" {disabled} aria-pressed={selected === target} onclick={() => {
-          choose(target);
+        <button type="button" {disabled} aria-pressed={selected === target} onclick={(event) => {
+          choose(target, event.detail > 0);
           playHaptic('selection');
         }}>
           <span>{#each target.folder.split('/') as segment, i (i)}{#if i > 0}/<wbr />{/if}{segment}{/each}</span>

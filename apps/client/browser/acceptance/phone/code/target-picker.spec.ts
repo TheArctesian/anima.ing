@@ -61,6 +61,15 @@ for (const width of [320, 390, 600, 568]) {
     await expect(project).toHaveAttribute('aria-pressed', 'true');
     await expect(dialog.getByLabel('Requested access')).toHaveValue('');
     await page.screenshot({ path: info.outputPath('chosen.png') });
+    if (width === 568) {
+      const access = dialog.getByLabel('Requested access');
+      await expect(access).toBeInViewport({ ratio: 1 });
+      expect(await access.evaluate(node => {
+        const rect = node.getBoundingClientRect();
+        return document.elementFromPoint(rect.left + rect.width / 2, rect.bottom - 2) === node;
+      })).toBe(true);
+      await expect(dialog.getByRole('button', { name: 'Done', exact: true })).toBeDisabled();
+    }
     await checkPicker(dialog, project);
     await checkProjectAction(dialog.getByRole('button', { name: 'Refresh targets' }));
     await checkProjectAction(dialog.getByRole('button', { name: 'Done', exact: true }));
