@@ -77,6 +77,15 @@
         "$description": "Soft shadow below the Chat writing area and toolbar."
       }
     },
+    "diff-hunk-text": {
+      "$type": "tint",
+      "$value": {
+        "color": "{color.role.graphite.accent}",
+        "percent": 50,
+        "over": "{color.role.graphite.text}"
+      },
+      "$description": "Diff range headers blend the palette accent with body text for contrast on the tinted row."
+    },
     "surface-toolbar": {
       "$type": "tint",
       "$value": {
