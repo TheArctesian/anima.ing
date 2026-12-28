@@ -30,7 +30,9 @@ for (const width of [320, 390]) {
     await expect(toggle).toBeVisible();
     if (width === 320) await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
     await page.evaluate(() => document.fonts.ready);
-    await toggle.scrollIntoViewIfNeeded();
+    // Enlarging text can remount navigation. Start at the end of the closed inbox.
+    if (width === 320) await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect(toggle).toBeInViewport({ ratio: 1 });
     const start = await toggle.evaluate(button => button.getBoundingClientRect().top);
     await toggle.tap();
     const row = page.getByRole('list', { name: 'Snoozed' }).getByRole('link', { name: /Read the audit/ });
