@@ -165,7 +165,10 @@ async fn th204_a_sign_out_removes_only_a_copy_from_that_node(pool: PgPool) {
     .await
     .unwrap()
     .expect("the copy from the node that signed out");
-    assert_eq!((removed.program, removed.device), (Program::Codex, source));
+    assert_eq!(
+        (removed.program, removed.device),
+        (Program::Codex, Some(source))
+    );
     assert_eq!(copies(&pool).await, 0);
 }
 

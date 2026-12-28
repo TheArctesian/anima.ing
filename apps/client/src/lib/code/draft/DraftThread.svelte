@@ -19,6 +19,7 @@
   import AddProject from '../add-project/AddProject.svelte';
   import { startFolder } from '../add-project/sources';
   import { folderListOf } from '../add-project/walk.svelte';
+  import { startsAfterTerms } from '../terms/context';
   import { accountWords, type ThreadDraft } from './thread-draft.svelte';
   import { flip, measure, type Places } from '$lib/motion/roles/flip';
 
@@ -44,8 +45,9 @@
   const known = $derived(draftProjects(saved, added));
   const heading = $derived(headingOf(draft.folder, known, draft.scratch));
   const local = localPicker();
+  const confirmed = startsAfterTerms();
   const engine = $derived.by(() => {
-    const base = draft.engine((action) => live.call(action), onStarted, models, () => {
+    const base = draft.engine(confirmed((action) => live.call(action)), onStarted, models, () => {
       loadModels();
       void local?.refresh();
     });
@@ -154,7 +156,7 @@
           {/if}
         </div>
         <NodeChooser />
-        <button type="button" class="create" onclick={() => draft.newProject()}><CodeIcon name="plus" />New project</button>
+        <button type="button" class="create" aria-label="New project" title="New project" onclick={() => draft.newProject()}><CodeIcon name="folder-plus" /><span>New project</span></button>
       </div>
       {#if draft.accounts.length > 0}
         <!-- A program with more than its usual folder: the person chooses the account of the thread (R-784). -->
@@ -192,9 +194,9 @@
   .draft {
     display: flex;
     flex: 1;
-    align-items: center;
+    align-items: safe center;
     min-block-size: 0;
-    padding: var(--space-3);
+    padding: min(var(--space-3), 3vw);
     overflow-y: auto;
   }
 
@@ -206,7 +208,7 @@
 
   @media (height < 34rem) {
     .draft {
-      align-items: flex-end;
+      align-items: safe flex-end;
     }
   }
 

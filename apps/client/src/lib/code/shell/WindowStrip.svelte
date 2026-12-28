@@ -53,6 +53,15 @@
     pointer-events: auto;
   }
 
+  @media (width < 30rem) {
+    :global(:root:has([data-frameless-modes]:not([data-workspace][hidden] *, .pages[inert] *))) .strip {
+      --control-md: var(--target-min-touch);
+      --control-sm: var(--target-min-touch);
+
+      padding-inline-end: var(--space-1);
+    }
+  }
+
   /* The page starts below the strip. These are the two frames of the root layout (routes/+layout.svelte). The page
      before sign-in fills the window: it gives the strip its height and keeps its own without a scroll. */
   :global(:root[data-titlebar='frameless'] .shell > main) {

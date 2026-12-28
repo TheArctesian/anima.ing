@@ -23,4 +23,20 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `053e5ab0909e393e9fbb6d2de1346f59bebcceff` (2026-12-26, MOB-010 and MOB-015). At 320 px with 200% text the [five destinations wrap below the focused request](../mobile/device-request-firefox.png). Checked the request and bottom bar in Firefox, WebKit and Chromium. The desktop rail is unchanged.
 
+- Compared: `a1f3b41c21bd5ef033ea693aadb6017b257adc23` (2026-12-26, NAV-005, NAV-006, MOB-010, MOB-011), including `61a7688389` and the Devices map and log layout from `b571420455` in a detached preview. At 800 × 600 and 200% text the [120 px rail and Live sessions](../bar-v3/enlarged-sessions.png) fit side by side. The [915 × 320 touch view](../bar-v3/landscape-sessions.png) keeps Settings reachable and the panel inside simulated insets. Checked the fold, keyboard controls and focus return in WebKit, Firefox and Chromium. The log time and counts still overlap at 680 px of page width. No native device was used.
+
+- Compared: `e0cc3c767e901b8d03b40719083fa0a46f83c2a0` (2026-12-26, DEV-003). Reviewed the expanded navigation bar beside Devices in WebKit at 800 × 600 with text at 200%. Settings remains reachable and the sidebar keeps its width. At 1280 × 720 the full bar matches the desktop layout.
+
+- Compared: `73e4587e85d48bab7dd2d5f2652ee9dd25b2dd22` (2026-12-26, NAV-005). At 800 × 600 and doubled text, the 120 px rail fits the session badge. Live sessions scroll within the available height. The restored map has separate error and warning counts alongside Check recovered. The inventory still scrolls independently above the map. All 27 synthetic checks passed, including the compact header and manual sidebar override.
+
+- Compared: `beab1cf818ab0e6a618cceb18d4c140418c7861e` (2026-12-26, NET-004). Compared the folded and expanded warnings in WebKit at 320 px. At 200% OpenDyslexic the address and age fit above the bar at 844 px tall and remain readable at the end of the scroll area at 480 px tall. The retry control clears the folded stack at 125%. All 39 synthetic browser checks passed. Native system bars still require device verification.
+
+- Compared: `8a4ee87440585303912046cebbe415a007522a3f` (2026-12-26, NAV-005). Compared merged WebKit captures with the enlarged and landscape Live sessions examples. At 800 × 600 and 200% text the 120 px rail keeps the badge visible beside the scrollable session panel. Escape returns focus to Live sessions. Expanding restores the labels. At 915 × 320 the scrolled bar keeps Settings visible beside the panel.
+
 - Compared: `540e20883c9a7dc725ebc19bfa1c85c5cfe3bf24` (2026-12-26, DS-02). At 320 × 480 the warning stays above phone navigation. With 125% OpenDyslexic the full address and age fit below the outage message. Try again scrolls clear of the folded stack. Expanded notices temporarily cover content until Show fewer is pressed. 39 browser checks passed with simulated insets and keyboard.
+
+- Compared: `4a41c8c1914b11379c31347c1866598fb363a446` (2026-12-26). WebKit. The enlarged rail keeps the selected destination and session count visible. The sessions panel retains separate Stop buttons in landscape. The paused log strip keeps its counts at double text size. 27 browser checks passed across three engines.
+
+- Compared: `9bca8711b49e203adc9663fbaf4f822d5a98a9a0` (2026-12-27). WebKit. At double text size the matching mac-mini sessions now show 10:01:27 and 10:01:03 beside the device name while the other session retains the short time. The last Stop button receives visible focus and landscape touch targets measure at least 44px. 24 browser checks passed across three engines.
+
+- Compared: `83db01ce332bf6145d7272523bfa2b0207dc5513` (2026-12-28, EXT-001). Compared the narrow bar in WebKit at 800 px. Extensions stays selected on the rail while the list reflows around Personal map at doubled text.

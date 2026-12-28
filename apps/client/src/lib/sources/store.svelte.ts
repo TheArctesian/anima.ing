@@ -1,5 +1,5 @@
 import type { HubResult } from '$lib/hub/hub';
-import type { GithubAppInput, Source, SourceAccount, SourcesApi } from './api';
+import type { DawarichInput, GithubAppInput, Source, SourceAccount, SourcesApi } from './api';
 
 export type SourcesStatus = 'loading' | 'ready' | 'failed';
 
@@ -15,6 +15,12 @@ export class SourcesStore {
   working = $state.raw<Readonly<Record<string, boolean>>>({});
   #sources = $state.raw<readonly Source[]>([]);
   #unwatch: (() => void) | null = null;
+  #stopped = false;
+
+  /** Each source that the hub has, connected or not (ITG-001). */
+  get sources(): readonly Source[] {
+    return this.#sources;
+  }
 
   readonly rows = $derived(this.#sources.flatMap((source) => source.accounts.map((account): AccountRow => ({ ...account, sourceName: source.name }))));
 
@@ -33,7 +39,9 @@ export class SourcesStore {
   }
 
   async ensureLoaded(): Promise<void> {
+    this.#stopped = false;
     if (this.status !== 'ready') await this.load();
+    if (this.#stopped) return;
     this.#unwatch ??= this.api.watch({
       next: (account) => {
         this.#place(account);
@@ -43,7 +51,9 @@ export class SourcesStore {
     });
   }
 
+  /** Also while `ensureLoaded` still reads: it then watches nothing. */
   stop(): void {
+    this.#stopped = true;
     this.#unwatch?.();
     this.#unwatch = null;
   }
@@ -66,8 +76,17 @@ export class SourcesStore {
   }
 
   /** The input is passed on and not kept; the answer holds no credential (KEY-002, PRJ-018). */
-  async connect(input: GithubAppInput): Promise<HubResult<SourceAccount>> {
-    const result = await this.api.connectGithubApp(input);
+  connect(input: GithubAppInput): Promise<HubResult<SourceAccount>> {
+    return this.#connected(this.api.connectGithubApp(input));
+  }
+
+  /** As `connect`: the key is passed on and not kept (R-261). */
+  connectDawarich(input: DawarichInput): Promise<HubResult<SourceAccount>> {
+    return this.#connected(this.api.connectDawarich(input));
+  }
+
+  async #connected(answer: Promise<HubResult<SourceAccount>>): Promise<HubResult<SourceAccount>> {
+    const result = await answer;
     if (result.ok) this.#place(result.value);
     return result;
   }

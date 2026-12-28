@@ -139,6 +139,8 @@ type Documents = {
     "\n  mutation CodeFixedBotAskers($id: ID!, $revision: Int!, $accounts: [ID!]!) { setBotAskers(id: $id, revision: $revision, accounts: $accounts) { ...CodeFixedBotFields } }\n": typeof types.CodeFixedBotAskersDocument,
     "\n  mutation CodeHubSignInCopy($program: AgentThreadLaunchProgram!, $device: ID!) { copyAgentSignInToHub(program: $program, device: $device) { program deviceId copiedAt } }\n": typeof types.CodeHubSignInCopyDocument,
     "mutation CodeHubSignInRemove($program: AgentThreadLaunchProgram!) { removeHubAgentSignIn(program: $program) }": typeof types.CodeHubSignInRemoveDocument,
+    "\n  subscription CodeHubSignIn($program: AgentThreadLaunchProgram!) { hubAgentSignIn(program: $program) { session state url code expiresAt } }\n": typeof types.CodeHubSignInDocument,
+    "mutation CodeHubSignInReply($session: ID!, $code: String!) { replyHubAgentSignIn(session: $session, code: $code) }": typeof types.CodeHubSignInReplyDocument,
     "\n  query CodeLimits {\n    agentUsage(by: []) {\n      accounts {\n        key\n        shortKey\n        source\n        profile\n        plan\n        reportedAt\n        devices {\n          id\n          name\n        }\n        limits {\n          window\n          usedPercent\n          resetsAt\n          reached\n        }\n      }\n    }\n  }\n": typeof types.CodeLimitsDocument,
     "\n  query MobileCodeConnection($device: ID!) {\n    agentThreadConnection(device: $device) { lastPollAt fresh files }\n  }\n": typeof types.MobileCodeConnectionDocument,
     "\n  mutation MobileRemotePart($input: AgentThreadPartInput!) {\n    uploadAgentThreadPart(input: $input)\n  }\n": typeof types.MobileRemotePartDocument,
@@ -184,6 +186,10 @@ type Documents = {
     "mutation CodeSessionImport($reference: ID!) { importAgentSession(reference: $reference) { ...CodeSessionFields } }": typeof types.CodeSessionImportDocument,
     "mutation CodeSessionForget($reference: ID!) { removeAgentSessionImport(reference: $reference) }": typeof types.CodeSessionForgetDocument,
     "\n  mutation CodeSessionStart($input: AgentSessionStartInput!) { startAgentSession(input: $input) { launch state cause thread } }\n": typeof types.CodeSessionStartDocument,
+    "\n  fragment AgentTermsFields on AgentTerms { program vendor verdict checkedOn url revision confirmedAt }\n": typeof types.AgentTermsFieldsFragmentDoc,
+    "\n  query AgentTermsOn($device: ID) { agentTerms(device: $device) { ...AgentTermsFields } }\n": typeof types.AgentTermsOnDocument,
+    "\n  query AgentTermsOnDevice($device: ID!) {\n    agentTerms(device: $device) { ...AgentTermsFields }\n    device(id: $device) { name }\n  }\n": typeof types.AgentTermsOnDeviceDocument,
+    "\n  mutation AgentTermsAnswer($input: AgentTermsInput!) { answerAgentTerms(input: $input) { ...AgentTermsFields } }\n": typeof types.AgentTermsAnswerDocument,
     "\n  mutation QueueContainerAction($input: ContainerActionInput!) {\n    queueContainerAction(input: $input) { id state reason }\n  }\n": typeof types.QueueContainerActionDocument,
     "\n  query ContainerActionStatus($id: ID!) {\n    containerAction(id: $id) { id state reason }\n  }\n": typeof types.ContainerActionStatusDocument,
     "\n  query Containers($deviceId: ID!) {\n    containers(deviceId: $deviceId) {\n      ...ContainerInventory\n    }\n  }\n\n  fragment ContainerInventory on Container {\n    id\n    actionsAvailable\n    managedApplicationId\n    name\n    image\n    state\n    status\n    health\n    ports\n    createdAt\n    composeProject\n    composeService\n    composeWorkingDir\n    composeFiles\n    composeProjectState\n    composeAdopted\n    composeAdoptedWorkingDir\n    composeAdoptedFiles\n  }\n": typeof types.ContainersDocument,
@@ -477,6 +483,7 @@ type Documents = {
     "\n  mutation ChangeMacTestBuilders($enabled: Boolean!, $deviceId: ID) {\n    setMacTestBuilders(enabled: $enabled, deviceId: $deviceId)\n  }\n": typeof types.ChangeMacTestBuildersDocument,
     "\n  query Sources {\n    sources {\n      key\n      name\n      accounts {\n        id\n        sourceKey\n        label\n        instanceKey\n        health\n        pausedBy\n        lastSyncAt\n        lastError\n        syncing\n        runs(first: 20) {\n          id\n          trigger\n          startedAt\n          endedAt\n          outcome\n          inserted\n          changed\n          unchanged\n          removed\n          error\n        }\n      }\n    }\n  }\n": typeof types.SourcesDocument,
     "\n  mutation ConnectGithubApp($input: GithubAppInput!) {\n    connectGithubApp(input: $input) {\n      id\n      sourceKey\n      label\n      instanceKey\n      health\n      pausedBy\n      lastSyncAt\n      lastError\n      syncing\n      runs(first: 20) {\n        id\n        trigger\n        startedAt\n        endedAt\n        outcome\n        inserted\n        changed\n        unchanged\n        removed\n        error\n      }\n    }\n  }\n": typeof types.ConnectGithubAppDocument,
+    "\n  mutation ConnectDawarich($input: DawarichInput!) {\n    connectDawarich(input: $input) {\n      id\n      sourceKey\n      label\n      instanceKey\n      health\n      pausedBy\n      lastSyncAt\n      lastError\n      syncing\n      runs(first: 20) {\n        id\n        trigger\n        startedAt\n        endedAt\n        outcome\n        inserted\n        changed\n        unchanged\n        removed\n        error\n      }\n    }\n  }\n": typeof types.ConnectDawarichDocument,
     "\n  mutation SyncSourceAccount($id: ID!) {\n    syncSourceAccount(id: $id) {\n      id\n      sourceKey\n      label\n      instanceKey\n      health\n      pausedBy\n      lastSyncAt\n      lastError\n      syncing\n      runs(first: 20) {\n        id\n        trigger\n        startedAt\n        endedAt\n        outcome\n        inserted\n        changed\n        unchanged\n        removed\n        error\n      }\n    }\n  }\n": typeof types.SyncSourceAccountDocument,
     "\n  mutation SetSourceAccountPaused($id: ID!, $paused: Boolean!) {\n    setSourceAccountPaused(id: $id, paused: $paused) {\n      id\n      sourceKey\n      label\n      instanceKey\n      health\n      pausedBy\n      lastSyncAt\n      lastError\n      syncing\n      runs(first: 20) {\n        id\n        trigger\n        startedAt\n        endedAt\n        outcome\n        inserted\n        changed\n        unchanged\n        removed\n        error\n      }\n    }\n  }\n": typeof types.SetSourceAccountPausedDocument,
     "\n  mutation RemoveSourceAccount($id: ID!, $deleteRecords: Boolean!) {\n    removeSourceAccount(id: $id, deleteRecords: $deleteRecords)\n  }\n": typeof types.RemoveSourceAccountDocument,
@@ -646,6 +653,8 @@ const documents: Documents = {
     "\n  mutation CodeFixedBotAskers($id: ID!, $revision: Int!, $accounts: [ID!]!) { setBotAskers(id: $id, revision: $revision, accounts: $accounts) { ...CodeFixedBotFields } }\n": types.CodeFixedBotAskersDocument,
     "\n  mutation CodeHubSignInCopy($program: AgentThreadLaunchProgram!, $device: ID!) { copyAgentSignInToHub(program: $program, device: $device) { program deviceId copiedAt } }\n": types.CodeHubSignInCopyDocument,
     "mutation CodeHubSignInRemove($program: AgentThreadLaunchProgram!) { removeHubAgentSignIn(program: $program) }": types.CodeHubSignInRemoveDocument,
+    "\n  subscription CodeHubSignIn($program: AgentThreadLaunchProgram!) { hubAgentSignIn(program: $program) { session state url code expiresAt } }\n": types.CodeHubSignInDocument,
+    "mutation CodeHubSignInReply($session: ID!, $code: String!) { replyHubAgentSignIn(session: $session, code: $code) }": types.CodeHubSignInReplyDocument,
     "\n  query CodeLimits {\n    agentUsage(by: []) {\n      accounts {\n        key\n        shortKey\n        source\n        profile\n        plan\n        reportedAt\n        devices {\n          id\n          name\n        }\n        limits {\n          window\n          usedPercent\n          resetsAt\n          reached\n        }\n      }\n    }\n  }\n": types.CodeLimitsDocument,
     "\n  query MobileCodeConnection($device: ID!) {\n    agentThreadConnection(device: $device) { lastPollAt fresh files }\n  }\n": types.MobileCodeConnectionDocument,
     "\n  mutation MobileRemotePart($input: AgentThreadPartInput!) {\n    uploadAgentThreadPart(input: $input)\n  }\n": types.MobileRemotePartDocument,
@@ -691,6 +700,10 @@ const documents: Documents = {
     "mutation CodeSessionImport($reference: ID!) { importAgentSession(reference: $reference) { ...CodeSessionFields } }": types.CodeSessionImportDocument,
     "mutation CodeSessionForget($reference: ID!) { removeAgentSessionImport(reference: $reference) }": types.CodeSessionForgetDocument,
     "\n  mutation CodeSessionStart($input: AgentSessionStartInput!) { startAgentSession(input: $input) { launch state cause thread } }\n": types.CodeSessionStartDocument,
+    "\n  fragment AgentTermsFields on AgentTerms { program vendor verdict checkedOn url revision confirmedAt }\n": types.AgentTermsFieldsFragmentDoc,
+    "\n  query AgentTermsOn($device: ID) { agentTerms(device: $device) { ...AgentTermsFields } }\n": types.AgentTermsOnDocument,
+    "\n  query AgentTermsOnDevice($device: ID!) {\n    agentTerms(device: $device) { ...AgentTermsFields }\n    device(id: $device) { name }\n  }\n": types.AgentTermsOnDeviceDocument,
+    "\n  mutation AgentTermsAnswer($input: AgentTermsInput!) { answerAgentTerms(input: $input) { ...AgentTermsFields } }\n": types.AgentTermsAnswerDocument,
     "\n  mutation QueueContainerAction($input: ContainerActionInput!) {\n    queueContainerAction(input: $input) { id state reason }\n  }\n": types.QueueContainerActionDocument,
     "\n  query ContainerActionStatus($id: ID!) {\n    containerAction(id: $id) { id state reason }\n  }\n": types.ContainerActionStatusDocument,
     "\n  query Containers($deviceId: ID!) {\n    containers(deviceId: $deviceId) {\n      ...ContainerInventory\n    }\n  }\n\n  fragment ContainerInventory on Container {\n    id\n    actionsAvailable\n    managedApplicationId\n    name\n    image\n    state\n    status\n    health\n    ports\n    createdAt\n    composeProject\n    composeService\n    composeWorkingDir\n    composeFiles\n    composeProjectState\n    composeAdopted\n    composeAdoptedWorkingDir\n    composeAdoptedFiles\n  }\n": types.ContainersDocument,
@@ -984,6 +997,7 @@ const documents: Documents = {
     "\n  mutation ChangeMacTestBuilders($enabled: Boolean!, $deviceId: ID) {\n    setMacTestBuilders(enabled: $enabled, deviceId: $deviceId)\n  }\n": types.ChangeMacTestBuildersDocument,
     "\n  query Sources {\n    sources {\n      key\n      name\n      accounts {\n        id\n        sourceKey\n        label\n        instanceKey\n        health\n        pausedBy\n        lastSyncAt\n        lastError\n        syncing\n        runs(first: 20) {\n          id\n          trigger\n          startedAt\n          endedAt\n          outcome\n          inserted\n          changed\n          unchanged\n          removed\n          error\n        }\n      }\n    }\n  }\n": types.SourcesDocument,
     "\n  mutation ConnectGithubApp($input: GithubAppInput!) {\n    connectGithubApp(input: $input) {\n      id\n      sourceKey\n      label\n      instanceKey\n      health\n      pausedBy\n      lastSyncAt\n      lastError\n      syncing\n      runs(first: 20) {\n        id\n        trigger\n        startedAt\n        endedAt\n        outcome\n        inserted\n        changed\n        unchanged\n        removed\n        error\n      }\n    }\n  }\n": types.ConnectGithubAppDocument,
+    "\n  mutation ConnectDawarich($input: DawarichInput!) {\n    connectDawarich(input: $input) {\n      id\n      sourceKey\n      label\n      instanceKey\n      health\n      pausedBy\n      lastSyncAt\n      lastError\n      syncing\n      runs(first: 20) {\n        id\n        trigger\n        startedAt\n        endedAt\n        outcome\n        inserted\n        changed\n        unchanged\n        removed\n        error\n      }\n    }\n  }\n": types.ConnectDawarichDocument,
     "\n  mutation SyncSourceAccount($id: ID!) {\n    syncSourceAccount(id: $id) {\n      id\n      sourceKey\n      label\n      instanceKey\n      health\n      pausedBy\n      lastSyncAt\n      lastError\n      syncing\n      runs(first: 20) {\n        id\n        trigger\n        startedAt\n        endedAt\n        outcome\n        inserted\n        changed\n        unchanged\n        removed\n        error\n      }\n    }\n  }\n": types.SyncSourceAccountDocument,
     "\n  mutation SetSourceAccountPaused($id: ID!, $paused: Boolean!) {\n    setSourceAccountPaused(id: $id, paused: $paused) {\n      id\n      sourceKey\n      label\n      instanceKey\n      health\n      pausedBy\n      lastSyncAt\n      lastError\n      syncing\n      runs(first: 20) {\n        id\n        trigger\n        startedAt\n        endedAt\n        outcome\n        inserted\n        changed\n        unchanged\n        removed\n        error\n      }\n    }\n  }\n": types.SetSourceAccountPausedDocument,
     "\n  mutation RemoveSourceAccount($id: ID!, $deleteRecords: Boolean!) {\n    removeSourceAccount(id: $id, deleteRecords: $deleteRecords)\n  }\n": types.RemoveSourceAccountDocument,
@@ -1545,6 +1559,14 @@ export function graphql(source: "mutation CodeHubSignInRemove($program: AgentThr
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function graphql(source: "\n  subscription CodeHubSignIn($program: AgentThreadLaunchProgram!) { hubAgentSignIn(program: $program) { session state url code expiresAt } }\n"): (typeof documents)["\n  subscription CodeHubSignIn($program: AgentThreadLaunchProgram!) { hubAgentSignIn(program: $program) { session state url code expiresAt } }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "mutation CodeHubSignInReply($session: ID!, $code: String!) { replyHubAgentSignIn(session: $session, code: $code) }"): (typeof documents)["mutation CodeHubSignInReply($session: ID!, $code: String!) { replyHubAgentSignIn(session: $session, code: $code) }"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function graphql(source: "\n  query CodeLimits {\n    agentUsage(by: []) {\n      accounts {\n        key\n        shortKey\n        source\n        profile\n        plan\n        reportedAt\n        devices {\n          id\n          name\n        }\n        limits {\n          window\n          usedPercent\n          resetsAt\n          reached\n        }\n      }\n    }\n  }\n"): (typeof documents)["\n  query CodeLimits {\n    agentUsage(by: []) {\n      accounts {\n        key\n        shortKey\n        source\n        profile\n        plan\n        reportedAt\n        devices {\n          id\n          name\n        }\n        limits {\n          window\n          usedPercent\n          resetsAt\n          reached\n        }\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
@@ -1722,6 +1744,22 @@ export function graphql(source: "mutation CodeSessionForget($reference: ID!) { r
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation CodeSessionStart($input: AgentSessionStartInput!) { startAgentSession(input: $input) { launch state cause thread } }\n"): (typeof documents)["\n  mutation CodeSessionStart($input: AgentSessionStartInput!) { startAgentSession(input: $input) { launch state cause thread } }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment AgentTermsFields on AgentTerms { program vendor verdict checkedOn url revision confirmedAt }\n"): (typeof documents)["\n  fragment AgentTermsFields on AgentTerms { program vendor verdict checkedOn url revision confirmedAt }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query AgentTermsOn($device: ID) { agentTerms(device: $device) { ...AgentTermsFields } }\n"): (typeof documents)["\n  query AgentTermsOn($device: ID) { agentTerms(device: $device) { ...AgentTermsFields } }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query AgentTermsOnDevice($device: ID!) {\n    agentTerms(device: $device) { ...AgentTermsFields }\n    device(id: $device) { name }\n  }\n"): (typeof documents)["\n  query AgentTermsOnDevice($device: ID!) {\n    agentTerms(device: $device) { ...AgentTermsFields }\n    device(id: $device) { name }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AgentTermsAnswer($input: AgentTermsInput!) { answerAgentTerms(input: $input) { ...AgentTermsFields } }\n"): (typeof documents)["\n  mutation AgentTermsAnswer($input: AgentTermsInput!) { answerAgentTerms(input: $input) { ...AgentTermsFields } }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -2894,6 +2932,10 @@ export function graphql(source: "\n  query Sources {\n    sources {\n      key\n
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation ConnectGithubApp($input: GithubAppInput!) {\n    connectGithubApp(input: $input) {\n      id\n      sourceKey\n      label\n      instanceKey\n      health\n      pausedBy\n      lastSyncAt\n      lastError\n      syncing\n      runs(first: 20) {\n        id\n        trigger\n        startedAt\n        endedAt\n        outcome\n        inserted\n        changed\n        unchanged\n        removed\n        error\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation ConnectGithubApp($input: GithubAppInput!) {\n    connectGithubApp(input: $input) {\n      id\n      sourceKey\n      label\n      instanceKey\n      health\n      pausedBy\n      lastSyncAt\n      lastError\n      syncing\n      runs(first: 20) {\n        id\n        trigger\n        startedAt\n        endedAt\n        outcome\n        inserted\n        changed\n        unchanged\n        removed\n        error\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation ConnectDawarich($input: DawarichInput!) {\n    connectDawarich(input: $input) {\n      id\n      sourceKey\n      label\n      instanceKey\n      health\n      pausedBy\n      lastSyncAt\n      lastError\n      syncing\n      runs(first: 20) {\n        id\n        trigger\n        startedAt\n        endedAt\n        outcome\n        inserted\n        changed\n        unchanged\n        removed\n        error\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation ConnectDawarich($input: DawarichInput!) {\n    connectDawarich(input: $input) {\n      id\n      sourceKey\n      label\n      instanceKey\n      health\n      pausedBy\n      lastSyncAt\n      lastError\n      syncing\n      runs(first: 20) {\n        id\n        trigger\n        startedAt\n        endedAt\n        outcome\n        inserted\n        changed\n        unchanged\n        removed\n        error\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

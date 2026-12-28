@@ -10,6 +10,7 @@
   import { transferStatus, recoverFirst } from '../files/transfers.svelte';
   import PromptComposer from './PromptComposer.svelte';
   import CommandStatus from './CommandStatus.svelte';
+  import type { AgentPlace } from '$lib/code/terms/place';
   import QuestionAnswer from './QuestionAnswer.svelte';
   import type { RecoveryScope } from './recovery';
   import { followReceipt, watchRemote } from './receipt.svelte';
@@ -22,11 +23,18 @@
     scope: RecoveryScope;
     thread: string;
     connection: Connection;
+    /** The agent of the thread and its place, for the terms confirmation. */
+    agent?: AgentPlace | undefined;
     children: Snippet;
     transcript: Snippet;
   }
 
-  const { native = false, api, scope, thread, connection, children, transcript }: Props = $props();
+  const { native = false, api, scope, thread, connection, agent, children, transcript }: Props = $props();
+  const suggestions = [
+    ['Continue', 'Continue', 'pencil'],
+    ['Run tests', 'Run tests', 'flask-conical'],
+    ['Explain', 'Explain changes', 'message-circle-question'],
+  ] as const;
   let sessionOpen = $state(false);
   type StopTarget = ControlOffer['stopTargets'][number];
   let offer = $state.raw<ControlOffer | null>(null);
@@ -117,7 +125,7 @@
     const input = { thread, prompt: draft };
     const transfer = native ? upload.take(files) : undefined;
     void prompt.start((command, reentry) => submitCommand(
-      reentry, (current) => current.actions.includes('prompt'), () => api.prompt({ ...input, command }, transfer),
+      reentry, (current) => current.actions.includes('prompt'), () => api.prompt({ ...input, command }, transfer, agent),
     ));
   }
 
@@ -222,27 +230,32 @@
       <FormButton size="lg" disabled={stopDisabled(target)} onclick={() => { sendStop(target); }}>Stop the turn</FormButton>
     {/each}
     {#if hasComposer && answers.length === 0}
-      {#if draft === '' && canPrompt && !prompt.blocked}
-        <div class="suggestions">
-          {#each ['Continue', 'Run tests', 'Explain changes'] as suggestion (suggestion)}
-            <FormButton tone="ghost" onclick={() => { draft = suggestion; }}>{suggestion === 'Explain changes' ? 'Explain' : suggestion}</FormButton>
-          {/each}
-        </div>
-      {/if}
       <PromptComposer files={native ? files : undefined} bind:value={draft} label="Follow-up" action="Send follow-up" locked={prompt.blocked}
         leading={endTargets.length > 0 ? sessionMenu : undefined}
         ready={canPrompt && !prompt.blocked && draft.trim() !== ''} submit={sendPrompt}>
+        {#if draft === '' && !upload.message && connected && canPrompt && !prompt.blocked}
+          <div class="suggestions">
+            {#each suggestions as [label, text, icon] (text)}
+              <FormButton tone="ghost" aria-label={label} title={`Insert “${text}” into the draft`} onclick={(event) => {
+                draft = text;
+                if (event.detail === 0) event.currentTarget.closest('section')?.querySelector('textarea')?.focus();
+              }}>
+                <span class="word">{label}</span>
+                <span class="symbol"><CodeIcon name={icon} size="md" /></span>
+              </FormButton>
+            {/each}
+          </div>
+        {/if}
         {#if upload.message}<span role="status">{upload.message}</span>
         {:else if !connected}Reconnecting · your draft stays here
         {:else if !canPrompt}Waiting for the computer to allow another message
-        {:else if prompt.blocked}Checking your last message…
         {/if}
       </PromptComposer>
     {/if}
     {#if (!hasComposer || answers.length > 0) && endTargets.length > 0}
       <FormButton onclick={() => { sessionOpen = true; }}>Session controls</FormButton>
     {/if}
-    <CommandStatus action={prompt} label="Follow-up" offered={canPrompt} />
+    <CommandStatus action={prompt} label="Follow-up" offered={canPrompt} hasDraft={hasComposer && answers.length === 0 && draft.trim() !== ''} />
     <CommandStatus action={answer} label="Answer" offered={answers.length > 0} />
     <CommandStatus action={stop} label="Stop" offered={stopTargets.length > 0} />
   </section>
@@ -264,8 +277,17 @@
 </Modal>
 
 <style>
-  .suggestions { display: flex; gap: var(--space-1); overflow-x: auto; scrollbar-width: none; }
-  .suggestions :global(button) { flex: none; min-block-size: var(--target-min-touch); padding-inline: var(--space-2); border: var(--border-thin) solid var(--border-subtle); font-size: var(--text-sm); }
+  .suggestions { display: flex; gap: var(--space-1); container: suggestions / inline-size; justify-content: space-evenly; }
+  .suggestions :global(button) { flex: none; min-block-size: var(--target-min-touch); min-inline-size: var(--target-min-touch); padding-inline: var(--space-1); border: 0; font-size: var(--text-sm); }
+  .symbol { display: none; }
+  @container suggestions (width < 13.5rem) {
+    .word { display: none; }
+    .symbol { display: grid; --icon-md: min(1.25rem, 24px); }
+    .suggestions :global(button) { inline-size: var(--target-min-touch); min-inline-size: var(--target-min-touch); padding-inline: 0; }
+  }
   .conversation-actions { grid-template-columns: minmax(0, 1fr); display: grid; gap: var(--space-2); flex-shrink: 0; padding-block-start: var(--space-2); min-inline-size: 0; }
+  @container phone-thread (inline-size < 12rem) {
+    .conversation-actions { gap: var(--space-1); padding-block-start: var(--space-1); }
+  }
   .session-menu { min-inline-size: var(--target-min-touch); min-block-size: var(--target-min-touch); padding: 0; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--text-secondary); font: inherit; font-size: var(--text-xl); cursor: pointer; }
 </style>

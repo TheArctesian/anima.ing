@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { fakeHub } from '$lib/devices/hub.fixture';
 import type { Hub } from '$lib/hub/hub';
 import MobileCode from '../MobileCode.svelte';
-import { button, selectSupervised, fill, resumeStart } from './write.fixture';
+import { answered, button, selectSupervised, fill, resumeStart } from './write.fixture';
 import { installAnimations } from '$lib/forms/animations.fixture';
 beforeEach(installAnimations);
 
@@ -28,7 +28,7 @@ vi.mock('$lib/hub/context', () => ({ useHub: () => hub }));
 
 function open(answers: Record<string, unknown>, search = '', endpoint = 'https://hub.test/graphql') {
   url = new URL(`https://hub.test/code${search}`);
-  answers['MobileRemoteOperator'] ??= { me: { id: 'operator-a' } };
+  answered(answers);
   const mock = fakeHub(answers);
   hub = { ...mock.hub, address: { ...mock.hub.address, http: endpoint } };
   vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');

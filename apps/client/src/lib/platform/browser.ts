@@ -23,6 +23,7 @@ export const browserCapabilities: Capabilities = {
   deviceLink: false,
   cloudAccount: false,
   accountSession: false,
+  storePurchases: false,
   runnerReport: false,
   haptics: false,
   remoteDisplay: false,

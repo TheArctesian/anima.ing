@@ -86,3 +86,21 @@ fn ra_069_a_switch_of_the_preset_passes_and_a_malformed_one_is_dropped() {
         );
     }
 }
+
+#[test]
+fn drs_004_a_client_turns_its_video_off_and_not_on() {
+    let off = decoded("5.video,3.off;");
+    assert_eq!(relay().on_client(off.clone()), ClientStep::Forward(off));
+    for other in [
+        "5.video;",
+        "5.video,2.on;",
+        "5.video,3.off,1.2;",
+        "5.video,1.2,1.0,10.video/h264;",
+    ] {
+        assert_eq!(
+            relay().on_client(decoded(other)),
+            ClientStep::Drop,
+            "{other}"
+        );
+    }
+}

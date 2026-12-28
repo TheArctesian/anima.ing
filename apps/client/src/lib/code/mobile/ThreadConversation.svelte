@@ -17,6 +17,7 @@
   import { threadShelf } from './order';
   import { keepsMarks } from '$lib/agent-threads/hub/marks.svelte';
   import { ThreadReader } from './threads/reader.svelte';
+  import { termsProgram } from '../terms/place';
   import ThreadControls from './remote/ThreadControls.svelte';
   import type { RecoveryScope } from './remote/recovery';
   import { threadTitle } from './transcript.svelte';
@@ -36,6 +37,11 @@
   }
 
   const { api, remote, scope, id, machines, connection, embedded = false, respond, onhistory }: Props = $props();
+  /** The agent that reads a prompt of this thread, for the terms confirmation. */
+  const agent = $derived.by(() => {
+    const program = summary === null ? null : termsProgram(summary.program);
+    return summary === null || program === null ? undefined : { device: summary.deviceId ?? null, program };
+  });
   const reader = untrack(() => new ThreadReader(api, id));
   const conversation = $derived(reader.conversation);
   const summary = $derived(reader.summary);
@@ -61,6 +67,23 @@
     });
     observer.observe(end);
     return () => observer.disconnect();
+  });
+
+  // The computer can offer a composer after the transcript opens, shrinking
+  // the reading area. Keep the end visible only if the reader was there.
+  $effect(() => {
+    const history = latest?.closest<HTMLElement>('.conversation-history');
+    if (!history || embedded || typeof ResizeObserver === 'undefined') return;
+    let height = history.clientHeight;
+    const resize = new ResizeObserver(() => {
+      const previous = height;
+      height = history.clientHeight;
+      if (height < previous && seen === null && history.scrollTop + previous >= history.scrollHeight - 1) {
+        history.scrollTop = history.scrollHeight;
+      }
+    });
+    resize.observe(history);
+    return () => resize.disconnect();
   });
 
   /** A reader at the end stays there as the conversation grows; it opens at the end. */
@@ -92,7 +115,7 @@
 <section class="conversation" class:embedded aria-labelledby="mobile-thread-title">
 
   {#if !embedded}<nav class:with-heading={summary !== null} aria-label="Code thread">
-    {#if onhistory}<button type="button" class="icon-button" aria-label="History" onclick={onhistory}><CodeIcon name="panel-left" size="lg" /></button>
+    {#if onhistory}<button type="button" class="icon-button" aria-label="History" onclick={onhistory}><CodeIcon name="history" size="lg" /></button>
     {:else}<a href={resolve('/code')} aria-label="History"><CodeIcon name="chevron-left" size="lg" /></a>{/if}
     {#if marked && summary !== null}<MarkButtons title={threadTitle(summary)} {shelf} asks={displayedState === 'needs_you'} single onmark={mark} />{/if}
     <a href={resolve('/code?new')} aria-label="New thread"><CodeIcon name="square-pen" size="lg" /></a>
@@ -170,7 +193,7 @@
     {/snippet}
     {#if remote && scope}
       {#key scope}
-        <ThreadControls native={!summary.onHub} api={remote} {scope} thread={id} {connection} {transcript}>
+        <ThreadControls native={!summary.onHub} api={remote} {scope} thread={id} {connection} {agent} {transcript}>
           {@render attention()}
         </ThreadControls>
       {/key}
@@ -181,7 +204,8 @@
 </section>
 
 <style>
-  .conversation { position: relative; display: flex; flex-direction: column; min-inline-size: 0; block-size: calc(100dvh - var(--safe-block-start, 0px) - var(--phone-bar-block-size, 0px) - var(--space-8)); }
+  .conversation { position: relative; display: flex; flex-direction: column; min-inline-size: 0; block-size: calc(100dvh - var(--safe-block-start, 0px) - var(--phone-bar-block-size, 0px) - var(--thread-clearance, var(--space-8))); }
+  .conversation:not(.embedded) { container: phone-thread / inline-size; }
   .conversation.embedded { block-size: auto; }
   .transcript { min-inline-size: 0; font-size: var(--text-lg); }
 
@@ -291,4 +315,18 @@
   .conversation-heading h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; font-weight: var(--weight-medium); }
   .conversation-heading:has(:global(details[open])) h1 { white-space: normal; }
   .embedded .conversation-heading { --heading-side: 0px; }
+
+  /* Stack the toolbar when its controls would squeeze the title into a few letters. */
+  @container phone-thread (inline-size < 20rem) {
+    /* Leave room for a focused multi-line path when large type stacks the toolbar. */
+    nav.with-heading { position: static; margin-block-end: var(--space-1); }
+    nav.with-heading + .conversation-heading:has(h1) {
+      --heading-side: 0px;
+      --heading-end: 0px;
+      padding-block-end: var(--space-2);
+    }
+  }
+  @container phone-thread (inline-size < 12rem) {
+    nav.with-heading + .conversation-heading:has(h1) { padding-block-end: var(--space-1); }
+  }
 </style>

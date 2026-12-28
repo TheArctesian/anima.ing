@@ -24,7 +24,7 @@
   import { phoneAttention } from '../phone/watch.svelte';
   import { inbox } from '../phone/attention';
   import { statusNow } from '../status/clock.svelte';
-  import NeedsYou from '../phone/NeedsYou.svelte';
+  import JobHistory from '../phone/jobs/JobHistory.svelte';
   import PhoneRows from '../phone/PhoneRows.svelte';
   import type { ListQuery } from '../query';
   import Toolbar from '../toolbar/Toolbar.svelte';
@@ -67,6 +67,14 @@
   const hub = useHub();
   // A hosted hub in a browser: the application adds a computer, so the empty list says so (HMD-066).
   const offersApplication = !capabilities().keyStore && hubIsHosted(hub.address.origin);
+  let inventoryPanel: HTMLDivElement;
+
+  function clearFilters(event: MouseEvent): void {
+    // The button disappears with the empty state. Leave the keyboard closed after a tap.
+    if (event.detail === 0) inventoryPanel.querySelector<HTMLInputElement>('input[type="search"]')?.focus();
+    onQueryChange(withoutFilters(query));
+  }
+
   // The clock is fixed for the life of the screen.
   // svelte-ignore state_referenced_locally
   const listing = new Listing(hub, clock);
@@ -139,10 +147,10 @@
 </script>
 
 <div class="devices-workspace" class:map={mapShown}>
-<div class="inventory">
+<div class="inventory" bind:this={inventoryPanel}>
 <!-- The phone layout has its own head and rows (mockup 4): one add button, the search, the counts, and no menus. -->
 {#if phoneLayout()}
-  <PhoneHead tally={tally ?? NO_COUNTS} {query} {onQueryChange} {onAddDevice} />
+  <PhoneHead {items} tally={tally ?? NO_COUNTS} {query} {onQueryChange} {onAddDevice} />
 {:else}
 <div class="head">
   <PageHeader title="Devices">
@@ -182,7 +190,7 @@
 
 <!-- One layer per view, including its loading state. A new face cross-fades over the old one
      in the same place (5.7.3, Loading); data that changes in a face stays in its layer and moves by its rows. -->
-<div class="results" class:table={query.view === 'table'} aria-busy={listing.skeleton}>
+<div class="results" class:phone={phoneLayout()} class:table={query.view === 'table'} aria-busy={listing.skeleton}>
   {#key face}
     <div class="layer" transition:crossFade>
       {#if listing.skeleton}
@@ -195,7 +203,7 @@
         </EmptyState>
       {:else if list.devices.length === 0 && isFiltered(query)}
         <EmptyState icon="carbon:search" title="No devices match" line="Clear the filters to see all your devices.">
-          {#snippet action()}<FormButton onclick={() => onQueryChange(withoutFilters(query))}>Clear filters</FormButton>{/snippet}
+          {#snippet action()}<FormButton onclick={clearFilters}>Clear filters</FormButton>{/snippet}
         </EmptyState>
       {:else if list.devices.length === 0}
         <!-- HMD-066: the application adds the computer on a hosted hub. -->
@@ -225,8 +233,8 @@
         </div>
       {/if}
       {#if phoneLayout() && items}
-        <NeedsYou {items} now={statusNow()} historyReady={tally !== null || listing.error !== null} />
-        {#if pending?.fleet === null || pending?.devices === null || pending?.threads === null}
+        <JobHistory names={items.fleetNames} historyReady={tally !== null || listing.error !== null} />
+        {#if items.incomplete}
           <p role="status">Some requests could not be checked.</p>
         {/if}
       {/if}
@@ -235,10 +243,10 @@
 </div>
 </div>
 
-{#if mapShown}
+<!-- The workspace reserves the map area. Only a resolved list can say how many devices are mapped. -->
+{#if mapShown && list !== null}
   <DeviceAtlas {active} devices={shownDevices} {currentId} hubOrigin={hub.address.origin} scoped={scope !== null} onScope={(ids) => { scope = ids; }} />
 {/if}
-</div>
 
 <!-- In the phone layout the logs are a page of the bar, not a panel over the list (MOB-013). -->
 {#if !phoneLayout()}
@@ -248,6 +256,7 @@
     <LogsPanel devices={list?.devices ?? []} start={COLLAPSED} />
   </div>
 {/if}
+</div>
 
 <style>
   .head {
@@ -275,6 +284,10 @@
     min-inline-size: 0;
     display: grid;
     margin-block-start: var(--space-2);
+  }
+
+  .results.phone :global(.empty button) {
+    min-block-size: var(--target-min-touch);
   }
 
   .layer {

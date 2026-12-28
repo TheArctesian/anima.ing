@@ -1,3 +1,4 @@
+use super::super::terms;
 use super::{browser_sessions, previews, store};
 use crate::{
     api_errors::{ErrorCode, coded, internal, pool},
@@ -232,6 +233,8 @@ impl Mutation {
             principal,
             action: serde_json::from_value(input.action.0).map_err(|_| invalid())?,
         };
+        terms::graphql::admit_action(ctx, (principal, command.request), device, &command.action)
+            .await?;
         let trail = Trail::from_context(ctx)?;
         let mut tx = pool(ctx)?.begin().await.map_err(internal)?;
         let vault = command

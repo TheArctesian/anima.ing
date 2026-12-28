@@ -173,6 +173,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .num { font-variant-numeric: tabular-nums; }
 .v2 .sec { color: var(--text-secondary); }
 .v2 .ter { color: var(--text-tertiary); }
+.v2 .project-chevron { width: var(--icon-sm); height: var(--icon-sm); vertical-align: middle; fill: currentColor; margin-right: var(--space-1); }
 .v2 .ic { width: var(--icon-sm); height: var(--icon-sm); flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .v2 .link { color: var(--accent); }
 .v2 .grow { flex: 1; min-width: 0; }
@@ -393,7 +394,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     </div>
     <ul class="table">
       <li class="tr th" style="grid-template-columns: minmax(0, 1.1fr) 190px minmax(0, 1.4fr) 132px 132px"><span>Container</span><span>State</span><span>Image</span><span>Ports</span><span></span></li>
-      <li class="tr group"><span style="color: var(--text)">tracks</span><span class="st warn">Partly running</span><span>2 of 3 running</span></li>
+      <li class="tr group"><span style="color: var(--text)"><svg class="project-chevron" aria-hidden="true" viewBox="0 0 32 32"><path d="M16 22L6 12l1.4-1.4l8.6 8.6l8.6-8.6L26 12z"/></svg>tracks</span><span class="st warn">Partly running</span><span>2 of 3 running</span></li>
       <li class="tr dense sel" style="grid-template-columns: minmax(0, 1.1fr) 190px minmax(0, 1.4fr) 132px 132px">
   <span class="name"><a class="link" href="../hosting/index.html#container-inventory-summary">tracks-app-1</a><span class="mono sec">4f5c1d2e3a4b</span></span>
   <span class="why"><span class="st up">Running</span><span class="sec">3 h, healthy</span></span>
@@ -498,7 +499,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     </div>
     <ul class="table">
       <li class="tr th" style="grid-template-columns: minmax(0, 1.1fr) 190px minmax(0, 1.4fr) 132px 132px"><span>Container</span><span>State</span><span>Image</span><span>Ports</span><span></span></li>
-      <li class="tr group"><span style="color: var(--text)">tracks</span><span class="st warn">Partly running</span><span>2 of 3 running</span></li>
+      <li class="tr group"><span style="color: var(--text)"><svg class="project-chevron" aria-hidden="true" viewBox="0 0 32 32"><path d="M16 22L6 12l1.4-1.4l8.6 8.6l8.6-8.6L26 12z"/></svg>tracks</span><span class="st warn">Partly running</span><span>2 of 3 running</span></li>
       <li class="tr dense sel" style="grid-template-columns: minmax(0, 1.1fr) 190px minmax(0, 1.4fr) 132px 132px">
   <span class="name"><b style="font-weight: 500">tracks-app-1</b><span class="mono sec">4f5c1d2e3a4b</span></span>
   <span class="why"><span class="st up">Running</span><span class="sec">3 h, healthy</span></span>
@@ -1119,5 +1120,14 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 
 <figcaption>Frame 6, light, 1280 px: the choice of the tier Tested by Anima, with PostgreSQL selected: a tested entry gives the reason that the install is not built.</figcaption>
 </figure>
+<section id="inventory-recovery">
+<h2>Images and networks</h2>
+<figure>
+<img src="inventory-image-320.png" width="320" alt="A long image name and its consumer wrap above and below the two sizes.">
+<img src="inventory-refresh-390.png" width="390" alt="A refresh failed, so the previous images remain visible with an explanation.">
+<img src="inventory-networks-390.png" width="390" alt="The internal network lists its containers. The second network has no members.">
+<figcaption>WebKit with synthetic inventory. At 320 px with 200% OpenDyslexic, fields stack under the image name. At 390 px, each row pairs short values and reserves the full width for container names. A failed refresh keeps the last successful read until a new one arrives.</figcaption>
+</figure>
+</section>
 </body>
 </html>

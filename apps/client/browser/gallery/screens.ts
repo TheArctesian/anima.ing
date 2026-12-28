@@ -23,7 +23,12 @@ export const SCREENS: readonly Screen[] = [
     name: 'agent-usage',
     open: async (page) => {
       await page.goto(`${HUB_ORIGIN}/agents/usage`);
-      await expect(page.getByRole('table', { name: 'By device' })).toBeVisible();
+      const usage = page.getByRole('dialog', { name: 'Agent usage' });
+      await usage.getByRole('tab', { name: /^Device/ }).click();
+      const devices = usage.getByRole('table', { name: 'By device' });
+      await expect(devices).toBeVisible();
+      await expect(devices).toContainText('mac-mini');
+      await expect(devices.getByRole('rowheader').first()).toBeInViewport({ ratio: 1 });
     },
   },
   ...ERROR_SCREENS,

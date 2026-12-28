@@ -10,6 +10,11 @@ const BALANCED_JPEG: u8 = 80;
 const LOW_JPEG: u8 = 40;
 /// Sharp: close to the PNG to the eye, at about half its bytes.
 const SHARP_JPEG: u8 = 92;
+/// The highest rate of a session with video, in bits each second. Low is for a path that costs money; above the
+/// others the picture does not get better to the eye.
+const LOW_RATE: u32 = 1_500_000;
+const BALANCED_RATE: u32 = 16_000_000;
+const SHARP_RATE: u32 = 40_000_000;
 /// Low sends at most 15 frames each second.
 const LOW_LEAST_INTERVAL: Duration = Duration::from_millis(66);
 
@@ -51,13 +56,24 @@ impl Preset {
     pub const fn formats(self, client: Formats) -> Formats {
         match self.jpeg_quality() {
             Some(quality) => Formats {
-                jpeg: client.jpeg,
                 jpeg_quality: quality,
+                ..client
             },
             None => Formats {
                 jpeg: false,
-                jpeg_quality: client.jpeg_quality,
+                video: false,
+                ..client
             },
+        }
+    }
+
+    /// The highest rate of the pictures and the video together, in bits each second (DRS-005).
+    #[must_use]
+    pub const fn most_rate(self) -> u32 {
+        match self {
+            Self::Low => LOW_RATE,
+            Self::Balanced => BALANCED_RATE,
+            Self::Sharp | Self::Lossless => SHARP_RATE,
         }
     }
 
@@ -75,11 +91,12 @@ impl Preset {
 }
 
 impl Default for Formats {
-    /// PNG only, until the client's `image` instruction lists JPEG.
+    /// PNG only, until the client's `image` and `video` instructions list more.
     fn default() -> Self {
         Self {
             jpeg: false,
             jpeg_quality: BALANCED_JPEG,
+            video: false,
         }
     }
 }

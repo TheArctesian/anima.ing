@@ -60,6 +60,7 @@ pinned Debian base.
 | --- | --- | --- |
 | Supervisor | 10003, group 10003 | The channel, the runner token, the plain sign-in of a run while it starts (Section 7.2). |
 | Install | 10004, group 10004 | The folder `programs/` of the volume. It runs the vendor scripts (BOT-063: no root). |
+| Sign-in | 10005, group 10005 | The home of one sign-in of the hub itself (Section 8.4), mode `0700`, while it is open. |
 | Run users | 10100 to 10163, each with a group of the same number | One slot each. The slot `n` (from 0) uses 10100 + `n`. |
 
 No file of Anima uses these IDs today. The host user `anima-probe` is 10002 (VP-13), and the route proxy is 10002.
@@ -281,7 +282,7 @@ and each `nonce` is new. The token, the challenge, the nonce and both proofs go 
 
 | `type` | Members | Limit | What the runner does |
 | --- | --- | --- | --- |
-| `hello` | `protocol` (1), `challenge` (base64 of 32 bytes) | 1 KiB | Section 4.2. |
+| `hello` | `protocol` (2), `challenge` (base64 of 32 bytes) | 1 KiB | Section 4.2. |
 | `welcome` | `proof`, `hubVersion` | 1 KiB | Section 4.2. |
 | `install` | `request` (UUID), `program` (`claude_code` or `codex`) | 1 KiB | Installs the version of its own catalogue (Section 6). |
 | `start` | Section 5.4 | 512 KiB | Starts a run (Section 7). |
@@ -290,6 +291,9 @@ and each `nonce` is new. The token, the challenge, the nonce and both proofs go 
 | `forgetSignIn` | `program`, `copy` (the revision that ends) | 1 KiB | Stops each run of that program that holds that revision or an older one, with the reason `sign_in_removed` (OD-THR157), and refuses a refresh of it. |
 | `ack` | `run`, `sequence` | 1 KiB | Drops the events of that run up to `sequence` from its buffer. |
 | `refreshAck` | `run`, `outcome` (`kept`, `stale`, `refused`), `copy` (the new revision, with `kept` only) | 1 KiB | Section 8.2: after `kept` the run holds `copy`. |
+| `login` | `login` (UUID), `program` | 1 KiB | Starts a sign-in of the hub itself (Section 8.4). |
+| `loginReply` | `login`, `code` (1 to 1,024 characters of `A–Z a–z 0–9 _ . ~ # -`) | 2 KiB | Gives the pasted code to the program. |
+| `loginCancel` | `login` | 1 KiB | Ends that sign-in. |
 | `ping`, `pong` | — | 64 B | — |
 
 ### 5.2 From the runner to the hub
@@ -305,6 +309,8 @@ and each `nonce` is new. The token, the challenge, the nonce and both proofs go 
 | `commandResult` | `id`, `outcome`, `cause` (K10 Section 6.5 C) | 1 KiB | As `POST /work/v1/command-result`. |
 | `refresh` | `run`, `program`, `copy` (the revision that the run holds: the one of `start`, or of its last `kept` refresh), `signIn` (standard base64 of 1 to 65,536 bytes), `last` (true for the read at the end of the run) | 96 KiB | Section 8.2. |
 | `ended` | `run`, `result` (Section 7.6) | 1 KiB | Ends the run and frees its slot. |
+| `loginStep` | `login`, `state` (`installing`, `challenge`, `checking`, `failed`, `expired`, `cancelled`), and with `challenge` only `url` and, for a program that shows one, `code` | 4 KiB | Passes it to the client that opened the sign-in (Section 8.4). |
+| `loginDone` | `login`, `signIn` (as in `refresh`) | 96 KiB | Checks the form, seals it and gives it the next revision (Section 8.4). |
 | `ping`, `pong` | — | 64 B | — |
 
 Each `run` is the UUID that the hub gave in `start`. The hub drops a frame that names a run it did not start on this
@@ -315,7 +321,7 @@ runner, and counts it. Ten such frames in one minute end the channel with the ca
 ```json
 {
   "type": "ready",
-  "protocol": 1,
+  "protocol": 2,
   "runnerVersion": "0.9.3",
   "catalogue": [ { "program": "claude_code", "version": "2.3.1" }, { "program": "codex", "version": "0.71.0" } ],
   "installed": [ { "program": "codex", "version": "0.71.0" } ],
@@ -383,6 +389,7 @@ sends `ready` again when a value changes by more than 10 percent, at most each 6
 
 - The hub sends `install` when a run needs a program that `ready.installed` does not list. It sends at most one
   `install` of a program at a time.
+- The runner runs one install at a time. An install for a sign-in of the hub (Section 8.4) waits in the same line.
 - The runner takes the recipe of that program from its own catalogue. It runs the steps of `plan` and `install` of TH204
   (moved into the runner by TH217) as the install user 10004, with `HOME` and the working folder
   `/var/lib/anima-runner/programs/<program>/<version>`, a clean environment, no input and a limit of 10 minutes. It
@@ -490,7 +497,7 @@ At each end, in this order:
 reasons of `stop`. Each member of `cleanup` is `deleted` or `failed`. The branch of the run was pushed by the run;
 the clean-up does not push.
 
-At each start of the runner, the supervisor deletes each folder of `work/` and of `/runs` (empty after a restart,
+At each start of the runner, the supervisor deletes each folder of `work/` and of `/runs`, also the home of a sign-in, (empty after a restart,
 because it is a memory file system) before it sends `ready`.
 
 ## 8. The copy of the sign-in on the hub (design finding 5)
@@ -528,6 +535,9 @@ old, and when the vendor replaces the refresh token at each refresh, the next ru
 
 ### 8.3 A removal
 
+The rules of a node in this section are for a copy that came from that node. A sign-in of the hub itself (Section 8.4) ends only
+when the person removes it, or when the vendor ends it: a sign-out or a removal of a computer does not touch it.
+
 - The hub removes its copy when the person removes it (`removeHubAgentSignIn`), when the node reports `signed_out`
   (K8 Section 14.2; TH205 builds this caller), when the device is deleted (cause `device_removed`) and, CHANGED in K8
   Section 14.2, when the person revokes the daemon token of the device (`revokeDaemonToken`, cause `device_revoked`).
@@ -537,6 +547,45 @@ old, and when the vendor replaces the refresh token at each refresh, the next ru
   Broken with `HUB_SIGN_IN_MISSING` (THR-264).
 - When the channel is down at the removal, the hub sends `forgetSignIn` first after the next `ready`, before any
   `start`.
+
+### 8.4 A sign-in of the hub itself (R-976, IT-3)
+
+A person can sign the hub in to a program with no computer. The program of the vendor does the sign-in, in the runner. Anima
+never asks for a password. K1 has the subscription `hubAgentSignIn` and the mutation `replyHubAgentSignIn`.
+
+The rules:
+
+1. Only a person starts a sign-in, in the app or a browser. An API key, a command-line token, an AI agent and an MCP tool cannot
+   (as R-771, MCP-004). `anima code bot sign-in <program>` prints the address of the Integrations page and starts nothing.
+2. The address of the vendor comes from a fixed list in the client. The client shows no other address as a link.
+3. The code of the vendor, the pasted code and the login file are in no log, event, audit entry, error, notification, backup or
+   `Debug` output (LOG-007). The two codes are only in memory.
+4. The old sign-in stays until the new one works. A cancelled, failed or expired sign-in changes nothing.
+5. The hub holds one sign-in for each program. A new one replaces it, from a computer or from this flow.
+
+| Program | What the person does |
+| --- | --- |
+| Codex | Opens the page of OpenAI and enters the one-time code that Anima shows |
+| Claude Code | Opens the page of Anthropic, approves, and pastes the code that the page shows |
+
+- The sign-in runs as the user 10005, in a home of its own with mode `0700`. It has no workspace, no git token and no prompt, and
+  no run can read it. It takes no slot. One runs at a time; a sign-in for the other program waits for its turn.
+- The runner starts the program with the fixed arguments of its recipe. When the program is not installed, the install of
+  Section 6 goes first. A cancel does not stop an install that runs.
+- The runner accepts an address only when it is the page of that vendor in the recipe. Else the sign-in fails, and the address
+  goes nowhere. The hub checks the address again.
+- It ends after 10 minutes, at `loginCancel`, and when the channel ends. The hub sends `loginCancel` when the client ends the
+  subscription. The runner ends each process of the user and deletes the home before it reports the end.
+- At `loginDone` the hub checks that the bytes are one JSON object. In one transaction it seals them with the context
+  `bots.hub_sign_ins:<program>:hub`, replaces the row (with no device) and gives it the next revision (Section 8.1). It writes the
+  audit entry `agent.sign_in.create` with the program, the person and the revision. `agent.sign_in.refresh` and
+  `agent.sign_in.remove` stay as they are, with no device.
+- The client that opened the sign-in is the only one that can give the code. A second subscription for the same program gets
+  CONFLICT. A runner that is not ready gives UNAVAILABLE; one with a different `protocol` says "Update the runner".
+
+What stays possible: who controls the hub can use this sign-in, as with a copy. Who controls the hub can show the code of a
+sign-in that they started, so the client tells the person to check that the page names the right program. A run on the hub uses
+the account of the person at the vendor, with its limits and its cost.
 
 ## 9. Limits and the warning of a small hub (THR-290)
 
@@ -581,7 +630,7 @@ waits for the firewall step."; `TOO_SMALL` "This hub is too small for a run on t
 
 ## 11. Versions and an update
 
-- `protocol` is an integer. This text is protocol 1. The hub accepts a runner with the same `protocol` only. On a
+- `protocol` is an integer. This text is protocol 2 (Section 8.4 added the messages of a sign-in). The hub accepts a runner with the same `protocol` only. On a
   different one it answers `welcome` with no proof and the member `refused: "protocol"`, ends the channel, writes
   the event `runner.refused` with both versions, and `hubRunner.state` is `VERSION_MISMATCH`. Each bot on the hub then
   waits with RUNNER_NOT_READY.
@@ -681,3 +730,4 @@ come from the build of TH217 and TH218 (version 4.68).
 | 2.4 | The one-click hub (`anima-local-hub`) has its separation decided by R-782: the node of the same computer serves the place "the hub", and the daemon's folder sandbox denies the hub root to each run. The text left this open. TH220 builds it. |
 | 10 | As built by TH220: `anima-local-hub` names the folder of the daemon of the same person (`ANIMA_THIS_COMPUTER_DAEMON`, [conventions.md](conventions.md)), and the hub takes the device of its `daemon.json` only when it holds that device with an enrolled daemon. A start on the hub is kept as a start on that node (the placement `node` with its device, K2), and a bot placed on the hub is kept on that node with the one folder that the node offers for the project. `hubRunner.state` is `READY` while that node is enrolled and `NOT_INSTALLED` otherwise; K1 has no field for a sentence, so the sentence "This hub has no runner on this computer." comes in the refusal of the start (`UNAVAILABLE`, `NOT_INSTALLED: …`) and of `makeBot`. The wall of the daemon is `bwrap` on Linux (an empty folder over the hub root and the socket folders, its own process numbers) and `sandbox-exec` on macOS (each read, write and socket connection there denied), around each agent program, in each mode; a missing wall program fails the start. |
 | 10, 14 | Correction after the security read of TH220 (2026-12-09): the wall of the daemon is defence in depth, not a boundary against a determined program of the same account. A run runs as the person, so it can write files in the home of the person that a later program of that person runs outside the wall (for example a start file of a shell or of a desktop entry), and on macOS it can ask launchd to start a job. The daemon takes the folders of the hub from the file `one-click-hub.json` that `anima-local-hub` writes in the folder of the daemon ([conventions.md](conventions.md)), never from the environment of a run. On Linux it covers the whole `anima` folder and the whole runtime folder of the person (`/run/user/<uid>`: the socket of the database, the session bus, the agent of SSH), with its own IPC, an end with the holder, and no `DBUS_SESSION_BUS_ADDRESS`; a missing folder of that file refuses the start. A real boundary needs a separate account, made at the install with administrator rights. That is open decision OD-THR160 of [agent-threads.md](../docs/proposals/agent-threads.md). |
+| 5.1, 5.2, 8.4 | R-976 approved the text of a sign-in of the hub itself. As built (IT-3): the states of `loginStep` are the six of Section 5.2, `STARTING` of K1 comes from the hub, and `loginDone` is the success. The text gave 60 seconds after the client goes away; the hub sends `loginCancel` at once, because no client can take a sign-in over. The text checked the host of the address; the runner checks the whole page. A failure has no cause, so the client shows the state of the runner beside it. |

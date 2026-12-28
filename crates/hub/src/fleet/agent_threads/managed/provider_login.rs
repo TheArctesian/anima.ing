@@ -12,7 +12,10 @@ use crate::{
     fleet::{access::Authenticated, devices, targets},
     ids::DeviceId,
 };
-use agent_threads::managed::provider_login::{Login, Provider};
+use agent_threads::managed::provider_login::{
+    Login, Provider,
+    challenge::{CODEX_PAGE, claude_page},
+};
 use async_graphql::{
     Context, ID, InputObject, Json, Object, Result, Subscription,
     futures_util::{Stream, stream},
@@ -25,7 +28,7 @@ use sqlx::PgPool;
 use std::{net::Ipv6Addr, sync::Arc, time::Duration};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, BufReader, ReadHalf, WriteHalf};
 use uuid::Uuid;
-use wire::{Event, claude_url, receive, send};
+use wire::{Event, receive, send};
 use zeroize::Zeroizing;
 
 #[derive(InputObject)]
@@ -160,7 +163,7 @@ async fn next(active: Option<Active>) -> Option<(Result<Json<Value>>, Option<Act
             code,
         }) if !active.challenge_sent
             && matches!(active.login.provider, Provider::Codex)
-            && verification_url == "https://auth.openai.com/codex/device"
+            && verification_url == CODEX_PAGE
             && !code.is_empty()
             && code.len() <= 64
             && code.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') =>
@@ -176,7 +179,7 @@ async fn next(active: Option<Active>) -> Option<(Result<Json<Value>>, Option<Act
         Ok(Event::PasteChallenge { verification_url })
             if !active.challenge_sent
                 && matches!(active.login.provider, Provider::Claude)
-                && claude_url(&verification_url)
+                && claude_page(&verification_url)
                 && active.reply.as_ref().is_some_and(Lease::ready) =>
         {
             active.challenge_sent = true;

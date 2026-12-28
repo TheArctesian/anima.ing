@@ -11,6 +11,7 @@ use super::{
     model::{Container, ContainerLog, ContainerState, Health, LogLine, Tail},
     project,
 };
+pub(super) use crate::fleet::ssh::docker::{cli, inventory, socket_restricted};
 use crate::fleet::ssh::{CommandOutput, FixedCommand};
 
 const LIST_FORMAT: &str = concat!(
@@ -29,42 +30,6 @@ const NO_SUCH_CONTAINER: [&str; 2] = [
     "Error response from daemon: No such container",
     "Error: No such container",
 ];
-
-/// Keep the SSH account's selected CLI and context. Docker Desktop need not install
-/// a system symlink, and noninteractive SSH does not load the login profile.
-pub(super) fn cli(os: crate::fleet::devices::OperatingSystem) -> FixedCommand {
-    if os == crate::fleet::devices::OperatingSystem::Macos {
-        FixedCommand::new(
-            r#"export PATH="$PATH:/Applications/Docker.app/Contents/Resources/bin:$HOME/.docker/bin"; docker"#,
-        )
-    } else {
-        FixedCommand::new("docker")
-    }
-}
-
-/// H348. Only the system engine of Anima OS has the fixed inventory readers.
-/// A selected context, an older image or direct socket access keeps the usual CLI.
-pub(super) fn inventory(
-    device: &crate::fleet::devices::Device,
-    query: &'static str,
-) -> FixedCommand {
-    if device
-        .distribution
-        .as_ref()
-        .is_some_and(|d| d.as_str() == "anima")
-    {
-        FixedCommand::new(concat!(
-            "if test -x /run/current-system/sw/bin/anima-inventory && ",
-            "test -S /var/run/docker.sock && test ! -w /var/run/docker.sock && ",
-            r#"test -z "$DOCKER_HOST$DOCKER_CONTEXT$DOCKER_CONFIG" && "#,
-            r#"test "$(docker context show)" = default; then exec /run/current-system/sw/bin/anima-inventory"#,
-        ))
-        .arg(query)
-        .arg("; fi; docker")
-    } else {
-        cli(device.os)
-    }
-}
 
 pub(super) fn list_command(cli: FixedCommand) -> FixedCommand {
     cli.arg("ps")

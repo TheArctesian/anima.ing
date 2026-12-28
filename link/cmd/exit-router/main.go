@@ -3,15 +3,23 @@ package main
 
 import (
 	"bufio"
+	_ "embed"
 	"encoding/json"
 	"io"
 	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 )
+
+// The desktop replaces an installed service whose revision is lower than the one it carries.
+// Raise it with each change that an installed service must receive.
+//
+//go:embed revision.txt
+var revision string
 
 type router struct {
 	sync.Mutex
@@ -85,6 +93,9 @@ func (s *router) close() {
 }
 
 func (s *router) attach(c net.Conn, r request) (string, *adapter) {
+	if r.Action == "revision" {
+		return strings.TrimSpace(revision), nil
+	}
 	s.Lock()
 	defer s.Unlock()
 	a := s.active

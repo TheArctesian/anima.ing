@@ -1,16 +1,20 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { POLICY, POLICY_DEVICE } from '../../../src/lib/hosting/policy/fixtures/policy';
 import { expect, test } from '../../test-hub';
 import { onOperations } from '../../gallery/steps';
 
 test.use({ signedIn: true, hasTouch: true, reducedMotion: 'reduce' });
 
-async function policyFixture(page: Page) {
+async function machineFixture(page: Page) {
   const machine = { id: POLICY_DEVICE, name: 'pop-os', status: 'UP', metricsSource: 'DAEMON', readings: null, ssh: { enabled: true } };
   await onOperations(page, ['HostingMachines'], route => route.fulfill({ json: {
     data: { devices: { edges: [{ node: machine }], pageInfo: { hasNextPage: false, endCursor: null } } },
   } }));
   await onOperations(page, ['Containers'], route => route.fulfill({ json: { data: { containers: [] } } }));
+}
+
+async function policyFixture(page: Page) {
+  await machineFixture(page);
   let failed = false;
   const other = { ...POLICY, device: { id: 'm-nas' }, memorySharePercent: 99 };
   await onOperations(page, ['HostingComputePolicies'], route => {
@@ -82,6 +86,86 @@ for (const width of [320, 1280]) {
       memorySharePercent: 70, diskSharePercent: 80, quietHours: POLICY.quietHours, mainsOnly: true, idleOnly: true, localOnly: true,
     } };
     expect(writes).toEqual([expected, expected]);
+    expect(watch.pageErrors).toEqual([]);
+  });
+}
+
+const overnight = { start: '23:15', end: '06:45', timeZone: 'America/Argentina/Buenos_Aires' };
+
+async function quietHoursFixture(page: Page) {
+  await machineFixture(page);
+  const writes: unknown[] = [];
+  await onOperations(page, ['HostingComputePolicies'], route => route.fulfill({ json: { data: { devicePolicies: [POLICY] } } }));
+  await onOperations(page, ['HostingSetComputePolicy'], route => {
+    const request = route.request().postDataJSON() as { variables: unknown };
+    writes.push(request.variables);
+    const setDevicePolicy = { ...POLICY, quietHours: writes.length === 1 ? null : overnight };
+    return route.fulfill({ json: { data: { setDevicePolicy } } });
+  });
+  return writes;
+}
+
+async function captureSchedule(page: Page, target: Locator, state: string) {
+  await target.evaluate(node => node.scrollIntoView({ block: 'center' }));
+  await page.screenshot({ path: test.info().outputPath(state + '.png'), scale: 'css', animations: 'disabled' });
+  await expect(target).toBeInViewport({ ratio: 1 });
+  expect(await target.evaluate(node => {
+    const rect = node.getBoundingClientRect();
+    return node.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+  })).toBe(true);
+}
+
+for (const width of [320, 390, 1280]) {
+  test('H71: cancel, remove and restore overnight quiet hours at ' + String(width) + 'px', async ({ page, watch }) => {
+    await page.setViewportSize({ width, height: 740 });
+    await page.addInitScript(theme => localStorage.setItem('anima.theme', theme), width === 390 ? 'light' : 'dark');
+    const writes = await quietHoursFixture(page);
+    await page.goto('/hosting/machines/' + POLICY_DEVICE);
+    const panel = page.getByRole('region', { name: 'Compute policy' });
+    const edit = panel.getByRole('button', { name: 'Edit policy' });
+    const save = panel.getByRole('button', { name: 'Save policy' });
+    const quiet = panel.getByRole('checkbox', { name: 'Set quiet hours' });
+    const toggle = () => width === 1280 ? quiet.press('Space') : quiet.tap();
+    const activate = (button: Locator) => width === 1280 ? button.press('Enter') : button.tap();
+    const start = panel.getByLabel('Start', { exact: true });
+    const end = panel.getByLabel('End', { exact: true });
+    const zone = panel.getByLabel('Time zone', { exact: true });
+    await expect(edit).toBeVisible();
+    if (width === 320) await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    await page.evaluate(() => document.fonts.ready);
+    await activate(edit);
+    await expect(quiet).toBeChecked();
+    await start.fill('21:30');
+    await toggle();
+    await expect(start.or(end).or(zone)).toHaveCount(0);
+    await activate(panel.getByRole('button', { name: 'Cancel' }));
+    await expect(edit).toBeFocused();
+    expect(writes).toEqual([]);
+    await activate(edit);
+    await expect(start).toHaveValue('22:00');
+    await toggle();
+    await activate(save);
+    await expect(panel.getByRole('status')).toHaveText('Policy saved.');
+    const expected = { memorySharePercent: 70, diskSharePercent: 80, mainsOnly: true, idleOnly: true };
+    expect(writes).toEqual([{ deviceId: POLICY_DEVICE, input: { ...expected, quietHours: null } }]);
+    await captureSchedule(page, panel.getByText('None set', { exact: true }), 'disabled');
+    await activate(edit);
+    await expect(quiet).not.toBeChecked();
+    await toggle();
+    await start.fill(overnight.start);
+    await end.fill(overnight.end);
+    await zone.fill(' ' + overnight.timeZone + ' ');
+    await captureSchedule(page, end, 'editing');
+    await activate(save);
+    await expect(edit).toBeFocused();
+    await expect(panel.getByRole('status')).toHaveText('Policy saved.');
+    expect(writes).toEqual([
+      { deviceId: POLICY_DEVICE, input: { ...expected, quietHours: null } },
+      { deviceId: POLICY_DEVICE, input: { ...expected, quietHours: overnight } },
+    ]);
+    const summary = panel.getByText('23:15–06:45 · ' + overnight.timeZone, { exact: true });
+    await captureSchedule(page, summary, 'restored');
+    expect(await summary.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
     expect(watch.pageErrors).toEqual([]);
   });
 }

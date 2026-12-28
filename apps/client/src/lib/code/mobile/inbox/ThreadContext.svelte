@@ -54,6 +54,17 @@
     box-sizing: border-box;
     cursor: pointer;
   }
+  @container phone-thread (inline-size < 20rem) {
+    .context summary { margin-block-start: 0; padding-block-start: 0; }
+  }
+  /* Keep the chevron beside the status at double text size so it does not cost a row of the transcript. */
+  @container phone-thread (inline-size < 12rem) {
+    .context summary { column-gap: min(var(--space-1), 6px); }
+    .context summary :global(.code-icon) {
+      inline-size: min(var(--icon-sm), 20px);
+      block-size: min(var(--icon-sm), 20px);
+    }
+  }
   .context summary::-webkit-details-marker { display: none; }
   .context[open] summary :global(svg) { transform: rotate(180deg); }
   .acts { display: flex; justify-content: center; gap: var(--space-2); padding-block-start: var(--space-2); }

@@ -45,6 +45,11 @@ for (const theme of ['dark', 'light']) {
     await page.keyboard.press('Enter');
     await expect(page.getByRole('dialog', { name: 'Model', exact: true })).toBeVisible();
     await expect(message).toHaveText('Review /model');
+    await expect(page.getByRole('combobox', { name: 'Search models' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(message).toBeFocused();
+    await expect(commands).toBeHidden();
+    await expect(message).toHaveText('Review /model');
   });
 }
 
@@ -62,8 +67,49 @@ test.describe('Code on a narrow touch screen', () => {
     await page.keyboard.type('/model');
     const model = page.getByRole('option', { name: /^\/model / });
     await expect(model).toBeInViewport({ ratio: 1 });
-    await page.screenshot({ path: info.outputPath('phone-command.png') });
+    await page.screenshot({ path: info.outputPath('narrow-desktop-command.png') });
     await model.tap();
     await expect(page.getByRole('dialog', { name: 'Model', exact: true })).toBeVisible();
   });
 });
+
+for (const theme of ['dark', 'light']) {
+  test(`DS-10: resume editing at the caret after an unsuccessful model search in ${theme}`, async ({ page }, info) => {
+    await page.addInitScript(choice => localStorage.setItem('anima.theme', choice), theme);
+    await page.emulateMedia({ reducedMotion: theme === 'light' ? 'reduce' : 'no-preference' });
+    await page.goto(`${HUB_ORIGIN}/code`);
+    await page.getByRole('complementary', { name: 'Threads of this computer' }).getByRole('button', { name: 'New thread' }).click();
+    const form = page.getByRole('form', { name: 'Composer', exact: true });
+    const message = form.getByRole('textbox');
+    const trigger = form.getByRole('button', { name: /^Claude Code default/ });
+    const dialog = page.getByRole('dialog', { name: 'Model', exact: true });
+    const search = dialog.getByRole('combobox', { name: 'Search models' });
+    await message.focus();
+    await page.keyboard.type('Review.');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Control+Shift+M');
+    await expect(search).toBeFocused();
+    await page.keyboard.type('absent-model-391');
+    const empty = dialog.getByRole('status').filter({ hasText: 'No models found' });
+    await expect(empty).toBeInViewport({ ratio: 1 });
+    await expect(search).not.toHaveAttribute('aria-activedescendant');
+    await page.keyboard.press('Enter');
+    await expect(search).toBeFocused();
+    await expect(message).toHaveText('Review.');
+    await page.screenshot({ path: info.outputPath('empty.png'), animations: 'disabled', scale: 'css' });
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await page.screenshot({ path: info.outputPath('resume.png'), animations: 'disabled', scale: 'css' });
+    await expect(message).toBeFocused();
+    await page.keyboard.type(' notes');
+    await expect(message).toHaveText('Review notes.');
+
+    await trigger.press('Enter');
+    await expect(search).toBeFocused();
+    await expect(search).toHaveValue('');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(message).toHaveText('Review notes.');
+  });
+}

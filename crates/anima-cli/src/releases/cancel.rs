@@ -4,7 +4,7 @@ use super::documents::{ReleaseCancel, release_cancel};
 use crate::failure::Failure;
 use crate::invocation::Invocation;
 use crate::output::text::enum_name;
-use crate::output::{Cell, Table};
+use crate::output::{Cell, Phrase, Table};
 
 #[derive(Debug, clap::Args)]
 pub struct CancelArgs {
@@ -19,9 +19,11 @@ impl CancelArgs {
     /// [`Failure`] for a hub refusal: an unknown job, or one that already ended.
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         let hub = invocation.hub()?;
-        invocation
-            .prompter
-            .confirm(&format!("Cancel build job {}?", self.job))?;
+        invocation.prompter.confirm(
+            Phrase::from("Cancel build job ")
+                .strong(&self.job)
+                .plain("?"),
+        )?;
         let answer = hub
             .run::<ReleaseCancel>(release_cancel::Variables { id: self.job })
             .await?;

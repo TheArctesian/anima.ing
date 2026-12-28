@@ -4,16 +4,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Account, CloudApi, FoundServer, Install, Options, Provider, Server } from './api';
 import { imagesIn, nameProblem, priceOf, sizesIn } from './offer';
 import OwnCloud from './OwnCloud.svelte';
+import { OwnCloudState } from './own-cloud.svelte';
 
 const LIMITS = { currency: 'EUR', monthlyLimit: 20, mostServers: 10, monthlyCost: 4, unpricedServers: 0 };
 const KEPT = { deleteAfterHours: null, idleMinutes: null };
 const HETZNER: Account = { id: 'a1', label: 'Work', state: 'CONNECTED', fault: null, ...LIMITS, provider: { key: 'hetzner', name: 'Hetzner Cloud', sizedByHand: false } };
 const HOME: Account = { id: 'a2', label: 'Home', state: 'CONNECTED', fault: null, ...LIMITS, provider: { key: 'proxmox', name: 'Proxmox VE', sizedByHand: true } };
 const WEB: Server = { id: 's1', name: 'web-1', providerId: '40', imported: false, location: 'fsn1', type: 'cx23', state: 'JOINED', fault: null, takesInstall: false, deleteAt: null, idleMinutes: null, endFault: null, device: { id: 'd1' }, account: { id: 'a1', label: 'Work', provider: { name: 'Hetzner Cloud' } } };
-const PROVIDERS: Provider[] = [{
+const AT_HETZNER: Provider = {
   key: 'hetzner', name: 'Hetzner Cloud',
   fields: [{ key: 'token', label: 'API token', secret: true, file: false, required: true, help: 'A Read & Write token.', link: 'https://console.hetzner.com/', choices: [] }],
-}];
+};
 const OLD: FoundServer = { id: '7', name: 'Web 1', suggestedName: 'web-1', location: 'fsn1', type: 'cx23', state: 'RUNNING', device: null };
 const INSTALL: Install = { line: `(cd / && ${'x'.repeat(200)})`, code: 'anima-install.1.secret', expiresAt: '2026-12-23T09:15:00Z' };
 const SIZE = { cores: 2, memoryMb: 4096, diskGb: 40 };
@@ -34,7 +35,7 @@ const ok = <T>(value: T) => Promise.resolve({ ok: true as const, value });
 
 function fakeApi(accounts: readonly Account[], servers: (readonly Server[])[]) {
   const api = {
-    providers: vi.fn<CloudApi['providers']>(() => ok(PROVIDERS)),
+    providers: vi.fn<CloudApi['providers']>(() => ok([AT_HETZNER])),
     accounts: vi.fn<CloudApi['accounts']>(() => ok(accounts)),
     options: vi.fn<CloudApi['options']>(() => ok(OPTIONS)),
     servers: vi.fn<CloudApi['servers']>(() => ok(servers.at(-1) ?? [])),
@@ -59,10 +60,10 @@ async function settle(): Promise<void> {
   flushSync();
 }
 
-async function open(api: CloudApi): Promise<HTMLElement> {
+async function open(api: CloudApi, props: { provider?: Provider } = {}): Promise<HTMLElement> {
   const target = document.createElement('div');
   document.body.append(target);
-  app = mount(OwnCloud, { target, props: { api, onchanged: changed, pollMs: 10 } });
+  app = mount(OwnCloud, { target, props: { cloud: new OwnCloudState(api), ...props, onchanged: changed, pollMs: 10 } });
   await settle();
   return target;
 }
@@ -100,9 +101,9 @@ afterEach(() => {
 describe('servers in the person’s own cloud (CVM-030)', () => {
   it('connects an account with the form of its provider, and the token is a password field', async () => {
     const api = fakeApi([], [[]]);
-    const target = await open(api);
-    await press(target, 'Connect account');
+    const target = await open(api, { provider: AT_HETZNER });
     expect(control(target, 'API token').type).toBe('password');
+    expect(api.providers, 'the page has the fields already').not.toHaveBeenCalled();
     await press(target, 'Connect');
     expect(api.connect, 'a required value is missing').not.toHaveBeenCalled();
     fill(target, 'API token', ' fake-token ');
@@ -141,7 +142,7 @@ describe('servers in the person’s own cloud (CVM-030)', () => {
 describe('limits and automatic delete (CVM-031, CVM-032)', () => {
   it('shows what the account costs, and an empty field is no limit', async () => {
     const api = fakeApi([HETZNER], [[]]);
-    const target = await open(api);
+    const target = await open(api, { provider: AT_HETZNER });
     expect(target.textContent).toContain('EUR 4.00 of 20.00 a month, at most 10 servers');
     await press(target, 'Limits');
     fill(target, 'Most a month (EUR)', '');
@@ -152,7 +153,7 @@ describe('limits and automatic delete (CVM-031, CVM-032)', () => {
 
   it('does not save a text that is not a number as no limit', async () => {
     const api = fakeApi([HETZNER], [[]]);
-    const target = await open(api);
+    const target = await open(api, { provider: AT_HETZNER });
     await press(target, 'Limits');
     const field = control(target, 'Most a month (EUR)');
     // A browser gives `20..5` as an empty value with bad input; jsdom does not.
@@ -167,7 +168,7 @@ describe('limits and automatic delete (CVM-031, CVM-032)', () => {
   });
 
   it('says how many servers the cost leaves out', async () => {
-    const target = await open(fakeApi([{ ...HETZNER, monthlyLimit: null, monthlyCost: 0, unpricedServers: 2 }], [[]]));
+    const target = await open(fakeApi([{ ...HETZNER, monthlyLimit: null, monthlyCost: 0, unpricedServers: 2 }], [[]]), { provider: AT_HETZNER });
     expect(target.textContent).toContain('EUR 0.00 a month, no monthly limit, without 2 servers of unknown price');
   });
 
