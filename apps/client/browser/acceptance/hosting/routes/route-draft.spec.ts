@@ -41,6 +41,11 @@ async function openForm(page: Page, hosted: boolean) {
   return state;
 }
 
+async function enterReview(page: Page, compact: boolean) {
+  if (compact) await page.evaluate(() => { document.documentElement.style.fontSize = '112.5%'; });
+  await page.getByRole('button', { name: 'Review route' }).click();
+}
+
 for (const [width, kind, compact = false] of [[320, 'UDP stream'], [320, 'UDP stream', true], [390, 'Redirect'], [1280, 'TCP stream']] as const) {
   const udp = kind === 'UDP stream';
   const transport = udp ? 'UDP_STREAM' : 'TCP_STREAM';
@@ -65,9 +70,7 @@ for (const [width, kind, compact = false] of [[320, 'UDP stream'], [320, 'UDP st
         await page.getByRole('radio', { name: 'Public', exact: true }).click();
         await page.getByLabel('Protocol', { exact: true }).selectOption(protocol);
       }
-      const review = page.getByRole('button', { name: 'Review route' });
-      if (compact) await page.evaluate(() => { document.documentElement.style.fontSize = '112.5%'; });
-      await review.click();
+      await enterReview(page, compact);
       const panel = page.getByRole('region', { name: /^Review / });
       await expect(panel.getByRole('heading')).toBeFocused();
       for (const text of hosted ? [destination] : [protocol, '9993', udp ? '1194' : '993']) {
