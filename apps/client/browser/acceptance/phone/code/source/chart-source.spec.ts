@@ -1,3 +1,6 @@
+import type { Locator } from '@playwright/test';
+import { contrastRatio } from '../../../../../../../design/src/contrast';
+import { sampleInk } from '../../../chat/draft/source-paint';
 import { ANDROID, expectPhoneFrame, IPHONE } from '../../../../gallery/code-phone/phone-frame';
 import { expect, test } from '../../../../test-hub';
 import { installDesktopShell } from '../../../../gallery/threads/desktop-shell';
@@ -13,6 +16,16 @@ const valid = JSON.stringify({
 });
 const broken = '{"title":"Incomplete chart","fallback":"<button>Send results</button>","series":[';
 const text = [valid, broken].map(source => ['```anima-chart-v1', source, '```'].join('\n')).join('\n\n');
+
+async function checkColours(block: Locator) {
+  const samples = await sampleInk(block.locator('.syntax > span'));
+  expect(new Set(samples.map(sample => sample.foreground.hex)).size).toBeGreaterThan(1);
+  for (const { foreground, background, opacity } of samples) {
+    expect(opacity).toBe(1);
+    expect(background.alpha).toBe(255);
+    expect(contrastRatio(foreground.hex, background.hex)).toBeGreaterThanOrEqual(4.5);
+  }
+}
 
 for (const [userAgent, width, theme] of [[ANDROID, 320, 'dark'], [IPHONE, 390, 'light']] as const) {
   test.describe('Phone chart source at ' + width + 'px', () => {
@@ -42,6 +55,9 @@ for (const [userAgent, width, theme] of [[ANDROID, 320, 'dark'], [IPHONE, 390, '
       const second = blocks.last();
       await expect(first).toHaveAccessibleDescription('Block 1, anima-chart-v1');
       await expect(second).toHaveAccessibleDescription('Block 2, anima-chart-v1');
+      await expect(blocks.locator('.syntax')).toHaveCount(2);
+      await checkColours(first);
+      await checkColours(second);
       expect(await blocks.allTextContents()).toEqual([valid, broken]);
       await expect(messages.locator('button, a, figure, table, summary')).toHaveCount(0);
       const draft = page.getByRole('textbox', { name: 'Follow-up' });
