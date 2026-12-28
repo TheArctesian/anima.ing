@@ -1,11 +1,16 @@
 <script lang="ts">
   import '../git.css';
+  import type { Snippet } from 'svelte';
   import type { Side } from '$lib/agent-threads/workspace/comments';
   import type { PatchMatch } from './find';
   import { readPatch } from './patch';
   import { hunkContexts } from './hunk-context';
 
   interface Props {
+    /** Keep the same heading mounted when collapsing the file so keyboard focus survives. */
+    open?: boolean;
+    fileHeading?: Snippet;
+    body?: HTMLElement | undefined;
     /** The path of the file, for the name of the region. */
     path: string;
     /** The patch of this one file; absent when the runner left it out. */
@@ -14,24 +19,40 @@
     wrap?: boolean;
     match?: PatchMatch | undefined;
     onHunk?: ((hunk: string, text: string) => void) | undefined;
-    onComment?: ((side: Side, line: number) => void) | undefined;
+    onComment?: ((side: Side, line: number, trigger: HTMLButtonElement) => void) | undefined;
   }
 
-  const { path, patch, wrap = false, match, onComment, onHunk }: Props = $props();
+  const { open = true, fileHeading, body, path, patch, wrap = false, match, onComment, onHunk }: Props = $props();
   const view = $derived(patch === undefined ? undefined : readPatch(patch));
   const hunks = $derived(patch !== undefined && view !== undefined && onHunk !== undefined ? hunkContexts(patch, view) : undefined);
   const hunkCount = $derived(view?.lines.filter((line) => line.kind === 'hunk').length ?? 0);
+  let tools = $state<HTMLDivElement>();
   let region = $state<HTMLDivElement>();
   let selected = $state<{ path: string; patch: string | undefined; index: number }>();
   const current = $derived(selected?.path === path && selected.patch === patch ? selected.index : 0);
 
+  // Collapsing removes the rows but keeps the file button mounted for keyboard focus.
+  $effect(() => {
+    if (!open) selected = undefined;
+  });
+
   function stepHunk(direction: -1 | 1): void {
     const next = current + direction;
     if (next < 0 || next >= hunkCount) return;
-    const hunk = region?.querySelectorAll<HTMLTableRowElement>('tr.hunk')[next];
+    if (!region) return;
+    const hunk = region.querySelectorAll<HTMLTableRowElement>('tr.hunk')[next];
     if (hunk === undefined) return;
     selected = { path, patch, index: next };
-    hunk.scrollIntoView({ block: 'center', inline: 'nearest' });
+    // Find may have panned to a distant column. Reveal the header and change signs again.
+    region.scrollLeft = 0;
+    if (!body?.clientHeight) {
+      hunk.scrollIntoView({ block: 'center', inline: 'nearest' });
+      return;
+    }
+    // Keep the workspace still. Centre the hunk in the space below the pinned file and controls.
+    const pinned = tools?.getBoundingClientRect().height ?? 0;
+    const row = hunk.getBoundingClientRect();
+    body.scrollTop += row.top - body.getBoundingClientRect().top - Math.max(pinned, (body.clientHeight + pinned - row.height) / 2);
   }
 </script>
 
@@ -41,7 +62,7 @@
 
 {#snippet coordinate(side: Side, number: number | undefined)}
   {#if number !== undefined && onComment !== undefined}
-    <button type="button" class="coordinate" aria-label={`Comment on ${side} line ${String(number)} of ${path}`} onclick={() => onComment(side, number)}>{number}</button>
+    <button type="button" class="coordinate" aria-label={`Comment on ${side} line ${String(number)} of ${path}`} onclick={(event) => onComment(side, number, event.currentTarget)}>{number}</button>
   {:else}
     {number ?? ''}
   {/if}
@@ -51,16 +72,21 @@
   The stacked diff of one file (T3 Code `DiffPanel.tsx:1579-1822`, `diffs/DiffFileStatus.tsx`): old and new line numbers,
   a sign for each changed line so that colour is never the only mark, and the tint of the status colours.
 -->
-{#if view === undefined}
+{#if fileHeading || hunkCount > 1}
+  <div class="patch-tools" bind:this={tools}>
+    {@render fileHeading?.()}
+    {#if hunkCount > 1}
+      <div class="hunk-navigation" role="group" aria-label={`Hunk navigation for ${path}`}>
+        <button type="button" aria-disabled={current === 0} onclick={() => stepHunk(-1)}>Previous hunk</button>
+        <button type="button" aria-disabled={current === hunkCount - 1} onclick={() => stepHunk(1)}>Next hunk</button>
+        <span role="status">Hunk {current + 1} of {hunkCount}</span>
+      </div>
+    {/if}
+  </div>
+{/if}
+{#if open && view === undefined}
   <p class="note">No patch available for this selection.</p>
-{:else}
-  {#if hunkCount > 1}
-    <div class="hunk-navigation" role="group" aria-label={`Hunk navigation for ${path}`}>
-      <button type="button" aria-disabled={current === 0} onclick={() => stepHunk(-1)}>Previous hunk</button>
-      <button type="button" aria-disabled={current === hunkCount - 1} onclick={() => stepHunk(1)}>Next hunk</button>
-      <span role="status">Hunk {current + 1} of {hunkCount}</span>
-    </div>
-  {/if}
+{:else if view !== undefined}
   <!-- The view scrolls, so the keyboard must reach it. -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div class="patch" class:wrap role="region" aria-label="Diff of {path}" tabindex="0" bind:this={region}>
@@ -91,10 +117,13 @@
 {/if}
 
 <style>
-  .hunk-navigation {
+  .patch-tools {
     position: sticky;
     inset-block-start: 0;
     z-index: var(--layer-sticky);
+  }
+
+  .hunk-navigation {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
@@ -160,8 +189,12 @@
     user-select: none;
   }
 
+  .number:has(.coordinate) { padding-inline: 0; }
+
   .coordinate {
-    padding: 0;
+    inline-size: 100%;
+    padding: 0 var(--space-2);
+    text-align: inherit;
     border: 0;
     background: none;
     color: inherit;
@@ -184,6 +217,7 @@
 
   .coordinate:focus-visible {
     outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: calc(var(--border-focus) * -1);
   }
 
   .sign {
