@@ -224,3 +224,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `381b67de4bd8d85ae043d6f50a4a338a8c1d83a4` (2026-12-28, DS-14). Compared Project and agent after the mobile patch merge. WebKit at 320 px with doubled type keeps Refresh targets and Done below the selected folder. The filtered 390 px sheet retains the selected path. Patch totals are signed but the full patch on this branch still uses plain text.
 
 - Compared: `db3fd75ee05c42e5f76db4245b05f91e60d24634` (2026-12-28, DS-14). Compared Project and agent with the phone project picker at 568 by 320 px and 320 px with doubled text in WebKit. The selected folder and the entire Choose access control stay above the footer after tapping the folder. Done remains disabled until the user chooses access.
+
+- Compared: `f2171c686f78e9187d81da6ed411f88845c881a9` (2026-12-28, DS-14). Compared the Project and agent sheet with WebKit at 390 by 844 and 568 by 320 px. With a simulated keyboard, the search, first project, Close, Refresh targets and Done fit above the keyboard. In short landscape view the search shares a row with Close. The dialog keeps its accessible name.
