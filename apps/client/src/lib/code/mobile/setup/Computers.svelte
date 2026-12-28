@@ -1,4 +1,6 @@
 <script lang="ts">
+  import CodeIcon from '../../icons/CodeIcon.svelte';
+  import '../disclosure/summary.css';
   import PhoneTools from './PhoneTools.svelte';
   import { useHub } from '$lib/hub/context';
   import { programName } from '$lib/agent-threads/thread';
@@ -28,7 +30,7 @@
 </script>
 
 <details open={expanded}>
-  <summary>{expanded ? 'On this hub' : 'Computers'}</summary>
+  <summary class="code-phone-disclosure"><span>{expanded ? 'On this hub' : 'Computers'}</span><CodeIcon name="chevron-down" /></summary>
   {#if !loaded}
     <p role="status">Checking computers…</p>
   {:else if problem}
@@ -54,9 +56,6 @@
 </details>
 
 <style>
-  summary { display: flex; align-items: center; min-block-size: var(--target-min-touch); cursor: pointer; }
-  summary::after { content: '+'; margin-inline-start: auto; }
-  details[open] summary::after { content: '−'; }
   div { padding-block: var(--space-2); border-block-start: var(--border-thin) solid var(--border-subtle); }
   p { color: var(--text-secondary); }
 </style>

@@ -283,3 +283,19 @@ it('Modal: Tab resumes next to a focused message without making it a permanent s
   tab(root, true);
   expect(document.activeElement?.id).toBe('project');
 });
+
+it('Modal: Tab reaches nested summaries and skips controls inside closed disclosures', () => {
+  const root = dialog('<button id="before"></button><details><summary id="tools">Tools</summary>' +
+    '<details><summary id="package">Package</summary><a id="source" href="/">Source</a></details>' +
+    '<button id="install"></button></details><button id="after"></button>');
+  expect(ids(focusableIn(root))).toEqual(['before', 'tools', 'after']);
+  root.querySelector('details')?.setAttribute('open', '');
+  expect(ids(focusableIn(root))).toEqual(['before', 'tools', 'package', 'install', 'after']);
+  root.querySelector<HTMLElement>('#tools')?.focus();
+  tab(root);
+  expect(document.activeElement?.id).toBe('package');
+  tab(root, true);
+  expect(document.activeElement?.id).toBe('tools');
+  root.querySelector('details details')?.setAttribute('open', '');
+  expect(ids(focusableIn(root))).toEqual(['before', 'tools', 'package', 'source', 'install', 'after']);
+});
