@@ -1,7 +1,14 @@
 import { expect, test } from '../../../test-hub';
-import { openOverview, phones, prepare } from './phone';
+import { DEVICE_IDS } from '../../screens';
+import { checkPhoneIcon, openOverview, phones, prepare } from './phone';
 
 test.use({ signedIn: true, reducedMotion: 'reduce', hasTouch: true });
+
+test('MOB-015: retain the desktop SSH drawing on the phone', async ({ page, hub, watch }) => {
+  await checkPhoneIcon(page, DEVICE_IDS.gpuBox, 'SSH to gpu-box');
+  expect(hub.recording.where({ operation: 'StartSession' })).toHaveLength(0);
+  expect(watch.pageErrors).toEqual([]);
+});
 
 for (const width of phones) {
   test('MOB-015: Overview connection controls fit at ' + String(width) + 'px', async ({ page, hub, watch }) => {

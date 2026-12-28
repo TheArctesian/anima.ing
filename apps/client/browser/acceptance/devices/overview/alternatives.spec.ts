@@ -2,7 +2,7 @@ import { expect, test } from '../../../test-hub';
 import type { Row } from '../../../synthetic/fixtures';
 import { installSyntheticHub } from '../../../synthetic/synthetic-hub';
 import { DEVICE_IDS } from '../../screens';
-import { phones, prepare } from './phone';
+import { checkPhoneIcon, phones, prepare } from './phone';
 
 const actions = ['RDP', 'VNC', 'test', 'set up', 'no protocol'] as const;
 type Action = typeof actions[number];
@@ -34,6 +34,14 @@ for (const action of actions) {
         await use(hub);
       },
     });
+
+    if (action === 'RDP' || action === 'VNC') {
+      test('retain the desktop protocol icon when switching to phone layout', async ({ page, hub, watch }) => {
+        await checkPhoneIcon(page, DEVICE_IDS.nas, labels[action]);
+        expect(hub.recording.where({ operation: 'StartSession' })).toHaveLength(0);
+        expect(watch.pageErrors).toEqual([]);
+      });
+    }
 
     for (const width of phones) {
       test('phone primary action at ' + String(width) + 'px', async ({ page, hub, watch }) => {
