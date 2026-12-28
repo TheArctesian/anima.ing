@@ -51,6 +51,13 @@ for (const [width, height, theme] of [[320, 568, 'dark'], [568, 320, 'light'], [
             node.contains(document.elementFromPoint(box.x + box.width * x, box.y + box.height * y)))),
         };
       })).toEqual({ visible: true, clear: true, reachable: true });
+      // An icon alone cannot identify the computer about to receive the connection.
+      const identity = devices.getByText(name, { exact: true });
+      await expect.poll(() => identity.evaluate(node => {
+        const label = node.getBoundingClientRect();
+        const bar = document.querySelector('#main-nav')?.getBoundingClientRect();
+        return bar && label.top >= 0 && label.bottom <= bar.top && node.scrollWidth <= node.clientWidth;
+      })).toBe(true);
       await page.screenshot({ path: info.outputPath(name + '.png'), animations: 'disabled', scale: 'css' });
     }
     expect(hub.recording.where({ operation: 'StartSession' })).toHaveLength(0);
