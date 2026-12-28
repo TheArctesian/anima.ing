@@ -1,0 +1,2 @@
+2026-12-28T01:01:32.480Z
+`bun run quality:documents` failed on the merge commit: docs/mockup/records/agent-tools-as-extensions.md: screen-changed-after-mockup apps/client/src/routes/devices has 1 layout file(s) that changed after 0bc4a099210575a84b74b094cb7a06420744967f; compare [agent-tools-as-extensions/index.html](agent-tools-as-extensions/index.html) again
