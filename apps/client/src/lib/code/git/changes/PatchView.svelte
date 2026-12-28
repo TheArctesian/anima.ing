@@ -31,12 +31,20 @@
   let selected = $state<{ path: string; patch: string | undefined; index: number }>();
   const current = $derived(selected?.path === path && selected.patch === patch ? selected.index : 0);
 
+  // Collapsing removes the rows but keeps the file button mounted for keyboard focus.
+  $effect(() => {
+    if (!open) selected = undefined;
+  });
+
   function stepHunk(direction: -1 | 1): void {
     const next = current + direction;
     if (next < 0 || next >= hunkCount) return;
-    const hunk = region?.querySelectorAll<HTMLTableRowElement>('tr.hunk')[next];
+    if (!region) return;
+    const hunk = region.querySelectorAll<HTMLTableRowElement>('tr.hunk')[next];
     if (hunk === undefined) return;
     selected = { path, patch, index: next };
+    // Find may have panned to a distant column. Reveal the header and change signs again.
+    region.scrollLeft = 0;
     if (!body?.clientHeight) {
       hunk.scrollIntoView({ block: 'center', inline: 'nearest' });
       return;
