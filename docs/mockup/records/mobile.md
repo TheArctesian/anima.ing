@@ -236,3 +236,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `f2171c686f78e9187d81da6ed411f88845c881a9` (2026-12-28, DS-14). Compared the Project and agent sheet with WebKit at 390 by 844 and 568 by 320 px. With a simulated keyboard, the search, first project, Close, Refresh targets and Done fit above the keyboard. In short landscape view the search shares a row with Close. The dialog keeps its accessible name.
 
 - Compared: `2496d6c7c69ff7d631bdcb5fd842448c8631650a` (2026-12-28, IT-3), by source, after a merge of the running batch of `dev`. The files that changed after the line above are those of this branch, compared in its own lines above. The batch changed none of them, and the screens that it changed have their own lines.
+
+- Compared: `d4db0bfac3b1a19baa0e1d7256ab9a9d7520d49a` (2026-12-28, DS-14). Compared the phone Devices and New project screens after the cloud setup change. At 320 px WebKit keeps search and Add device together above the filtered Windows row after Cancel. The selected project wraps before the access selector. At 568 px in landscape the search field and a selectable project fit above the keyboard.
