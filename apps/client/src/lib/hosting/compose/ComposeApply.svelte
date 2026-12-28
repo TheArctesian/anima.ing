@@ -5,7 +5,7 @@
   import type { HubResult } from '$lib/hub/hub';
   import { SvelteSet } from 'svelte/reactivity';
   import FormButton from '$lib/forms/FormButton.svelte';
-  import Input from '$lib/forms/input/Input.svelte';
+  import ApplyTracking from './deployment/ApplyTracking.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
   import KeyValueList from '$lib/page/KeyValueList.svelte';
   import { composeName } from '../installs/installs';
@@ -310,13 +310,7 @@
           bind:editor bind:target bind:compose bind:environment bind:source bind:fromRepository
           bind:applicationId bind:pull bind:keepPrevious bind:syntax />
       {/if}
-      <details>
-        <summary>Track an apply</summary>
-        <div class="track">
-          <label class="field">Apply ID<Input bind:value={trackId} /></label>
-          <FormButton size="sm" busy={reading} aria-disabled={sending || trackId.trim() === ''} onclick={() => void readStatus(trackId)}>Check status</FormButton>
-        </div>
-      </details>
+      <ApplyTracking bind:trackId {reading} {sending} {readStatus} />
     {/if}
     {#if problem !== ''}<p class="error" role="alert">{problem}</p>{/if}
     {#snippet footer()}
@@ -328,20 +322,6 @@
 {/if}
 
 <style>
-  summary {
-    font-size: var(--text-sm);
-    margin-block: var(--space-3) var(--space-2);
-    color: var(--text-secondary);
-    cursor: pointer;
-  }
-
-  .track {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    gap: var(--space-2);
-  }
-
   .error {
     color: var(--status-down);
   }
