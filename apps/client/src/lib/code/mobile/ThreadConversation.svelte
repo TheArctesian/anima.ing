@@ -5,6 +5,7 @@
   import type { PendingRequest } from './transcript.svelte';
   import PendingChange from './requests/PendingChange.svelte';
   import { resolve } from '$app/paths';
+  import { followEnd } from './inbox/follow-end';
   import Messages from './inbox/Messages.svelte';
   import CodeIcon from '$lib/code/icons/CodeIcon.svelte';
   import { isProgram, programName } from '$lib/agent-threads/thread';
@@ -75,32 +76,7 @@
     const transcript = latest?.parentElement;
     const history = transcript?.closest<HTMLElement>('.conversation-history');
     if (!history || !transcript || embedded || typeof ResizeObserver === 'undefined') return;
-    let height = history.clientHeight;
-    let bottom = history.scrollHeight - height;
-    const resize = new ResizeObserver(() => {
-      const previous = bottom;
-      const previousHeight = height;
-      height = history.clientHeight;
-      bottom = history.scrollHeight - height;
-      // A late composer can cover a focused earlier patch. Move only the transcript,
-      // and only when the patch was in view before the available height shrank.
-      const focused = history.querySelector('pre:focus');
-      if (focused && height < previousHeight) {
-        const rect = focused.getBoundingClientRect();
-        const top = rect.top - history.getBoundingClientRect().top;
-        const end = top + rect.height;
-        if (top >= 0 && end <= previousHeight + 1 && end > height && rect.height <= height) {
-          history.scrollTop += Math.ceil(end - height);
-          return;
-        }
-      }
-      if (bottom > previous && seen === null && history.scrollTop >= previous - 1) {
-        history.scrollTop = bottom;
-      }
-    });
-    resize.observe(history);
-    resize.observe(transcript);
-    return () => resize.disconnect();
+    return followEnd(history, transcript, () => seen === null);
   });
 
   /** A reader at the end stays there as the conversation grows; it opens at the end. */
