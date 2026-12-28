@@ -19,9 +19,27 @@ export function holdReply(text: string): void {
 }
 
 export async function sampleInk(nodes: Locator) {
-  return nodes.evaluateAll(lines => lines.map(line => {
-    // Let the engine paint its computed sRGB mixtures over the real stack of surface colours.
-    const paint = document.createElement('canvas').getContext('2d');
+  // Firefox can crash on evaluateAll inside an open disclosure. Resolve each line separately.
+  const lines = await nodes.all();
+  const layers = await Promise.all(lines.map(node => node.evaluate(line => {
+    const backgrounds: string[] = [];
+    let opacity = 1;
+    for (let element: Element | null = line; element; element = element.parentElement) {
+      const style = getComputedStyle(element);
+      opacity *= Number(style.opacity);
+      backgrounds.unshift(style.backgroundColor);
+    }
+    const style = getComputedStyle(line);
+    return {
+      kind: ['file', 'hunk', 'removed', 'added'].find(kind => line.classList.contains(kind)),
+      text: line.textContent, ink: style.color, tint: style.backgroundColor, opacity, backgrounds,
+      palette: document.documentElement.dataset['palette'], theme: document.documentElement.dataset['theme'],
+    };
+  })));
+  return nodes.page().evaluate(rows => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const paint = canvas.getContext('2d', { willReadFrequently: true });
     if (!paint) throw new Error('Cannot measure patch colours');
     const pixel = () => {
       const channels = paint.getImageData(0, 0, 1, 1).data;
@@ -30,25 +48,19 @@ export async function sampleInk(nodes: Locator) {
         alpha: channels[3],
       };
     };
-    const backgrounds: string[] = [];
-    let opacity = 1;
-    for (let element: Element | null = line; element; element = element.parentElement) {
-      const style = getComputedStyle(element);
-      opacity *= Number(style.opacity);
-      backgrounds.unshift(style.backgroundColor);
-    }
-    for (const colour of backgrounds) {
-      paint.fillStyle = colour;
+    return rows.map(({ backgrounds, ...sample }) => {
+      paint.clearRect(0, 0, 1, 1);
+      for (const colour of [...backgrounds, sample.ink]) {
+        if (!CSS.supports('color', colour)) throw new Error('Unresolved source colour: ' + colour);
+      }
+      for (const colour of backgrounds) {
+        paint.fillStyle = colour;
+        paint.fillRect(0, 0, 1, 1);
+      }
+      const background = pixel();
+      paint.fillStyle = sample.ink;
       paint.fillRect(0, 0, 1, 1);
-    }
-    const background = pixel();
-    const style = getComputedStyle(line);
-    paint.fillStyle = style.color;
-    paint.fillRect(0, 0, 1, 1);
-    return {
-      kind: ['file', 'hunk', 'removed', 'added'].find(kind => line.classList.contains(kind)), text: line.textContent, ink: style.color, tint: style.backgroundColor, opacity,
-      background, foreground: pixel(), palette: document.documentElement.dataset['palette'],
-      theme: document.documentElement.dataset['theme'],
-    };
-  }));
+      return { ...sample, background, foreground: pixel() };
+    });
+  }, layers);
 }
