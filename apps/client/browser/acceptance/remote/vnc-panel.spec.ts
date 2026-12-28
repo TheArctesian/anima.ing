@@ -17,6 +17,7 @@ test.beforeEach(async ({ page }) => {
 
 async function expectPanel(strip: Locator, display: Locator, bounds: { left: number; top: number; width: number; height: number }) {
   const { left, top, width, height } = bounds;
+  await expect(strip).toHaveAttribute('data-tauri-drag-region', '');
   await expect.poll(() => strip.boundingBox()).toMatchObject({ x: left, y: top, width: width - left });
   await expect.poll(() => display.evaluate(node => {
     const { x, right, bottom } = node.getBoundingClientRect();
