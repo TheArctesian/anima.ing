@@ -46,3 +46,24 @@ it('keeps over-budget table rows literal without recognizing a second table with
   const keptRows = remainder.inline[0]?.text.split('\n');
   expect([...firstCells, ...keptRows ?? []]).toEqual([...shortRows, bait, '--- | ---']);
 });
+
+it('keeps only the language of a fenced reply with metadata and requires a bare closing fence', () => {
+  for (const marker of ['~~~', '```']) {
+    const body = ['-before', '+after', marker + ' title="still source"'].join('\n');
+    expect(markdownBlocks([marker + ' diff\ttitle="hello.ts" {1,2}', body, marker + '  '].join('\n')))
+      .toEqual([{ kind: 'code', language: 'diff', text: body }]);
+  }
+});
+
+it('keeps incomplete labelled code streaming and rejects backticks in backtick info strings', () => {
+  expect(markdownBlocks('~~~ts title="file.ts"\n<b>')).toEqual([{ kind: 'code', language: 'ts', text: '<b>', unterminated: true }]);
+  expect(markdownBlocks('```ts title=`file`')[0]?.kind).toBe('paragraph');
+});
+
+it('allows backticks in tilde fence titles without consuming the next paragraph', () => {
+  const reply = ['~~~ts title="use `id`" {1}', 'const id = 4;', '~~~', 'Done.'].join('\n');
+  expect(markdownBlocks(reply)).toEqual([
+    { kind: 'code', language: 'ts', text: 'const id = 4;' },
+    { kind: 'paragraph', inline: [{ kind: 'text', text: 'Done.' }] },
+  ]);
+});
