@@ -104,3 +104,73 @@ test.describe('Android', () => {
   test.use({ userAgent: ANDROID });
   checkDiff(360);
 });
+
+test('follow the end through text enlargement only while reading the latest message', async ({ page, watch }, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { reveal } = await openThread(page);
+  reveal();
+  const input = page.getByRole('textbox', { name: 'Follow-up' });
+  const messages = page.getByRole('list', { name: 'Recent messages' });
+  const jump = page.getByRole('button', { name: /Jump to latest message/u });
+  const end = page.locator('.conversation-history .latest');
+  await expect(input).toBeVisible();
+  await expect(end).toBeInViewport();
+  await input.fill(DRAFT);
+  const resize = async (percent: number) => {
+    await page.evaluate(async size => {
+      document.documentElement.style.fontSize = String(size) + '%';
+      await document.fonts.ready;
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    }, percent);
+  };
+  await resize(150);
+  await expect(end).toBeInViewport();
+  await expect(jump).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath('following.png'), scale: 'css' });
+  await messages.locator('pre').evaluate(el => el.scrollIntoView({ block: 'center' }));
+  await expect(jump).toBeVisible();
+  await resize(200);
+  await expect(end).not.toBeInViewport();
+  await expect(jump).toBeVisible();
+  await expect(input).toHaveValue(DRAFT);
+  await page.screenshot({ path: info.outputPath('earlier.png'), scale: 'css' });
+  await jump.tap();
+  await expect(end).toBeInViewport();
+  expect(watch.pageErrors).toEqual([]);
+});
+
+test('DS-10: a late composer keeps an earlier focused patch and its horizontal position', async ({ page, watch }, info) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  const { reveal } = await openThread(page);
+  const messages = page.getByRole('list', { name: 'Recent messages' });
+  const patch = messages.locator('pre[data-language="diff"]');
+  const last = messages.getByText('The shipping charge is correct for order 23');
+  let offset: number;
+  try {
+    await expect(last).toBeInViewport({ ratio: 0.99 });
+    await page.evaluate(() => document.fonts.ready);
+    // Reach the earlier reply before using the keyboard to pan it.
+    await patch.evaluate(el => {
+      el.scrollIntoView({ block: 'end', behavior: 'instant' });
+      el.closest('.conversation-history')?.scrollBy({ top: 8, behavior: 'instant' });
+    });
+    await expect(page.getByRole('button', { name: /Jump to latest message/u })).toBeVisible();
+    await expect(patch).toBeInViewport({ ratio: 1 });
+    await patch.press('ArrowRight');
+    await expect(patch).toBeFocused();
+    await expect(patch).toBeInViewport({ ratio: 1 });
+    offset = await patch.evaluate(el => el.scrollLeft);
+    expect(offset).toBeGreaterThan(0);
+    await expect(last).not.toBeInViewport();
+    await page.screenshot({ path: info.outputPath('reading.png'), scale: 'css' });
+  } finally {
+    reveal();
+  }
+  await expect(page.getByRole('textbox', { name: 'Follow-up' })).toBeVisible();
+  await expect(patch).toBeFocused();
+  await expect(last).not.toBeInViewport();
+  await page.screenshot({ path: info.outputPath('offered.png'), scale: 'css' });
+  await expect(patch).toBeInViewport({ ratio: 1 });
+  expect(await patch.evaluate(el => el.scrollLeft)).toBe(offset);
+  expect(watch.pageErrors).toEqual([]);
+});

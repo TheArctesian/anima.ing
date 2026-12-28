@@ -105,3 +105,40 @@ for (const theme of ['light', 'dark']) {
     await expect(changes).toHaveAccessibleDescription('Block 2, diff');
   });
 }
+
+test('Mobile Code keeps the focused diff visible when the follow-up field arrives late', async ({ page, browserName, watch }, info) => {
+  let release!: () => void;
+  const ready = new Promise<void>(resolve => { release = resolve; });
+  await page.route(HUB_ORIGIN + '/graphql', async route => {
+    if (route.request().postData()?.includes('MobileRemoteControl')) await ready;
+    await route.fallback();
+  });
+  const composer = page.getByRole('textbox', { name: 'Follow-up' });
+  const blocks = page.getByRole('list', { name: 'Recent messages' }).getByRole('group', { name: 'Code', exact: true });
+  const changes = blocks.last();
+  try {
+    await page.goto('/code?thread=attention');
+    await expect(blocks).toHaveCount(2);
+    await page.evaluate(async () => {
+      document.documentElement.style.fontSize = '150%';
+      await document.fonts.ready;
+    });
+    await expect(blocks.first().locator('.syntax')).toBeVisible();
+    await expect(composer).toBeHidden();
+    await blocks.first().press('ArrowRight');
+    await expect.poll(() => blocks.first().evaluate(node => node.scrollLeft)).toBeGreaterThan(0);
+    await page.keyboard.press(browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
+    await expect(changes).toBeFocused();
+    await page.screenshot({ path: info.outputPath('before-offer.png'), scale: 'css' });
+    await expect.soft(changes).toBeInViewport({ ratio: 1 });
+  } finally {
+    release();
+  }
+  await expect(composer).toBeVisible();
+  await expect(changes).toBeFocused();
+  await expectPhoneFrame(page);
+  await page.screenshot({ path: info.outputPath('after-offer.png'), scale: 'css' });
+  await expect(changes).toBeInViewport({ ratio: 1 });
+  expect(await changes.evaluate(node => node.scrollLeft)).toBe(0);
+  expect(watch.pageErrors).toEqual([]);
+});
