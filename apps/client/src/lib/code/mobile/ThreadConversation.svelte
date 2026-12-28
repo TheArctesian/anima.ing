@@ -5,6 +5,7 @@
   import type { PendingRequest } from './transcript.svelte';
   import PendingChange from './requests/PendingChange.svelte';
   import { resolve } from '$app/paths';
+  import { followEnd } from './inbox/follow-end';
   import Messages from './inbox/Messages.svelte';
   import CodeIcon from '$lib/code/icons/CodeIcon.svelte';
   import { isProgram, programName } from '$lib/agent-threads/thread';
@@ -69,21 +70,13 @@
     return () => observer.disconnect();
   });
 
-  // The computer can offer a composer after the transcript opens, shrinking
-  // the reading area. Keep the end visible only if the reader was there.
+  // A late composer or larger text can move the end. Compare with the
+  // previous scroll range before the transcript and viewport both reflow.
   $effect(() => {
-    const history = latest?.closest<HTMLElement>('.conversation-history');
-    if (!history || embedded || typeof ResizeObserver === 'undefined') return;
-    let height = history.clientHeight;
-    const resize = new ResizeObserver(() => {
-      const previous = height;
-      height = history.clientHeight;
-      if (height < previous && seen === null && history.scrollTop + previous >= history.scrollHeight - 1) {
-        history.scrollTop = history.scrollHeight;
-      }
-    });
-    resize.observe(history);
-    return () => resize.disconnect();
+    const transcript = latest?.parentElement;
+    const history = transcript?.closest<HTMLElement>('.conversation-history');
+    if (!history || !transcript || embedded || typeof ResizeObserver === 'undefined') return;
+    return followEnd(history, transcript, () => seen === null);
   });
 
   /** A reader at the end stays there as the conversation grows; it opens at the end. */
