@@ -60,7 +60,7 @@
     {#if reason !== undefined}<span class="quiet">{visibleApprovalText(reason)}</span>{/if}
     {#if patch !== undefined}
       <span class="quiet">Patch</span>
-      <ApprovalText label="Patch" text={patch} />
+      <ApprovalText label="Patch" text={patch} patch />
     {/if}
     <div class="answers">
       <span class="waiting"><CodeIcon name="shield" />Waiting for approval</span>
