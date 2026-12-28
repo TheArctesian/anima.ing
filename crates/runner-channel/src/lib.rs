@@ -8,7 +8,7 @@
 //!   [`handshake::prove`].
 //! - [`proof`]: the runner token and the two HMAC proofs of K12 Section 4.2, compared in constant
 //!   time.
-//! - [`secret`]: the plain sign-in and the git token of a run: no `Debug`, `Clone` or
+//! - [`secret`]: the plain sign-in, the git token of a run and the codes of a sign-in: no `Debug`, `Clone` or
 //!   `Serialize`, and wiped on drop (LOG-007).
 //! - [`admission`]: whether a runner takes runs: its route out and its size (K12 Sections 2.4
 //!   and 9).
@@ -21,4 +21,4 @@ pub mod proof;
 pub mod secret;
 
 /// The protocol of this text (K12 Section 11). The hub accepts a runner with the same one only.
-pub const PROTOCOL: u32 = 1;
+pub const PROTOCOL: u32 = 2;

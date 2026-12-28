@@ -3,7 +3,7 @@
 //! (need-human-testing.md) checks the change of user.
 
 use std::{
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{Arc, Mutex},
     time::Duration,
 };
@@ -12,7 +12,10 @@ use anima_runner::{
     children::Children,
     install::{self, Installer, Recipe},
     privilege::Identity,
-    supervisor::{self, Close, Context, Drive, Life, Runs, Surroundings, Vendor, session::Queues},
+    supervisor::{
+        self, Close, Context, Drive, Life, Logins, Runs, Surroundings, Vendor, login::LIMIT,
+        session::Queues,
+    },
 };
 use anima_runner_channel::{
     admission::Need,
@@ -150,10 +153,60 @@ pub fn runner_with(
     drive: impl FnOnce(Parts<'_>) -> Arc<dyn Drive>,
     surroundings: Surroundings,
 ) -> Runner {
+    serving(drive, surroundings, |_| (install::CATALOGUE, LIMIT))
+}
+
+/// The context of a channel: `life`, the installs and the sign-ins of the hub beside it.
+fn context(
+    life: Life,
+    (catalogue, limit): (&'static [Recipe], Duration),
+    surroundings: Surroundings,
+) -> Context {
+    let folder = life
+        .runs_folder
+        .parent()
+        .expect("the folder of the test")
+        .to_path_buf();
+    let installer = Arc::new(Installer {
+        children: life.children.clone(),
+        user: Identity(life.first_run),
+        programs: folder.join("programs"),
+        http: reqwest::Client::new(),
+        one: tokio::sync::Mutex::default(),
+        catalogue,
+        proc: life.proc.clone(),
+    });
+    let mut logins = Logins::new(
+        Arc::clone(&installer),
+        Identity(life.first_run),
+        life.runs_folder.clone(),
+        life.outbound.clone(),
+    );
+    logins.limit = limit;
+    let outbound = life.outbound.clone();
+    Context {
+        life: Arc::new(life),
+        survey: Arc::new(supervisor::Fixed(surroundings)),
+        installs: supervisor::installing(&installer, outbound),
+        installer,
+        logins: Arc::new(logins),
+        version: Version::new("0.9.3").expect("a version"),
+        data: folder,
+    }
+}
+
+/// As [`runner_with`], with the catalogue of the install that `catalogue` makes in `programs/`, and
+/// the longest sign-in of the hub.
+pub fn serving(
+    drive: impl FnOnce(Parts<'_>) -> Arc<dyn Drive>,
+    surroundings: Surroundings,
+    catalogue: impl FnOnce(&Path) -> (&'static [Recipe], Duration),
+) -> Runner {
     let folder = tempfile::tempdir().expect("a folder");
     for name in ["runs", "work", "proc", "programs"] {
         std::fs::create_dir(folder.path().join(name)).expect("a folder");
     }
+    let (catalogue, limit) = catalogue(&folder.path().join("programs"));
     let me = rustix::process::getuid().as_raw();
     let children = Children {
         program: PathBuf::from(env!("CARGO_BIN_EXE_anima-runner")),
@@ -179,22 +232,7 @@ pub fn runner_with(
         outbound: outbound.clone(),
         refresh_every: REFRESH_EVERY,
     };
-    let installer = Arc::new(Installer {
-        children,
-        user: Identity(me),
-        programs: folder.path().join("programs"),
-        http: reqwest::Client::new(),
-        catalogue: install::CATALOGUE,
-        proc: folder.path().join("proc"),
-    });
-    let context = Context {
-        life: Arc::new(life),
-        survey: Arc::new(supervisor::Fixed(surroundings)),
-        installs: supervisor::installing(&installer, outbound),
-        installer,
-        version: Version::new("0.9.3").expect("a version"),
-        data: folder.path().to_path_buf(),
-    };
+    let context = context(life, (catalogue, limit), surroundings);
     let (hub, runner) = tokio::io::duplex(2 * 1024 * 1024);
     let (stop, mut stopped) = watch::channel(false);
     let served = tokio::spawn(async move {

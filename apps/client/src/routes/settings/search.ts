@@ -20,6 +20,7 @@ const TERMS: Readonly<Record<string, string>> = {
   'settings-check-defaults': 'check interval timeout retry defaults',
   'settings-retention': 'history storage retention records logs',
   'settings-outside-connections': 'map privacy worldwide streets buildings tiles openfreemap openstreetmap third party external internet ip address',
+  'settings-integrations': 'accounts sources github claude code codex agents sign-in cloud hetzner digitalocean vultr aws amazon azure google ovhcloud proxmox dawarich connect servers',
   'settings-api-keys': 'api keys tokens graphql programs',
 };
 

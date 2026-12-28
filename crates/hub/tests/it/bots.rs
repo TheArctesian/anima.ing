@@ -6,6 +6,7 @@ mod access;
 mod events;
 mod forgetting;
 mod github;
+mod hub_sign_in;
 mod import;
 mod in_app;
 mod record;
@@ -87,7 +88,7 @@ pub fn input(name: &str, instructions: &str) -> Value {
 pub async fn plant(pool: &PgPool, program: Program, device: &str, bytes: &[u8]) {
     let sign_in = SignIn::new(bytes.to_vec()).unwrap();
     let mut conn = pool.acquire().await.unwrap();
-    let device = device.parse().unwrap();
+    let device = Some(device.parse().unwrap());
     keep(
         &mut conn,
         (&test_vault(), &sign_in),
