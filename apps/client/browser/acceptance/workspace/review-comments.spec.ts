@@ -171,6 +171,7 @@ for (const collapsed of [false, true]) {
     if (collapsed) {
       await fileButton.press('Enter');
       await expect(line).toBeHidden();
+      await expect(fileButton).toBeFocused();
     }
     await editor.focus();
     const tab = info.project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
@@ -184,7 +185,11 @@ for (const collapsed of [false, true]) {
     await expect(target).toBeFocused();
     await expect(target).toBeInViewport({ ratio: 1 });
     await page.screenshot({ path: info.outputPath('cancelled.png'), scale: 'css', animations: 'disabled' });
-    if (collapsed) await page.keyboard.press('Enter');
+    if (collapsed) {
+      await page.keyboard.press('Enter');
+      await expect(fileButton).toBeFocused();
+      await expect(line).toBeVisible();
+    }
     await line.press('Enter');
     await expect(editor).toBeFocused();
     await expect(editor).toHaveValue('');

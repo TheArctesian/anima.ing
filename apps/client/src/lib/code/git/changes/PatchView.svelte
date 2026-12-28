@@ -7,6 +7,8 @@
   import { hunkContexts } from './hunk-context';
 
   interface Props {
+    /** Keep the same heading mounted when collapsing the file so keyboard focus survives. */
+    open?: boolean;
     fileHeading?: Snippet;
     body?: HTMLElement | undefined;
     /** The path of the file, for the name of the region. */
@@ -20,7 +22,7 @@
     onComment?: ((side: Side, line: number, trigger: HTMLButtonElement) => void) | undefined;
   }
 
-  const { fileHeading, body, path, patch, wrap = false, match, onComment, onHunk }: Props = $props();
+  const { open = true, fileHeading, body, path, patch, wrap = false, match, onComment, onHunk }: Props = $props();
   const view = $derived(patch === undefined ? undefined : readPatch(patch));
   const hunks = $derived(patch !== undefined && view !== undefined && onHunk !== undefined ? hunkContexts(patch, view) : undefined);
   const hunkCount = $derived(view?.lines.filter((line) => line.kind === 'hunk').length ?? 0);
@@ -74,9 +76,9 @@
     {/if}
   </div>
 {/if}
-{#if view === undefined}
+{#if open && view === undefined}
   <p class="note">No patch available for this selection.</p>
-{:else}
+{:else if view !== undefined}
   <!-- The view scrolls, so the keyboard must reach it. -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div class="patch" class:wrap role="region" aria-label="Diff of {path}" tabindex="0" bind:this={region}>

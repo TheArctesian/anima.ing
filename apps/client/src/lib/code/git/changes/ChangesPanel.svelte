@@ -193,21 +193,19 @@
             {/if}
             </div>
           {/snippet}
-          {#if !open || file.binary === true}{@render fileHeading()}{/if}
-          {#if open}
-            {#if file.binary === true}
-              <p class="center">Binary file</p>
-            {:else}
-              {@const patch = file.patch}
-              <PatchView {fileHeading} {body} path={file.path} {patch} {wrap} match={current}
-                onHunk={onHunk === undefined ? undefined : (hunk, text) => onHunk(file.path, hunk, text)}
-                onComment={mark !== undefined && patch !== undefined && onReview !== undefined ? (side, line, trigger) => {
-                  const fileButton = trigger.closest('article')?.querySelector<HTMLButtonElement>('button.file');
-                  const anchor = { id: crypto.randomUUID(), path: file.path, proof: mark.proof, patch, side, line };
-                  edit = { anchor, restore: () => (trigger.isConnected ? trigger : fileButton)?.focus() };
-                } : undefined}
-              />
-            {/if}
+          {#if file.binary === true}
+            {@render fileHeading()}
+            {#if open}<p class="center">Binary file</p>{/if}
+          {:else}
+            {@const patch = open ? file.patch : undefined}
+            <PatchView {open} {fileHeading} {body} path={file.path} {patch} {wrap} match={current}
+              onHunk={onHunk === undefined ? undefined : (hunk, text) => onHunk(file.path, hunk, text)}
+              onComment={mark !== undefined && patch !== undefined && onReview !== undefined ? (side, line, trigger) => {
+                const fileButton = trigger.closest('article')?.querySelector<HTMLButtonElement>('button.file');
+                const anchor = { id: crypto.randomUUID(), path: file.path, proof: mark.proof, patch, side, line };
+                edit = { anchor, restore: () => (trigger.isConnected ? trigger : fileButton)?.focus() };
+              } : undefined}
+            />
           {/if}
         </article>
       {/each}
@@ -268,7 +266,6 @@
     padding-inline: var(--space-2) var(--space-4);
     display: flex;
     align-items: center;
-    margin: 0;
     background: var(--surface-base);
   }
 
@@ -279,9 +276,8 @@
     font: inherit;
   }
 
-  .viewed, .changed {
+  .viewed, .changed, .kind {
     flex: none;
-    margin-inline-end: var(--space-2);
     font-size: var(--git-meta);
     white-space: nowrap;
   }
@@ -292,7 +288,8 @@
     gap: var(--space-1);
   }
 
-  .changed { color: var(--git-quiet); }
+  .viewed, .changed { margin-inline-end: var(--space-2); }
+  .changed, .kind { color: var(--git-quiet); }
 
   .file {
     display: flex;
@@ -329,11 +326,6 @@
     font-size: var(--git-meta);
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  .kind {
-    color: var(--git-quiet);
-    font-size: var(--git-meta);
   }
 
   .said {
