@@ -1,6 +1,7 @@
 <script lang="ts">
   import BrandMark from '$lib/brands/BrandMark.svelte';
   import InventorySummaryLink from '$lib/containers/summary/InventorySummaryLink.svelte';
+  import Icon from '$lib/icons/Icon.svelte';
   import type { ApplicationRow } from './list';
 
   /**
@@ -17,7 +18,10 @@
   <BrandMark mark={row.mark} size="sm" />
   <span class="identity">
     {#if opens}
-      <button type="button" class="open" aria-expanded={open} onclick={ontoggle}><span aria-hidden="true">{open ? '▾' : '▸'}</span> {row.name}</button>
+      <button type="button" class="open" aria-expanded={open} onclick={ontoggle}>
+        <Icon name={open ? 'carbon:chevron-down' : 'carbon:chevron-right'} size="sm" />
+        <span>{row.name}</span>
+      </button>
     {:else if row.containers[0] !== undefined}
       <span class="lone"><InventorySummaryLink machine={machineId} container={row.containers[0].id} name={row.name} title={row.selectionId} /></span>
     {:else}<span class="lone" title={row.selectionId}>{row.name}</span>{/if}
@@ -45,11 +49,28 @@
     color: var(--text);
     font: inherit;
     font-weight: var(--weight-medium);
+  }
+
+  .open {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+    gap: var(--space-1);
+    min-block-size: var(--target-min-desktop);
+    max-inline-size: 100%;
+    text-align: start;
+    border-radius: var(--radius-sm);
     cursor: pointer;
   }
 
-  .lone {
-    cursor: auto;
+  .open:hover { color: var(--accent); }
+  .open:focus-visible { outline: var(--border-focus) solid var(--focus-ring); }
+
+  @media (width < 48rem), (pointer: coarse) {
+    .open {
+      min-block-size: var(--target-min-touch);
+      min-inline-size: var(--target-min-touch);
+    }
   }
 
   .sub {
