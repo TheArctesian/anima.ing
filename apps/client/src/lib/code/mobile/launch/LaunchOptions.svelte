@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
   import DesktopWorkspace from '../setup/DesktopWorkspace.svelte';
   import WorkspaceOptions from '../setup/WorkspaceOptions.svelte';
@@ -10,6 +11,7 @@
   import type { Mode } from '$lib/agent-threads/live/run';
   import { dedicated, targetKey } from './targets';
 
+  let accessSelect = $state<HTMLSelectElement>();
   let { choosing = $bindable(), selected = $bindable(), hubTarget = $bindable(), access = $bindable(), prepareProject,
     setup, onnodes, targets, machines, scope, locked, fetching, failure, loadTargets }: {
     choosing: boolean; selected: StartTarget | null; access: Mode | ''; prepareProject: (target: StartTarget, name: string, instruction: string) => void;
@@ -20,7 +22,7 @@
   } = $props();
 </script>
 
-    <Modal open={choosing} title={setup ? 'Choose workspace' : 'Project & agent'} onClose={() => { choosing = false; }} dismissible solid>
+    <Modal open={choosing} title={setup ? 'Choose workspace' : 'Project & agent'} onClose={() => { choosing = false; }} dismissible solid reflow>
       <div class="remote-control code-project setup-fields">
 
       <WorkspaceOptions onnodes={onnodes ? () => { choosing = false; onnodes?.(); } : undefined} disabled={locked || fetching || scope.files.files.length > 0} choose={(project, program, keep) => {
@@ -31,17 +33,22 @@
       }} />
       {#if !fetching}<Computers refresh={loadTargets} {targets} expanded={setup} />{/if}
       {#if targets.length > 0}
-        <TargetPicker {targets} {machines} {selected} disabled={locked || fetching || scope.files.files.length > 0} choose={(target) => {
+        <TargetPicker {targets} {machines} {selected} disabled={locked || fetching || scope.files.files.length > 0} choose={(target, pointer) => {
           hubTarget = null;
           if (selected !== target) access = dedicated(target) ? 'ask' : '';
           selected = target;
           scope.rememberTarget(targetKey(target));
+          if (pointer && !access) {
+            void tick().then(() => {
+              if (choosing && selected === target && !access) accessSelect?.scrollIntoView({ block: 'nearest' });
+            });
+          }
         }} />
       {#if !hubTarget}
       {#if !selected || !dedicated(selected)}
       <label>
         Requested access
-        <select bind:value={access} disabled={locked || selected === null || fetching}>
+        <select bind:this={accessSelect} bind:value={access} disabled={locked || selected === null || fetching}>
           <option value="">Choose access</option>
           <option value="ask">Supervised</option>
           <option value="accept_edits">Accept edits</option>
@@ -68,14 +75,32 @@
       {:else}
         <p role="status">{failure || 'No desktop is offering a folder right now. Check that Code is enabled on the computer.'}</p>
       {/if}
-      <div class="remote-actions">
-        {#if !setup}<FormButton size="lg" disabled={fetching || (!hubTarget && selected === null) || access === ''} onclick={() => { choosing = false; }}>Done</FormButton>{/if}
-        <FormButton size="lg" tone="ghost" disabled={locked || fetching || scope.files.files.length > 0} onclick={() => { void loadTargets(); }}>Refresh targets</FormButton>
       </div>
-      </div>
+      {#snippet footer()}
+        <div class="code-project setup-fields picker-footer">
+          <div class="remote-actions">
+            {#if !setup}<FormButton size="lg" reflow disabled={fetching || (!hubTarget && selected === null) || access === ''} onclick={() => { choosing = false; }}>Done</FormButton>{/if}
+            <FormButton size="lg" reflow tone="ghost" disabled={locked || fetching || scope.files.files.length > 0} onclick={() => { void loadTargets(); }}>Refresh targets</FormButton>
+          </div>
+        </div>
+      {/snippet}
     </Modal>
 
 
 <style>
   .setup-fields { margin: 0; padding: 0; border: 0; background: transparent; }
+  label { padding-block-end: var(--space-2); }
+  select { scroll-margin-block-end: var(--space-2); }
+
+  .picker-footer {
+    container-type: inline-size;
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+
+  /* Leave room for both words of “Refresh targets” at enlarged text sizes. */
+  @container (width < 14rem) {
+    .picker-footer .remote-actions :global(button) { padding-inline: var(--space-1); }
+    .picker-footer .remote-actions :global(button:first-child:not(:only-child)) { flex: none; }
+  }
 </style>
