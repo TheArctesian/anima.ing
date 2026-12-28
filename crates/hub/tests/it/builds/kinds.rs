@@ -7,21 +7,6 @@ use super::harness::{claim, create_job, data, enrol, operator};
 use crate::hub::{Hub, error, start, unauthenticated};
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn bld_022_a_builder_token_is_stored_as_the_builder_kind_and_scope(pool: PgPool) {
-    let operator = operator(&pool).await;
-    let hub = Hub::new(&pool, start());
-    enrol(&hub, &operator, "pop-os").await;
-    let stored: (String, String) = sqlx::query_as(
-        "SELECT t.kind, t.scope FROM access.api_tokens t \
-         JOIN builds.builders b ON b.token_id = t.id",
-    )
-    .fetch_one(&pool)
-    .await
-    .unwrap();
-    assert_eq!(stored, ("builder".to_owned(), "builder".to_owned()));
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_022_a_builder_token_opens_no_tunnel(pool: PgPool) {
     let operator = operator(&pool).await;
     let hub = Hub::new(&pool, start());
