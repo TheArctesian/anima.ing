@@ -137,6 +137,23 @@ describe('the composer of a chat that the runner drives', () => {
 });
 
 describe('the keys of the queue in the composer', () => {
+  it('inserts a line with Alt+Enter during a turn without sending or disturbing the queue', async () => {
+    const { sent, calls } = composer({ ...ROW, id: 'c-break' });
+    type('queued');
+    press('Enter', { metaKey: true });
+    await settled();
+    type('first');
+    press('Enter', { altKey: true });
+    await settled();
+    expect({ sent, calls, queue: bubbles() }).toEqual({ sent: [], calls: [], queue: ['queued'] });
+    box().dispatchEvent(new InputEvent('beforeinput', { inputType: 'insertText', data: 'second', bubbles: true, cancelable: true }));
+    flushSync();
+    press('Enter');
+    await settled();
+    expect(sent).toEqual(['c-break: first\nsecond']);
+    expect(bubbles()).toEqual(['queued']);
+  });
+
   it('sends the first queued message with ⌘⇧Enter, and opens the last with ⌥↑ over a prompt that has text', async () => {
     const { sent } = composer({ ...ROW, id: 'c-keys' });
     for (const words of ['first', 'second']) {
