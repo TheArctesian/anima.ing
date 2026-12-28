@@ -1,4 +1,4 @@
-import type { Page, TestInfo } from '@playwright/test';
+import type { Locator, Page, TestInfo } from '@playwright/test';
 import { expect, test } from '../../../../test-hub';
 import { installDesktopShell } from '../../../../gallery/threads/desktop-shell';
 import { ANDROID, expectPhoneFrame, IPHONE } from '../../../../gallery/code-phone/phone-frame';
@@ -24,6 +24,14 @@ const entries = [
   { sequence: '1', content: { change: 'prompt', text: prompt, source: 'person' } },
   ...events.map((event, index) => ({ sequence: String(index + 2), content: { change: 'said', event } })),
 ];
+
+// The first refreshed snapshot may replace the transcript while scrolling.
+async function revealMessage(target: Locator) {
+  await expect(async () => {
+    await target.scrollIntoViewIfNeeded();
+    await expect(target).toBeInViewport({ timeout: 500 });
+  }).toPass({ timeout: 5000 });
+}
 
 async function checkSchedule(page: Page, info: TestInfo, width: number) {
   const form = page.getByRole('dialog', { name: 'New bot' });
@@ -82,17 +90,13 @@ for (const [width, theme, scale, userAgent] of [
       await expect(rows.first()).toContainText(prompt);
       await expect(rows.nth(1).getByRole('heading', { name: 'Codex' })).toBeVisible();
       await expect(rows.nth(1)).toContainText(answer);
-      // A refreshed snapshot can replace the first row during the initial scroll.
-      await expect(async () => {
-        await rows.first().scrollIntoViewIfNeeded();
-        await expect(rows.first()).toBeInViewport({ timeout: 500 });
-      }).toPass({ timeout: 5000 });
+      await revealMessage(rows.first());
       await page.screenshot({ path: info.outputPath('messages.png'), scale: 'css' });
       const card = rows.last().getByRole('group', { name: 'Bot draft' });
       await expect(card).toContainText(name);
       await expect(card).toContainText(instructions);
       const review = card.getByRole('button', { name: 'Review in New bot' });
-      await review.scrollIntoViewIfNeeded();
+      await revealMessage(review);
       await page.screenshot({ path: info.outputPath('action.png'), scale: 'css' });
       await expect(review).toBeInViewport({ ratio: 1 });
       expect(await review.evaluate(button => button.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
@@ -100,8 +104,11 @@ for (const [width, theme, scale, userAgent] of [
       expect(await card.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       await page.screenshot({ path: info.outputPath('draft.png'), scale: 'css' });
-      if (width === 600) await review.press('Enter');
-      else await review.tap();
+      if (width === 600) {
+        await review.focus();
+        await expect(review).toBeFocused();
+        await page.keyboard.press('Enter');
+      } else await review.tap();
       await checkSchedule(page, info, width);
       if (width === 600) await expect(review).toBeFocused();
       await expect(card).toContainText(name);
