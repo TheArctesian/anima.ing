@@ -1,9 +1,8 @@
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte';
   import CopyText from '$lib/forms/copy/CopyText.svelte';
-  import Field from '$lib/forms/field/Field.svelte';
+  import ChallengeReply from './ChallengeReply.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
-  import Input from '$lib/forms/input/Input.svelte';
   import { useHub } from '$lib/hub/context';
   import { type AgentThreadLaunchProgram, hubSignInApi } from '../../api';
   import { OwnSignIn } from './sign-in.svelte';
@@ -20,7 +19,6 @@
   // The owner makes this again for each program.
   const flow = untrack(() => new OwnSignIn(hubSignInApi(useHub()), program, () => void onSignedIn()));
   const vendor = $derived(program === 'codex' ? 'OpenAI' : 'Anthropic');
-  let returned = $state('');
   const words = $derived({
     idle: '',
     starting: 'Starting the sign-in…',
@@ -32,14 +30,6 @@
     expired: 'The sign-in ended after 10 minutes. Start it again.',
     cancelled: 'Sign-in cancelled.',
   }[flow.phase]);
-
-  function submit(event: SubmitEvent): void {
-    event.preventDefault();
-    if (!flow.takes(returned)) return;
-    const code = returned;
-    returned = '';
-    void flow.reply(code);
-  }
 
   onDestroy(() => { flow.cancel(); });
 </script>
@@ -59,14 +49,9 @@
         </li>
       {:else}
         <li>
-          <form onsubmit={submit}>
-            <Field label="Approve, then paste the code that the page shows">
-              {#snippet children(link)}
-                <Input {...link} type="password" bind:value={returned} maxlength={1024} autocomplete="off" autocapitalize="off" spellcheck={false} />
-              {/snippet}
-            </Field>
-            <FormButton type="submit" tone="primary" size="sm" aria-disabled={!flow.takes(returned)}>Finish sign-in</FormButton>
-          </form>
+          {#key flow.challenge}
+            <ChallengeReply {flow} />
+          {/key}
         </li>
       {/if}
     </ol>
@@ -75,7 +60,7 @@
   {#if flow.problem !== null}<p class="problem" role="alert">{flow.problem}</p>{/if}
   <div>
     {#if flow.open}
-      <FormButton size="sm" onclick={() => { returned = ''; flow.cancel(); }}>Cancel sign-in</FormButton>
+      <FormButton size="sm" onclick={() => { flow.cancel(); }}>Cancel sign-in</FormButton>
     {:else}
       <FormButton size="sm" tone={replaces ? 'secondary' : 'primary'} onclick={() => { flow.start(); }}>{replaces ? 'Sign in again' : 'Sign in'}</FormButton>
     {/if}
@@ -84,8 +69,7 @@
 
 <style>
   .flow,
-  ol,
-  form {
+  ol {
     display: grid;
     gap: var(--space-3);
   }
@@ -103,10 +87,6 @@
   a {
     color: var(--accent);
     text-underline-offset: var(--space-1);
-  }
-
-  form {
-    justify-items: start;
   }
 
   p {
