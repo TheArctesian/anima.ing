@@ -25,8 +25,11 @@ async function emptyInventory(page: Page) {
 }
 
 async function capture(page: Page, name: string, control: Locator) {
-  await control.evaluate(el => el.scrollIntoView({ block: 'center' }));
-  await expect(control).toBeInViewport({ ratio: 0.99 });
+  // Initial focus and dialog entry can still move the scroll container.
+  await expect(async () => {
+    await control.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await expect(control).toBeInViewport({ ratio: 0.99, timeout: 500 });
+  }).toPass({ timeout: 5000 });
   await expectPhoneFrame(page);
   await page.screenshot({ path: test.info().outputPath(name + '.png'), scale: 'css', animations: 'disabled' });
 }
@@ -39,7 +42,7 @@ async function checkDraft(page: Page, prompt: Locator, start: Locator) {
   await expectPhoneFrame(page);
   await page.screenshot({ path: test.info().outputPath('ready.png'), scale: 'css', animations: 'disabled' });
   await expect(prompt).toBeInViewport({ ratio: 0.99 });
-  await prompt.fill(draft.repeat(12));
+  await prompt.fill(Array.from({ length: 24 }, () => draft).join('\n'));
   await expect.poll(() => prompt.evaluate(field => {
     field.scrollTop = field.scrollHeight;
     return field.scrollTop;

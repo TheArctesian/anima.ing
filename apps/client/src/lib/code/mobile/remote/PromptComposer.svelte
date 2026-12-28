@@ -124,6 +124,10 @@
     field-sizing: content;
   }
 
+  /* Reserve up to four full lines for enlarged launch text when the keyboard is away. */
+  :global(:root:not([data-keyboard])) .expanded textarea {
+    max-block-size: clamp(30dvh, calc(4lh + 2 * var(--space-2)), 45dvh);
+  }
   textarea::placeholder { color: var(--text-secondary); }
   .composer-footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
   .context { flex: 1; min-inline-size: 0; color: var(--text-secondary); font-size: var(--text-sm); }
