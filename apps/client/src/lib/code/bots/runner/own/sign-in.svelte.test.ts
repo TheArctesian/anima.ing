@@ -99,3 +99,19 @@ it('IT-3: a refusal shows the words of the hub, and a failure says that the old 
   press('Sign in again');
   expect(text()).toContain('Starting the sign-in');
 });
+
+it('IT-3: a new challenge cannot reuse a response typed before a failed sign-in', () => {
+  const { say, request } = open('claude_code', true);
+  say('CHALLENGE', { url: CLAUDE });
+  const input = document.querySelector('input') ?? expect.fail('no field');
+  input.value = 'synthetic-old';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  flushSync();
+  say('FAILED');
+  expect(text()).toContain('The hub keeps the sign-in that it had.');
+  press('Sign in again');
+  say('CHALLENGE', { session: 's-2', url: CLAUDE });
+  expect(document.querySelector('input')?.value).toBe('');
+  press('Finish sign-in');
+  expect(request).not.toHaveBeenCalled();
+});
