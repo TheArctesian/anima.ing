@@ -66,3 +66,28 @@
 @container (min-width: 332px) {
   .phone-bot-editor .schedule .days { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 }
+
+/* Leave the editor room for larger text without losing the safe area. */
+.frame:has(.phone-bot-editor) {
+  --editor-gutter: min(var(--space-4), 3vw);
+  padding-inline: calc(var(--safe-inline-start) + var(--editor-gutter)) calc(var(--safe-inline-end) + var(--editor-gutter));
+}
+.surface:has(.phone-bot-editor) {
+  --editor-inset: min(var(--space-5), 5vw);
+  container: bot-editor / inline-size;
+  padding-inline: var(--editor-inset);
+}
+.surface:has(.phone-bot-editor) .body {
+  margin-inline: calc(-1 * var(--editor-inset));
+  padding-inline: var(--editor-inset);
+}
+@container bot-editor (inline-size < 14rem) {
+  .phone-bot-editor .identity .mark { display: none; }
+  .phone-bot-editor .identity .name { font-size: var(--text-md); }
+  .phone-bot-editor .when .toggles, .phone-bot-editor .schedule .kind { grid-template-columns: minmax(0, 1fr); }
+  .surface:has(.phone-bot-editor) .foot .end {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-inline-size: 0;
+  }
+}
