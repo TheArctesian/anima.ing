@@ -2,6 +2,7 @@
   import type { Project } from '../api';
   import { dailyActivity, type ReadActivity } from './api';
 
+  const summaryId = $props.id();
   const { project, read }: { project: Project; read: ReadActivity } = $props();
   const repositories = $derived(project.repositories.filter(repo => !repo.leftOut && !repo.gone));
   let visible = $state(false);
@@ -31,8 +32,8 @@
         {@const total = activity.total === 1 ? '1 commit' : String(activity.total) + ' commits'}
         {@const peak = Math.max(1,...activity.days.map(day => day.count))}
         {@const summary = activity.partial ? 'No commits in available data' : 'No commits recorded'}
-        <div aria-description={activity.total ? undefined : summary} class="bars" role="img" aria-label={activity.days.map(day => day.date + ' · ' + String(day.count)).join(', ')}>
-          {#if activity.total === 0}<span class="quiet">{summary}</span>{/if}
+        <div aria-describedby={activity.total ? undefined : summaryId} class="bars" role="img" aria-label={activity.days.map(day => day.date + ' · ' + String(day.count)).join(', ')}>
+          {#if activity.total === 0}<span id={summaryId} class="quiet">{summary}</span>{/if}
           {#each activity.days as day (day.date)}
             <span class="bar" class:positive={day.count > 0} title={day.date + ' UTC · ' + String(day.count) + (day.count === 1 ? ' commit' : ' commits')} style:height={String(day.count / peak * 100) + '%'}></span>
           {/each}
