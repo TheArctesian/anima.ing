@@ -39,3 +39,31 @@ for (const [device, width, theme, userAgent] of devices) {
     });
   });
 }
+
+for (const [name, platform, chrome] of [
+  ['Windows', 'Windows NT 10.0; Win64; x64', 'frameless'],
+  ['macOS', 'Macintosh; Intel Mac OS X 10_15_7', 'overlay'],
+] as const) {
+  test.describe(name + ' Code at phone width', () => {
+    test.use({
+      signedIn: true, reducedMotion: 'reduce', viewport: { width: 360, height: 800 },
+      userAgent: 'Mozilla/5.0 (' + platform + ') AppleWebKit/537.36 Chrome/145.0.0.0 Safari/537.36',
+    });
+    test('retain desktop title bar behaviour', async ({ page, context, watch }, info) => {
+      await installDesktopShell(context, EVERY_STATE);
+      await page.goto('/code?new');
+      await expect(page.getByRole('group', { name: 'Code and Chat modes' })).toBeVisible();
+      await expect(page.locator('html')).toHaveAttribute('data-titlebar', chrome);
+      const frame = page.getByRole('group', { name: 'Window', exact: true });
+      if (chrome === 'frameless') {
+        await expect(frame.getByRole('button')).toHaveCount(3);
+        await expect(frame.getByRole('button', { name: 'Close window' })).toBeInViewport();
+      } else {
+        await expect(frame).toHaveCount(0);
+        await expect(page.locator('.drag[data-tauri-drag-region]')).toBeVisible();
+      }
+      await page.screenshot({ path: info.outputPath('desktop.png'), scale: 'css', animations: 'disabled' });
+      expect(watch.pageErrors).toEqual([]);
+    });
+  });
+}
