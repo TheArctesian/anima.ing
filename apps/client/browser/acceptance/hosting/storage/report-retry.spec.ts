@@ -74,3 +74,45 @@ for (const [width, theme] of [[1280, 'dark'], [1440, 'light']] as const) {
     expect(watch.pageErrors).toEqual([]);
   });
 }
+
+test('H149: clearing an empty storage search returns keyboard focus without reloading reports', async ({ page, watch }, info) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.addInitScript(() => localStorage.setItem('anima.theme', 'dark'));
+  const reports: string[] = [];
+  await onOperations(page, ['ContainerStorage'], route => {
+    const { variables } = route.request().postDataJSON() as { variables: { deviceId: string } };
+    reports.push(variables.deviceId);
+    if (variables.deviceId !== DEVICE_IDS.gpuBox) return route.fallback();
+    return route.fulfill({ json: { errors: [{ message: 'Storage unavailable.', extensions: { code: 'CONFLICT' } }] } });
+  });
+  await page.goto('/hosting/storage');
+  const retry = page.getByRole('button', { name: 'Retry storage on gpu-box' });
+  await expect(retry).toBeVisible();
+  await expect(page.getByText('Reading…', { exact: true })).toHaveCount(0);
+  const before = reports.slice();
+  const search = page.getByRole('searchbox', { name: 'Find a resource' });
+  await search.fill('does-not-match-any-resource');
+  const clear = page.getByRole('button', { name: 'Clear filters' });
+  await expect(clear).toBeVisible();
+  await expect(retry).toHaveCount(0);
+  const machine = page.getByRole('combobox', { name: 'Machine', exact: true });
+  for (const control of [machine, page.getByRole('combobox', { name: 'Sort', exact: true }), page.getByRole('button', { name: 'Refresh', exact: true }), clear]) {
+    await page.keyboard.press('Tab');
+    await expect(control).toBeFocused();
+  }
+  await page.keyboard.press('Enter');
+  await expect(search).toHaveValue('');
+  await expect(clear).toHaveCount(0);
+  await expect(retry).toBeVisible();
+  await page.screenshot({ path: info.outputPath('reset.png'), scale: 'css', animations: 'disabled' });
+  await expect(search).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(machine).toBeFocused();
+  await search.fill('still-no-matching-resource');
+  await clear.click();
+  await expect(search).toHaveValue('');
+  await expect(search).not.toBeFocused();
+  await expect(retry).toBeVisible();
+  expect(reports).toEqual(before);
+  expect(watch.pageErrors).toEqual([]);
+});

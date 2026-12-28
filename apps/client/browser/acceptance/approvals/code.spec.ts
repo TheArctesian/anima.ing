@@ -1,4 +1,6 @@
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
+import { contrastRatio } from '../../../../../design/src/contrast';
+import { sampleInk } from '../chat/draft/source-paint';
 import { installDesktopShell } from '../../gallery/threads/desktop-shell';
 import { HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
@@ -9,7 +11,7 @@ const title = 'Review notes';
 const changes = Array.from({ length: 30 }, (_, i) => '+ Note ' + String(i + 1));
 const diff = ['--- a/notes.txt', '+++ b/notes.txt', '+ Release\u202E notes', ...changes].join('\r\n');
 
-async function install(context: BrowserContext): Promise<void> {
+async function install(context: BrowserContext, patch = diff): Promise<void> {
   await installDesktopShell(context, {
     rows: [], threads: {},
     running: [{ id: thread, title, program: 'codex', folder: '/work/release',
@@ -18,7 +20,7 @@ async function install(context: BrowserContext): Promise<void> {
     updates: [
       { thread, seq: 1, change: 'prompt', text: 'Review the release notes.', source: 'person' },
       { thread, seq: 2, change: 'asked', request,
-        detail: { id: 'r-1', kind: 'file_change', tool: 'item-1', subject: 'Update notes.txt', diff, session_rules: [], questions: [] } },
+        detail: { id: 'r-1', kind: 'file_change', tool: 'item-1', subject: 'Update notes.txt', diff: patch, session_rules: [], questions: [] } },
     ],
   });
   await (await installSyntheticHub(context)).signIn();
@@ -125,3 +127,58 @@ for (const touch of [false, true]) {
     }
   });
 }
+
+test.describe('DS-10: desktop file approval in Nord', () => {
+  test.use({ viewport: { width: 1280, height: 800 }, colorScheme: 'dark', reducedMotion: 'reduce' });
+
+  test('keep a focused signed patch readable across system theme changes without deciding', async ({ context, page }, info) => {
+    const text = ['--- a/notes.txt', '+++ b/notes.txt', '@@ -1 +1 @@', '-Draft notes', '+Release notes'].join('\n');
+    await install(context, text);
+    await page.addInitScript(() => {
+      localStorage.setItem('anima.theme', 'system');
+      localStorage.setItem('anima.palette', 'nord');
+    });
+    await open(page, false);
+    const group = page.getByRole('group', { name: 'File change approval' });
+    const patch = group.getByRole('group', { name: 'Patch' });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'system');
+    await expect(page.locator('html')).toHaveAttribute('data-palette', 'nord');
+    await expect(patch).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const tab = info.project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+    await patch.press(tab);
+    await expect(patch).not.toBeFocused();
+    await page.keyboard.press('Shift+' + tab);
+    const lines = patch.locator('.patch > span');
+    const first = lines.first();
+    const ink = () => first.evaluate(node => getComputedStyle(node).color);
+    const dark = await ink();
+    for (const [step, scheme] of (['dark', 'light', 'dark'] as const).entries()) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await expect.poll(async () => (await ink()) === dark).toBe(scheme === 'dark');
+      await expect(patch).toBeFocused();
+      await expect(patch).toHaveCSS('outline-style', 'solid');
+      await expect(patch).toBeInViewport({ ratio: 1 });
+      expect(await patch.textContent()).toBe(text);
+      const samples = await sampleInk(lines);
+      expect(samples.map(row => row.kind)).toEqual(['file', 'file', 'hunk', 'removed', 'added']);
+      const ratios = samples.map(({ kind, foreground, background, opacity }) => {
+        expect(opacity).toBe(1);
+        expect(background.alpha).toBe(255);
+        const red = parseInt(foreground.hex.slice(1, 3), 16);
+        const green = parseInt(foreground.hex.slice(3, 5), 16);
+        if (kind === 'added') expect(green).toBeGreaterThan(red);
+        if (kind === 'removed') expect(red).toBeGreaterThan(green);
+        const ratio = contrastRatio(foreground.hex, background.hex);
+        expect.soft(ratio, scheme + ' ' + String(kind)).toBeGreaterThanOrEqual(4.5);
+        return { kind, ratio };
+      });
+      const name = String(step) + '-' + scheme;
+      await info.attach(name + '-contrast', { body: JSON.stringify(ratios), contentType: 'application/json' });
+      await expect(group.getByRole('button', { name: 'Approve', exact: true })).toBeEnabled();
+      await expect(group.getByRole('button', { name: 'Decline' })).toBeEnabled();
+      await group.screenshot({ path: info.outputPath(name + '.png'), animations: 'disabled', scale: 'css' });
+      expect(await page.evaluate(() => Reflect.get(window, 'approvalDecisions'))).toEqual([]);
+    }
+  });
+});
