@@ -18,26 +18,26 @@
     <p>{redirect
       ? 'The Hub returns this fixed HTTPS destination. Requests do not go to the associated application.'
       : `The Hub forwards ${transport} on the selected port. The application handles encryption and sign-in.`}</p>
+    {#if input.kind === 'UDP_STREAM'}
+      <p>UDP requires a direct network path from the Hub to the machine.</p>
+    {/if}
   </div>
   <dl>
-    <div><dt>Name</dt><dd class="value">{input.name}</dd></div>
-    <div><dt>Access</dt><dd>{exposure}</dd></div>
+    <div class="fact"><dt>Name</dt><dd class="value">{input.name}</dd></div>
+    <div class="fact"><dt>Access</dt><dd>{exposure}</dd></div>
     <div><dt>Application</dt><dd>{review.target.name}</dd><dd class="value id">{input.applicationId}</dd></div>
     <div><dt>Machine</dt><dd>{review.target.machine}</dd><dd class="value id">{input.deviceId}</dd></div>
     {#if redirect}
       <div class="wide"><dt>HTTPS destination</dt><dd class="value">{input.redirectTo}</dd></div>
     {:else}
-      <div><dt>Hub listen port</dt><dd class="value">{input.listenPort}</dd></div>
-      <div><dt>Application port</dt><dd class="value">{input.port}</dd></div>
-      <div><dt>Protocol</dt><dd>{input.protocol ?? 'None specified'}</dd></div>
+      <div class="fact"><dt>Hub listen port</dt><dd class="value">{input.listenPort}</dd></div>
+      <div class="fact"><dt>Application port</dt><dd class="value">{input.port}</dd></div>
+      <div class="fact"><dt>Protocol</dt><dd>{input.protocol ?? 'None specified'}</dd></div>
     {/if}
   </dl>
   <p>{redirect
     ? 'The route starts pending. The Hub checks the name and destination when you add it.'
     : 'The route starts pending. The Hub checks the listen range and conflicts when you add it.'}</p>
-  {#if input.kind === 'UDP_STREAM'}
-    <p>UDP requires a direct network path from the Hub to the machine.</p>
-  {/if}
 </section>
 
 <style>
@@ -83,5 +83,17 @@
   .value {
     font-family: var(--font-mono);
     overflow-wrap: anywhere;
+  }
+  @media (max-width: 767.98px) {
+    .review { padding: var(--space-3); }
+    dl { row-gap: var(--space-2); }
+
+    .fact {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      column-gap: var(--space-2);
+    }
   }
 </style>
