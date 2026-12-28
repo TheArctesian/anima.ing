@@ -323,6 +323,7 @@ Generated from `design/tokens/*.tokens.json` (TOK-001). Names follow contract K5
 
 | Token | CSS value | Use |
 | --- | --- | --- |
+| `diff-hunk-text` | `--diff-hunk-text: color-mix(in srgb, var(--accent) 50%, var(--text))` | Diff range headers blend the palette accent with body text for contrast on the tinted row. |
 | `surface-toolbar` | `--surface-toolbar: color-mix(in srgb, var(--accent-tint) 38%, var(--surface-base))` | Toolbar behind the Chat writing area. Blends the current accent tint with the base surface. |
 
 ## motion.spring
