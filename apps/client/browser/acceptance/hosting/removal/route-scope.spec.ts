@@ -33,7 +33,10 @@ async function checkIdentifier(dialog: Locator) {
   const id = dialog.getByText(current.id, { exact: true });
   await expect(id).toHaveAttribute('title', current.id);
   const row = dialog.getByRole('listitem').filter({ hasText: current.name });
-  await row.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expect(dialog).toHaveCSS('opacity', '1');
+  const warning = dialog.getByText(/This route list is incomplete/);
+  await warning.evaluate(el => el.parentElement?.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expect(warning).toBeInViewport({ ratio: 1 });
   await expect(id).toBeInViewport({ ratio: 1 });
   expect(await row.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   await expect(dialog).not.toContainText(foreign.name);
@@ -82,6 +85,9 @@ for (const width of [320, 800]) {
       await expect(dialog).not.toContainText('This route list is incomplete.');
       await expect(retry).toHaveCount(0);
       await expect(cancel).toBeFocused();
+      await expect(dialog).toHaveCSS('opacity', '1');
+      await dialog.getByText(fresh.id).evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await page.screenshot({ path: test.info().outputPath('fresh.png'), scale: 'css' });
       await expect(dialog.getByRole('button', { name: 'Remove mosaic' })).toBeDisabled();
       await activate(cancel);
       await expect(dialog).toHaveCount(0);
