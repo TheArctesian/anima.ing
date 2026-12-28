@@ -48,6 +48,16 @@ test.describe('phone with reduced motion', () => {
       if (open) await expect(worker).toBeVisible();
       else await expect(worker).toHaveCount(0);
       await page.screenshot({ path: test.info().outputPath(open ? 'expanded.png' : 'collapsed.png'), scale: 'css', animations: 'disabled' });
+      if (open) {
+        const row = page.getByRole('row', { name: /tracks-worker-1/ });
+        await row.evaluate(node => node.scrollIntoView({ block: 'end' }));
+        await expect(worker).toBeInViewport({ ratio: 1 });
+        expect(await worker.evaluate(node => {
+          const { left, right, top, bottom } = node.getBoundingClientRect();
+          return node.contains(document.elementFromPoint((left + right) / 2, (top + bottom) / 2));
+        })).toBe(true);
+        await page.screenshot({ path: test.info().outputPath('worker.png'), scale: 'css', animations: 'disabled' });
+      }
     }
   });
 });
