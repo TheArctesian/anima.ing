@@ -226,7 +226,26 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `c1c44664b72d3c6b8ff732ba4dad65e6ba5b9e45` (2026-12-28, IT-3), by source, after a merge of `dev`. The files that changed after the line above are those of this branch, compared in its own lines above. `dev` changed none of them, and the screens that it changed have their own lines.
 
 - Compared: `7cb18c81a104377c0f8eececdbf0d24f2cca125b` (2026-12-28, DS-14). After integrating the provider terms and Restore changes, compared WebKit phone Code at 390 px light and 320 px dark. History and New thread flank the conversation title without desktop buttons. The patch shows additions and deletions above the retained draft. At doubled text the Send target stays above navigation. The 320 px Restore error also clears the phone bar. Physical device checks remain open.
+
+- Compared: `2462fe71bff80599a4a33980d815eacdf4ded4cb` (2026-12-28, DS-14). Compared the expanded Snoozed list with mobile/thread-history-320.png in WebKit. At 320 px with doubled text, the first title and wake time clear the navigation bar. At 390 px the disclosure stays in place. Touch and Enter both reveal the first conversation.
+
+- Compared: `9b128f743c495f59cfb940d8649ee62ddcd27495` (2026-12-28, DS-14). At 390 px in WebKit the refreshed list places the new reviewer above Refresh models. Its focus ring stays visible around the button and the draft remains readable below, consistent with the mobile focus treatment in code-390.png. Keyboard navigation reaches the new model and leaves the prompt intact.
+
+- Compared: `daf829887bc7865c3d78e38b56f767b9cca314cf` (2026-12-28, DS-14). Compared New project and Project & agent with the mobile mockup. WebKit at 390 px shows the same trailing chevron on the managed model, shared model, computer list, hub and GitHub rows. At 320 px with doubled text the selected model wraps and the supervised prompt keeps its Send button in view. The light project list still fades its lower actions at the scroll edge.
+
+- Compared: `006bdaca252e0d541785e908c7cb73b636946bfa` (2026-12-28, DS-14). Compared mobile Code after the Android and diff merge in WebKit. At 320 px doubled text the model label wraps beside a trailing chevron. The 390 px managed project keeps Supervised and Start above the phone bar. The separate project link still needs reflow at doubled text.
+
+- Compared: `5452a3332a4bace71b71f069ae3109b137416351` (2026-12-28, DS-14). WebKit at 360 px shows independent trailing chevrons for Computers, Install Code tools and Package details. The keyboard outline now stays inside the selected row. Tab from Provider terms reaches Package details in all three engines. Opening and closing leaves the parent expanded. The 320 px model picker at 200 percent still needs the separately tested New project chip reflow in the phone composer batch.
+
+- Compared: `6c32fcea1fdbae9e85037807c6a183a3e2c81860` (2026-12-28, DS-14). Compared phone Code launch in WebKit at 390 px and 320 px with doubled text. New project now fits its button alongside the model picker. Long machine and folder names wrap inside their targets. The full selected model wraps over several lines at double size.
+
+- Compared: `97dd490bd64a085ceeeacf528736da459c7d8fde` (2026-12-28, M5-10, DS-14). Rechecked the phone Code picker and Apple Restore together. In WebKit the 320 px wrong-account message stays above navigation at doubled text both directly and after resizing. Restore has the focus ring. Project and machine names wrap inside their targets at 320 px and 390 px.
+
+- Compared: `c6baf90d25d3fad3603d37ef2e8bc2be6e086c03` (2026-12-28, DS-14). Compared the phone Code, Devices and navigation frames with the combined WebKit build. At 320 px and doubled text the model label wraps beside a trailing chevron. Opening Snoozed reveals the first conversation above navigation. At 390 px Refresh models keeps its focus outline. The 320 px agent view shows the failed withdrawal under Codex, and the retry changes that row to Confirm. The Restore warning remains readable above the bottom bar. These are synthetic account states.
+
 - Compared: `2496d6c7c69ff7d631bdcb5fd842448c8631650a` (2026-12-28, IT-3), by source, after a merge of the running batch of `dev`. The files that changed after the line above are those of this branch, compared in its own lines above. The batch changed none of them, and the screens that it changed have their own lines.
+
+- Compared: `d54b13fcdc9963ab87192ef6ab0002cd32aabae7` (2026-12-28, DS-14). Rechecked the New project and History references after Integrations moved. WebKit shows the model chevron beside the wrapped provider at 320 px with doubled text, a visible Refresh models focus ring, and Snoozed above navigation. The device terms retry still returns to the unconfirmed agent.
 
 - Compared: `d968be871779c1441289ff000beddb090346c80c` (2026-12-26, MOB-015, DEV-022). The [320px SSH](../mobile/phone-connect-320.png) and [screen](../mobile/phone-screen-320.png) actions now use desktop icons. The [390px menu](../mobile/phone-menu-390.png) keeps the other choices. This updates the earlier visible SSH label at the operator’s request. The accessible name still includes the device. All 48 checks passed across three engines.
 

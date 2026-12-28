@@ -2,7 +2,7 @@
   import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import NewProjectButton from './launch/NewProjectButton.svelte';
   import './inbox/dock.css';
-  import { onDestroy, untrack } from 'svelte';
+  import { onDestroy, tick, untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import CodeIcon from '$lib/code/icons/CodeIcon.svelte';
   import type { MarkChange } from '$lib/agent-threads/listing/shelf';
@@ -67,9 +67,13 @@
     }
   }
 
-  function toggle(key: ShelfKey): void {
-    if (shelves.has(key)) shelves.delete(key);
-    else shelves.add(key);
+  async function toggle(key: ShelfKey, button: HTMLButtonElement): Promise<void> {
+    if (shelves.delete(key)) return;
+    shelves.add(key);
+    await tick();
+    // Reveal only the first conversation, keeping focus on the disclosure.
+    const first = button.nextElementSibling?.querySelector(':scope > li');
+    first?.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
   }
 
   $effect(() => {
@@ -162,7 +166,7 @@
     {/if}
     <div class="thread-dock">
       {#each dockShelves(parts) as key (key)}
-        <button type="button" class="shelf" aria-expanded={shelves.has(key)} onclick={() => { toggle(key); }}>
+        <button type="button" class="shelf" aria-expanded={shelves.has(key)} onclick={(event) => { void toggle(key, event.currentTarget); }}>
           {SHELF_TITLES[key]}<span class="count"><Odometer value={parts[key].length} /></span>
           <CodeIcon name={shelves.has(key) ? 'chevron-down' : 'chevron-right'} size="md" />
         </button>
