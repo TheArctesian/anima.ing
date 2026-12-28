@@ -26,6 +26,13 @@ export async function retryWithMemberships(page: Page) {
   return () => reads;
 }
 
+async function checkKeyboardFocus(target: Locator) {
+  await expect(target).toBeFocused();
+  await expect(target).toHaveCSS('outline-style', 'solid');
+  await expect(target).toHaveCSS('outline-width', '2px');
+  await expect(target).toBeInViewport({ ratio: 1 });
+}
+
 export async function checkMemberships(dialog: Locator, touch: boolean) {
   const networks = dialog.getByRole('region', { name: 'Networks' });
   await expect(networks.getByRole('alert')).toHaveText('Networks unavailable.');
@@ -36,10 +43,14 @@ export async function checkMemberships(dialog: Locator, touch: boolean) {
   await expect(retry).toBeEnabled();
   await checkLayout(dialog, close, retry, touch);
   if (touch) await retry.tap({ trial: true });
-  await retry.press('Enter');
+  // Navigate from the dialog or Close. Direct locator focus can preserve touch modality in Firefox.
+  const keyboard = dialog.page().keyboard;
+  await keyboard.press('Tab');
+  await checkKeyboardFocus(retry);
+  await keyboard.press('Enter');
   const rows = networks.getByRole('listitem');
   await expect(rows).toHaveCount(2);
-  await expect(networks.getByRole('heading')).toBeFocused();
+  await checkKeyboardFocus(networks.getByRole('heading'));
   await expect(networks.getByRole('alert')).toHaveCount(0);
   await expect(networks).not.toContainText('tracks_shadow');
   const external = rows.filter({ hasText: 'tracks_default' });
@@ -55,4 +66,6 @@ export async function checkMemberships(dialog: Locator, touch: boolean) {
     expect(await target.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   }
   await dialog.page().screenshot({ path: test.info().outputPath('internal.png'), scale: 'css', animations: 'disabled' });
+  await keyboard.press('Tab');
+  await checkKeyboardFocus(close);
 }
