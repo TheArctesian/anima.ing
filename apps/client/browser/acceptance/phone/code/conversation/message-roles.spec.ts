@@ -82,7 +82,11 @@ for (const [width, theme, scale, userAgent] of [
       await expect(rows.first()).toContainText(prompt);
       await expect(rows.nth(1).getByRole('heading', { name: 'Codex' })).toBeVisible();
       await expect(rows.nth(1)).toContainText(answer);
-      await rows.first().scrollIntoViewIfNeeded();
+      // A refreshed snapshot can replace the first row during the initial scroll.
+      await expect(async () => {
+        await rows.first().scrollIntoViewIfNeeded();
+        await expect(rows.first()).toBeInViewport({ timeout: 500 });
+      }).toPass({ timeout: 5000 });
       await page.screenshot({ path: info.outputPath('messages.png'), scale: 'css' });
       const card = rows.last().getByRole('group', { name: 'Bot draft' });
       await expect(card).toContainText(name);
