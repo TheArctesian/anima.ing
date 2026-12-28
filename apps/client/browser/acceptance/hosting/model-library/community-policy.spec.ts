@@ -46,6 +46,53 @@ async function unobstructed(control: Locator) {
   })).toBe(true);
 }
 
+function searchFocus(scale: number, tap: boolean) {
+  test('approved results preserve focus and typing in the search field', async ({ page, watch, hub }, info) => {
+    await search(page, scale);
+    const toggle = page.getByRole('switch', { name: 'Community search policy' });
+    const field = page.getByRole('searchbox');
+    const models = page.getByRole('region', { name: 'Models on Hugging Face' });
+    await expect(models.getByText('2 repositories', { exact: true })).toBeVisible();
+    const scope = page.getByRole('combobox', { name: 'Search scope' });
+    const repository = page.getByText(name, { exact: true });
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    const scopes: string[] = [];
+    await onOperations(page, ['HostingSetModelHubCommunity'], route =>
+      route.fulfill({ json: { data: { setModelHubCommunitySearch: false } } }));
+    await onOperations(page, ['HostingModelHubSearch'], async route => {
+      scopes.push((route.request().postDataJSON() as { variables: { scope: string } }).variables.scope);
+      await pending;
+      await route.fallback();
+    });
+    try {
+      await toggle.press('Space');
+      await expect.poll(() => scopes).toEqual(['APPROVED']);
+      await expect(toggle).toBeFocused();
+      await expect(scope).toHaveValue('APPROVED');
+      await expect(repository).toBeVisible();
+      if (tap) await field.tap();
+      else await field.click();
+      await page.keyboard.type('next');
+      await expect(field).toBeFocused();
+      await unobstructed(field);
+    } finally {
+      release();
+    }
+    await expect(repository).toHaveCount(0);
+    await expect(page.getByRole('listitem').filter({ hasText: 'example/demo' })).toHaveCount(1);
+    await expect(toggle).not.toBeChecked();
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue('next');
+    await expect(models.getByText('1 repository', { exact: true })).toBeVisible();
+    await unobstructed(field);
+    await page.screenshot({ path: info.outputPath('search-focus.png'), scale: 'css' });
+    expect(scopes).toEqual(['APPROVED']);
+    expect(hub.recording.foreignRequests).toBe(0);
+    expect(watch.pageErrors).toEqual([]);
+  });
+}
+
 for (const [width, height, scale] of [[320, 844, 200], [1280, 844, 100], [320, 640, 200], [390, 844, 150]] as const) {
   const tap = height === 640 || width === 390;
   test.describe('Community policy at ' + String(width) + 'px' + (tap ? ' by touch' : ''), () => {
@@ -106,5 +153,7 @@ for (const [width, height, scale] of [[320, 844, 200], [1280, 844, 100], [320, 6
       expect(hub.recording.foreignRequests).toBe(0);
       expect(watch.pageErrors).toEqual([]);
     });
+
+    searchFocus(scale, tap);
   });
 }
