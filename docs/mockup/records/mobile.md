@@ -262,3 +262,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `85d65ce6719e510cbe70058013b2b43e7df7715e` (2026-12-28, DS-14). Rechecked Conversation and Follow-up on the 320 px WebKit phone. The composer appears below the focused code without pushing the change out of view. When reading an earlier patch its panned text stays in place. In the latest reply, both signs and the bottom of the diff remain visible at 150 percent text.
 
 - Compared: `4963f9b9f9563333958f45ab0f97c4ab1b7a7317` (2026-12-28, DS-14). Rechecked the phone Conversation after extracting transcript scroll handling. At 320 px in WebKit, the focused patch stays above the new follow-up field while reading earlier messages. Both changed lines remain visible at the end of the transcript with 150 percent text.
+
+- Compared: `f3233ff5d139bf7a867bd831547a5fa67f165f3f` (2026-12-29, DS-14). Compared Bot draft with WebKit at 320 px and double text size. Review in New bot wraps within the card. The name uses a full row and both actions stay inside the sheet. At 390 px the actions share a row.

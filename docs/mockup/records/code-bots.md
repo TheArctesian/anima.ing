@@ -63,3 +63,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `f9bede8b7b93955384f633ca30f187edd03051c9` (2026-12-28, IT-3), by source, after a merge of `dev`. The files that changed after the line above are those of this branch, compared in its own lines above. `dev` changed none of them, and the screens that it changed have its own lines.
 
 - Compared: `bbca5982d3f929e169b8283f04219559b2e6c42d` (2026-12-28, DS-10). Compared the hub runner status with the phone Integrations flow. At 320 px in synthetic WebKit the masked response and Finish sign-in are visible above the navigation bar. On expiry the field disappears, leaving the explanation and Sign in action above the runner details. Retrying creates an empty field.
+
+- Compared: `f3233ff5d139bf7a867bd831547a5fa67f165f3f` (2026-12-29, DS-10). Compared the version 9 draft and New bot form with the compact WebKit conversation. At 600 px the name, schedule and instructions travel into the form. Cancel returns to the same draft without making a bot.
