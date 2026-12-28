@@ -93,6 +93,10 @@
     .does { white-space: normal; overflow-wrap: anywhere; }
   }
 
+  @container phone-thread (inline-size < 14rem) {
+    .draft { padding-inline: var(--space-2); }
+  }
+
   .end {
     flex: none;
     max-inline-size: 100%;

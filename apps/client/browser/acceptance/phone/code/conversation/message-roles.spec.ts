@@ -1,3 +1,4 @@
+import type { Page, TestInfo } from '@playwright/test';
 import { expect, test } from '../../../../test-hub';
 import { installDesktopShell } from '../../../../gallery/threads/desktop-shell';
 import { ANDROID, expectPhoneFrame, IPHONE } from '../../../../gallery/code-phone/phone-frame';
@@ -23,6 +24,36 @@ const entries = [
   { sequence: '1', content: { change: 'prompt', text: prompt, source: 'person' } },
   ...events.map((event, index) => ({ sequence: String(index + 2), content: { change: 'said', event } })),
 ];
+
+async function checkSchedule(page: Page, info: TestInfo, width: number) {
+  const form = page.getByRole('dialog', { name: 'New bot' });
+  await expect(form.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue(name);
+  await expect(form).toHaveCSS('opacity', '1');
+  await page.screenshot({ path: info.outputPath('review.png'), scale: 'css', animations: 'disabled' });
+  await expect(form).toBeInViewport({ ratio: 1 });
+  const cancel = form.getByRole('button', { name: 'Cancel', exact: true });
+  await expect(cancel).toBeInViewport({ ratio: 1 });
+  await expect(form.getByRole('button', { name: 'Create', exact: true })).toBeInViewport({ ratio: 1 });
+  const body = form.locator('.body');
+  expect(await body.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+  expect(await form.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+  const zone = form.getByRole('textbox', { name: 'Time zone' });
+  await expect(zone).toHaveValue('Europe/London');
+  await zone.scrollIntoViewIfNeeded();
+  await expect(zone).toBeInViewport({ ratio: 1 });
+  expect(await zone.evaluate(input => input.scrollWidth <= input.clientWidth + 1)).toBe(true);
+  await page.screenshot({ path: info.outputPath('schedule.png'), scale: 'css' });
+  await page.setViewportSize({ width: 844, height: 320 });
+  await zone.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath('landscape.png'), scale: 'css', animations: 'disabled' });
+  await expect(zone).toBeInViewport({ ratio: 1 });
+  await expect(cancel).toBeInViewport({ ratio: 1 });
+  await expect(form.getByRole('button', { name: 'Create', exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(zone).toHaveValue('Europe/London');
+  if (width === 600) await cancel.press('Enter');
+  else await cancel.tap();
+  await expect(form).toBeHidden();
+}
 
 for (const [width, theme, scale, userAgent] of [
   [320, 'dark', 200, ANDROID], [390, 'light', 100, IPHONE], [600, 'dark', 100, ANDROID],
@@ -67,20 +98,8 @@ for (const [width, theme, scale, userAgent] of [
       await page.screenshot({ path: info.outputPath('draft.png'), scale: 'css' });
       if (width === 600) await review.press('Enter');
       else await review.tap();
-      const form = page.getByRole('dialog', { name: 'New bot' });
-      await expect(form.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue(name);
-      await expect(form).toHaveCSS('opacity', '1');
-      await page.screenshot({ path: info.outputPath('review.png'), scale: 'css', animations: 'disabled' });
-      await expect(form).toBeInViewport({ ratio: 1 });
-      const cancel = form.getByRole('button', { name: 'Cancel', exact: true });
-      await expect(cancel).toBeInViewport({ ratio: 1 });
-      await expect(form.getByRole('button', { name: 'Create', exact: true })).toBeInViewport({ ratio: 1 });
-      const body = form.locator('.body');
-      expect(await body.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
-      expect(await form.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
-      if (width === 600) await cancel.press('Enter');
-      else await cancel.tap();
-      await expect(form).toBeHidden();
+      await checkSchedule(page, info, width);
+      if (width === 600) await expect(review).toBeFocused();
       await expect(card).toContainText(name);
       expect(watch.pageErrors).toEqual([]);
     });
