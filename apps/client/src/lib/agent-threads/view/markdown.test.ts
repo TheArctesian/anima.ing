@@ -59,3 +59,11 @@ it('keeps incomplete labelled code streaming and rejects backticks in backtick i
   expect(markdownBlocks('~~~ts title="file.ts"\n<b>')).toEqual([{ kind: 'code', language: 'ts', text: '<b>', unterminated: true }]);
   expect(markdownBlocks('```ts title=`file`')[0]?.kind).toBe('paragraph');
 });
+
+it('allows backticks in tilde fence titles without consuming the next paragraph', () => {
+  const reply = ['~~~ts title="use `id`" {1}', 'const id = 4;', '~~~', 'Done.'].join('\n');
+  expect(markdownBlocks(reply)).toEqual([
+    { kind: 'code', language: 'ts', text: 'const id = 4;' },
+    { kind: 'paragraph', inline: [{ kind: 'text', text: 'Done.' }] },
+  ]);
+});

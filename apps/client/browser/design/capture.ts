@@ -1,5 +1,5 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { webkit, type BrowserContext, type Page } from '@playwright/test';
+import { webkit, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { expectPhoneFrame } from '../gallery/code-phone/phone-frame';
 import { PAGE_ORIGIN } from './ports';
 
@@ -100,7 +100,6 @@ const PAGES = 5;
 interface Shot { readonly file: string; readonly name: string; readonly size: string; readonly theme: string; readonly width: number; readonly height: number; readonly text: string; readonly problem?: string }
 const shots: Shot[] = [];
 const failures: { size: string; theme: string; name: string; problem: string }[] = [];
-const browser = await webkit.launch();
 
 /** The picture once two in a row are the same: a busy computer can still be drawing or fading a page in. */
 async function still(page: Page): Promise<Buffer> {
@@ -116,9 +115,10 @@ async function still(page: Page): Promise<Buffer> {
 
 async function shoot(context: BrowserContext, size: keyof typeof SIZES, theme: string, { name, path, hub, act }: View): Promise<void> {
   const { width, height: least } = SIZES[size];
-  const page = await context.newPage();
+  let page: Page | undefined;
   let problem: string | undefined;
   try {
+    page = await context.newPage();
     if (hub !== undefined) await page.route('**/graphql', async (route) => {
       if (hub === 'away') await route.abort();
       if (hub === 'fails') await route.fulfill({ json: { data: null, errors: [{ message: 'The hub could not read its database.', extensions: { code: 'INTERNAL' } }] } });
@@ -147,29 +147,46 @@ async function shoot(context: BrowserContext, size: keyof typeof SIZES, theme: s
   } catch (error) {
     failures.push({ size, theme, name, problem: String(error) });
   } finally {
-    await page.close();
+    await page?.close().catch((error: unknown) => {
+      failures.push({ size, theme, name, problem: 'Closing page failed. ' + String(error) });
+    });
   }
 }
 
-async function capture(size: keyof typeof SIZES, theme: 'light' | 'dark'): Promise<void> {
+async function capture(browser: Browser, views: readonly View[], size: keyof typeof SIZES, theme: 'light' | 'dark'): Promise<void> {
   const phone = size === 'phone';
   const context = await browser.newContext({
     viewport: SIZES[size], colorScheme: theme, reducedMotion: 'reduce', deviceScaleFactor: phone ? 2 : 1.5,
     ...(phone ? { userAgent: IPHONE, hasTouch: true, isMobile: true } : {}),
   });
-  context.setDefaultTimeout(8000);
-  await context.addInitScript((chosen) => { localStorage.setItem('anima.theme', chosen); }, theme);
-  mkdirSync(`${folder}/${size}-${theme}`, { recursive: true });
-  const waiting = VIEWS.filter(({ name, on }) => (on === undefined || on === size) && (only === undefined || new RegExp(only).test(name)));
-  await Promise.all(Array.from({ length: PAGES }, async () => {
-    for (let view = waiting.shift(); view !== undefined; view = waiting.shift()) await shoot(context, size, theme, view);
-  }));
-  await context.close();
+  try {
+    context.setDefaultTimeout(8000);
+    await context.addInitScript((chosen) => { localStorage.setItem('anima.theme', chosen); }, theme);
+    mkdirSync(`${folder}/${size}-${theme}`, { recursive: true });
+    const waiting = views.filter(({ on }) => on === undefined || on === size);
+    await Promise.all(Array.from({ length: PAGES }, async () => {
+      for (let view = waiting.shift(); view !== undefined; view = waiting.shift()) await shoot(context, size, theme, view);
+    }));
+  } finally {
+    await context.close();
+  }
 }
 
 const THEMES = (process.env.DESIGN_THEMES ?? 'light,dark').split(',') as ('light' | 'dark')[];
-for (const theme of THEMES) for (const size of ['desktop', 'phone'] as const) await capture(size, theme);
-await browser.close();
+mkdirSync(folder, { recursive: true });
+try {
+  const filter = only === undefined ? undefined : new RegExp(only);
+  const views = VIEWS.filter(({ name }) => !filter || filter.test(name));
+  if (views.length === 0) throw new Error('No views matched the requested filter.');
+  const browser = await webkit.launch();
+  try {
+    for (const theme of THEMES) for (const size of ['desktop', 'phone'] as const) await capture(browser, views, size, theme);
+  } finally {
+    await browser.close();
+  }
+} catch (error) {
+  failures.push({ size: 'all', theme: 'all', name: only ?? 'all', problem: String(error) });
+}
 writeFileSync(`${folder}/shots-${THEMES.join('-')}.json`, JSON.stringify(shots, null, 1));
 for (const shot of shots) {
   const { size, theme, name, problem } = shot;
