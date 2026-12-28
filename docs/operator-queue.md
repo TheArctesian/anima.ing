@@ -39,7 +39,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients and site operations | Operator: the check in WorkOS that the Apple method is on for the production client (R-702, OD-M10 (a)); HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md. OD-M9 and OD-M10 of mobile-plan.md Section 3 are decided (R-726: the link now, the gateway later as a second path; R-702: Apple on the account page; R-701: "Delete account" in Settings opens the delete page of the site, task M3-11). Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is In progress: it is built in `dev`, and its device acceptance is open. The claim of M5-7 (2026-11-18, branch `mobile/fdroid-plan`) is stale: the branch has 8 commits that are not in `dev` and no commit after 2026-11-18. The operator decides if the claim stays. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Site operations wait for rows 4.4 to 4.8. The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (258)
+## 2. Open decisions (273)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -178,6 +178,11 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-THR126 | Should STO-001 name the shared project folder of AXT-054 as a bounded exception, limited by the size of a hosted folder that AXT-054 leaves to the hosted offeri… | Open. Recommendation: yes. STO-001 (R-675) keeps bulk data off the hub's disk; AXT-055 (R-714) needs a live directory on the hub's disk because the hub syncs a… | [proposals/agent-threads.md](proposals/agent-threads.md) |
 | OD-THR127 | Should the last sentence of THR-023 ("Under OD-THR4 option B the hub asks the daemon ... and does not keep them") be marked as not in force, since R-292 decided… | Open. Recommendation: yes, as an editorial fix. It changes no behaviour: THR-012 as changed already governs. | [proposals/agent-threads.md](proposals/agent-threads.md) |
 | OD-THR160 | Is the wall of the daemon around a run on the one-click hub (TH220, R-782) enough, or does the run need an account of its own? | Open. The operator decides. Until then, TH220 is built as A and K12 Section 14 says that it is not a boundary. Both options need administrator rights on Ubuntu… | [proposals/agent-threads.md](proposals/agent-threads.md) |
+| OD-THR163 | After how many failures in a row does the hub pause a bot (THR-297)? | Open | [proposals/agent-threads.md](proposals/agent-threads.md) |
+| OD-THR164 | When does the loop of a pull request run by itself (THR-306 to THR-310)? | Open | [proposals/agent-threads.md](proposals/agent-threads.md) |
+| OD-THR165 | What occurs when a commit seems to have a secret (THR-314)? | Open | [proposals/agent-threads.md](proposals/agent-threads.md) |
+| OD-THR166 | Which agent does a review (THR-328)? | Open | [proposals/agent-threads.md](proposals/agent-threads.md) |
+| OD-THR167 | Can a review go to GitHub (THR-335)? | Open | [proposals/agent-threads.md](proposals/agent-threads.md) |
 | OD-SBS1 | Is the heavy line something that the agent asks for, or is it automatic? | Open | [proposals/agents-side-by-side.md](proposals/agents-side-by-side.md) |
 | OD-SBS2 | What does a warning do? | Open | [proposals/agents-side-by-side.md](proposals/agents-side-by-side.md) |
 | OD-SBS3 | How many heavy commands can run at one time? | Open | [proposals/agents-side-by-side.md](proposals/agents-side-by-side.md) |
@@ -211,6 +216,9 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-GOA3 | Can an agent start a goal for its own child thread? | Open | [proposals/goals-with-proof.md](proposals/goals-with-proof.md) |
 | OD-GOA4 | What occurs when the agent changed the tests? | Open | [proposals/goals-with-proof.md](proposals/goals-with-proof.md) |
 | OD-GOA5 | Does a goal continue by itself after a restart? | Open | [proposals/goals-with-proof.md](proposals/goals-with-proof.md) |
+| OD-GOA6 | Can a second agent stop a goal (GOA-030 to GOA-032)? | Open | [proposals/goals-with-proof.md](proposals/goals-with-proof.md) |
+| OD-GOA7 | Which program is the checker? | Open | [proposals/goals-with-proof.md](proposals/goals-with-proof.md) |
+| OD-GOA8 | Is the separate checker on by default? | Open | [proposals/goals-with-proof.md](proposals/goals-with-proof.md) |
 | HM-D12 | What must the phone app have before a phone can use "Sign in"? | Build M5-1 with M3-1. Not ruled. | [proposals/hosted-mode.md](proposals/hosted-mode.md) |
 | HM-D31 | Before the first move (HMD-079), does task HM-T44 test two relay nodes of one region on one host against the advice of upstream? | Yes. Test it in HM-T44, and keep HM-D23 unless the test fails. The test on the pool host itself is not done. | [proposals/hosted-mode.md](proposals/hosted-mode.md) |
 | HM-D33 | After a hub went back from a new relay (HMD-081), when does it try that relay again, if its link is still given it? | Open. Recommendation: keep one announce period. [NEEDS CLARIFICATION] | [proposals/hosted-mode.md](proposals/hosted-mode.md) |
@@ -226,6 +234,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-AIN3 | Can an agent with your login change an instruction from the command line? | Open | [proposals/layered-instructions.md](proposals/layered-instructions.md) |
 | OD-AIN4 | Does `anima ssh` print the device instructions for you too? | Open | [proposals/layered-instructions.md](proposals/layered-instructions.md) |
 | OD-AIN5 | Do agents that you start outside Anima.ing get the instructions? | Open | [proposals/layered-instructions.md](proposals/layered-instructions.md) |
+| OD-AIN6 | Can an agent propose a rule after you gave the same correction two times? | Open | [proposals/layered-instructions.md](proposals/layered-instructions.md) |
 | OD-LTL1 | Can the code of an agent run in a sandbox inside Anima.ing? | Open | [proposals/live-tools.md](proposals/live-tools.md) |
 | OD-LTL2 | Where is a tool kept? | Open | [proposals/live-tools.md](proposals/live-tools.md) |
 | OD-LTL3 | Can a button send a message to the agent with no second press? | Open | [proposals/live-tools.md](proposals/live-tools.md) |
@@ -262,6 +271,12 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-UND6 | Is a rehearsal an offer or a condition? | Open | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) |
 | OD-UND7 | Where does the data of a rehearsal come from? | Open | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) |
 | OD-UND8 | Can the spike UR8 rent machines on your own cloud account? | Open | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) |
+| OD-WKS1 | Can a workstream merge by itself at some later level? | Open | [proposals/workstreams.md](proposals/workstreams.md) |
+| OD-WKS2 | What is the name? | Open | [proposals/workstreams.md](proposals/workstreams.md) |
+| OD-WKS3 | Can there be a later level at which the lead starts work that you did not accept? | Open | [proposals/workstreams.md](proposals/workstreams.md) |
+| OD-WKS4 | Where is the page? | Open | [proposals/workstreams.md](proposals/workstreams.md) |
+| OD-WKS5 | Do the agents of a workstream share notes other than the brief and the decisions? | Open | [proposals/workstreams.md](proposals/workstreams.md) |
+| OD-WKS6 | Do you want the trial WK0 before anything is built? | Open | [proposals/workstreams.md](proposals/workstreams.md) |
 | OD-HOST-129 | C: the copy in the place, and a kind `media` that the copy before an update leaves out | Agree, with F11. The row must also name HOST-054 (R-658) as changed, because HOST-054 names `copies/` of the folder of the application and lists the kinds that… | [research/hosting/h326-design-review.md](research/hosting/h326-design-review.md) |
 | OD-HOST-130 | B: the administrator names the owner, the hub fills `PUID` and `PGID` | Agree, with F15 and the layout of F8. | [research/hosting/h326-design-review.md](research/hosting/h326-design-review.md) |
 | OD-HOST-131 | A: no move in this version | Agree. A move is a switch of live data, which H192 owns. | [research/hosting/h326-design-review.md](research/hosting/h326-design-review.md) |
@@ -302,7 +317,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-PAL3 | What does the palette show before a letter is typed? | The pages, then the devices that need a look, at most 8 rows. | [work-items/device-manager/PAL-1.md](work-items/device-manager/PAL-1.md) |
 | OD-PAL4 | What is there on a phone, and in the bar that is collapsed to icons? | On a phone: no field and no shortcut; the Devices page keeps its own search. In the collapsed bar: one icon button with the same accessible name. | [work-items/device-manager/PAL-1.md](work-items/device-manager/PAL-1.md) |
 
-## 3. Documents that wait for an approval (45)
+## 3. Documents that wait for an approval (46)
 
 | Document | Kind | State |
 | --- | --- | --- |
@@ -351,6 +366,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 | [proposals/temporary-permission.md](proposals/temporary-permission.md) | Proposal | Draft |
 | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) | Proposal | Draft |
+| [proposals/workstreams.md](proposals/workstreams.md) | Proposal | Draft |
 
 ## 4. Checks that only the operator can do (507)
 
