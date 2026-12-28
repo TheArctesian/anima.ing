@@ -38,6 +38,7 @@ for (const width of [320, 390]) {
     await expect(row).toBeVisible();
     await page.screenshot({ path: info.outputPath('snoozed.png'), scale: 'css' });
     await expect(row).toBeInViewport({ ratio: 1 });
+    expect(await row.locator('strong').evaluate(title => title.scrollWidth <= title.clientWidth)).toBe(true);
     const bar = await nav.evaluate(element => element.getBoundingClientRect().top);
     expect(await row.evaluate(link => link.getBoundingClientRect().bottom)).toBeLessThanOrEqual(bar);
     if (width === 390) expect(await toggle.evaluate(button => button.getBoundingClientRect().top)).toBe(start);
