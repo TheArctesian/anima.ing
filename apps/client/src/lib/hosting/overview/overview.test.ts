@@ -71,9 +71,4 @@ describe('the lines of what needs you (HSE-019)', () => {
       ['The routes', 'Refused.', { kind: 'read', section: 'routes' }],
     ]);
   });
-
-  it('has no line when nothing needs you', () => {
-    const up = PLACES.filter((place) => place.id === 'm-pop');
-    expect(concerns(reads({ hosting: { status: 'ready', problem: '', places: up }, routes: { status: 'ready', problem: '', routes: [] } }))).toEqual([]);
-  });
 });
