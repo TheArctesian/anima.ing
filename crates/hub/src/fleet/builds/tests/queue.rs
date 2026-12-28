@@ -1,8 +1,8 @@
 //! The job rules: state changes, the lease and its end, platform match (BLD-003 to BLD-010).
 
 use super::{BUILDER, builder, queued_job, seconds, start};
-use crate::fleet::builds::Report;
 use crate::fleet::builds::{
+    BuildJob, Report,
     model::{Arch, JobState, Os, Platform, Target},
     queue::{self, Refusal, STOPPED_REASON},
 };
@@ -16,7 +16,7 @@ fn says(state: Option<JobState>, reason: &str) -> Report {
     }
 }
 
-fn claimed() -> crate::fleet::builds::BuildJob {
+fn claimed() -> BuildJob {
     queue::claim(&queued_job(), &builder(BUILDER), start())
 }
 
@@ -140,6 +140,12 @@ fn bld_008_only_a_queued_job_can_be_cancelled() {
     assert_eq!(cancelled.state, JobState::Cancelled);
     assert_eq!(cancelled.times.cancelled, Some(seconds(5)));
     assert!(queue::cancel(&claimed(), seconds(5)).is_err());
+    // The hub publishes an uploading job itself (D-25).
+    let uploading = BuildJob {
+        state: JobState::Uploading,
+        ..claimed()
+    };
+    assert!(queue::cancel(&uploading, seconds(5)).is_err());
     assert!(queue::cancel(&cancelled, seconds(6)).is_err());
 }
 

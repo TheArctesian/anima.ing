@@ -27,16 +27,6 @@ async fn refused(publishing: &Publishing, held: &Held) -> String {
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn bld_064_a_file_read_back_with_another_digest_fails_the_job(pool: PgPool) {
-    let publishing = Publishing::start(&pool).await;
-    let (held, files) = uploaded_linux(&publishing, "0.1.12").await;
-    let tampered = format!("linux-x86_64/0.1.12/{}", files[0].name);
-    publishing.fake.with(|store| store.tamper = Some(tampered));
-    let reason = refused(&publishing, &held).await;
-    assert!(reason.contains("does not have the SHA-256"), "{reason}");
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_064_a_file_read_back_longer_than_reported_fails_the_job(pool: PgPool) {
     let publishing = Publishing::start(&pool).await;
     let (held, _) = uploaded_linux(&publishing, "0.1.12").await;

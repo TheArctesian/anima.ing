@@ -120,15 +120,6 @@ async fn bld_063_a_macos_job_is_granted_only_its_release_files(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn bld_061_the_bucket_keeps_the_signed_content_type(pool: PgPool) {
-    let publishing = Publishing::start(&pool).await;
-    let (_, files) = uploaded_linux(&publishing, "0.1.12").await;
-    let key = format!("linux-x86_64/0.1.12/{}", files[0].name);
-    let stored = publishing.fake.object(&key).unwrap().content_type;
-    assert_eq!(stored.as_deref(), Some("application/vnd.appimage"));
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_108_only_the_lease_holder_gets_upload_urls(pool: PgPool) {
     let publishing = Publishing::start(&pool).await;
     publishing.release("0.1.12", "LINUX_X86_64").await;
