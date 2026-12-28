@@ -95,6 +95,11 @@ async function readDraft(input: Locator) {
   await page.keyboard.press('End');
   await expect.poll(position).toMatchObject({ last: true, clear: true });
   await page.screenshot({ path: test.info().outputPath('end.png'), scale: 'css' });
+  // End can scroll or move the caret. From the right edge, Up can land
+  // on the shared wrap offset. Start inside the second word on every OS.
+  const inside = 'Explain ch'.length;
+  await input.evaluate((field: HTMLTextAreaElement, at) => field.setSelectionRange(at, at), inside);
+  await expect.poll(position).toMatchObject({ caret: inside, last: true, clear: true });
   await page.keyboard.press('ArrowUp');
   await expect.poll(async () => (await position()).caret).toBeLessThan('Explain '.length);
   await page.keyboard.press('Home');
