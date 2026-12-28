@@ -138,3 +138,37 @@ test('follow the end through text enlargement only while reading the latest mess
   await expect(end).toBeInViewport();
   expect(watch.pageErrors).toEqual([]);
 });
+
+test('DS-10: a late composer keeps an earlier focused patch and its horizontal position', async ({ page, watch }, info) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  const { reveal } = await openThread(page);
+  const messages = page.getByRole('list', { name: 'Recent messages' });
+  const patch = messages.locator('pre[data-language="diff"]');
+  const last = messages.getByText('The shipping charge is correct for order 23');
+  let offset: number;
+  try {
+    await expect(last).toBeInViewport({ ratio: 0.99 });
+    await page.evaluate(() => document.fonts.ready);
+    await patch.focus();
+    await patch.evaluate(el => {
+      el.scrollIntoView({ block: 'end', behavior: 'instant' });
+      el.closest('.conversation-history')?.scrollBy({ top: 8, behavior: 'instant' });
+      el.scrollLeft = 48;
+    });
+    await expect(patch).toBeFocused();
+    await expect(patch).toBeInViewport({ ratio: 1 });
+    offset = await patch.evaluate(el => el.scrollLeft);
+    expect(offset).toBeGreaterThan(0);
+    await expect(last).not.toBeInViewport();
+    await page.screenshot({ path: info.outputPath('reading.png'), scale: 'css' });
+  } finally {
+    reveal();
+  }
+  await expect(page.getByRole('textbox', { name: 'Follow-up' })).toBeVisible();
+  await expect(patch).toBeFocused();
+  await expect(last).not.toBeInViewport();
+  await page.screenshot({ path: info.outputPath('offered.png'), scale: 'css' });
+  await expect(patch).toBeInViewport({ ratio: 1 });
+  expect(await patch.evaluate(el => el.scrollLeft)).toBe(offset);
+  expect(watch.pageErrors).toEqual([]);
+});
