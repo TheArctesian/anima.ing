@@ -24,6 +24,7 @@
   let planProblem = $state('');
   let retryPlan = $state(false);
   let observed = $state<HTMLParagraphElement>();
+  let outcome = $state<HTMLParagraphElement>();
   let problem = $state('');
   let reading = $state(false);
   let cycle = 0;
@@ -117,20 +118,22 @@
     }
   }
 
-  async function read(id: string): Promise<void> {
+  async function read(id: string, trigger?: HTMLButtonElement): Promise<void> {
     const current = cycle;
     const saved = attempt;
     if (reading || saved?.kind !== 'known' || saved.receipt.id !== id) return;
     reading = true;
     const answer = await store.removal.status(id);
+    if (current === cycle) reading = false;
     if (submissions.get(saved.target.applicationId) === saved && answer.ok && answer.value !== null
       && answer.value.id === id && exact(answer.value, saved.target)) {
-      if (current === cycle) problem = '';
       submissions.set(saved.target.applicationId, { ...saved, receipt: answer.value });
+      if (current !== cycle) return;
+      problem = '';
+      if (trigger === document.activeElement) outcome?.focus();
     } else if (current === cycle) {
       problem = 'The latest state of this receipt is unavailable. Check it again.';
     }
-    if (current === cycle) reading = false;
   }
 </script>
 
@@ -167,7 +170,8 @@
       </label>
     {:else}
       {@const storage = storageMessage(status)}
-      <p class="outcome" role="status">{removalMessage(status)}</p>
+      <p class="outcome" role="status" tabindex="-1" bind:this={outcome}>{removalMessage(status)}</p>
+      {#if problem !== ''}<p class="error" role="alert">{problem}</p>{/if}
       {#if storage !== null}
         {@const unavailable = status.volumes && status.removed?.volumes == null}
         <div class="storage" class:unavailable>
@@ -181,13 +185,13 @@
         <dt>Removal ID</dt><dd><code>{status.id}</code></dd>
       </dl>
     {/if}
-    {#if problem !== ''}<p class="error" role="alert">{problem}</p>{/if}
+    {#if problem !== '' && status === null}<p class="error" role="alert">{problem}</p>{/if}
     {#snippet footer()}
       <FormButton data-autofocus aria-disabled={sending} onclick={close}>{applicationId === null || attempt?.kind === 'unverified' || status !== null ? 'Close' : 'Cancel'}</FormButton>
       {#if applicationId !== null && attempt?.kind !== 'unverified' && status === null}
         <FormButton tone="danger" busy={sending} aria-disabled={!ready} onclick={() => void remove()}>Remove {row.name}</FormButton>
       {:else if status !== null && problem !== ''}
-        <FormButton busy={reading} pendingLabel="Reading receipt" onclick={() => void read(status?.id ?? '')}>Check again</FormButton>
+        <FormButton busy={reading} pendingLabel="Reading receipt" onclick={(event) => void read(status?.id ?? '', event.currentTarget)}>Check again</FormButton>
       {/if}
     {/snippet}
   </Modal>
