@@ -157,3 +157,37 @@ test('move focus from a closing read-only line editor to the review message', as
   await add(review, true);
   await expect(review.getByRole('textbox', { name: 'Message with the review' })).toBeFocused();
 });
+
+for (const collapsed of [false, true]) {
+  test(`cancel a line comment and return to the ${collapsed ? 'collapsed file' : 'original line'} by keyboard`, async ({ page }, info) => {
+    await page.setViewportSize({ width: 900, height: 600 });
+    const review = await openReview(page, collapsed ? 'light' : 'dark');
+    const panel = page.getByRole('region', { name: 'Changes', exact: true });
+    const fileButton = panel.getByRole('button', { name: /^src/u });
+    const line = panel.getByRole('button', { name: 'Comment on new line 1 of ' + path });
+    const editor = review.getByRole('textbox', { name: 'Line comment' });
+    await expect(editor).toBeFocused();
+    await editor.fill(text);
+    if (collapsed) {
+      await fileButton.press('Enter');
+      await expect(line).toBeHidden();
+    }
+    await editor.focus();
+    const tab = info.project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+    await page.keyboard.press(tab);
+    await expect(review.getByRole('button', { name: 'Add comment' })).toBeFocused();
+    await page.keyboard.press(tab);
+    await expect(review.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(review).toBeHidden();
+    const target = collapsed ? fileButton : line;
+    await expect(target).toBeFocused();
+    await expect(target).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: info.outputPath('cancelled.png'), scale: 'css', animations: 'disabled' });
+    if (collapsed) await page.keyboard.press('Enter');
+    await line.press('Enter');
+    await expect(editor).toBeFocused();
+    await expect(editor).toHaveValue('');
+    expect(await page.evaluate(() => Reflect.get(window, '__reviewActions') as unknown[])).toEqual([]);
+  });
+}

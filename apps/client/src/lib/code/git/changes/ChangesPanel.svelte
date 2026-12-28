@@ -44,7 +44,7 @@
   const { scope, turns, changes, checkpoint, worktree, phase = 'ready', failure, singleFile = false, viewed, comments = [], reviewing = false, onReview, saving, markProblem, onViewed, onHunk, contextMessage = '', actions, onScope, onRefresh }: Props = $props();
   const descriptionId = $props.id();
   const changedWords = 'This file changed since you marked it Viewed.';
-  let anchor = $state<CommentAnchor | null>(null);
+  let edit = $state.raw<{ anchor: CommentAnchor; restore: () => void } | null>(null);
   let wrap = $state(false);
   let closed = $state<readonly string[]>([]);
   let expanded = $state<string | null>(null);
@@ -125,9 +125,9 @@
 -->
 <section class="panel" aria-label="Changes">
   <ChangesToolbar {scope} {turns} {changes} {phase} {wrap} {finding} {query} {find}
-    onScope={(chosen) => { index = 0; expanded = null; anchor = null; onScope(chosen); }}
+    onScope={(chosen) => { index = 0; expanded = null; edit = null; onScope(chosen); }}
     onWrap={() => { wrap = !wrap; }}
-    onRefresh={() => { expanded = null; anchor = null; onRefresh(); }}
+    onRefresh={() => { expanded = null; edit = null; onRefresh(); }}
     onFind={() => { finding = true; }} onCloseFind={closeFind} onQuery={setQuery} onStep={step} />
 
   <div class="banners">
@@ -148,7 +148,8 @@
 
   <div class="body" bind:this={body}>
     {#if phase === 'ready' && scope.scope !== 'uncommitted' && onReview !== undefined}
-      {#key key(scope)}<ReviewComments {scope} {comments} {anchor} busy={reviewing} onApply={onReview} onClose={() => { anchor = null; }} />{/key}
+      {#key key(scope)}<ReviewComments {scope} {comments} anchor={edit?.anchor ?? null} busy={reviewing} onApply={onReview}
+        onClose={(reason) => { if (reason === 'cancelled') edit?.restore(); edit = null; }} />{/key}
     {/if}
     {#if phase === 'loading' && changes === undefined}
       <p class="center" role="status">Loading changes...</p>
@@ -165,41 +166,45 @@
         {@const mark = marks.get(file.path)}
         {@const description = `${descriptionId}-${String(index)}`}
         <article>
-          <div class="file-band"><h3>
-            <button type="button" class="file" aria-expanded={open} onclick={() => { toggle(file.path); }}>
-              <span class="turn" class:open><GitIcon name="chevron-right" /></span>
-              <span class="path" title={file.path}>{file.old_path === undefined ? file.path : `${file.old_path} → ${file.path}`}</span>
-              <span class="kind">{file.kind}</span>
-              <Counts additions={file.additions} deletions={file.deletions} />
-            </button>
-          </h3>
-          {#if mark !== undefined && onViewed !== undefined}
-            <label class="viewed">
-              <input type="checkbox" checked={mark.state === 'viewed'} disabled={reviewing || saving !== undefined}
-                aria-label={`Viewed ${file.path}`} aria-describedby={mark.state === 'changed' ? description : undefined}
-                onchange={(event) => {
-                  const next = event.currentTarget.checked;
-                  event.currentTarget.checked = mark.state === 'viewed';
-                  onViewed(mark, next);
-                }} />
-              Viewed
-            </label>
-            {#if mark.state === 'changed'}
-              <span class="changed" title={changedWords}>Changed</span>
-              <span class="said" id={description}>{changedWords}</span>
+          {#snippet fileHeading()}
+            <div class="file-band"><h3>
+              <button type="button" class="file" aria-expanded={open} onclick={() => { toggle(file.path); }}>
+                <span class="turn" class:open><GitIcon name="chevron-right" /></span>
+                <span class="path" title={file.path}>{file.old_path === undefined ? file.path : `${file.old_path} → ${file.path}`}</span>
+                <span class="kind">{file.kind}</span>
+                <Counts additions={file.additions} deletions={file.deletions} />
+              </button>
+            </h3>
+            {#if mark !== undefined && onViewed !== undefined}
+              <label class="viewed">
+                <input type="checkbox" checked={mark.state === 'viewed'} disabled={reviewing || saving !== undefined}
+                  aria-label={`Viewed ${file.path}`} aria-describedby={mark.state === 'changed' ? description : undefined}
+                  onchange={(event) => {
+                    const next = event.currentTarget.checked;
+                    event.currentTarget.checked = mark.state === 'viewed';
+                    onViewed(mark, next);
+                  }} />
+                Viewed
+              </label>
+              {#if mark.state === 'changed'}
+                <span class="changed" title={changedWords}>Changed</span>
+                <span class="said" id={description}>{changedWords}</span>
+              {/if}
             {/if}
-          {/if}
-          </div>
+            </div>
+          {/snippet}
+          {#if !open || file.binary === true}{@render fileHeading()}{/if}
           {#if open}
             {#if file.binary === true}
               <p class="center">Binary file</p>
             {:else}
-              <PatchView path={file.path} patch={file.patch} {wrap} match={current}
+              {@const patch = file.patch}
+              <PatchView {fileHeading} {body} path={file.path} {patch} {wrap} match={current}
                 onHunk={onHunk === undefined ? undefined : (hunk, text) => onHunk(file.path, hunk, text)}
-                onComment={mark !== undefined && file.patch !== undefined && onReview !== undefined ? (side, line) => {
-                  if (file.patch !== undefined) {
-                    anchor = { id: crypto.randomUUID(), path: file.path, proof: mark.proof, patch: file.patch, side, line };
-                  }
+                onComment={mark !== undefined && patch !== undefined && onReview !== undefined ? (side, line, trigger) => {
+                  const fileButton = trigger.closest('article')?.querySelector<HTMLButtonElement>('button.file');
+                  const anchor = { id: crypto.randomUUID(), path: file.path, proof: mark.proof, patch, side, line };
+                  edit = { anchor, restore: () => (trigger.isConnected ? trigger : fileButton)?.focus() };
                 } : undefined}
               />
             {/if}
@@ -259,10 +264,10 @@
   }
 
   .file-band {
+    /* Keep the clickable file clear of the panel and window resize edges. */
+    padding-inline: var(--space-2);
     display: flex;
     align-items: center;
-    position: sticky;
-    inset-block-start: 0;
     margin: 0;
     background: var(--surface-base);
   }
@@ -295,7 +300,7 @@
     gap: var(--space-2);
     inline-size: 100%;
     min-block-size: var(--git-row);
-    padding-inline: var(--space-3);
+    padding-inline: var(--space-1);
     border: 0;
     background: none;
     color: inherit;
