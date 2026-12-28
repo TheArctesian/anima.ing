@@ -104,3 +104,37 @@ test.describe('Android', () => {
   test.use({ userAgent: ANDROID });
   checkDiff(360);
 });
+
+test('follow the end through text enlargement only while reading the latest message', async ({ page, watch }, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { reveal } = await openThread(page);
+  reveal();
+  const input = page.getByRole('textbox', { name: 'Follow-up' });
+  const messages = page.getByRole('list', { name: 'Recent messages' });
+  const jump = page.getByRole('button', { name: /Jump to latest message/u });
+  const end = page.locator('.conversation-history .latest');
+  await expect(input).toBeVisible();
+  await expect(end).toBeInViewport();
+  await input.fill(DRAFT);
+  const resize = async (percent: number) => {
+    await page.evaluate(async size => {
+      document.documentElement.style.fontSize = String(size) + '%';
+      await document.fonts.ready;
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    }, percent);
+  };
+  await resize(150);
+  await expect(end).toBeInViewport();
+  await expect(jump).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath('following.png'), scale: 'css' });
+  await messages.locator('pre').evaluate(el => el.scrollIntoView({ block: 'center' }));
+  await expect(jump).toBeVisible();
+  await resize(200);
+  await expect(end).not.toBeInViewport();
+  await expect(jump).toBeVisible();
+  await expect(input).toHaveValue(DRAFT);
+  await page.screenshot({ path: info.outputPath('earlier.png'), scale: 'css' });
+  await jump.tap();
+  await expect(end).toBeInViewport();
+  expect(watch.pageErrors).toEqual([]);
+});

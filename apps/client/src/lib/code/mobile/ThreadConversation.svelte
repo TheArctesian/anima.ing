@@ -69,20 +69,22 @@
     return () => observer.disconnect();
   });
 
-  // The computer can offer a composer after the transcript opens, shrinking
-  // the reading area. Keep the end visible only if the reader was there.
+  // A late composer or larger text can move the end. Compare with the
+  // previous scroll range before the transcript and viewport both reflow.
   $effect(() => {
-    const history = latest?.closest<HTMLElement>('.conversation-history');
-    if (!history || embedded || typeof ResizeObserver === 'undefined') return;
-    let height = history.clientHeight;
+    const transcript = latest?.parentElement;
+    const history = transcript?.closest<HTMLElement>('.conversation-history');
+    if (!history || !transcript || embedded || typeof ResizeObserver === 'undefined') return;
+    let bottom = history.scrollHeight - history.clientHeight;
     const resize = new ResizeObserver(() => {
-      const previous = height;
-      height = history.clientHeight;
-      if (height < previous && seen === null && history.scrollTop + previous >= history.scrollHeight - 1) {
-        history.scrollTop = history.scrollHeight;
+      const previous = bottom;
+      bottom = history.scrollHeight - history.clientHeight;
+      if (bottom > previous && seen === null && history.scrollTop >= previous - 1) {
+        history.scrollTop = bottom;
       }
     });
     resize.observe(history);
+    resize.observe(transcript);
     return () => resize.disconnect();
   });
 
