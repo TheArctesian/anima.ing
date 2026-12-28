@@ -16,6 +16,7 @@ export class ThreadsStore {
   threadProblem = $state<string | null>(null);
   chosen = $state<string | null>(null);
   loadingThread = $state(false);
+  private opening = 0;
   /** Shown until the runner shows it. */
   sent = $state<SentPrompt | null>(null);
   /** A turn that ended needs the person until the thread is opened (THR-055). */
@@ -84,6 +85,9 @@ export class ThreadsStore {
 
   /** A thread the runner just `started` has no session file yet, so its row is read from the runner instead. */
   async open(id: string, started = false, sent: Omit<SentPrompt, 'thread'> | null = null): Promise<void> {
+    // Returning to the same file can start a fresh read while its previous retry is still pending.
+    const opening = ++this.opening;
+    this.loadingThread = false;
     this.chosen = id;
     if (sent !== null) this.sent = { thread: id, ...sent };
     this.markSeen(id);
@@ -96,14 +100,14 @@ export class ThreadsStore {
     this.loadingThread = true;
     try {
       const thread = await this.shell.read(id);
-      if (this.chosen !== id) return;
+      if (this.opening !== opening || this.chosen !== id) return;
       this.thread = thread;
     } catch (reason) {
-      if (this.chosen !== id) return;
+      if (this.opening !== opening || this.chosen !== id) return;
       this.thread = null;
       this.threadProblem = reason instanceof Error ? reason.message : 'The thread could not be read.';
     } finally {
-      if (this.chosen === id) this.loadingThread = false;
+      if (this.opening === opening) this.loadingThread = false;
     }
   }
 }

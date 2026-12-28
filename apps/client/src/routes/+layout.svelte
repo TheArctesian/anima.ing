@@ -160,8 +160,11 @@
 {#if shell !== null && showsSignedOutPage(page.url)}
   <!-- Before sign-in the window shows the page alone: no bar, no sessions, no hub status (NAV-009). -->
   <div class="bare">
-    <div class="drag" data-tauri-drag-region></div>
-    <WindowStrip bare />
+    {#if capabilities().overlayTitleBar}
+      <div class="drag" data-tauri-drag-region></div>
+    {:else if capabilities().framelessWindow}
+      <WindowStrip bare />
+    {/if}
     <main>{@render routeContent()}</main>
   </div>
 {:else if shell !== null}
@@ -183,8 +186,11 @@
       oncollapse={(next) => folding.toggle(next)}
     />
     <!-- On a Mac the strip above the page moves the window. -->
-    <div class="drag" data-tauri-drag-region></div>
-    <WindowStrip />
+    {#if capabilities().overlayTitleBar}
+      <div class="drag" data-tauri-drag-region></div>
+    {:else if capabilities().framelessWindow}
+      <WindowStrip />
+    {/if}
     <main data-shell-shift>
       <SessionTabs />
       <div class="stage">

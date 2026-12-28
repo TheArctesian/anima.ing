@@ -135,3 +135,13 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `e446774f10d2dcd4fe2fdcc1ad80a5f82569aa5e` (2026-12-28, DS-07 and DS-14). Rechecked the Devices v2 search and Sort examples after merging the menu fix. WebKit at 800 px shows the dark menu covering the device rows. At 320 px with doubled text and the keyboard present, Search and Add stay on one row above No devices match and Clear filters. The light 390 px view also keeps the controls reachable. All 14 menu gallery cases and 24 search and keyboard cases passed.
 - Compared: `c1c44664b72d3c6b8ff732ba4dad65e6ba5b9e45` (2026-12-28, IT-3), by source, after a merge of `dev`. The files that changed after the line above are those of this branch, compared in its own lines above. `dev` changed none of them, and the screens that it changed have their own lines.
+
+- Compared: `afdcb476146e5987a8b6a74e6d28730235ec9f45` (2026-12-28, NAV-005). Compared frames 1 and 2 with the populated device list at 1280 px in dark and light WebKit. Search, Add device and the rows remain visible alongside the expanded sidebar and the collapsed rail. This comparison covers navigation and inventory layout. The globe was still drawing in the first capture.
+
+- Compared: `2e298e665814784d7f99138020d1008944af9195` (2026-12-28, NAV-005). Compared the Devices list and map beside the expanded and collapsed Mac sidebar in WebKit. The list keeps Search and Add device in the panel and the sidebar toggle stays clear of the list.
+
+- Compared: `01fc109199bc7f76c6d768b644d039e746d32527` (2026-12-28, MOB-015). Compared the connection icons at the end of each row with Firefox at 320 px and doubled text. The phone puts the actions below the name. With the list filtered to gpu-box, the focus outline around SSH or VNC clears the bottom navigation. Only the scroll position changes.
+
+- Compared: `e472f751ce4430326602e1c18510ab14d2c39a08` (2026-12-28, MOB-015). Compared the device row actions after the navigation change in WebKit. At 390 px the SSH and VNC icons sit beside the device. At 320 px with doubled text they move below the name. On both Android dark and iPhone light profiles the keyboard outline stays above the bottom bar, including the 34 px iPhone inset.
+
+- Compared: `831d801cc71d8ea036679287db4f1a5e720aafb2` (2026-12-28, MOB-015). Compared the Devices connection icons in WebKit. At 568 × 320 with doubled text, each focused RDP icon now sits beside its computer name and both stay above the bottom bar. At 320 px the actions remain below the name. At 390 px the single icon stays at the end of the row.
