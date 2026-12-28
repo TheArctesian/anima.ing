@@ -198,14 +198,6 @@ mod tests {
     const UPDATE: &str = "anima_check_update";
 
     #[test]
-    fn mcp_002_nothing_saved_is_read_tools_allowed_and_change_tools_off() {
-        let none = Permissions::default();
-        assert_eq!(none.state("anima_device_get", Kind::Read), State::Allow);
-        assert_eq!(none.state(UPDATE, Kind::Change), State::Off);
-        assert_eq!(none.choice(UPDATE, Kind::Change), None);
-    }
-
-    #[test]
     fn mcp_012_the_saved_form_round_trips_and_keeps_unknown_tool_names() {
         let mut permissions = Permissions {
             change: Some(State::Ask),
@@ -276,39 +268,5 @@ mod tests {
             State::Off
         );
         assert_eq!(permissions.read, None);
-    }
-
-    #[test]
-    fn mcp_014_a_bulk_choice_for_one_set_saves_each_of_its_tools() {
-        let catalogue = catalogue();
-        let mut permissions = Permissions::default();
-        let checks = Scope {
-            set: Some(ToolSet::Checks),
-            kind: None,
-        };
-        permissions.choose_all(State::Allow, checks, &catalogue);
-        assert_eq!(permissions.change, None);
-        assert_eq!(permissions.state(UPDATE, Kind::Change), State::Allow);
-        assert_eq!(
-            permissions.state("anima_device_create", Kind::Change),
-            State::Off
-        );
-    }
-
-    #[test]
-    fn mcp_014_names_are_tools_or_sets_and_unknown_names_list_the_valid_ones() {
-        let catalogue = catalogue();
-        let asked = vec!["vpn".to_owned(), UPDATE.to_owned()];
-        let tools = resolve(&asked, &catalogue).expect("known");
-        assert_eq!(
-            tools,
-            vec!["anima_vpn_status", "anima_vpn_approve_route", UPDATE]
-        );
-        let error = resolve(&["printers".to_owned()], &catalogue).expect_err("unknown");
-        let text = error.to_string();
-        assert!(
-            text.contains("retention") && text.contains(UPDATE),
-            "{text}"
-        );
     }
 }

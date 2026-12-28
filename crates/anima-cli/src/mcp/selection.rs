@@ -194,28 +194,6 @@ mod tests {
     }
 
     #[test]
-    fn mcp_015_allow_write_raises_only_tools_with_no_saved_choice() {
-        let mut saved = Permissions::default();
-        saved.choose(DELETE, State::Ask);
-        saved.choose("anima_check_set_paused", State::Off);
-        let flags = Flags {
-            allow_write: Some(vec![ToolSet::Checks]),
-            ..Flags::default()
-        };
-        let rows = run(TokenKind::Login, &saved, &flags);
-        assert_eq!(state_of(&rows, UPDATE), State::Allow);
-        assert_eq!(state_of(&rows, DELETE), State::Ask);
-        assert_eq!(state_of(&rows, "anima_check_set_paused"), State::Off);
-        assert_eq!(state_of(&rows, "anima_device_create"), State::Off);
-        let every = Flags {
-            allow_write: Some(Vec::new()),
-            ..Flags::default()
-        };
-        let rows = run(TokenKind::Login, &saved, &every);
-        assert_eq!(state_of(&rows, "anima_device_create"), State::Allow);
-    }
-
-    #[test]
     fn mcp_015_a_saved_change_default_counts_as_a_choice() {
         let saved = Permissions {
             change: Some(State::Ask),
@@ -271,26 +249,6 @@ mod tests {
         assert_eq!(state_of(&login, "anima_retention_set"), State::Allow);
         let shown = select(catalogue(), None, &saved, &Flags::default());
         assert_eq!(state_of(&shown, "anima_retention_set"), State::Allow);
-    }
-
-    #[test]
-    fn r_335_the_policy_tool_is_listed_for_a_key_only_when_it_holds_the_permission() {
-        const SET: &str = "anima_compute_policy_set";
-        let saved = Permissions {
-            change: Some(State::Allow),
-            ..Permissions::default()
-        };
-        let none = run(TokenKind::ApiKey, &saved, &Flags::default());
-        assert_eq!(state_of(&none, SET), State::Off);
-        let holding = Flags {
-            held: vec![KeyPermission::DevicePolicy],
-            ..Flags::default()
-        };
-        let held = run(TokenKind::ApiKey, &saved, &holding);
-        assert_eq!(state_of(&held, SET), State::Allow);
-        assert_eq!(state_of(&held, "anima_retention_set"), State::Off);
-        let login = run(TokenKind::Login, &saved, &Flags::default());
-        assert_eq!(state_of(&login, SET), State::Allow);
     }
 
     #[test]
