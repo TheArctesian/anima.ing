@@ -29,7 +29,7 @@ vi.mock('$lib/notifications/NotificationsSection.svelte', () => ({ default: () =
 vi.mock('$lib/checks/defaults/DefaultsSection.svelte', () => ({ default: () => undefined }));
 vi.mock('$lib/retention/RetentionSection.svelte', () => ({ default: () => undefined }));
 vi.mock('$lib/extensions/ExtensionsSection.svelte', () => ({ default: () => undefined }));
-vi.mock('$lib/sources/SourcesSection.svelte', () => ({ default: () => undefined }));
+vi.mock('$lib/integrations/IntegrationsSection.svelte', () => ({ default: () => undefined }));
 vi.mock('$lib/mcp/McpSection.svelte', () => ({ default: () => undefined }));
 vi.mock('$lib/stay-awake/StayAwakeRows.svelte', () => ({ default: () => undefined }));
 vi.mock('$lib/link/LinkDevicesSection.svelte', () => ({ default: () => undefined }));

@@ -12,6 +12,7 @@
   import DeviceScreen from '$lib/devices/screen/DeviceScreen.svelte';
   import { readCloudDevice } from '$lib/desktop/cloud/device';
   import { cloudApi } from '$lib/devices/own-cloud/api';
+  import { OwnCloudState } from '$lib/devices/own-cloud/own-cloud.svelte';
   import OwnCloud from '$lib/devices/own-cloud/OwnCloud.svelte';
   import { hubIsHosted } from '$lib/hosted/mark';
   import { automatic, enrollmentReady, setAutomatic, watchAutomatic } from '$lib/devices/enrollment/automatic';
@@ -47,7 +48,7 @@
   const screenSharing = screenSharingCalls(hub);
 
   const link = linkApi(hub);
-  const cloud = cloudApi(hub);
+  const cloud = new OwnCloudState(cloudApi(hub));
   const clock = createClock(1000);
   const platform = capabilities();
   const deviceName = isIPad(navigator) ? 'iPad' : isAndroid(navigator) ? 'Android device' : 'iPhone';
@@ -213,7 +214,7 @@
       <FormButton tone="ghost" onclick={() => (panel = 'choose')}>Back</FormButton>
     </div>
   {:else if panel === 'cloud'}
-    <OwnCloud api={cloud} onchanged={() => { listVersion += 1; }} />
+    <OwnCloud {cloud} onleave={close} onchanged={() => { listVersion += 1; }} />
   {:else if panel === 'choose'}
     <div class="choices" class:mobile={canScan}>
       {#if canScan}<QrReader embedded disabled={busy} label="Scan enrollment QR" onread={scannedInvite} />{/if}

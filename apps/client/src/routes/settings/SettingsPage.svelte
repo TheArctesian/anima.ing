@@ -32,7 +32,7 @@
   import SettingRow from '$lib/settings/SettingRow.svelte';
   import SettingsSection from '$lib/settings/SettingsSection.svelte';
   import Icon from '$lib/icons/Icon.svelte';
-  import SourcesSection from '$lib/sources/SourcesSection.svelte';
+  import IntegrationsSection from '$lib/integrations/IntegrationsSection.svelte';
   import StayAwakeRows from '$lib/stay-awake/StayAwakeRows.svelte';
   import ThemeRow from '$lib/theme/ThemeRow.svelte';
   import TypefaceRows from '$lib/typeface/TypefaceRows.svelte';
@@ -78,6 +78,16 @@
   let query = $state('');
   const selection = sectionSelection();
   const active = $derived(index.some((entry) => entry.id === selection.selected) ? selection.selected : SECTIONS.account.id);
+  /** The section Integrations reads much of the hub, so it is made when it first shows, and stays from then on. */
+  let integrationsMade = $state(false);
+  $effect(() => {
+    if (active === SECTIONS.integrations.id) integrationsMade = true;
+  });
+  /** The address names the open integration, so a link to one always opens it, also a second time (ITG-010). */
+  function nameIntegration(id: string | null): void {
+    // eslint-disable-next-line svelte/no-navigation-without-resolve -- the path comes from resolve(); only the query and the section anchor are added
+    void goto(`${resolve('/settings')}${id === null ? '' : `?integration=${encodeURIComponent(id)}`}#${SECTIONS.integrations.id}`, { replaceState: true, keepFocus: true, noScroll: true });
+  }
 </script>
 
 <div class="settings-page" data-settings-page>
@@ -87,7 +97,7 @@
   </PageHeader>
 </div>
 
-<div class="settings">
+<div class="settings" class:wide={active === SECTIONS.integrations.id}>
 <SettingsNavigation entries={index} current={active} onselect={selection.select} {query} />
 <div class="page">
 
@@ -239,7 +249,11 @@
 
   <!-- Connections (R-224). -->
   <div class="panel" hidden={active !== SECTIONS.integrations.id}>
-    <SettingsSection {...SECTIONS.integrations}><SourcesSection /></SettingsSection>
+    <SettingsSection {...SECTIONS.integrations} open>
+      {#if integrationsMade}
+        <IntegrationsSection asked={panelPage.url.searchParams.get('integration')} active={panelPage.active && active === SECTIONS.integrations.id} onopen={nameIntegration} />
+      {/if}
+    </SettingsSection>
   </div>
 
   <div class="panel" hidden={active !== SECTIONS.apiKeys.id}>
@@ -281,6 +295,11 @@
     grid-template-columns: calc(var(--space-16) * 3 + var(--space-4)) minmax(0, calc(var(--space-16) * 11));
     gap: var(--space-12);
     align-items: start;
+  }
+
+  /* A list with its detail beside it uses the width of the page (ITG-010). */
+  .wide {
+    grid-template-columns: calc(var(--space-16) * 3 + var(--space-4)) minmax(0, 1fr);
   }
 
   .panel[hidden] { display: none; }

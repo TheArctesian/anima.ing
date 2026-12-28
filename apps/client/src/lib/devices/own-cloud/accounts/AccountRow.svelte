@@ -3,8 +3,8 @@
   import ConfirmModal from '$lib/forms/modal/ConfirmModal.svelte';
   import type { HubResult } from '$lib/hub/hub';
   import AccountLimits from './AccountLimits.svelte';
-  import type { Account, CloudApi } from './api';
-  import { spendingOf } from './offer';
+  import type { Account, CloudApi } from '../api';
+  import { spendingOf } from '../offer';
 
   interface Props {
     account: Account;

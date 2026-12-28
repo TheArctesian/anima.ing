@@ -1,7 +1,7 @@
 // Verdicts on hub refusals (SEC-002, API-003, D-3, D-4, D-23, D-24, R-100): `undefined` when refused as it should.
 // A reason names a status or a K7 error code, never a value or body the hub sent (A-2).
 
-import { QUERY_ROOTS } from "./refused-roots.ts";
+import { QUERY_ROOTS, SUBSCRIPTION_ROOTS } from "./refused-roots.ts";
 
 /** A copy of `CLIENT_ORIGINS` in `crates/hub/src/fleet/access/origin.rs`. */
 export const CLIENT_ORIGINS: readonly string[] = ["tauri://localhost", "http://tauri.localhost"];
@@ -13,8 +13,15 @@ const NO_SUCH_ARGUMENT = "animaProbeOnly: true";
 
 const NO_SUCH_CHECK = "00000000-0000-7000-8000-000000000000";
 
+export function operationOf(root: string): "query" | "mutation" | "subscription" {
+  if (SUBSCRIPTION_ROOTS.includes(root)) {
+    return "subscription";
+  }
+  return QUERY_ROOTS.includes(root) ? "query" : "mutation";
+}
+
 export function refusedRootDocument(root: string): string {
-  return `${QUERY_ROOTS.includes(root) ? "query" : "mutation"} { ${root}(${NO_SUCH_ARGUMENT}) }`;
+  return `${operationOf(root)} { ${root}(${NO_SUCH_ARGUMENT}) }`;
 }
 
 export const ORDINARY_MUTATION = `mutation { setCheckPaused(id: "${NO_SUCH_CHECK}", paused: true, ${NO_SUCH_ARGUMENT}) { id } }`;

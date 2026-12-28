@@ -1,10 +1,11 @@
 //! The K1 roots of bots of Code that TH189 serves (contracts/schema.graphql; THR-261 to THR-285,
 //! R-768). Each mutation writes its change and its audit entry in one transaction.
 //! `runBot` is [`by_hand`] (TH193). The roots of the sign-ins of the hub are
-//! [`sign_ins`] (TH204). `botImportPreview` and `botExport` are [`import`] (TH222).
+//! [`sign_ins`] (TH204), and the sign-in that the hub makes itself is [`hub_sign_in`] (IT-3). `botImportPreview` and `botExport` are [`import`] (TH222).
 
 pub mod by_hand;
 mod error;
+pub mod hub_sign_in;
 pub mod import;
 mod person;
 pub mod runner;

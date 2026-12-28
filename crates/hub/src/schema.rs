@@ -53,6 +53,7 @@ use crate::{
 pub struct Subscription(
     agent_threads::managed::provider_login::Subscription,
     agent_threads::graphql::Subscription,
+    bots::graphql::hub_sign_in::Subscription,
     builds::graphql::Subscription,
     checks::graphql::Subscription,
     events::graphql::Subscription,
@@ -272,6 +273,7 @@ fn with_bots(
 fn with_pending_requests(builder: Builder) -> Builder {
     builder
         .data(bots::sign_ins::workspace::sender())
+        .data(bots::graphql::hub_sign_in::Replies::default())
         .data(agent_threads::managed::provider_login::Replies::default())
         .data(link::Claims::default())
         .data(link::CommandLineClaims::default())

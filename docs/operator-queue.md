@@ -352,7 +352,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/temporary-permission.md](proposals/temporary-permission.md) | Proposal | Draft |
 | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (505)
+## 4. Checks that only the operator can do (507)
 
 | Check | What |
 | --- | --- |
@@ -823,6 +823,8 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-527 | A new node hosts from its setup, and Docker is installed |
 | HT-525 | One command on a real device |
 | HT-526 | The question before a destructive action, in a real coding agent |
+| HT-537 | One page for the accounts of the hub |
+| HT-536 | The hub signs in to Claude Code and Codex itself |
 | HT-532 | The picture of a VNC session as video (DRS-004 to DRS-007) |
 | HT-535 | The terms of an agent are confirmed before its first thread (THR-233 to THR-235) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
