@@ -49,7 +49,7 @@
       <small>{result.ok ? 'No models shared for this selection.' : 'Shared list unavailable.'}
         To share installed IDs, run <code>anima-daemon threads share-models on</code> on the selected computer.</small>
     {/if}
-    <button type="button" disabled={disabled || !result} onclick={() => { revision++; }}>Refresh models</button>
+    <button type="button" {disabled} aria-disabled={!result || disabled} onclick={() => { if (result && !disabled) revision++; }}>Refresh models</button>
   {/if}
   {#if runtime}
     <label>{runtime === '@local/' ? 'Trusted port and model ID (e.g. 8080/org/model)' : 'Installed model ID'}
@@ -71,6 +71,7 @@
   label { display: grid; gap: var(--space-1); }
   button, input, summary { min-block-size: var(--target-min-touch); }
   button, input { min-inline-size: 0; background: var(--surface-raised); color: var(--text); padding-inline: var(--space-3); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); font: inherit; }
+  button[aria-disabled='true'] { cursor: wait; color: var(--text-tertiary); }
   button[aria-pressed='true'] { border-color: currentColor; }
   small { color: var(--text-secondary); }
 </style>
