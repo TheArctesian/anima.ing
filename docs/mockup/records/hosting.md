@@ -351,4 +351,6 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `93a355dea1fa1a84d559ccab7522e937ba5f4ff1` (2026-12-28, DS-08, H83). Compared Ports and networks with hosting/index.html#container-connections in WebKit. At 320 px with doubled text, repeated failures leave the focus outline on Read again. An empty report focuses Networks and keeps Close available. At 390 px focus stays on Close when the reader has moved there during a retry. At 1280 px the empty report remains within the dialog.
 
+- Compared: `0f1767356ba8d86f7d499d2c2a564ba1d0607d0c` (2026-12-28, H83). Compared Frame 1c with the source. Each network row shows a name, driver and scope. A private membership also says Internal. In the Storage source for Frames 5 and 5c the report toolbar gives way to a reading message during retry. The list keeps its machine filter when reports return.
+
 - Compared: `81be812194bb1166e0191dd1b2c2f1bf8205f744` (2026-12-28, DS-08). Compared Ports and networks with the hosting container detail. At 844 by 390 in touch WebKit, Read again and Close both have a 44 px target. Long internal names stay in their row. Focus returns to Networks after an empty report at 960 px and a successful retry at 1280 px in light mode.
