@@ -3,6 +3,7 @@ import { expect, test } from '../../../test-hub';
 import { HUB_ORIGIN } from '../../../synthetic/access';
 import { installSyntheticHub } from '../../../synthetic/synthetic-hub';
 import { DEVICE_IDS } from '../../screens';
+import { checkMemberships, retryWithMemberships } from './network-memberships';
 import { delayFirstRetry, failFirstRead } from './network-reads';
 
 test.use({
@@ -60,6 +61,22 @@ for (const width of [1280, 320, 390]) {
     dismissPending(width, phone);
     emptyAfterRetry(width);
     reopenDuringRetry(width);
+
+    if (width === 320) {
+      test('retry labels only the internal membership and excludes a similarly named container', async ({ page, hub, watch }) => {
+        const reads = await retryWithMemberships(page);
+        const activate = await inventory(page, width);
+        const opener = page.getByRole('button', { name: 'Ports and networks for tracks-app-1', exact: true });
+        await activate(opener);
+        const dialog = page.getByRole('dialog', { name: 'Ports and networks' });
+        await checkMemberships(dialog);
+        await dialog.getByRole('button', { name: 'Close', exact: true }).tap();
+        await expect(opener).toBeFocused();
+        expect(reads()).toBe(2);
+        expect(hub.recording.where({ operation: 'ContainerDetail' })).toHaveLength(0);
+        expect(watch.pageErrors).toEqual([]);
+      });
+    }
 
     test('switching containers clears previous ports, image status and network memberships', async ({ page, watch }) => {
       const activate = await inventory(page, width);

@@ -1,0 +1,49 @@
+import type { Locator, Page } from '@playwright/test';
+import { expect, test } from '../../../test-hub';
+import { HUB_ORIGIN } from '../../../synthetic/access';
+import { DEVICE_IDS } from '../../screens';
+
+const privateName = 'tracks_restricted_database_replication_network';
+
+export async function retryWithMemberships(page: Page) {
+  const common = { containers: ['tracks-app-1'], driver: 'bridge', scope: 'local' };
+  const containerNetworks = [
+    { ...common, id: 'a'.repeat(64), name: 'tracks_default', internal: false },
+    { ...common, id: 'b'.repeat(64), name: 'tracks_shadow', internal: true, containers: ['tracks-app-10'] },
+    { ...common, id: 'c'.repeat(64), name: privateName, internal: true },
+  ];
+  let reads = 0;
+  await page.route(HUB_ORIGIN + '/graphql', route => {
+    const wire = route.request().postDataJSON() as { query: string; variables: unknown };
+    if (!wire.query.includes('query ContainerNetworks')) return route.fallback();
+    expect(wire.variables).toEqual({ deviceId: DEVICE_IDS.nas });
+    if (++reads === 1) {
+      return route.fulfill({ json: { errors: [{ message: 'Networks unavailable.', extensions: { code: 'CONFLICT' } }] } });
+    }
+    return route.fulfill({ json: { data: { containerNetworks } } });
+  });
+  return () => reads;
+}
+
+export async function checkMemberships(dialog: Locator) {
+  const networks = dialog.getByRole('region', { name: 'Networks' });
+  await expect(networks.getByRole('alert')).toHaveText('Networks unavailable.');
+  await networks.getByRole('button', { name: 'Read again' }).press('Enter');
+  const rows = networks.getByRole('listitem');
+  await expect(rows).toHaveCount(2);
+  await expect(networks.getByRole('heading')).toBeFocused();
+  await expect(networks.getByRole('alert')).toHaveCount(0);
+  await expect(networks).not.toContainText('tracks_shadow');
+  const external = rows.filter({ hasText: 'tracks_default' });
+  await expect(external).toContainText('bridge · local');
+  await expect(external).not.toContainText('Internal');
+  const internal = rows.filter({ hasText: privateName });
+  await expect(internal).toContainText('bridge · local · Internal');
+  await internal.evaluate(node => node.scrollIntoView({ block: 'center' }));
+  await expect(internal).toBeInViewport({ ratio: 1 });
+  await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeInViewport({ ratio: 1 });
+  for (const target of [dialog, networks, external, internal]) {
+    expect(await target.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
+  await dialog.page().screenshot({ path: test.info().outputPath('internal.png'), scale: 'css', animations: 'disabled' });
+}
