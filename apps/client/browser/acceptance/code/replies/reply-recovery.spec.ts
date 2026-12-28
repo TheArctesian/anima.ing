@@ -64,6 +64,9 @@ async function retryQuote(page: Page, width: number, theme: string) {
   await expect(preview.getByRole('alert')).toContainText('could not accept');
   await expect(preview.locator('pre')).toHaveText(sideReply);
   await expect(remove).toHaveCount(8);
+  await expect(confirm).toBeFocused();
+  await expect(confirm).toBeInViewport({ ratio: 1 });
+  await expect(preview.getByRole('alert')).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: test.info().outputPath('rejected.png') });
   await remove.first().press('Enter');
   await expect(remove).toHaveCount(7);

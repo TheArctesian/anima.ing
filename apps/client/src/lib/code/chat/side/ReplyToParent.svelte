@@ -13,10 +13,16 @@
 
   const { title, text, current, problem, onCancel, onConfirm }: Props = $props();
   let heading: HTMLHeadingElement;
+  let preview: HTMLElement;
   onMount(() => heading.focus());
+
+  // In stacked panes the new alert can push the focused retry button below the fold.
+  $effect(() => {
+    if (problem !== null) preview.scrollTop = preview.scrollHeight;
+  });
 </script>
 
-<section aria-label="Reply preview">
+<section aria-label="Reply preview" bind:this={preview}>
   <h3 tabindex="-1" bind:this={heading}>Reply preview</h3>
   {#if current}
     <p>{title}</p>
