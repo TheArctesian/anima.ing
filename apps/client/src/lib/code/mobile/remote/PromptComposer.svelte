@@ -81,6 +81,25 @@
   @container composer-actions (width < calc(264px + 1.25rem)) {
     .stacked.with-leading .composer-footer .context:has(:global(.suggestions)) { grid-column: 1 / -1; grid-row: auto; }
   }
+  /* Fit the five icon buttons in one row at large text sizes. Below five
+     touch targets and four narrow gaps, keep the separate suggestions row. */
+  @media (orientation: portrait) {
+    @container phone-thread (inline-size < 12rem) {
+      .stacked:not(.with-leading) {
+        padding: calc(var(--space-1) / 2);
+        row-gap: calc(var(--space-1) / 2);
+        & textarea { padding-block: calc(var(--space-1) / 2); }
+        @media (height <= 38rem) {
+          & textarea { max-block-size: calc(1lh + var(--space-1)); }
+        }
+        & .composer-footer, & :global(.suggestions) { column-gap: calc(var(--space-1) / 4); }
+        & :global(.suggestions button) { block-size: var(--target-min-touch); }
+        @container composer-actions (width >= 230px) {
+          & .composer-footer .context:has(:global(.suggestions)) { grid-column: 2; grid-row: 1; }
+        }
+      }
+    }
+  }
   .stacked.with-leading .composer-footer { grid-template-columns: repeat(2, max-content) minmax(0, 1fr) var(--target-min-touch); }
   .leading { grid-column: 1; grid-row: 1; }
   .stacked button { grid-column: -2; grid-row: 1; }
