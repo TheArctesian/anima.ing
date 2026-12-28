@@ -20,7 +20,9 @@ async function capture(page: Page, target: Locator, name: string) {
   await expect.poll(() => target.evaluate(node => {
     const box = node.getBoundingClientRect();
     const x = box.left + box.width / 2;
-    return node.scrollWidth <= node.clientWidth + 1 && node.scrollHeight <= node.clientHeight + 1
+    // The composer intentionally scrolls long drafts within a bounded height.
+    const editable = node instanceof HTMLTextAreaElement && /auto|scroll/.test(getComputedStyle(node).overflowY);
+    return node.scrollWidth <= node.clientWidth + 1 && (node.scrollHeight <= node.clientHeight + 1 || editable)
       && [box.top + 1, box.bottom - 1].every(y => node.contains(document.elementFromPoint(x, y)));
   })).toBe(true);
   await expectPhoneFrame(page);
@@ -69,7 +71,10 @@ test.describe('Android offline computer recovery', () => {
     await expect(message).toBeVisible();
     await capture(page, message, 'wake-refused');
     await expect(wake).toBeEnabled();
-    await page.getByRole('button', { name: 'Refresh computers' }).tap();
+    const refresh = page.getByRole('button', { name: 'Refresh computers' });
+    const wakeBottom = await wake.evaluate(button => button.getBoundingClientRect().bottom);
+    expect(await refresh.evaluate(button => button.getBoundingClientRect().top)).toBeGreaterThan(wakeBottom);
+    await refresh.tap();
     const retry = page.getByRole('button', { name: 'Refresh list', exact: true });
     await expect(retry).toBeEnabled();
     await expect(field).toHaveValue(prompt);
@@ -80,6 +85,11 @@ test.describe('Android offline computer recovery', () => {
     await expect(retry).toHaveCount(0);
     await expect(field).toHaveValue(prompt);
     await capture(page, field, 'recovered');
+    await field.tap();
+    await expect(field).toBeFocused();
+    await field.evaluate((node, end) => (node as HTMLTextAreaElement).setSelectionRange(end, end), prompt.length);
+    await page.keyboard.insertText(' again');
+    await expect(field).toHaveValue(prompt + ' again');
     expect(wakes).toEqual(['dev-4']);
     expect(starts).toBe(0);
     expect(watch.pageErrors).toEqual([]);
