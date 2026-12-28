@@ -3,7 +3,7 @@
   import { highlight } from './highlight';
   import { isPatch, patchLines } from './patch';
 
-  const { text, language, streaming = false }: { text: string; language: string; streaming?: boolean } = $props();
+  const { text, language, streaming = false, pinSigns = false }: { text: string; language: string; streaming?: boolean; pinSigns?: boolean } = $props();
   const patch = $derived(isPatch(text, language));
   let tokens = $state.raw<Awaited<ReturnType<typeof highlight>>>(null);
 
@@ -27,7 +27,14 @@
 
 <!-- The source stays text. Only the local grammar supplies colors. -->
 {#if patch && text.length <= 128_000}
-  <span class="patch">{#each patchLines(text) as line, i (i)}{i ? '\n' : ''}<span class={line.kind}>{line.content}</span>{/each}</span>
+  {#snippet row(content: string, kind: string)}
+    {#if pinSigns && (kind === 'added' || kind === 'removed')}
+      <span class="sign">{content[0]}</span>{content.slice(1)}
+    {:else}
+      {content}
+    {/if}
+  {/snippet}
+  <span class="patch" class:pinned={pinSigns}>{#each patchLines(text) as line, i (i)}{i ? '\n' : ''}<span class={line.kind}>{@render row(line.content, line.kind)}</span>{/each}</span>
 {:else if tokens}
   <span class="syntax">{#each tokens as line, i (i)}{i ? '\n' : ''}{#each line as token, j (j)}<span style:color={token.color}>{token.content}</span>{/each}{/each}</span>
 {:else}
@@ -43,6 +50,24 @@
     min-inline-size: 100%;
     padding-inline: var(--space-2);
     vertical-align: top;
+  }
+
+  /* Keep short and long lines on the same scroll track in unwrapped Markdown. */
+  .pinned {
+    display: inline-block;
+    vertical-align: top;
+    inline-size: 100%;
+    min-inline-size: max-content;
+  }
+
+  .sign {
+    position: sticky;
+    inset-inline-start: calc(-1 * var(--code-inset));
+    display: inline-block;
+    padding-inline: var(--space-2) 0.5ch;
+    margin-inline-start: calc(-1 * var(--space-2));
+    background: inherit;
+    box-shadow: inherit;
   }
 
   .added {
