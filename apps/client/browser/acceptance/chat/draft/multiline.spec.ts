@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { expect, test } from '../../../test-hub';
 import { installDesktopShell } from '../../../gallery/threads/desktop-shell';
 import { EVERY_STATE } from '../../../gallery/threads/scenario';
@@ -58,6 +59,33 @@ for (const [width, theme] of [[390, 'dark'], [1280, 'light']] as const) {
     expect(sent).toHaveLength(1);
     expect(sent[0]).toHaveLength(1);
     expect(sent[0]?.[0]?.split('User request:\n').at(-1)).toEqual(plainChat.prompt);
+
+    await checkUndoBoundary(editor, send);
+    expect(await submissions()).toEqual(sent);
+    await page.screenshot({ path: info.outputPath('redo-follow-up.png'), animations: 'disabled', scale: 'css' });
     expect(watch.pageErrors).toEqual([]);
   });
+}
+
+async function checkUndoBoundary(editor: Locator, send: Locator): Promise<void> {
+  const page = editor.page();
+  // Undo belongs to the next draft. It must never reach back into a submitted message.
+  await expect(send).toBeDisabled();
+  await expect(editor).toHaveText('');
+  await editor.click();
+  const followUp = 'Which warning should I fix first?';
+  await page.keyboard.insertText(followUp);
+  await expect(editor).toHaveText(followUp);
+  await expect(send).toBeEnabled();
+  const mod = await page.evaluate(() => /Macintosh|Mac OS X/.test(navigator.userAgent) ? 'Meta' : 'Control');
+  for (let step = 0; step < 2; step++) {
+    await page.keyboard.press(mod + '+z');
+    await expect(editor).toBeFocused();
+    await expect(editor).toHaveText('');
+    await expect(send).toBeDisabled();
+  }
+  await page.keyboard.press('Shift+' + mod + '+z');
+  await expect(editor).toHaveText(followUp);
+  await expect(editor).toBeFocused();
+  await expect(send).toBeEnabled();
 }
