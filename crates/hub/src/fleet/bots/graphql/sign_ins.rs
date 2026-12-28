@@ -31,8 +31,8 @@ use crate::{
 #[graphql(name = "HubAgentSignIn")]
 pub(super) struct HubAgentSignIn {
     program: LaunchProgram,
-    /// The node from which the hub copied it.
-    device_id: ID,
+    /// The node from which the hub copied it; null when the hub signed in itself (`hubAgentSignIn`).
+    device_id: Option<ID>,
     copied_at: DateTime<Utc>,
 }
 
@@ -40,7 +40,7 @@ impl From<CopiedSignIn> for HubAgentSignIn {
     fn from(copy: CopiedSignIn) -> Self {
         Self {
             program: launch_program(copy.program),
-            device_id: ID(copy.device.to_string()),
+            device_id: copy.device.map(|device| ID(device.to_string())),
             copied_at: copy.copied_at,
         }
     }
@@ -48,7 +48,7 @@ impl From<CopiedSignIn> for HubAgentSignIn {
 
 /// Refuses each caller but the person in the app or a browser (Section 6.15.1, "Person only";
 /// R-771).
-fn person_asks(ctx: &Context<'_>) -> Result<()> {
+pub(super) fn person_asks(ctx: &Context<'_>) -> Result<()> {
     super::person::in_app(
         ctx,
         &super::person::Refusal {

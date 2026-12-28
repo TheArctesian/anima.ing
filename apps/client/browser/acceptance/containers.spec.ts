@@ -25,6 +25,10 @@ async function showGroup(page: Page) {
   const recorder = page.getByRole('row', { name: /recorder/ });
   await recorder.evaluate(node => node.scrollIntoView({ block: 'end' }));
   await expect(recorder).toBeInViewport({ ratio: 1 });
+  expect(await recorder.evaluate(node => {
+    const { left, right, bottom } = node.getBoundingClientRect();
+    return bottom < innerHeight && node.contains(document.elementFromPoint((left + right) / 2, bottom - 2));
+  })).toBe(true);
   await expect(project).toBeInViewport({ ratio: 1 });
   // The sticky device tabs can cover the top of a row that intersects the viewport.
   expect(await project.evaluate(node => {

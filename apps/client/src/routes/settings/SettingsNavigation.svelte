@@ -22,6 +22,8 @@
   function observeLayout(strip: HTMLElement): (() => void) | undefined {
     const nav = strip.closest('nav');
     if (!nav || typeof ResizeObserver === 'undefined') return;
+    // Where this code last put the row, and for which link. A different place means that the person moved the row.
+    let placed: { link: Element; left: number } | undefined;
     const observer = new ResizeObserver(() => {
       compact = getComputedStyle(strip).display === 'flex';
       // A focused chip can wrap and resize. Keep keyboard focus in view until a section is chosen.
@@ -31,9 +33,13 @@
       const item = link.getBoundingClientRect();
       // Scroll only the navigation so the selected panel stays in place.
       if (compact) {
+        // A chip that changes its size, as when its font comes late, must not take the row from under a finger.
+        if (placed?.link === link && Math.abs(strip.scrollLeft - Math.min(placed.left, strip.scrollWidth - strip.clientWidth)) > 1) return;
         const row = strip.getBoundingClientRect();
         strip.scrollLeft += item.left - row.left + (item.width - row.width) / 2;
+        placed = { link, left: strip.scrollLeft };
       } else {
+        placed = undefined;
         const panel = nav.getBoundingClientRect();
         if (item.top < panel.top) nav.scrollTop += item.top - panel.top;
         else if (item.bottom > panel.bottom) nav.scrollTop += item.bottom - panel.bottom;

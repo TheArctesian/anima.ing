@@ -163,8 +163,8 @@
   {:else if projects.length === 0 && showing === 'main'}
     <EmptyState title="No projects yet" line={keyFileOnly ? 'Connect GitHub with the key file of a GitHub App.' : 'Connect GitHub.'}>
       {#snippet action()}
-        <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the path comes from resolve(); only the section anchor is added -->
-        <a tabindex="0" href={`${resolve('/settings')}#settings-integrations`}>Settings > Integrations</a>
+        <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the path comes from resolve(); only the integration and the section anchor are added -->
+        <a tabindex="0" href={`${resolve('/settings')}?integration=source-github#settings-integrations`}>Settings > Integrations</a>
       {/snippet}
     </EmptyState>
   {:else if projects.length === 0}

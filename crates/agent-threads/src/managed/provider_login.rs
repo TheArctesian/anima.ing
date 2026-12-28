@@ -1,4 +1,6 @@
 //! Transient human sign-in authorization; provider challenges are never command receipts.
+pub mod challenge;
+
 use chrono::{DateTime, TimeDelta, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
