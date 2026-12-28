@@ -29,3 +29,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `d0691dd7edfd5265a89a1fe8c96ccbf33ebb2fad` (2026-12-27). At 900 px in WebKit and Chromium the total, program amount and active day tooltip consistently show No price for local usage. The percent is absent until tokens are selected. All 21 browser checks passed including the empty chart and both 90-day endpoints.
 
 - Compared: `d78029b756cce7e7e07bf523f6c38b81f612d608` (2026-12-28, AU-14). In WebKit the Device tab keeps its underline and first result visible at 800 px. The solid dialog separates the chart from the map. At 390 px the split shows the computer, reporting state and cost. The desktop session tip opens over the selected model and closes independently.
+
+- Compared: `92a335a46b37164facdf131bace22c9073aa2a40` (2026-12-28, H91, AU-14). Compared Frame 4 with the 390 px WebKit Device split. Agent usage uses a full-screen dialog without form reflow. Refresh and Close remain at the top and the active split and first device stay visible after a tap.
