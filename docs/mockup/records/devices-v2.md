@@ -139,3 +139,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `d968be871779c1441289ff000beddb090346c80c` (2026-12-26, MOB-015, DEV-022). Device rows and the desktop header now share their existing SSH, RDP and VNC icon map with phone actions. The compact row still uses the same three Carbon glyphs.
 
 - Compared: `f0eb485e2dac1c165e3e8a2bd7fc0e977d7dde8e` (2026-12-26, UI-013, MOB-015). Compared the shared protocol icons in the WebKit list and detail views. SSH, RDP and VNC retain their accessible names. At 320 and 390 px each primary action opened one synthetic session. Test and setup opened settings instead.
+
+- Compared: `e4bf570936cbed77b087f623ed939b398654447b` (2026-12-28, MOB-015, DEV-022). Compared devices-v2/index.html with the refreshed connection controls. The phone uses the desktop SSH, RDP and VNC icons with accessible names in place of text for ready connections. Setup keeps its wording. At 320 px with doubled OpenDyslexic the primary action and tab arrows remain reachable. At 390 px the alternatives menu clears the edge.

@@ -70,3 +70,5 @@
 - Compared: `8317fd65ef2ad60bccf8c1de6a29e0b84ca22cf3` (2026-12-26, UI-013, MOB-015). The selected Overview, Checks and Containers labels stay clear of the phone scroll arrows at 320 px with doubled text and at 390 px with standard text.
 
 - Compared: `f0eb485e2dac1c165e3e8a2bd7fc0e977d7dde8e` (2026-12-26, UI-013, MOB-015). At 320 px with doubled text, WebKit kept the Overview underline beneath its label and cleared stray lettering behind the scroll arrow. The change is confined to the phone strip.
+
+- Compared: `e4bf570936cbed77b087f623ed939b398654447b` (2026-12-28, MOB-015, DEV-022). Compared device-overview-v2/overview-redesign.html with the refreshed connection controls. The phone uses the desktop SSH, RDP and VNC icons with accessible names in place of text for ready connections. Setup keeps its wording. At 320 px with doubled OpenDyslexic the primary action and tab arrows remain reachable. At 390 px the alternatives menu clears the edge.

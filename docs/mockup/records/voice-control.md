@@ -39,3 +39,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `8317fd65ef2ad60bccf8c1de6a29e0b84ca22cf3` (2026-12-26, UI-013, MOB-015). Compared by source. The change affects only the scroll arrows in the phone device tab strip. It leaves the voice controls unchanged.
 
 - Compared: `f0eb485e2dac1c165e3e8a2bd7fc0e977d7dde8e` (2026-12-26, UI-013, MOB-015). Compared by source. Only the scrolling tab list in PhoneDeviceTabs changed. The voice controls do not inherit the clipping rule.
+
+- Compared: `e4bf570936cbed77b087f623ed939b398654447b` (2026-12-28, MOB-015, DEV-022). Compared voice-control/index.html with the refreshed connection controls. Reviewed shared component scope in source. The device connection glyphs and open menu repositioning on resize leave this board’s content unchanged. Visual checks covered the phone device header only.

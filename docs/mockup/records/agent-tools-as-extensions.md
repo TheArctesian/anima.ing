@@ -38,3 +38,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `8317fd65ef2ad60bccf8c1de6a29e0b84ca22cf3` (2026-12-26, UI-013, MOB-015). Compared by source. The larger touch targets apply only to phone device tabs. Extension entries keep their existing controls.
 
 - Compared: `f0eb485e2dac1c165e3e8a2bd7fc0e977d7dde8e` (2026-12-26, UI-013, MOB-015). Compared by source. PhoneDeviceTabs clips labels underneath its scroll arrows. The Agents panel and extension dialogs are outside that tab list.
+
+- Compared: `e4bf570936cbed77b087f623ed939b398654447b` (2026-12-28, MOB-015, DEV-022). Compared agent-tools-as-extensions/index.html with the refreshed connection controls. Reviewed shared component scope in source. The device connection glyphs and open menu repositioning on resize leave this board’s content unchanged. Visual checks covered the phone device header only.
