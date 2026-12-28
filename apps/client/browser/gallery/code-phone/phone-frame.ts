@@ -4,5 +4,6 @@ export const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Ap
 
 export async function expectPhoneFrame(page: Page): Promise<void> {
   await expect(page.locator('html[data-titlebar], [role="group"][aria-label="Window"]')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /^(Minimise|Maximise|Restore|Close) window$/ })).toHaveCount(0);
+  await expect(page.locator('[data-tauri-drag-region], .handles > [data-direction]')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^(Minimi[sz]e|Maximi[sz]e|Restore|Close) window$/ })).toHaveCount(0);
 }

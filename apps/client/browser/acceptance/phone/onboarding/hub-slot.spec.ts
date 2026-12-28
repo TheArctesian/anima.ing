@@ -1,3 +1,4 @@
+import { expectPhoneFrame } from '../../../gallery/code-phone/phone-frame';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../../../test-hub';
 import { standInShell } from '../../../design/shell';
@@ -20,6 +21,7 @@ async function openOffline(page: Page, width: number, height: number, theme: str
     if (enlarged) document.documentElement.style.fontSize = '200%';
     await document.fonts.ready;
   }, width === 320);
+  await expectPhoneFrame(page);
   return note;
 }
 
