@@ -4,10 +4,7 @@ use std::time::Duration;
 
 use sqlx::PgPool;
 
-use super::{
-    LIMIT, assert_quiet, bench,
-    server::{Answer, Heard},
-};
+use super::{LIMIT, answer::Answer, assert_quiet, bench, server::Heard};
 use crate::fleet::ssh::link::{Error, FixedCommand, OUTPUT_CAP};
 
 fn one_command(line: &str) -> Vec<Heard> {

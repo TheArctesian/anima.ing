@@ -1,3 +1,4 @@
+import { IPHONE, expectPhoneFrame } from '../../gallery/code-phone/phone-frame';
 import type { Locator } from '@playwright/test';
 import { BEARER_TOKEN } from '../../synthetic/access';
 import { expect, test } from '../../test-hub';
@@ -61,103 +62,123 @@ test.use({
   },
 });
 
-test('MOB-021: keep typing and both displays reachable at double text size', async ({ page, hub, watch }, info) => {
-  await page.goto('/devices');
-  const connect = page.getByRole('button', { name: 'VNC to mac-mini' });
-  await expect(connect).toBeVisible();
-  // Supply mobile capabilities after web sign-in. Transport and monitor data stay synthetic.
-  await page.evaluate(standInShell, { origin: new URL(page.url()).origin, token: BEARER_TOKEN, port: 1234, linkKey: 'synthetic' });
-  await connect.tap();
-  const bar = page.locator('.toolbar.docked');
-  const field = bar.getByRole('textbox', { name: 'Type on remote computer' });
-  const picker = bar.getByRole('combobox', { name: 'Displays' });
-  await expect(field).toBeVisible();
-  await expect(picker.locator('option')).toHaveCount(3);
-  const keys = bar.getByRole('button', { name: 'Keys', exact: true });
-  await expect(keys).toBeVisible();
-  await keys.focus();
-  await page.keyboard.press('Tab');
-  await expect(field).toBeFocused();
-  await field.blur();
-  await page.screenshot({ path: info.outputPath('dock-normal.png'), scale: 'css', animations: 'disabled' });
-  await checkPhone(keys, field, info.outputPath('phone.png'));
-  await field.blur();
-  await expect(field).toHaveAttribute('placeholder', 'Type');
-  await page.evaluate(async () => {
-    document.documentElement.style.fontSize = '200%';
-    await document.fonts.ready;
+for (const device of ['Android', 'iPhone']) {
+  test.describe(device, () => {
+    if (device === 'iPhone') test.use({ userAgent: IPHONE });
+    displayControls();
+    keyboardInsets();
   });
-  for (const [width, height] of [[320, 568], [568, 320]] as const) {
-    await page.setViewportSize({ width, height });
-    await expect(bar).toBeInViewport({ ratio: 0.99 });
-    expect((await bar.boundingBox())?.height).toBeLessThanOrEqual(48);
-    await page.screenshot({ path: info.outputPath('dock-' + String(width) + '.png'), scale: 'css', animations: 'disabled' });
-    expect(await bar.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
-    const controls = bar.locator('button, select, input');
-    await expect(controls).toHaveCount(6);
-    for (const control of await controls.all()) {
-      await expect(control).toBeInViewport({ ratio: 0.99 });
-      const box = await control.boundingBox();
-      expect(box?.width).toBeGreaterThanOrEqual(44);
-      expect(box?.height).toBeGreaterThanOrEqual(44);
-    }
-    const gestures = page.locator('[data-trackpad] .part');
-    await expect(gestures).toHaveCount(2);
-    for (const cell of await gestures.all()) {
-      const icon = cell.locator('svg:visible');
-      await expect(icon).toBeInViewport({ ratio: 0.99 });
-      expect(await cell.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
-    }
-    const keyboard = bar.locator('.typing svg');
-    await expect(keyboard).toBeInViewport({ ratio: 0.99 });
-    await checkShortcuts(bar, keys);
-    await field.tap();
-    await expect(field).toBeFocused();
-    await expect(keyboard).toBeInViewport({ ratio: 0.99 });
-    await page.screenshot({ path: info.outputPath('typing-' + String(width) + '.png'), scale: 'css', animations: 'disabled' });
-    await page.keyboard.insertText('a');
-    await expect(field).toHaveValue('');
-    await expect(keyboard).toBeVisible();
-  }
-  expect(hub.recording.where({ operation: 'StartSession' })).toHaveLength(1);
-  expect(watch.pageErrors).toEqual([]);
-});
+}
 
-test('MOB-021: inset display and keyboard keep the six VNC controls reachable', async ({ page, hub, watch }, info) => {
-  await page.goto('/devices');
-  const connect = page.getByRole('button', { name: 'VNC to mac-mini' });
-  await expect(connect).toBeVisible();
-  await page.evaluate(standInShell, { origin: new URL(page.url()).origin, token: BEARER_TOKEN, port: 1234, linkKey: 'synthetic' });
-  await connect.tap();
-  const bar = page.locator('.toolbar.docked');
-  const field = bar.getByRole('textbox', { name: 'Type on remote computer' });
-  await expect(field).toBeVisible();
-  await page.addStyleTag({ content: `:root {
-    --safe-block-start: 24px !important;
-    --safe-block-end: 34px !important;
-    --safe-inline-start: 24px !important;
-    --safe-inline-end: 24px !important;
-  }` });
-  await field.tap();
-  // Stand in for visualViewport changes while the software keyboard is present.
-  for (const height of [568, 320, 568]) {
-    await page.evaluate(h => document.documentElement.style.setProperty('--visual-block-size', String(h) + 'px', 'important'), height);
-    const bottom = height === 568 ? 534 : height;
-    await expect.poll(async () => (await bar.boundingBox())?.y).toBe(bottom - 48);
-    await expect(field).toBeFocused();
-    await page.screenshot({ path: info.outputPath('insets-' + String(height) + '.png'), scale: 'css', animations: 'disabled' });
-    const controls = bar.locator('button, select, input');
-    await expect(controls).toHaveCount(6);
-    for (const control of await controls.all()) {
-      const box = await control.boundingBox();
-      if (!box) throw new Error('Hidden remote control');
-      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
-      expect(box.x).toBeGreaterThanOrEqual(24);
-      expect(box.x + box.width).toBeLessThanOrEqual(296);
-      expect(box.y + box.height).toBeLessThanOrEqual(bottom);
-    }
-    expect(await bar.evaluate(node => node.scrollWidth)).toBeLessThanOrEqual(272);
+async function checkGestures(bar: Locator) {
+  const gestures = bar.page().locator('[data-trackpad] .part');
+  await expect(gestures).toHaveCount(2);
+  for (const cell of await gestures.all()) {
+    const icon = cell.locator('svg:visible');
+    await expect(icon).toBeInViewport({ ratio: 0.99 });
+    expect(await cell.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
   }
-  expect(hub.recording.where({ operation: 'StartSession' })).toHaveLength(1);
-  expect(watch.pageErrors).toEqual([]);
-});
+}
+
+function displayControls() {
+  test('MOB-021: keep typing and both displays reachable at double text size', async ({ page, hub, watch }, info) => {
+    await page.goto('/devices');
+    const connect = page.getByRole('button', { name: 'VNC to mac-mini' });
+    await expect(connect).toBeVisible();
+    // Supply mobile capabilities after web sign-in. Transport and monitor data stay synthetic.
+    await page.evaluate(standInShell, { origin: new URL(page.url()).origin, token: BEARER_TOKEN, port: 1234, linkKey: 'synthetic' });
+    await connect.tap();
+    await expectPhoneFrame(page);
+    const bar = page.locator('.toolbar.docked');
+    const field = bar.getByRole('textbox', { name: 'Type on remote computer' });
+    const picker = bar.getByRole('combobox', { name: 'Displays' });
+    await expect(field).toBeVisible();
+    await expectPhoneFrame(page);
+    await expect(picker.locator('option')).toHaveCount(3);
+    const keys = bar.getByRole('button', { name: 'Keys', exact: true });
+    await expect(keys).toBeVisible();
+    await keys.focus();
+    await page.keyboard.press('Tab');
+    await expect(field).toBeFocused();
+    await field.blur();
+    await page.screenshot({ path: info.outputPath('dock-normal.png'), scale: 'css', animations: 'disabled' });
+    await checkPhone(keys, field, info.outputPath('phone.png'));
+    await field.blur();
+    await expect(field).toHaveAttribute('placeholder', 'Type');
+    await page.evaluate(async () => {
+      document.documentElement.style.fontSize = '200%';
+      await document.fonts.ready;
+    });
+    for (const [width, height] of [[320, 568], [568, 320]] as const) {
+      await page.setViewportSize({ width, height });
+      await expect(bar).toBeInViewport({ ratio: 0.99 });
+      expect((await bar.boundingBox())?.height).toBeLessThanOrEqual(48);
+      await page.screenshot({ path: info.outputPath('dock-' + String(width) + '.png'), scale: 'css', animations: 'disabled' });
+      expect(await bar.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+      const controls = bar.locator('button, select, input');
+      await expect(controls).toHaveCount(6);
+      for (const control of await controls.all()) {
+        await expect(control).toBeInViewport({ ratio: 0.99 });
+        const box = await control.boundingBox();
+        expect(box?.width).toBeGreaterThanOrEqual(44);
+        expect(box?.height).toBeGreaterThanOrEqual(44);
+      }
+      await checkGestures(bar);
+      const keyboard = bar.locator('.typing svg');
+      await expect(keyboard).toBeInViewport({ ratio: 0.99 });
+      await checkShortcuts(bar, keys);
+      await field.tap();
+      await expect(field).toBeFocused();
+      await expect(keyboard).toBeInViewport({ ratio: 0.99 });
+      await page.screenshot({ path: info.outputPath('typing-' + String(width) + '.png'), scale: 'css', animations: 'disabled' });
+      await page.keyboard.insertText('a');
+      await expect(field).toHaveValue('');
+      await expect(keyboard).toBeVisible();
+    }
+    expect(hub.recording.where({ operation: 'StartSession' })).toHaveLength(1);
+    expect(watch.pageErrors).toEqual([]);
+  });
+}
+
+function keyboardInsets() {
+  test('MOB-021: inset display and keyboard keep the six VNC controls reachable', async ({ page, hub, watch }, info) => {
+    await page.goto('/devices');
+    const connect = page.getByRole('button', { name: 'VNC to mac-mini' });
+    await expect(connect).toBeVisible();
+    await page.evaluate(standInShell, { origin: new URL(page.url()).origin, token: BEARER_TOKEN, port: 1234, linkKey: 'synthetic' });
+    await connect.tap();
+    await expectPhoneFrame(page);
+    const bar = page.locator('.toolbar.docked');
+    const field = bar.getByRole('textbox', { name: 'Type on remote computer' });
+    await expect(field).toBeVisible();
+    await expectPhoneFrame(page);
+    await page.addStyleTag({ content: `:root {
+      --safe-block-start: 24px !important;
+      --safe-block-end: 34px !important;
+      --safe-inline-start: 24px !important;
+      --safe-inline-end: 24px !important;
+    }` });
+    await field.tap();
+    // Stand in for visualViewport changes while the software keyboard is present.
+    for (const height of [568, 320, 568]) {
+      await page.evaluate(h => document.documentElement.style.setProperty('--visual-block-size', String(h) + 'px', 'important'), height);
+      const bottom = height === 568 ? 534 : height;
+      await expect.poll(async () => (await bar.boundingBox())?.y).toBe(bottom - 48);
+      await expect(field).toBeFocused();
+      await page.screenshot({ path: info.outputPath('insets-' + String(height) + '.png'), scale: 'css', animations: 'disabled' });
+      const controls = bar.locator('button, select, input');
+      await expect(controls).toHaveCount(6);
+      for (const control of await controls.all()) {
+        const box = await control.boundingBox();
+        if (!box) throw new Error('Hidden remote control');
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+        expect(box.x).toBeGreaterThanOrEqual(24);
+        expect(box.x + box.width).toBeLessThanOrEqual(296);
+        expect(box.y + box.height).toBeLessThanOrEqual(bottom);
+      }
+      expect(await bar.evaluate(node => node.scrollWidth)).toBeLessThanOrEqual(272);
+    }
+    expect(hub.recording.where({ operation: 'StartSession' })).toHaveLength(1);
+    expect(watch.pageErrors).toEqual([]);
+  });
+}

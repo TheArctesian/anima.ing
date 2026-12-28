@@ -6,11 +6,14 @@ use super::{
     outcome::{Failure, ProbeResult},
     ssh::readable,
 };
-use crate::fleet::ssh::{CommandOutput, FixedCommand};
+use crate::fleet::{
+    devices::Device,
+    ssh::{self, CommandOutput, FixedCommand},
+};
 
 /// Static text only: the container name is never part of the command.
-pub(in crate::fleet::checks) fn command() -> FixedCommand {
-    FixedCommand::new("docker")
+pub(in crate::fleet::checks) fn command(device: &Device) -> FixedCommand {
+    ssh::docker::inventory(device, "containers")
         .arg("ps")
         .arg("-a")
         .arg("--no-trunc")
@@ -18,14 +21,15 @@ pub(in crate::fleet::checks) fn command() -> FixedCommand {
         .arg("'{{json .}}'")
 }
 
+/// Docker writes `Names`; the inventory of Anima OS writes `names` (H348).
 #[derive(Deserialize)]
 #[serde(rename_all = "PascalCase")]
 struct Line {
-    #[serde(default)]
+    #[serde(default, alias = "names")]
     names: String,
-    #[serde(default)]
+    #[serde(default, alias = "state")]
     state: String,
-    #[serde(default)]
+    #[serde(default, alias = "status")]
     status: String,
 }
 

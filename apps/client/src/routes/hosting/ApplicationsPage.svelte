@@ -4,7 +4,7 @@
   import type { View } from '$lib/hosting/list';
   import { usePage } from '$lib/page/workspace/context';
   const page = usePage();
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { routesApi } from '$lib/application-routes/api';
   import { RoutesStore } from '$lib/application-routes/store.svelte';
   import { catalogueApi } from '$lib/catalogue/api';
@@ -51,8 +51,11 @@
     store.show = page.url.searchParams.get('show') === 'needs-you' ? 'needs-you' : 'all';
   });
   $effect(() => {
-    void store.load();
-    void routes.load();
+    // Snapshot reads during loading must not subscribe this effect to its own results.
+    untrack(() => {
+      void store.load();
+      void routes.load();
+    });
     head.inventory = store;
     head.actions = install;
     return () => {

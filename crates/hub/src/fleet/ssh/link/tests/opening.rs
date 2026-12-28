@@ -4,8 +4,10 @@ use sqlx::PgPool;
 use tokio::net::TcpListener;
 
 use super::{
-    Bench, LIMIT, SEED, assert_quiet, bench, bench_accepting, reaching,
-    server::{Answer, Heard, host_key, serve},
+    Bench, LIMIT, SEED,
+    answer::Answer,
+    assert_quiet, bench, bench_accepting, reaching,
+    server::{Heard, host_key, serve},
 };
 use crate::fleet::{
     credentials,

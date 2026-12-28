@@ -127,6 +127,13 @@ A selected Docker context and a directly accessible engine keep their existing p
 Deploy both the hub and the OS image for these reads. Container logs, details and writes
 retain their own access checks. Seeing an inventory does not prove a Compose apply succeeded.
 
+H351 gives the Docker check of a container (CHK-012, HOST-008) the same reader. Before H351 the
+check always ran `docker ps` as the SSH account, so on Anima OS each check that an installation
+made was Down from its first result. The check now uses the fixed inventory on Anima OS and the
+Docker Desktop paths on a Mac. When the read fails because the socket is restricted, for example
+with an OS image from before H348, the result of the check says so. The rights of the account do
+not change.
+
 H349 uses the most recent hosting offer for the 30-second Compose target window.
 A separate model or runner claim neither withdraws that offer nor makes it fresh again.
 The operator can queue a direct apply or removal from the CLI linked to the sign-in.
@@ -1538,6 +1545,7 @@ The order is hub API, `anima` command, MCP tool, client (CMD-030). A task is bui
 | H348 | Read containers and storage through fixed, read-only Anima OS inventory commands for the admin account (HOST-001, HOST-020). Keep the Docker socket private. | H345 | Built, installed image check open (HT-032) | `22b6345d3` |
 | H349 | Preserve independent Compose availability across claims and accept the linked operator CLI for managed Compose apply and removal (HOST-003, HOST-014, R-383). | H348 | Built, live upgrade check open (HT-032) | `37f12a72f` |
 | H350 | Qualify the Anima OS hosting upgrade from the signed December 23 installer that predates the storage rescan controls (HOST-027, OS3-R28). Retain the current installer checks. | H348 | Built, live upgrade check open (HT-032) | `095d0a99c` |
+| H351 | Read the state of a container for its Docker check through the fixed inventory command on Anima OS, and through the Docker Desktop paths on a Mac. Name a restricted socket in the result of the check (CHK-012, HOST-008). | H348 | Built, live check open (HT-032) | `7f618ee30` |
 
 
 ## Draft of K1 for HOST-025: lists of recipes at an address (task H7)

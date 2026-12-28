@@ -13,13 +13,28 @@ export class RowTip {
   #focus = $state.raw<TipTarget | null>(null);
   #pinned = $state.raw<TipTarget | null>(null);
   #closed = $state(false);
+  #pointer: { x: number; y: number } | undefined;
+  stationary: { x: number; y: number } | undefined;
   #timer: ReturnType<typeof setTimeout> | undefined;
 
   /** `graceMs` lets the pointer cross from a line to its tip without closing it (WCAG 1.4.13). */
   constructor(private readonly graceMs = 120) {}
 
   get shown(): TipTarget | null {
-    return this.#closed ? null : (this.#pinned ?? this.#hover ?? this.#focus);
+    return this.#closed ? null : (this.#pinned ?? this.#focus ?? this.#hover);
+  }
+
+  // Browsers can send pointerenter when scrolling puts a row under a resting pointer.
+  // After dismissal wait for movement, including movement within the same row.
+  point(target: TipTarget, event: Pick<PointerEvent, 'type' | 'pointerType' | 'clientX' | 'clientY'>): void {
+    if (event.pointerType === 'touch') return;
+    const { clientX: x, clientY: y } = event;
+    this.#pointer = { x, y };
+    if (this.stationary) {
+      if (Math.abs(x - this.stationary.x) < 1 && Math.abs(y - this.stationary.y) < 1) return;
+      this.stationary = undefined;
+    } else if (event.type === 'pointermove') return;
+    this.hovered(target);
   }
 
   hovered(target: TipTarget): void {
@@ -53,6 +68,31 @@ export class RowTip {
     this.#closed = false;
     this.#pinned = target;
   }
+
+  /** A pointer can open the tip while focus remains in the dialog header (AIS-027). */
+  readonly listen = (table: HTMLElement) => {
+    const owner = table.closest<HTMLElement>('[role="dialog"]') ?? table;
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || this.shown === null) return;
+      event.preventDefault();
+      event.stopPropagation();
+      this.stationary = this.#pointer;
+      this.dismiss();
+    };
+    // Moving away and back to the same pixel is a new hover too.
+    const moved = (event: PointerEvent) => {
+      if (!this.stationary || event.pointerType === 'touch' || table.contains(event.target as Node)) return;
+      if (Math.abs(event.clientX - this.stationary.x) >= 1 || Math.abs(event.clientY - this.stationary.y) >= 1) {
+        this.stationary = undefined;
+      }
+    };
+    owner.addEventListener('keydown', escape);
+    table.ownerDocument.addEventListener('pointermove', moved);
+    return () => {
+      owner.removeEventListener('keydown', escape);
+      table.ownerDocument.removeEventListener('pointermove', moved);
+    };
+  };
 
   dismiss(): void {
     this.#pinned = null;

@@ -140,6 +140,18 @@ fn react(
             queue_install(context, install);
             None
         }
+        FromHub::Login(login) => {
+            health::withdraw(&context.data);
+            context.logins.begin(&login)
+        }
+        FromHub::LoginReply(reply) => {
+            context.logins.reply(reply);
+            None
+        }
+        FromHub::LoginCancel(cancel) => {
+            context.logins.cancel(cancel.login);
+            None
+        }
         FromHub::Command(command) => commanded(&record(), command).map(FromRunner::CommandResult),
     })
 }
@@ -212,6 +224,7 @@ where
         stopping: None,
     };
     let close = channel.run(inbound, queues, now).await;
+    context.logins.cancel_all();
     health::withdraw(&context.data);
     reading.abort();
     drop(channel.writer.shutdown().await);
@@ -229,7 +242,8 @@ struct Channel<'context, W> {
 impl<W: AsyncWrite + Unpin> Channel<'_, W> {
     fn stopped(&self) -> bool {
         self.stopping.is_some_and(|since| {
-            since.elapsed() >= STOPPING || self.context.life.record().all().is_empty()
+            since.elapsed() >= STOPPING
+                || (self.context.life.record().all().is_empty() && self.context.logins.idle())
         })
     }
 
@@ -254,6 +268,7 @@ impl<W: AsyncWrite + Unpin> Channel<'_, W> {
             record.open_slots(),
             self.stopping.is_none()
                 && record.all().is_empty()
+                && self.context.logins.idle()
                 && !self.context.installer.catalogue.is_empty(),
         );
         Ok(Some(FromRunner::Ping))
@@ -271,6 +286,7 @@ impl<W: AsyncWrite + Unpin> Channel<'_, W> {
 
     fn stop(&mut self) -> Option<FromRunner> {
         super::stop_all(self.context, "update");
+        self.context.logins.cancel_all();
         self.stopping = Some(Instant::now());
         None
     }

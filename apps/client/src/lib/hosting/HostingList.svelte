@@ -213,6 +213,10 @@
     inline-size: calc(var(--control-lg) * 4 + var(--space-6));
   }
 
+  /* Keep the last divider clear of the viewport when scrolling to a row
+     with a fractional height. This leaves the table density unchanged. */
+  tr:not(.group) { scroll-margin-block-end: var(--space-2); }
+
   .action { text-align: end; }
 
   .runtime {

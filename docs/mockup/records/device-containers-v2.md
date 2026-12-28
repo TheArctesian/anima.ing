@@ -58,3 +58,7 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `6fadc0bfc8a7c4b106a0962db9bb1d543751dd63` (2026-12-27). Frame 3 retains the Catalogue choice. Checked the 320px WebKit picker against the Hosting reference. The complete filtered recipe fits. In Ports and networks, the container ID wraps above Close. Container switching and network recovery passed on all three browsers.
 
 - Compared: `0e5cea12af9c49e5f8968d52270b59a3aa176a7b` (2026-12-27). Rechecked the Catalogue choice in Frame 3 after extracting the install details. The recipe and single-column facts still fit at 320px. The device Containers surface is unchanged.
+
+- Compared: `d082793c3b9c0f356be7cb2047fa31848338568d` (2026-12-28, H196). Compared the recipe inspector with the Containers Catalogue reference. In dark WebKit the discovery failure stays inside Run in the cloud and the Order button remains unavailable.
+
+- Compared: `d936782266c735676123d9679462faf15075428f` (2026-12-28, HSE-008). Checked the open tracks group in the device reference against the NAS Containers tab in WebKit. At 1280 px in dark mode the down chevron precedes the project name. At 320 px in light mode with reduced motion, tapping near the top and bottom of the 44 px control opens and closes the group. The closed chevron points right. The state stays below the name on the phone.

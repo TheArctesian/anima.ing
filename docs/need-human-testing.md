@@ -2166,6 +2166,16 @@ a short-lived Compose health check with the app-linked CLI on each machine. Conf
 receipts, remove only those two applications and check the removal receipts. On the earlier
 hub, desktop submissions on both Intel and AMD nodes reached healthy but the linked CLI was refused.
 
+**H351, open on a released Anima OS image and hub.** The tests used a test SSH server that answers
+with fixed text. No test ran a Docker check on an Anima OS machine. Use a hub with H351.
+
+1. On a machine with an OS image from before H348, open the Docker check of an installed
+   application. Expected: Down, with "the Anima OS Docker socket is restricted for the SSH account".
+2. Install an OS image with H348 on that machine. Expected: the check is Up in 2 minutes, if the
+   container runs and is healthy.
+3. Stop the container. Expected: the check is Down, with "the container is exited". Start the container
+   again. Expected: the check is Up.
+
 **H348, open on a released Anima OS image and hub.** With an existing Compose project, connect
 as the appliance admin. Check that plain `docker ps` remains denied. Compare `anima containers list`,
 `storage`, `networks` and `updates` for the device with the inventory from the local operator.
@@ -12677,6 +12687,9 @@ The automated tests use a local relay and a simulated purchase. Check the deskto
    - Disable the kill switch and repeat the interruption. Verify normal routing returns. Check quitting restores normal routing with the kill switch off. With it enabled, quit and force-quit in separate runs, verify traffic stays blocked, then reopen and disconnect from the tray without hub access.
    - Test startup, hidden-window controls, all three pause lengths, sleep and wake, network changes and failover with an explicitly trusted backup. Compare measured latencies and verify measuring leaves routes unchanged.
    - Check the installer on macOS, systemd Linux and Windows. Check the Anima OS image boots with an idle service and the existing Link unit can still act as an exit.
+   - On Linux with UFW on and incoming traffic refused, add no rule for the adapter. Connect and verify that web pages load over IPv4 and IPv6 and that the kernel log has no `UFW BLOCK` line with `IN=tun0`.
+   - On macOS and Linux, connect with a new build on a computer that has the service of an older build. Verify one OS prompt, then a connection. Disconnect, connect again and verify that there is no prompt.
+   - Repeat with the older service and cancel the prompt: verify that the VPN connects. Pause for 5 minutes and verify that the resume shows no prompt.
    - Verify custom DNS using an operator-controlled resolver. Compare the external addresses of an excluded process and a tunneled process. Verify IPv6 and DNS during a peer outage from outside the laptop.
    - Test an explicit bypass IP while connected and blocked. Check DNS and an unrelated address remain tunneled or blocked. Switch nodes and check there is no temporary direct connection.
    - Check upload and download counters during a transfer. Enable public IP display and compare against the exit. Verify no ipify lookup when disabled.
@@ -15165,6 +15178,44 @@ Make a check with the name `Delete me` on a device for each of steps 2 and 4.
    check. Decline it. Expect that the check stays.
 5. Turn the switch off. Expect "Saved. Ask before destructive actions: off."
 
+## HT-537 — One page for the accounts of the hub
+
+Status: Open. Tasks IT-1, IT-2 and IT-4 to IT-6 of [extensions-plan.md](plans/extensions-plan.md), R-977, R-978.
+
+Built: Settings, Integrations lists the coding agents, GitHub, each cloud, the reading services and Dawarich, with a detail for each. The Vultr key can
+also go into the keychain of the computer, for VPN exits. The tests
+use a hub with sample answers, so no real account was connected, copied or removed. Use a hub that has your accounts.
+
+1. Open Settings, then Integrations. Expect a row for each account that you have, "Connected", and the other rows with "Connect".
+2. Open GitHub and select "Sync now" on one account. Expect the time of the sync to change.
+3. Open a cloud that you use. Expect its account, its cost of the month and its servers. Do not disconnect it.
+4. Open Codex. If the hub has no sign-in, copy the sign-in from a computer. Expect "Connected" in the row.
+5. Open Devices, Add device, then "Server in your own cloud". Expect your servers, and "Manage accounts", which opens Integrations.
+6. In Code, open a bot that runs on the hub. Expect one line about the sign-in, with a link that opens its agent in Integrations.
+7. Open Integrations on a phone. Expect the list; a row opens its detail in place of the list, and Back returns to the list.
+8. With Library on, open Goodreads or Hardcover and connect your account. Expect "Connected" after the first read. Open Library, then Import.
+   Expect the account with "Review unmatched", and a link that returns to Integrations.
+9. In the desktop application, open Vultr. If you have an account there, enter the key at "VPN exits on this computer" and save it. Expect
+   "This computer has a key for VPN exits". Open the VPN page and its direct orders. Expect no question for a key. Do not rent a server.
+
+## HT-536 — The hub signs in to Claude Code and Codex itself
+
+Status: Open. Task IT-3 of [extensions-plan.md](plans/extensions-plan.md), R-976.
+
+Built: Settings, Integrations has the button "Sign in" for Claude Code and for Codex. The runner of the hub starts the program of the vendor and gives its page
+to the app (Section 8.4 of [hub-runner.md](../contracts/hub-runner.md)). The tests use programs that imitate the vendor. No real account and no real page was used.
+Use a hub in Docker with the runner of the same version. A sign-in that works replaces the sign-in that the hub has.
+
+1. Open Settings, Integrations, Codex, and select "Sign in". Expect a link to the page of OpenAI and a one-time code. The first time, expect that the hub
+   installs Codex first.
+2. Open the page. Check that its address starts with `https://auth.openai.com/` and that it names Codex. Enter the code and approve. Expect "Signed in on the hub" in the app.
+3. Open Claude Code and select "Sign in". Open the page of Anthropic, approve, and paste the code that the page shows. Expect "Signed in on the hub".
+4. In Code, start a session on the hub with each program. Expect an answer.
+5. Select "Sign in again", then "Cancel sign-in". Expect that the hub keeps its sign-in, and that a new session still answers.
+6. On a computer that is signed in to the same account, start each program. Expect that it is still signed in.
+7. On a phone, do step 1 and step 2 in the app. The phone changes to the browser and back. Expect "Signed in on the hub". If the app says that the
+   sign-in did not complete, write it here: the phone then stopped the app while the browser was open.
+
 ## HT-532 — The picture of a VNC session as video (DRS-004 to DRS-007)
 
 Status: Open. Task DRS-T5 of [direct-sessions-plan.md](plans/direct-sessions-plan.md); R-972, R-973.
@@ -15188,5 +15239,26 @@ path with a limit, and a decoder of the test. The code of the client also played
    your pointer do nothing on the shown computer.
 8. Do steps 1 to 3 in the app on Windows, and in the AppImage on Linux. Expected on Windows: as above. Expected on Linux: the session works; it can use
    pictures only, because the AppImage carries no decoder (DRS-T8).
+
+Result: Open.
+
+## HT-535 — The terms of an agent are confirmed before its first thread (THR-233 to THR-235)
+
+Status: Open. Tasks TH157 and TH163 of [agent-threads.md](proposals/agent-threads.md) Section 4.19; R-975, R-737.
+
+What is built: the confirmation in the hub (`crates/hub/src/fleet/agent_threads/terms/`), the dialog and the card Agents in the client
+(`apps/client/src/lib/code/terms/`, the page of a device), and the command `anima code terms`.
+
+What the gates did not cover: the dialog on a real iPhone and in the desktop application, with a real agent and a real hub.
+
+1. On the iPhone, open Code and start a thread on a computer where you did not confirm Codex. Expected: a dialog "Use Codex on
+   <the computer>?" opens before anything starts. It names OpenAI as the receiver of your messages. The text fits and scrolls.
+2. Press "Not now". Expected: the dialog closes, no thread starts, and your text is still in the composer.
+3. Start it again and press "Confirm". Expected: the thread starts with no other question.
+4. Start a second thread of Codex on the same computer. Expected: no dialog.
+5. Open the page of that computer in Devices. Expected: the card Agents shows Codex as Confirmed, with its verdict, the day of the check and a link.
+6. Press "Withdraw" at Codex and start a thread in the desktop application. Expected: the dialog opens again.
+7. Open the audit log. Expected: one entry for each answer, with the agent, the day and the verdict, and no email address and no text of yours.
+8. In the desktop application, start a thread of Claude Code on this computer. Expected: the dialog, one time.
 
 Result: Open.

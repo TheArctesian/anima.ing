@@ -19,7 +19,7 @@
   import { statusNow } from '../status/clock.svelte';
   import { edgeOf, shownLabel, shownStatus } from '../status/precedence';
   import type { ListQuery } from '../query';
-  import './list.css';
+  import './layout/list.css';
 
   interface Props {
     counts?: ReadonlyMap<string, number> | undefined;

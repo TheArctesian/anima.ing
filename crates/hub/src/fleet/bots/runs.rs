@@ -199,7 +199,8 @@ impl Starter {
     }
 
     /// Whether the account of `program` on `node` is Limited at `now`. The account is the one of
-    /// the node, or, on the hub (`None`), of the node that the copy of the hub came from. `None`
+    /// the node, or, on the hub (`None`), of the node that the copy of the hub came from; no node reports
+    /// the limits of a sign-in that the hub made itself, so it is never Limited here. `None`
     /// when the facts cannot be read: the trigger waits for the next round.
     async fn limited(
         &self,
@@ -213,7 +214,7 @@ impl Starter {
             let mut tx = self.running.pool.begin().await?;
             store::sign_ins::current(&mut tx, program)
                 .await?
-                .map(|(device, _)| device)
+                .and_then(|(device, _)| device)
         };
         let Some(device) = device else {
             return Ok(Some(false));

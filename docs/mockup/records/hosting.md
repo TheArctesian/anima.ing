@@ -333,4 +333,16 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `88c87353b3096c2a02dabe9e5eb91a7eceda4b18` (2026-12-27, H129). At 320 and 390 px in WebKit, the machine and route links in Connections have separate touch targets of at least 44 px. The route focus ring fits inside the sheet. Keyboard activation opens the correct route and touch opens the selected machine.
 
+- Compared: `306cd717286164d03c5dcbfcf244ed6a887086dd` (2026-12-27, H129). Compared the WebKit Applications view with Frame 27 of hosting/index.html. In the 320 px dark and 390 px light sheets the machine and route links are distinct targets and the route receives a visible keyboard outline. A single route inventory read populates the page before either link opens.
+
+- Compared: `1e76d33a676d9e63c106ff43bd6d5b248d308733` (2026-12-28, HSE-021). The Containers row keeps its controls in place after inline close. Checked WebKit at 1440 px. Focus returns to the visible ollama row opener and the next Enter reopens the inspector. The new check reproduced lost focus in Chromium before the fix. All nine container close and fleet link checks passed in the three engines.
+
+- Compared: `d082793c3b9c0f356be7cb2047fa31848338568d` (2026-12-28, H196). Checked the Catalogue rows and inspector against the Hosting reference. WebKit at 1280 px in the light theme keeps the selected jellyfin row visible. Refresh has a complete focus outline after a denied read.
+
+- Compared: `6391a5501b2fd28edae553e5940e2ed3014d28a5` (2026-12-28, HSE-021). Rechecked Containers with the Catalogue cloud changes from dev. Inline close still focuses the row and Enter reopens the inspector. All 21 browser checks passed across the three engines.
+
+- Compared: `d936782266c735676123d9679462faf15075428f` (2026-12-28, HSE-002). Frame 1 shows a right chevron for a closed project and a down chevron for an open one. Checked the shared name control in the synthetic NAS Containers tab in WebKit. At 1280 px in dark mode the focus outline encloses the chevron and name, clear of the management badge. Enter expands and Space collapses while focus stays on the project. The comparison covers the project control only.
+
+- Compared: `cf9a41b16479d277554bf29dfa8fd4234d84c0d0` (2026-12-28, HSE-008). Rechecked the shared Frame 1 list in the synthetic NAS Containers tab after scrolling to a row. In 1280 px dark WebKit the tracks disclosure clears the sticky tabs and the recorder divider sits above the bottom edge, including after image lookup. At 320 px in light mode the worker link and actions clear the phone bar. Row spacing is unchanged.
+
 - Compared: `f5b3aab5844f2d739ce7ae5c5f91b39bc679b227` (2026-12-28, DS-14). Compared the two model disclosures with Hosting frame 9. In WebKit at 430 px the model endpoint shows a trailing chevron and focus ring. At 320 px with doubled text the machine picker and endpoint alias wrap within the panel.

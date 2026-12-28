@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { placeInside } from '$lib/overlay/helptip/placement';
   import { popover } from '$lib/motion/roles/transitions';
   import type { SessionRow } from '../../api';
@@ -26,13 +27,22 @@
   const SHOWN = 8;
   const shown = $derived(sessions.slice(0, SHOWN));
 
+  // A settled outro reads its parameters after the table has cleared its selected row.
+  // Remember the last positioned anchor so closing never dereferences that cleared row.
+  let origin = $state.raw(untrack(() => anchor));
+
   /** Appended to the body, as the dialogs are, so no scrolling or masked parent clips it; above the dialog (AU-14). */
   function toBody(panel: HTMLElement): () => void {
+    origin = anchor;
     document.body.append(panel);
     const reposition = () => {
       const size = { width: panel.offsetWidth, height: panel.offsetHeight };
       const viewport = { width: document.documentElement.clientWidth, height: document.documentElement.clientHeight };
-      const at = placeInside(anchor.getBoundingClientRect(), size, viewport);
+      // Start at the counts so the tip leaves row names and split tabs available.
+      const row = origin.getBoundingClientRect();
+      // A device without readings has a single spanning header and no cells of its own.
+      const counts = origin.closest('table')?.querySelector('thead th:nth-child(2)')?.getBoundingClientRect();
+      const at = placeInside({ top: row.top, height: row.height, width: row.width, left: counts?.left ?? row.left }, size, viewport);
       panel.style.left = `${String(at.left)}px`;
       panel.style.top = `${String(at.top)}px`;
     };
@@ -49,7 +59,7 @@
 
 <!-- The single sessions of one line (AIS-025): a tip, not a section. Counts only; no text of a session is here. -->
 <div class="anchor" role="presentation" data-row-sessions {@attach toBody} onpointerenter={onenter} onpointerleave={onleave}>
-  <section class="panel material-overlay" role="status" transition:popover={{ from: anchor }} aria-label="Sessions of {name}">
+  <section class="panel material-overlay" data-solid role="status" transition:popover={{ from: origin }} aria-label="Sessions of {name}">
     <h3>Sessions of {name}</h3>
     {#if shown.length === 0}
       <p class="none">{leftOut > 0 ? 'None of the newest sessions.' : 'No session in these days.'}</p>

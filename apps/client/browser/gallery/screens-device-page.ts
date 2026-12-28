@@ -58,7 +58,10 @@ export const DEVICE_PAGE_SCREENS: readonly Screen[] = [
     name: 'device-missing',
     open: async (page) => {
       await page.goto(`https://hub.anima.ing/devices/${NO_SUCH_DEVICE}`);
-      await expect(page.getByRole('main')).toContainText(/not|exist|found/i);
+      const main = page.getByRole('main');
+      await expect(main.getByRole('heading', { name: 'We couldn’t find this device', level: 1 })).toBeVisible();
+      await expect(main.getByText('It may have been removed, or the address is wrong.')).toBeVisible();
+      await expect(main.getByRole('button', { name: 'Go to Devices' })).toBeEnabled();
     },
   },
 ];
