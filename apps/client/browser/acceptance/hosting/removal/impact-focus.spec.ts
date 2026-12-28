@@ -8,6 +8,7 @@ async function checkWarning(dialog: Locator, stage: string) {
   const alert = dialog.getByRole('alert');
   await expect(alert).toContainText('could not read the removal impact');
   const retry = dialog.getByRole('button', { name: 'Read impact again' });
+  await expect(dialog).toHaveCSS('opacity', '1');
   await dialog.page().screenshot({ path: test.info().outputPath(stage + '.png'), scale: 'css' });
   for (const control of [alert, retry]) {
     await expect(control).toBeInViewport({ ratio: 1, timeout: 2000 });
@@ -54,7 +55,10 @@ for (const width of [320, 390, 1280]) {
         await expect(dialog.getByText('Reading observed containers.')).toBeVisible();
         await expect(retry).toBeFocused();
         await expect(retry).toBeDisabled();
+        await expect(retry).toHaveAttribute('aria-busy', 'true');
+        await page.keyboard.press('Enter');
         if (moved) await cancel.focus();
+        await page.screenshot({ path: info.outputPath('reading.png'), scale: 'css' });
       } finally {
         fixture.release();
       }
@@ -62,6 +66,7 @@ for (const width of [320, 390, 1280]) {
       await expect(dialog.getByText('example.invalid/mosaic:1')).toBeVisible();
       if (moved) {
         await expect(cancel).toBeFocused();
+        await page.screenshot({ path: info.outputPath('moved.png'), scale: 'css' });
         await cancel.tap();
       } else {
         const observed = dialog.getByText(/^Observed on/);
