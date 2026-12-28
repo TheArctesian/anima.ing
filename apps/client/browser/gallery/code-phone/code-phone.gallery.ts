@@ -275,12 +275,16 @@ const PHONE_SCREENS: readonly { readonly name: string; readonly open: (page: Pag
   },
 ];
 
-// The phone shell: the iPhone user agent makes the stand-in shell answer as the mobile app, so the route shows MobileCode.
-for (const viewport of [...SIZES, { width: 320, height: 568 }]) for (const theme of THEMES) {
-  const folder = `${theme}-phone-${String(viewport.width)}`;
+// The shell reads the device from the user agent. A narrow desktop also fits these viewports.
+const phones = [
+  ...[...SIZES, { width: 320, height: 568 }].map(viewport => ({ viewport, userAgent: IPHONE, label: 'phone' })),
+  { viewport: { width: 360, height: 800 }, userAgent: 'Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 Mobile Safari/537.36', label: 'android' },
+];
+for (const { viewport, userAgent, label } of phones) for (const theme of THEMES) {
+  const folder = `${theme}-${label}-${String(viewport.width)}`;
   test.describe(`code-phone-${folder}`, () => {
     test.skip(process.env['GALLERY_CODE_PHONE'] !== '1', 'The phone pictures of the Code page are made only when asked.');
-    test.use({ viewport, colorScheme: theme, hasTouch: true, isMobile: false, userAgent: IPHONE });
+    test.use({ viewport, colorScheme: theme, hasTouch: true, isMobile: false, userAgent });
     test.beforeAll(() => mkdirSync(`${FOLDER}${folder}`, { recursive: true }));
     PHONE_SCREENS.forEach((screen, index) => {
       const file = `${String(index + 1).padStart(2, '0')}-${screen.name}.png`;
@@ -293,6 +297,7 @@ for (const viewport of [...SIZES, { width: 320, height: 568 }]) for (const theme
         await installCodeAnswers(page.context(), screen.name === 'phone-large');
         await hub.signIn();
         await page.goto(`${HUB_ORIGIN}/code`);
+        await expect(page.getByRole('group', { name: 'Code workspace', exact: true })).toBeVisible();
         await screen.open(page);
         await expectPhoneFrame(page);
         await page.evaluate(() => document.fonts.ready);
