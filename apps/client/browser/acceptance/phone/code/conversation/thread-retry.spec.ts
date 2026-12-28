@@ -16,7 +16,7 @@ const profiles = [
   [390, 800, 'light', IPHONE, 'reduced motion'],
 ] as const;
 
-async function checkPreferences(page: Page, mode: typeof profiles[number][3]) {
+async function checkPreferences(page: Page, mode: typeof profiles[number][4]) {
   if (mode === '200% text') {
     await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
     await expect(page.locator('html')).toHaveCSS('font-size', '32px');
