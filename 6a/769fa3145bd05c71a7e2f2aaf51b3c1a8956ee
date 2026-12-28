@@ -1,0 +1,2 @@
+2026-12-28T22:05:29.588Z
+`bun run quality:documents` failed on the merge commit: docs/mockup/records/agent-threads.md: screen-changed-after-mockup apps/client/src/lib/code/mode has 1 layout file(s) that changed after 32689b533a0c90a7bde4cc88e57fc8b5c50f43d4; compare [agent-threads/index.html](agent-threads/index.html) again
