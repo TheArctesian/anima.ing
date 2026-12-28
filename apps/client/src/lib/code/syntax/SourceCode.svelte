@@ -58,5 +58,8 @@
   }
 
   .file { color: var(--text-secondary); }
-  .hunk { color: var(--accent); background: var(--accent-tint); }
+  .hunk {
+    color: color-mix(in srgb, var(--accent), var(--text));
+    background: var(--accent-tint);
+  }
 </style>
