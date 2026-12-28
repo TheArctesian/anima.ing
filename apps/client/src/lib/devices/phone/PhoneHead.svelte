@@ -9,7 +9,7 @@
   import type { ListQuery } from '../query';
   import { NAME_DEBOUNCE_MS, debounced } from '../toolbar/toolbar';
   import '$lib/nav/phone/head.css';
-  import './list.css';
+  import './layout/list.css';
 
 
   interface Props {
