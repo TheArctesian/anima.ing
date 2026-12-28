@@ -32,7 +32,6 @@ use crate::hub::dependencies;
 
 const OPERATOR_ID: &str = "0190a000-0000-7000-8000-000000000001";
 const PVE_01: &str = "0190a000-0000-7000-8002-000000000001";
-const UNKNOWN_DEVICE: &str = "0190a000-0000-7000-8002-0000000000ff";
 /// The address every signed-in schema request comes from.
 const CLIENT_ADDR: &str = "10.10.0.77";
 

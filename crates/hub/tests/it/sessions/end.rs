@@ -13,7 +13,7 @@ use sqlx::PgPool;
 
 use super::{
     DOCKER_HOST, OLLAMA, PVE_01,
-    harness::{TestSchema, error_json, schema_at},
+    harness::{CLIENT_ADDR, TestSchema, error_json, schema_at},
     now,
     starting::{
         end_audits, end_request, event_count, ready, redeem, started, started_on_pve_01, stored,
@@ -57,6 +57,7 @@ async fn ra_008_end_session_on_a_pending_ticket_ends_the_row_operator_once(pool:
     assert_eq!(again, ended);
     let audits = end_audits(&pool, id).await;
     assert_eq!(audits.len(), 1);
+    assert_eq!(audits[0].client, CLIENT_ADDR);
     assert_eq!(
         audits[0].change,
         serde_json::json!({ "reason": "operator" })

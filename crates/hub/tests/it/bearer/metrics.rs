@@ -159,6 +159,9 @@ async fn net_002_the_bearer_check_covers_metrics_and_nothing_else(pool: PgPool) 
         (page.status, page.body.as_str()),
         (StatusCode::OK, INDEX_HTML)
     );
+    let outside = send(&app, "192.0.2.9:40000", get("/devices/pve-01")).await;
+    assert_eq!(outside.status, StatusCode::FORBIDDEN, "{outside:?}");
+    assert!(!outside.body.contains(INDEX_HTML), "{outside:?}");
     assert_refused(&scrape(&app, &[]).await, "with a web root");
 
     // `all_routes` merges the empty web router after `/metrics`, so its default 404 fallback is kept.

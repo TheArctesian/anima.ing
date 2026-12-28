@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 pub(crate) mod batching;
 mod concurrency;
-mod credential;
+pub(crate) mod credential;
 mod face;
 mod fields;
 pub(crate) mod graphql_read;

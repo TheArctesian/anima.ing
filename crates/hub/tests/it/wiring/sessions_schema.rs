@@ -7,8 +7,7 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 
 use super::{
-    CLIENT_ADDR, FINGERPRINT, PVE_01, UNKNOWN_DEVICE, accept_key, add_operator, audit_clients,
-    data, error_code, hub_schema, now, session_end,
+    CLIENT_ADDR, FINGERPRINT, PVE_01, accept_key, add_operator, data, hub_schema, now, session_end,
 };
 
 const START: &str = "mutation($input: StartSessionInput!) { startSession(input: $input) { \
@@ -58,35 +57,6 @@ async fn r_032_start_session_returns_a_ticket_the_hubs_one_live_redeems(pool: Pg
     migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
-async fn ra_008_end_session_ends_the_started_session(pool: PgPool) {
-    ready(&pool).await;
-    let schema = hub_schema(&pool, &Live::default());
-    let ticket = start_on_pve_01(&schema).await;
-    let session = ticket["sessionId"].as_str().unwrap();
-
-    let ended = data(
-        &schema,
-        "mutation($id: ID!) { endSession(id: $id) { id endReason endedAt } }",
-        json!({ "id": session }),
-    )
-    .await;
-
-    assert_eq!(ended["endSession"]["id"], session);
-    assert_eq!(ended["endSession"]["endReason"], "OPERATOR");
-    assert_eq!(
-        session_end(&pool, session).await,
-        (true, Some("operator".to_owned()))
-    );
-    assert_eq!(
-        audit_clients(&pool, session, "end").await,
-        vec![CLIENT_ADDR]
-    );
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
 async fn sec_006_a_devices_host_key_resolves_through_the_hub_schema(pool: PgPool) {
     ready(&pool).await;
     let schema = hub_schema(&pool, &Live::default());
@@ -99,36 +69,5 @@ async fn sec_006_a_devices_host_key_resolves_through_the_hub_schema(pool: PgPool
     assert_eq!(
         result["device"]["ssh"]["hostKey"],
         json!({ "algorithm": "ssh-ed25519", "fingerprintSha256": FINGERPRINT })
-    );
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
-async fn dev_013_test_connection_and_accept_host_key_are_reachable(pool: PgPool) {
-    add_operator(&pool).await;
-    let schema = hub_schema(&pool, &Live::default());
-    let test = "mutation($input: ConnectionTestInput!) { testConnection(input: $input) { \
-                reachable } }";
-    let accept = "mutation($id: ID!, $fp: String!) { acceptHostKey(deviceId: $id, \
-                  fingerprintSha256: $fp) { fingerprintSha256 } }";
-
-    let tested = error_code(
-        &schema,
-        test,
-        json!({ "input": { "deviceId": UNKNOWN_DEVICE } }),
-    )
-    .await;
-    let accepted = error_code(
-        &schema,
-        accept,
-        json!({ "id": UNKNOWN_DEVICE, "fp": FINGERPRINT }),
-    )
-    .await;
-
-    assert_eq!(
-        (tested.as_str(), accepted.as_str()),
-        ("NOT_FOUND", "NOT_FOUND")
     );
 }
