@@ -350,3 +350,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `bc4be6218e4ecb8395eda15cff307147ba6e56c1` (2026-12-28, DS-08). Compared Storage in WebKit with the fleet map and the machine filter. At 390 px a loaded machine shows the empty result and Clear filters during another report retry. At 1280 px the failed machine has a separate retry above the loaded map and focus returns to search.
 
 - Compared: `b7952656bcd2a8771443ca263b3e3ef97820bbd7` (2026-12-29, DS-08). Compared Community search policy with WebKit at 1280 px and at 320 px with 200 percent text. The heading wraps between words. The refusal stays next to the switch and above navigation. Retry keeps focus on the switch and shows only approved repositories.
+
+- Compared: `be5b5b45858233a45adb3ce06295b04b23e053ad` (2026-12-29, DS-08). On WebKit at 320 by 640 and 390 by 844 with enlarged text, the switch stays focused through refusal and retry. After the list shrinks, the switch and the complete focus outline stay in view.
