@@ -60,3 +60,5 @@
 
 - Compared: `6b6d6c5c78034e1a29e19f42ad8654c78f995c48` (2026-12-28, DS-11). Compared project cards in WebKit at 1280, 390 and doubled 320 px. The project link stays on a readable line, followed by its repository. At the narrowest width the status and caption wrap before reaching the right edge. Checked separate scrolled captures of the chart and repository area. No changes to the workspace rail or history view.
 - Compared: `1c40b01ecf76a7bd41b53a1d9380b08f97ebded3` (2026-12-28, DS-14). Compared the device workspace by source. The card grid and wrapping rules are scoped to Agents. The workspace chrome and storage rows are unchanged.
+
+- Compared: `7954b36aff83af8aedb52bd7c6130653248f16fe` (2026-12-28, DS-11). Rechecked project cards after the accessibility change in WebKit at 1280, 390 and doubled 320 px. The project link stays on a readable line, followed by its repository. At the narrowest width the status and caption wrap before reaching the right edge. Checked separate scrolled captures of the chart and repository area. No changes to the workspace rail or history view.
