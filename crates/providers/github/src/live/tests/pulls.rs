@@ -59,6 +59,24 @@ fn prj_033_a_pull_request_whose_head_repository_was_deleted_counts_as_from_a_for
     assert!(!orphan.draft, "an absent draft flag is not a draft");
 }
 
+#[test]
+fn wks_006_only_a_merged_pull_request_has_a_merge_commit() {
+    let commit = "c".repeat(40);
+    let sha_in = |state: &str, merged_at: serde_json::Value| {
+        let mut body: serde_json::Value =
+            serde_json::from_slice(fixture("live_pull_one.json").as_ref()).unwrap();
+        body["state"] = state.into();
+        body["merged_at"] = merged_at;
+        body["merge_commit_sha"] = commit.as_str().into();
+        let body = serde_json::to_vec(&body).unwrap();
+        one_parse(&ok(&body)).unwrap().pull.merge_sha
+    };
+    let merged_at = serde_json::Value::from("2030-05-03T10:00:00Z");
+    assert_eq!(sha_in("closed", merged_at), Some(commit.clone()));
+    assert_eq!(sha_in("open", serde_json::Value::Null), None);
+    assert_eq!(sha_in("closed", serde_json::Value::Null), None);
+}
+
 fn state_of(mergeable_state: &serde_json::Value) -> MergeableState {
     let mut pull: serde_json::Value =
         serde_json::from_slice(&fixture("live_pull_one.json")).unwrap();

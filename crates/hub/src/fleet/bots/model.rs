@@ -4,10 +4,13 @@
     reason = "the async-graphql Enum derive generates async trait impls"
 )]
 
+mod run_result;
+
 use async_graphql::Enum;
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
+pub use self::run_result::{Run, RunReason, RunResult};
 use crate::ids::{BotId, BotTriggerId, DeviceId, ProjectId, RepositoryId};
 
 /// At this count of active workers in one run, and above it, the client shows the caution of

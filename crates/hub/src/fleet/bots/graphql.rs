@@ -1,6 +1,6 @@
 //! The K1 roots of bots of Code that TH189 serves (contracts/schema.graphql; THR-261 to THR-285,
 //! R-768). Each mutation writes its change and its audit entry in one transaction.
-//! `runBot` is [`by_hand`] (TH193). The roots of the sign-ins of the hub are
+//! `runBot` is [`by_hand`] (TH193), and `botRuns` is [`runs`] (TH234). The roots of the sign-ins of the hub are
 //! [`sign_ins`] (TH204), and the sign-in that the hub makes itself is [`hub_sign_in`] (IT-3). `botImportPreview` and `botExport` are [`import`] (TH222).
 
 pub mod by_hand;
@@ -9,6 +9,7 @@ pub mod hub_sign_in;
 pub mod import;
 mod person;
 pub mod runner;
+pub mod runs;
 pub mod sign_in_copy;
 pub mod sign_ins;
 mod this_computer;
@@ -65,7 +66,23 @@ fn view(ctx: &Context<'_>) -> Result<(bool, DateTime<Utc>)> {
     Ok((small, schema_dependency::<Arc<dyn Clock>>(ctx)?.now()))
 }
 
-/// The cursor of a page of triggers: the time and the ID of its last trigger.
+/// `first` of a page: 1 to 100.
+fn page_size(first: i32) -> Result<u8> {
+    u8::try_from(first)
+        .ok()
+        .filter(|first| (1..=100).contains(first))
+        .ok_or_else(|| coded("first must be 1 to 100.", ErrorCode::Validation))
+}
+
+/// The end of a page whose last row has this time and this ID.
+fn page_end(last: Option<(DateTime<Utc>, Uuid)>, has_next_page: bool) -> PageEnd {
+    PageEnd {
+        has_next_page,
+        end_cursor: last.map(|(at, id)| format!("{}/{id}", at.to_rfc3339())),
+    }
+}
+
+/// The cursor of a page of triggers or runs: the time and the ID of its last row.
 fn cursor(encoded: &str) -> Result<(DateTime<Utc>, Uuid)> {
     let bad = || coded("Not a cursor of this list.", ErrorCode::Validation);
     let (time, id) = encoded.split_once('/').ok_or_else(bad)?;
@@ -81,6 +98,7 @@ pub struct Queries(
     Query,
     import::Query,
     runner::Query,
+    runs::Query,
     sign_ins::Query,
     sign_in_copy::Query,
 );
@@ -122,27 +140,19 @@ impl Query {
         #[graphql(default = 20)] first: i32,
         after: Option<String>,
     ) -> Result<BotTriggerPage> {
-        let first = u8::try_from(first)
-            .ok()
-            .filter(|first| (1..=100).contains(first))
-            .ok_or_else(|| coded("first must be 1 to 100.", ErrorCode::Validation))?;
         let query = TriggerQuery {
             bot: bot.parse().map_err(|_| bad_id("bot"))?,
             outcome,
-            first,
+            first: page_size(first)?,
             after: after.as_deref().map(cursor).transpose()?,
         };
         let (triggers, has_next_page) = super::triggers(pool(ctx)?, &query)
             .await
             .map_err(to_graphql)?;
-        let end_cursor = (triggers.last())
-            .map(|last| format!("{}/{}", last.at.to_rfc3339(), Uuid::from(last.id)));
+        let last = triggers.last().map(|last| (last.at, last.id.into()));
         Ok(BotTriggerPage {
             nodes: triggers.into_iter().map(Into::into).collect(),
-            page_info: PageEnd {
-                has_next_page,
-                end_cursor,
-            },
+            page_info: page_end(last, has_next_page),
         })
     }
 }
@@ -234,7 +244,9 @@ impl Mutation {
         let trail = Trail::from_context(ctx)?;
         let mut tx = begin(ctx).await?;
         let link = schema_dependency::<Link>(ctx)?;
-        let (bot, run) = super::stop(&mut tx, id, link).await.map_err(to_graphql)?;
+        let (bot, run) = super::stop(&mut tx, id, link, trail.now)
+            .await
+            .map_err(to_graphql)?;
         let entry = trail::stopped(&bot, run, 0);
         trail.write(&mut tx, entry).await.map_err(internal)?;
         commit(tx).await?;

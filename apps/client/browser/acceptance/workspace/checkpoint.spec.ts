@@ -148,6 +148,27 @@ async function obscuredEdges(control: Locator): Promise<string[]> {
   });
 }
 
+async function expectToolbarFits(panel: Locator): Promise<void> {
+  const scope = panel.getByRole('combobox', { name: 'Show changes of' });
+  await expect(scope).toHaveValue('uncommitted');
+  const buttons = ['Find in changes', 'Enable line wrapping', 'Refresh diff'];
+  for (const control of [scope, ...buttons.map(name => panel.getByRole('button', { name, exact: true }))]) {
+    const { height, line, fits } = await control.evaluate(node => {
+      const style = getComputedStyle(node);
+      const line = parseFloat(style.fontSize) * parseFloat(style.getPropertyValue('--leading-normal'));
+      const box = node.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const text = range.getBoundingClientRect();
+      const fits = node instanceof HTMLSelectElement || (text.top >= box.top && text.bottom <= box.bottom);
+      return { height: node.clientHeight, line, fits };
+    });
+    expect(height).toBeGreaterThanOrEqual(Math.floor(line));
+    expect(fits).toBe(true);
+    expect(await obscuredEdges(control)).toEqual([]);
+  }
+}
+
 const distant = ['@@ -1,41 +1,41 @@', '-old top', '+new top',
   ...Array.from({ length: 40 }, (_, index) => ' line ' + String(index + 2)),
   '@@ -90 +90 @@', '-old end', '+new end', ''].join('\n');
@@ -164,6 +185,7 @@ test('Keep the file and keyboard controls visible while stepping between distant
   const diff = panel.getByRole('region', { name: 'Diff of settings.ts' });
   await expect(navigation.getByRole('status')).toHaveText('Hunk 1 of 2');
   await expect(previous).toHaveAttribute('aria-disabled', 'true');
+  await expectToolbarFits(panel);
   await expect(diff.getByText('new end', { exact: true })).not.toBeInViewport();
   for (const [control, key, count, line] of [[next, 'Enter', '2', 'end'], [previous, 'Space', '1', 'top']] as const) {
     await control.press(key);

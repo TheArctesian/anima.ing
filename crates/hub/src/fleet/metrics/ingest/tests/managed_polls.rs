@@ -98,7 +98,7 @@ async fn stored_ports(pool: &PgPool, workspace: uuid::Uuid) -> Vec<i32> {
     .unwrap()
 }
 
-async fn poll(
+pub(super) async fn poll(
     router: &Router,
     path: &str,
     (keyed, now): (&Keyed, DateTime<Utc>),

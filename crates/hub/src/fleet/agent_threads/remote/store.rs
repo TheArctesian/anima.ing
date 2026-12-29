@@ -1,6 +1,6 @@
 use chrono::{DateTime, TimeDelta, Utc};
 use serde::Serialize;
-use sqlx::{PgConnection, PgPool};
+use sqlx::{PgConnection, PgExecutor, PgPool};
 use uuid::Uuid;
 
 use super::{Error, Launch, Owner};
@@ -286,7 +286,7 @@ pub(in crate::fleet) async fn launch_place(
 /// The thread that the node bound to `launch` of `account`, also after the thread ended, when its
 /// receipt names none. `None` when the person withdrew the sharing or removed the device.
 pub(in crate::fleet) async fn launch_thread(
-    db: &PgPool,
+    db: impl PgExecutor<'_>,
     account: Uuid,
     launch: Uuid,
 ) -> Result<Option<Uuid>, sqlx::Error> {
