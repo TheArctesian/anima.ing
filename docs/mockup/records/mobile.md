@@ -306,3 +306,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `27393824c1f52f30bfb621fd7509d7e1bb9d75ea` (2026-12-29, MOB-010). Reviewed interrupted and resumed threads at 200% text in Chromium, Firefox and WebKit. At 320 × 568 scrolling keeps Reconnect in view while revealing the focused draft and Send above navigation. At 402 × 874 the draft and new reply fit without scrolling. Native keyboard and drag remain untested.
 
 - Compared: `4d3b9c6f81c540a2e6dd9024b973438355de7099` (2026-12-29, MOB-010). Compared Connection recovery after a live interruption with draft storage unavailable. At 402 × 874 and double text in Chromium, Firefox and WebKit, the entire warning, Reconnect, final draft line and Send fit above the simulated keyboard. The header scrolls away. Closing and reopening preserves the draft and returns the caret to its end.
+
+- Compared: `7df1cab4e8e9eec6bfb10187f6e1ebe9e1db1f1e` (2026-12-29, HMD-073). Checked the hosted hub at 390 px in all three engines. CPU and its note are separated, and stale capabilities still show no launch actions. At 320 px with enlarged text the readings are outside the initial viewport.

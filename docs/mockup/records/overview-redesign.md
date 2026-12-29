@@ -64,3 +64,5 @@
 
 - Compared: `1c40b01ecf76a7bd41b53a1d9380b08f97ebded3` (2026-12-28, DS-14). Compared the Overview prototype by source. The wrapping treatment belongs to the Agents card and leaves the resource trends layout unchanged.
 - Compared: `c1c44664b72d3c6b8ff732ba4dad65e6ba5b9e45` (2026-12-28, IT-3), by source, after a merge of `dev`. The files that changed after the line above are those of this branch, compared in its own lines above. `dev` changed none of them, and the screens that it changed have their own lines.
+
+- Compared: `7df1cab4e8e9eec6bfb10187f6e1ebe9e1db1f1e` (2026-12-29, HMD-073). Compared the latest CPU and memory readings in Resource trends. Both values remain aligned and the CPU note starts after a visible gap at 390 px.
