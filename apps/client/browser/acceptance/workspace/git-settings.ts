@@ -28,9 +28,15 @@ async function expectFocusRing(control: Locator) {
   await expect(control).toBeFocused();
   await expect(control).toBeInViewport({ ratio: 1 });
   await expect.poll(() => control.evaluate(node => {
+    const swatch = document.createElement('span');
+    swatch.hidden = true;
+    swatch.style.color = 'var(--focus-ring)';
+    node.append(swatch);
+    const expected = getComputedStyle(swatch).color;
+    swatch.remove();
     const style = getComputedStyle(node);
     return node.matches(':focus-visible') && style.outlineStyle === 'solid' && parseFloat(style.outlineWidth) > 0
-      && style.outlineColor !== 'rgba(0, 0, 0, 0)';
+      && style.outlineColor === expected;
   })).toBe(true);
 }
 
@@ -67,7 +73,7 @@ export async function reviewSettings(page: Page, panel: Locator, info: TestInfo)
   await expect(guidance).toHaveCount(0);
   await expect(accept).toBeEnabled();
   await page.keyboard.press('Tab');
-  await expect(accept).toBeFocused();
+  await expectFocusRing(accept);
   await page.screenshot({ path: info.outputPath('review-settings.png'), scale: 'css', animations: 'disabled' });
   await page.keyboard.press('Shift+Tab');
   await expectFocusRing(cancel);
