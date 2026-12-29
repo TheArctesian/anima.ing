@@ -3,6 +3,7 @@
 use std::net::IpAddr;
 
 use axum::{
+    Extension,
     body::Body,
     extract::{Request, State},
     http::{HeaderMap, StatusCode},
@@ -23,7 +24,7 @@ use super::super::{
     turns::Turn,
 };
 use crate::fleet::{
-    agent_threads,
+    agent_threads::{self, Arrivals},
     devices::{self, MetricsSource},
 };
 
@@ -31,12 +32,13 @@ pub(in crate::fleet::metrics::ingest) const PATH: &str = "/daemon/v1/threads/ent
 
 pub(in crate::fleet::metrics::ingest) async fn serve(
     State(state): State<DaemonState>,
+    Extension(arrivals): Extension<Arrivals>,
     request: Request,
 ) -> Response {
-    within(state.deadlines.answer, receive(state, request)).await
+    within(state.deadlines.answer, receive(state, arrivals, request)).await
 }
 
-async fn receive(state: DaemonState, request: Request) -> Response {
+async fn receive(state: DaemonState, arrivals: Arrivals, request: Request) -> Response {
     let Some(client) = client_of(&request) else {
         return unmounted();
     };
@@ -46,7 +48,10 @@ async fn receive(state: DaemonState, request: Request) -> Response {
     };
     let (parts, body) = request.into_parts();
     match upload(&state, (&parts.headers, body), address, now).await {
-        Ok(receipt) => refusals::json(StatusCode::OK, &receipt),
+        Ok(receipt) => {
+            arrivals.publish(receipt.id);
+            refusals::json(StatusCode::OK, &receipt)
+        }
         Err(stop) => {
             state
                 .stopped(stop, (Route::ThreadUpload, client), now)

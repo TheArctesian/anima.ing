@@ -201,9 +201,7 @@ async fn serve(config: Arc<Config>) -> Result<(), StartError> {
     let artifacts = artifact_store(config.artifact_storage.clone(), clock.clone()).await?;
     let pool = database(&config).await?;
     let policy = address_policy(&config);
-    let live = open_sessions(&pool, clock.now())
-        .await?
-        .denying(policy.clone());
+    let live = open_sessions(&pool, clock.now(), &policy).await?;
     tracing::info!(listen = %listening.local_addr()?, "hub started");
     let bus = Bus::new(BUS_CAPACITY);
     // A hosted hub's own checks are ready before the scheduler runs.
@@ -230,6 +228,7 @@ async fn serve(config: Arc<Config>) -> Result<(), StartError> {
         files,
         reminders: reminders::Live::default(),
         session_reads: anima_hub::fleet::agent_threads::sessions::Reads::default(),
+        thread_arrivals: anima_hub::fleet::agent_threads::Arrivals::default(),
         sign_in_copies: copies.clone(),
         file_turns: anima_hub::fleet::rollout::release::FileTurns::default(),
     };
@@ -268,10 +267,11 @@ async fn permit_networks(pool: &PgPool, config: &Config) -> Result<(), StartErro
 async fn open_sessions(
     pool: &PgPool,
     now: chrono::DateTime<chrono::Utc>,
+    policy: &AddressPolicy,
 ) -> Result<sessions::Live, StartError> {
     let (live, ended) = sessions::open(pool, now).await?;
     tracing::info!(ended, "stale sessions ended");
-    Ok(live)
+    Ok(live.denying(policy.clone()))
 }
 
 fn source_reach(
