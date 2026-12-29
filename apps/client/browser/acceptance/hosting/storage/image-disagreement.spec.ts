@@ -21,14 +21,18 @@ async function installReport(page: Page) {
   return () => reads;
 }
 
-async function reveal(control: Locator) {
+async function reveal(control: Locator, screenshot?: string) {
   await control.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  if (screenshot) await capture(control.page(), screenshot);
   await expect(control).toBeInViewport({ ratio: 1 });
   await expect.poll(() => control.evaluate(node => {
     const { width, height, left, top } = node.getBoundingClientRect();
-    return width >= 44 && height >= 44 && [0.1, 0.9].every(x => [0.1, 0.9].every(y =>
-      node.contains(document.elementFromPoint(left + x * width, top + y * height))));
-  })).toBe(true);
+    const targets = [0.1, 0.9].flatMap(x => [0.1, 0.9].map(y => {
+      const hit = document.elementFromPoint(left + x * width, top + y * height);
+      return { x, y, inside: node.contains(hit), tag: hit?.tagName, id: hit?.id, classes: hit?.className };
+    }));
+    return { width, height, left, top, targets, largeEnough: width >= 44 && height >= 44, clear: targets.every(hit => hit.inside) };
+  })).toEqual(expect.objectContaining({ largeEnough: true, clear: true }));
 }
 
 async function focusTile(tile: Locator) {
@@ -90,7 +94,7 @@ for (const [width, theme] of [[1280, 'light'], [390, 'dark']] as const) {
 
       const unused = page.getByRole('radio', { name: /Not used/ });
       if (phone) {
-        await reveal(unused);
+        await reveal(unused, 'unused-filter');
         await unused.tap();
       } else await unused.press('Space');
       await expect(unused).toHaveAttribute('aria-checked', 'true');
