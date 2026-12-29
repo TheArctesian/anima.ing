@@ -71,7 +71,7 @@ fn configured(pool: &PgPool, clock: Arc<dyn Clock>, config: Option<Config>) -> R
     let bus = Bus::new(64);
     let mut parts = dependencies(pool, clock.clone(), bus.clone());
     parts.config = config.map_or(parts.config, Arc::new);
-    let reads = parts.session_reads.clone();
+    let (reads, arrivals) = (parts.session_reads.clone(), parts.thread_arrivals.clone());
     let schema = build_schema(parts);
     let daemon = daemon_router(
         (pool.clone(), bus.clone(), clock.clone()),
@@ -79,7 +79,7 @@ fn configured(pool: &PgPool, clock: Arc<dyn Clock>, config: Option<Config>) -> R
         crate::hub::test_vault(),
         (None, FileTurns::default()),
     )
-    .layer(axum::Extension(reads))
+    .layer((axum::Extension(reads), axum::Extension(arrivals)))
     .layer(axum::Extension(
         anima_hub::fleet::compute::policy::model_budget as anima_hub::work::jobs::ModelPolicy,
     ))

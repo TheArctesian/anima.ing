@@ -1,6 +1,7 @@
 //! Thread summaries from enrolled devices (TH21), and of the runs of bots on the hub (TH193).
 
 pub(in crate::fleet) mod any_device;
+mod arrivals;
 pub mod graphql;
 pub(crate) mod handoffs;
 pub mod managed;
@@ -14,6 +15,7 @@ mod store;
 pub mod terms;
 mod upload;
 
+pub use arrivals::Arrivals;
 pub(in crate::fleet) use model::LastTurn;
 pub(in crate::fleet) use upload::{append, append_on_hub};
 

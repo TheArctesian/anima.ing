@@ -1,4 +1,4 @@
-//! Only the person changes a workstream; any token reads one (WKS-030, R-NEW-wkapi).
+//! Only the person changes a workstream; any token reads one (WKS-030, R-981).
 
 use serde_json::{Value, json};
 use sqlx::PgPool;

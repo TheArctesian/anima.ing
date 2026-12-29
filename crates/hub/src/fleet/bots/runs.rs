@@ -58,7 +58,7 @@ use super::{
 use crate::{
     clock::Clock,
     fleet::{
-        agent_threads::MutationPace,
+        agent_threads::{Arrivals, MutationPace},
         credentials::Vault,
         events::{Bus, Operator, Trail, TrailEntry},
     },
@@ -73,6 +73,8 @@ pub struct Running {
     pub pool: PgPool,
     pub bus: Bus,
     pub link: Link,
+    /// The hub's one `Arrivals`: the followers of the thread of a run hear of its entries on it.
+    pub arrivals: Arrivals,
     pub vault: Vault,
     pub forge: Arc<dyn Forge>,
     /// The facts of the nodes, which the wiring reads from their domains.

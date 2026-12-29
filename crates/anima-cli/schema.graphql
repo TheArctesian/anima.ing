@@ -36,7 +36,7 @@
 # replyHubAgentSignIn, HubAgentSignInStep and HubAgentSignInState, and makes HubAgentSignIn.deviceId nullable.
 # R-NEW-botruns (operator, 2026-12-28; CON-001; task TH234) adds botRuns, BotRun, BotRunPage, BotRunResult and
 # BotRunReason (THR-296). There is no mutation.
-# R-NEW-wkapi (task WK3) adds the workstreams: the types of the section `workstreams`, 2 queries and 9 mutations.
+# R-981 (task WK3) adds the workstreams: the types of the section `workstreams`, 2 queries and 9 mutations.
 # stopWorkstream (WK9) and takeWorkstreamPieceBack (WK10) stay in contracts/proposed/workstreams-k1.graphql.
 # Conventions: contracts/conventions.md.
 # A token of the kind command_line (R-383) may do what a login token may do, except issueCommandLineToken.
@@ -7051,7 +7051,7 @@ type HostingRouteCheckRequest {
   receipt: HostingRouteCheckReceipt
 }
 
-# ---------------------------------------------------------------- workstreams (WKS-001 to WKS-043; R-NEW-wkapi; task WK3)
+# ---------------------------------------------------------------- workstreams (WKS-001 to WKS-043; R-981; task WK3)
 
 enum WorkstreamState { ACTIVE PAUSED FINISHED }
 

@@ -1,4 +1,4 @@
-# The rest of the K1 text for workstreams that the hub does not serve yet. Approved under CON-001 (R-NEW-wkapi).
+# The rest of the K1 text for workstreams that the hub does not serve yet. Approved under CON-001 (R-981).
 # WK3 moved the other definitions into schema.graphql with the hub. The task that serves a definition moves it:
 #   stopWorkstream and WorkstreamStop: WK9 of docs/proposals/workstreams.md, with its change of K10 (WKS-029).
 #   takeWorkstreamPieceBack: WK10 (WKS-038).

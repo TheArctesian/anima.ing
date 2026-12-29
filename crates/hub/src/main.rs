@@ -229,6 +229,7 @@ async fn serve(config: Arc<Config>) -> Result<(), StartError> {
         files,
         reminders: reminders::Live::default(),
         session_reads: anima_hub::fleet::agent_threads::sessions::Reads::default(),
+        thread_arrivals: anima_hub::fleet::agent_threads::Arrivals::default(),
         sign_in_copies: copies.clone(),
         file_turns: anima_hub::fleet::rollout::release::FileTurns::default(),
     };

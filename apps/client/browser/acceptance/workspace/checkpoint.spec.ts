@@ -1,8 +1,10 @@
+import { reviewSettings } from './git-settings';
 import { expect, test, type Page, type Locator } from '@playwright/test';
 import { installDesktopShell } from '../../gallery/threads/desktop-shell';
 import { EVERY_STATE, IDS } from '../../gallery/threads/scenario';
 import { HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
+import { expectRestoreRows, installRestorePreview } from './restore-preview';
 
 const longLine = 'segment/'.repeat(70);
 const patch = '@@ -1 +1 @@\n-old marker\n+new code\n@@ -50 +50 @@\n-old\n+' + longLine + 'marker\n';
@@ -125,6 +127,14 @@ for (const width of [1280, 900]) {
   });
 }
 
+for (const [width, theme] of [[900, 'light'], [1280, 'dark']] as const) {
+  test('Review Git settings before commit without granting trust in ' + theme, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: width === 900 ? 600 : 800 });
+    const panel = await openChanges(page, theme);
+    await reviewSettings(page, panel, info);
+  });
+}
+
 async function obscuredEdges(control: Locator): Promise<string[]> {
   return control.evaluate(node => {
     const box = node.getBoundingClientRect();
@@ -136,6 +146,27 @@ async function obscuredEdges(control: Locator): Promise<string[]> {
       return node.contains(hit) ? [] : [edge + ' under ' + (hit?.getAttribute('data-direction') ?? hit?.tagName ?? 'outside viewport')];
     });
   });
+}
+
+async function expectToolbarFits(panel: Locator): Promise<void> {
+  const scope = panel.getByRole('combobox', { name: 'Show changes of' });
+  await expect(scope).toHaveValue('uncommitted');
+  const buttons = ['Find in changes', 'Enable line wrapping', 'Refresh diff'];
+  for (const control of [scope, ...buttons.map(name => panel.getByRole('button', { name, exact: true }))]) {
+    const { height, line, fits } = await control.evaluate(node => {
+      const style = getComputedStyle(node);
+      const line = parseFloat(style.fontSize) * parseFloat(style.getPropertyValue('--leading-normal'));
+      const box = node.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const text = range.getBoundingClientRect();
+      const fits = node instanceof HTMLSelectElement || (text.top >= box.top && text.bottom <= box.bottom);
+      return { height: node.clientHeight, line, fits };
+    });
+    expect(height).toBeGreaterThanOrEqual(Math.floor(line));
+    expect(fits).toBe(true);
+    expect(await obscuredEdges(control)).toEqual([]);
+  }
 }
 
 const distant = ['@@ -1,41 +1,41 @@', '-old top', '+new top',
@@ -154,6 +185,7 @@ test('Keep the file and keyboard controls visible while stepping between distant
   const diff = panel.getByRole('region', { name: 'Diff of settings.ts' });
   await expect(navigation.getByRole('status')).toHaveText('Hunk 1 of 2');
   await expect(previous).toHaveAttribute('aria-disabled', 'true');
+  await expectToolbarFits(panel);
   await expect(diff.getByText('new end', { exact: true })).not.toBeInViewport();
   for (const [control, key, count, line] of [[next, 'Enter', '2', 'end'], [previous, 'Space', '1', 'top']] as const) {
     await control.press(key);
@@ -229,3 +261,36 @@ test('Reopening a collapsed file restarts keyboard navigation at the first visib
   await expect(next).toBeFocused();
   await expect(diff.getByText('new end', { exact: true })).toBeInViewport();
 });
+
+for (const theme of ['dark', 'light']) {
+  test('TC7: inspect a checkpoint restore diff by keyboard without applying it in ' + theme, async ({ page }, info) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const panel = await openChanges(page, theme);
+    const requests = await installRestorePreview(page);
+    await panel.getByRole('combobox', { name: 'Show changes of' }).selectOption('turn-1');
+    const opener = panel.getByRole('button', { name: 'Preview file restore' });
+    await opener.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Restore files', exact: true });
+    await expect(dialog.getByRole('button', { name: 'Restore these files' })).toBeEnabled();
+    await dialog.locator('summary').filter({ hasText: 'settings.ts' }).press('Enter');
+    const diff = dialog.getByRole('region', { name: 'Diff of settings.ts' });
+    await page.keyboard.press('Tab');
+    await expect(diff).toBeFocused();
+    await expectRestoreRows(diff);
+    await page.screenshot({ path: info.outputPath('restore-preview.png'), animations: 'disabled' });
+    expect(await diff.evaluate(el => el.scrollLeft)).toBe(0);
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => diff.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+    await expect(diff).toBeFocused();
+    await page.screenshot({ path: info.outputPath('restore-panned.png'), animations: 'disabled' });
+    await page.keyboard.press('ArrowLeft');
+    await expect.poll(() => diff.evaluate(el => el.scrollLeft)).toBe(0);
+    await expect(diff).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(opener).toBeFocused();
+    expect(await requests()).toEqual([
+      { call: 'git_v2', git: 'restore_files', thread: IDS.talked, repository: 'anima', restore: 'preview', turn: 1 },
+    ]);
+  });
+}
