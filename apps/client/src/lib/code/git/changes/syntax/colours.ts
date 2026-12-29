@@ -24,6 +24,13 @@ function groups(lines: readonly PatchLine[]) {
   return hunks;
 }
 
+function sourceRows(lines: readonly PatchLine[], hunk: readonly number[], side: 'old' | 'new') {
+  if (side === 'old' && !hunk.some(i => lines[i]?.kind === 'removed')) return;
+  const indices = hunk.filter(i => lines[i]?.[side] !== undefined);
+  const source = indices.map(i => lines[i]?.text).join('\n');
+  return source ? { indices, source } : undefined;
+}
+
 export async function patchColours(path: string, lines: readonly PatchLine[], stale: () => boolean): Promise<Colours | undefined> {
   const language = baseName(path).toLowerCase() === 'dockerfile' ? 'dockerfile' : fileExtension(path);
   if (!language || lines.length > 1200) return;
@@ -34,10 +41,9 @@ export async function patchColours(path: string, lines: readonly PatchLine[], st
   for (const hunk of hunks) {
     for (const side of ['old', 'new'] as const) {
       // Context feeds both grammars but displays the new file's colours.
-      if (side === 'old' && !hunk.some(i => lines[i]?.kind === 'removed')) continue;
-      const indices = hunk.filter(i => lines[i]?.[side] !== undefined);
-      const source = indices.map(i => lines[i]?.text).join('\n');
-      if (!source) continue;
+      const rows = sourceRows(lines, hunk, side);
+      if (!rows) continue;
+      const { indices, source } = rows;
       const tokens = await highlight(source, language);
       if (stale() || !tokens) return;
       for (const [offset, row] of tokens.entries()) {
