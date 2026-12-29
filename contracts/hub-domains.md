@@ -266,7 +266,7 @@ are private to `events`.
 | `agent_threads` (AnimaOS managed Code) | `access` for human identity and GraphQL guards, `events` for the authenticated actor, `devices` to resolve the enrolled node during live provider login |
 | `code_previews` (AnimaOS managed Code) | `access` for cookie and desktop origin rules, `agent_threads` for browser sessions and workspace-bound preview authorization, `devices` for the authorized node's address |
 | `bots` (TH189; K1 bots of Code, R-768) | `projects` (`project_exists`, `project_of_repository` only: a bot names a project and a repository of that project), `devices` (`get`, `Error` only: the node of the place), `agent_threads` (`remote::offered`, `remote::Pair`, `remote::Program` only: the folder must be one that the node offered for that program and project, THR-264), `events` (the trail types, `AuditAction`, `AuditTarget::Bot`), `work::projects` (`readable` and `Readable` only: the repository that the events of a bot come from, TH191), `engine::sources` (`Scheduling` and `Keep` only: the GitHub App read of the events, TH191), `credentials` (`Vault`, `Sealed`, `Secret` only: the sealed copy of a sign-in, TH204). No cycle: none of these imports `bots` |
-| `workstreams` (WK3; K1 workstreams, R-NEW-wkapi) | `projects` (`project_exists`, `project_of_repository`, `linked_pull_request`, `Progress`, `issue_exists`, `MergeMethod` only), `bots` (`get`, `Error` only: the lead exists), `agent_threads` (`activity`, `Activity` only: what a linked thread does now, never its title or text), `events` (the trail types, `AuditAction`, `AuditTarget::Workstream`) |
+| `workstreams` (WK3; K1 workstreams, R-NEW-wkapi) | `projects` (`project_exists`, `project_of_repository`, `repositories_of`, `ProjectRepository`, `linked_pull_request`, `Progress`, `issue_exists`, `MergeMethod` only), `bots` (`get`, `Error` only: the lead exists), `agent_threads` (`activity`, `Activity`, `may_run` only: what a linked thread does now, never its title or text; whether the launch of a lead still may run), `events` (the trail types, `AuditAction`, `AuditTarget::Workstream`) |
 | `jobs` (AnimaOS Hosting) | `events` for work records, `devices` for the enrolled-device lock during admission, `credentials` for sealing and releasing the exact Compose inputs |
 | `artifacts` (AnimaOS source builds) | `jobs` for live attempt ownership and completed source-build lookup, `access` for operator authentication, `events` for artifact audits |
 | `metrics` (AnimaOS source builds, adds) | `artifacts` for the authenticated daemon upload and retention handoff |
@@ -687,7 +687,8 @@ pub async fn triggers(db: &PgPool, query: &TriggerQuery) -> Result<(Vec<Trigger>
 ```
 
 For bots, `projects` adds `pub(crate) async fn project_exists(db: &PgPool, project: ProjectId) -> Result<bool, sqlx::Error>`
-and `pub(crate) async fn project_of_repository(db: &PgPool, repository: RepositoryId) -> Result<Option<ProjectId>, sqlx::Error>`.
+and `pub(crate) async fn project_of_repository(db: impl PgExecutor<'_>, repository: RepositoryId) -> Result<Option<ProjectId>, sqlx::Error>`.
+For workstreams (WK4), `projects` adds `pub(crate) async fn repositories_of(db: impl PgExecutor<'_>, projects: &[ProjectId], first: &[RepositoryId], most: u32) -> Result<Vec<ProjectRepository>, sqlx::Error>`: at most `most` repositories of `projects`, the ones of `first` first.
 `agent_threads` adds `pub(in crate::fleet) async fn remote::offered(db: &PgPool, device: Uuid, pair: &Pair) -> Result<bool, sqlx::Error>`,
 which reads the last start offer of the device, also an expired one.
 
@@ -928,8 +929,8 @@ Sub-folders of `projects/`, each with its face file: `forge/` (repository row to
 ## workstreams (work; WK3; K1 approved by R-NEW-wkapi; WKS-001 to WKS-010, WKS-022 to WKS-024, WKS-030 to WKS-032)
 
 Folder `crates/hub/src/work/workstreams/`. The domain owns the tables of K2 range 1220–1239. It keeps
-the record of a workstream. Nothing acts on it yet: no lead runs, no thread starts and the hub merges
-nothing (WK4, WK5, WK10, WK11). `stopWorkstream` (WK9) and `takeWorkstreamPieceBack` (WK10) stay in
+the record of a workstream, and answers the tools of a run of its lead (WK4, R-NEW-wklead; K10 Section 6.5 E).
+Nothing starts a lead yet, and the hub merges nothing (WK5, WK10, WK11). `stopWorkstream` (WK9) and `takeWorkstreamPieceBack` (WK10) stay in
 `contracts/proposed/workstreams-k1.graphql`. Each mutation is of the person only, locks its workstream
 and writes one audit entry in its transaction: `workstream.make`, `workstream.change`,
 `workstream.state`, `workstream.delete`, `workstream.piece.add`, `workstream.piece.decide`,
@@ -955,7 +956,8 @@ pub async fn verify(db: &PgPool, definition: &Definition) -> Result<(), Error>;
 For workstreams, `projects` adds `pub(crate) async fn linked_pull_request(ctx, RepositoryId, u64) -> Result<Option<Progress>>`
 and `pub(crate) async fn issue_exists(ctx, RepositoryId, u64) -> Result<bool>`, each one live read in the budget of
 the request (K-E1 Section 13.1), and `agent_threads` adds
-`pub(crate) async fn activity(db, threads: &[Uuid]) -> Result<HashMap<Uuid, Activity>, sqlx::Error>`.
+`pub(crate) async fn activity(db, threads: &[Uuid]) -> Result<HashMap<Uuid, Activity>, sqlx::Error>` and
+`pub(crate) async fn may_run(db, DeviceId, (launch, thread): (Uuid, Uuid)) -> Result<bool, sqlx::Error>`, a plain read that takes no lock.
 
 ## containers (work; R-149, operator, 2026-11-18; HOST-001, HOST-010)
 

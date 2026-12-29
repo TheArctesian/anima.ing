@@ -5,6 +5,10 @@ use serde_json::Value;
 
 use super::{Call, Codex};
 
+/// Why a lead does not start in a Codex that names a different version than its `--version`.
+const NOT_PROVED: &str =
+    "This version of Codex is not proved with the tools of a lead, so the lead did not start.";
+
 impl Codex {
     /// The answer to a call of the runner: the lines that follow it, or the text of a fault
     /// that ends the thread.
@@ -92,11 +96,14 @@ impl Codex {
         if self.resume.is_some() && self.keeps_anima() {
             return Err(super::ResumeRefused.to_string());
         }
-        let mcp = self.thread_mcp.take().filter(|_| {
-            result["animaInitializeVersion"]
-                .as_str()
-                .is_some_and(super::supports_tree_mcp)
-        });
+        let proved = result["animaInitializeVersion"]
+            .as_str()
+            .is_some_and(super::supports_tree_mcp);
+        let mcp = match self.thread_mcp.take() {
+            Some(mcp) if proved => Some(mcp.config),
+            Some(mcp) if mcp.required => return Err(NOT_PROVED.to_owned()),
+            _ => None,
+        };
         self.thread_mcp_sent = mcp.is_some();
         let id = self.call(Call::ThreadStart);
         let account = self.call(Call::Other);

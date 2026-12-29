@@ -25,7 +25,7 @@ use crate::{
         events::{Bus, ClientAddr},
         metrics::ingest::{
             routes::{Deadlines, daemon_router_within},
-            turns::{ADDRESS_REQUESTS, DAEMON_REQUESTS, Turns},
+            turns::{ADDRESS_REQUESTS, DAEMON_REQUESTS, TOOL_CALLS, Turns},
         },
     },
     ids::DeviceId,
@@ -300,4 +300,25 @@ async fn met_017_daemon_requests_never_hold_more_than_their_share_of_the_pool(po
         .iter()
         .filter(|(status, _)| *status == STORED_KEYLESS);
     assert!(stored.count() >= 1, "{answers:?}");
+}
+
+/// K10 Section 6.5 E: a device has 8 calls of a tool in progress, and the calls of all devices leave
+/// the turns that the pushes and the claims need.
+#[tokio::test(start_paused = true)]
+async fn k10_6_5_e_the_calls_of_the_tools_take_no_turn_of_a_push() {
+    let turns = Turns::new(DAEMON_REQUESTS, Duration::from_secs(2));
+    let mut held: Vec<_> = (0..TOOL_CALLS)
+        .map(|_| turns.tool_call(device(1)).expect("a call"))
+        .collect();
+    assert_eq!(held.len(), 8);
+    assert!(turns.tool_call(device(1)).is_none(), "the ninth");
+    assert!(turns.tool_call(device(2)).is_some(), "another device");
+    held.pop();
+    assert!(turns.tool_call(device(1)).is_some(), "one ended");
+
+    let calls = [turns.tool_request().await, turns.tool_request().await];
+    assert!(calls.iter().all(Option::is_some));
+    assert!(turns.tool_request().await.is_none(), "a third call");
+    let pushes = [turns.request().await, turns.request().await];
+    assert!(pushes.iter().all(Option::is_some), "two pushes");
 }

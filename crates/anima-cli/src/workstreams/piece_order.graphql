@@ -2,6 +2,6 @@
 mutation WorkstreamPieceOrder($workstream: ID!, $revision: Int!, $pieces: [ID!]!) {
   orderWorkstreamPieces(workstream: $workstream, revision: $revision, pieces: $pieces) {
     revision
-    pieces { id title state wait notes }
+    pieces { id title state wait notes createdByLead }
   }
 }

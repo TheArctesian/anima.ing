@@ -6,7 +6,7 @@ use std::io::{self, Write as _};
 use std::os::unix::fs::{DirBuilderExt as _, PermissionsExt as _};
 use std::path::{Path, PathBuf};
 
-use agent_threads::tree::{self, MOST_CALL_BYTES, TOKEN_BYTES, TreeCall};
+use agent_threads::tree::{self, TOKEN_BYTES};
 use serde_json::Value;
 use sha2::{Digest as _, Sha256};
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
@@ -16,8 +16,10 @@ use tokio::task::{JoinHandle, JoinSet};
 use uuid::Uuid;
 use zeroize::Zeroizing;
 
-use super::{ANSWER_TIME, Answer, FOLDER, READ_TIME, socket};
+use super::{ANSWER_TIME, Answer, Door, READ_TIME};
 
+/// The most calls of one door in progress, which is also the most calls of the leads of a device
+/// that the hub takes at one time (K10 Section 6.5 E).
 const PARALLEL: usize = 8;
 
 type Fingerprint = [u8; TOKEN_BYTES];
@@ -33,33 +35,33 @@ pub(in crate::threads) struct Issued {
     pub credential: PathBuf,
 }
 
-pub(in crate::threads) struct Broker {
+pub(in crate::threads) struct Broker<C> {
     folder: PathBuf,
     socket: PathBuf,
     credentials: BTreeMap<Fingerprint, Credential>,
-    incoming: mpsc::Receiver<Raw>,
+    incoming: mpsc::Receiver<Raw<C>>,
     task: JoinHandle<()>,
 }
 
 /// A call as the socket read it, before its credential is known.
-struct Raw {
+struct Raw<C> {
     fingerprint: Fingerprint,
-    call: TreeCall,
+    call: C,
     answer: oneshot::Sender<Answer>,
 }
 
 /// A call of the thread `actor`, which the runner answers once.
-pub(in crate::threads) struct Request {
+pub(in crate::threads) struct Request<C> {
     pub actor: Uuid,
-    pub call: TreeCall,
+    pub call: C,
     pub answer: oneshot::Sender<Answer>,
 }
 
-impl Broker {
-    pub(in crate::threads) fn bind(dir: &Path) -> io::Result<Self> {
-        let folder = dir.join(FOLDER);
+impl<C: Send + 'static> Broker<C> {
+    pub(in crate::threads) fn bind(dir: &Path, door: &'static Door<C>) -> io::Result<Self> {
+        let folder = dir.join(door.folder);
         fresh_folder(&folder)?;
-        let socket = socket(dir);
+        let socket = door.socket_in(dir);
         missing_ok(std::fs::remove_file(&socket))?;
         let listener = UnixListener::bind(&socket)?;
         std::fs::set_permissions(&socket, std::fs::Permissions::from_mode(0o600))?;
@@ -69,7 +71,7 @@ impl Broker {
             socket,
             credentials: BTreeMap::new(),
             incoming,
-            task: tokio::spawn(accept(listener, send)),
+            task: tokio::spawn(accept(listener, door, send)),
         })
     }
 
@@ -127,7 +129,7 @@ impl Broker {
 
     /// The next call of a live credential. A call of a credential that is not live is refused
     /// here, with the same words as any refusal, so that it learns nothing.
-    pub(in crate::threads) async fn next(&mut self) -> Option<Request> {
+    pub(in crate::threads) async fn next(&mut self) -> Option<Request<C>> {
         loop {
             let raw = self.incoming.recv().await?;
             match self.credentials.get(&raw.fingerprint) {
@@ -146,9 +148,9 @@ impl Broker {
     }
 }
 
-impl Drop for Broker {
+impl<C> Drop for Broker<C> {
     fn drop(&mut self) {
-        self.revoke_all();
+        self.credentials.clear();
         self.task.abort();
         let _ = std::fs::remove_file(&self.socket);
         let _ = std::fs::remove_dir(&self.folder);
@@ -168,7 +170,11 @@ fn missing_ok(result: io::Result<()>) -> io::Result<()> {
     }
 }
 
-async fn accept(listener: UnixListener, send: mpsc::Sender<Raw>) {
+async fn accept<C: Send + 'static>(
+    listener: UnixListener,
+    door: &'static Door<C>,
+    send: mpsc::Sender<Raw<C>>,
+) {
     let mut requests = JoinSet::new();
     loop {
         tokio::select! {
@@ -179,7 +185,7 @@ async fn accept(listener: UnixListener, send: mpsc::Sender<Raw>) {
                 if stream.peer_cred().is_ok_and(|peer| peer.uid() == uid) {
                     let send = send.clone();
                     requests.spawn(async move {
-                        let _ = serve(stream, send).await;
+                        let _ = serve(stream, door, send).await;
                     });
                 }
             }
@@ -189,13 +195,19 @@ async fn accept(listener: UnixListener, send: mpsc::Sender<Raw>) {
 
 /// Reads one frame, its length checked before its bytes are kept, then gives the call to the
 /// runner and writes its answer as a frame.
-async fn serve(mut stream: UnixStream, send: mpsc::Sender<Raw>) -> io::Result<()> {
-    let Ok(read) = tokio::time::timeout(READ_TIME, read_frame(&mut stream)).await else {
+async fn serve<C>(
+    mut stream: UnixStream,
+    door: &Door<C>,
+    send: mpsc::Sender<Raw<C>>,
+) -> io::Result<()> {
+    let read = read_frame(&mut stream, door.most_call);
+    let Ok(Ok(frame)) = tokio::time::timeout(READ_TIME, read).await else {
         return Ok(());
     };
-    let Ok((token, call)) = read.and_then(|frame| {
-        tree::read_call(&frame).map_err(|_| io::Error::from(io::ErrorKind::InvalidData))
-    }) else {
+    let Ok((token, call)) = tree::open(&frame, door.most_call) else {
+        return Ok(());
+    };
+    let Ok(call) = (door.read)(&call) else {
         return Ok(());
     };
     let fingerprint = Sha256::digest(token).into();
@@ -213,17 +225,18 @@ async fn serve(mut stream: UnixStream, send: mpsc::Sender<Raw>) -> io::Result<()
         .ok()
         .and_then(Result::ok)
         .unwrap_or_else(|| Err(super::UNAVAILABLE.to_owned()));
-    stream.write_all(&super::reply_frame(&answer)).await
+    let frame = super::reply_frame(&answer, door.most_reply);
+    stream.write_all(&frame).await
 }
 
-async fn read_frame(stream: &mut UnixStream) -> io::Result<Zeroizing<Vec<u8>>> {
+async fn read_frame(stream: &mut UnixStream, most: usize) -> io::Result<Zeroizing<Vec<u8>>> {
     let mut frame = Zeroizing::new(vec![0; TOKEN_BYTES + 4]);
     stream.read_exact(&mut frame).await?;
     let head: [u8; 4] = frame[TOKEN_BYTES..]
         .try_into()
         .map_err(|_| io::Error::from(io::ErrorKind::InvalidData))?;
-    let length = tree::length(head, MOST_CALL_BYTES)
-        .map_err(|_| io::Error::from(io::ErrorKind::InvalidData))?;
+    let length =
+        tree::length(head, most).map_err(|_| io::Error::from(io::ErrorKind::InvalidData))?;
     frame.resize(TOKEN_BYTES + 4 + length, 0);
     stream.read_exact(&mut frame[TOKEN_BYTES + 4..]).await?;
     let mut extra = [0];

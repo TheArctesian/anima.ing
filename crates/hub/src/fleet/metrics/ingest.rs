@@ -40,6 +40,7 @@ pub(crate) use store::follow::FollowEnrollments;
 pub(super) use store::{
     build::builds as daemon_builds, daemon_needs, daemon_versions, ended_tokens, recoverable,
 };
+pub use work::{ThreadTools, ToolAnswer, ToolAsk, ToolRun, ToolsFailed};
 
 use chrono::{DateTime, Utc};
 use sqlx::PgConnection;

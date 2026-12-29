@@ -12,13 +12,13 @@ use crate::{
 
 const HEAD: &str = "SELECT id, revision, name, state, level, purpose, not_part_of_it, \
     finished_when, open_questions, lead_bot_id, at_once, review, merges_own_checks, \
-    reads_everyone, created_at, changed_at FROM workstreams.workstreams";
+    reads_everyone, summary, summary_at, created_at, changed_at FROM workstreams.workstreams";
 
 const PIECES: &str = "SELECT id, workstream_id, title, description, finish_line, serves, by_lead, \
     standing, repository_id, issue_number, pull_request_number, pull_request_state, \
     pull_request_revision, pull_request_seen_at, merged_base, merged_into_default, merged_sha, \
     merge_finishes, \
-    decision_changed, brief_changed, changed_at, \
+    decision_changed, brief_changed, drop_proposed, changed_at, \
     ARRAY(SELECT waits_for FROM workstreams.piece_waits AS wait \
           JOIN workstreams.pieces AS other ON other.id = wait.waits_for \
           WHERE wait.piece_id = piece.id ORDER BY other.position, other.id) AS waits_for, \

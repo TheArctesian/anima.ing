@@ -223,13 +223,33 @@ pub(super) async fn forget(
 
 /// The project of a repository; `None` when no repository has this ID.
 pub(super) async fn project_of_repository(
-    db: &sqlx::PgPool,
+    db: impl sqlx::PgExecutor<'_>,
     repository: RepositoryId,
 ) -> Result<Option<ProjectId>, sqlx::Error> {
     sqlx::query_scalar("SELECT project_id FROM projects.repositories WHERE id = $1")
         .bind(repository)
         .fetch_optional(db)
         .await
+}
+
+/// At most `most` repositories of `projects`, the ones of `first` first.
+pub(super) async fn repositories_of(
+    db: impl sqlx::PgExecutor<'_>,
+    projects: &[ProjectId],
+    first: &[RepositoryId],
+    most: u32,
+) -> Result<Vec<super::ProjectRepository>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT id, project_id AS project, full_name AS name FROM projects.repositories
+         WHERE project_id = ANY($1)
+         ORDER BY id = ANY($2) DESC, gone_at IS NOT NULL OR left_out_at IS NOT NULL,
+                  first_seen_at, id LIMIT $3",
+    )
+    .bind(projects)
+    .bind(first)
+    .bind(i64::from(most))
+    .fetch_all(db)
+    .await
 }
 
 /// The project of the GitHub repository `owner/name`, in any case, that the source still lists.

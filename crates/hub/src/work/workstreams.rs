@@ -2,14 +2,16 @@
 //! docs/proposals/workstreams.md).
 //!
 //! This domain keeps the record of a workstream and serves its K1 roots (task WK3): the brief, the
-//! projects, the level, the branches of a merge, the pieces and the decisions. Only the person
-//! changes it. Nothing acts on it yet: no lead runs, no thread starts and nothing is merged (WK4,
-//! WK5, WK10 and WK11).
+//! projects, the level, the branches of a merge, the pieces and the decisions. The person changes it,
+//! and a run of the lead proposes (WK4). Nothing starts a lead yet, no thread starts and nothing is
+//! merged (WK5, WK10 and WK11).
 //!
 //! [`pieces`] gives the state of a piece of work from facts, never from the words of an agent
 //! (WKS-006), and [`facts`] reads those facts. [`merging`] says whether the hub may merge the pull
-//! request of a piece with no person (WKS-035). Each change writes its audit entry in its own
-//! transaction ([`trail`]). No error, no entry and no log holds a text of the person (LOG-007).
+//! request of a piece with no person (WKS-035). [`lead`] answers the calls that a run of the lead
+//! makes, and refuses the ones that the workstream does not permit (WKS-014, WKS-015). Each change writes its audit entry in its own
+//! transaction ([`trail`]). No error, no entry and no log holds a text of the person or of the
+//! lead (LOG-007).
 #![expect(
     clippy::unused_async_trait_impl,
     reason = "the async-graphql Enum derive generates async trait impls"
@@ -19,6 +21,7 @@ mod changes;
 pub mod definition;
 pub mod facts;
 pub mod graphql;
+pub mod lead;
 mod links;
 pub mod merging;
 pub mod model;
@@ -39,7 +42,7 @@ use sqlx::PgPool;
 use self::model::{Definition, Piece, Workstream};
 use crate::{
     api_errors::FieldError,
-    fleet::bots,
+    fleet::{bots, events},
     ids::{WorkstreamId, WorkstreamPieceId},
     work::projects,
 };
@@ -77,6 +80,10 @@ pub enum Error {
     Unreadable,
     #[error("the lead could not be read")]
     Lead(#[source] bots::Error),
+    #[error("the audit entry could not be written")]
+    Audit(#[source] events::Error),
+    #[error("the answer to the lead could not be encoded")]
+    Encoding(#[from] serde_json::Error),
     #[error("database error")]
     Database(#[from] sqlx::Error),
 }

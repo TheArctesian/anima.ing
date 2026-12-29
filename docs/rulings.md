@@ -10893,3 +10893,18 @@ The risk that the operator accepts: an agent on a computer of the operator that 
 itself, can select Full auto. The hub cannot see the difference. The audit entry of the change records it.
 
 It does not change: an API key and a declared agent are refused, and R-771 stays for the bots of Code.
+
+## R-NEW-wklead — The contract of the tools of a lead is approved
+
+Operator, 2026-12-29, in chat: "yes, approve all three and build the lead's tools". The question named the new route from a computer to the
+hub, the three fields of K1 and the changes of the database, as the draft of WK4 gave them.
+
+It decides, under CON-001: `POST /work/v1/thread-tools` and the member `tools` of an `agent_thread` item go into K10 (Section 6.5 E);
+`Workstream.summary`, `Workstream.summaryAt` and `WorkstreamPiece.dropProposed` go into K1; migration 1221 goes into K2. The six tools read
+the workstream or propose something. No tool starts a piece, asks for a merge, answers a question or changes a level.
+
+The operator read these limits before the answer: a bot that runs on the hub gets no such tools yet, a computer with an older daemon refuses
+to start a lead, and the tools are not a wall (WKS-021).
+
+It does not decide: a change of K12, the start of a lead (WK5) and its two new causes (WKS-011), the result of the security read (THR-285), or
+a release.

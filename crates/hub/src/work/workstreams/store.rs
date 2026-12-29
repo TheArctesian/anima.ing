@@ -1,16 +1,21 @@
 //! The only SQL of the tables of the schema `workstreams` (K2, range 1220-1239). Each change
 //! locks the row of its workstream first ([`lock`]), so two changes of one workstream never cross.
 
+mod lead;
 mod load;
 mod pieces;
 mod pull_requests;
 mod rows;
 
 pub(super) use self::{
+    lead::{
+        Thing, add_lead_run, ask, keep_call, propose_drop, summarise, thing_of_call,
+        workstream_of_run,
+    },
     load::{get, list, workstream_of_decision, workstream_of_piece},
     pieces::{
-        add_piece, brief_changed, decide, decision_changed, link_issue, link_thread, order,
-        piece_of_request, set_standing,
+        Author, add_piece, brief_changed, decide, decision_changed, link_issue, link_thread, order,
+        piece_of_request, place, set_standing,
     },
     pull_requests::{finish_merged, link_pull_request, see},
 };

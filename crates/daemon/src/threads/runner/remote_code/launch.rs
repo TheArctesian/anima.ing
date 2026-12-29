@@ -8,6 +8,7 @@ use crate::{
     remote_code::{
         Store,
         launch::Progress,
+        policy::Refusal,
         wire::{DispatchRequest, NotCreated},
     },
     threads::wire::{
@@ -104,15 +105,18 @@ impl Runner {
             return;
         }
         let Some(policy) = self.remote_policy(&home) else {
-            self.remote_send(ToHolder::Close {
-                request,
-                cause: NotCreated::Refused,
-            })
-            .await;
+            self.remote_close(request).await;
             return;
         };
         let candidates = self.remote_targets(&policy);
-        let access = policy.prepare_launch(saved.project(), saved.parameters(), &candidates);
+        let mut access = policy.prepare_launch(saved.project(), saved.parameters(), &candidates);
+        if access.is_ok() {
+            // The launch goes on when the copy of the program said its version.
+            let Some(may_lead) = self.may_lead(&saved) else {
+                return;
+            };
+            access = may_lead.and(access);
+        }
         self.remote.refused = access.err().map(|refusal| (request, refusal.word()));
         let start = access
             .ok()
@@ -122,13 +126,20 @@ impl Runner {
                 self.remote_send(ToHolder::Start(Box::new(start))).await;
             }
             _ => {
-                self.remote_send(ToHolder::Close {
-                    request,
-                    cause: NotCreated::Refused,
-                })
-                .await;
+                self.remote_close(request).await;
             }
         }
+    }
+
+    async fn remote_close(&mut self, request: DispatchRequest) {
+        let cause = NotCreated::Refused;
+        self.remote_send(ToHolder::Close { request, cause }).await;
+    }
+
+    /// Refuses the active launch before its program starts, for the reason that the log then says.
+    pub(super) async fn remote_refuse(&mut self, request: DispatchRequest, why: Refusal) {
+        self.remote.refused = Some((request, why.word()));
+        self.remote_close(request).await;
     }
 
     fn remote_order(
@@ -177,6 +188,7 @@ impl Runner {
             self.remote.refused = Some((request, RESUME_REFUSED));
             return None;
         };
+        let mcp_config = self.lead_config(request.runner, parameters).ok()?;
         self.rights_copy(request.runner, path);
         let mut thread = Thread::new(row, None, codex);
         thread.delegated = parameters.shared_source.map(|_| parameters.launch);
@@ -193,6 +205,7 @@ impl Runner {
             env,
             mode,
             candidates,
+            mcp_config,
         })
     }
 
@@ -226,7 +239,17 @@ impl Runner {
         if thread.row.state == RunState::Stopped {
             return;
         }
-        let steps = if thread.remote_ready() {
+        let ready = thread.remote_ready();
+        if !ready && !self.lead_server(runner, saved.parameters()) {
+            self.note_from(HUB, (Kind::Stop, Some(runner)), "a lead with no tools");
+            let thread = runner.to_string();
+            self.command(Action::Stop { thread }).await;
+            return;
+        }
+        let Some(thread) = self.threads.get_mut(&runner) else {
+            return;
+        };
+        let steps = if ready {
             Vec::new()
         } else {
             thread.begin_remote()
@@ -255,6 +278,7 @@ impl Runner {
                 |(_, word)| word,
             );
             self.note_from(HUB, (Kind::Refusal, Some(request.runner)), word);
+            self.revoke_thread_mcp(request.runner);
             self.remote_evidence(request);
             self.threads.remove(&request.runner);
             self.rights_now();

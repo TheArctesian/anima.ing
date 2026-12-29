@@ -29,6 +29,10 @@ pub(in crate::work::workstreams) fn to_graphql(error: Error) -> GraphQlError {
         Error::RequestTaken => conflict("This request made a piece of a different workstream."),
         Error::ThreadWorks => conflict("A thread of the workstream works: stop it first."),
         Error::PullRequestTaken => conflict("The pull request belongs to a different piece."),
-        Error::Unreadable | Error::Lead(_) | Error::Database(_) => internal(error),
+        Error::Unreadable
+        | Error::Lead(_)
+        | Error::Audit(_)
+        | Error::Encoding(_)
+        | Error::Database(_) => internal(error),
     }
 }

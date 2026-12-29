@@ -2,6 +2,8 @@
 
 Storage places amendment: **accepted**, R-926 (operator, 2026-12-22, CON-001). It is the text of step H327 a of [hosting-storage-places.md](../docs/proposals/hosting-storage-places.md) (HOST-074, its Section 10), with OD-HOST-129 to OD-HOST-133 of [hosted-applications-plan.md](../docs/plans/hosted-applications-plan.md) as R-924 decides them. It adds storage places and the media place for the volumes of applications, in Sections 4, 5, 6.4.2, 6.4.4, 6.4.5, 6.4.6, 6.4.8, 6.4.9, 6.4.15 and 7; each part has the mark "accepted by R-926 (H327 a)". A reviewer separate from its writer read it before the ruling ([h327a-contract-review.md](../docs/research/hosting/h327a-contract-review.md)). Nothing of it is built. It changes no actor of Section 6.4.12, no rule of Section 6.4.3 and no rule of Section 8. A file from the hub still names no path, no `driver`, no `driver_opts` and no `subpath`. [h327a-contract-text.md](../docs/research/hosting/h327a-contract-text.md) lists each change and each difference from the design. It is an amendment, as the Sessions amendment, and takes no number of a version.
 
+Tools of a lead amendment: **accepted**, R-NEW-wklead (operator, 2026-12-29, CON-001), Section 6.5 E: the route `POST /work/v1/thread-tools` and the optional member `tools` of an `agent_thread` item (task WK4 of [workstreams.md](../docs/proposals/workstreams.md)).
+
 TH30 amendment: **accepted**, R-460 (2026-11-25), Section 6.5.
 
 Sessions amendment: **accepted**, R-770 (2026-12-08, CON-001), Section 6.5 (the members `session` and `unattended`, the cause `session_unknown`, and the account of the Write tier). The draft text was Section 6.16.1 of [agent-threads.md](../docs/proposals/agent-threads.md) and [agent-sessions.graphql](agent-sessions.graphql); task TH208 moved it here.
@@ -1739,6 +1741,26 @@ K1 mutation variables, K10 delivery and K1 result lookup after consumption:
 - **Thread switch.** Check the dedicated thread switch and permitted folder list for starts independently of USE-004. Continue authenticated receipt reconciliation after switch-off. Preserve the local running-turn setting and offline continuation.
 - **Retry and storage.** Start with version 2's proposed 32 outstanding commands per device, with at most 31 ordinary prompts to leave room for control. At capacity refuse fresh admission with `COMMANDS_FULL` before creating an intent. Identical retries and reconciliation still proceed. Expire an undelivered command after ten minutes. Never expire an uncertain effect. Keep terminal retry records without content. Once delivery is provably closed, a compact retired ID returns `retired` on a later client retry and cannot create a new effect. While its namespace still accepts requests, retain that ID. At the configured storage budget apply backpressure and measure actual receipt sizes. Evicting an old record solely by age would permit duplicate execution.
 - **Questions.** Reuse the runner's key/choice pairs and validation in `crates/agent-threads/src/drive/request.rs`. Accept exactly one of an approval decision and structured question answers, for the exact live request and process. Limit encoded answers to 64 KiB before admission. Reject a mismatched form with `invalid_answer`. Apply prompt redaction and deletion rules to answer content. Refuse an ordinary follow-up presented as a question answer.
+
+**E. The tools of the lead of a workstream (WKS-014, WKS-015; task WK4; R-NEW-wklead).**
+
+- **The start.** The `parameters` of an `agent_thread` item gain the optional member `tools`, with the one value `"workstream"`. The hub sends it only for the run of a bot that it started as the lead of a workstream. A daemon that does not know the member refuses the item with `member_unknown`; one that knows it refuses a different value in the same way. The daemon gives the tools to Claude Code, and to Codex only in a version for which the tools of a tree are proved. For a different version it refuses the item with `program_not_permitted`: a lead never starts with no tools.
+- **On the computer.** The program gets an adapter and a credential of its one thread, as for the tools of a tree (THR-127): in a file of mode 0600, never in an argument or the environment, and revoked when the thread ends. It gets no token of Anima and no address of the hub. The daemon sends a call on and does not read it. It writes no name, argument or answer to a log (LOG-007).
+- **The route.** `POST /work/v1/thread-tools`, with the token and the signature of the other routes of this section. The request has at most 64 KiB and the answer at most 1 MiB, `Cache-Control: no-store`. A device has at most 8 calls in progress.
+
+```text
+Request = {device, thread, list:true} | {device, thread, call:{name, arguments}}
+Answer  = {tools:[Tool]} | {content:string, refused:boolean}
+```
+
+- `thread` is the reserved runner UUID of part B. An unknown member, both kinds or neither is `400 MALFORMED`. `Tool` is a tool of MCP: `name`, `description`, `inputSchema` and `annotations`.
+- `404 THREAD_UNKNOWN`, with no difference between the causes, for: a thread of a different device; a thread that is not the open run of a bot; a run that the hub did not start for a workstream; a bot that is not the lead of that workstream now.
+- `429 RATE_LIMITED` after 60 calls of one run in one minute. A list counts as a call.
+- **No request names a workstream.** The hub finds it from the run. It checks each call against the workstream as it is then, and writes the change and its audit entry in one transaction. The actor of the entry is the bot, with the kind AGENT, and the entry holds no text (LOG-007).
+- **The person comes first.** A call of a lead does not change the `revision` of the workstream, so it cannot make a pause or a change of the person stale. The hub reads the launch again after it has the lock of the workstream: a call that waited while the person withdrew the sharing or removed the device gets `404 THREAD_UNKNOWN` and changes nothing. A call that is already past this check when the token of the daemon is revoked can still finish.
+- `refused: true` is an answer that the program reads: the tool does not exist, an argument does not fit, or the workstream does not permit the call. `content` then says why in fixed words. It never repeats a value of the call.
+- A call that makes a piece or a question has a `key` of the run. A repeat with the same key gives the thing that exists and changes nothing, so the daemon can send a call again when it got no answer. The other calls that change something give the same result when they are repeated.
+- The credential is not a wall (WKS-021): a different process of the same user can read it while the run works (R-874).
 
 #### Native prompt files and Code check-in (TH232)
 

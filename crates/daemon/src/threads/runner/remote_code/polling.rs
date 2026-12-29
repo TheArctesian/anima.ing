@@ -97,6 +97,11 @@ impl Runner {
                 self.remote_relay(request, credential, result).await;
             }
             Event::Relay { .. } => {}
+            Event::LeadVersion {
+                connection,
+                request,
+                answers,
+            } => self.lead_version(connection, request, &answers).await,
             Event::Tick => self.remote_tick().await,
         }
     }
@@ -193,7 +198,10 @@ impl Runner {
                 {
                     self.remote_reserved(request).await;
                 }
-                Progress::Closed(_) => self.remote_evidence(request),
+                Progress::Closed(_) => {
+                    self.remote.lead.revoke(request.runner);
+                    self.remote_evidence(request);
+                }
                 _ => {}
             }
         }

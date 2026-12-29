@@ -72,23 +72,23 @@ pub struct DraftPiece {
 
 /// The refusals of one input, in the order of the fields.
 #[derive(Default)]
-struct Refusals(Vec<FieldError>);
+pub(super) struct Refusals(Vec<FieldError>);
 
 impl Refusals {
-    fn note(&mut self, field: &'static str, message: Option<&'static str>) {
+    pub(super) fn note(&mut self, field: &'static str, message: Option<&'static str>) {
         self.0
             .extend(message.map(|message| FieldError::new(field, message)));
     }
 
     /// The parsed ID, or a refusal of `field`.
-    fn id<T: From<Uuid>>(&mut self, field: &'static str, id: &str) -> Option<T> {
+    pub(super) fn id<T: From<Uuid>>(&mut self, field: &'static str, id: &str) -> Option<T> {
         let parsed = id.parse::<Uuid>().ok();
         self.note(field, parsed.is_none().then_some(NOT_AN_ID));
         parsed.map(T::from)
     }
 
     /// The parsed IDs, and a refusal of `field` when two of them are one, in any spelling.
-    fn ids<T: From<Uuid> + Copy + Eq + Hash>(
+    pub(super) fn ids<T: From<Uuid> + Copy + Eq + Hash>(
         &mut self,
         field: &'static str,
         ids: &[String],
@@ -100,7 +100,7 @@ impl Refusals {
         ids
     }
 
-    fn into_result<T>(self, value: T) -> Result<T, Vec<FieldError>> {
+    pub(super) fn into_result<T>(self, value: T) -> Result<T, Vec<FieldError>> {
         if self.0.is_empty() {
             Ok(value)
         } else {
@@ -245,7 +245,7 @@ fn is_branch(name: &str) -> bool {
 }
 
 /// Why a text of one line is refused, if it is.
-fn line_refusal(text: &str, most: usize) -> Option<&'static str> {
+pub(super) fn line_refusal(text: &str, most: usize) -> Option<&'static str> {
     if text.trim().is_empty() {
         Some("Write one or more characters.")
     } else if text.chars().any(char::is_control) || !hides_nothing(text) {
@@ -256,7 +256,7 @@ fn line_refusal(text: &str, most: usize) -> Option<&'static str> {
 }
 
 /// Why a text of many lines is refused, if it is.
-fn text_refusal(text: &str, most: usize) -> Option<&'static str> {
+pub(super) fn text_refusal(text: &str, most: usize) -> Option<&'static str> {
     let plain = (text.chars()).all(|c| !c.is_control() || matches!(c, '\n' | '\r' | '\t'));
     if text.chars().count() > most {
         Some("The text is too long.")
