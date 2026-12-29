@@ -167,7 +167,7 @@
     block-size: var(--code-control-dense);
   }
 
-  /* Keep the search and both actions on one row when text expands in the fixed inbox. */
+  /* Keep actions alongside search until the query needs its own row. */
   @container thread-toolbar (inline-size < 11rem) {
     .search {
       gap: 0;
@@ -183,6 +183,7 @@
 
   @container thread-inbox (inline-size < 7rem) {
     .toolbar {
+      padding-block: var(--space-1);
       padding-inline: calc(2 * var(--border-focus));
       /* Leave the trailing resize handle clear of the action targets. */
       padding-inline-end: min(var(--space-4), 16px);
@@ -190,6 +191,7 @@
     }
     .search {
       flex-basis: 100%;
+      block-size: max(var(--target-min-touch), 2em);
       padding-inline: var(--space-1);
     }
     .group { margin-inline-start: auto; }
