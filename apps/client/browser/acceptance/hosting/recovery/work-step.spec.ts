@@ -1,0 +1,67 @@
+import type { Locator } from '@playwright/test';
+import { expect, test } from '../../../test-hub';
+import { installSyntheticHub } from '../../../synthetic/synthetic-hub';
+import { DEVICE_IDS } from '../../screens';
+
+const id = DEVICE_IDS.gpuBox;
+const work = { onAtMachine: true, onInHub: false, heldOffUntil: null, excluded: false };
+
+test.use({
+  reducedMotion: 'reduce',
+  hub: async ({ context }, use) => {
+    const hub = await installSyntheticHub(context, {
+      fixtures: loaded => ({
+        ...loaded,
+        devices: loaded.devices.map(row => row.id === id ? { ...row, metricsSource: 'DAEMON', work } : row),
+      }),
+    });
+    await hub.signIn();
+    await use(hub);
+  },
+});
+
+async function aboveNavigation(target: Locator): Promise<void> {
+  const nav = target.page().getByRole('navigation', { name: 'Main', exact: true });
+  await expect.poll(async () => {
+    const [box, bar] = await Promise.all([target.boundingBox(), nav.boundingBox()]);
+    return box !== null && bar !== null && box.y + box.height <= bar.y;
+  }).toBe(true);
+}
+
+for (const [width, theme] of [[1280, 'light'], [390, 'dark']] as const) {
+  test.describe('Hosting work settings at ' + String(width) + 'px', () => {
+    const phone = width === 390;
+    test.use({ viewport: { width, height: 844 }, hasTouch: phone });
+
+    test('H229: review the same machine’s Work card without enabling work', async ({ page, hub, watch }, info) => {
+      await page.addInitScript(value => localStorage.setItem('anima.theme', value), theme);
+      await page.goto('/hosting/machines/' + id);
+      const readiness = page.getByRole('region', { name: 'Hosting readiness' });
+      await expect(readiness.getByText('Device on · Hub off', { exact: true })).toBeVisible();
+      const link = readiness.getByRole('link', { name: 'Review device work settings' });
+      const destination = '/devices/' + id + '#overview-work';
+      await expect(link).toHaveAttribute('href', destination);
+      await link.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      if (phone) await aboveNavigation(link);
+      else await link.focus();
+      await page.screenshot({ path: info.outputPath('work-step.png'), scale: 'css' });
+      if (phone) await link.tap();
+      else await page.keyboard.press('Enter');
+
+      await expect(page).toHaveURL(destination);
+      const heading = page.getByRole('heading', { name: 'Work', exact: true });
+      const toggle = page.getByRole('switch', { name: 'Takes work', exact: true });
+      await expect(page.locator('details').filter({ has: heading })).toHaveJSProperty('open', true);
+      await expect(toggle).toBeEnabled();
+      await expect(toggle).toHaveAttribute('aria-checked', 'false');
+      await page.screenshot({ path: info.outputPath('work-card.png'), scale: 'css' });
+      await expect(heading).toBeFocused();
+      await expect(heading).toBeInViewport({ ratio: 1 });
+      await expect(toggle).toBeInViewport({ ratio: 1 });
+      if (phone) await aboveNavigation(toggle);
+      expect(hub.recording.where({ operation: 'SetMachineWork' })).toHaveLength(0);
+      expect(hub.recording.where({ operation: 'SetMachineWorkExcluded' })).toHaveLength(0);
+      expect(watch.pageErrors).toEqual([]);
+    });
+  });
+}
