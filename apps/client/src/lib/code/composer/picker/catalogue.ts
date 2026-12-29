@@ -47,6 +47,8 @@ export interface Model {
   readonly label: string;
   /** The quiet words after the name: who serves the model. */
   readonly subLabel?: string;
+  /** A group such as Cloud can contain models from different providers. */
+  readonly icon?: CodeIconName;
   readonly local?: { facts?: ModelFacts; chat: () => void; check?: ((codex: boolean) => Promise<boolean>) | undefined };
   /** It carries the "New" badge. */
   readonly isNew?: boolean;
@@ -312,4 +314,10 @@ export function shortName(label: string): string {
   const bare = label.replace(/^[^:]{1,24}:\s+/, '');
   const rest = bare.replace(FAMILIES, '');
   return rest !== bare && /\d/.test(rest) ? rest.replace(/-/g, ' ') : bare;
+}
+
+/** Two choices that say the same model, effort and mode. */
+export function sameChoice(a: Choice, b: Choice | null): boolean {
+  return b !== null && a.provider === b.provider && a.runningLocal === b.runningLocal && a.localRunner === b.localRunner
+    && a.model === b.model && a.effort === b.effort && a.mode === b.mode;
 }

@@ -45,6 +45,20 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+it('restores uncertain delivery after a rejected quotation fits on retry', async () => {
+  const { engine, calls, answer } = engineOf();
+  const card = new CardState(() => engine, 'parent', '⌘');
+  answer.next = { ok: false, words: 'Check delivery before sending again.', delivery: 'unknown' };
+  card.prompt = 'Question';
+  await card.submit(false);
+  const quote = { kind: 'quoted-turn', sourceThread: 'child', sourceTitle: 'Side', replyId: '1', text: 'Reply' } as const;
+  expect(card.addContext('parent', { ...quote, text: '' })).toBe(false);
+  expect(card.problem).toBe('This excerpt does not fit in the draft.');
+  expect(card.addContext('parent', quote)).toBe(true);
+  expect(card.problem).toBe('Check delivery before sending again.');
+  expect(calls).toEqual(['send Question']);
+});
+
 describe('the composer card', () => {
   it('sends the prompt and empties the editor, and keeps the words when the send fails', async () => {
     const { engine, calls, answer } = engineOf();
