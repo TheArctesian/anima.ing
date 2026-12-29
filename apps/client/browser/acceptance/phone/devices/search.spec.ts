@@ -57,6 +57,23 @@ for (const [width, height, theme] of [[320, 568, 'dark'], [390, 844, 'light']] a
       await expect(terminal).toHaveCount(0);
       const clip = { x: 0, y: 24, width, height: 300 };
       await page.screenshot({ path: info.outputPath('unmatched.png'), scale: 'css', animations: 'disabled', clip });
+      await page.keyboard.press('Backspace');
+      await expect(search).toHaveValue('gpu-box-typ');
+      await page.keyboard.press('o');
+      await expect(search).toHaveValue('gpu-box-typo');
+      await expect(empty).toBeVisible();
+      await expect(search).toBeFocused();
+      await page.screenshot({ path: info.outputPath('edited.png'), scale: 'css', animations: 'disabled', clip });
+      await expect.poll(() => search.evaluate((input: HTMLInputElement) => {
+        if (input.selectionStart !== input.value.length || input.selectionEnd !== input.value.length) return 'selection';
+        const font = getComputedStyle(input);
+        const context = document.createElement('canvas').getContext('2d');
+        if (!context) throw new Error('Missing text metrics');
+        context.font = font.fontSize + ' ' + font.fontFamily;
+        const content = input.clientWidth - parseFloat(font.paddingLeft) - parseFloat(font.paddingRight);
+        const tail = context.measureText(input.value).width - input.scrollLeft - content;
+        return Math.max(tail, input.scrollWidth - input.clientWidth - input.scrollLeft);
+      })).toBeLessThanOrEqual(1);
       const plus = await target(add);
       const row = await target(page.locator('.phone-search'));
       expect(row.right).toBeLessThan(plus.left);
