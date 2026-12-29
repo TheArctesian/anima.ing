@@ -16,6 +16,10 @@ use std::{
 use rustix::process::{Pid, Signal, kill_process_group};
 
 const TICK: Duration = Duration::from_millis(50);
+/// The drive is away when it is not there at so many looks. One miss can be the system that reads
+/// its drives again.
+const LOOK: Duration = Duration::from_secs(1);
+const MISSES: u8 = 3;
 const ERROR_LINE: usize = 64 * 1024;
 /// restic hands on the error text of the system here. It has no exit status of its own for this.
 const NO_SPACE: &[u8] = b"no space left on device";
@@ -28,6 +32,8 @@ pub(crate) struct Invocation<'a> {
     /// The time between the interrupt, which lets restic remove its lock at the place, and the kill.
     pub grace: Duration,
     pub line_limit: usize,
+    /// Whether the place is gone. restic itself tries a drive that is gone again for 15 minutes.
+    pub away: &'a dyn Fn() -> bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -35,6 +41,7 @@ pub(crate) enum Stopped {
     Cancelled,
     TimeLimit,
     TooMuchOutput,
+    Away,
 }
 
 #[derive(Debug)]
@@ -73,7 +80,8 @@ pub(crate) fn run(
     let reader = thread::spawn(move || read_lines(output, line_limit, &sender));
     let complaints = thread::spawn(move || read_complaints(errors));
 
-    let mut stop = Stop::new(&child, (invocation.limit, invocation.grace));
+    let times = (invocation.limit, invocation.grace);
+    let mut stop = Stop::new(&child, times, invocation.away);
     follow(&lines, &mut stop, cancel, on_line);
     let status = loop {
         if let Some(status) = child.try_wait()? {
@@ -98,7 +106,7 @@ enum Line {
 
 fn follow(
     lines: &Receiver<Line>,
-    stop: &mut Stop,
+    stop: &mut Stop<'_>,
     cancel: &AtomicBool,
     on_line: &mut dyn FnMut(&[u8]),
 ) {
@@ -156,22 +164,32 @@ fn read_complaints(errors: impl Read) -> Complaints {
     }
 }
 
-struct Stop {
+struct Stop<'a> {
     group: Option<Pid>,
     deadline: Instant,
     grace: Duration,
     kill_at: Option<Instant>,
     why: Option<Stopped>,
+    away: &'a dyn Fn() -> bool,
+    look_at: Instant,
+    misses: u8,
 }
 
-impl Stop {
-    fn new(child: &Child, (limit, grace): (Duration, Duration)) -> Self {
+impl<'a> Stop<'a> {
+    fn new(
+        child: &Child,
+        (limit, grace): (Duration, Duration),
+        away: &'a dyn Fn() -> bool,
+    ) -> Self {
         Self {
             group: i32::try_from(child.id()).ok().and_then(Pid::from_raw),
             deadline: Instant::now() + limit,
             grace,
             kill_at: None,
             why: None,
+            away,
+            look_at: Instant::now() + LOOK,
+            misses: 0,
         }
     }
 
@@ -183,6 +201,12 @@ impl Stop {
             self.begin(Stopped::Cancelled);
         } else if now >= self.deadline {
             self.begin(Stopped::TimeLimit);
+        } else if self.why.is_none() && now >= self.look_at {
+            self.look_at = now + LOOK;
+            self.misses = if (self.away)() { self.misses + 1 } else { 0 };
+            if self.misses == MISSES {
+                self.begin(Stopped::Away);
+            }
         }
     }
 
@@ -216,6 +240,7 @@ mod tests {
             limit: Duration::from_millis(200),
             grace: Duration::from_millis(200),
             line_limit: 100,
+            away: &|| false,
         };
         let started = Instant::now();
         let ended = run(invocation, &AtomicBool::new(false), &mut |_| ()).unwrap();

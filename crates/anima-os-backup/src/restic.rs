@@ -259,6 +259,7 @@ impl Repository<'_> {
             limit: request.limit,
             grace: Duration::from_secs(20),
             line_limit: request.line_limit,
+            away: &|| self.right_drive().is_err(),
         };
         process::run(invocation, self.cancel, on_line)
             .map_err(|_| Failure::internal("The copy program could not run."))
@@ -300,6 +301,7 @@ fn done(ended: &Ended, at_time_limit: Reason) -> Result<(), Failure> {
         _ if ended.status == Some(0) => return Ok(()),
         Some(Stopped::Cancelled) => Reason::Cancelled,
         Some(Stopped::TimeLimit) => at_time_limit,
+        Some(Stopped::Away) => Reason::TargetAway,
         Some(Stopped::TooMuchOutput) => return Err(UNEXPECTED),
         None if ended.complaints.no_space => Reason::NoSpace,
         None => Reason::of_restic(ended.status),

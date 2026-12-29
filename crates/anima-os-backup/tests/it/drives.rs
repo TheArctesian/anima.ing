@@ -3,11 +3,16 @@ use std::{
     fs::{self, File},
     os::unix::fs::symlink,
     path::PathBuf,
+    thread,
+    time::{Duration, Instant},
 };
 
 use anima_os_backup::{Drive, DriveId, Engine, Location, Mounts, Reason};
 
-use crate::fake::{COPY, Fake};
+use crate::{
+    fake::{COPY, Fake},
+    real::wait_until,
+};
 
 /// A system disk with two subvolumes, and a folder where a drive can be mounted.
 struct Machine {
@@ -17,9 +22,13 @@ struct Machine {
 
 impl Machine {
     fn new() -> Self {
-        let mut fake = Fake::new(&format!(
+        Self::with(&format!(
             r#"echo '{{"message_type":"initialized","id":"{COPY}"}}'; echo '[]'"#
-        ));
+        ))
+    }
+
+    fn with(behaviour: &str) -> Self {
+        let mut fake = Fake::new(behaviour);
         for folder in ["cache", "usb disk", "by-uuid"] {
             fs::create_dir(fake.path(folder)).unwrap();
         }
@@ -97,6 +106,25 @@ fn a_place_works_only_on_its_own_drive() {
         );
         assert_eq!(machine.fake.arguments(), "");
     }
+}
+
+#[test]
+fn a_drive_that_is_pulled_out_ends_the_run_that_waits_for_it() {
+    // restic tries again for 15 minutes.
+    let mut machine = Machine::with(r#"echo > "$here/started"; while :; do sleep 0.05; done"#);
+    machine.plug(Some(("ext4", "sdb1")));
+    machine.place_on(DriveId::FileSystem("BBBB".into()));
+    let begun = Instant::now();
+    let failure = thread::scope(|scope| {
+        scope.spawn(|| {
+            wait_until("start of restic", || machine.fake.path("started").exists());
+            // The mount stays in the table, and its device is gone.
+            fs::remove_file(machine.fake.path("sdb1")).unwrap();
+        });
+        machine.fake.repository().copies(None).unwrap_err()
+    });
+    assert_eq!(failure.reason, Reason::TargetAway);
+    assert!(begun.elapsed() < Duration::from_secs(60));
 }
 
 #[test]
