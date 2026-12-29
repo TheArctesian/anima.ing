@@ -32,6 +32,18 @@ async function reachable(control: Locator) {
   })).toEqual({ fits: true, hit: true, touch: true });
 }
 
+async function checkLabel(label: Locator) {
+  await expect(label).toBeInViewport({ ratio: 1 });
+  const clear = await label.evaluate(node => {
+    const text = document.createRange();
+    text.selectNodeContents(node);
+    const lines = Array.from(text.getClientRects());
+    return lines.length > 0 && lines.every(line =>
+      node.contains(document.elementFromPoint(line.left + line.width / 2, line.top + line.height / 2)));
+  });
+  expect(clear).toBe(true);
+}
+
 test('R-096: phone Channels stay in place and keep focus when the list arrives at double text', async ({ page, watch }, info) => {
   let release!: () => void;
   const pending = new Promise<void>(resolve => { release = resolve; });
@@ -44,6 +56,7 @@ test('R-096: phone Channels stay in place and keep focus when the list arrives a
   const channels = page.getByRole('heading', { name: 'Channels', exact: true });
   const add = page.getByRole('button', { name: 'Add channel', exact: true });
   const list = page.locator('.channels .stack[aria-busy]');
+  const skeleton = list.locator('.skeleton');
   const expiry = page.getByText('Expiry and default template', { exact: true });
   const send = page.getByRole('button', { name: /^Send test through / }).first();
   let before: number[][];
@@ -60,6 +73,7 @@ test('R-096: phone Channels stay in place and keep focus when the list arrives a
     await expect(expiry).toHaveCount(1);
     await expect(expiry).toBeHidden();
     await expect(send).toBeHidden();
+    await expect(skeleton).toBeVisible();
     await add.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await add.focus();
     before = [await position(channels), await position(add)];
@@ -72,6 +86,12 @@ test('R-096: phone Channels stay in place and keep focus when the list arrives a
   await expect(list).toHaveAttribute('aria-busy', 'false');
   await expect(expiry).toBeVisible();
   await expect(send).toBeEnabled();
+  // The inert skeleton can still paint over the first row after aria-busy clears.
+  // Wait for its minimum display period and outro to end before checking text.
+  await expect(skeleton).toHaveCount(0);
+  const first = list.getByRole('listitem').first();
+  await checkLabel(first.getByText('ops-webhook', { exact: true }));
+  await checkLabel(first.getByText('Webhook', { exact: true }));
   await page.screenshot({ path: info.outputPath('loaded.png'), scale: 'css' });
   expect([await position(channels), await position(add)]).toEqual(before);
   await reachable(add);
