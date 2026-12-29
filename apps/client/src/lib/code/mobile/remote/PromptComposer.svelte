@@ -26,24 +26,13 @@
   function followKeyboard(field: HTMLTextAreaElement) {
     const thread = field.closest('.mobile-code > .conversation:not(.embedded)');
     if (!thread || !field.form || typeof ResizeObserver === 'undefined') return;
-    const fit = () => {
+    const observer = new ResizeObserver(() => {
       if (field !== document.activeElement || !document.documentElement.hasAttribute('data-keyboard')) return;
       const form = field.form;
       if (!form) return;
       const hidden = form.getBoundingClientRect().bottom - thread.getBoundingClientRect().bottom;
       if (hidden > 0) thread.scrollTop += hidden;
-    };
-    const observer = new ResizeObserver(fit);
-    // A late interruption moves the form without resizing it or the viewport.
-    const notices = new MutationObserver(records => {
-      for (const record of records) {
-        if (Array.from(record.addedNodes).some(node => node instanceof Element && node.matches('.reconnect'))) {
-          fit();
-          return;
-        }
-      }
     });
-    notices.observe(thread, { childList: true });
     // Refocusing can restore an old scroll position after the keyboard resizes.
     // Reuse the edit guard so the next manual scroll always wins.
     field.addEventListener('focus', revealEnd);
@@ -51,7 +40,6 @@
     observer.observe(field.form);
     return () => {
       field.removeEventListener('focus', revealEnd);
-      notices.disconnect();
       observer.disconnect();
     };
   }
@@ -75,13 +63,6 @@
     // A touch fling can continue after typing. Yield immediately to the next user gesture.
     for (const name of ['keydown', 'input', 'pointerdown', 'wheel', 'blur']) {
       field.addEventListener(name, stop, { signal: guard.signal, passive: true });
-    }
-    // After Reconnect the draft can fit until the keyboard reopens. A shorter
-    // field need not emit a scroll event when its scroll position stays at zero.
-    if (event.type === 'focus' && typeof ResizeObserver !== 'undefined') {
-      const resize = new ResizeObserver(reveal);
-      guard.signal.addEventListener('abort', () => resize.disconnect(), { once: true });
-      resize.observe(field);
     }
     field.addEventListener('scroll', reveal, { signal: guard.signal });
     requestAnimationFrame(reveal);
@@ -218,6 +199,10 @@
 
   .composer-footer:has(.start) .context { flex: 1 0 max-content; max-inline-size: 100%; overflow-wrap: break-word; }
   button.start { margin-inline-start: auto; inline-size: auto; padding-inline: var(--space-5); font-size: var(--text-lg); }
+  button:not(.start):focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: var(--border-thin);
+  }
   button:disabled { opacity: var(--opacity-disabled); cursor: default; }
   .sr-only { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>

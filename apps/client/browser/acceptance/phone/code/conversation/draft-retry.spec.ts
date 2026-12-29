@@ -1,4 +1,4 @@
-import type { Locator } from '@playwright/test';
+import type { Locator, TestInfo } from '@playwright/test';
 import { expect, test } from '../../../../test-hub';
 import { onOperations } from '../../../../gallery/steps';
 import { installDesktopShell } from '../../../../gallery/threads/desktop-shell';
@@ -26,6 +26,74 @@ async function checkRetryLabel(retry: Locator, missing: Locator) {
   expect(label.fits).toBe(true);
 }
 
+async function aboveNavigation(control: Locator) {
+  await expect(control).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => control.evaluate(node => {
+    const nav = document.querySelector('#main-nav')?.getBoundingClientRect();
+    const box = node.getBoundingClientRect();
+    const style = getComputedStyle(node);
+    const ring = Math.max(0, parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth));
+    return {
+      clear: nav && box.bottom + ring <= nav.top && box.top >= ring && box.left >= ring && box.right + ring <= innerWidth,
+      touch: Math.min(box.width, box.height) >= 44,
+      hit: [box.top + 2, box.top + box.height / 2, box.bottom - 2].every(y =>
+        node.contains(document.elementFromPoint(box.left + box.width / 2, y))),
+    };
+  })).toEqual({ clear: true, touch: true, hit: true });
+}
+
+async function checkSendRing(send: Locator) {
+  await expect(send).toHaveCSS('outline-style', 'solid');
+  await expect(send).toHaveCSS('outline-width', '2px');
+  await expect(send).toHaveCSS('outline-offset', '1px');
+  const ring = await send.evaluate(node => {
+    const style = getComputedStyle(node);
+    const composer = node.closest('form');
+    const thread = node.closest('.conversation');
+    if (!composer || !thread) throw new Error('Missing phone composer or thread');
+    const box = node.getBoundingClientRect();
+    const extent = parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth);
+    const fits = [composer, thread].every(parent => {
+      const bounds = parent.getBoundingClientRect();
+      return box.left - extent >= bounds.left && box.right + extent <= bounds.right
+        && box.top - extent >= bounds.top && box.bottom + extent <= bounds.bottom;
+    });
+    const probe = document.createElement('span');
+    probe.hidden = true;
+    probe.style.color = 'var(--focus-ring)';
+    node.append(probe);
+    const expected = getComputedStyle(probe).color;
+    probe.remove();
+    return { fits, color: style.outlineColor, expected };
+  });
+  expect(ring.color).toBe(ring.expected);
+  expect(ring.fits).toBe(true);
+}
+
+async function reachSend(warning: Locator, info: TestInfo) {
+  const page = warning.page();
+  const input = page.getByRole('textbox', { name: 'Follow-up' });
+  const attach = page.getByRole('button', { name: 'Add attachment', exact: true });
+  const send = page.getByRole('button', { name: 'Send follow-up', exact: true });
+  await input.evaluate(node => node.closest('form')?.scrollIntoView({ block: 'nearest', behavior: 'instant' }));
+  await aboveNavigation(input);
+  await input.tap();
+  await expect(input).toBeFocused();
+  await page.keyboard.insertText('Review');
+  await expect(send).toBeEnabled();
+  const tab = info.project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+  await page.keyboard.press(tab);
+  await expect(attach).toBeFocused();
+  await page.keyboard.press(tab);
+  await expect(send).toBeFocused();
+  await page.screenshot({ path: info.outputPath('send-focused.png'), scale: 'css' });
+  expect(await send.evaluate(node => node.matches(':focus-visible'))).toBe(true);
+  await checkSendRing(send);
+  for (const control of [input, attach, send]) await aboveNavigation(control);
+  await expect(input).toHaveValue('Review');
+  await expect(warning).toBeInViewport({ ratio: 1 });
+}
+
 for (const [width, height, userAgent] of [[402, 874, IPHONE], [320, 568, ANDROID]] as const) {
   test.describe('Thread recovery at ' + String(width) + 'px', () => {
     test.use({ signedIn: true, hasTouch: true, reducedMotion: 'reduce', userAgent, viewport: { width, height } });
@@ -39,6 +107,11 @@ for (const [width, height, userAgent] of [[402, 874, IPHONE], [320, 568, ANDROID
           if (name === 'anima-phone-drafts') throw new DOMException('Storage unavailable', 'QuotaExceededError');
           return open.call(this, name, version);
         };
+      });
+      let submissions = 0;
+      await onOperations(page, ['MobileRemotePrompt'], async route => {
+        submissions++;
+        await route.abort();
       });
       let reads = 0;
       await onOperations(page, ['MobileThreadSnapshot'], async route => {
@@ -70,6 +143,8 @@ for (const [width, height, userAgent] of [[402, 874, IPHONE], [320, 568, ANDROID
       await expect(warning).toBeInViewport({ ratio: 1 });
       await expectPhoneFrame(page);
       await page.screenshot({ path: info.outputPath('retried.png'), scale: 'css' });
+      if (width === 320) await reachSend(warning, info);
+      expect(submissions).toBe(0);
       expect(reads).toBe(2);
       expect(watch.pageErrors).toEqual([]);
     });
