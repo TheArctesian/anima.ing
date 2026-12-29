@@ -35,6 +35,19 @@ async function reveal(control: Locator, screenshot?: string) {
   })).toEqual(expect.objectContaining({ largeEnough: true, clear: true }));
 }
 
+async function checkFilters(page: Page) {
+  const group = page.getByRole('radiogroup', { name: 'Show', exact: true });
+  await expect(group.getByRole('radio')).toHaveCount(4);
+  expect(await group.evaluate(node => {
+    const bounds = node.getBoundingClientRect();
+    return Array.from(node.querySelectorAll('[role="radio"]'), option => {
+      const box = option.getBoundingClientRect();
+      return box.width >= 44 && box.height >= 44 && box.left >= bounds.left && box.right <= bounds.right &&
+        box.top >= bounds.top && box.bottom <= bounds.bottom;
+    });
+  })).toEqual([true, true, true, true]);
+}
+
 async function focusTile(tile: Locator) {
   const { keyboard } = tile.page();
   const alt = test.info().project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+' : '';
@@ -95,6 +108,7 @@ for (const [width, theme] of [[1280, 'light'], [390, 'dark']] as const) {
       const unused = page.getByRole('radio', { name: /Not used/ });
       if (phone) {
         await reveal(unused, 'unused-filter');
+        await checkFilters(page);
         await unused.tap();
       } else await unused.press('Space');
       await expect(unused).toHaveAttribute('aria-checked', 'true');
