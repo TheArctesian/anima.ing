@@ -10831,3 +10831,19 @@ It decides: the managed workspace of Anima OS carries the versions of the review
 update path for the agent programs, and the updater of Claude Code stays off in the workspace.
 
 It does not decide: how agents update on personal computers.
+
+## R-NEW-restic — Anima OS servers make their backups with restic
+
+Operator, 2026-12-29, first-hand in the chat of the session of the server home. The question: should Anima OS servers use
+restic for backups instead of the format of our own of R-924 (OD-AOS25)? The session recommended restic and named its costs:
+a program of other people to keep up to date, a taken-over server that can read its own backups, extra protection needed
+against a delete of the copies, and possibly two backup systems. The operator wrote: "yes"
+
+It decides: OD-AOS25 A. On an Anima OS server, the server itself runs restic; the hub is not needed for a backup. This amends
+R-924 for Anima OS servers only: no sealed pieces and no key held by the hub. The choices of R-924 on when applications stop,
+how long copies stay and how a restore works stay. H334 to H337 do not serve Anima OS servers.
+
+The session chose, and lists in its report: version 0.20.0 or later, because 0.20.0 corrects a security defect of `restore`.
+
+It does not decide: backups of other computers (H334 to H337 stay for them), the monthly cleanup on another computer, the
+short stop of a virtual machine, a backup to a friend, or the other tasks of the server home (OS3-R31 to OS3-R33, OS3-R35).
