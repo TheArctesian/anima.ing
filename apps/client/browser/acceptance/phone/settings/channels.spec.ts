@@ -32,14 +32,38 @@ async function reachable(control: Locator) {
   })).toEqual({ fits: true, hit: true, touch: true });
 }
 
+async function revealLabels(add: Locator, first: Locator) {
+  const page = add.page();
+  const heading = first.locator('.head');
+  const clearance = () => heading.evaluate(node => {
+    const nav = document.querySelector('#main-nav');
+    if (!nav) throw new Error('Phone navigation missing');
+    return nav.getBoundingClientRect().top - node.getBoundingClientRect().bottom;
+  });
+  // WebKit can center Add channel against the entire screen, including the fixed bar.
+  for (let step = 0; step < 4; step++) {
+    const gap = await clearance();
+    if (gap >= 0) break;
+    await expect(add).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(clearance).toBeGreaterThan(gap);
+  }
+  await expect.poll(clearance).toBeGreaterThanOrEqual(0);
+  await reachable(add);
+  await checkLabel(first.getByText('ops-webhook', { exact: true }));
+  await checkLabel(first.getByText('Webhook', { exact: true }));
+}
+
 async function checkLabel(label: Locator) {
   await expect(label).toBeInViewport({ ratio: 1 });
   const lines = await label.evaluate(node => {
+    const nav = document.querySelector('#main-nav')?.getBoundingClientRect();
     const text = document.createRange();
     text.selectNodeContents(node);
     return Array.from(text.getClientRects(), line => {
       const hit = document.elementFromPoint(line.left + line.width / 2, line.top + line.height / 2);
-      return { visible: node.contains(hit), bounds: line.toJSON(), hit: hit?.tagName, style: hit?.className };
+      const visible = node.contains(hit) && nav !== undefined && line.bottom <= nav.top;
+      return { visible, navTop: nav?.top, bounds: line.toJSON(), hit: hit?.tagName, style: hit?.className };
     });
   });
   expect(lines.length).toBeGreaterThan(0);
@@ -91,12 +115,10 @@ test('R-096: phone Channels stay in place and keep focus when the list arrives a
   // The inert skeleton can still paint over the first row after aria-busy clears.
   // Wait for its minimum display period and outro to end before checking text.
   await expect(skeleton).toHaveCount(0);
-  const first = list.getByRole('listitem').first();
-  await checkLabel(first.getByText('ops-webhook', { exact: true }));
-  await checkLabel(first.getByText('Webhook', { exact: true }));
-  await page.screenshot({ path: info.outputPath('loaded.png'), scale: 'css' });
   expect([await position(channels), await position(add)]).toEqual(before);
   await reachable(add);
+  await revealLabels(add, list.getByRole('listitem').first());
+  await page.screenshot({ path: info.outputPath('loaded.png'), scale: 'css' });
   const tab = info.project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
   await page.keyboard.press(tab);
   await expect(send).toBeFocused();
