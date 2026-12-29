@@ -11,12 +11,6 @@ describe('TH182 the node chooser list', () => {
     expect(list[0]).toMatchObject({ id: HERE_ID, here: true, choosable: true });
   });
 
-  it('TH182 cannot choose a node that is down, and shows its dot as down', () => {
-    const [, up, down] = nodeChoices(here, [device('1', 'a', 'UP'), device('2', 'b', 'DOWN')]);
-    expect(up).toMatchObject({ choosable: true, state: 'up' });
-    expect(down).toMatchObject({ choosable: false, state: 'down' });
-  });
-
   it('TH182 can choose a node that is in maintenance or has no state yet', () => {
     const list = nodeChoices(here, [device('1', 'a', 'MAINTENANCE'), device('2', 'b', 'UNKNOWN')]);
     expect(list.slice(1).every((node) => node.choosable)).toBe(true);

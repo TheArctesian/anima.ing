@@ -41,9 +41,13 @@ async fn k10_4_a_machine_whose_switch_is_off_or_that_is_not_clean_gets_no_job(po
     let work = Work::new(&pool).await;
     let token = work.daemons.token_for(PVE_01).await;
     work.enqueue(build()).await;
-    for (member, value) in [("switch", json!("off")), ("unclean", json!(true))] {
+    for (member, value) in [
+        ("/switch", json!("off")),
+        ("/unclean", json!(true)),
+        ("/free/slots", json!(0)),
+    ] {
         let mut claim = claim_of(PVE_01, &json!([]));
-        claim[member] = value;
+        *claim.pointer_mut(member).unwrap() = value;
 
         let (status, _) = work.claim(&token, &claim).await;
 

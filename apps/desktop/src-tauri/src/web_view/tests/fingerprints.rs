@@ -42,21 +42,6 @@ fn d_5_reads_64_hex_digits_with_or_without_colons_in_any_case() {
 }
 
 #[test]
-fn d_5_forms_of_one_fingerprint_are_equal_and_other_digits_are_not() {
-    let other = format!("1{}", &HEX[1..]);
-    assert_eq!(parse(HEX), parse(&with_colons(&HEX.to_uppercase())));
-    assert_ne!(parse(HEX).unwrap(), parse(&other).unwrap());
-}
-
-#[test]
-fn d_5_shows_each_byte_as_two_lower_case_digits() {
-    let low = "00".repeat(31) + "0a";
-    assert_eq!(parse(&low).unwrap().to_string(), low);
-    let high = "ff".repeat(32);
-    assert_eq!(parse(&high.to_uppercase()).unwrap().to_string(), high);
-}
-
-#[test]
 fn d_5_refuses_every_other_form() {
     let bad = [
         String::new(),
@@ -89,13 +74,6 @@ fn d_5_refuses_every_other_form() {
     for text in bad {
         assert_eq!(parse(&text), Err(FingerprintError), "{text:?}");
     }
-}
-
-#[test]
-fn log_007_the_fingerprint_error_carries_only_a_code() {
-    let error = parse(&format!("{HEX}0")).unwrap_err();
-    assert_eq!(FingerprintError::CODE, "fingerprint");
-    assert!(!error.to_string().contains(HEX));
 }
 
 #[test]

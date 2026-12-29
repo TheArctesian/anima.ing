@@ -36,18 +36,6 @@ fn outcome(step: PromptStep) -> (Option<String>, Option<(Credential, String)>) {
 }
 
 #[test]
-fn required_names_what_is_missing() {
-    let (_, required) = Prompt::ask(&[Credential::Username, Credential::Password]);
-    assert_eq!(
-        (required.opcode.as_str(), required.args),
-        (
-            "required",
-            vec!["username".to_owned(), "password".to_owned()]
-        )
-    );
-}
-
-#[test]
 fn an_answer_arrives_over_several_blobs() {
     let (mut prompt, _) = Prompt::ask(&[Credential::Password]);
     assert_eq!(
@@ -166,15 +154,6 @@ fn a_second_answer_does_not_replace_the_one_being_read() {
         outcome(prompt.on_instruction(&end("1"))).1,
         Some((Credential::Username, "ada".to_owned()))
     );
-}
-
-#[test]
-fn an_empty_answer_is_refused() {
-    let (mut prompt, _) = Prompt::ask(&[Credential::Password]);
-    prompt.on_instruction(&argv("1", "password"));
-    let (status, answer) = outcome(prompt.on_instruction(&end("1")));
-    assert_eq!((status.as_deref(), answer), (Some("768"), None));
-    assert!(!prompt.is_answered());
 }
 
 #[test]

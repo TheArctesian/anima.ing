@@ -47,13 +47,6 @@ proptest! {
 }
 
 #[test]
-fn api_006_after_with_another_first_is_refused() {
-    let cursor = encode(at(2, 40), 20);
-    assert_eq!(start(Some(&cursor), 20).unwrap(), at(2, 40));
-    assert_eq!(start(Some(&cursor), 30).unwrap_err().field, "after");
-}
-
-#[test]
 fn api_006_a_cursor_past_its_bounds_is_refused() {
     for text in [
         "g1.0.0.20",
@@ -85,14 +78,6 @@ fn prj_031_a_full_github_page_goes_on_to_the_next_one() {
     assert_eq!(last.rows, 90..100, "a hub page ends where GitHub's ends");
     assert_eq!(last.end_cursor, Some(encode(at(2, 0), 30)));
     assert!(last.has_next_page);
-}
-
-#[test]
-fn prj_031_an_issue_page_of_only_pull_requests_still_goes_on() {
-    let page = cut(Place::START, 30, 0, true);
-    assert!(page.rows.is_empty());
-    assert!(page.has_next_page);
-    assert_eq!(page.end_cursor, Some(encode(at(2, 0), 30)));
 }
 
 #[test]

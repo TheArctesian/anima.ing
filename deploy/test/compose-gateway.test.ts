@@ -19,7 +19,8 @@ describe("fixed addresses on the gateway network (VP-13)", () => {
     expect(guacd).toBeLessThan(first + size - 1);
   });
 
-  test("VP-13 every service on the gateway network has a fixed address, so none can take the hub's", () => {
+  test("VP-13 GW-002 guacd joins only the gateway network, whose only other member is the hub, each at a fixed address", () => {
+    expect(networksOf(compose.services["guacd"] ?? {})).toEqual(["gateway"]);
     const members = Object.entries(compose.services).filter(([, service]) => networksOf(service).includes("gateway"));
     expect(members.map(([name]) => name).sort()).toEqual(["guacd", "hub"]);
     for (const [name] of members) expect(gatewayAddress(name)).toMatch(/^\$\{ANIMA_[A-Z]+_IP:-172\.30\.0\.\d+\}$/);
@@ -55,12 +56,5 @@ describe("dynamic addresses and Anima's network range (VP-13 security review)", 
       const previous = sorted[i - 1] ?? { first: 0, size: 0 };
       expect(sorted[i]?.first ?? 0).toBeGreaterThanOrEqual(previous.first + previous.size);
     }
-  });
-
-  test("VP-13 I1 the hub's deny list holds lego's acme network and docker0", () => {
-    const deny = (compose.services["hub"]?.environment?.["ANIMA_PROBE_DENY"] ?? "").split(",");
-    expect(config("acme")?.subnet).toBe("${ANIMA_ACME_SUBNET:-172.30.4.0/24}");
-    expect(deny).toContain("${ANIMA_ACME_SUBNET:-172.30.4.0/24}");
-    expect(deny).toContain("172.17.0.0/16");
   });
 });

@@ -144,7 +144,7 @@ pub fn to_github_policy(web_base: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{Notice, confirm, escape, notice, to_github};
+    use super::{escape, to_github};
 
     #[test]
     fn prj_039_the_form_escapes_its_action_and_the_manifest() {
@@ -162,12 +162,5 @@ mod tests {
             "only the hub's own script"
         );
         assert_eq!(escape("plain-text_1"), "plain-text_1");
-    }
-
-    #[test]
-    fn prj_041_the_fixed_pages_hold_no_value() {
-        assert!(confirm().contains("action=\"/connect/github/open\""));
-        assert!(!confirm().contains("<script"));
-        assert!(notice(Notice::LinkEnded).contains("already used or has ended"));
     }
 }

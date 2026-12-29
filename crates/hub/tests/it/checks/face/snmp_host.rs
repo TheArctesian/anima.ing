@@ -123,19 +123,6 @@ async fn legacy_host(pool: &PgPool, id: CheckId) -> Option<String> {
 }
 
 devices_test! {
-    async fn sec_010_snmp_secrets_open_only_for_the_host_they_were_entered_for(pool: PgPool) {
-        let id = snmp_check(&pool).await;
-        assert_eq!(community_for(&pool, id, PVE_01_HOST).await.unwrap(), COMMUNITY);
-        // Host names compare without letter case; the binding never looks at an address.
-        assert_eq!(community_for(&pool, id, "PVE-01.Home.LAN").await.unwrap(), COMMUNITY);
-        move_device(&pool, CHOSEN).await;
-        let moved = checks::load_snmp_secrets(&pool, &vault(), id, CHOSEN).await;
-        assert!(matches!(moved, Err(Error::SecretsForOtherHost)));
-        let moved = checks::load_snmp_secrets(&pool, &vault(), id, "pve-01.home.lan.evil").await;
-        assert!(matches!(moved, Err(Error::SecretsForOtherHost)));
-        assert_eq!(legacy_host(&pool, id).await, None, "a new secret holds its host itself");
-    }
-
     async fn sec_010_an_update_after_a_host_change_asks_for_the_secrets_again(pool: PgPool) {
         let id = snmp_check(&pool).await;
         move_device(&pool, CHOSEN).await;

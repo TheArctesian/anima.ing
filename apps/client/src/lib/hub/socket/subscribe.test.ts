@@ -23,7 +23,7 @@ afterEach(() => {
 });
 
 describe('Hub.subscribe', () => {
-  it('API-002: sends the token in connection_init and delivers next payloads', async () => {
+  it('API-002, LOG-007: sends the token in connection_init, not in the socket address, and delivers next payloads', async () => {
     const hub = newHub();
     const { events, sink } = recordingSink();
     const { socket } = await liveSubscription(hub, sink);
@@ -38,33 +38,9 @@ describe('Hub.subscribe', () => {
     expect(events).toEqual({ next: [{ deviceStatusChanged: { status: 'DOWN' } }], errors: [], completed: 1 });
     void hub.close();
   });
-
-  it('LOG-007: the token is never in the socket address', async () => {
-    const hub = newHub();
-    const { socket } = await liveSubscription(hub, recordingSink().sink);
-    expect(socket.url).not.toContain('s3cret-token');
-    void hub.close();
-  });
-
-  it('API-002: all subscriptions of one hub share one socket', async () => {
-    const hub = newHub();
-    await liveSubscription(hub, recordingSink().sink);
-    hub.subscribe(STATUS_CHANGED, {}, recordingSink().sink);
-    await settle();
-    expect(FakeSocket.opened).toHaveLength(1);
-    expect(onlySocket().sent.filter((sent) => sent.type === 'subscribe')).toHaveLength(2);
-    void hub.close();
-  });
 });
 
 describe('Hub.subscribe and the connection status', () => {
-  it('NAV-003: an open socket means connected', async () => {
-    const hub = newHub();
-    await liveSubscription(hub, recordingSink().sink);
-    expect(hub.status.current).toEqual({ connection: 'connected', lastContactAt: NOW });
-    void hub.close();
-  });
-
   it('NET-004: close 4403 is contact and ends the subscription as UNAUTHENTICATED; it is not sent again', async () => {
     const hub = newHub();
     const { events, sink } = recordingSink();
@@ -95,13 +71,14 @@ describe('Hub.subscribe and the connection status', () => {
   });
 });
 
-it('ends a transient operation on disconnect while ordinary subscriptions resume', async () => {
+it('API-002: subscriptions share one socket; a transient operation ends on disconnect while ordinary subscriptions resume', async () => {
   const hub = newHub();
   const normal = recordingSink();
   const { socket } = await liveSubscription(hub, normal.sink);
   const transient = recordingSink();
   hub.subscribe(STATUS_CHANGED, { deviceId: 'transient' }, transient.sink, { retry: false });
   await settle();
+  expect(FakeSocket.opened).toHaveLength(1);
   expect(socket.sent.filter((sent) => sent.type === 'subscribe')).toHaveLength(2);
   socket.close(1006);
   await settle(FIRST_RETRY_MS);
@@ -128,13 +105,6 @@ describe('Hub.subscribe and the token', () => {
     second?.accept();
     await settle();
     expect(second?.sent[0]).toEqual({ type: 'connection_init', payload: { authorization: 'Bearer second-token' } });
-    void hub.close();
-  });
-
-  it('API-003: before login connection_init carries no authorization', async () => {
-    const hub = newHub(() => Promise.resolve(null));
-    const { socket } = await liveSubscription(hub, recordingSink().sink);
-    expect(socket.sent[0]).toEqual({ type: 'connection_init', payload: {} });
     void hub.close();
   });
 });

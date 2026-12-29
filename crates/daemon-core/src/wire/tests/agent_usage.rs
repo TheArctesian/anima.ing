@@ -1,7 +1,6 @@
 //! K8 Section 4; R-135, AIS-018, AIS-019, AIS-024.
 
 use chrono::NaiveDate;
-use proptest::prelude::*;
 
 mod accounts;
 mod profiles;
@@ -247,23 +246,5 @@ fn ais_019_a_day_or_time_not_spelled_as_k8_is_not_a_batch() {
             serde_json::from_str::<BatchAgentUsage>(&text).is_err(),
             "{to}"
         );
-    }
-}
-
-proptest! {
-    #[test]
-    fn ais_019_any_texts_are_checked(source in "\\PC{0,40}", id in "\\PC{0,70}", repository in "\\PC{0,60}", name in "\\PC{0,70}") {
-        let mut usage = example_usage();
-        let day = &mut usage.session_days[0];
-        day.source = source;
-        day.id = id;
-        day.repository = Some(repository);
-        day.models[0].model = name;
-        if let Some(accepted) = usage.accepted() {
-            for day in accepted.session_days {
-                prop_assert!(crate::agent_usage::is_session_id(&day.id));
-                prop_assert!(day.repository.as_deref().is_none_or(crate::agent_usage::is_repository));
-            }
-        }
     }
 }

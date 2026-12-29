@@ -12,6 +12,8 @@ export const GENERATED = [
   "owner_database_url",
   "hub_database_url",
   "anima_key",
+  "runner_token_hub",
+  "runner_token_runner",
 ] as const;
 
 const scratchFolders: string[] = [];

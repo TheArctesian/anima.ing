@@ -68,12 +68,6 @@ it('MCP-008: the placement line is the tooltip as plain text, never markup', asy
   expect(link?.querySelector('b')).toBeNull();
 });
 
-it('PRO-026: when nothing waits or runs, the area shows nothing', async () => {
-  await show(hubAnswering([page([])]).hub);
-  expect(document.body.textContent.trim()).toBe('');
-  expect(document.querySelector('section')).toBeNull();
-});
-
 it('PRO-052: the list asks the hub again while the window shows, and an ended build leaves the area', async () => {
   vi.useFakeTimers();
   const { hub, asked } = hubAnswering([page([build]), page([])]);
@@ -83,4 +77,5 @@ it('PRO-052: the list asks the hub again while the window shows, and an ended bu
   flushSync();
   expect(asked()).toBe(2);
   expect(document.querySelector('section')).toBeNull();
+  expect(document.body.textContent.trim()).toBe('');
 });

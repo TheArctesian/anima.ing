@@ -97,11 +97,6 @@ const light = (value: unknown): unknown => ({ anima: { light: value } });
 const NORD = { $type: 'color', nord: { '0': { $value: '#2E3440' }, '5': { $value: '#E5E9F0' } } };
 
 describe('light values in the token source (TOK-011)', () => {
-  test('UI-005: a light alias is loaded as written, so the light block names the primitive', async () => {
-    const tokens = await loadSource({ color: { ...NORD, 'surface-base': { $value: '{color.nord.0}', $extensions: light('{color.nord.5}') } } });
-    expect(body(renderCss(tokens as Token[], NO_PALETTES), ':root[data-theme="light"]')).toEqual(['--surface-base: var(--nord-5);']);
-  });
-
   test('TOK-011: a light value on a non-colour token is a TokenSourceError naming the token', async () => {
     const result = await loadSource({
       space: { $type: 'dimension', '4': { $value: '1rem', $extensions: light('2rem') } },

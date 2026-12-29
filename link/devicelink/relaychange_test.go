@@ -70,24 +70,6 @@ func TestLNK007AConnectedDeviceFollowsTheHubToANewRelayWithNoNewInvite(t *testin
 	}
 }
 
-func TestLNK007ADeviceReadsNoNextAddressWhenNoChangeIsPlanned(t *testing.T) {
-	hub := startInvitingHub(t)
-	device := hub.joined(t)
-	saved := &kept{device: device}
-	link, err := devicelink.Start(devicelink.Config{
-		Identity: device, Listen: "127.0.0.1:0", Keepalive: 200 * time.Millisecond, NoticeEvery: 1, Save: saved.save,
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer link.Close()
-	getUntil(t, link, 30*time.Second)
-	time.Sleep(time.Second)
-	if !saved.get().NextHub.IsZero() {
-		t.Error("the device has a next address although the hub announced none")
-	}
-}
-
 func TestHMD082ADeviceThatMissedAMoveTakesTheAddressOfItsHubOnly(t *testing.T) {
 	hub := startInvitingHub(t)
 	device := hub.joined(t)

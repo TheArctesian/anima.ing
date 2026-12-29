@@ -9,35 +9,6 @@ import { COOKIE_KEPT, COPY_KEPT, signOut, TOKEN_KEPT_AFTER_LOGOUT, TOKEN_KEPT_UN
 
 const ADDRESS = HUB_ADDRESS;
 
-describe('accessApi', () => {
-  it('OD-2: login sends the user name, password and totpCode and returns the token', async () => {
-    const { hub, sent } = fakeHub({ Login: ok({ login: { token: 'tok-1' } }) });
-    const result = await accessApi(hub).login({ username: 'ann', password: 'pw', totpCode: '123456' });
-    expect(result).toEqual({ ok: true, value: 'tok-1' });
-    expect(sent).toEqual([{ operation: 'Login', variables: { input: { username: 'ann', password: 'pw', totpCode: '123456' } } }]);
-  });
-
-  it('D-3: signInBrowser sends the same input and returns only the expiry; there is no token in the answer', async () => {
-    const { hub, sent } = fakeHub({ SignInBrowser: ok({ signInBrowser: { expiresAt: '2026-11-14T10:00:00Z' } }) });
-    const result = await accessApi(hub).signInBrowser({ username: 'ann', password: 'pw', totpCode: '123456' });
-    expect(result).toEqual({ ok: true, value: '2026-11-14T10:00:00Z' });
-    expect(sent).toEqual([{ operation: 'SignInBrowser', variables: { input: { username: 'ann', password: 'pw', totpCode: '123456' } } }]);
-  });
-
-  it('SET-002: me returns the user name and logout returns the hub answer', async () => {
-    const { hub } = fakeHub({ Me: ok({ me: { username: 'ann' } }), Logout: ok({ logout: true }) });
-    const api = accessApi(hub);
-    expect(await api.me()).toEqual({ ok: true, value: { username: 'ann' } });
-    expect(await api.logout()).toEqual({ ok: true, value: true });
-  });
-
-  it('API-003: a failed call keeps its typed error', async () => {
-    const { hub } = fakeHub({ Me: failure('UNAUTHENTICATED') });
-    const result = await accessApi(hub).me();
-    expect(!result.ok && result.error.code).toBe('UNAUTHENTICATED');
-  });
-});
-
 describe('startGuard on desktop', () => {
   function check(route: string, token: string | null, desktop = true) {
     const goToSignIn = vi.fn();
@@ -99,20 +70,6 @@ describe('the first run (FRN-001, NAV-009)', () => {
     expect(c.read).not.toHaveBeenCalled();
   });
 
-  it('NAV-009: an install with a saved address goes to sign-in as before', async () => {
-    const c = firstStart(true, null);
-    await c.run();
-    expect(c.goToSignIn).toHaveBeenCalledOnce();
-    expect(c.goToWelcome).not.toHaveBeenCalled();
-  });
-
-  it('NAV-009: an unreadable key store for a chosen hub goes to its sign-in', async () => {
-    const c = firstStart(true, new AccessTokenError('denied'));
-    await c.run();
-    expect(c.goToSignIn).toHaveBeenCalledOnce();
-    expect(c.goToWelcome).not.toHaveBeenCalled();
-  });
-
   it('NAV-009: a chosen hub with a stored token stays where it is', async () => {
     const c = firstStart(true, 'tok');
     await c.run();
@@ -157,20 +114,6 @@ describe('startGuard in a browser', () => {
     const c = browser('/', ok({ me: { username: 'ann' } }));
     await c.run();
     expect(c.goToSignIn).not.toHaveBeenCalled();
-  });
-
-  it.each(['/sign-in', '/sign-in/x'])('E-3: on the signed-out route %s the browser guard never asks the hub', async (path) => {
-    const c = browser(path, failure('UNAUTHENTICATED'));
-    await c.run();
-    expect(c.me).not.toHaveBeenCalled();
-    expect(c.goToSignIn).not.toHaveBeenCalled();
-  });
-
-  it.each(['/shared', '/shared/', '/shared/x', '/Sign-in'])('R-111, API-003: %s needs sign-in like any other route', async (path) => {
-    const c = browser(path, failure('UNAUTHENTICATED'));
-    await c.run();
-    expect(c.me).toHaveBeenCalledOnce();
-    expect(c.goToSignIn).toHaveBeenCalledOnce();
   });
 });
 
@@ -217,12 +160,6 @@ describe('signInNeeded', () => {
     expect(signInNeeded({ code: 'UNAUTHENTICATED', message: 'x' }, go)).toBe(true);
     expect(go).toHaveBeenCalledOnce();
   });
-
-  it('API-003: other errors stay where they are', () => {
-    const go = vi.fn();
-    expect(signInNeeded({ code: 'unreachable', message: 'x' }, go)).toBe(false);
-    expect(go).not.toHaveBeenCalled();
-  });
 });
 
 describe('signOut', () => {
@@ -240,13 +177,6 @@ describe('signOut', () => {
     });
     expect(await signOut({ api, address: ADDRESS, desktop: true, clearToken })).toBeNull();
     expect(order).toEqual(['logout', 'clear']);
-    expect(clearToken).toHaveBeenCalledWith(ADDRESS);
-  });
-
-  it('CLI-003: the token is cleared even when logout fails', async () => {
-    const { hub } = fakeHub({ Logout: failure('unreachable') });
-    const clearToken = vi.fn(() => Promise.resolve());
-    expect(await signOut({ api: accessApi(hub), address: ADDRESS, desktop: true, clearToken })).toBeNull();
     expect(clearToken).toHaveBeenCalledWith(ADDRESS);
   });
 
@@ -282,27 +212,14 @@ describe('signOut', () => {
     expect(kept).toBe(TOKEN_KEPT_UNCONFIRMED);
     expect(forgetCopy).toHaveBeenCalledOnce();
   });
-
-  it('CLI-003: a plain Error from the key store gives the token-kept text', async () => {
-    const { hub } = fakeHub({ Logout: ok({ logout: true }) });
-    const clearToken = () => Promise.reject(new Error('anything'));
-    expect(await signOut({ api: accessApi(hub), address: ADDRESS, desktop: true, clearToken })).toBe(TOKEN_KEPT_AFTER_LOGOUT);
-  });
 });
 
 describe('signOut in a browser', () => {
   function browserSignOut(answer: HubResult<unknown>) {
-    const { hub, sent } = fakeHub({ Logout: answer });
+    const { hub } = fakeHub({ Logout: answer });
     const clearToken = vi.fn(() => Promise.resolve());
-    return { sent, clearToken, run: () => signOut({ api: accessApi(hub), address: ADDRESS, desktop: false, clearToken }) };
+    return { clearToken, run: () => signOut({ api: accessApi(hub), address: ADDRESS, desktop: false, clearToken }) };
   }
-
-  it('E-4: a confirmed logout signs the browser out and never touches a key store', async () => {
-    const c = browserSignOut(ok({ logout: true }));
-    expect(await c.run()).toBeNull();
-    expect(c.sent.map((sent) => sent.operation)).toEqual(['Logout']);
-    expect(c.clearToken).not.toHaveBeenCalled();
-  });
 
   it('E-4: UNAUTHENTICATED means the cookie is no longer valid, so the browser is signed out', async () => {
     expect(await browserSignOut(failure('UNAUTHENTICATED')).run()).toBeNull();

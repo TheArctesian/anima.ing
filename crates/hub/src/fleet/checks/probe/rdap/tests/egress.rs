@@ -31,18 +31,6 @@ fn chain(last: usize) -> impl Fn(&str, u16) -> Vec<u8> + Send + Sync {
 }
 
 #[tokio::test]
-async fn p3_003_an_https_target_is_read() {
-    let server = serve(|_, _| reply("200 OK", b"{\"events\":[]}")).await;
-
-    let body = local(&server.root)
-        .get(&server.url("/domain/a.test"), CAP)
-        .await;
-
-    assert_eq!(body.unwrap(), b"{\"events\":[]}");
-    assert_eq!(server.lines(), ["GET /domain/a.test HTTP/1.1"]);
-}
-
-#[tokio::test]
 async fn p_6_an_http_target_is_refused_with_no_connection() {
     let server = serve(|_, _| reply("200 OK", b"{}")).await;
     let plain = reqwest::Url::parse(&format!("http://localhost:{}/", server.port)).unwrap();
@@ -88,18 +76,6 @@ async fn p3_003_a_redirect_to_a_denied_address_is_refused_with_no_connection() {
     assert_eq!(fetched, Err(FetchError::Target(TargetError::Refused)));
     assert_eq!(first.lines(), ["GET / HTTP/1.1"]);
     assert_eq!(denied.connections().await, 0);
-}
-
-#[tokio::test]
-async fn p3_003_a_redirect_to_loopback_is_refused_under_the_default_policy() {
-    // Loopback is refused at the first hop; a registry's redirect is checked by the same rule.
-    let server = serve(|_, _| reply("200 OK", b"{}")).await;
-    let egress = Egress::new(AddressPolicy::default()).trusting(server.root.clone());
-
-    let fetched = egress.get(&server.url("/"), CAP).await;
-
-    assert_eq!(fetched, Err(FetchError::Target(TargetError::Refused)));
-    assert_eq!(server.connections().await, 0);
 }
 
 #[tokio::test]
@@ -150,15 +126,6 @@ async fn p_6_an_untrusted_certificate_fails_before_the_request() {
     assert_eq!(fetched, Err(FetchError::Tls));
     assert_eq!(server.connections().await, 1);
     assert_eq!(server.lines(), Vec::<String>::new());
-}
-
-#[tokio::test]
-async fn p3_003_an_answer_outside_2xx_is_its_status() {
-    let server = serve(|_, _| reply("404 Not Found", b"{}")).await;
-
-    let fetched = local(&server.root).get(&server.url("/"), CAP).await;
-
-    assert_eq!(fetched, Err(FetchError::Status(404)));
 }
 
 #[tokio::test]

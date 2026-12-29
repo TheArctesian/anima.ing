@@ -29,7 +29,6 @@ pub const SECRET: &str = "fake-r2-secret-for-tests-only";
 pub struct Object {
     pub bytes: Vec<u8>,
     pub cache_control: Option<String>,
-    pub content_type: Option<String>,
 }
 
 impl Object {
@@ -249,7 +248,6 @@ async fn write(store: &Shared, key: &str, headers: &HeaderMap, body: Vec<u8>) ->
         let object = Object {
             bytes,
             cache_control: text(headers, "cache-control").map(str::to_owned),
-            content_type: text(headers, "content-type").map(str::to_owned),
         };
         store.objects.insert(key.to_owned(), object.clone());
         store.writes.push(key.to_owned());

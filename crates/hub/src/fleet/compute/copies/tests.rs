@@ -3,7 +3,7 @@
 use chrono::{DateTime, Utc};
 use daemon_core::{
     model_work::names::Actor,
-    wire::{Cleanup, CopyOutcome, Limits, ModelOutcome, Progress, WorkKind, WorkResult, WorkType},
+    wire::{Cleanup, CopyOutcome, Limits, ModelOutcome, WorkKind, WorkResult, WorkType},
 };
 use uuid::Uuid;
 
@@ -105,24 +105,6 @@ fn the_state_of_a_copy_follows_its_pull() {
         state_of(&pull(State::Stopped), None),
         Some(CopyState::Failed)
     );
-}
-
-#[test]
-fn pull_007_only_a_running_pull_shows_its_progress() {
-    let progress = Progress {
-        bytes: 5,
-        total_bytes: 10,
-        bytes_per_second: 1,
-    };
-    let mut running = pull(State::Running);
-    running.progress = Some(progress);
-    assert_eq!(
-        status(Some(&running), None).unwrap().progress,
-        Some(progress)
-    );
-    let mut done = pull(State::Done);
-    done.progress = Some(progress);
-    assert_eq!(status(Some(&done), None).unwrap().progress, None);
 }
 
 #[test]

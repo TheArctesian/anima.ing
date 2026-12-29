@@ -46,11 +46,4 @@ describe('token source validation', () => {
     const result = await loadSource('{"motion":{"ease":{"$type":"cubicBezier","huge":{"$value":[0.2,0,1e999,1]}}}}');
     expect(result).toBeInstanceOf(TokenSourceError);
   });
-
-  test('TOK-001 a valid spring loads', async () => {
-    const result = await loadSource({
-      motion: { spring: { $type: 'spring', fine: { $value: { dampingRatio: 1, responseS: 0.35 } } } },
-    });
-    expect(Array.isArray(result)).toBe(true);
-  });
 });

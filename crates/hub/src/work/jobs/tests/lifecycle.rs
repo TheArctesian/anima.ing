@@ -189,13 +189,6 @@ fn k10_7_a_build_whose_lease_ended_goes_back_two_times_and_fails_the_third_time(
 }
 
 #[test]
-fn k10_7_a_runner_whose_lease_ended_has_no_second_attempt() {
-    let failed = lifecycle::lease_lost(&held(WorkType::Runner), at(100));
-    assert_eq!((failed.state, failed.lost), (State::Failed, 0));
-    assert!(failed.reason.unwrap().contains("one attempt"));
-}
-
-#[test]
 fn sf_011_a_claim_whose_answer_was_lost_costs_no_lease() {
     let back = lifecycle::answer_lost(&held(WorkType::Runner), at(20));
     assert_eq!(

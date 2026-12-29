@@ -2,7 +2,7 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { HubResult } from '$lib/hub/hub';
-import { failure, fakeHub, ok } from './access.fixture';
+import { failure, fakeHub, HUB_ADDRESS, ok } from './access.fixture';
 import SignOutRow from './SignOutRow.svelte';
 import { COOKIE_KEPT, GATEWAY_KEPT } from './sign-out';
 
@@ -94,7 +94,8 @@ it('CLI-003: in a browser, an unconfirmed logout stays on the page and says the 
 
 it('CLI-003: on desktop, Sign out clears the key store and goes to sign-in within the page', async () => {
   await signOutWith(ok({ logout: true }));
-  expect(mocks.clearAccessToken).toHaveBeenCalledOnce();
+  expect(sent.map((request) => request.operation)).toEqual(['Me', 'Logout']);
+  expect(mocks.clearAccessToken).toHaveBeenCalledExactlyOnceWith(HUB_ADDRESS);
   expect(mocks.goToSignIn).toHaveBeenCalledOnce();
   expect(mocks.loadClientAt).not.toHaveBeenCalled();
 });

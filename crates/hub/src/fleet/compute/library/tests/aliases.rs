@@ -151,7 +151,11 @@ async fn the_by_hand_mode_keeps_the_list(pool: PgPool) {
     )
     .await
     .unwrap();
-    let person = library::widen(&mut conn, &read, true, now()).await.unwrap();
-    assert_eq!(person, library::Widening::Nothing);
+    for person in [false, true] {
+        let widened = library::widen(&mut conn, &read, person, now())
+            .await
+            .unwrap();
+        assert_eq!(widened, library::Widening::Nothing);
+    }
     assert_eq!(library::sources(&pool).await.unwrap().len(), 2);
 }

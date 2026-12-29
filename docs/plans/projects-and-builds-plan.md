@@ -1769,8 +1769,10 @@ means that the code and its test are on `main`; it does not mean that a person c
   (`crates/hub/migrations/2200_projects_schema.sql:69`), in the command
   (`crates/anima-cli/src/projects/resource.rs:29`) and in the client
   (`apps/client/src/lib/projects/words.ts:41`). Each sign proposes hosting
-  (`crates/hub/src/work/projects/proposals.rs:11`). Test: `pro_006_only_hosting_kinds_exist`
-  (`crates/hub/src/work/projects/tests/proposals.rs:39`).
+  (`crates/hub/src/work/projects/proposals.rs:11`). Tests: `pro_003_each_sign_proposes_its_hosting`
+  (`crates/hub/src/work/projects/tests/proposals.rs:23`) and
+  `con_002_the_hub_schema_and_k1_declare_the_same_types_with_the_same_members`
+  (`crates/hub/tests/it/contract/tests.rs`), which holds the four kinds to the contract.
 - Part 3, a job on an owned machine reads the local copy and does not call the service: not built.
   No job function is built (groups W and A are not started), and no task names this part. See Q3.
 

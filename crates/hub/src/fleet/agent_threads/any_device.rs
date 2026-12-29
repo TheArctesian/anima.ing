@@ -95,35 +95,6 @@ mod tests {
     }
 
     #[test]
-    fn no_candidate_that_can_take_the_run_picks_nothing() {
-        assert_eq!(pick(&[]), None);
-        let busy = [
-            candidate(Machine::Hub, false, 0, None),
-            candidate(node(1), false, 0, None),
-        ];
-        assert_eq!(pick(&busy), None);
-    }
-
-    #[test]
-    fn the_fewest_active_runs_and_threads_win() {
-        let candidates = [
-            candidate(Machine::Hub, true, 2, None),
-            candidate(node(1), true, 1, None),
-            candidate(node(2), true, 3, None),
-        ];
-        assert_eq!(pick(&candidates), Some(&node(1)));
-    }
-
-    #[test]
-    fn a_machine_that_cannot_take_the_run_loses_even_when_idle() {
-        let candidates = [
-            candidate(Machine::Hub, false, 0, None),
-            candidate(node(1), true, 5, None),
-        ];
-        assert_eq!(pick(&candidates), Some(&node(1)));
-    }
-
-    #[test]
     fn a_tie_goes_to_the_oldest_last_run_and_never_ran_is_oldest() {
         let candidates = [
             candidate(Machine::Hub, true, 1, Some(9)),

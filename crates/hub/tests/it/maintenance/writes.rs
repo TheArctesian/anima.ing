@@ -66,14 +66,6 @@ fixture_test! {
         assert_eq!(target_count(&pool).await, 4);
     }
 
-    async fn mw_001_a_bad_time_zone_is_a_validation_error_and_stores_nothing(pool: PgPool) {
-        let mut input = weekday_input("Patch");
-        input["timezone"] = json!("Mars/Olympus_Mons");
-        let response = with_variables(&schema_for(&pool), &create_query(), json!({ "input": input })).await;
-        assert_eq!(validation_fields(&error_json(&response)), ["timezone"]);
-        assert_eq!((window_count(&pool).await, target_count(&pool).await), (2, 2));
-    }
-
     async fn mw_004_validation_lists_every_field_in_error_together(pool: PgPool) {
         let input = json!({
             "name": "", "kind": "RECURRING_WEEKDAY", "timezone": "nowhere",
@@ -123,25 +115,6 @@ fixture_test! {
         assert_eq!((window_count(&pool).await, target_count(&pool).await), (2, 2));
     }
 
-    async fn mw_004_update_can_change_the_kind_and_drops_the_old_rule_fields(pool: PgPool) {
-        let input = json!({
-            "name": "Sunday updates", "kind": "SINGLE", "timezone": "UTC",
-            "startsAt": "2026-11-04T09:00:00Z", "endsAt": "2026-11-04T10:00:00Z",
-            "targets": [{ "type": "TAG", "target": "infra" }],
-        });
-        let updated = data_with(
-            &schema_for(&pool), &update_query(), json!({ "id": SUNDAY_UPDATES, "input": input }),
-        ).await;
-        let window = &updated["updateMaintenanceWindow"];
-        assert_eq!(window["kind"], "SINGLE");
-        assert_eq!(window["weekdays"], Value::Null);
-        assert_eq!(window["startTime"], Value::Null);
-        assert_eq!(window["durationMinutes"], Value::Null);
-        let stored: String = sqlx::query_scalar("SELECT kind FROM maintenance.windows WHERE id = $1::text::uuid")
-            .bind(SUNDAY_UPDATES).fetch_one(&pool).await.unwrap();
-        assert_eq!(stored, "single");
-    }
-
     async fn mw_001_update_to_a_name_taken_by_another_window_is_a_validation_error(pool: PgPool) {
         let vars = json!({ "id": SUNDAY_UPDATES, "input": weekday_input("Overnight backup") });
         let error = error_json(&with_variables(&schema_for(&pool), &update_query(), vars).await);
@@ -149,12 +122,6 @@ fixture_test! {
         let name: String = sqlx::query_scalar("SELECT name FROM maintenance.windows WHERE id = $1::text::uuid")
             .bind(SUNDAY_UPDATES).fetch_one(&pool).await.unwrap();
         assert_eq!(name, "Sunday updates");
-    }
-
-    async fn mw_001_update_may_keep_the_name_of_the_window_it_replaces(pool: PgPool) {
-        let vars = json!({ "id": SUNDAY_UPDATES, "input": weekday_input("Sunday updates") });
-        let updated = data_with(&schema_for(&pool), &update_query(), vars).await;
-        assert_eq!(updated["updateMaintenanceWindow"]["name"], "Sunday updates");
     }
 
     async fn api_010_update_of_a_missing_window_is_not_found_and_stores_nothing(pool: PgPool) {

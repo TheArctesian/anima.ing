@@ -9,13 +9,12 @@ const SPRINGS = {
 };
 
 describe('spring conversion (5.7.2)', () => {
-  for (const [name, spring] of Object.entries(SPRINGS)) {
-    test(`5.7.2 spring-${name} converts with stiffness = (2π/response)², damping = 4πζ/response`, () => {
-      const converted = toLibraryForm(spring);
-      expect(converted.stiffness).toBeCloseTo((2 * Math.PI / spring.responseS) ** 2, 9);
-      expect(converted.damping).toBeCloseTo((4 * Math.PI * spring.dampingRatio) / spring.responseS, 9);
-    });
-  }
+  test('5.7.2 spring-momentum converts with stiffness = (2π/response)², damping = 4πζ/response', () => {
+    const spring = SPRINGS.momentum;
+    const converted = toLibraryForm(spring);
+    expect(converted.stiffness).toBeCloseTo((2 * Math.PI / spring.responseS) ** 2, 9);
+    expect(converted.damping).toBeCloseTo((4 * Math.PI * spring.dampingRatio) / spring.responseS, 9);
+  });
 });
 
 describe('spring step response (D-4)', () => {

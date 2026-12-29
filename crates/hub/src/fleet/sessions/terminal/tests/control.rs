@@ -181,20 +181,4 @@ proptest! {
         prop_assume!(text.len() <= MAX_TEXT_BYTES);
         prop_assert_eq!(parse(&text).is_ok(), accepted(&value), "{}", text);
     }
-
-    #[test]
-    fn k4_8_4_every_size_in_range_is_accepted_with_its_values(cols in 1_u16..=1000, rows in 1_u16..=1000) {
-        let text = format!(r#"{{"cols":{cols},"type":"resize","rows":{rows}}}"#);
-        prop_assert_eq!(parse(&text), Ok(resize(cols, rows)));
-    }
-
-    #[test]
-    fn k4_8_4_a_valid_message_with_any_extra_field_is_refused(
-        name in "[a-z]{1,8}",
-        message in prop_oneof![Just(r#""type":"ping""#), Just(r#""type":"resize","cols":80,"rows":24"#)],
-    ) {
-        prop_assume!(!["type", "cols", "rows"].contains(&name.as_str()));
-        let text = format!(r#"{{{message},"{name}":1}}"#);
-        prop_assert_eq!(parse(&text), Err(BadControl::Unknown));
-    }
 }

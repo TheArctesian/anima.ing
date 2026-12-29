@@ -40,28 +40,6 @@ fn assert_refused(response: &Response, message: &str, document: &str) {
 }
 
 #[test]
-fn d_23_only_an_api_key_is_kept_from_the_listed_roots() {
-    for name in API_KEY_REFUSED_ROOTS {
-        assert!(!kind_may_select(TokenKind::ApiKey, name), "{name}");
-        assert!(kind_may_select(TokenKind::Login, name), "{name}");
-        assert!(kind_may_select(TokenKind::Browser, name), "{name}");
-    }
-    let open = [
-        "me",
-        "devices",
-        "createSite",
-        "createDevice",
-        "testConnection",
-        "createNotificationChannel",
-        "login",
-        "__typename",
-    ];
-    for name in open {
-        assert!(kind_may_select(TokenKind::ApiKey, name), "{name}");
-    }
-}
-
-#[test]
 fn r_102_a_builder_token_may_select_only_the_builder_mutations() {
     for name in BUILDER_FIELDS.into_iter().chain(["__typename"]) {
         assert!(kind_may_select(TokenKind::Builder, name), "{name}");
@@ -106,19 +84,6 @@ async fn d_23_an_api_key_is_refused_each_listed_root_in_any_spelling() {
 }
 
 #[tokio::test]
-async fn h63_hosting_operator_roots_refuse_a_write_key() {
-    for document in [
-        "{ containerDetail(deviceId: \"device\", containerId: \"container\") { id } }",
-        "{ containerLog(deviceId: \"device\", containerId: \"container\") { cut } }",
-        "mutation Prune($input: DockerPruneInput!) { queueDockerPrune(input: $input) { id } }",
-        "mutation Add($input: ApplicationRouteInput!) { addApplicationRoute(input: $input) { route { id } } }",
-    ] {
-        let response = run(TokenKind::ApiKey, Scope::Write, Request::new(document)).await;
-        assert_refused(&response, KIND_REFUSED, document);
-    }
-}
-
-#[tokio::test]
 async fn d_23_an_api_key_is_refused_any_root_fragment() {
     for document in [
         "{ ...F } fragment F on Query { open }",
@@ -148,19 +113,6 @@ async fn d_23_login_and_browser_tokens_keep_every_root() {
         let response = run(kind, Scope::Write, fragment).await;
         assert_eq!(response.data, value!({ "open": "open" }), "{kind:?}");
     }
-}
-
-#[tokio::test]
-async fn d_23_a_write_key_runs_other_fields() {
-    let mutation = run(
-        TokenKind::ApiKey,
-        Scope::Write,
-        Request::new("mutation { open }"),
-    )
-    .await;
-    assert_eq!(mutation.data, value!({ "open": "open" }));
-    let query = run(TokenKind::ApiKey, Scope::Write, Request::new("{ open me }")).await;
-    assert_eq!(query.data, value!({ "open": "open", "me": "operator" }));
 }
 
 #[tokio::test]

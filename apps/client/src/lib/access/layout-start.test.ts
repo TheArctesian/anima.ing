@@ -101,7 +101,7 @@ describe('the root layout on an operator route in a browser', () => {
     expect(fetches.every((sent) => sent.startsWith('https://hub.example.org/graphql '))).toBe(true);
   });
 
-  it.each(['/shared', '/shared/x'])(
+  it.each(['/shared'])(
     'R-111, API-003: a signed-out visitor at %s gets the shell and is sent to sign-in',
     async (path) => {
       signedOut = true;

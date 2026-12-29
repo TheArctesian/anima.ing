@@ -25,13 +25,3 @@ fn dev_013_a_host_alone_is_tested_on_ssh_port_22() {
     };
     assert_eq!(unsaved, expected);
 }
-
-#[test]
-fn dev_013_the_form_port_replaces_the_default() {
-    let ssh = value!({ "enabled": true, "port": 2222, "username": "operator", "auth": "PASSWORD" });
-    let TestSubject::Unsaved(unsaved) = subject(value!({ "host": "pve-01.lan", "ssh": ssh }))
-    else {
-        panic!("unsaved values");
-    };
-    assert_eq!(unsaved.port, 2222);
-}

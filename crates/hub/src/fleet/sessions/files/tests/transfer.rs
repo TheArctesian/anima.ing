@@ -15,20 +15,12 @@ fn upload(size: u64) -> Transfer {
 fn ra_032_an_upload_takes_exactly_its_size() {
     let mut transfer = upload(10);
     assert_eq!(transfer.take(4), Ok(0));
+    assert_eq!(transfer.take(7), Err(Overrun), "it crosses the size");
     assert_eq!(transfer.take(6), Ok(4));
     assert!(transfer.is_complete());
     assert_eq!(transfer.take(1), Err(Overrun));
     assert_eq!(transfer.moved, 10, "an overrun counts nothing");
     assert_eq!(transfer.take(0), Ok(10));
-}
-
-#[test]
-fn ra_032_one_frame_past_the_size_is_an_overrun() {
-    let mut transfer = upload(10);
-    assert_eq!(transfer.take(11), Err(Overrun));
-    assert_eq!(transfer.moved, 0);
-    assert!(!transfer.is_complete());
-    assert_eq!(upload(0).take(1), Err(Overrun));
 }
 
 #[test]

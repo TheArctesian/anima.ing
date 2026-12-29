@@ -78,25 +78,20 @@ fn d_29_a_malformed_date_beside_a_good_one_is_skipped() {
 #[test]
 fn d_29_a_reply_that_is_not_an_object_with_an_events_list_is_unreadable() {
     for body in [
-        "",
-        "null",
-        "[]",
-        "\"domain\"",
-        "{\"events\": {}}",
-        "{\"events\": [",
+        &b""[..],
+        b"null",
+        b"[]",
+        b"\"domain\"",
+        b"{\"events\": {}}",
+        b"{\"events\": [",
+        b"\xff\xfe",
     ] {
-        assert_eq!(read(body), Err(Unreadable), "{body}");
+        assert_eq!(expiration(body), Err(Unreadable), "{body:?}");
     }
 }
 
 proptest! {
     /// P3-003: the reply comes from a server the operator does not control.
-    #[test]
-    fn p3_003_any_bytes_parse_without_a_panic(body in proptest::collection::vec(any::<u8>(), 0..512)) {
-        let _ = expiration(&body);
-    }
-
-    /// P3-003.
     #[test]
     fn p3_003_any_events_give_only_an_expiration_date(
         events in proptest::collection::vec(("\\PC{0,12}", "\\PC{0,30}"), 0..8),

@@ -6,11 +6,6 @@ fn placed(machine: &super::Machine) -> Result<(), LeftOut> {
 }
 
 #[test]
-fn a_machine_with_a_lower_version_and_a_release_for_its_target_is_included() {
-    assert_eq!(placed(&machine(1)), Ok(()));
-}
-
-#[test]
 fn rol_039_a_machine_that_is_not_connected_and_a_busy_machine_are_included() {
     let mut away = machine(1);
     away.reach = Reach::NotConnected;

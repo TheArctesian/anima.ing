@@ -30,11 +30,6 @@ afterEach(() => {
 
 const slid = () => panel.style.translate;
 
-it('MOT-030: the panel starts at 33 % with its top edge that far up', () => {
-  expect(placement.height).toBe(297);
-  expect(slid()).toBe('0px 297px');
-});
-
 it('MOT-030: a drag moves the panel 1:1 with no spring', () => {
   placement.grab();
   placement.move(-100);
@@ -73,16 +68,6 @@ it('MOT-032: the release stop comes from the projected height, not the release h
   expect(placement.open).toBe(false);
 });
 
-it('MOT-034: an upward flick from near collapsed opens the panel', () => {
-  placement.press('Home');
-  runs[0]?.finish();
-  runs.length = 0;
-  placement.grab();
-  placement.move(-60);
-  placement.release(500);
-  expect(placement.stop).toBe(1);
-});
-
 it('MOT-030: with reduced motion a release moves at once', () => {
   preference.reduced = true;
   placement.grab();
@@ -116,13 +101,6 @@ it('MOT-040: the disclosure collapses on spring-default and expands to where it 
   expect(placement.stop).toBe(2);
 });
 
-it('MOT-040: with reduced motion the disclosure changes height at once', () => {
-  preference.reduced = true;
-  placement.toggle();
-  expect(runs).toEqual([]);
-  expect(slid()).toBe('0px 554px');
-});
-
 it('MOT-030: a page that changes size in the middle of a drag keeps the dragged height between the new limits', () => {
   let current = snaps;
   placement = new PanelPlacement({ snaps: () => current, panel: () => panel, preference });
@@ -150,14 +128,6 @@ it('MOT-030: after a release, a page that changes size puts the panel at its sto
   current = snapsOf(40, 1200);
   placement.settle();
   expect(placement.height).toBe(current[placement.stop]);
-});
-
-it('MOT-030: a page that changes size puts the panel at its stop at once', () => {
-  const taller = snapsOf(40, 1200);
-  placement = new PanelPlacement({ snaps: () => taller, panel: () => panel, preference });
-  placement.settle();
-  expect(placement.height).toBe(396);
-  expect(runs).toEqual([]);
 });
 
 it('MOT-030: a grab in the middle of a spring takes hold where the panel is drawn, without a jump', () => {

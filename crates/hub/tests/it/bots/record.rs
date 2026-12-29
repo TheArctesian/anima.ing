@@ -120,6 +120,8 @@ async fn th189_the_instructions_hold_1_to_20000_characters(pool: PgPool) {
         .as_str()
         .unwrap_or_else(|| panic!("{made}"));
     assert_eq!(stored.chars().count(), 20_000);
+    let lines = bots.make("lines", "line\r\n\tnext").await;
+    assert_eq!(lines["instructions"], "line\r\n\tnext");
 
     let too_long = "a".repeat(20_001);
     for (name, text) in [

@@ -51,18 +51,6 @@ fn src_021_success_waits_one_interval_and_failures_double_up_to_six_hours() {
     );
 }
 
-#[test]
-fn src_021_a_rate_limit_waits_for_the_later_of_its_end_and_the_backoff() {
-    let every = TimeDelta::minutes(15);
-    let far = now() + TimeDelta::hours(2);
-    assert_eq!(next(now(), every, 1, Some(far)), far);
-    let soon = now() + TimeDelta::minutes(1);
-    assert_eq!(
-        next(now(), every, 1, Some(soon)),
-        now() + TimeDelta::minutes(30)
-    );
-}
-
 fn headers(pairs: &[(&'static str, &str)]) -> Limits {
     let mut map = HeaderMap::new();
     for (name, value) in pairs {

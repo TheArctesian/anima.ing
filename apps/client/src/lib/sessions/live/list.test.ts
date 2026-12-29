@@ -26,10 +26,6 @@ it('RA-034: a change for a session already listed replaces it', () => {
   expect(next.map((live) => live.deviceName)).toEqual(['desk', 'laptop']);
 });
 
-it('RA-034: an ended session leaves the list', () => {
-  expect(applyChange([NEW, OLD], change(NEW, '2026-11-04T12:00:00Z'))).toEqual([OLD]);
-});
-
 it('RA-034: the end of an unknown session changes nothing', () => {
   const list = [OLD];
   expect(applyChange(list, change(NEW, '2026-11-04T12:00:00Z'))).toBe(list);

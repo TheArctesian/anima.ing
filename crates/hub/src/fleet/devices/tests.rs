@@ -106,7 +106,6 @@ fn k7_validation_error_names_fields_never_values() {
 }
 
 const PVE_01: &str = "0190a000-0000-7000-8002-000000000001";
-const JELLYFIN: &str = "0190a000-0000-7000-8002-000000000006";
 const OFFICE_1: &str = "0190a000-0000-7000-8001-000000000002";
 const OFFICE_2: &str = "0190a000-0000-7000-8001-000000000003";
 

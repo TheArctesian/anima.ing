@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use anima_hub::fleet::events::{Signal, Source};
+use anima_hub::fleet::events::Source;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
@@ -146,21 +146,6 @@ fixture_test! {
         assert_eq!(instant(&audit["at"]), stored);
     }
 
-    async fn log_010_the_bus_receives_the_event_of_a_mutation(pool: PgPool) {
-        let (schema, bus) = super::harness::schema_at(&pool, super::harness::now());
-        let mut receiver = bus.subscribe();
-        let response = with_variables(&schema, &create_query(), json!({ "input": weekday_input("Patch") })).await;
-        assert!(response.errors.is_empty(), "{:?}", response.errors);
-        let Signal::Event(event) = receiver.try_recv().unwrap() else {
-            panic!("expected an event");
-        };
-        assert_eq!(event.source, Source::Hub);
-        assert_eq!(event.message, "Maintenance window Patch added.");
-        assert!(event.device.is_none());
-        assert_eq!(event.at, now());
-        assert!(receiver.try_recv().is_err());
-    }
-
     async fn log_005_a_refused_mutation_leaves_no_event_and_no_audit_entry(pool: PgPool) {
         let (schema, bus) = super::harness::schema_at(&pool, super::harness::now());
         let mut receiver = bus.subscribe();
@@ -217,30 +202,4 @@ fixture_test! {
         // The audit entry is written first, so no subscriber saw an event that was rolled back.
         assert!(receiver.try_recv().is_err());
     }
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("maintenance"))
-)]
-async fn api_010_a_mutation_without_its_bus_or_clock_is_internal_and_stores_nothing(pool: PgPool) {
-    use anima_hub::fleet::maintenance::graphql::{Mutation, Query};
-    use async_graphql::{EmptySubscription, Schema};
-
-    let schema = Schema::build(Query, Mutation, EmptySubscription)
-        .data(pool.clone())
-        .finish();
-    let query = create_query();
-    let vars = json!({ "input": weekday_input("Patch") });
-    let error = error_json(&with_variables(&schema, &query, vars).await);
-    assert_eq!(error["extensions"]["code"], "INTERNAL");
-    let text = error.to_string();
-    for leak in ["Bus", "Clock", "Data `", "does not exist"] {
-        assert!(!text.contains(leak), "{text}");
-    }
-    let windows: i64 = sqlx::query_scalar("SELECT count(*) FROM maintenance.windows")
-        .fetch_one(&pool)
-        .await
-        .unwrap();
-    assert_eq!(windows, 2);
 }

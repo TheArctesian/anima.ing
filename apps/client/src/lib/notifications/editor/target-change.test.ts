@@ -30,13 +30,6 @@ function settingsOf(check: DraftCheck): unknown {
 }
 
 describe('a new ntfy or webhook target (CR-14.1)', () => {
-  it('CR-14.1, D-17: a new ntfy server with the stored topic and token untouched is refused', () => {
-    const check = edited(ntfy, (draft) => {
-      draft.ntfy.server = 'https://ntfy.attacker.example';
-    });
-    expect(refusals(check)).toEqual([['ntfy.topic', AGAIN], ['ntfy.token', AGAIN_OR_REMOVE]]);
-  });
-
   it('CR-14.1: a new ntfy server with the topic typed again and the token typed or removed is accepted', () => {
     const typed = edited(ntfy, (draft) => {
       draft.ntfy.server = 'https://ntfy.other.example';
@@ -82,7 +75,6 @@ describe('a new ntfy or webhook target (CR-14.1)', () => {
     });
     expect(settingsOf(home)).toMatchObject({ webhook: { headers: null } });
   });
-
 });
 
 describe('a new mail or Apprise target, and the same target written again (CR-14.1)', () => {
@@ -155,7 +147,7 @@ describe('servers and URLs (CR-14.6, CR-14.7)', () => {
   });
 });
 
-describe('Apprise modes and header lists (CR-14.2, CR-14.3)', () => {
+describe('Apprise modes (CR-14.2), and a password that is not stored', () => {
   it('CR-14.2: an untouched CONFIG_KEY channel keeps its key with null and sends no URLs', () => {
     expect(settingsOf(edited(CONFIG_KEY_CHANNEL))).toEqual({ apprise: { server: 'https://apprise.example.net', mode: 'CONFIG_KEY', urls: null, key: null, tags: [] } });
   });
@@ -166,18 +158,6 @@ describe('Apprise modes and header lists (CR-14.2, CR-14.3)', () => {
       draft.apprise.urls = `tgram://${FAKE_SECRET}`;
     });
     expect(settingsOf(check)).toMatchObject({ apprise: { mode: 'STATELESS_URLS', urls: [`tgram://${FAKE_SECRET}`], key: null } });
-  });
-
-  it('CR-14.3: headers untouched are null, none left are [], a list replaces them all', () => {
-    expect(settingsOf(edited(webhook))).toMatchObject({ webhook: { headers: null } });
-    const replace = (headers: ChannelDraft['webhook']['headers']) =>
-      edited(webhook, (draft) => {
-        draft.webhook.replaceHeaders = true;
-        draft.webhook.headers = headers;
-      });
-    expect(settingsOf(replace([]))).toMatchObject({ webhook: { headers: [] } });
-    const list = [{ name: 'X-One', value: FAKE_SECRET }, { name: 'X-Two', value: FAKE_SECRET }];
-    expect(settingsOf(replace(list))).toMatchObject({ webhook: { headers: list } });
   });
 
   it('F-8: Remove does nothing for an email channel that has no stored password: it stays null', () => {

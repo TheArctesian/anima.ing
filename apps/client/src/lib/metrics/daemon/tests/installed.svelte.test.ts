@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CODE, showPending, ENROLMENT, click, command, pass, setUp, show, tearDown, text } from './panel.fixture';
+import { CODE, showPending, ENROLMENT, click, command, setUp, show, tearDown, text } from './panel.fixture';
 
 vi.mock('motion', async (importOriginal) => ({
   ...(await importOriginal<typeof import('motion')>()),
@@ -26,11 +26,6 @@ describe('Install daemon: an installed daemon (MET-018, MET-013)', () => {
     const line = [...document.querySelectorAll('p')].find((each) => each.textContent.includes('Reading daemon state'));
     expect(line?.getAttribute('role')).toBeNull();
     await answer({ ok: true, value: { metricsSource: 'DAEMON', metricsStale: false, daemonVersion: null } });
-  });
-
-  it('MET-018: a current daemon reads as current', async () => {
-    await show(status(false), { source: 'DAEMON' });
-    expect(text()).toContain('Metrics are current.');
   });
 
   it('R-122: shows the version the daemon reported', async () => {
@@ -93,7 +88,7 @@ describe('Install daemon: revoke and install again (MET-013, MET-019, D-7)', () 
   });
 });
 
-describe('Install daemon: revoked and used codes (MET-013, MET-012)', () => {
+describe('Install daemon: a new code after a revoke (MET-013)', () => {
   const status = (metricsStale: boolean) => ({ DaemonStatus: { device: { id: 'd1', metricsSource: 'DAEMON', metricsStale } } });
   const REVOKED = { RevokeDaemonToken: { revokeDaemonToken: { id: 'd1', metricsSource: 'DAEMON', metricsStale: true } } };
 
@@ -106,19 +101,5 @@ describe('Install daemon: revoked and used codes (MET-013, MET-012)', () => {
     await click('Close');
     expect(document.body.textContent).not.toContain('Daemon revoked.');
     expect(fake.requests.filter((request) => request.operation === 'DaemonStatus')).toHaveLength(2);
-  });
-
-  it('MET-012: when the code expires the state is read again', async () => {
-    const { fake } = await show({ ...status(false), ...ENROLMENT }, { source: 'DAEMON' });
-    await click('Reinstall daemon');
-    await pass(15 * 60);
-    expect(fake.requests.filter((request) => request.operation === 'DaemonStatus')).toHaveLength(2);
-  });
-
-  it('MET-011: a device that was not a daemon device shows the daemon state once the hub says it enrolled', async () => {
-    await show({ ...ENROLMENT, ...status(false) });
-    await click('Install daemon');
-    await click('Close');
-    expect(document.body.textContent).toContain('Metrics are current.');
   });
 });

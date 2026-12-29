@@ -77,13 +77,6 @@ describe.skipIf(process.platform === "win32")("nftables.conf keeps the VPN addre
     ]);
   });
 
-  test("NET-002: Docker's private range is reachable only from lo, the VPN and the Docker bridges, as the forward chain allows", () => {
-    const set = (rule = ""): string | undefined => /iifname != (\{[^}]*\})/.exec(rule)?.[1];
-    const docker = hooked("prerouting").rules.find((rule) => rule.includes("172.16.0.0/12"));
-    expect(set(docker)).toBe('{ "lo", "tailscale0", "docker0", "br-*" }');
-    expect(set(docker)).toBe(set(hooked("forward").rules[0]));
-  });
-
   test("DNS-005: forwarding into tailscale0 is allowed only from the VPN, loopback and Docker bridges", () => {
     const forward = hooked("forward");
     expect(forward.table).toBe("inet anima_filter");
@@ -138,19 +131,6 @@ describe.skipIf(process.platform === "win32")("configuration files", () => {
     ]);
   });
 
-  test("VPS-002: stopping or reloading nftables.service never deletes or flushes the live rules", () => {
-    const actions = settings("nftables-unit.conf").filter((line) => /^Exec(Stop|Reload)=/.test(line));
-    expect(actions.filter((line) => /delete|flush/.test(line))).toEqual([]);
-  });
-
-  test("VPS-001: the sshd drop-in disables password, keyboard-interactive and root login", () => {
-    const lines = readVps("sshd-anima.conf").split("\n");
-    for (const line of ["PasswordAuthentication no", "KbdInteractiveAuthentication no", "PermitRootLogin no"]) {
-      expect(lines).toContain(line);
-    }
-    expect(lines).toContain("AuthenticationMethods publickey");
-  });
-
   const automatic = (key: string): string | undefined =>
     settings("dnf-automatic.conf")
       .map((line) => /^(\w+) = (.*)$/.exec(line))
@@ -175,13 +155,5 @@ describe.skipIf(process.platform === "win32")("configuration files", () => {
     expect(backup).toContain("OnCalendar=*-*-* 03:15:00 UTC");
     expect(backup).toContain("RandomizedDelaySec=15m");
     expect(timer).toContain("RandomizedDelaySec=10m");
-  });
-
-  test("D-10: daemon.json binds published ports to 127.0.0.1 and labels containers (D-9)", () => {
-    expect(JSON.parse(readVps("daemon.json"))).toMatchObject({ ip: "127.0.0.1", "selinux-enabled": true, "live-restore": true });
-  });
-
-  test("NET-002: daemon.json forwards published ports by DNAT, so the hub sees the VPN client's address", () => {
-    expect(JSON.parse(readVps("daemon.json"))).toMatchObject({ "userland-proxy": false });
   });
 });

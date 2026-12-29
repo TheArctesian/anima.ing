@@ -6,7 +6,6 @@ mod edge;
 mod group;
 mod guard;
 pub(super) mod harness;
-mod k1;
 mod listing;
 mod live;
 mod push;

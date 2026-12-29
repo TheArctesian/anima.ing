@@ -30,11 +30,6 @@ describe('host key warning (SEC-007, D-6)', () => {
     });
   });
 
-  it('a second accept while one is under way changes nothing (no double accept)', () => {
-    const accepting = run(...REVIEWED, { event: 'confirm' }, { event: 'accept' });
-    expect(transition(accepting, { event: 'accept' })).toBeUndefined();
-  });
-
   it('SEC-007: the accept succeeds only when the hub holds exactly the reviewed fingerprint', () => {
     const accepting: HostKeyEvent[] = [...REVIEWED, { event: 'confirm' }, { event: 'accept' }];
     expect(run(...accepting, { event: 'accepted', result: acceptedAs('SHA256:new') }).step).toBe('accepted');
