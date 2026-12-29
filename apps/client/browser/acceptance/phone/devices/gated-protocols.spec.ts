@@ -119,8 +119,16 @@ for (const [width, height, userAgent, theme] of [[320, 568, ANDROID, 'dark'], [3
       await expect(head.getByRole('button', { name: 'Copy address' })).toBeVisible();
       await expect(head.locator('.connect')).toHaveCount(0);
       await expectPhoneFrame(page);
-      if (width === 390) await checkCpuLabel(page);
       await page.screenshot({ path: info.outputPath('hub-overview.png'), scale: 'css' });
+      if (width === 320) {
+        const readings = page.getByRole('group', { name: 'Latest resource readings' });
+        const cpu = readings.getByRole('button', { name: /^CPU:/ });
+        await readings.getByRole('button', { name: /^Memory:/ }).press('Shift+Tab');
+        await expectFocusRing(cpu);
+        await expect.poll(() => displayTarget(cpu)).toBe(true);
+        await page.screenshot({ path: info.outputPath('hub-cpu.png'), scale: 'css' });
+      }
+      await checkCpuLabel(page);
       expect(hub.recording.where({ operation: 'StartSession' })).toHaveLength(0);
       expect(hub.recording.where({ channel: 'tunnel' })).toHaveLength(0);
       expect(hub.recording.where({ channel: 'terminal' })).toHaveLength(0);
