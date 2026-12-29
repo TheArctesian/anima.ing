@@ -63,18 +63,7 @@ impl ComputerMutation {
         name: String,
     ) -> Result<ComputerInstall> {
         operator_only(ctx, "createComputerInstall")?;
-        let length = name.chars().count();
-        if length == 0 || length > NAME_CHARS || name.chars().any(char::is_control) {
-            return Err(invalid(&[FieldError::new("name", NAME_RULE)]));
-        }
-        let admission = Desk::from_context(ctx)?.admit(&name).await?;
-        // The answer holds a secret: no cache may keep it.
-        ctx.insert_http_header("cache-control", "no-store");
-        Ok(ComputerInstall {
-            invite: admission.invite.map(|invite| invite.to_string()),
-            claim: admission.claim.to_string(),
-            expires_at: admission.expires,
-        })
+        install(ctx, &Desk::from_context(ctx)?, &name).await
     }
 
     /// A daemon enrolment code for the computer that sends this through the link, when it
@@ -122,6 +111,22 @@ impl ComputerMutation {
         }
         enrolment
     }
+}
+
+/// Admits the computer `name` at `desk`, for a caller that was checked already.
+pub(super) async fn install(ctx: &Context<'_>, desk: &Desk, name: &str) -> Result<ComputerInstall> {
+    let length = name.chars().count();
+    if length == 0 || length > NAME_CHARS || name.chars().any(char::is_control) {
+        return Err(invalid(&[FieldError::new("name", NAME_RULE)]));
+    }
+    let admission = desk.admit(name).await?;
+    // The answer holds a secret: no cache may keep it.
+    ctx.insert_http_header("cache-control", "no-store");
+    Ok(ComputerInstall {
+        invite: admission.invite.map(|invite| invite.to_string()),
+        claim: admission.claim.to_string(),
+        expires_at: admission.expires,
+    })
 }
 
 fn refused() -> async_graphql::Error {

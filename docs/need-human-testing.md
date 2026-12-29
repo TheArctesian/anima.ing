@@ -176,6 +176,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-001 | `anima snapshot` against GitHub | A GitHub repository and a second computer | Open |
 | HT-002 | The tool inventory from a daemon to the command line | A hub and a daemon of this build | Open |
 | HT-003 | The tool inventory in an MCP client | HT-002 | Open |
+| HT-NEW-qrinstall | One command and a QR code add a computer with no application (task HM-T70) | The hub, the pool service and the site with HM-T70, a published CLI bundle, a phone, and a new Linux x86_64 computer with a user that is not root | Open (not run) |
 | HT-129 | The one-line installation of the link and of the daemon on a computer with no application (task HM-T33, R-240 c) | A hub with the merged HM-T33 calls, `anima` signed in to it, and a Linux computer with no application; the lingering amendment needs its matching installer | Open (not run) |
 | HT-004 | No window of Apple on a Mac without the developer tools | A Mac with no Xcode and no Command Line Tools | Open |
 | HT-005 | The tool inventory of a daemon that runs as a system unit | A Linux computer | Open |
@@ -2455,6 +2456,26 @@ On this Mac:
    `ls -l ~/.local/bin/anima-daemon` and `ls ~/.config/anima-daemon/`. Expected after the sign-out:
    no `anima-daemon.service`, no copy, no file `token` in the folder of the daemon, and
    `systemctl --user status anima-daemon` says that the unit could not be found.
+
+### HT-NEW-qrinstall: one command and a QR code add a computer with no application (task HM-T70)
+
+Built: `hostedComputerInstall` of the hub, `anima daemon install --hosted`, `deploy/bin/anima-setup`, the
+page `anima.ing/device` and `anima.ing/install.sh`. The tests use a fake link and a fake cloud. They do not cover the real
+account sign-in, a real private link, a camera, systemd or a restart.
+
+1. On the new computer, as a user that is not root, run `curl -fsSL https://anima.ing/install.sh | sh`.
+   Expected: a QR code, the address `https://anima.ing/device` and a code of eight letters.
+2. Scan the QR code with a phone that is signed out. Expected: the sign-in, then a page with the name of the
+   computer and the same code. Nothing is approved yet.
+3. Press Approve. Expected: the phone says "Approved", and in less than a minute the terminal says that the
+   computer is enrolled.
+4. Answer `yes` to the question about user services, or run the command that it prints. Expected: Anima keeps
+   running after a logout and after a restart.
+5. Open Devices in Anima. Expected: the computer is there and reports its metrics.
+6. On the new computer, run `~/.local/bin/anima auth status`. Expected: it is not signed in.
+7. Run the command of step 1 again. Expected: no QR code, and "Its programs are up to date".
+8. On a different computer, press Deny on the phone. Expected: the terminal says that the approval was denied, and
+   Devices has no new computer.
 
 ### HT-129: the one-line installation of the link and of the daemon on a computer with no application (task HM-T33, R-240 c)
 

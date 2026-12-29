@@ -33,6 +33,8 @@ whoami.workspace = true
 remote-login = { path = "../remote-login" }
 # One body type for every request: the serialised document is wiped when it drops.
 bytes.workspace = true
+# The QR code of `anima daemon install --hosted`, drawn in the terminal; no image format (HM-T70).
+qrcode = { version = "0.15", default-features = false }
 # API-key expiry from a number of days (`key create --expires 90d`).
 chrono.workspace = true
 clap.workspace = true

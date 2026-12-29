@@ -5,7 +5,7 @@ pub mod adopt;
 mod adoption;
 pub(crate) mod device;
 pub mod documents;
-mod hosted;
+pub(crate) mod hosted;
 pub(crate) mod lock;
 pub mod login;
 mod remote_link;

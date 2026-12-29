@@ -11,8 +11,13 @@ use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq as _;
 
 use super::{
-    super::claims::{CLAIM_BYTES, ClaimHash, Claims, OpenClaim},
-    HubAddress, ListedDevice, MadeInvite, NAME_CHARS, NAME_RULE, Request, control_of, to_graphql,
+    super::claims::{CLAIM_BYTES, ClaimHash, Claims, ComputerClaims, OpenClaim},
+    HubAddress, ListedDevice, MadeInvite, NAME_CHARS, NAME_RULE, Request,
+    change::Record,
+    computer::{self, ComputerInstall},
+    control_of,
+    desk::Desk,
+    to_graphql,
 };
 use crate::{
     api_errors::{ErrorCode, FieldError, coded, internal, invalid, pool, schema_dependency},
@@ -20,7 +25,7 @@ use crate::{
     config::{Config, LINK_DEVICES},
     fleet::{
         access::{self, AuthPayload, BrowserTickets, SameOrigin, TICKET_BYTES},
-        events::{self, ActorKind, Bus, ClientAddr, NewEvent, Severity, Source},
+        events::{self, ActorKind, Bus, ClientAddr, NewEvent, Operator, Severity, Source},
     },
 };
 
@@ -72,6 +77,29 @@ impl HostedMutation {
     ) -> Result<HostedDeviceInvite> {
         let claims = &schema_dependency::<super::super::claims::CommandLineClaims>(ctx)?.0;
         make_invite(ctx, cloud_key, computer, claims).await
+    }
+
+    /// An invite and a one-time claim for the computer named `name`, which has no application, for
+    /// the Anima.ing cloud only: the person approved the computer at the account site. The claim
+    /// gives a daemon enrolment code (`claimComputerEnrolment`) and never a token of the operator
+    /// (HM-T70). Needs no token.
+    async fn hosted_computer_install(
+        &self,
+        ctx: &Context<'_>,
+        cloud_key: String,
+        name: String,
+    ) -> Result<ComputerInstall> {
+        let config = schema_dependency::<Arc<Config>>(ctx)?;
+        check_cloud_key(&cloud_key_file(ctx)?, &cloud_key).await?;
+        let by = Record {
+            pool: pool(ctx)?.clone(),
+            bus: schema_dependency::<Bus>(ctx)?.clone(),
+            who: (Operator::hub(), *schema_dependency::<ClientAddr>(ctx)?),
+            now: schema_dependency::<Arc<dyn Clock>>(ctx)?.now(),
+        };
+        let claims = schema_dependency::<ComputerClaims>(ctx)?.clone();
+        let desk = Desk::new(config.link_control.clone(), claims, by)?;
+        computer::install(ctx, &desk, &name).await
     }
 
     async fn claim_command_line_token(
