@@ -4,20 +4,37 @@ use std::fmt::Write as _;
 
 use qrcode::{Color, EcLevel, QrCode};
 
+use super::{Output, look::Symbols, write_err};
+
 /// The empty border that a scanner needs, in modules.
 const QUIET: usize = 4;
 /// Black on white of its own, so that a dark and a light terminal show the same code.
 const COLOURS: &str = "\u{1b}[38;5;16;48;5;231m";
 
-pub(super) struct Drawn {
-    pub text: String,
+impl Output {
+    /// Draws `address` as a QR code. False when this terminal cannot show one.
+    #[must_use]
+    pub fn qr(self, address: &str) -> bool {
+        if !self.messages.colour || self.messages.symbols != Symbols::Unicode {
+            return false;
+        }
+        let drawn = Drawn::of(address).filter(|drawn| self.messages.fits(drawn.width));
+        if let Some(drawn) = &drawn {
+            write_err(&drawn.text);
+        }
+        drawn.is_some()
+    }
+}
+
+struct Drawn {
+    text: String,
     /// The columns that it takes.
-    pub width: usize,
+    width: usize,
 }
 
 impl Drawn {
     /// `None` when `text` is too long for a QR code.
-    pub fn of(text: &str) -> Option<Self> {
+    fn of(text: &str) -> Option<Self> {
         let code = QrCode::with_error_correction_level(text, EcLevel::L).ok()?;
         let (side, width) = (code.width(), code.width() + 2 * QUIET);
         let dark = |x: usize, y: usize| {

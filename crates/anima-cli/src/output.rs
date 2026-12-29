@@ -218,19 +218,6 @@ impl Output {
         write_err(&format!("{}\n", shown.strip_suffix('\n').unwrap_or(&shown)));
     }
 
-    /// Draws `address` as a QR code. False when this terminal cannot show one.
-    #[must_use]
-    pub fn qr(self, address: &str) -> bool {
-        if !self.messages.colour || self.messages.symbols != look::Symbols::Unicode {
-            return false;
-        }
-        let drawn = qr::Drawn::of(address).filter(|drawn| self.messages.fits(drawn.width));
-        if let Some(drawn) = &drawn {
-            write_err(&drawn.text);
-        }
-        drawn.is_some()
-    }
-
     /// Every string is cleaned here, so no command has to (S2).
     pub fn failure(self, failure: &Failure) {
         let shown = Shown::of(failure);
