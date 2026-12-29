@@ -41,7 +41,7 @@
   {/if}
   {#if ports.length > 0}
     <span class="ports"><span>Published ports</span>
-      <code>{#each ports as port, index}
+      <code>{#each ports as port, index (index)}
         {@const arrow = port.indexOf('->')}
         {@const source = port.lastIndexOf(':', arrow) + 1}
         {index ? ', ' : ''}{port.slice(0, source)}<wbr /><span class="source">{port.slice(source, arrow)}</span><wbr /><span class="target">{port.slice(arrow)}</span>{/each}</code>
