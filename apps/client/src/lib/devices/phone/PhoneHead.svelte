@@ -49,7 +49,16 @@
         placeholder="Search"
         value={text}
         oninput={(event) => {
-          text = event.currentTarget.value;
+          const input = event.currentTarget;
+          text = input.value;
+          // WebKit can leave a pasted name scrolled to the start until the next key.
+          if (!event.isComposing && (event.inputType === 'insertFromPaste' || (event.data?.length ?? 0) > 1)) {
+            requestAnimationFrame(() => {
+              if (input === document.activeElement && input.selectionStart === input.value.length) {
+                input.scrollLeft = input.scrollWidth;
+              }
+            });
+          }
           send();
         }}
       />
