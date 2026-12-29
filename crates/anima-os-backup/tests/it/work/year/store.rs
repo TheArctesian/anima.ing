@@ -22,6 +22,8 @@ pub struct Store {
 pub struct Stored {
     pub id: String,
     pub time: DateTime<Utc>,
+    /// The real time, whatever the clock of the server said.
+    pub made: DateTime<Utc>,
     pub tags: Vec<String>,
     pub paths: Vec<String>,
     pub files: BTreeMap<String, String>,
@@ -39,7 +41,22 @@ pub fn contents(text: &str) -> u64 {
     hasher.finish()
 }
 
+/// The recovery key that another server left at the place.
+const FOREIGN: &str = "f0f0f0f0";
+
 impl Store {
+    /// Another server has the drive and makes a new recovery key.
+    pub fn change_keys(&mut self) {
+        self.keys.retain(|_, (user, _)| user != "recovery");
+        let key = ("recovery".into(), "foreign".into());
+        self.keys.insert(FOREIGN.into(), key);
+    }
+
+    pub fn opens_for_the_person(&self) -> bool {
+        let mut keys = self.keys.iter();
+        keys.any(|(id, (user, _))| user == "recovery" && id != FOREIGN)
+    }
+
     pub fn read(folder: &Path) -> Option<Self> {
         serde_json::from_slice(&fs::read(folder.join("store")).ok()?).ok()
     }

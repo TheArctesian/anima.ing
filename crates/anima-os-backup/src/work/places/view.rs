@@ -1,4 +1,6 @@
 //! A place as a person sees it. This reads only the records and never the drive.
+use std::collections::BTreeSet;
+
 use chrono::{DateTime, Utc};
 
 use super::super::{Backup, config::Chosen};
@@ -32,7 +34,7 @@ impl Backup<'_> {
                 free_bytes: known.free_bytes,
                 seen_at: known.seen.map(|at| at.timestamp()),
             },
-            recovery_key: recovery_key(place, self.now()),
+            recovery_key: recovery_key(place, &known, self.now()),
             added_at: place.added_at,
             last_copy_at: newest(&known).map(|at| at.timestamp()),
             test: Test {
@@ -53,7 +55,7 @@ impl Backup<'_> {
             PlaceState::NeedsKey
         } else if !self.host.present(&place.file_system) {
             PlaceState::Away
-        } else if known.trouble.is_some() || key_is_gone {
+        } else if known.trouble.is_some() || key_is_gone || key_is_changed(place, known) {
             PlaceState::NeedsPerson
         } else {
             PlaceState::Ready
@@ -61,8 +63,18 @@ impl Backup<'_> {
     }
 }
 
-fn recovery_key(place: &Chosen, now: i64) -> RecoveryKey {
-    let state = match (place.key_made_at, place.key_checked_at) {
+/// The key that the person typed back no longer opens the copies.
+pub(in crate::work) fn key_is_changed(place: &Chosen, known: &AtPlace) -> bool {
+    place.key_checked_at.is_some() && !known.has_key(place.key_checked.as_ref())
+}
+
+fn recovery_key(place: &Chosen, known: &AtPlace, now: i64) -> RecoveryKey {
+    let changed = key_is_changed(place, known);
+    let none_left = changed && known.keys.as_ref().is_some_and(BTreeSet::is_empty);
+    let made_at = place.key_made_at.filter(|_| !none_left);
+    let checked_at = place.key_checked_at.filter(|_| !changed);
+    let pending = place.key_pending.as_ref();
+    let state = match (made_at, checked_at) {
         (_, Some(at)) if now - at > YEAR => KeyState::AskAgain,
         (_, Some(_)) => KeyState::Checked,
         (Some(_), None) => KeyState::NotChecked,
@@ -70,8 +82,8 @@ fn recovery_key(place: &Chosen, now: i64) -> RecoveryKey {
     };
     RecoveryKey {
         state,
-        checked_at: place.key_checked_at,
-        pending: place.key_pending.is_some() && place.key_checked_at.is_some(),
+        checked_at,
+        pending: checked_at.is_some() && pending.is_some() && known.has_key(pending),
     }
 }
 
@@ -94,6 +106,7 @@ pub(in crate::work) fn cleanup(place: &Chosen, known: &AtPlace) -> Cleanup {
 /// From when a person can start a cleanup. The first one is a month after the place was added.
 pub(in crate::work) fn cleanup_due(place: &Chosen, known: &AtPlace) -> Option<i64> {
     let last = known.cleaned.map_or(place.added_at, |at| at.timestamp());
+    let last = known.misdated.map_or(last, |at| last.max(at.timestamp()));
     (place.copies_are_on() && held_by(known).is_none()).then_some(last + MONTH)
 }
 

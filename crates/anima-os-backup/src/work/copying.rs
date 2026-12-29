@@ -51,7 +51,7 @@ impl Backup<'_> {
                 Entered::New(lock, running) => (lock, running),
                 Entered::Same(same) => return Ok(Answered::Same(same)),
             };
-        let opened = match self.open(&place) {
+        let opened = match self.open_and_compare(&place) {
             Ok(opened) => opened,
             Err(failure) => {
                 self.missed((place.id, &source), &failure)?;
@@ -91,7 +91,7 @@ impl Backup<'_> {
 
     fn each(&self, place: &Chosen, running: &mut Running) -> Result<Vec<Run>, Failure> {
         let all = sources(&self.shared.list()?)?;
-        let opened = self.open(place).or_else(|failure| {
+        let opened = self.open_and_compare(place).or_else(|failure| {
             for source in &all {
                 self.missed((place.id, source), &failure)?;
             }
@@ -127,11 +127,7 @@ impl Backup<'_> {
             lock => lock?,
         };
         self.recover_now()?;
-        let mut state = self.state()?;
-        state.apps = self.host.apps();
-        state.drop_future((self.clock)());
-        state.write(&self.paths.record())?;
-        let config = self.config()?;
+        let config = self.look_around()?;
         let (folders, schedule) = (self.shared.list()?, self.schedule()?);
         for place in config.places.iter().filter(|place| place.copies_are_on()) {
             let known = self.known(place.id)?;
@@ -159,7 +155,7 @@ impl Backup<'_> {
         (place, due): (&Chosen, &[Source]),
         runs: &mut Vec<Run>,
     ) -> Result<(), Failure> {
-        let opened = match self.open(place) {
+        let opened = match self.open_and_compare(place) {
             Ok(opened) => opened,
             Err(failure) => {
                 for source in due {
@@ -212,6 +208,7 @@ impl Backup<'_> {
         marks: &[Mark],
     ) -> Result<(Run, Option<Failure>), Failure> {
         let (job, moments) = (running.id(), self.turn()?);
+        let clock = (self.clock)();
         let before = self.known(opened.id)?.things.remove(&source.thing);
         let before = before.unwrap_or_default();
         self.remember(opened.id, |known| {
@@ -220,6 +217,7 @@ impl Backup<'_> {
                 .insert(source.thing.clone(), source.name.clone());
             let history = known.things.entry(source.thing.clone()).or_default();
             history.begin(moments);
+            known.dates_a_copy(clock);
         })?;
         let now = Copying {
             job,

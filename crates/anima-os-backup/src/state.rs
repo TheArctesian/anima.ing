@@ -1,8 +1,11 @@
 //! What happened to the copies of each thing, kept over a restart. It holds no address and
 //! no key, and only the paths of restored files.
-use std::{collections::BTreeMap, path::Path};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::Path,
+};
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, TimeDelta, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -122,15 +125,44 @@ pub struct AtPlace {
     pub suspect: Option<Suspect>,
     /// Copies were taken off the list, but the contents that only they used are still there.
     pub prune_pending: bool,
+    /// The identifiers of the recovery keys that opened the copies when a copy or a test last
+    /// read them. Another server can change them while it has the drive.
+    pub keys: Option<BTreeSet<String>>,
+    /// The earliest date that a clock which was not set gave to a copy.
+    pub guessed: Option<DateTime<Utc>>,
+    /// When it became clear that copies can be younger than their dates. The next cleanup is a
+    /// month later, when none of them is new.
+    pub misdated: Option<DateTime<Utc>>,
 }
 
 impl AtPlace {
+    /// Whether this recovery key opens the copies, as far as this server knows.
+    pub(crate) fn has_key(&self, key: Option<&String>) -> bool {
+        let there = |keys: &BTreeSet<String>| key.is_some_and(|key| keys.contains(key));
+        self.keys.as_ref().is_none_or(there)
+    }
+
+    /// Records that a copy starts, for a clock that can be wrong.
+    pub(crate) fn dates_a_copy(&mut self, clock: Clock) {
+        if !clock.set {
+            self.guessed = Some(self.guessed.map_or(clock.now, |at| at.min(clock.now)));
+        }
+    }
+
     /// Without the times that are still to come, as [`History::without_future`].
     pub(crate) fn without_future(mut self, clock: Clock) -> Self {
         let past = |at: &DateTime<Utc>| !clock.set || *at <= clock.now;
         self.seen = self.seen.filter(past);
         self.cleaned = self.cleaned.filter(past);
         self.clean_tried = self.clean_tried.filter(past);
+        self.misdated = self.misdated.filter(past);
+        // A clock that was right, or a little slow, gives no copy a wrong age.
+        if clock.set
+            && let Some(first) = self.guessed.take()
+            && clock.now - first > TimeDelta::days(1)
+        {
+            self.misdated = Some(clock.now);
+        }
         if let Some(test) = &mut self.test {
             test.forget_after(clock);
         }

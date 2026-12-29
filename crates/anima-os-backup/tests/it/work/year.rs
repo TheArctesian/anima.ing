@@ -12,7 +12,7 @@ use std::{
 };
 
 use anima_os_backup::{
-    answer::Health,
+    answer::{Health, KeyState},
     work::{Answered, Backup, RestoreAsk, Shared as _},
 };
 use chrono::{DateTime, TimeDelta, TimeZone as _, Utc};
@@ -102,6 +102,7 @@ impl Year {
     fn set_clock(&mut self, wrong: TimeDelta) {
         self.world.later(wrong - self.wrong);
         self.wrong = wrong;
+        std::fs::write(self.bin().join("wrong"), wrong.num_seconds().to_string()).unwrap();
         self.world
             .clock_set
             .store(wrong.is_zero(), Ordering::Relaxed);
@@ -141,14 +142,20 @@ impl Year {
             if minutes > 0 && self.chance.one_in(3) {
                 continue;
             }
-            self.trouble();
-            if let Some(result) = self.call(|backup| backup.run_due()) {
-                // It fails only when its records do.
-                result.unwrap();
+            let trouble = self.trouble();
+            let result = self.start(|backup| backup.run_due());
+            // It fails only when its records do.
+            let runs = result.map(|result| result.unwrap().runs);
+            if !trouble && runs.is_some_and(|runs| runs.iter().any(|run| run.copy.is_some())) {
+                self.truth.keys_compared();
             }
+            self.look();
         }
         self.trouble();
         self.test(false);
+        if self.chance.one_in(5) {
+            self.new_key();
+        }
         if self.chance.one_in(5) {
             self.a_person();
         }
@@ -199,6 +206,21 @@ impl Year {
         }
     }
 
+    /// A person sees that the recovery key must be typed back, and makes a new one.
+    fn new_key(&mut self) {
+        let place = self.place;
+        let status = self.world.with(|backup| backup.status()).unwrap();
+        if status.places[0].recovery_key.state == KeyState::Checked || !self.plugged() {
+            return;
+        }
+        self.trouble();
+        let made = self.call(|backup| backup.create_key(place));
+        if let Some(Ok(made)) = made {
+            self.trouble();
+            let _ = self.call(|backup| backup.check_key(place, &made.recovery_key));
+        }
+    }
+
     /// A restore from a place that is there always works, whatever failed before it.
     fn restore(&mut self) {
         let store = self.store();
@@ -240,6 +262,9 @@ impl Year {
         self.change_store(|store| store.damaged.clear());
         self.world.later(TimeDelta::hours(25));
         let place = self.place;
+        let made = self.call(|backup| backup.create_key(place)).unwrap();
+        let key = made.unwrap().recovery_key;
+        self.call(|backup| backup.check_key(place, &key).unwrap());
         let runs = self.call(|backup| backup.run_due()).unwrap().unwrap();
         assert!(runs.runs.iter().all(|run| run.reason.is_none()), "{runs:?}");
         self.test(true);

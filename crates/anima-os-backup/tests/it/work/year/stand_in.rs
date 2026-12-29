@@ -8,6 +8,7 @@ use std::{
     process::exit,
 };
 
+use chrono::{DateTime, TimeDelta, Utc};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
@@ -173,9 +174,14 @@ impl Call {
             .map(String::len)
             .sum();
         let time = fs::read_to_string(self.here.join("now")).unwrap();
+        let time: DateTime<Utc> = time.parse().unwrap();
+        // Without the file the clock was never wrong.
+        let wrong = fs::read_to_string(self.here.join("wrong")).ok();
+        let wrong = wrong.map_or(0, |seconds| seconds.parse().unwrap());
         let made = Stored {
             id: name(),
-            time: time.parse().unwrap(),
+            time,
+            made: time - TimeDelta::seconds(wrong),
             tags: vec![self.after("--tag")],
             paths,
             files,

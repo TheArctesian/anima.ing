@@ -19,7 +19,7 @@ use crate::{
     failure::{Failure, Reason},
 };
 pub(super) use open::{Opened, stores};
-pub(super) use view::{MONTH, cleanup, cleanup_due, next_test};
+pub(super) use view::{MONTH, cleanup, cleanup_due, key_is_changed, next_test};
 
 const NAME_LIMIT: usize = 64;
 
@@ -101,7 +101,7 @@ impl Backup<'_> {
     pub fn check_place(&self, id: Uuid) -> Result<OnePlace, Failure> {
         let _lock = self.lock()?;
         let config = self.config()?;
-        let opened = self.open(config.place(id)?)?;
+        let opened = self.open_and_compare(config.place(id)?)?;
         let read = opened.repository(self.engine).copies(None);
         self.trouble(id, read.as_ref().err().map(|failure| failure.reason))?;
         read?;

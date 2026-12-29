@@ -1,10 +1,13 @@
 //! The recovery key: 160 random bits that only the person has. It opens the copies when the
 //! server is lost. It is shown once and never written to a drive of this server.
-use std::path::{Path, PathBuf};
+use std::{
+    collections::BTreeSet,
+    path::{Path, PathBuf},
+};
 
 use uuid::Uuid;
 
-use super::{Backup, places::Opened};
+use super::{Backup, config::Chosen, places::Opened};
 use crate::{
     answer::{Checked, NewKey},
     durable,
@@ -39,8 +42,13 @@ impl Backup<'_> {
         let made = self.key_in(&opened, &file.0)?;
         let place = config.place_mut(id)?;
         place.key_made_at = Some(self.now());
-        place.key_pending = Some(made);
+        place.key_pending = Some(made.clone());
         config.write(&self.paths.config())?;
+        self.remember(id, |known| {
+            if let Some(keys) = &mut known.keys {
+                keys.insert(made);
+            }
+        })?;
         Ok(NewKey {
             place: id,
             recovery_key: key,
@@ -59,30 +67,31 @@ impl Backup<'_> {
         let opened = self.open(config.place(id)?)?;
         let file = self.typed(&normal(typed)?)?;
         let used = self.key_in(&opened, &file.0)?;
+        let repository = opened.repository(self.engine);
+        let mut there = repository.keys()?;
+        there.retain(|key| key.is_of(KeyOf::Person));
         // To accept it would end the new key, which the person can believe to be the good one.
         if config
             .place(id)?
             .key_pending
             .as_ref()
-            .is_some_and(|new| *new != used)
+            .is_some_and(|new| *new != used && there.iter().any(|key| key.id == *new))
         {
             return Err(Failure::new(
                 Reason::KeyRefused,
                 "This is an earlier key, which still works. Type the newest one, or make another.",
             ));
         }
-        let repository = opened.repository(self.engine);
-        for key in repository.keys()? {
-            if key.is_of(KeyOf::Person) && key.id != used {
-                repository.remove_key(&key)?;
-            }
+        for key in there.iter().filter(|key| key.id != used) {
+            repository.remove_key(key)?;
         }
         let now = self.now();
         let place = config.place_mut(id)?;
         place.key_checked_at = Some(now);
-        place.key_checked = Some(used);
+        place.key_checked = Some(used.clone());
         place.key_pending = None;
         config.write(&self.paths.config())?;
+        self.remember(id, |known| known.keys = Some(BTreeSet::from([used])))?;
         self.trouble(id, None)?;
         Ok(Checked {
             place: id,
@@ -90,6 +99,18 @@ impl Backup<'_> {
             next_at: self.status()?.schedule.next_at,
             warning: WARNING.into(),
         })
+    }
+
+    /// Opens a place for work, and records which recovery keys open its copies now. When they
+    /// cannot be read, what was known before stays, and the work goes on.
+    pub(super) fn open_and_compare(&self, place: &Chosen) -> Result<Opened<'_>, Failure> {
+        let opened = self.open(place)?;
+        if let Ok(keys) = opened.repository(self.engine).keys() {
+            let people = keys.into_iter().filter(|key| key.is_of(KeyOf::Person));
+            let there = people.map(|key| key.id).collect();
+            self.remember(place.id, |known| known.keys = Some(there))?;
+        }
+        Ok(opened)
     }
 
     /// The identifier of the key in `file`, when it opens the copies.

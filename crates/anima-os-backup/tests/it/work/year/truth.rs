@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anima_os_backup::{
     Failure, Reason,
-    answer::{Health, Status, TestState},
+    answer::{Health, KeyState, Status, TestState},
 };
 use anima_os_jobs::{Journal, Name, Record};
 use chrono::{DateTime, TimeDelta, Utc};
@@ -41,12 +41,51 @@ pub struct Truth {
     failed: bool,
     /// Damage that a test met. It counts for as long as it is there.
     met: BTreeSet<u64>,
+    /// Another server changed the keys, and no copy could tell since then.
+    unseen: bool,
+    /// The real time and the thing of each copy.
+    copies: BTreeSet<(DateTime<Utc>, String)>,
     pub most: Most,
 }
 
 impl Truth {
+    pub fn keys_changed(&mut self) {
+        self.unseen = true;
+    }
+
+    pub fn keys_compared(&mut self) {
+        self.unseen = false;
+    }
+
+    /// Nothing goes while the clock is not set, and later nothing of the last 30 days.
+    fn young_stay(&mut self, store: &Store, (now, right): (DateTime<Utc>, bool)) {
+        let copies = store.copies.iter();
+        let there: BTreeSet<_> = copies
+            .map(|copy| (copy.made, copy.tags[0].clone()))
+            .collect();
+        for gone in self.copies.difference(&there) {
+            assert!(right, "{gone:?} went while the clock was not set");
+            assert!(now - gone.0 >= TimeDelta::days(30), "{gone:?} was young");
+        }
+        self.copies = there;
+    }
+
+    fn key_is_true(&self, store: &Store, status: &Status) {
+        let place = &status.places[0];
+        let good = matches!(
+            place.recovery_key.state,
+            KeyState::Checked | KeyState::AskAgain
+        );
+        assert!(
+            self.unseen || !good || store.opens_for_the_person(),
+            "a lost key is called good"
+        );
+        assert!(good || status.state != Health::Ok, "ok without a key");
+    }
+
     pub fn look(&mut self, store: &Store, (world, right): (&World, bool)) {
         self.newest_stay(store);
+        self.young_stay(store, (world.now(), right));
         self.jobs(world);
         self.met.retain(|id| store.damaged.contains(id));
         let status = world.with(|backup| backup.status()).unwrap();
@@ -54,6 +93,7 @@ impl Truth {
             return;
         };
         let now = world.now();
+        self.key_is_true(store, &status);
         for thing in store.copies.iter().map(|copy| &copy.tags[0]) {
             let of = store.copies.iter().filter(|copy| copy.tags[0] == *thing);
             self.most.copies = self.most.copies.max(of.clone().count());

@@ -9,7 +9,7 @@ use super::{
     config::Chosen,
     copying::Copying,
     first_line,
-    places::{MONTH, next_test},
+    places::{MONTH, key_is_changed, next_test},
     sources::{Source, not_covered, sources},
     upkeep::untested,
 };
@@ -93,8 +93,14 @@ impl Backup<'_> {
             let known = self.known(place.id).unwrap_or_default();
             no_good_test(&known, now)
         };
+        let changed = |place: &Chosen| {
+            let known = self.known(place.id).unwrap_or_default();
+            key_is_changed(place, &known)
+        };
         let on = places.iter().filter(|place| place.copies_are_on());
-        if on.clone().any(untested) {
+        if on.clone().any(changed) {
+            worst.min(Health::NeedsPerson)
+        } else if on.clone().any(untested) {
             worst.min(Health::NotTested)
         } else {
             worst

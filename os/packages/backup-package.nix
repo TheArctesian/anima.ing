@@ -8,7 +8,16 @@ let
     workspaceDependencies = [
       "chrono" "chrono-tz" "getrandom" "serde" "serde_json" "tempfile" "thiserror" "uuid"
     ];
-  }).overrideAttrs { ANIMA_TEST_RESTIC = "${restic}/bin/restic"; };
+  }).overrideAttrs {
+    ANIMA_TEST_RESTIC = "${restic}/bin/restic";
+    # The engine starts its programs without PATH, and the build has only /bin/sh.
+    postPatch = ''
+      substituteInPlace crates/anima-os-backup/tests/it/fake-restic.sh \
+        --replace-fail /usr/bin/env ${pkgs.coreutils}/bin/env
+      substituteInPlace crates/anima-os-backup/tests/it/stopping.rs crates/anima-os-backup/src/restic/process.rs \
+        --replace-fail /bin/sleep ${pkgs.coreutils}/bin/sleep
+    '';
+  };
 in pkgs.writeShellApplication {
   name = "anima-os-backup";
   runtimeInputs = [ folders pkgs.coreutils pkgs.docker pkgs.util-linux ];

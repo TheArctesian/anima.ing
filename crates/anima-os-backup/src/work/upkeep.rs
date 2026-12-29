@@ -11,7 +11,7 @@ use uuid::Uuid;
 
 use super::{
     Answered, Backup,
-    config::Chosen,
+    config::{Chosen, Config},
     copying::require_on,
     places::{cleanup, cleanup_due},
     running::{Begun, Entered, Running},
@@ -67,11 +67,25 @@ impl Backup<'_> {
         }))
     }
 
+    /// Records what is on the server now, and corrects what an earlier, wrong clock recorded.
+    pub(super) fn look_around(&self) -> Result<Config, Failure> {
+        let clock = (self.clock)();
+        let mut state = self.state()?;
+        state.apps = self.host.apps();
+        state.drop_future(clock);
+        state.write(&self.paths.record())?;
+        let mut config = self.config()?;
+        if clock.set && config.drop_future(self.now()) {
+            config.write(&self.paths.config())?;
+        }
+        Ok(config)
+    }
+
     /// The caller holds the lock.
     pub(super) fn clean_when_due(&self, place: &Chosen) -> Result<(), Failure> {
         let next = cleanup(place, &self.known(place.id)?).next_at;
         let due = next.is_some_and(|at| at <= self.now());
-        if !due || !self.host.present(&place.file_system) {
+        if !due || !(self.clock)().set || !self.host.present(&place.file_system) {
             return Ok(());
         }
         let work = ("backup-cleanup", place.name.as_str());
@@ -85,9 +99,10 @@ impl Backup<'_> {
         running.end(removed.err().map(|failure| failure.reason), self.now())
     }
 
+    /// The age of a copy is known only with a clock that is set.
     fn may_clean(&self, place: &Chosen) -> Result<bool, Failure> {
         let due = cleanup_due(place, &self.known(place.id)?);
-        Ok(due.is_some_and(|due| due <= self.now()))
+        Ok((self.clock)().set && due.is_some_and(|due| due <= self.now()))
     }
 
     /// Nothing asks for an earlier cleanup, also not a full drive.

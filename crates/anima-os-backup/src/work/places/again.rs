@@ -53,7 +53,9 @@ impl Backup<'_> {
         })?;
         let keys = opened.repository(self.engine).keys()?;
         let people = keys.into_iter().filter(|key| key.is_of(KeyOf::Person));
-        same_keys(&mut place, &people.map(|key| key.id).collect());
+        let there = people.map(|key| key.id).collect();
+        same_keys(&mut place, &there);
+        self.remember(place.id, |known| known.keys = Some(there))?;
         self.answered(&opened)?;
         self.trouble(place.id, None)?;
         let id = place.id;

@@ -205,3 +205,62 @@ fn a_failed_copy_that_is_gone_needs_a_check_of_all_contents() {
     });
     assert_eq!(test(&world, id), None);
 }
+
+/// Copies the settings on each of these days, and gives the number of copies.
+fn daily(world: &World, place: Uuid, days: u32) -> usize {
+    for _ in 0..days {
+        world.run("server", place).unwrap();
+        world.later(TimeDelta::days(1));
+    }
+    world.copies().copies.len()
+}
+
+fn set_clock(world: &World, change: i64, set: bool) {
+    world.later(TimeDelta::days(change));
+    world.clock_set.store(set, Ordering::Relaxed);
+}
+
+#[test]
+fn no_copy_is_deleted_before_the_clock_is_set() {
+    let world = world("");
+    let (id, _) = world.ready_place();
+    let made = daily(&world, id, 18);
+    set_clock(&world, 400, false);
+    world.with(|backup| backup.run_due()).unwrap();
+    world.with(|backup| backup.clean(id, None)).unwrap();
+    world.with(|backup| backup.agree(id, None)).unwrap();
+    assert!(world.copies().copies.len() >= made);
+    set_clock(&world, -400, true);
+    world.with(|backup| backup.run_due()).unwrap();
+    assert!(world.copies().copies.len() >= made);
+}
+
+#[test]
+fn copies_with_the_date_of_a_slow_clock_are_not_old() {
+    let world = world("");
+    let (id, _) = world.ready_place();
+    set_clock(&world, -400, false);
+    let made = daily(&world, id, 18);
+    set_clock(&world, 400, true);
+    for _ in 0..29 {
+        world.with(|backup| backup.run_due()).unwrap();
+        world.with(|backup| backup.clean(id, None)).unwrap();
+        world.later(TimeDelta::days(1));
+    }
+    assert!(world.copies().copies.len() >= made + 29);
+    world.later(TimeDelta::days(3));
+    world.with(|backup| backup.run_due()).unwrap();
+    assert!(world.copies().copies.len() < made + 29);
+}
+
+#[test]
+fn a_place_that_a_fast_clock_added_is_cleaned_after_a_month() {
+    let world = world("");
+    set_clock(&world, 400, false);
+    let (id, _) = world.ready_place();
+    set_clock(&world, -400, true);
+    world.with(|backup| backup.run_due()).unwrap();
+    let next = place(&world).cleanup.next_at.unwrap();
+    assert_eq!(next, (world.now() + TimeDelta::days(30)).timestamp());
+    assert_eq!(place(&world).id, id);
+}

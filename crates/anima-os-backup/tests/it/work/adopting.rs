@@ -2,7 +2,7 @@ use std::fs;
 
 use anima_os_backup::{
     Failure, Reason,
-    answer::{Access, Adopted, KeyState, PlaceState},
+    answer::{Access, Adopted, Health, KeyState, PlaceState},
     work::AdoptAsk,
 };
 
@@ -130,4 +130,61 @@ fn a_key_that_another_server_changed_must_be_typed_back() {
     assert!(old.with(|backup| backup.check_key(place, &first)).is_err());
     old.with(|backup| backup.check_key(place, &second)).unwrap();
     old.run("server", place).unwrap();
+}
+
+#[test]
+fn a_key_that_another_server_changed_is_no_longer_called_good() {
+    let broken = r#"case "$*" in *"key list"*) [ -e "$here/no-keys" ] && exit 1;; esac"#;
+    for tests in [false, true] {
+        let Some(old) = World::new("changed keys in use", broken) else {
+            return;
+        };
+        let (place, first) = old.ready_place();
+        old.run("server", place).unwrap();
+        old.with(|backup| backup.test(place, None)).unwrap();
+        old.with(|backup| backup.create_key(place)).unwrap();
+        let shown = || old.with(|backup| backup.status()).unwrap().places.remove(0);
+        let before = shown();
+        assert!(before.recovery_key.pending);
+        assert_eq!(old.state(), Health::Ok);
+
+        let new = replacement(&old);
+        let id = adopt(&new, &first).unwrap().place.id;
+        new.with(|backup| backup.take_over(id)).unwrap();
+        let second = new.with(|backup| backup.create_key(id)).unwrap();
+        let second = second.recovery_key;
+        new.with(|backup| backup.check_key(id, &second)).unwrap();
+        old.take_drive(&new);
+
+        let work = || {
+            if tests {
+                old.with(|backup| backup.test(place, None)).unwrap();
+            } else {
+                old.run("server", place).unwrap();
+            }
+        };
+        let unreadable = old.root.join("bin/no-keys");
+        fs::write(&unreadable, "").unwrap();
+        work();
+        assert_eq!(
+            shown().recovery_key,
+            before.recovery_key,
+            "nothing is known"
+        );
+        fs::remove_file(unreadable).unwrap();
+        // The copies go on, and each one says the same.
+        for _ in 0..2 {
+            work();
+            let key = shown().recovery_key;
+            assert_eq!((key.state, key.checked_at), (KeyState::NotChecked, None));
+            assert!(!key.pending, "that key is gone too");
+            assert_eq!(shown().state, PlaceState::NeedsPerson);
+            assert_eq!(old.state(), Health::NeedsPerson);
+        }
+        assert!(old.with(|backup| backup.check_key(place, &first)).is_err());
+        old.with(|backup| backup.check_key(place, &second)).unwrap();
+        work();
+        assert_eq!(shown().recovery_key.state, KeyState::Checked);
+        assert_eq!(old.state(), Health::Ok);
+    }
 }

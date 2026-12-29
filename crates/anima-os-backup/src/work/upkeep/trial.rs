@@ -96,7 +96,7 @@ impl Backup<'_> {
             Entered::Same(same) => return Ok(Answered::Same(same)),
         };
         let mut suspect = None;
-        let tested = self.open(&place).and_then(|opened| {
+        let tested = self.open_and_compare(&place).and_then(|opened| {
             self.try_out(&opened, &mut running, &mut suspect)
                 .map_err(|failure| self.or_away(&opened, failure))
         });

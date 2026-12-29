@@ -72,6 +72,14 @@ impl Config {
         durable::write(path, self)
     }
 
+    /// A place cannot be added in the future: its first cleanup would wait for that day. Says
+    /// whether it changed something.
+    pub fn drop_future(&mut self, now: i64) -> bool {
+        let all = self.places.iter_mut().chain(&mut self.forgotten);
+        let wrong = all.filter(|place| place.added_at > now);
+        wrong.map(|place| place.added_at = now).count() > 0
+    }
+
     pub fn place(&self, id: Uuid) -> Result<&Chosen, Failure> {
         self.places
             .iter()

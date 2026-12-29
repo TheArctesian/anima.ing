@@ -7,17 +7,19 @@ use chrono::TimeDelta;
 use super::{
     super::world::{BLUE, GIB},
     Year,
-    store::{Fault, contents, plan},
+    store::{Fault, Store, contents, plan},
 };
 
 impl Year {
-    /// Trouble in the middle of the next call.
-    pub fn trouble(&mut self) {
-        if self.chance.one_in(12) {
+    /// Trouble in the middle of the next call. Says whether there is some.
+    pub fn trouble(&mut self) -> bool {
+        let power = self.chance.one_in(12);
+        if power {
             let step = 1 + self.chance.below(60);
             self.world.power_lost_in.store(step, Ordering::Relaxed);
         }
-        if self.chance.one_in(12) {
+        let fault = self.chance.one_in(12);
+        if fault {
             let faults = [
                 Fault::Before,
                 Fault::After,
@@ -29,6 +31,7 @@ impl Year {
             let fault = faults[usize::try_from(self.chance.below(6)).unwrap()];
             plan(&self.bin(), Some((self.chance.below(16), fault)));
         }
+        power || fault
     }
 
     /// What changes for days, and what a person does about it.
@@ -39,6 +42,10 @@ impl Year {
             }
         } else if self.chance.one_in(4) {
             self.world.plug_again(BLUE);
+            if self.chance.one_in(4) {
+                self.change_store(Store::change_keys);
+                self.truth.keys_changed();
+            }
         }
         if self.world.free.load(Ordering::Relaxed) < 10 * GIB {
             if self.chance.one_in(3) {
@@ -48,7 +55,7 @@ impl Year {
             self.world.free.store(9 * GIB, Ordering::Relaxed);
         }
         let nested = self.world.nested.load(Ordering::Relaxed);
-        if self.chance.one_in(if nested { 40 } else { 60 }) {
+        if self.chance.one_in(if nested { 8 } else { 60 }) {
             self.world.nested.store(!nested, Ordering::Relaxed);
         }
         if !self.wrong.is_zero() {
@@ -66,8 +73,9 @@ impl Year {
     fn damage(&mut self) {
         let store = self.store();
         if !store.damaged.is_empty() {
-            if self.chance.one_in(60) {
+            if self.chance.one_in(10) {
                 self.change_store(|store| store.damaged.clear());
+                self.test(true);
             }
             return;
         }
