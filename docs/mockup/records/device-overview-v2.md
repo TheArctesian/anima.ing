@@ -74,3 +74,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `7df1cab4e8e9eec6bfb10187f6e1ebe9e1db1f1e` (2026-12-29, HMD-073). Compared Resources with the 390 px hosted hub overview in Chromium, Firefox and WebKit. CPU and its processor note have a visible word space. The 19% CPU and 41% memory readings remain legible.
 
 - Compared: `575004704f72c2856f5612b2081c2ec874e6a7f4` (2026-12-29, HMD-046). Compared Resources against the narrow hub view. The range wraps and the timestamp stays within the card. CPU keeps the 19% reading and its context on two lines at double text size.
+
+- Compared: `0decf726ebffb5338583aedc170e7f68e909d255` (2026-12-29, HMD-046). Compared Resources with keyboard navigation in the integrated phone overview. The date wraps within the card and CPU stays above navigation. Chart contrast during entry remains unverified.

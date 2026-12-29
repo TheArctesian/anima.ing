@@ -44,3 +44,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `7df1cab4e8e9eec6bfb10187f6e1ebe9e1db1f1e` (2026-12-29, HMD-073). Compared the mockup device measurements by source. The change separates label text from a small note without changing CPU percentages or memory units.
 
 - Compared: `575004704f72c2856f5612b2081c2ec874e6a7f4` (2026-12-29, HMD-046). Compared the device measurement labels and focus styles by source. Overview reflow leaves list status and measurements intact.
+
+- Compared: `0decf726ebffb5338583aedc170e7f68e909d255` (2026-12-29, HMD-046). Compared the measurement typography and focus treatment by source. The Work heading and CPU action retain distinct outlines. Device list bars are unchanged.

@@ -73,3 +73,5 @@
 - Compared: `7df1cab4e8e9eec6bfb10187f6e1ebe9e1db1f1e` (2026-12-29, HMD-073). Checked the CPU and Memory grouping in the device workspace. The CPU note now reads as separate words. Processor details and the chart series are unchanged.
 
 - Compared: `575004704f72c2856f5612b2081c2ec874e6a7f4` (2026-12-29, HMD-046). Compared the hosted resource grouping by source and checked the synthetic hub. At 320 px with double text, CPU and Memory stack in the same order. The hub has no remote actions.
+
+- Compared: `0decf726ebffb5338583aedc170e7f68e909d255` (2026-12-29, HMD-046). Checked hosted hub readings with current device actions. CPU and Memory retain their order as the time range wraps at 320 px with double text. No remote action appears on the hosted hub.

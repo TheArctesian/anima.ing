@@ -70,3 +70,5 @@
 - Compared: `7df1cab4e8e9eec6bfb10187f6e1ebe9e1db1f1e` (2026-12-29, HMD-073). Compared the latest CPU and memory readings in Resource trends. Both values remain aligned and the CPU note starts after a visible gap at 390 px.
 
 - Compared: `575004704f72c2856f5612b2081c2ec874e6a7f4` (2026-12-29, HMD-046). Compared selectable readings and period controls by source and checked the hosted CPU button in three browser engines. Moving focus from 7 days reveals the complete CPU outline. This comparison covers CPU only.
+
+- Compared: `0decf726ebffb5338583aedc170e7f68e909d255` (2026-12-29, HMD-046). Checked the period controls and latest readings with all three browser engines. At 320 px the full CPU outline clears navigation. The Memory meter can sit below the fold.

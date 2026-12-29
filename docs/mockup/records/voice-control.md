@@ -39,3 +39,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `7df1cab4e8e9eec6bfb10187f6e1ebe9e1db1f1e` (2026-12-29, HMD-073). Compared the voice request mockup by source. The changed markup is confined to an overview reading. It does not change request playback, controls or spoken commands.
 
 - Compared: `575004704f72c2856f5612b2081c2ec874e6a7f4` (2026-12-29, HMD-046). Compared the request controls by source. The overview changes affect time ranges and chart readings. The voice controls have no change.
+
+- Compared: `0decf726ebffb5338583aedc170e7f68e909d255` (2026-12-29, HMD-046). Compared the voice controls by source after integration. Focus handling on overview readings and the Work heading does not alter the voice request controls.
