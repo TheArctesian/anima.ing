@@ -174,10 +174,10 @@ impl Gathered {
             }
             Ok(FileRead::TooLarge(_)) => self.skip(path, "larger than 256 KiB"),
             Ok(FileRead::Binary(_)) => self.skip(path, "not text"),
-            Ok(FileRead::Symlink) => {
+            Ok(FileRead::Symlink { .. }) => {
                 self.skip(path, "a link, which the hub does not follow");
             }
-            Ok(FileRead::Directory | FileRead::Submodule) => self.skip(path, "not a file"),
+            Ok(FileRead::Directory | FileRead::Submodule { .. }) => self.skip(path, "not a file"),
             Err(_) => return Err(unreachable()),
         }
         Ok(())

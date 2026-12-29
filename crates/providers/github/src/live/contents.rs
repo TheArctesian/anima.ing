@@ -1,5 +1,5 @@
 //! A directory or a file of the repository (PRJ-033). What GitHub sends is untrusted text and
-//! untrusted bytes: nothing here parses a file, and a symlink is reported, never followed.
+//! untrusted bytes: nothing here parses a file, and a symlink is described, never followed.
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde::Deserialize;
@@ -71,9 +71,19 @@ pub enum FileRead {
     /// Over the size this crate reads; `None` when the reply was cut before the file could be read.
     TooLarge(Option<File>),
     Directory,
-    /// A link to another path, never followed.
-    Symlink,
-    Submodule,
+    /// A link to another path. The target is text, never followed.
+    Symlink {
+        name: String,
+        path: String,
+        target: String,
+    },
+    Submodule {
+        name: String,
+        path: String,
+        /// The commit in the submodule repository.
+        sha: String,
+        git_url: Option<String>,
+    },
 }
 
 #[derive(Deserialize)]
@@ -86,6 +96,7 @@ struct Raw {
     sha: String,
     content: Option<String>,
     encoding: Option<String>,
+    target: Option<String>,
     submodule_git_url: Option<String>,
     download_url: Option<String>,
 }
@@ -201,8 +212,17 @@ pub fn file_parse(response: &Response<'_>) -> Result<FileRead, Problem> {
     match raw.entry_kind() {
         Some(EntryKind::File) => file_content(&raw),
         Some(EntryKind::Directory) => Ok(FileRead::Directory),
-        Some(EntryKind::Symlink) => Ok(FileRead::Symlink),
-        Some(EntryKind::Submodule) => Ok(FileRead::Submodule),
+        Some(EntryKind::Symlink) => Ok(FileRead::Symlink {
+            target: raw.target.ok_or_else(|| unreadable(SUBJECT))?,
+            name: raw.name,
+            path: raw.path,
+        }),
+        Some(EntryKind::Submodule) => Ok(FileRead::Submodule {
+            name: raw.name,
+            path: raw.path,
+            sha: raw.sha,
+            git_url: raw.submodule_git_url,
+        }),
         None => Err(unreadable(SUBJECT)),
     }
 }
