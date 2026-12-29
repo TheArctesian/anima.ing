@@ -31,7 +31,8 @@ describe('the home answer of the console', () => {
     ['home.readings.at', { readings: { ...sample.readings, at: -1 } }],
     ['home.readings.value.cpu', { readings: { ...sample.readings, value: { cpu: 101 } } }],
     ['home.drives.reason', { drives: { state: 'unavailable' } }],
-    ['home.backups.value', { backups: { state: 'known', at: 1, value: {} } }],
+    ['home.backups.value.state', { backups: { state: 'known', at: 1, value: {} } }],
+    ['home.backups.value.copiedAt', { backups: { state: 'known', at: 1, value: { state: 'ok', copiedAt: 'today' } } }],
     ['home.needsYou.value.items[0].id', { needsYou: { state: 'known', at: 1, value: { items: [{ id: 'A b' }], more: 0, complete: true } } }],
     ['home.host', { host: 'x'.repeat(257) }],
   ])('refuses a wrong %s and names only its place', (path, change) => {
@@ -46,7 +47,18 @@ describe('the home answer of the console', () => {
   it('never keeps a sent ok when a required part was not read', () => {
     const health = { state: 'known', at: 1, value: { level: 'ok', reasons: [], notChecked: [] } };
     const found = parsed({ health, needsYou: { state: 'known', at: 1, value: { items: [], more: 0, complete: true } }, updates: { state: 'unavailable', reason: 'failed' } });
-    expect(found.ok && valueOf(found.home.health)).toMatchObject({ level: 'unknown', notChecked: ['updates', 'backups'] });
+    expect(found.ok && valueOf(found.home.health)).toMatchObject({ level: 'unknown', notChecked: ['updates'] });
+  });
+
+  it.each(['test_failed', 'not_tested'])('knows the backup word %s and does not count it as checked', (state) => {
+    const found = parsed({ backups: { ...sample.backups, value: { ...sample.backups.value, state } } });
+    expect(found.ok && [found.home.backups.state, valueOf(found.home.backups)?.state, valueOf(found.home.health)?.notChecked]).toEqual(['known', state, ['backups']]);
+  });
+
+  it('does not know the backups when it does not know their word, and reads the rest', () => {
+    const found = parsed({ backups: { state: 'known', at: 1, value: { state: 'new_word', copiedAt: 1 } } });
+    expect(found.ok && [found.home.backups, found.home.apps, valueOf(found.home.health)?.notChecked])
+      .toEqual([{ state: 'unavailable', reason: 'failed' }, sample.apps, ['backups']]);
   });
 
   it('keeps a worse level that the console found', () => {

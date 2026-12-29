@@ -1,8 +1,8 @@
 import { health, worse } from '../health';
 import {
-  ADMISSIONS, APP_STATES, BOOTS, DISK_HEALTH, HOME_SCHEMA, JOB_SCOPES, JOB_STATES, LEVELS, MOST, PAGES, SEVERITIES, UNREAD_REASONS, VOLUME_STATES,
-  type Agents, type App, type Apps, type Disk, type Drives, type Health, type Home, type Job, type Jobs, type Need, type Needs, type Part,
-  type Parts, type Readings, type Space, type Unread, type Updates, type Volume, type Work,
+  ADMISSIONS, APP_STATES, BACKUP_STATES, BOOTS, DISK_HEALTH, HOME_SCHEMA, JOB_SCOPES, JOB_STATES, LEVELS, MOST, PAGES, SEVERITIES, UNREAD_REASONS, VOLUME_STATES,
+  type Agents, type App, type Apps, type Backups, type Disk, type Drives, type Health, type Home, type Job, type Jobs, type Need, type Needs, type Part,
+  type Parts, type Readings, type Space, type Updates, type Volume, type Work,
 } from '../home';
 import { ordered } from '../needs-you';
 import { sampled, valueOf } from '../part';
@@ -44,10 +44,15 @@ const need = shape<Need>({ id: code, severity: oneOf(SEVERITIES), page: oneOf(PA
 const needs = shape<Needs>({ items: listOf(need, MOST.needs), more: whole, complete: flag });
 const judged = shape<Health>({ level: oneOf(LEVELS), reasons: listOf(code, MOST.needs), notChecked: listOf(code, MOST.needs) });
 
-const backups: Reader<Unread> = (value, path) => {
-  const found = part<never>((_, inner) => { throw new Refused(inner); })(value, path);
-  if (sampled(found)) throw new Refused(path);
-  return found;
+const backupsValue = shape<Backups>({ state: oneOf(BACKUP_STATES), copiedAt: orNull(whole), nextAt: orNull(whole), notCovered: orNull(whole) });
+
+/** A newer backup program can have a word that this client does not know: then only this part is not known. */
+const backups: Reader<Part<Backups>> = (value, path) => {
+  const found = part(fields)(value, path);
+  if (!sampled(found)) return found;
+  const word = code(found.value['state'], `${path}.value.state`);
+  const known = BACKUP_STATES.some((state) => state === word);
+  return known ? { ...found, value: backupsValue(found.value, `${path}.value`) } : { state: 'unavailable', reason: 'failed' };
 };
 
 const parts = shape<Parts>({

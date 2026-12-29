@@ -163,6 +163,21 @@ export interface Work {
   readonly admission: (typeof ADMISSIONS)[number];
 }
 
+/** The words of `anima-os-backup status`, worst first; a screen shows the worst of all copies. */
+export const BACKUP_STATES = ['not_set_up', 'needs_person', 'failed', 'incomplete', 'late', 'target_away', 'test_failed', 'not_tested', 'running', 'waiting', 'ok'] as const;
+export type BackupState = (typeof BACKUP_STATES)[number];
+
+export interface Backups {
+  readonly state: BackupState;
+  readonly copiedAt: number | null;
+  readonly nextAt: number | null;
+  /**
+   * How many things of the person are not backed up yet, such as apps; null when that is not known. A screen always
+   * shows it beside the state. Folders in Removed do not count, and a gap by accident is the state `incomplete`.
+   */
+  readonly notCovered: number | null;
+}
+
 /** The parts that a producer reads; `health` and `needsYou` are worked out from them. */
 export interface Parts {
   readonly readings: Part<Readings>;
@@ -172,8 +187,7 @@ export interface Parts {
   readonly jobs: Part<Jobs>;
   readonly updates: Part<Updates>;
   readonly work: Part<Work>;
-  /** No producer makes this part yet, so schema 1 gives it no value. */
-  readonly backups: Unread;
+  readonly backups: Part<Backups>;
 }
 
 export interface Home extends Parts {

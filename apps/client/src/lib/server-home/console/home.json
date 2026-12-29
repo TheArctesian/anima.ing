@@ -2,7 +2,7 @@
   "schema": 1,
   "sampledAt": 1798560000,
   "host": "homebox",
-  "health": { "state": "known", "at": 1798560000, "value": { "level": "attention", "reasons": ["drive-watch"], "notChecked": ["backups"] } },
+  "health": { "state": "known", "at": 1798560000, "value": { "level": "attention", "reasons": ["drive-watch"], "notChecked": [] } },
   "needsYou": {
     "state": "known", "at": 1798560000,
     "value": {
@@ -48,5 +48,5 @@
   },
   "updates": { "state": "known", "at": 1798559940, "value": { "installed": "20261217033000", "staged": "20261228231306", "checkedAt": 1798545600, "boot": "current" } },
   "work": { "state": "known", "at": 1798559990, "value": { "admission": "open" } },
-  "backups": { "state": "unsupported" }
+  "backups": { "state": "known", "at": 1798559990, "value": { "state": "ok", "copiedAt": 1798514100, "nextAt": 1798599600, "notCovered": 2 } }
 }
