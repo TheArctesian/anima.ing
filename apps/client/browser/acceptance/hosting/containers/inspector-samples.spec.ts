@@ -60,6 +60,23 @@ async function revealReading(page: Page, reading: Locator) {
   }, { intervals: [200] }).toBe(true);
 }
 
+async function captureReturnFocus(control: Locator, name: string) {
+  await expect(control).toBeFocused();
+  await expect(control).toBeInViewport({ ratio: 1 });
+  await expect(control).toHaveCSS('outline-style', 'solid');
+  await expect.poll(() => control.evaluate(node => {
+    const style = getComputedStyle(node);
+    const width = parseFloat(style.outlineWidth);
+    const margin = Math.max(0, width + parseFloat(style.outlineOffset));
+    const box = node.getBoundingClientRect();
+    return width > 0 && style.outlineColor !== 'rgba(0, 0, 0, 0)' &&
+      box.left >= margin && box.right <= innerWidth - margin &&
+      box.top >= margin && box.bottom <= innerHeight - margin &&
+      [0.1, 0.9].every(y => node.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height * y)));
+  })).toBe(true);
+  await control.page().screenshot({ path: test.info().outputPath(name), animations: 'disabled', scale: 'css' });
+}
+
 async function checkOverviewKeyboard(page: Page, summary: Locator, screenshot: string) {
   const dialog = page.getByRole('dialog');
   const full = dialog.getByRole('button', { name: 'Full details', exact: true });
@@ -79,10 +96,9 @@ async function checkOverviewKeyboard(page: Page, summary: Locator, screenshot: s
   await revealReading(page, reading);
   await page.screenshot({ path: screenshot, animations: 'disabled', scale: 'css' });
   await page.keyboard.press('Home');
-  await expect(back).toBeFocused();
+  await captureReturnFocus(back, 'overview-back.png');
   await page.keyboard.press('Enter');
-  await expect(full).toBeFocused();
-  await expect(full).toBeInViewport({ ratio: 1 });
+  await captureReturnFocus(full, 'inspector-return.png');
 }
 
 const modes = [
