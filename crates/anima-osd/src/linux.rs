@@ -37,7 +37,12 @@ enum Command {
     /// Read local monitoring/link process state and service-namespace root mount state.
     Diagnostics,
     /// Check this machine once and print what is wrong as JSON. Needs root; changes nothing.
-    Check,
+    Check {
+        /// Print the identifier and the state of each check only: the part that may leave this
+        /// machine.
+        #[arg(long)]
+        states: bool,
+    },
     /// Start or recover a persistent diagnostic operation by request UUID.
     JobStart { request_id: uuid::Uuid },
     /// Observe an operation by its original request UUID.
@@ -109,7 +114,7 @@ async fn execute(arguments: Arguments) -> Result<(), Error> {
             )
             .await
         }
-        Command::Check => check::run().await,
+        Command::Check { states } => check::run(states).await,
         Command::Status => client::request(&arguments.socket, protocol::Operation::Status).await,
         Command::Diagnostics => {
             client::request(&arguments.socket, protocol::Operation::Diagnostics).await

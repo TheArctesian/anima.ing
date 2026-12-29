@@ -10,8 +10,8 @@ use daemon_core::{
     inventory::Inventory,
     readings::Drive,
     wire::{
-        BatchOsUpdate, BatchUpdate, ContainerUsageBatch, DaemonBuild, KeepAwakeMode,
-        KeepAwakeState, Updater,
+        BatchMachineCheck, BatchOsUpdate, BatchUpdate, ContainerUsageBatch, DaemonBuild,
+        KeepAwakeMode, KeepAwakeState, Updater,
     },
     wire::{
         RefusalCode, SessionReferences, SessionReferencesReceipt, SignIns, SignInsReceipt,
@@ -31,6 +31,7 @@ use crate::{
         agent_threads, agent_usage,
         devices::{self, Distribution, MetricsSource, network::NetworkInterface},
         events::{self, ActorKind, Bus, NewEvent, Severity, Source},
+        machine_checks,
         metrics::{
             Battery, Gpu,
             ingest::{Error, need_gone, store},
@@ -73,8 +74,9 @@ pub(super) struct Push<'a> {
     pub(super) daemon_build: Option<&'a DaemonBuild>,
     /// The `update` member; `None` from a daemon that cannot update itself (ROL-044).
     pub(super) update: Option<&'a BatchUpdate>,
-    /// The `osUpdate` member; `None`: the daemon has no report of Anima OS (R-905).
-    pub(super) os_update: Option<&'a BatchOsUpdate>,
+    /// The `osUpdate` and `machineCheck` members; `None`: the daemon has no such report of Anima OS
+    /// (R-905, AOS-048).
+    pub(super) os_reports: (Option<&'a BatchOsUpdate>, Option<&'a BatchMachineCheck>),
     /// The `keepAwake` member; `None` from a daemon that does not take the setting (K8 Section 15).
     pub(super) keep_awake: Option<KeepAwakeState>,
     /// `None`: nothing new; `Some`: its state and session days are stored (R-135, AIS-020).
@@ -285,7 +287,9 @@ async fn record_daemon(
 ) -> Result<rollout::push::CheckNote, Error> {
     store::record_version(&mut *tx, push.device, push.daemon_version, now).await?;
     store::build::record(&mut *tx, push.device, push.daemon_build, now).await?;
-    os_updates::record_report(&mut *tx, push.device, push.os_update, now).await?;
+    let (update, checks) = push.os_reports;
+    os_updates::record_report(&mut *tx, push.device, update, now).await?;
+    machine_checks::record(&mut *tx, push.device, checks, now).await?;
     let note = rollout::push::record_batch(tx, (bus, now), (push.device, push.name), arrival(push))
         .await?;
     Ok(note)

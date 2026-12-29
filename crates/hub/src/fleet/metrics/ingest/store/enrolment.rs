@@ -43,6 +43,7 @@ pub(in crate::fleet::metrics::ingest) async fn replace_token(
     crate::fleet::agent_threads::remote::clear_offers(conn, device).await?;
     crate::work::jobs::invalidate_application_configuration(conn, device).await?;
     crate::fleet::os_updates::forget_report(conn, device).await?;
+    crate::fleet::machine_checks::forget(conn, device).await?;
     Ok(needed.unwrap_or(false))
 }
 
@@ -62,6 +63,7 @@ pub(in crate::fleet::metrics::ingest) async fn revoke(
     crate::fleet::agent_threads::remote::clear_offers(conn, device).await?;
     crate::work::jobs::invalidate_application_configuration(conn, device).await?;
     crate::fleet::os_updates::forget_report(conn, device).await?;
+    crate::fleet::machine_checks::forget(conn, device).await?;
     Ok(deleted.rows_affected() > 0)
 }
 

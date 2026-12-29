@@ -9,9 +9,9 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::{
-    BatchAgentUsage, BatchBattery, BatchInterface, BatchInventory, BatchKeys, BatchOsUpdate,
-    BatchUpdate, ContainerUsageBatch, DaemonBuild, KeyVersion, SessionReferences, SignIns,
-    ThreadSummaries,
+    BatchAgentUsage, BatchBattery, BatchInterface, BatchInventory, BatchKeys, BatchMachineCheck,
+    BatchOsUpdate, BatchUpdate, ContainerUsageBatch, DaemonBuild, KeyVersion, SessionReferences,
+    SignIns, ThreadSummaries,
 };
 use crate::hardware::Hardware;
 use crate::points::{Point, SeriesKey};
@@ -124,6 +124,14 @@ pub struct Batch {
     /// `anima_os` sends it; a hub older than R-905 ignores it.
     #[serde(rename = "osUpdate", default, skip_serializing_if = "Option::is_none")]
     pub os_update: Option<BatchOsUpdate>,
+    /// The newest "Check this machine" of Anima OS, as identifiers and states only (K8 Section 4,
+    /// AOS-048). Only a daemon whose updater is `anima_os` sends it; an older hub ignores it.
+    #[serde(
+        rename = "machineCheck",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub machine_check: Option<BatchMachineCheck>,
     /// What the daemon does about the sleep of the computer, in each batch (K8 Section 15). A
     /// daemon that does not take the setting never sends it.
     #[serde(
@@ -290,6 +298,7 @@ impl Batch {
             keys: None,
             update: None,
             os_update: None,
+            machine_check: None,
             keep_awake: None,
         }
     }

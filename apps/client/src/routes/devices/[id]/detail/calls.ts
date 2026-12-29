@@ -4,6 +4,7 @@ import { checksApi } from '$lib/checks/api';
 import { agentTermsApi, type AgentTermsApi } from '$lib/code/terms/api';
 import { devicesApi } from '$lib/devices/client';
 import { keepAwakeCalls } from '$lib/devices/keep-awake/api';
+import { machineCheckRead, type ReadMachineCheck } from '$lib/devices/machine-check/api';
 import { machineWorkApi, type MachineWorkCalls } from '$lib/devices/work/api';
 import { screenSharingCalls } from '$lib/devices/screen-sharing/calls';
 import type { Hub, HubResult } from '$lib/hub/hub';
@@ -21,6 +22,7 @@ export interface DetailCalls {
   readonly onDelete: () => Promise<HubResult<unknown>>;
   readonly work: MachineWorkCalls;
   readonly agentTerms: AgentTermsApi;
+  readonly readMachineCheck: ReadMachineCheck;
   readonly downSince: (checkIds: readonly string[]) => ReturnType<typeof readDownSince>;
 }
 
@@ -34,6 +36,7 @@ export function detailCalls(hub: Hub, detail: Detail, onDeleted: () => void): De
     onDelete: () => detail.deleteDevice(onDeleted),
     work: machineWorkApi(hub),
     agentTerms: agentTermsApi(hub),
+    readMachineCheck: machineCheckRead(hub),
     downSince: (checkIds) => readDownSince(checks.heartbeats, checkIds),
   };
 }

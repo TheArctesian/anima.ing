@@ -32,6 +32,36 @@ struct Report {
     checks: Vec<Check>,
 }
 
+/// What the image gives to the daemon for the hub (K8 `machineCheck`, AOS-048). It has no field
+/// for a reason, so a new check cannot send one by mistake.
+#[derive(Serialize)]
+struct States {
+    schema: u8,
+    checks: Vec<CheckState>,
+}
+
+#[derive(Serialize)]
+struct CheckState {
+    id: &'static str,
+    state: State,
+}
+
+impl From<Report> for States {
+    fn from(report: Report) -> Self {
+        Self {
+            schema: report.schema,
+            checks: report
+                .checks
+                .into_iter()
+                .map(|check| CheckState {
+                    id: check.id,
+                    state: check.state,
+                })
+                .collect(),
+        }
+    }
+}
+
 #[derive(Serialize)]
 struct Check {
     id: &'static str,
@@ -57,13 +87,19 @@ fn help(id: &str) -> String {
     format!("{HELP}{}", id.replace('.', "-"))
 }
 
-pub async fn run() -> Result<(), Error> {
+pub async fn run(states: bool) -> Result<(), Error> {
     if !nix::unistd::Uid::effective().is_root() {
         return Err(Error::Policy(
             "check needs root to read the state of this machine; run: sudo anima-osd check",
         ));
     }
-    println!("{}", serde_json::to_string(&report().await)?);
+    let report = report().await;
+    let text = if states {
+        serde_json::to_string(&States::from(report))?
+    } else {
+        serde_json::to_string(&report)?
+    };
+    println!("{text}");
     Ok(())
 }
 
@@ -114,8 +150,21 @@ fn property<'a>(text: &'a str, key: &str) -> Option<&'a str> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Check, Finding};
+    use super::{Check, Finding, Report, SCHEMA, States};
     use serde_json::json;
+
+    #[test]
+    fn aos_048_the_part_for_the_hub_has_identifiers_and_states_only() {
+        let finding = Finding::problem("A reason stays on this machine.");
+        let report = Report {
+            schema: SCHEMA,
+            checks: vec![Check::new("os.docker", "Docker", finding)],
+        };
+        assert_eq!(
+            serde_json::to_value(States::from(report)).unwrap(),
+            json!({ "schema": 1, "checks": [{ "id": "os.docker", "state": "problem" }] })
+        );
+    }
 
     #[test]
     fn a_result_carries_its_identifier_state_reason_and_the_help_link_of_that_identifier() {

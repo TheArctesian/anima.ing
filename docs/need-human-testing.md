@@ -15298,5 +15298,11 @@ container has no Anima OS service, so no test read a real Docker, watchdog, priv
    not run, a container has a fault, or Anima cannot read the containers), or it gives the number of stopped containers. If Docker is OK
    there and the device page says that the Docker socket is restricted, the image is older than H348: do HT-032, part H351.
 7. Lock the console during a check, and unlock it. Expected: the report is gone.
+8. Use a hub of this change. Two minutes after the start of the computer, open its page in Anima, then Device details. Expected: the card
+   "Machine check" shows the same states as the console, with no reason, and the time of the check.
+9. Stop Docker as in step 4 and wait 11 minutes. Expected: Docker is a problem on the card, in `anima device get <name>` and in the MCP
+   tool `anima_device_get`. Start Docker again.
+10. Turn the computer off for 31 minutes. Expected: the card says "Out of date", and no line says OK.
+11. Open the page of this computer with a hub or an app that is older than this change. Expected: the page works and has no card.
 
 Result: Open.

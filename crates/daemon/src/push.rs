@@ -85,6 +85,9 @@ pub enum Event {
     /// The newest report of the updater of Anima OS, or none when its status cannot be read
     /// (K8 Section 4 `osUpdate`, R-905).
     OsUpdate(Option<daemon_core::wire::BatchOsUpdate>),
+    /// The newest checks of this machine, or none when its image gives none (K8 Section 4
+    /// `machineCheck`, AOS-048).
+    MachineCheck(Option<daemon_core::wire::BatchMachineCheck>),
 }
 
 /// Everything the pusher keeps between pushes.
@@ -139,9 +142,9 @@ pub struct Pusher {
     keep_awake: crate::keep_awake::Exchange,
     /// How this machine replaces the program, from its distribution (R-897, AOS-030).
     updater: daemon_core::wire::Updater,
-    /// The newest report of the updater of Anima OS, in each batch of an `anima_os` daemon until
-    /// a batch with it is `MALFORMED` (K8 Section 4, R-905).
-    os_update: Option<daemon_core::wire::BatchOsUpdate>,
+    /// The newest reports of the Anima OS image, in each batch of an `anima_os` daemon until a
+    /// batch with them is `MALFORMED` (K8 Section 4, R-905, AOS-048).
+    os_reports: batch::OsReports,
 }
 
 impl Pusher {
@@ -182,7 +185,7 @@ impl Pusher {
             updates: None,
             keep_awake: crate::keep_awake::Exchange::default(),
             updater: daemon_core::wire::Updater::None,
-            os_update: None,
+            os_reports: batch::OsReports::default(),
         }
     }
 
@@ -208,7 +211,8 @@ impl Pusher {
             Event::Inventory(inventory) => self.announced.inventory = Some(inventory),
             Event::Hardware(hardware) => self.announced.hardware = Some(hardware),
             Event::Containers(sample) => self.replace_containers(sample),
-            Event::OsUpdate(report) => self.os_update = report,
+            Event::OsUpdate(report) => self.os_reports.update = report,
+            Event::MachineCheck(report) => self.os_reports.checks = report,
             Event::Distribution(id) => self.announce_distribution(id),
             Event::AgentUsage(report) => self.usage.take(report),
             #[cfg(unix)]

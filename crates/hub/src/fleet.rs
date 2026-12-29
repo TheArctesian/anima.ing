@@ -13,6 +13,7 @@ pub mod credentials;
 pub mod devices;
 pub mod events;
 pub mod link;
+pub mod machine_checks;
 pub mod maintenance;
 pub mod metrics;
 pub mod notifications;

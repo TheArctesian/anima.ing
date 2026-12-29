@@ -147,7 +147,7 @@ async fn push(
         daemon_version: accepted.daemon_version.as_deref(),
         daemon_build: accepted.daemon_build.as_ref(),
         update: accepted.update.as_ref(),
-        os_update: accepted.os_update.as_ref(),
+        os_reports: (accepted.os_update.as_ref(), accepted.machine_check.as_ref()),
         keep_awake: accepted.keep_awake,
         agent_usage: accepted.agent_usage.as_ref(),
         agent_threads,

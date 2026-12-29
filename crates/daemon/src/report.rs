@@ -100,8 +100,15 @@ pub fn grok_limit_unread(error: &dyn std::error::Error) {
 /// The status of Anima OS could not be read: the batches go without the report (R-905). The
 /// error has a fixed text, never the device's words (LOG-007).
 #[cfg(target_os = "linux")]
-pub fn os_update_unreadable(error: &crate::readers::os_update::Unreadable) {
+pub fn os_update_unreadable(error: &crate::readers::os_socket::Unreadable) {
     tracing::warn!(%error, "the batches go without the report of Anima OS until a read works");
+}
+
+/// The checks of this machine could not be read: the batches keep the report before, which the hub
+/// marks as out of date (AOS-048). The error has a fixed text (LOG-007).
+#[cfg(target_os = "linux")]
+pub fn machine_check_unreadable(error: &crate::readers::os_socket::Unreadable) {
+    tracing::warn!(%error, "the checks of this machine wait for the next read");
 }
 
 pub fn agent_usage_read_failed() {

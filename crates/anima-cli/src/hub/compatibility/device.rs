@@ -7,7 +7,10 @@ use serde_json::{Value, json};
 use super::legacy_required;
 use crate::{
     daemons::documents::{DaemonStatus, LegacyDaemonStatus, daemon_status, legacy_daemon_status},
-    devices::documents::{DeviceGet, LegacyDeviceGet, device_get, legacy_device_get},
+    devices::documents::{
+        DeviceGet, DeviceMachineCheck, LegacyDeviceGet, device_get, device_machine_check,
+        legacy_device_get,
+    },
     hub::{Hub, HubError, answer, encode},
 };
 
@@ -45,6 +48,25 @@ impl Hub {
             return serde_json::from_value(older).map_err(|_| HubError::Malformed { status });
         }
         answer::read(status, &bytes)
+    }
+
+    /// The machine check of a device (AOS-048); `None` also from a hub that does not know it.
+    pub(crate) async fn read_machine_check(
+        &self,
+        id: String,
+    ) -> Result<Option<device_machine_check::DeviceMachineCheckDeviceMachineCheck>, HubError> {
+        let body =
+            <DeviceMachineCheck as GraphQLQuery>::build_query(device_machine_check::Variables {
+                id,
+            });
+        let (status, bytes) = self.post(encode(&body)).await?;
+        if legacy_required(status, &bytes, true, |message| {
+            message == r#"Unknown field "machineCheck" on type "Device"."#
+        }) {
+            return Ok(None);
+        }
+        let answer: device_machine_check::ResponseData = answer::read(status, &bytes)?;
+        Ok(answer.device.and_then(|device| device.machine_check))
     }
 
     pub(crate) async fn read_daemon_status(

@@ -7,6 +7,7 @@ use crate::kit::fake_hub::{FakeHub, data};
 mod batteries;
 mod get;
 mod keep_awake;
+mod machine_check;
 mod os_update;
 mod problems;
 

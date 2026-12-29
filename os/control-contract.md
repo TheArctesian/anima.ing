@@ -83,8 +83,9 @@ The diagnostic adapter uses the controller when enabled. The service's retained 
 
 `anima-osd check` checks the machine one time and writes one JSON object. It is a command, not a socket operation: the
 socket service is unprivileged and cannot read Docker, the private link or the workspaces. The command needs root and
-refuses other accounts. The console runs it as the operation `machine-check` after the owner unlocks the session. No hub
-function and no MCP tool reads it (OD-AOS23 of [the proposal](../docs/proposals/spare-computer-os.md)).
+refuses other accounts. The console runs it as the operation `machine-check` after the owner unlocks the session. The
+reasons stay on this machine: `anima-osd check --states` gives the identifiers and the states only, and only that part goes to the hub
+(R-NEW-machinecheck, OD-AOS23 of [the proposal](../docs/proposals/spare-computer-os.md)).
 
 ```json
 {"schema":1,"checks":[{"id":"os.docker","title":"Docker","state":"problem",
@@ -99,6 +100,12 @@ function and no MCP tool reads it (OD-AOS23 of [the proposal](../docs/proposals/
 - `reason` is one line of fixed words, with counts and sizes. It never holds the output of a program, a name, an address, a
   path of a user or a credential. The agent sign-in check reads the type and the size of a sign-in file and does not open it.
 - `help` is made from `id`. The address is the support page; its text for each identifier is not written yet.
+
+`anima-osd check --states` prints `{"schema":1,"checks":[{"id":"os.docker","state":"problem"}]}`. The root-owned socket
+`/run/anima-machine-check.sock` (`os/modules/machine-check.nix`), of the group of the daemon, runs it for each connection and takes no
+request. The daemon reads it one minute after its start and then each 10 minutes, and sends it as `machineCheck` of
+[K8](../contracts/daemon-push.md) Section 4. A new identifier goes into three lists: `check.rs` of `anima-osd`, `MachineCheckId` of
+`daemon-core`, and the titles of the hub (`fleet/machine_checks/model.rs`). Until the last two have it, the hub shows it as unknown.
 
 The command changes nothing. It asks Docker only when Docker runs, because systemd would start a stopped Docker for the
 question. Each program has a fixed path, a cleared environment, a limit on its output and at most ten seconds. The exit code is 0 when the report is complete, also when it holds a problem.

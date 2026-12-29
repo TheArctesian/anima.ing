@@ -77,6 +77,11 @@ its limits are details that the task chose; they go to the operator as a questio
 It is an optional member: a hub older than R-911 ignores it, and a daemon older than R-911 sends none, so the change
 needs no new version of this contract.
 
+The `machineCheck` member of Section 4 was added by R-NEW-machinecheck (operator, 2026-12-29; OD-AOS23; CON-001; AOS-048; task OS3-R30
+of [spare-computer-os.md](../docs/proposals/spare-computer-os.md)). It is optional: a hub older than this change ignores it, and an
+image or a daemon older than this change sends none, so the change needs no new version of this contract. The hub answers it with no
+instruction.
+
 The `keepAwake` members of Section 4 and of `Accepted` (Section 15) were added by R-939 (operator, 2026-12-24;
 CON-001). They are optional: a hub older than this change ignores the member of the batch, and a daemon that does not send
 it gets none in the answer, so the change needs no new version of this contract.
@@ -709,6 +714,31 @@ Request:
     read the status. A member that breaks one of these rules makes the batch `MALFORMED`; the daemon sends only
     values that pass them. After `MALFORMED` it leaves the report out until its next read gives a changed status, or
     for at most 15 minutes. The daemon reads the status each minute.
+- `machineCheck`: optional (R-NEW-machinecheck; AOS-048). The newest "Check this machine" of Anima OS, in each batch. Only a daemon that
+  sends `daemonBuild.updater` `anima_os` sends it; from each other daemon, and in a batch with no `daemonBuild`, it makes the batch
+  `MALFORMED`. The daemon reads it from the root-owned socket `/run/anima-machine-check.sock` of its group, which gives the output of the
+  fixed command `anima-osd check --states` and takes no request.
+
+  ```json
+  { "machineCheck": { "checkedAt": 1797478200, "checks": [
+      { "id": "os.docker", "state": "problem" }, { "id": "os.disk", "state": "ok" },
+      { "id": "os.clock", "state": "could_not_check" } ] } }
+  ```
+
+  - **Privacy limit.** The member holds an identifier and a state for each check, and one time. It never holds the reason of a check, a
+    count, a name, an address, a path, the output of a program or other text of the device. The command leaves the reason out before the
+    daemon reads it. The daemon and the hub each read `id` and `state` as a word of a fixed list, so no other text goes further, into
+    the database, a log or K1. A different value needs a new ruling.
+  - `checkedAt`: required, when the daemon read the checks, in unix seconds by the clock of the device, from 0 to the end of the year 9999.
+  - `checks`: required, 1 to 32 entries.
+  - `id`: required: `os.docker`, `os.disk`, `os.memory`, `os.network`, `os.private-link`, `os.updates`, `os.workspace-image`,
+    `os.agent-sign-in`, `os.clock` or `os.watchdog` ([control contract](../os/control-contract.md)). No known identifier is there twice.
+    A side that does not know an identifier reads it as `unknown`.
+  - `state`: required: `ok`, `problem` or `could_not_check`. A side that does not know a state reads it as `unknown`. The state of an
+    `unknown` identifier is `unknown`. `unknown` is never healthy.
+  - A member that breaks one of these rules makes the batch `MALFORMED`. After `MALFORMED` the daemon leaves the member out until its
+    next read. It reads the checks one minute after its start and then each 10 minutes. When a read fails, it sends the report before,
+    with its old `checkedAt`. Absent means that the daemon has no report: just after its start, or on an older image.
 - `keys`: optional (R-147). `{ "held": [ { "name", "version" } ] }`: the versions in the daemon's key cache, in
   each batch (Section 9). At most 256 entries, no name twice, each `name` a key name of K-E5 Section 2 and each
   `version` at least 1; any other value makes the batch `MALFORMED`. Absent means a daemon with no key cache: it
@@ -761,6 +791,11 @@ The hub:
   clock and no batch came for the stale time of MET-018, 30 seconds (AOS-046): a daemon that still sends batches is
   never Expected offline. It answers with no instruction: the device decides its own restart (Decision 27). Deleting the
   device deletes its report and its history;
+- with `machineCheck` present, keeps it as the newest report of the device, replacing the one before; with `machineCheck` absent, or
+  when it gives the device a new token or revokes the token, deletes the report. It keeps no history. All `unknown` identifiers are one
+  entry. It serves the report as `Device.machineCheck`, with a title and a help link that it makes from the identifier. When `checkedAt` is
+  more than 30 minutes before the hub's clock, the report is out of date and each state is `OUT_OF_DATE`, never `OK`. The same holds, for as
+  long as the hub keeps it, for a report whose `checkedAt` was more than 60 seconds after the hub's clock when it first came. It answers with no instruction. Deleting the device deletes its report;
 - keeps the `keepAwake.state` of the newest accepted batch, or no state when that batch had none, and whether the
   device hosted applications at that batch (Section 15). `Device.keepAwake` serves the state;
 - with `update` present, keeps it as the update state of the device (Section 8), and forgets it when it gives

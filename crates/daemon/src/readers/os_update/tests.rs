@@ -3,14 +3,15 @@
 use chrono::{DateTime, Utc};
 use tokio::{io::AsyncWriteExt as _, net::UnixListener};
 
-use super::{MOST_BYTES, Unreadable, read};
+use super::{Unreadable, read};
+use crate::readers::os_socket::MOST_BYTES;
 
 fn now() -> DateTime<Utc> {
     DateTime::from_timestamp(1_797_478_800, 0).unwrap()
 }
 
 /// A socket in a new folder that answers one connection with `answer`.
-fn serving(answer: Vec<u8>) -> (tempfile::TempDir, std::path::PathBuf) {
+pub fn serving(answer: Vec<u8>) -> (tempfile::TempDir, std::path::PathBuf) {
     let folder = tempfile::tempdir().unwrap();
     let path = folder.path().join("status.sock");
     let listener = UnixListener::bind(&path).unwrap();
@@ -42,7 +43,7 @@ async fn r_905_a_refused_or_oversized_status_is_unreadable_with_a_fixed_text() {
     let refused = br#"{"ok":false,"error":"The retained update state is invalid at /persist/x"}"#;
     let (_folder, path) = serving(refused.to_vec());
     let error = read(&path, now()).await.unwrap_err();
-    assert!(matches!(error, Unreadable::NoStatus));
+    assert!(matches!(error, Unreadable::NoReport));
     assert!(!error.to_string().contains("persist"));
 
     let large = vec![b' '; usize::try_from(MOST_BYTES).unwrap() + 1];
@@ -55,6 +56,6 @@ async fn r_905_a_refused_or_oversized_status_is_unreadable_with_a_fixed_text() {
     let (_folder, path) = serving(b"not json".to_vec());
     assert!(matches!(
         read(&path, now()).await,
-        Err(Unreadable::NoStatus)
+        Err(Unreadable::NoReport)
     ));
 }

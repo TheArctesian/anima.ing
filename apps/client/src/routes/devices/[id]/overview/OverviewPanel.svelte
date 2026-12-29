@@ -4,6 +4,8 @@
   import CodeReadiness from './CodeReadiness.svelte';
   import OsUpdatePanel from '$lib/os-updates/OsUpdatePanel.svelte';
   import type { OsUpdateCalls } from '$lib/os-updates/api';
+  import MachineCheckCard from '$lib/devices/machine-check/MachineCheckCard.svelte';
+  import type { ReadMachineCheck } from '$lib/devices/machine-check/api';
   import { untrack, type ComponentProps, type Snippet } from 'svelte';
   import { isHubDevice } from '$lib/devices/actions/actions';
   import type { DeviceStatus } from '$lib/devices/card/card';
@@ -66,6 +68,8 @@
     /** Asks the hub what it keeps; the card is drawn only for the hub's own device (HMD-073). */
     readCode?: (() => ReturnType<typeof readiness>) | undefined;
     osUpdates?: OsUpdateCalls | undefined;
+    /** The checks that an Anima OS device makes of itself (AOS-048). */
+    readMachineCheck?: ReadMachineCheck | undefined;
     /** The switch "takes work"; the card is drawn only for a device whose daemon reports (USE-004, USE-008). */
     work?: MachineWorkCalls | undefined;
     /** The terms of the agents; the card is drawn only for a device whose daemon reports (THR-233). */
@@ -77,7 +81,7 @@
   }
 
   let updating = $state(false);
-  const { device, checks, metrics, range, vpn = null, now, clock, onRange, onRetry, onSettings, onConnect, onOpenWeb, onSection, readKept, readCode, osUpdates, work, agentTerms, revealWork = false, checksSummary, checksPending = false, checksNotice, onReviewChecks, readDownSince, onStorage }: Props = $props();
+  const { device, checks, metrics, range, vpn = null, now, clock, onRange, onRetry, onSettings, onConnect, onOpenWeb, onSection, readKept, readCode, osUpdates, readMachineCheck, work, agentTerms, revealWork = false, checksSummary, checksPending = false, checksNotice, onReviewChecks, readDownSince, onStorage }: Props = $props();
   const hub = $derived(isHubDevice(device));
   const workCard = $derived(work !== undefined && !hub && device.metricsSource === 'DAEMON');
   // Read once: a later move of the URL (a range, a tab) leaves the disclosure as the person set it. Without the card
@@ -140,6 +144,7 @@
             daemon={device.metricsSource === 'DAEMON'} stale={device.metricsStale}
             sample={metrics.readings?.at} manage={onSettings} />{/key}
         {/if}
+        {#if readMachineCheck && device.daemonBuild?.updater === 'ANIMA_OS'}<MachineCheckCard read={readMachineCheck} deviceId={device.id} {now} />{/if}
         {#if osUpdates}<OsUpdatePanel onrunning={(value) => { updating = value; }} calls={osUpdates} deviceId={device.id} />{/if}
         {#if hub}
           <!-- HMD-073: the page of the hub asks the account for the figures of its plan; the hub holds none. -->

@@ -125,7 +125,7 @@ async fn r_790_device_get_on_an_older_hub_gives_the_device_without_the_newer_mem
 }
 
 #[tokio::test]
-async fn r_897_device_get_gives_how_the_daemon_program_is_replaced() {
+async fn r_897_aos_048_device_get_gives_the_updater_and_the_checks_of_an_anima_os_device() {
     let hub = hub().await;
     let devices = fixture_devices();
     let id = devices[0]["id"].as_str().expect("an id").to_owned();
@@ -135,7 +135,13 @@ async fn r_897_device_get_gives_how_the_daemon_program_is_replaced() {
         "architecture": "x86_64", "updater": "ANIMA_OS" });
     let web = data(json!({ "device": { "id": id, "name": devices[0]["name"],
         "webInterfaces": [], "webInterfaceSuggestions": [] } }));
-    hub.answer("DeviceGet", device).answer("WebList", web);
+    let report = json!({ "checkedAt": "2026-12-29T09:00:00+00:00", "outOfDate": true,
+        "checks": [{ "id": "os.disk", "title": "Disk", "state": "OUT_OF_DATE",
+            "help": "https://www.anima.ing/support#os-disk" }] });
+    let checks = data(json!({ "device": { "machineCheck": report } }));
+    hub.answer("DeviceGet", device)
+        .answer("DeviceMachineCheck", checks)
+        .answer("WebList", web);
     let desk = Desk::new();
     let (mut session, _) = desk.start(&hub, LOGIN_TOKEN, &[]).await;
     let short = session
@@ -145,6 +151,7 @@ async fn r_897_device_get_gives_how_the_daemon_program_is_replaced() {
     let build = &short["structuredContent"]["device"]["daemonBuild"];
     assert_eq!(build["updater"], "ANIMA_OS", "in the short answer: {short}");
     assert_eq!(build["versionKnown"], false);
+    assert_eq!(short["structuredContent"]["device"]["machineCheck"], report);
     session.finish().await;
 }
 

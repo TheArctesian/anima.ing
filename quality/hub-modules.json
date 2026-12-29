@@ -99,7 +99,8 @@
       "artifacts",
       "checkout",
       "rollout",
-      "os_updates"
+      "os_updates",
+      "machine_checks"
     ],
     "notifications": [
       "events",
@@ -258,6 +259,9 @@
       "devices",
       "events",
       "ssh"
+    ],
+    "machine_checks": [
+      "devices"
     ]
   },
   "graphql": {
@@ -269,7 +273,8 @@
       "trust",
       "web_interfaces",
       "rollout",
-      "os_updates"
+      "os_updates",
+      "machine_checks"
     ],
     "checks": [
       "access",

@@ -1,4 +1,5 @@
 pub mod battery;
+pub mod machine_check;
 
 use super::documents::{device_get, device_list};
 use super::list::{Query, fetch};
@@ -36,8 +37,14 @@ impl GetArgs {
         let serialised = serde_json::to_value(&device).map_err(|error| Failure::Write {
             reason: error.to_string(),
         })?;
-        let shown = battery::with_charges(serialised, &charges);
-        invocation.output.data(&shown, |_| table(&device, &charges))
+        let checks = machine_check::read(&hub, &device).await?;
+        let shown = machine_check::with_checks(
+            battery::with_charges(serialised, &charges),
+            checks.as_ref(),
+        );
+        invocation
+            .output
+            .data(&shown, |_| table(&device, &charges, checks.as_ref()))
     }
 }
 
@@ -96,7 +103,11 @@ pub async fn resolve(hub: &Hub, device: &str) -> Result<String, Failure> {
     }
 }
 
-fn table(device: &device_get::DeviceGetDevice, charges: &[Option<f64>]) -> Table {
+fn table(
+    device: &device_get::DeviceGetDevice,
+    charges: &[Option<f64>],
+    checks: Option<&machine_check::Report>,
+) -> Table {
     let mut table = Table::record();
     table.pair("Name", device.name.as_str());
     table.pair("ID", device.id.as_str());
@@ -123,6 +134,7 @@ fn table(device: &device_get::DeviceGetDevice, charges: &[Option<f64>]) -> Table
         crate::daemons::build::rows(&mut table, device.daemon_version.as_deref(), build.as_ref());
     }
     os_update_rows(&mut table, device);
+    machine_check::rows(&mut table, checks);
     if let Some(need) = &device.daemon_need {
         let words = crate::daemons::need::need_words(&enum_name(need));
         table.pair("Daemon needs", Cell::toned(words, Tone::Bad));

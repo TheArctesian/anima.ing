@@ -10847,3 +10847,23 @@ merge (WKS-034), so D-23 and R-100 do not change; the cases in which Full auto s
 
 It does not decide: the approval of WKS-001 to WKS-043, the start of a task, or a change of a contract (CON-001). The security read of
 unattended work stays (THR-285).
+
+## R-NEW-machinecheck — The hub gets the checks of an Anima OS device, as identifiers, states and a time
+
+Operator, 2026-12-29, first-hand in the chat of the session that gave out OS3-R30, on OD-AOS23 of
+[spare-computer-os.md](proposals/spare-computer-os.md). The question: "May your servers send check names, results and times to
+your hub, so the app can show them?" The operator wrote: "yes"
+
+It decides, as the ruling of CON-001 for these changes:
+
+- K8: the daemon of Anima OS sends the member `machineCheck`: the identifier and the state of each check of "Check this machine",
+  and the time of the checks. The device sends no reason, name, address, path or other text of its own.
+- K1: `Device.machineCheck`, a read. The `anima` command, the read-only MCP tool and the device page show it (CMD-030). The hub makes the
+  title and the help link from the identifier. The row of OD-AOS23 named the console, the device page, the API and the MCP tool.
+- K2 and K3: the table and the domain that keep the newest report of each device.
+
+The session chose, and the operator can change it: the device checks itself each 10 minutes; a report older than 30 minutes is out of
+date and shows no OK; no history is kept; and no notification is sent.
+
+It does not decide: to send a reason or a log to the hub, a notification for a problem, a repair from the device page, a merge or a
+deployment.
