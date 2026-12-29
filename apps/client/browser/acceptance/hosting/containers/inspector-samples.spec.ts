@@ -69,7 +69,15 @@ async function captureReturnFocus(control: Locator, name: string) {
     const width = parseFloat(style.outlineWidth);
     const margin = Math.max(0, width + parseFloat(style.outlineOffset));
     const box = node.getBoundingClientRect();
-    return width > 0 && style.outlineColor !== 'rgba(0, 0, 0, 0)' &&
+    // Resolve the inherited token in the same colour format as the computed outline.
+    const probe = document.createElement('span');
+    probe.hidden = true;
+    probe.style.color = 'var(--focus-ring)';
+    probe.style.backgroundColor = 'transparent';
+    node.append(probe);
+    const { color, backgroundColor } = getComputedStyle(probe);
+    probe.remove();
+    return width > 0 && style.outlineColor === color && color !== backgroundColor &&
       box.left >= margin && box.right <= innerWidth - margin &&
       box.top >= margin && box.bottom <= innerHeight - margin &&
       [0.1, 0.9].every(y => node.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height * y)));
