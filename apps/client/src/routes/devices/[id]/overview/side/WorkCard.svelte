@@ -30,7 +30,18 @@
   });
 
   onMount(() => {
-    if (reveal) heading?.focus();
+    if (!reveal || !heading) return;
+    const title = heading;
+    title.focus();
+    // The details section may still be expanding when the fragment receives focus.
+    const frame = requestAnimationFrame(() => {
+      if (document.activeElement !== title) return;
+      const rect = title.getBoundingClientRect();
+      if (rect.top < 0 || rect.bottom > window.innerHeight) {
+        title.scrollIntoView({ block: 'center', behavior: 'instant' });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
   });
 </script>
 
