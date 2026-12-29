@@ -138,7 +138,7 @@ window.AnimaDrives = (() => {
       if (cover === 'protected') return ['good', 'One system drive may fail', 'Anima OS and app data are on two drives. Data drives are separate: if one fails, what is on it is lost.'];
       if (cover === 'degraded') return ['down', 'A drive is missing', 'Your data is on the drive that is left. If that one fails too, you lose it.'];
       if (cover === 'converting') return ['warning', 'You can still lose data', 'The second copy is not finished. Until then, a failed drive can lose what is on it.'];
-      if (cover === 'none') return ['warning', 'A failed drive loses what is on it', 'Each drive holds the only copy of its data. Keep another copy of anything you need.'];
+      if (cover === 'none') return ['warning', 'A failed drive loses what is on it', 'No drive holds a copy of another. Keep another copy of anything you need.'];
       return ['warning', 'Expect a failed drive to lose what is on it', 'Anima OS cannot confirm a second copy of your data. Keep another copy of anything you need.'];
     }
 

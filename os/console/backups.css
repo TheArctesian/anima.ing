@@ -1,0 +1,28 @@
+/* The Backups page. The grid, cards and tones come from home.css. */
+#anima-console .backup-state{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;margin-block:1rem .5rem}
+#anima-console .backup-state>div{flex:1 1 24rem;min-width:0}
+#anima-console .backup-state strong{display:flex;align-items:center;gap:.625rem;font-size:var(--text-lg);font-weight:400}
+#anima-console .backup-state p,#anima-console [data-home-backups] p{margin:.375rem 0 0}
+#anima-console [data-home-backups] strong{display:flex;align-items:center;gap:.5rem}
+#anima-console .backup-grid{grid-template-rows:auto;grid-template-areas:"main side"}
+#anima-console .backup-grid .row .value{display:flex;align-items:center;gap:.5rem}
+#anima-console .backup-grid .row .value .dot{align-self:center}
+#anima-console .backup-place strong{display:block;overflow-wrap:anywhere}
+#anima-console .backup-place .actions{margin-top:.5rem}
+#anima-console .backup-place+*{margin-top:.875rem;padding-top:.875rem;border-top:var(--border-thin) solid var(--border-subtle)}
+#anima-console .recovery-key{display:grid;grid-template-columns:repeat(auto-fit,minmax(6rem,1fr));gap:.5rem;margin:0 0 1rem;padding:0;list-style:none;user-select:none}
+#anima-console .recovery-key li{padding:.625rem .5rem;background:var(--surface-sunken);border:1px solid var(--border-strong);border-radius:var(--radius-md);font:500 1.25rem/1.4 var(--font-mono);letter-spacing:.08em;text-align:center}
+#anima-console .recovery-key:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+#anima-console .dialog .backup-list .actions{position:static;margin:0;padding:0;background:none}
+#anima-console .page-top:has(>.actions){flex-wrap:wrap}
+#anima-console [data-not-covered] .hint{margin-top:.875rem}
+#anima-console .backup-path{overflow-wrap:anywhere}
+#anima-console .dialog .backup-again{position:static;justify-content:flex-start;margin:.75rem 0 0;padding:0;background:none}
+#anima-console .dialog .backup-browse{position:static;justify-content:flex-start;margin:0;padding:0}
+@media(max-width:900px),(orientation:portrait){#anima-console .backup-grid{grid-template-areas:"main" "side"}}
+@media(max-width:650px){#anima-console .backup-actions{display:grid;grid-template-columns:1fr 1fr;width:100%}
+ #anima-console .backup-actions [data-action=backup-run],#anima-console .backup-actions>:only-child{grid-column:1/-1}}
+#anima-console .dialog form[id^=backup-] .reveal-password{justify-content:flex-start;gap:.625rem;min-height:44px;margin-top:0}
+#anima-console .dialog form[id^=backup-] .reveal-password input{flex:none;width:1.25rem;height:1.25rem;min-width:0;min-height:0;margin:0;padding:0}
+#anima-console .backup-more{margin-top:.875rem}
+#anima-console .backup-more p{margin:0 0 .5rem}

@@ -33,7 +33,7 @@ Chrome and IBM Plex from the OS's pinned Nixpkgs. Its
 `os-console-presentation` artifact contains the synthetic screenshots and
 results produced before the workflow step finished.
 
-The runner captures all six destinations at 1280×800, 800×600, 640×480, 800×1280 and 1920×1080. Activity checks cover service timestamps, the local account and action outcome, escaping account labels, incomplete history, the link to diagnostics and clearing the page on lock. The Needs you checks cover the Overview link, workspace identity, incomplete observations and a cleared request count. The 320px check covers icon names, tooltips, touch target height and a long unbroken network name. The runner also checks sign-in, Settings back focus, Wi-Fi scan and connection behavior, update progress across navigation and completed motion cleanup. Lock checks open Storage during a navigation transition, then verify that the lock clears both pages immediately and that unlock reloads the selected page. Motion checks exercise hero reversal, screen-off without particle rendering, inert dialog exit with focus return, and a crossfade between two synthetic resource samples. `results.json` records the fixture scope and typography. Appliance, accessibility, real-account and hardware acceptance use separate checks.
+The runner captures all seven destinations at 1280×800, 800×600, 640×480, 800×1280 and 1920×1080. Activity checks cover service timestamps, the local account and action outcome, escaping account labels, incomplete history, the link to diagnostics and clearing the page on lock. The Needs you checks cover the Overview link, workspace identity, incomplete observations and a cleared request count. The 320px check covers icon names, tooltips, touch target height and a long unbroken network name. The runner also checks sign-in, Settings back focus, Wi-Fi scan and connection behavior, update progress across navigation and completed motion cleanup. Lock checks open Storage during a navigation transition, then verify that the lock clears both pages immediately and that unlock reloads the selected page. Motion checks exercise hero reversal, screen-off without particle rendering, inert dialog exit with focus return, and a crossfade between two synthetic resource samples. `results.json` records the fixture scope and typography. Appliance, accessibility, real-account and hardware acceptance use separate checks.
 
 `ANIMA_UI_SOURCE` may point to a captured earlier console directory for a before/after behavioral comparison without editing the checkout. `fixture.js` is test-only and is never copied into the appliance console package.
 
@@ -51,6 +51,15 @@ transfer locks the console during progress and checks that unlock reads
 the existing operation through staging without resubmitting the download.
 
 Display settings use two synthetic outputs with distinct orientations. The browser checks the initial value, selection focus, exact preview target, and the form after keeping or reverting a preview.
+
+The Backups checks (`backups.mjs`) use a synthetic backup program
+(`backups-fixture.js`) that answers with the samples of `crates/anima-os-backup`,
+moved to the present, with a nearly full drive where a copy did not fit. It refuses unknown arguments and a second copy at the same
+time, as the real one does. The checks cover the words and the one next step of
+each state, a lost key, a place that needs its key again, that only a recent complete copy is green, the whole set-up with real
+key presses, restore, takeover, and failed reads. They search the document, the
+fields, the storage, the address, the console output and a snapshot of the memory
+for a planted recovery key after each way out of its step.
 
 The Home checks (`home.mjs`) run the page for an earlier system, for a quiet
 server and for a busy one (`fixture.busyServer()`). They cover the headline,

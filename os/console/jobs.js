@@ -4,7 +4,7 @@ window.AnimaJobs = (() => {
   const kinds = {
     drive_check: 'Checking a drive', drive_replace: 'Replacing a drive', drive_protect: 'Protecting your drives',
     app_install: 'Installing an app', app_update: 'Updating an app', app_remove: 'Removing an app',
-    os_update: 'Updating Anima OS', backup: 'Making a copy', restore: 'Bringing a copy back', bring_over: 'Bringing files over',
+    os_update: 'Updating Anima OS', backup: 'Backing up', backup_restore: 'Bringing files back', backup_test: 'Testing a backup', backup_cleanup: 'Tidying old copies', restore: 'Bringing a copy back', bring_over: 'Bringing files over',
   };
   const states = {
     running: 'Running', waiting: 'Waiting for you', queued: 'Waiting to start',
@@ -51,9 +51,9 @@ window.AnimaJobs = (() => {
   }
 
   const stopped = ['waiting', 'failed', 'interrupted'];
-  /** The work that needs a person, as one row that goes to it. */
-  function need(part) {
-    const jobs = part?.value?.attention ?? [];
+  /** The work that needs a person, as one row that goes to it. Kinds in told have a row of their own. */
+  function need(part, told = []) {
+    const jobs = (part?.value?.attention ?? []).filter(entry => !told.includes(entry.kind));
     if (!jobs.length) return '';
     const waits = jobs.some(entry => entry.state === 'waiting');
     const title = waits ? (jobs.length === 1 ? 'Some work waits for you' : `${jobs.length} pieces of work need you`)

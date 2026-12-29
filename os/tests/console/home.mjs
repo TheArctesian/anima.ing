@@ -30,7 +30,7 @@ export async function checkHome(tools) {
   await assert(`${text('main [data-not-checked]')} === 'Not checked: backups.'`, 'A good state also says what was not checked');
   await assert(`!document.querySelector('main [data-jobs]') && ${main}.includes('No apps yet')`, 'Without long work the list takes no space');
 
-  await js(`fixture.busyServer(); fixture.home.jobs.value.attention[0].subject = '<img data-untrusted-job>'`);
+  await js(`fixture.useBackups('healthy'); fixture.busyServer(); fixture.home.jobs.value.attention[0].subject = '<img data-untrusted-job>'`);
   const differs = differences(shape(await js('fixture.home')), shape(sample));
   await assert(`${differs.length} === 0`, `The fixture has the shape of the shared home sample: ${differs.join(', ')}`);
   await click('main [data-action=home-refresh]');
@@ -79,7 +79,7 @@ async function checkOneTruth({js, click, assert}) {
   await assert(`${needs}.includes('A coding session waits for you') && ${agents}.includes('One waits for you.') && !${agents}.includes('None waits')`,
     'The need and the agents say the same about a session that waits');
   await assert(`${verdict} === '1 of 2 drives needs watching.' && ${needs}.includes('1 of 2 drives needs watching') && ${needs}.includes('Archive disk · Some spots on it are damaged.') &&
-    ${text('main [data-not-checked]')} === 'Not checked: backups.'`, 'Drive health is one count, and a drive that was read is not called unchecked');
+    !document.querySelector('main [data-not-checked]')`, 'Drive health is one count, and a drive that was read is not called unchecked');
   await assert(`(() => {
     const card = document.querySelector('[data-needs] .card');
     const links = [...card.querySelectorAll('button')];
@@ -92,7 +92,7 @@ async function checkOneTruth({js, click, assert}) {
 
   await js(`fixture.drives.drives.push(fixture.silentDrive); fixture.home.health.value.notChecked.unshift('drive-health'); fixture.attention = {entries: [], complete: true}`);
   await click('main [data-action=home-refresh]');
-  await assert(`${verdict} === '1 of 3 drives needs watching. 1 of 3 drives could not be checked.' && ${text('main [data-not-checked]')} === 'Not checked: the health of 1 of 3 drives, backups.'`,
+  await assert(`${verdict} === '1 of 3 drives needs watching. 1 of 3 drives could not be checked.' && ${text('main [data-not-checked]')} === 'Not checked: the health of 1 of 3 drives.'`,
     'Only the silent drive was not checked');
   await assert(`!${needs}.includes('coding session') && ${agents}.includes('None waits for you.')`, 'Without a waiting session both parts say so');
   await click('nav [data-page=Storage]');

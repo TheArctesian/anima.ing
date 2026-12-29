@@ -5,13 +5,18 @@ window.AnimaHome = (() => {
   const networkLabel = state => state?.devices?.find(d => d.state === 'connected')?.connection || 'No active connection';
   const several = (count, one, many) => count === 1 ? one : `${count} ${many}`;
   // The pages of the shared home shape, by the name this console gives them.
-  const pages = {home: 'Recovery', apps: 'Workloads', drives: 'Storage', agents: 'Activity', updates: 'Updates', jobs: 'Overview', settings: 'Settings'};
+  const pages = {home: 'Recovery', apps: 'Workloads', drives: 'Storage', agents: 'Activity', updates: 'Updates', jobs: 'Overview', backups: 'Backups', settings: 'Settings'};
   const needs = {
     'drive-replace': count => [several(count, 'A drive needs replacing', 'drives need replacing'), 'Copy anything you need off it'],
     'app-trouble': count => [several(count, 'An app has a problem', 'apps have a problem'), 'See what it reports'],
     'drive-watch': count => [several(count, 'A drive needs watching', 'drives need watching'), 'See what was found'],
     'volume-not-mounted': count => [several(count, 'A data drive is not available', 'data drives are not available'), 'Check its cable and power'],
     'space-low': () => ['The system drive is nearly full', 'See what fills it'],
+    'backup-late': () => [AnimaBackupWords.title('late'), 'See what to do'],
+    'backup-failed': () => [AnimaBackupWords.title('failed'), 'See what to do'],
+    'backup-test-failed': () => [AnimaBackupWords.title('test_failed'), 'See what to do'],
+    'backup-incomplete': () => [AnimaBackupWords.title('incomplete'), 'See what to do'],
+    'backup-needs-person': () => [AnimaBackupWords.title('needs_person'), 'See what to do'],
     'update-returned': () => ['The last system update was undone', 'This computer runs the previous system'],
   };
   // These have a live read of their own, which also says how old or incomplete it is.
@@ -56,7 +61,7 @@ window.AnimaHome = (() => {
   function described(entry) {
     const [title, detail] = Object.hasOwn(needs, entry.id) ? needs[entry.id](entry.count) : ['Something needs a look', AnimaJobs.words(entry.id)];
     const page = Object.hasOwn(pages, entry.page) ? pages[entry.page] : 'Recovery';
-    return {title, severity: entry.severity, row: pageLink(page, title, detail)};
+    return {id: entry.id, title, severity: entry.severity, row: pageLink(page, title, detail)};
   }
 
   /** Every need as one row: what is wrong, what to do, one link. Each fact comes from one read only. */
@@ -66,8 +71,9 @@ window.AnimaHome = (() => {
     const drives = (driveCheck?.needs ?? []).map(({title, detail, severity}) => ({title, severity, row: pageLink('Storage', title, detail)}));
     const rank = entry => ['problem', 'warning', 'info'].indexOf(entry.severity);
     const serious = [...drives, ...items].sort((a, b) => rank(a) - rank(b));
+    const copies = items.some(entry => entry.id.startsWith('backup-')) ? ['backup'] : [];
     const rows = [
-      ...serious.map(entry => entry.row), AnimaJobs.need(home?.jobs),
+      ...serious.map(entry => entry.row), AnimaJobs.need(home?.jobs, copies),
       html`<div data-attention-overview>${AnimaActivity.overview()}</div>`,
       admission,
       html`<div data-hardware-overview>${AnimaHardware.overview()}</div>`,
@@ -151,7 +157,7 @@ window.AnimaHome = (() => {
       view.drives}${
       agents(home?.agents, view.accepted)}</div>
       <div class="home-side">${computer(state)}${state?.enrolled ? section({title: 'Remote access', children: connection}) : ''}${
-      section({title: 'Backups', children: html`<div class="card"><strong>Not set up</strong><p>Anima OS cannot make copies of your data yet. Keep another copy of anything you need.</p></div>`})}</div></div>`;
+      section({title: 'Backups', children: AnimaBackupPage.homeCard(home?.backups)})}</div></div>`;
   }
 
   function create({call, supports, changed}) {
