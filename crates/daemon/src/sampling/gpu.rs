@@ -206,6 +206,7 @@ mod tests {
             .collect();
         assert_eq!(kinds, ["gpu_percent", "gpu_memory_bytes"]);
         let announced = announce(&[apple]);
+        assert_eq!(announced[0].name, "GPU");
         assert!(!announced[0].has_vram);
         assert_eq!(announced[0].vendor, WireVendor::Apple);
     }
