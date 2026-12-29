@@ -4,6 +4,7 @@
 mod addresses;
 mod database;
 pub mod entry;
+mod environment;
 mod example;
 mod fields;
 mod file;
@@ -21,6 +22,7 @@ mod sign_in;
 #[cfg(test)]
 mod tests;
 
+pub use environment::environment_file;
 pub use folder::{ReadError, read};
 pub use lifecycle::replacements;
 pub use privileges::Privilege;

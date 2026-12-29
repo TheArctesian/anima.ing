@@ -10,12 +10,18 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+anima-applications = { path = "../anima-applications" }
+catalogue = { path = "../catalogue" }
+compose-rules = { path = "../compose-rules" }
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
+uuid.workspace = true
 
-[target.'cfg(target_os = "linux")'.dependencies]
-rustix = { version = "1.1", features = ["fs", "process"] }
+[target.'cfg(unix)'.dependencies]
+getrandom.workspace = true
+rustix = { version = "1.1", features = ["process"] }
+tokio = { workspace = true, features = ["signal"] }
 
-[dev-dependencies]
+[target.'cfg(unix)'.dev-dependencies]
 tempfile.workspace = true

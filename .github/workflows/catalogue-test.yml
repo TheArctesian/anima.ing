@@ -1,0 +1,91 @@
+# The machine test of catalogue entries (HOST-047, task H37): it installs each entry on a runner
+# that GitHub makes for that entry alone, tests it, restarts it and removes it. It is not one of
+# the gates, and it reports only: nothing here writes `last_test` of an entry.
+#
+# It runs each Monday for `main`, and when a person starts it. It holds no secret and can write
+# nothing. No `run` script holds an expression: each value comes in through `env`. Each action is
+# pinned to a commit. A pull request does not start it, because an entry runs programs of others.
+#
+# A job is red for an entry that failed (1) and for one that was not run (2), for example because
+# an image could not be downloaded. The report of each entry gives the difference.
+name: catalogue-test
+
+on:
+  schedule:
+    - cron: "43 4 * * 1"
+  workflow_dispatch:
+    inputs:
+      entries:
+        description: The entries to test, as a JSON list of folder names
+        type: string
+        default: '["vaultwarden","jellyfin"]'
+
+permissions: {}
+
+concurrency:
+  group: catalogue-test-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CARGO_INCREMENTAL: "0"
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the runner, with the entries of this commit in it
+        run: cargo build --locked --package catalogue-runner
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: catalogue-runner
+          path: target/debug/catalogue-runner
+          if-no-files-found: error
+          retention-days: 1
+
+  test:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions: {}
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        entry: ${{ fromJSON(inputs.entries || '["vaultwarden","jellyfin"]') }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: catalogue-runner
+          path: ${{ runner.temp }}/runner
+      - name: Install, test and remove the entry
+        env:
+          ANIMA_DISPOSABLE: "1"
+          ENTRY: ${{ matrix.entry }}
+        run: |
+          set -euo pipefail
+          chmod +x "$RUNNER_TEMP/runner/catalogue-runner"
+          exec "$RUNNER_TEMP/runner/catalogue-runner" "$ENTRY" > "$RUNNER_TEMP/report.json"
+      - name: Write the report to the summary
+        if: always()
+        env:
+          ENTRY: ${{ matrix.entry }}
+        run: |
+          set -euo pipefail
+          touch "$RUNNER_TEMP/report.json"
+          {
+            printf '### %s\n' "$ENTRY"
+            echo '```json'
+            cat "$RUNNER_TEMP/report.json"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: catalogue-test-${{ matrix.entry }}
+          path: ${{ runner.temp }}/report.json
+          if-no-files-found: warn
