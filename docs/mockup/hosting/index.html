@@ -656,6 +656,14 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 </div>
 <figcaption>Frame 27, dark, H129. The Hosting sidebar meets the global sidebar even in a wide window. The page keeps its right gutter. Select the Hosting chevron to reduce its list to icons. The client keeps this choice across sections in the same window. The one Hub notice is closed. See Frame 1 for expanded row controls.</figcaption>
 </figure>
+<figure id="fleet-picker">
+<div class="v2" data-theme="light" style="display:flex; flex-wrap:wrap; width:504px; gap:var(--space-2)">
+  <label class="btn" style="width:228px"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Search"/></svg><input aria-label="Find an application" placeholder="Find an application" style="background:none;border:none;min-width:0"></label>
+  <button class="btn" style="width:160px;justify-content:space-between">All machines <svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Down"/></svg></button>
+  <button class="btn" style="width:100px;justify-content:space-between">Name <svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Down"/></svg></button>
+</div>
+<figcaption>Frame 27, compact filters (HSE-021). With 504 px available in an 800 px window, Search, Machine and Sort share one row. At 768 px Sort moves below Search to keep the machine choice readable.</figcaption>
+</figure>
 <figure>
 <div class="v2" data-theme="light" style="width:1440px; min-height:780px">
 <aside class="side">
@@ -2703,7 +2711,8 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
         <div class="pane-tools"><span class="sec">27b-q4_k_m to pop-os, the best fit</span><span class="grow"></span><button class="btn primary" type="button">Pull</button></div>
       </section>
       <section class="pane" aria-labelledby="sample-community-policy">
-        <div class="pane-head" style="min-height: var(--space-8)"><b id="sample-community-policy" style="color: var(--text)">Community search policy</b><span class="grow"></span><button class="btn" type="button" role="switch" aria-checked="true" aria-labelledby="sample-community-policy">On</button></div>
+        <div class="pane-head" style="min-height: var(--space-8); height: auto; flex-wrap: wrap"><b id="sample-community-policy" style="color: var(--text); flex: 1 1 10em">Community search policy</b><button class="btn" type="button" role="switch" aria-checked="true" aria-labelledby="sample-community-policy">On</button></div>
+        <p role="alert" style="padding: var(--space-2) var(--space-4)">Policy change refused.</p>
         <p class="note" style="padding: var(--space-3) var(--space-4)">Allow searches across public owners on this hub. Only a signed-in operator can change this setting. Search words are sent to Hugging Face.</p>
       </section></div>
     </div></div>
