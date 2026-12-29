@@ -39,7 +39,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients and site operations | Operator: the check in WorkOS that the Apple method is on for the production client (R-702, OD-M10 (a)); HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md. OD-M9 and OD-M10 of mobile-plan.md Section 3 are decided (R-726: the link now, the gateway later as a second path; R-702: Apple on the account page; R-701: "Delete account" in Settings opens the delete page of the site, task M3-11). Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is In progress: it is built in `dev`, and its device acceptance is open. The claim of M5-7 (2026-11-18, branch `mobile/fdroid-plan`) is stale: the branch has 8 commits that are not in `dev` and no commit after 2026-11-18. The operator decides if the claim stays. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Site operations wait for rows 4.4 to 4.8. The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (273)
+## 2. Open decisions (271)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -271,9 +271,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-UND6 | Is a rehearsal an offer or a condition? | Open | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) |
 | OD-UND7 | Where does the data of a rehearsal come from? | Open | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) |
 | OD-UND8 | Can the spike UR8 rent machines on your own cloud account? | Open | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) |
-| OD-WKS1 | Can a workstream merge by itself at some later level? | Open | [proposals/workstreams.md](proposals/workstreams.md) |
 | OD-WKS2 | What is the name? | Open | [proposals/workstreams.md](proposals/workstreams.md) |
-| OD-WKS3 | Can there be a later level at which the lead starts work that you did not accept? | Open | [proposals/workstreams.md](proposals/workstreams.md) |
 | OD-WKS4 | Where is the page? | Open | [proposals/workstreams.md](proposals/workstreams.md) |
 | OD-WKS5 | Do the agents of a workstream share notes other than the brief and the decisions? | Open | [proposals/workstreams.md](proposals/workstreams.md) |
 | OD-WKS6 | Do you want the trial WK0 before anything is built? | Open | [proposals/workstreams.md](proposals/workstreams.md) |
