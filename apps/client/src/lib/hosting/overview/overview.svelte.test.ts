@@ -67,21 +67,39 @@ it('HSE-019: a machine whose containers did not answer is read again from its li
 });
 
 it.each([
-  ['machines', 'Machines online'],
-  ['containers', 'Applications running'],
-  ['routes', 'Routes verified'],
-])('HSE-019: a keyboard retry for %s keeps focus on its total', async (source, heading) => {
-  const routing = fakeCalls([]);
+  ['machines', 'Machines online', 'Machines online 2 1 needs you'],
+  ['containers', 'Applications running', 'Applications running 2 1 needs you'],
+  ['routes', 'Routes verified', 'Routes verified 3 3 need you'],
+])('HSE-019: a keyboard retry for %s keeps focus across a second failure and recovery', async (source, heading, recovered) => {
+  const routing = fakeCalls(ROUTES);
+  const machines = calls.machines;
   const error = { code: 'unreachable', message: 'The hub did not answer.' } as const;
   if (source === 'machines') calls.machines = () => Promise.resolve({ ok: false, error });
   if (source === 'containers') calls.failing = { 'm-nas': 'SSH refused.' };
   if (source === 'routes') routing.listFails = error;
-  await overview([], routing);
-  const retry = [...document.querySelectorAll<HTMLButtonElement>('.concerns button')].find(button => button.textContent === 'Read again');
-  if (!retry) throw new Error('Missing retry action');
-  retry.focus();
-  retry.click();
-  flushSync();
-  expect(document.activeElement?.matches('.figures a')).toBe(true);
-  expect(document.activeElement?.textContent).toContain(heading);
+  await overview(ROUTES, routing);
+  const total = [...document.querySelectorAll('.figures a')].find(link => link.textContent.includes(heading));
+  const retryButton = () => [...document.querySelectorAll<HTMLButtonElement>('.concerns button')]
+    .find(button => button.textContent === 'Read again');
+  function retry(): void {
+    const button = retryButton();
+    if (!button) throw new Error('Missing retry action');
+    button.focus();
+    button.click();
+    flushSync();
+    expect(retryButton()).toBeUndefined();
+    expect(document.activeElement).toBe(total);
+  }
+
+  retry();
+  await expect.poll(retryButton).toBeDefined();
+  expect(document.activeElement).toBe(total);
+
+  calls.machines = machines;
+  calls.failing = {};
+  routing.listFails = undefined;
+  retry();
+  await expect.poll(() => text('.figures a')).toContain(recovered);
+  expect(retryButton()).toBeUndefined();
+  expect(document.activeElement).toBe(total);
 });
