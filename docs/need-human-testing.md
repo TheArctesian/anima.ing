@@ -33,6 +33,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-NEW-daemonrestart | The daemon of a Mac starts again after a restart that changes the device number of its volume (MET-013) | The Mac mini i5 with the daemon of this change | Open |
 | HT-532 | The picture of a VNC session as video, on a slow path and in each window (DRS-T5) | A Mac or a Linux computer that is shown, a second computer far from it with the app of this change (macOS, and Windows if you have it), a hub of this change that uses the gateway of Anima | Open |
 | HT-528 | A computer stays awake by its device setting, with no desktop application (R-939) | A MacBook, a Linux desktop and a Linux server with the system unit, each with the daemon of this change, a hub of this change | Open |
 | HT-519 | The import of a server that an own cloud account has already (CVM-T3) | An account at one provider with a server that Anima did not make (some cents), a hub with this change and a link | Open |
@@ -15274,5 +15275,26 @@ What the gates do not cover: a real agent that is signed in, a network, and the 
 5. Ask it to commit the work. Expected: the commit is made. Its author is "Anima agent" when you set no name.
    Then change a file and commit in the client. Expected: with no name set, the client says that Git needs one.
 6. Look at the hosted applications on the same computer during step 3. Expected: they answer as before.
+
+Result: Open.
+
+## HT-NEW-daemonrestart — The daemon of a Mac starts again after each restart (MET-013)
+
+Status: Open. Correction of a defect found on the Mac mini i5 on 2026-12-29.
+
+What is built: the token record in the Keychain is bound to the path and the inode of the folder of the daemon, and no longer to
+the device number of the volume (`crates/daemon/src/token_store/holder_authority.rs`). macOS can change that number at a restart.
+A record of a different folder now has its own error text.
+
+What the gates did not cover: a real restart of a Mac, the real Keychain and the real `LaunchAgent`. The cause was read from the
+code and the log of the daemon. The number of the volume from before the restart was not available.
+
+1. Install the desktop application of this change on the Mac mini i5 and open it. If the page of the device still shows no
+   metrics, make a new code with "Install daemon" and run the command that the page gives. Expected: metrics come in one minute.
+2. In Terminal, run `stat -f %d "$HOME/Library/Application Support/anima-daemon"` and write the number down.
+3. Restart the Mac and sign in. Expected: metrics come again with no new code, and the device is on the map.
+4. Run the command of step 2 again and write the number in the result. If it is the same, do step 3 again, at most three times.
+   Expected: metrics come again also after a restart that changed the number.
+5. Read the end of `~/Library/Logs/Anima/anima-daemon.log`. Expected: no line with "the stored token".
 
 Result: Open.

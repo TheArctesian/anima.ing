@@ -10,11 +10,20 @@ use zeroize::{Zeroize as _, Zeroizing};
 
 use crate::config::Config;
 
-#[derive(Deserialize, Serialize, PartialEq, Eq)]
+#[derive(Deserialize, Serialize)]
 pub(super) struct Folder {
     path: [u8; 32],
+    /// Kept because an older daemon does not read a record without it; never compared.
     volume: u64,
     inode: u64,
+}
+
+/// macOS gives a volume its device number at each mount, so a restart can change the number of the
+/// same folder. The path and the inode stay.
+impl PartialEq for Folder {
+    fn eq(&self, other: &Self) -> bool {
+        self.path == other.path && self.inode == other.inode
+    }
 }
 
 impl Folder {
@@ -137,5 +146,37 @@ mod tests {
         assert_ne!(*at(fresh.as_bytes(), &config, &folder()).unwrap(), *key);
         config.device = Uuid::from_u128(10);
         assert!(at(renewed.as_bytes(), &config, &folder()).is_none());
+    }
+
+    #[test]
+    fn met_013_a_restart_that_renumbers_the_volume_keeps_the_enrollment() {
+        let home = tempfile::tempdir().unwrap();
+        let folder = || Folder::at(home.path()).unwrap();
+        let renumbered = || Folder {
+            volume: folder().volume + 1,
+            ..folder()
+        };
+        let config = Config::parse(br#"{"hub":"https://hub.example","device":"00000000-0000-0000-0000-000000000009","deviceName":"fixture"}"#).unwrap();
+        let text = r#"{"hub":"https://hub.example","token":"synthetic"}"#;
+        let before = record(text, folder(), Some(config.device), None).unwrap();
+        let key = at(before.as_bytes(), &config, &folder()).unwrap();
+
+        assert!(owns(before.as_bytes(), &renumbered()));
+        assert_eq!(
+            *at(before.as_bytes(), &config, &renumbered()).unwrap(),
+            *key
+        );
+        let renewed = record(text, renumbered(), None, Some(before.as_bytes())).unwrap();
+        assert_eq!(
+            *at(renewed.as_bytes(), &config, &renumbered()).unwrap(),
+            *key
+        );
+
+        let replaced = Folder {
+            inode: folder().inode + 1,
+            ..folder()
+        };
+        assert!(!owns(before.as_bytes(), &replaced));
+        assert!(at(before.as_bytes(), &config, &replaced).is_none());
     }
 }

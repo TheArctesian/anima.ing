@@ -33,7 +33,7 @@ impl Backend {
         if let Some(bytes) = bytes.as_ref()
             && !super::holder_authority::owns(bytes, &self.folder()?)
         {
-            return Err(TokenStoreError::Corrupt);
+            return Err(TokenStoreError::OtherHome);
         }
         Ok(bytes)
     }

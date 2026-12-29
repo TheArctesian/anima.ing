@@ -127,6 +127,9 @@ fn keep_key(keys: &KeyStore, hub: Option<uuid::Uuid>) -> Result<(), KeyError> {
 fn ready<T>(loaded: Result<T, TokenStoreError>) -> Result<(), EnrolError> {
     match loaded {
         Ok(_) | Err(TokenStoreError::Corrupt) => Ok(()),
+        // A new enrolment replaces the record, so it is the way out of this state.
+        #[cfg(target_os = "macos")]
+        Err(TokenStoreError::OtherHome) => Ok(()),
         Err(TokenStoreError::KeychainWaits) => Err(EnrolError::KeychainWaits),
         Err(error) => Err(EnrolError::Unread(error)),
     }
@@ -161,6 +164,11 @@ mod tests {
         assert!(
             ready::<()>(Err(TokenStoreError::Corrupt)).is_ok(),
             "a damaged record is replaced"
+        );
+        #[cfg(target_os = "macos")]
+        assert!(
+            ready::<()>(Err(TokenStoreError::OtherHome)).is_ok(),
+            "a record of a different folder is replaced"
         );
     }
 

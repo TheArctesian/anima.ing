@@ -60,6 +60,12 @@ pub enum TokenStoreError {
     File(#[from] crate::config::private_file::PrivateFileError),
     #[error("the stored token record does not read")]
     Corrupt,
+    /// The record reads, but it was made for a different folder of the daemon.
+    #[cfg(target_os = "macos")]
+    #[error(
+        "the stored token belongs to a different folder of the daemon: make a new code on the device's page and enrol again"
+    )]
+    OtherHome,
     #[cfg(all(target_os = "linux", target_pointer_width = "64"))]
     #[error("the protected Linux token store is unavailable")]
     LinuxAuthority,
