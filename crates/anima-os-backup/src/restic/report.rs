@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
 use crate::thing::CopyId;
 
-#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize)]
 pub struct Progress {
     pub done: u64,
     /// Unknown until restic has counted the files.
@@ -21,6 +21,8 @@ pub struct Copied {
     pub bytes: u64,
     /// The new bytes that this copy added to the place.
     pub added: u64,
+    /// The bytes of the contents that are new or different since the copy before.
+    pub changed: u64,
     /// The files that restic named as unreadable. A whole path that is missing makes the copy
     /// incomplete too, but restic does not count it.
     pub unreadable: u64,
@@ -33,6 +35,9 @@ pub struct StoredCopy {
     pub at: DateTime<FixedOffset>,
     pub tags: Vec<String>,
     pub paths: Vec<String>,
+    /// Absent in a copy that an old restic made.
+    pub files: Option<u64>,
+    pub bytes: Option<u64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -51,7 +56,8 @@ pub struct Page {
     pub more: bool,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+/// What a restore left on the disk: files and links, no folders.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
 pub struct Restored {
     pub files: u64,
     pub bytes: u64,
@@ -100,13 +106,8 @@ pub(crate) struct CopySummary {
     pub total_bytes_processed: u64,
     #[serde(default)]
     pub data_added_packed: u64,
-}
-
-#[derive(Default, Deserialize)]
-#[serde(default)]
-pub(crate) struct RestoreSummary {
-    pub files_restored: u64,
-    pub bytes_restored: u64,
+    #[serde(default)]
+    pub data_added: u64,
 }
 
 #[derive(Deserialize)]
@@ -121,6 +122,14 @@ pub(crate) struct Initialized {
 }
 
 #[derive(Deserialize)]
+struct Totals {
+    #[serde(default)]
+    total_files_processed: u64,
+    #[serde(default)]
+    total_bytes_processed: u64,
+}
+
+#[derive(Deserialize)]
 struct Snapshot {
     id: CopyId,
     time: DateTime<FixedOffset>,
@@ -128,6 +137,7 @@ struct Snapshot {
     tags: Vec<String>,
     #[serde(default)]
     paths: Vec<String>,
+    summary: Option<Totals>,
 }
 
 pub(crate) fn snapshots(line: &[u8]) -> Option<Vec<StoredCopy>> {
@@ -140,6 +150,14 @@ pub(crate) fn snapshots(line: &[u8]) -> Option<Vec<StoredCopy>> {
                 at: snapshot.time,
                 tags: snapshot.tags,
                 paths: snapshot.paths,
+                files: snapshot
+                    .summary
+                    .as_ref()
+                    .map(|all| all.total_files_processed),
+                bytes: snapshot
+                    .summary
+                    .as_ref()
+                    .map(|all| all.total_bytes_processed),
             })
             .collect(),
     )

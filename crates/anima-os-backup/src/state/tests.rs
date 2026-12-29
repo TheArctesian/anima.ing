@@ -1,4 +1,5 @@
 use super::*;
+use std::fs;
 
 fn at(text: &str) -> DateTime<Utc> {
     text.parse().unwrap()
@@ -10,6 +11,7 @@ fn stored(complete: bool) -> Copied {
         files: 1,
         bytes: 1,
         added: 1,
+        changed: 1,
         unreadable: 0,
         complete,
     }
@@ -49,7 +51,8 @@ fn the_record_survives_a_restart_and_damage_is_reported() {
 
     let mut state = State::default();
     let moment = at("2026-06-10T03:00:00Z");
-    let history = state.things.entry("app:photos".parse().unwrap());
+    let place = state.places.entry(Uuid::now_v7()).or_default();
+    let history = place.things.entry("app:photos".parse().unwrap());
     history
         .or_default()
         .record((moment, moment), &Ok(stored(true)));
@@ -64,4 +67,38 @@ fn the_record_survives_a_restart_and_damage_is_reported() {
         fs::write(&path, damage).unwrap();
         assert_eq!(State::read(&path).unwrap_err().reason, Reason::NeedsPerson);
     }
+}
+
+#[test]
+fn only_a_large_change_is_reported_as_one() {
+    let history = History {
+        bytes: Some(100 << 20),
+        ..History::default()
+    };
+    let copied = |bytes: u64, changed: u64| Copied {
+        bytes: bytes << 20,
+        changed: changed << 20,
+        ..stored(true)
+    };
+    assert!(!history.changed_a_lot(&copied(100, 50)));
+    assert!(history.changed_a_lot(&copied(100, 51)), "half is new");
+    assert!(!history.changed_a_lot(&copied(50, 0)));
+    assert!(history.changed_a_lot(&copied(49, 0)), "half is gone");
+    assert!(
+        !History::default().changed_a_lot(&copied(100, 100)),
+        "the first copy"
+    );
+}
+
+#[test]
+fn a_time_of_a_wrong_clock_does_not_look_right_later() {
+    let clock = |text: &str, set| Clock { now: at(text), set };
+    let place = Uuid::now_v7();
+    let mut state = State::default();
+    state.places.entry(place).or_default().cleaned = Some(at("2026-08-01T03:00:00Z"));
+    let cleaned = |state: &State| state.places[&place].cleaned;
+    state.drop_future(clock("2026-06-10T03:00:00Z", false));
+    assert!(cleaned(&state).is_some(), "this clock can be the wrong one");
+    state.drop_future(clock("2026-06-10T03:00:00Z", true));
+    assert_eq!(cleaned(&state), None);
 }

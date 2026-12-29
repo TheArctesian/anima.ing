@@ -1,5 +1,5 @@
-//! What this server asks of restic. There is no call that forgets or deletes a copy: that is a
-//! separate, protected cleanup. Only [`Repository::create`] can make a repository.
+//! What this server asks of restic. Only the scheduled cleanup deletes copies, and it names each
+//! one. Only [`Repository::create`] can make a repository.
 use std::{
     ffi::OsString,
     fs,
@@ -9,17 +9,26 @@ use std::{
 };
 
 use crate::{
-    drive::{Drive, DriveId, Mounts},
     failure::{Failure, Reason},
     manifest::Manifest,
-    place::{Location, Place},
-    process::{self, Ended, Invocation, Stopped},
-    report::{self, CheckSummary, Copied, CopySummary, Initialized, Progress, StoredCopy},
+    place::{Drive, DriveId, Location, Mounts, Place},
     thing::Thing,
 };
 
+mod check;
 mod contents;
+mod keys;
+mod marks;
+mod process;
+mod report;
 mod restore;
+
+pub use contents::Measured;
+pub use keys::{Key, KeyOf};
+pub use marks::Mark;
+use process::{Ended, Invocation, Stopped};
+pub use report::{Copied, Entry, Page, Progress, Restored, StoredCopy};
+use report::{CopySummary, Initialized};
 
 const MINUTE: Duration = Duration::from_secs(60);
 const HOUR: Duration = Duration::from_secs(3600);
@@ -92,6 +101,7 @@ impl Repository<'_> {
     /// # Errors
     /// The place is away or is not empty, or restic fails.
     pub fn create(&self) -> Result<String, Failure> {
+        self.writable()?;
         self.right_drive()?;
         self.place.vacant()?;
         let mut made = None;
@@ -100,6 +110,18 @@ impl Repository<'_> {
         })?;
         done(&ended, Reason::TargetAway)?;
         made.map(|repository| repository.id).ok_or(UNEXPECTED)
+    }
+
+    fn writable(&self) -> Result<(), Failure> {
+        const OLD: Failure = Failure::new(
+            Reason::NeedsPerson,
+            "These copies are of an earlier server. Confirm first that it is off.",
+        );
+        if self.place.read_only {
+            Err(OLD)
+        } else {
+            Ok(())
+        }
     }
 
     fn ready(&self) -> Result<(), Failure> {
@@ -130,6 +152,7 @@ impl Repository<'_> {
         source: &CopySource<'_>,
         progress: &mut dyn FnMut(Progress),
     ) -> Result<Copied, Failure> {
+        self.writable()?;
         self.ready()?;
         let mut arguments: Vec<OsString> = vec![
             "backup".into(),
@@ -160,8 +183,17 @@ impl Repository<'_> {
             limit: source.limit,
             ..Request::short(arguments)
         };
+        self.alone(|| self.copy_once(source, &request, progress))
+    }
+
+    fn copy_once(
+        &self,
+        source: &CopySource<'_>,
+        request: &Request,
+        progress: &mut dyn FnMut(Progress),
+    ) -> Result<Copied, Failure> {
         let mut summary = None;
-        let ended = self.run(request, &mut |line| {
+        let ended = self.run(request.clone(), &mut |line| {
             if let Some(step) = report::progress(line) {
                 progress(step);
             } else if let Some(found) = report::message::<CopySummary>(line, "summary") {
@@ -178,6 +210,7 @@ impl Repository<'_> {
             files: summary.total_files_processed,
             bytes: summary.total_bytes_processed,
             added: summary.data_added_packed,
+            changed: summary.data_added,
             unreadable: ended.complaints.errors,
             complete: all_read && ended.complaints.errors == 0 && source.manifest.is_complete(),
         })
@@ -195,7 +228,7 @@ impl Repository<'_> {
         }
         let request = Request {
             line_limit: LIST,
-            ..Request::short(arguments)
+            ..Request::read(arguments)
         };
         let mut found = None;
         let ended = self.run(request, &mut |line| {
@@ -207,50 +240,11 @@ impl Repository<'_> {
         Ok(copies)
     }
 
-    /// Checks the structure of the repository, and reads back one part of `parts` of its contents.
-    ///
-    /// # Errors
-    /// The place is away or in use, or the check found damage.
-    pub fn check(&self, (part, parts): (u32, u32)) -> Result<(), Failure> {
-        if part == 0 || part > parts {
-            return Err(Failure::refused("The part to check is not valid."));
-        }
-        self.ready()?;
-        match self.check_once((part, parts)) {
-            Err(failure) if failure.reason == Reason::Busy => {
-                // A copy that lost its power leaves a lock, and only a check minds it. This
-                // removes a lock only when its program is gone or did not renew it for 30 minutes.
-                let ended = self.run(Request::short(vec!["unlock".into()]), &mut |_| ())?;
-                done(&ended, Reason::TargetAway)?;
-                self.check_once((part, parts))
-            }
-            result => result,
-        }
-    }
-
-    fn check_once(&self, (part, parts): (u32, u32)) -> Result<(), Failure> {
-        let request = Request {
-            limit: 24 * HOUR,
-            ..Request::short(vec![
-                "check".into(),
-                format!("--read-data-subset={part}/{parts}").into(),
-            ])
-        };
-        let mut summary = None;
-        let ended = self.run(request, &mut |line| {
-            summary = report::message::<CheckSummary>(line, "summary").or(summary.take());
-        })?;
-        // restic also counts "in use" as an error of the check, so the status decides first.
-        let found = summary.as_ref().map_or(0, |summary| summary.num_errors);
-        if ended.stopped.is_none() && ended.status == Some(1) && found > 0 {
-            return Err(Reason::CheckFailed.into());
-        }
-        done(&ended, Reason::Incomplete)?;
-        summary.map(drop).ok_or(UNEXPECTED)
-    }
-
     fn run(&self, request: Request, on_line: &mut dyn FnMut(&[u8])) -> Result<Ended, Failure> {
-        let mut arguments = vec!["--json".into()];
+        let mut arguments: Vec<OsString> = vec!["--json".into()];
+        if request.only_reads {
+            arguments.push("--no-lock".into());
+        }
         arguments.extend(request.arguments);
         let mut environment = self.place.environment();
         environment.extend([
@@ -274,18 +268,28 @@ impl Repository<'_> {
 const UNEXPECTED: Failure =
     Failure::internal("The copy program gave an answer that is not understood.");
 
+#[derive(Clone)]
 struct Request {
     arguments: Vec<OsString>,
     limit: Duration,
     line_limit: usize,
+    /// A read leaves no lock file. The caller keeps a restore and a cleanup apart.
+    only_reads: bool,
 }
 
 impl Request {
+    const fn read(arguments: Vec<OsString>) -> Self {
+        let mut request = Self::short(arguments);
+        request.only_reads = true;
+        request
+    }
+
     const fn short(arguments: Vec<OsString>) -> Self {
         Self {
             arguments,
             limit: MINUTE.saturating_mul(5),
             line_limit: MESSAGE,
+            only_reads: false,
         }
     }
 }

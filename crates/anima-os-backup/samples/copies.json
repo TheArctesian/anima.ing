@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "ok": true,
+  "data": {
+    "copies": [
+      {
+        "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef",
+        "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11",
+        "thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001",
+        "name": "Family photos",
+        "at": 1798514100,
+        "files": 48210,
+        "bytes": 182000000000,
+        "complete": true,
+        "asked": false,
+        "kept": false
+      },
+      {
+        "copy": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+        "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11",
+        "thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001",
+        "name": "Family photos",
+        "at": 1798427700,
+        "files": 48210,
+        "bytes": 182000000000,
+        "complete": false,
+        "asked": false,
+        "kept": false
+      },
+      {
+        "copy": "d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5",
+        "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11",
+        "thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001",
+        "name": "Family photos",
+        "at": 1798254000,
+        "files": null,
+        "bytes": null,
+        "complete": true,
+        "asked": true,
+        "kept": false
+      },
+      {
+        "copy": "e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7",
+        "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11",
+        "thing": "folder:0199a0b1-4444-7aaa-8bbb-000000000004",
+        "name": null,
+        "at": 1798200000,
+        "files": 12,
+        "bytes": 48000,
+        "complete": true,
+        "asked": false,
+        "kept": false
+      }
+    ],
+    "away": [
+      "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c12"
+    ],
+    "unreachable": [
+      {
+        "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c12",
+        "reason": "target_away"
+      },
+      {
+        "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c13",
+        "reason": "key_refused"
+      }
+    ]
+  }
+}

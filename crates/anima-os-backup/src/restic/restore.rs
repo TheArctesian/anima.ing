@@ -1,12 +1,24 @@
 //! Bring one file or folder of a copy back, always beside the live files.
 use std::{ffi::OsString, fs, io, os::unix::fs::DirBuilderExt as _, path::Path};
 
-use super::{HOUR, Repository, Request, UNEXPECTED, clean, done};
+use super::{
+    HOUR, Repository, Request, UNEXPECTED, clean, done,
+    report::{self, Progress, Restored},
+};
 use crate::{
     failure::{Failure, Reason},
-    report::{self, Progress, RestoreSummary, Restored},
     thing::CopyId,
 };
+
+/// What a restore takes from a copy.
+struct Wanted<'a> {
+    copy: &'a CopyId,
+    folder: &'a Path,
+    /// Paths below the folder. With none, everything in it.
+    only: Vec<String>,
+    /// Read each file again and compare it with the copy.
+    compare: bool,
+}
 
 impl Repository<'_> {
     /// Restores one file or folder of a copy into `beside`, which must not exist yet. A restore
@@ -20,15 +32,64 @@ impl Repository<'_> {
         beside: &Path,
         progress: &mut dyn FnMut(Progress),
     ) -> Result<Restored, Failure> {
+        let whole = clean(path)?;
+        let name = whole.file_name().and_then(|name| name.to_str());
+        let wanted = Wanted {
+            copy,
+            folder: whole.parent().unwrap_or(whole),
+            only: name.map(|name| format!("/{name}")).into_iter().collect(),
+            compare: false,
+        };
+        self.restore_new(&wanted, beside, &mut || {
+            self.look((copy, path), &mut |_| ())?;
+            self.restore_into(&wanted, beside, progress)?;
+            // restic also succeeds when it restored nothing.
+            if name.is_some_and(|name| fs::symlink_metadata(beside.join(name)).is_err()) {
+                return Err(UNEXPECTED);
+            }
+            Ok(())
+        })
+    }
+
+    /// Restores these files of `folder`, or all of them, and compares each with the copy.
+    ///
+    /// # Errors
+    /// `beside` exists, or restic could not restore all of it or found a difference.
+    pub fn try_restore(
+        &self,
+        ((copy, folder), only): ((&CopyId, &str), Vec<String>),
+        beside: &Path,
+        progress: &mut dyn FnMut(Progress),
+    ) -> Result<Restored, Failure> {
+        let wanted = Wanted {
+            copy,
+            folder: clean(folder)?,
+            only,
+            compare: true,
+        };
+        self.restore_new(&wanted, beside, &mut || {
+            self.restore_into(&wanted, beside, progress)
+        })
+    }
+
+    fn restore_new(
+        &self,
+        wanted: &Wanted<'_>,
+        beside: &Path,
+        work: &mut dyn FnMut() -> Result<(), Failure>,
+    ) -> Result<Restored, Failure> {
         if !beside.is_absolute() {
             return Err(Failure::refused("The folder to restore into is not valid."));
         }
-        clean(path)?;
+        for path in &wanted.only {
+            clean(path)?;
+        }
         self.ready()?;
         new_folder(beside)?;
-        let restored = self
-            .look((copy, path), &mut |_| ())
-            .and_then(|()| self.restore_into((copy, Path::new(path)), beside, progress));
+        let restored = work().and_then(|()| {
+            on_disk(beside)
+                .map_err(|_| Failure::internal("The restored files could not be counted."))
+        });
         if restored.is_err() {
             fs::remove_dir_all(beside).map_err(|_| {
                 Failure::internal("The restore failed and its folder could not be removed.")
@@ -39,55 +100,64 @@ impl Repository<'_> {
 
     fn restore_into(
         &self,
-        (copy, path): (&CopyId, &Path),
+        wanted: &Wanted<'_>,
         beside: &Path,
         progress: &mut dyn FnMut(Progress),
-    ) -> Result<Restored, Failure> {
-        let name = path.file_name().and_then(|name| name.to_str());
-        let parent = path.parent().unwrap_or(path);
+    ) -> Result<(), Failure> {
         let mut arguments: Vec<OsString> = vec![
             "restore".into(),
-            format!("{copy}:{}", parent.display()).into(),
+            format!("{}:{}", wanted.copy, wanted.folder.display()).into(),
             "--target".into(),
             beside.into(),
             "--overwrite".into(),
             "never".into(),
         ];
-        if let Some(name) = name {
-            arguments.extend(["--include".into(), format!("/{}", literal(name)).into()]);
+        if wanted.compare {
+            arguments.push("--verify".into());
+        }
+        for path in &wanted.only {
+            arguments.extend(["--include".into(), literal(path).into()]);
         }
         let request = Request {
             limit: 24 * HOUR,
-            ..Request::short(arguments)
+            ..Request::read(arguments)
         };
-        let mut summary = None;
         let ended = self.run(request, &mut |line| {
             if let Some(step) = report::progress(line) {
                 progress(step);
-            } else if let Some(found) = report::message::<RestoreSummary>(line, "summary") {
-                summary = Some(found);
             }
         })?;
         if ended.stopped.is_none() && !ended.complaints.no_space && ended.complaints.errors > 0 {
             return Err(Reason::Incomplete.into());
         }
-        done(&ended, Reason::Incomplete)?;
-        let summary: RestoreSummary = summary.ok_or(UNEXPECTED)?;
-        // restic also succeeds when it restored nothing.
-        if name.is_some_and(|name| fs::symlink_metadata(beside.join(name)).is_err()) {
-            return Err(UNEXPECTED);
-        }
-        Ok(Restored {
-            files: summary.files_restored,
-            bytes: summary.bytes_restored,
-        })
+        done(&ended, Reason::Incomplete)
     }
 }
 
-/// The pattern that matches exactly this name.
-fn literal(name: &str) -> String {
-    let mut pattern = String::with_capacity(name.len());
-    for letter in name.chars() {
+/// Counts the files and links below a folder. restic counts folders too.
+fn on_disk(folder: &Path) -> io::Result<Restored> {
+    let (mut found, mut folders) = (Restored::default(), vec![folder.to_owned()]);
+    while let Some(folder) = folders.pop() {
+        for entry in fs::read_dir(folder)? {
+            let entry = entry?;
+            let kind = entry.file_type()?;
+            if kind.is_dir() {
+                folders.push(entry.path());
+            } else if kind.is_file() {
+                found.files += 1;
+                found.bytes += entry.metadata()?.len();
+            } else {
+                found.files += u64::from(kind.is_symlink());
+            }
+        }
+    }
+    Ok(found)
+}
+
+/// The pattern that matches exactly this path.
+fn literal(path: &str) -> String {
+    let mut pattern = String::with_capacity(path.len());
+    for letter in path.chars() {
         if matches!(letter, '*' | '?' | '[' | ']' | '\\') {
             pattern.push('\\');
         }

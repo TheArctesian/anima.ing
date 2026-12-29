@@ -120,7 +120,7 @@ pub fn tree(folder: &Path) -> Vec<(PathBuf, u32, i64, Vec<u8>)> {
             };
             let name = path.strip_prefix(folder).unwrap().to_owned();
             // restic does not set the time of a link on a Mac. It does on Linux.
-            let no_time = about.is_symlink() && cfg!(target_os = "macos");
+            let no_time = about.is_symlink() && !cfg!(target_os = "linux");
             let changed = if no_time { 0 } else { about.mtime() };
             found.push((name, about.mode(), changed, contents));
         }

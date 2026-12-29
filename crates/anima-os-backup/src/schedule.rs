@@ -56,9 +56,8 @@ impl Schedule {
         if !clock.set && history.latest().is_some_and(future) {
             return Due::Wait(Wait::Clock);
         }
-        // With a set clock, a record from the future came from a clock that was wrong then.
-        let copied = history.copied.filter(|at| !future(*at));
-        let away = history.away_since.filter(|at| !future(*at));
+        let history = history.clone().without_future(clock);
+        let (copied, away) = (history.copied, history.away_since);
 
         let (turn, next) = self.turns(now);
         if copied.is_some_and(|at| at >= turn) {

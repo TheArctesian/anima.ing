@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "ok": true,
+  "data": {
+    "job": "0199b1c2-9f40-7d11-a2b3-1c2d3e4f5a6b",
+    "copy": "5a7fc3a1d2e4b6980716253443526170fedcba98765432100123456789abcdef",
+    "thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001",
+    "files": 48210,
+    "bytes": 182000000000,
+    "path": "/persist/folders/0199b1d0-3333-7aaa-8bbb-000000000003/data",
+    "folder": {
+      "id": "0199b1d0-3333-7aaa-8bbb-000000000003",
+      "name": "Family photos (restored 2026-12-29)"
+    }
+  }
+}

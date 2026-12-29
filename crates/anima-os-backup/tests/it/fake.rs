@@ -62,6 +62,7 @@ pub fn folder_place(folder: &Path) -> Place {
             drive: Drive::AnyOnPurpose,
         },
         password_file,
+        read_only: false,
     }
 }
 

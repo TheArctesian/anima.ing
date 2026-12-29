@@ -8,10 +8,11 @@ use std::{
     time::Duration,
 };
 
-use crate::{
-    drive::Drive,
-    failure::{Failure, Reason},
-};
+use crate::failure::{Failure, Reason};
+
+mod drive;
+
+pub use drive::{Drive, DriveId, Mounts};
 
 const ANSWER: Duration = Duration::from_secs(5);
 
@@ -58,6 +59,8 @@ pub enum Location {
 pub struct Place {
     pub location: Location,
     pub password_file: PathBuf,
+    /// Nothing at the place may change, not even a lock file of restic.
+    pub read_only: bool,
 }
 
 impl Place {

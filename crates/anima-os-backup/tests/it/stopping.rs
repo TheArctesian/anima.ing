@@ -10,15 +10,15 @@ use anima_os_backup::{CopySource, Failure, Reason, Restored};
 
 use crate::fake::{COPY, Fake, copy_id, manifest};
 
-/// `$5` is the folder after `--target`.
+/// `$6` is the folder after `--target`.
 const RESTORED: &str = r#"
-if [ "$2" = ls ]; then
-  if [ "$5" = '/docs/notes[1].txt' ] || [ "$5" = /docs/lost.txt ]; then
-    echo "{\"message_type\":\"node\",\"name\":\"x\",\"type\":\"file\",\"path\":\"$5\"}"
+if [ "$3" = ls ]; then
+  if [ "$6" = '/docs/notes[1].txt' ] || [ "$6" = /docs/lost.txt ]; then
+    echo "{\"message_type\":\"node\",\"name\":\"x\",\"type\":\"file\",\"path\":\"$6\"}"
   fi
   exit 0
 fi
-echo text > "$5/notes[1].txt"
+echo text > "$6/notes[1].txt"
 echo '{"message_type":"status","percent_done":1,"total_bytes":5,"bytes_restored":5}'
 echo '{"message_type":"summary","total_files":1,"files_restored":1,"total_bytes":5,"bytes_restored":5}'"#;
 
@@ -40,7 +40,7 @@ fn one_file_is_restored_into_a_new_folder() {
     assert_eq!(
         fake.arguments(),
         format!(
-            "--json\nls\n--\n{COPY}\n/docs/notes[1].txt\n--json\nrestore\n{COPY}:/docs\n--target\n{}\n--overwrite\nnever\n--include\n/notes\\[1\\].txt\n",
+            "--json\n--no-lock\nls\n--\n{COPY}\n/docs/notes[1].txt\n--json\n--no-lock\nrestore\n{COPY}:/docs\n--target\n{}\n--overwrite\nnever\n--include\n/notes\\[1\\].txt\n",
             beside.display()
         )
     );

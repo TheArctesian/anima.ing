@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "ok": true,
+  "data": {
+    "job": "0199b1c2-9f40-7d11-a2b3-1c2d3e4f5a6b",
+    "copy": "7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b",
+    "thing": "server",
+    "files": 1,
+    "bytes": 2048,
+    "path": "/persist/anima-backup/restores/0199b1c2-9f40-7d11-a2b3-1c2d3e4f5a6b",
+    "folder": null
+  }
+}

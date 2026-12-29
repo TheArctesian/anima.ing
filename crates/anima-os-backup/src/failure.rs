@@ -14,9 +14,28 @@ pub enum Reason {
     CheckFailed,
     NeedsPerson,
     Cancelled,
+    ClockBehind,
 }
 
 impl Reason {
+    /// The word of this reason in JSON.
+    #[must_use]
+    pub const fn word(self) -> &'static str {
+        match self {
+            Self::Internal => "internal",
+            Self::BadRequest => "bad_request",
+            Self::Busy => "busy",
+            Self::TargetAway => "target_away",
+            Self::KeyRefused => "key_refused",
+            Self::NoSpace => "no_space",
+            Self::Incomplete => "incomplete",
+            Self::CheckFailed => "check_failed",
+            Self::NeedsPerson => "needs_person",
+            Self::Cancelled => "cancelled",
+            Self::ClockBehind => "clock_behind",
+        }
+    }
+
     #[must_use]
     pub const fn exit_status(self) -> u8 {
         match self {
@@ -30,6 +49,7 @@ impl Reason {
             Self::CheckFailed => 8,
             Self::NeedsPerson => 9,
             Self::Cancelled => 10,
+            Self::ClockBehind => 11,
         }
     }
 
@@ -97,6 +117,7 @@ impl From<Reason> for Failure {
                 Reason::CheckFailed => "The copies did not pass the check.",
                 Reason::NeedsPerson => "The expected copies are not at this place.",
                 Reason::Cancelled => "The job was cancelled.",
+                Reason::ClockBehind => "The clock of the server is behind its own records.",
             },
         )
     }

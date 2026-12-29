@@ -165,7 +165,10 @@ fn copies_are_listed_oldest_first() {
     assert_eq!(copies.len(), 2);
     assert!(copies[0].at < copies[1].at);
     assert_eq!(copies[1].tags, ["app:photos"]);
-    assert_eq!(fake.arguments(), "--json\nsnapshots\n--tag\napp:photos\n");
+    assert_eq!(
+        fake.arguments(),
+        "--json\n--no-lock\nsnapshots\n--tag\napp:photos\n"
+    );
 }
 
 #[test]

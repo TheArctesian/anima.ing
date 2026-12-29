@@ -31,6 +31,14 @@ impl FromStr for Thing {
     }
 }
 
+impl Thing {
+    /// The identifier, when this is a shared folder.
+    #[must_use]
+    pub fn folder(&self) -> Option<&str> {
+        self.0.strip_prefix("folder:")
+    }
+}
+
 /// The full identifier of a stored copy.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]

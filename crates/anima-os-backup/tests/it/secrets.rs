@@ -13,7 +13,7 @@ fn planted() -> (Fake, TcpListener) {
         r#"
 echo '{{"message_type":"error","error":{{"message":"open PLANTED-FILE-NAME: PLANTED-LOGIN"}},"during":"archival","item":"/PLANTED-FILE-NAME"}}' >&2
 echo 'Fatal: PLANTED-KEY' >&2
-if [ "$2" = snapshots ]; then exit 12; fi
+if [ "$3" = snapshots ]; then exit 12; fi
 echo '{{"message_type":"status","current_files":["/PLANTED-FILE-NAME"]}}'
 echo '{{"message_type":"summary","snapshot_id":"{COPY}"}}'
 exit 3"#
@@ -54,7 +54,8 @@ fn a_planted_secret_is_in_no_argument_record_or_message() {
     let now = "2026-06-10T03:00:00Z".parse().unwrap();
     history.record((now, now), &copied);
     let mut state = State::default();
-    state.things.insert("app:photos".parse().unwrap(), history);
+    let place = state.places.entry(uuid::Uuid::now_v7()).or_default();
+    place.things.insert("app:photos".parse().unwrap(), history);
     let state_file = fake.path("state.json");
     state.write(&state_file).unwrap();
 

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "ok": false,
+  "error": {
+    "code": "target_away",
+    "message": "The backup place does not answer.",
+    "retry": true
+  }
+}

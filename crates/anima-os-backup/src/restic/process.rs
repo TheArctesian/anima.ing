@@ -149,7 +149,7 @@ fn read_complaints(errors: impl Read) -> Complaints {
         if !matches!(read, Ok(count) if count > 0) {
             return found;
         }
-        found.errors += u64::from(crate::report::is_error(&line));
+        found.errors += u64::from(super::report::is_error(&line));
         found.no_space |= line
             .windows(NO_SPACE.len())
             .any(|window| window.eq_ignore_ascii_case(NO_SPACE));
