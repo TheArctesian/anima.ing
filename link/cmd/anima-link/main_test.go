@@ -182,16 +182,6 @@ func TestTheDeviceProgramGivesALocalPortThatReachesTheHub(t *testing.T) {
 		}
 		time.Sleep(200 * time.Millisecond)
 	}
-	for {
-		listed, _ := hub.ctl(t, "devices.list")
-		if strings.Contains(listed, `"path":"direct"`) {
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("LNK-006: devices.list = %s, want a direct path for the connected device", listed)
-		}
-		time.Sleep(200 * time.Millisecond)
-	}
 }
 
 func TestADeviceWithNoHubSaysThatItNeedsAnInvite(t *testing.T) {
@@ -320,17 +310,6 @@ func TestLNK006TheOperatorSeesThePathOfEachDevice(t *testing.T) {
 			t.Fatalf("devices.list = %s, want a direct path, bytes and a handshake for the connected device", listed)
 		}
 		time.Sleep(200 * time.Millisecond)
-	}
-}
-
-func checkJoined(t *testing.T, state, printed string) {
-	t.Helper()
-	device := loadDevice(t, state)
-	if device.HubName != "hub.example.org" || device.Hub.IsZero() || device.Expires.IsZero() {
-		t.Error("join did not save the hub address, the key's expiry time and the hub name")
-	}
-	if !strings.Contains(printed, device.Key.Public().Fingerprint()) {
-		t.Error("join did not print the fingerprint of the device's key")
 	}
 }
 
