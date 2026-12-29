@@ -87,8 +87,9 @@ for (const [width, height, theme] of [[320, 568, 'dark'], [390, 844, 'light']] a
     expect(await calls()).toEqual([[HUB_ORIGIN, device, true]]);
     await page.evaluate(() => document.fonts.ready);
     await page.getByRole('searchbox', { name: 'Search by name' }).tap();
+    const option = process.platform === 'darwin' && page.context().browser()?.browserType().name() === 'webkit';
     for (let step = 0; step < 10 && !await sharing.evaluate(node => node === document.activeElement); step++) {
-      await page.keyboard.press('Tab');
+      await page.keyboard.press(option ? 'Alt+Tab' : 'Tab');
     }
     await page.screenshot({ path: info.outputPath('sharing.png'), animations: 'disabled', scale: 'css' });
     await expectVisibleFocus(sharing);
