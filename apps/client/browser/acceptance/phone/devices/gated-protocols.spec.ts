@@ -124,10 +124,19 @@ for (const [width, height, userAgent, theme] of [[320, 568, ANDROID, 'dark'], [3
       if (width === 320) {
         const readings = page.getByRole('group', { name: 'Latest resource readings' });
         const cpu = readings.getByRole('button', { name: /^CPU:/ });
-        await page.getByRole('button', { name: '7 days', exact: true }).press('Tab');
+        const week = page.getByRole('button', { name: '7 days', exact: true });
+        await week.press(info.project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
         await expect(cpu).toBeFocused();
         await expectFocusRing(cpu);
         await expect.poll(() => displayTarget(cpu)).toBe(true);
+        const memory = readings.getByRole('meter', { name: 'Memory' });
+        for (const item of [week, memory, page.locator('.metrics time').first()]) {
+          expect(await item.evaluate(el => {
+            const card = el.closest('.metrics')?.getBoundingClientRect();
+            const rect = el.getBoundingClientRect();
+            return !!card && rect.left >= card.left && rect.right <= card.right && rect.right <= innerWidth;
+          })).toBe(true);
+        }
         await page.screenshot({ path: info.outputPath('hub-cpu.png'), scale: 'css' });
       }
       await checkCpuLabel(page);
