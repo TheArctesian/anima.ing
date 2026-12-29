@@ -5,9 +5,9 @@ use std::path::PathBuf;
 
 use uuid::Uuid;
 
-use super::{Action, Call, ListingChange, Outcome, ProjectChange, Reply};
+use super::{Action, Call, ListingChange, ProjectChange};
 use crate::drive::{Answer, ChosenSkill, Mode, Program};
-use crate::git::{GitAction, GitOutcome, Scope};
+use crate::git::{GitAction, Scope};
 
 /// One of each call that reads, or that starts or drives a thread.
 fn reads() -> Vec<Action> {
