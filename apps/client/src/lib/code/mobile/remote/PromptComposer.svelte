@@ -218,6 +218,10 @@
 
   .composer-footer:has(.start) .context { flex: 1 0 max-content; max-inline-size: 100%; overflow-wrap: break-word; }
   button.start { margin-inline-start: auto; inline-size: auto; padding-inline: var(--space-5); font-size: var(--text-lg); }
+  button:not(.start):focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: var(--border-thin);
+  }
   button:disabled { opacity: var(--opacity-disabled); cursor: default; }
   .sr-only { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>
