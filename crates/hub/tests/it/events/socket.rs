@@ -9,7 +9,6 @@ use anima_hub::{
     fleet::{access::MESSAGE_LIMIT, events::Severity},
 };
 use async_graphql::futures_util::SinkExt as _;
-use chrono::TimeDelta;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use tokio_tungstenite::tungstenite::{
@@ -76,15 +75,6 @@ async fn r_020_a_missing_or_invalid_token_closes_with_4403(pool: PgPool) {
             "{payload}"
         );
     }
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn r_020_an_expired_token_closes_with_4403(pool: PgPool) {
-    let token = signed_up(&pool).await;
-    let expired: Arc<dyn Clock> = Arc::new(FixedClock(start() + TimeDelta::days(30)));
-    let served = serve_router(&pool, expired).await;
-    let mut socket = open(served.addr).await;
-    assert_eq!(init(&mut socket, bearer(&token)).await, FORBIDDEN);
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]

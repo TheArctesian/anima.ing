@@ -41,6 +41,7 @@ async fn a_session_draws_the_device_and_carries_keys_and_the_pointer() {
     let account = [
         ("username", "operator"),
         ("password", PASSWORD),
+        ("domain", "WORKGROUP"),
         ("security", "tls"),
         ("cert-fingerprints", fingerprint.as_str()),
     ];
@@ -48,16 +49,12 @@ async fn a_session_draws_the_device_and_carries_keys_and_the_pointer() {
         .await
         .expect("ready");
 
-    let Seen::SignIn {
-        username, password, ..
-    } = device.next().await
-    else {
-        panic!("the sign-in comes first")
+    let sign_in = Seen::SignIn {
+        username: "operator".to_owned(),
+        password: PASSWORD.to_owned(),
+        domain: Some("WORKGROUP".to_owned()),
     };
-    assert_eq!(
-        (username.as_str(), password.as_str()),
-        ("operator", PASSWORD)
-    );
+    assert_eq!(device.next().await, sign_in);
     // Num Lock on and Caps Lock off, before any key.
     assert_eq!(device.next().await, Seen::Locks(0x02));
 

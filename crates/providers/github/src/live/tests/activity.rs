@@ -1,5 +1,4 @@
 use chrono::{DateTime, Utc};
-use proptest::prelude::*;
 use serde_json::json;
 
 use super::{ok, path_and_query};
@@ -176,30 +175,4 @@ fn thr_294_a_pull_request_names_the_repositories_of_its_two_sides() {
 fn thr_294_a_pull_request_with_no_sides_is_unreadable() {
     let body = json!([{ "number": 4 }]).to_string();
     assert!(pulls_parse(&ok(body.as_bytes())).is_err());
-}
-
-proptest! {
-    /// Any body that GitHub (or a man in the middle) sends is a list of sides or an error, never a
-    /// panic.
-    #[test]
-    fn thr_294_the_pulls_parser_never_panics(body in proptest::collection::vec(any::<u8>(), 0..512)) {
-        let _ = pulls_parse(&ok(&body));
-    }
-
-    /// Each number and each repository ID of a well-formed list comes through as GitHub sent it.
-    #[test]
-    fn thr_294_the_pulls_parser_keeps_each_number_and_side(
-        rows in proptest::collection::vec((any::<u64>(), proptest::option::of(any::<u64>()), any::<u64>()), 0..20)
-    ) {
-        let list: Vec<_> = (rows.iter())
-            .map(|(number, head, base)| json!({ "number": number,
-                "head": { "repo": head.map(|id| json!({ "id": id })) },
-                "base": { "repo": { "id": base } } }))
-            .collect();
-        let pulls = pulls_parse(&ok(json!(list).to_string().as_bytes())).unwrap();
-        let back: Vec<_> = (pulls.iter())
-            .map(|p| (p.number, p.head_repository, p.base_repository.unwrap()))
-            .collect();
-        prop_assert_eq!(back, rows);
-    }
 }

@@ -38,7 +38,7 @@ fn bot(events: Vec<EventKind>) -> Bot {
             project: Uuid::now_v7().into(),
             repository: Uuid::now_v7().into(),
             place: Place::Hub,
-            instructions: "INSTRUCTIONS-MARKER".to_owned(),
+            instructions: "Fix it.".to_owned(),
             schedule: None,
             events,
             workers: 1,

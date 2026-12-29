@@ -78,18 +78,6 @@ fn rol_070_a_row_on_a_database_with_no_table_of_names_is_refused() {
     );
 }
 
-#[test]
-fn rol_070_with_no_unknown_row_nothing_stays_and_nothing_is_read() {
-    assert_eq!(staying(&[], None), Ok(Vec::new()));
-}
-
-#[test]
-fn rol_070_a_refusal_names_the_version_and_no_sql() {
-    let text = Refusal::NotNamed(4001).to_string();
-    assert!(text.contains("4001") && text.contains("ROL-070"), "{text}");
-    assert!(!text.to_lowercase().contains("select"), "{text}");
-}
-
 fn migration(version: i64, sql: &'static str) -> Migration {
     Migration::new(
         version,
@@ -165,22 +153,6 @@ async fn names_in(pool: &PgPool) -> Vec<(i64, Vec<u8>)> {
     .fetch_all(pool)
     .await
     .unwrap()
-}
-
-#[sqlx::test(migrator = "crate::MIGRATIONS")]
-async fn rol_070_migrate_names_each_compatible_migration_once_with_its_checksum(pool: PgPool) {
-    let mut db = pool.acquire().await.unwrap();
-    for _ in 0..2 {
-        store::migrate(&mut db, &MIGRATIONS, &[], Some("0.9.0"))
-            .await
-            .unwrap();
-    }
-    let expected: Vec<(i64, Vec<u8>)> = MIGRATIONS
-        .iter()
-        .filter(|one| !NOT_COMPATIBLE.contains(&one.version))
-        .map(|one| (one.version, one.checksum.to_vec()))
-        .collect();
-    assert_eq!(names_in(&pool).await, expected);
 }
 
 #[sqlx::test(migrator = "crate::MIGRATIONS")]

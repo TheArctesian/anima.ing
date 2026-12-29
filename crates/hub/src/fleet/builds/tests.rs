@@ -20,7 +20,6 @@ pub(in crate::fleet::builds) fn numbered(major: u32, minor: u32, patch: u32) -> 
 const JOB: &str = "0190a000-0000-7000-8009-000000000001";
 const RELEASE: &str = "0190a000-0000-7000-8009-000000000002";
 pub(in crate::fleet::builds) const BUILDER: &str = "0190a000-0000-7000-8009-000000000003";
-const OTHER_BUILDER: &str = "0190a000-0000-7000-8009-000000000004";
 
 fn start() -> DateTime<Utc> {
     "2030-05-05T12:00:00Z".parse().unwrap()

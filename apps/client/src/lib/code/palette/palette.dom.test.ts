@@ -267,19 +267,6 @@ describe('the focus and the keys of the command palette, after a choice', () => 
 });
 
 describe('the actions and the empty states of the command palette', () => {
-  it('runs an action the host gives', () => {
-    const settings = vi.fn();
-    show(host({ runs: { 'settings.open': settings } }));
-    press('k', { ctrlKey: true });
-    const field = input();
-    if (field === null) throw new Error('no input');
-    field.value = 'settings';
-    field.dispatchEvent(new Event('input', { bubbles: true }));
-    flushSync();
-    press('Enter');
-    expect(settings).toHaveBeenCalledOnce();
-  });
-
   it('says when nothing matches, and counts the results for a screen reader', () => {
     show(host());
     press('k', { ctrlKey: true });

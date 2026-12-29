@@ -200,6 +200,10 @@ async fn ra_034_shutdown_publishes_the_terminal_s_hub_shutdown_end_once_written(
     let mut changes = bench.live.changes();
 
     shut_down(&pool, &bench.live, now()).await.unwrap();
+    assert!(
+        !bench.live.has_tunnel(bench.session),
+        "the session deregisters"
+    );
 
     // The tunnel publishes before it deregisters, and shutdown waits for that.
     let change = changes.try_recv().expect("the end was published");

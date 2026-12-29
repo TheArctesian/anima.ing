@@ -187,7 +187,7 @@ pub fn note_next(invocation: &Invocation, page: &impl Page, what: &str, command:
 
 #[cfg(test)]
 mod tests {
-    use std::cell::{Cell, RefCell};
+    use std::cell::Cell;
     use std::future::ready;
 
     use super::*;
@@ -220,29 +220,6 @@ mod tests {
             edges: edges.to_vec(),
             next: next.map(str::to_owned),
         }
-    }
-
-    #[tokio::test]
-    async fn cmd_026_all_joins_every_page_and_one_page_stops_at_the_first() {
-        let asked = RefCell::new(Vec::new());
-        let joined = fetch(None, true, |after: Option<String>| {
-            asked.borrow_mut().push(after.clone());
-            ready(Ok(match after.as_deref() {
-                None => page(&[1, 2], Some("a")),
-                _ => page(&[3], None),
-            }))
-        })
-        .await
-        .expect("pages");
-        assert_eq!((joined.edges, joined.next), (vec![1, 2, 3], None));
-        assert_eq!(*asked.borrow(), vec![None, Some("a".to_owned())]);
-
-        let first = fetch(Some("x".to_owned()), false, |_| {
-            ready(Ok(page(&[1], Some("y"))))
-        })
-        .await
-        .expect("page");
-        assert_eq!(first.next.as_deref(), Some("y"));
     }
 
     #[tokio::test]

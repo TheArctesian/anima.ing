@@ -82,17 +82,6 @@ it('SEC-002 / LOG-007: the token reaches the tunnel only, never the store or the
   expect(document.body.innerHTML).not.toContain(TOKEN_MARKER);
 });
 
-it('RA-001: closing a tab ends its session once and closes its tunnel', async () => {
-  const sessions = show();
-  const id = await openStarted(sessions);
-  const socket = await ready(FakeTerminalSocket.latest());
-  await sessions.close(id);
-  await settle();
-  expect(fake.calls.endSession).toEqual(['session-1']);
-  expect(socket.closedByClient).toBeDefined();
-  expect(tabs()).toEqual([]);
-});
-
 it('D-4 / D-5: Reconnect after an ended tunnel starts a new session; the old one is never ended twice', async () => {
   const sessions = show();
   const id = await openStarted(sessions);

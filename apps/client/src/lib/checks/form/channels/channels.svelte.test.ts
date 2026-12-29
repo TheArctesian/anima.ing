@@ -121,15 +121,18 @@ it('NOT-003: untouched channels send no mutation', async () => {
 
 it('NOT-003: a new check saves its channels after the check, with the new check ID', async () => {
   const sent = hubWith({ NotificationChannels: [CHANNELS], SetCheckNotifications: [stored([FIXTURE_CHANNELS[1]?.id ?? ''], 3)] });
-  const form = show({ onSave: () => Promise.resolve(ok({ id: 'new-1' })) });
+  const done = vi.fn();
+  const form = show({ onSave: () => Promise.resolve(ok({ id: 'new-1' })), onDone: done });
   await settle();
   type('Name', 'ping');
   typeResend('3');
   await submit(form);
+  await later();
   expect(sent.find((request) => request.operation === 'SetCheckNotifications')?.variables).toEqual({
     checkId: 'new-1',
     input: { channelIds: [FIXTURE_CHANNELS[1]?.id], resendEveryBeats: 3 },
   });
+  expect(done).toHaveBeenCalledOnce();
 });
 
 it('NOT-005: a bad resend interval is refused before anything is sent, with focus on the input', async () => {
@@ -295,16 +298,5 @@ it('NOT-003: a new check whose channels fail says so, stays open, and a second S
   await later();
   expect(onSave).toHaveBeenCalledOnce();
   expect(sent.filter((request) => request.operation === 'SetCheckNotifications')).toHaveLength(2);
-  expect(done).toHaveBeenCalledOnce();
-});
-
-it('NOT-003: a new check whose channels save calls onDone once', async () => {
-  hubWith({ NotificationChannels: [CHANNELS], SetCheckNotifications: [stored([FIXTURE_CHANNELS[1]?.id ?? ''], 0)] });
-  const done = vi.fn();
-  const form = show({ onSave: () => Promise.resolve(ok({ id: 'new-1' })), onDone: done });
-  await settle();
-  type('Name', 'ping');
-  await submit(form);
-  await later();
   expect(done).toHaveBeenCalledOnce();
 });

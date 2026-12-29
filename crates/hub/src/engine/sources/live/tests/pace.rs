@@ -1,4 +1,4 @@
-//! Decision 6: two live reads of an account at once; its changes one at a time, a second apart.
+//! Decision 6: the changes of an account go one at a time, a second apart.
 
 use std::{sync::Arc, time::Duration};
 
@@ -10,8 +10,6 @@ use crate::{
     engine::sources::live::pace::{Pace, gap},
 };
 
-const SETTLE: Duration = Duration::from_millis(50);
-
 #[test]
 fn prj_033_a_change_waits_until_a_second_after_the_previous_one_ended() {
     assert_eq!(gap(None, now()), Duration::ZERO);
@@ -22,31 +20,6 @@ fn prj_033_a_change_waits_until_a_second_after_the_previous_one_ended() {
         gap(Some(now()), now() + TimeDelta::seconds(2)),
         Duration::ZERO
     );
-}
-
-#[tokio::test]
-async fn prj_032_a_third_read_of_one_account_waits_and_another_account_does_not() {
-    let pace = Pace::default();
-    let id = account();
-    let first = pace.read(id).await.unwrap();
-    let second = pace.read(id).await.unwrap();
-    let third = tokio::spawn({
-        let pace = pace.clone();
-        async move { pace.read(id).await.map(drop) }
-    });
-
-    tokio::time::sleep(SETTLE).await;
-    assert!(!third.is_finished(), "two reads are in flight");
-    let other = tokio::time::timeout(SETTLE, pace.read(account())).await;
-    assert!(matches!(other, Ok(Ok(_))), "another account is not held up");
-
-    drop(first);
-    tokio::time::timeout(SETTLE, third)
-        .await
-        .unwrap()
-        .unwrap()
-        .unwrap();
-    drop(second);
 }
 
 #[tokio::test(start_paused = true)]

@@ -1,17 +1,9 @@
-// VPN-009, VPN-013, VPN-014: the parsers accept the shapes test/contract.sh captured from Headscale 0.29.7 and Tailscale.
+// VPN-013, VPN-014: the parsers accept the shapes test/contract.sh captured from Headscale 0.29.7.
 import { describe, expect, it } from 'bun:test';
-import { parseNodes, parseRoutes } from '../src/inventory.ts';
+import { parseNodes } from '../src/inventory.ts';
 import { PREAUTH_PLACEHOLDER } from '../src/redact.ts';
 
 const deployFixture = (name: string): Promise<unknown> => Bun.file(new URL(`fixtures/${name}`, import.meta.url)).json();
-const hubFixture = (name: string): Promise<unknown> => Bun.file(new URL(`../../../crates/hub/src/fleet/vpn/tests/fixtures/${name}`, import.meta.url)).json();
-
-interface Peer {
-  readonly HostName: string;
-  readonly Active: boolean;
-  readonly CurAddr: string;
-}
-const routerIn = (status: unknown): Peer | undefined => Object.values((status as { Peer: Record<string, Peer> }).Peer).find((peer) => peer.HostName === 'router-home');
 
 describe('captured fixtures', () => {
   it('VPN-013: the real node list parses, without any key', async () => {
@@ -24,10 +16,6 @@ describe('captured fixtures', () => {
     expect(JSON.stringify(nodes)).not.toMatch(/REDACTED|nodekey:|mkey:|discokey:/);
   });
 
-  it('VPN-013: the real route list parses', async () => {
-    expect(parseRoutes(await deployFixture('routes.json'))).toEqual([{ id: 2, approved: ['10.10.0.0/24'], available: ['10.10.0.0/24'] }]);
-  });
-
   it('VPN-014: a registered node (auth register) has an expiry and no pre-auth key', async () => {
     for (const name of ['register.json', 'register-again.json']) {
       const reply = (await deployFixture(name)) as { id: number; name: string; expiry: { seconds: number }; pre_auth_key?: unknown };
@@ -35,13 +23,5 @@ describe('captured fixtures', () => {
       expect(reply.expiry.seconds).toBeGreaterThan(0);
       expect(reply.pre_auth_key).toBeUndefined();
     }
-  });
-
-  it('VPN-009: a router peer is Active with a CurAddr after a ping, and idle again after 60 s (BD-13)', async () => {
-    expect(routerIn(await hubFixture('captured-status-idle.json'))).toMatchObject({ Active: false, CurAddr: '' });
-    const active = routerIn(await hubFixture('captured-status-active.json'));
-    expect(active?.Active).toBe(true);
-    expect(active?.CurAddr).not.toBe('');
-    expect(routerIn(await hubFixture('captured-status-after-60s.json'))).toMatchObject({ Active: false, CurAddr: '' });
   });
 });

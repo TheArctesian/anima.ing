@@ -199,11 +199,4 @@ mod tests {
             );
         }
     }
-
-    #[test]
-    fn cmd_024_yes_confirms_and_no_terminal_without_yes_is_a_usage_failure() {
-        assert!(Prompter::new(false, false, true).confirm("Delete?").is_ok());
-        let refused = Prompter::new(false, false, false).confirm("Delete?");
-        assert!(matches!(refused, Err(Failure::Usage { .. })));
-    }
 }

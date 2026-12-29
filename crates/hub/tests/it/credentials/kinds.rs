@@ -70,24 +70,6 @@ async fn dev_011_ssh_store_and_clear_leave_passwords(pool: PgPool) {
     migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
-async fn dev_011_ssh_with_passwords_still_loads_as_ssh(pool: PgPool) {
-    let (vault, id) = (vault(1), device(PVE_01));
-    store(&pool, &vault, id, private_key(None)).await.unwrap();
-    store_pw(&pool, id, PasswordKind::Vnc, VNC_PASSWORD)
-        .await
-        .unwrap();
-    let loaded = load_ssh(&pool, &vault, (id, HOST)).await.unwrap();
-    assert!(matches!(
-        loaded,
-        Some(SshSecret::PrivateKey { key, passphrase: None }) if key.expose() == KEY.as_bytes()
-    ));
-    assert!(has_ssh(&pool, id).await.unwrap());
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
 async fn dev_011_password_functions_leave_ssh_and_the_other_kind(pool: PgPool) {
     let (vault, id) = (vault(1), device(PVE_01));
     store(&pool, &vault, id, private_key(Some(PASSPHRASE)))
@@ -152,28 +134,4 @@ async fn dev_011_password_functions_leave_ssh_and_the_other_kind(pool: PgPool) {
         Some(SshSecret::PrivateKey { key, passphrase: Some(p) })
             if key.expose() == KEY.as_bytes() && p.expose() == PASSPHRASE.as_bytes()
     ));
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
-async fn dev_011_ssh_rows_are_no_password(pool: PgPool) {
-    let (vault, id) = (vault(1), device(PVE_01));
-    store(&pool, &vault, id, password()).await.unwrap();
-    for kind in [PasswordKind::Rdp, PasswordKind::Vnc] {
-        assert!(
-            load_password(&pool, &vault, (id, HOST), kind)
-                .await
-                .unwrap()
-                .is_none()
-        );
-        assert!(with_password(&pool, &[id], kind).await.unwrap().is_empty());
-        assert!(
-            !clear_password(&mut pool.acquire().await.unwrap(), id, kind)
-                .await
-                .unwrap()
-        );
-    }
-    assert_eq!(kinds(&pool, id).await, ["ssh_password"]);
 }

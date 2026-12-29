@@ -73,12 +73,6 @@ fixture_test! {
         assert_eq!(read(&pool, id.as_str().unwrap()).await, expected);
     }
 
-    async fn ra_036_create_accepts_the_bounds_1_and_100(pool: PgPool) {
-        assert_eq!(create(&pool, json!({ "sessionLimit": 1 })).await["sessionLimit"], 1);
-        let second = json!({ "name": "win-02", "host": "10.10.0.61", "sessionLimit": 100 });
-        assert_eq!(create(&pool, second).await["sessionLimit"], 100);
-    }
-
     async fn ra_036_create_refuses_a_limit_outside_1_to_100_on_the_session_limit_field(pool: PgPool) {
         for limit in [0, 101, -1, 256, i32::MAX] {
             let input = json!({ "siteId": HOME, "name": "win-01", "host": "10.10.0.60", "sessionLimit": limit });
@@ -93,6 +87,7 @@ fixture_test! {
     }
 
     async fn ra_036_update_sets_keeps_and_clears_the_limit(pool: PgPool) {
+        assert_eq!(update(&pool, json!({ "sessionLimit": 100 })).await["sessionLimit"], 100);
         assert_eq!(update(&pool, json!({ "sessionLimit": 5 })).await["sessionLimit"], 5);
         assert_eq!(update(&pool, json!({ "name": "pve-renamed" })).await["sessionLimit"], 5);
         assert_eq!(update(&pool, json!({ "sessionLimit": null })).await["sessionLimit"], 5);

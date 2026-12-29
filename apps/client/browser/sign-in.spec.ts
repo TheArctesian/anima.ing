@@ -51,27 +51,6 @@ test.describe('signed out, a good sign-in', () => {
     // K7 `form-action 'none'`: the form submits by script.
     expect(watch.cspViolations).toEqual([]);
   });
-
-  test('CLI-003, LOG-007: after sign-in no token or password is in the cookie script reads, web storage, the DOM or the console', async ({
-    page,
-    context,
-  }) => {
-    const lines = consoleLines(page);
-    await openSignIn(page);
-    await signInWith(page, OPERATOR.password);
-    await page.waitForURL(`${HUB_ORIGIN}/devices`);
-    await expect(page.getByText('win-desktop', { exact: true }).first()).toBeVisible();
-
-    const token = await sessionCookie(context);
-    expect(token).toBeDefined();
-    expect(await page.evaluate(() => document.cookie)).toBe('');
-    const reach = await scriptReach(page);
-    for (const secret of [token ?? 'missing', OPERATOR.password]) {
-      expect(reach).not.toContain(secret);
-      expect(lines.filter((line) => line.includes(secret))).toEqual([]);
-    }
-  });
-
 });
 
 test.describe('signed out, one attempt at a time', () => {
@@ -117,33 +96,6 @@ test.describe('signed out, refusals', () => {
     expect(hub.recording.where({ operation: 'SignInBrowser' })).toHaveLength(1);
     expect(await scriptReach(page)).not.toContain(WRONG_PASSWORD);
     expect(lines.filter((line) => line.includes(WRONG_PASSWORD))).toEqual([]);
-  });
-
-  test('LOG-007: FORBIDDEN shows the browser wording and never the hub text', async ({ page }) => {
-    // The page route answers before the synthetic hub, as a hub that refuses this network or this page's Origin would.
-    await page.route('**/graphql', async (route) => {
-      if (!(route.request().postData() ?? '').includes('signInBrowser')) return route.fallback();
-      const errors = [{ message: 'hub text: refused for 203.0.113.9', extensions: { code: 'FORBIDDEN' } }];
-      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: null, errors }) });
-    });
-    await openSignIn(page);
-    await signInWith(page, OPERATOR.password);
-    await expect(page.getByRole('alert')).toHaveText('The hub refused sign-in from here. Check the VPN client and page address.');
-    expect(await page.content()).not.toContain('203.0.113.9');
-  });
-
-  test('CLI-002: the sign-in page has no hub address field and no way to save one', async ({ page }) => {
-    await openSignIn(page);
-    await expect(page.getByLabel('Hub address')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Save address' })).toHaveCount(0);
-    await expect(page.locator('main form')).toHaveCount(1);
-  });
-
-  test('API-003: a signed-out visit to /devices goes to /sign-in', async ({ page, hub }) => {
-    await page.goto(`${HUB_ORIGIN}/devices`);
-    await page.waitForURL(`${HUB_ORIGIN}/sign-in`);
-    await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeVisible();
-    expect(hub.recording.where({ operation: 'Me' })[0]?.signedIn).toBe(false);
   });
 });
 

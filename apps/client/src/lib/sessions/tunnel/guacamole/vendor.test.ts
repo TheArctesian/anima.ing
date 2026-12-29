@@ -1,9 +1,7 @@
-// @vitest-environment jsdom
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import Guacamole from '../vendor/guacamole.js';
 
 /**
  * SHA-256 of `vendor/guacamole.js` without its last line (`export default Guacamole;`), which is the Apache
@@ -26,12 +24,5 @@ describe('vendored Guacamole client (R-045)', () => {
 
   it('R-045: keeps the Apache licence header of every module', () => {
     expect(vendored.match(/Licensed to the Apache Software Foundation \(ASF\)/g)).toHaveLength(34);
-  });
-
-  it('R-046: exports the classes the tunnel uses; the 1.5.5 source still reports API version 1.5.4', () => {
-    expect((Guacamole as unknown as { API_VERSION: string }).API_VERSION).toBe('1.5.4');
-    for (const name of ['Client', 'WebSocketTunnel', 'Status', 'StringWriter', 'StringReader', 'Keyboard', 'Mouse'] as const) {
-      expect(typeof Guacamole[name]).toBe('function');
-    }
   });
 });

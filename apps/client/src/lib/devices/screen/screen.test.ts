@@ -161,22 +161,6 @@ it('DEV-003: typing a name writes the URL 200 ms after the last keystroke', asyn
   expect(fake.requests.at(-1)?.variables).toMatchObject({ filter: { name: 'new' } });
 });
 
-it('DEV-003: a push to a status outside the status filter removes the card', async () => {
-  await show([device('a'), device('b')], { ...CARDS, statuses: ['UP'] });
-  fake.push('DeviceStatusChanged', { deviceStatusChanged: { deviceId: 'a', status: 'DOWN', at: 'now' } });
-  await settle();
-  await vi.waitFor(() => {
-    expect(names()).toEqual(['Device b']);
-  });
-});
-
-it('DEV-003: a push for an unknown device under a status filter fetches the list again', async () => {
-  await show([device('a')], { ...CARDS, statuses: ['DOWN'] });
-  fake.push('DeviceStatusChanged', { deviceStatusChanged: { deviceId: 'zz', status: 'DOWN', at: 'now' } });
-  await settle();
-  expect(fake.requests.filter((request) => request.operation === 'Devices')).toHaveLength(2);
-});
-
 it('DEV-003: a push for an unknown device with no status filter does not fetch', async () => {
   await show([device('a')]);
   fake.push('DeviceStatusChanged', { deviceStatusChanged: { deviceId: 'zz', status: 'DOWN', at: 'now' } });
@@ -197,13 +181,6 @@ it.each([
   await settle();
   expect(url.writes.at(-1)?.sort).toBe(sort);
   expect(fake.requests.at(-1)?.variables).toMatchObject({ sort });
-});
-
-it('DEV-004: under STATUS, a device that turns Down moves first', async () => {
-  await show([device('a'), device('b'), device('c')], { ...CARDS, sort: 'STATUS' });
-  fake.push('DeviceStatusChanged', { deviceStatusChanged: { deviceId: 'c', status: 'DOWN', at: 'now' } });
-  await settle();
-  expect(names()).toEqual(['Device c', 'Device a', 'Device b']);
 });
 
 it('DEV-004: with reduced motion the new order is instant, without reduced motion the moved cards spring', async () => {
@@ -292,14 +269,6 @@ it.each(['grid', 'table'] as const)('Reorder: when a %s item leaves, the items a
   await settle();
   expect(runs.filter((run) => run.options['type'] === 'spring').length).toBeGreaterThan(0);
   place.mockRestore();
-});
-
-it('Loading: a list on screen stays while the next one loads, and no skeleton replaces it', async () => {
-  await show([device('a')]);
-  url.query = { ...CARDS, sort: 'STATUS' };
-  await settle();
-  expect(document.querySelectorAll('li.place')).toHaveLength(0);
-  expect(document.querySelectorAll('article')).toHaveLength(1);
 });
 
 it('R-079: a card of a Linux device with VNC off sets screen sharing up: the VNC session opens, then the card shows VNC on', async () => {

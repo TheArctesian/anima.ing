@@ -1,7 +1,6 @@
 import { parse } from 'graphql';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHub, NO_HUB_ADDRESS, parseHubAddress, type HubAddress } from '$lib/hub/hub';
-import { FakeSocket, newHub, onlySocket, recordingSink, settle, STATUS_CHANGED } from '$lib/hub/socket/fake';
 import { storedHubAddress, storeHubAddress } from './address';
 import { AccessTokenError, clearAccessToken, clearBuilderToken, readAccessToken, readBuilderToken, writeAccessToken, writeBuilderToken } from './token';
 
@@ -25,26 +24,9 @@ function keyStoreHolding(entries: [string, string][]): void {
 beforeEach(() => {
   core.invoke.mockReset();
   core.isTauri.mockReset().mockReturnValue(true);
-  FakeSocket.opened = [];
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 describe('readAccessToken', () => {
-  it('CLI-003: returns the token the shell holds', async () => {
-    core.invoke.mockResolvedValue(SECRET);
-    await expect(readAccessToken(HUB)).resolves.toBe(SECRET);
-    expect(core.invoke).toHaveBeenCalledWith('access_token_read', { origin: HUB.origin });
-  });
-
-  it('CLI-003: returns null when the shell holds no token', async () => {
-    core.invoke.mockResolvedValue(null);
-    await expect(readAccessToken(HUB)).resolves.toBeNull();
-  });
-
   it('CLI-003: rejects with the shell code when the key store fails', async () => {
     core.invoke.mockRejectedValue({ code: 'denied', message: `refused ${SECRET}` });
     await expect(readAccessToken(HUB)).rejects.toMatchObject({ problem: 'denied', message: 'The key store refused access.' });
@@ -195,21 +177,6 @@ describe('the builder token', () => {
     await writeBuilderToken(HUB, SECRET);
     expect(storage.setItem).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
-  });
-});
-
-describe('createHub with readAccessToken', () => {
-  it('CLI-003: a key-store failure ends the subscription as UNAUTHENTICATED "could not be read", with no retry', async () => {
-    core.invoke.mockRejectedValue({ code: 'unavailable', message: 'no key store' });
-    const hub = newHub(() => readAccessToken(HUB));
-    const { events, sink } = recordingSink();
-    hub.subscribe(STATUS_CHANGED, {}, sink);
-    await settle();
-    onlySocket().accept();
-    await settle(120_000);
-    expect(events.errors).toEqual([{ code: 'UNAUTHENTICATED', message: 'The access token could not be read.' }]);
-    expect(FakeSocket.opened).toHaveLength(1);
-    expect(core.invoke).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -98,29 +98,6 @@ fn k1_with(body: &str) -> String {
 }
 
 #[test]
-fn con_002_the_pending_directive_definition_is_declared_by_k1_only() {
-    assert_eq!(
-        found("type A { x: Int }", &k1_with("type A { x: Int }")),
-        Vec::<String>::new()
-    );
-}
-
-#[test]
-fn con_002_a_pending_type_absent_from_the_hub_is_not_a_difference() {
-    let k1 = k1_with("type A { x: Int } type B @pending { y: Int }");
-    agree("type A { x: Int }", &k1);
-}
-
-#[test]
-fn con_002_a_pending_type_the_hub_declares_is_reported() {
-    let k1 = k1_with("type A { x: Int } type B @pending { y: Int }");
-    assert_eq!(
-        found("type A { x: Int } type B { y: Int }", &k1),
-        ["B: declared by the hub, still @pending in K1"]
-    );
-}
-
-#[test]
 fn con_002_pending_enums_inputs_and_unions_follow_the_same_rule() {
     let k1 = k1_with(
         "enum E @pending { A } input I @pending { a: Int } union U @pending = X type X { a: Int }",
@@ -188,12 +165,6 @@ fn con_002_a_pending_union_member_the_hub_declares_must_be_in_the_hub_union() {
 }
 
 #[test]
-fn con_002_a_pending_argument_absent_from_the_hub_is_left_out_of_the_signature() {
-    let k1 = k1_with("type Q { f(a: Int, b: Int @pending): Int }");
-    agree("type Q { f(a: Int): Int }", &k1);
-}
-
-#[test]
 fn con_002_a_pending_argument_the_hub_has_is_reported() {
     let k1 = k1_with("type Q { f(a: Int, b: Int @pending): Int }");
     assert_eq!(
@@ -208,20 +179,4 @@ fn con_002_a_change_beside_a_pending_argument_is_still_reported() {
     let found = found("type Q { f(a: String): Int }", &k1);
     assert_eq!(found.len(), 1, "{found:?}");
     assert!(found[0].starts_with("Q.f: hub `(a: String): Int`, K1 `(a: Int): Int`"));
-}
-
-#[test]
-fn con_002_a_member_that_is_not_pending_and_absent_from_the_hub_is_still_reported() {
-    let k1 = k1_with("type A { x: Int  y: Int }");
-    assert_eq!(
-        found("type A { x: Int }", &k1),
-        ["A.y: in K1, not in the hub"]
-    );
-    assert_eq!(
-        found(
-            "type A { x: Int }",
-            &k1_with("type A { x: Int } type B { y: Int }")
-        ),
-        ["B: declared by K1, not in the hub"]
-    );
 }

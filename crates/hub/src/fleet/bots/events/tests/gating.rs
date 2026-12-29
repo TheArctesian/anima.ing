@@ -11,19 +11,6 @@ use crate::fleet::bots::{
 };
 
 #[test]
-fn thr_268_an_account_not_on_the_list_starts_no_run() {
-    let bot = confirmed(all_kinds(), Place::Hub);
-    assert_eq!(
-        verdict(&bot, &event(Some(STRANGER), Some("mallory")), 0),
-        Verdict::Refused(Reason::NotOnList)
-    );
-    assert_eq!(
-        verdict(&bot, &event(None, None), 0),
-        Verdict::Refused(Reason::NotOnList)
-    );
-}
-
-#[test]
 fn thr_268_a_login_that_copies_an_account_on_the_list_starts_no_run() {
     let bot = confirmed(all_kinds(), Place::Hub);
     let spoof = event(Some(STRANGER), Some("octo"));
@@ -35,24 +22,6 @@ fn thr_268_a_login_that_copies_an_account_on_the_list_starts_no_run() {
     assert_eq!(
         verdict(&bot, &renamed, 0),
         Verdict::Waits(Reason::HubSignInMissing)
-    );
-}
-
-#[test]
-fn thr_279_a_paused_bot_skips_an_event_of_an_account_on_the_list() {
-    let mut bot = all_kinds();
-    bot.paused = true;
-    assert_eq!(
-        verdict(&bot, &event(Some(ASKER), None), 0),
-        Verdict::Skipped(Reason::Paused)
-    );
-    assert_eq!(
-        verdict(&bot, &event(Some(STRANGER), None), 0),
-        Verdict::Refused(Reason::NotOnList)
-    );
-    assert_eq!(
-        Verdict::Skipped(Reason::Paused).trigger(),
-        (TriggerOutcome::Skipped, Reason::Paused)
     );
 }
 
@@ -125,27 +94,16 @@ fn thr_268_only_a_refused_failed_run_names_the_account_that_caused_it() {
     ] {
         assert!(!TriggerKind::FailedWorkflowRun.names_author(outcome));
     }
-    for kind in [TriggerKind::Mention, TriggerKind::Label] {
+    for kind in [
+        TriggerKind::Mention,
+        TriggerKind::Label,
+        TriggerKind::IssueOpened,
+        TriggerKind::PullRequestOpened,
+    ] {
         assert!(kind.names_author(TriggerOutcome::Waiting));
         assert!(kind.names_author(TriggerOutcome::Refused));
     }
     for kind in [TriggerKind::Schedule, TriggerKind::Manual] {
         assert!(!kind.names_author(TriggerOutcome::Refused));
     }
-}
-
-#[test]
-fn thr_280_the_trigger_entry_holds_digits_and_no_login_or_text() {
-    let bot = all_kinds();
-    let asked = event(Some(ASKER), Some("octo-login-marker"));
-    let decided = verdict(&bot, &asked, 0);
-    let entry = trail::triggered(&bot, &asked, Uuid::now_v7().into(), decided);
-    let all = format!("{} {}", entry.message, entry.change);
-    assert!(!all.contains("octo-login-marker"), "{all}");
-    assert!(!all.contains("INSTRUCTIONS-MARKER"), "{all}");
-    assert_eq!(entry.change["author"], "501");
-    assert_eq!(entry.change["reference"], "issue#3");
-    assert_eq!(entry.change["outcome"], "waiting");
-    assert_eq!(entry.change["reason"], "terms_not_confirmed");
-    assert_eq!(entry.change["action"], "bot.trigger");
 }

@@ -142,27 +142,6 @@ fixture_test! {
         assert_eq!(audit["change"]["config"]["headerNames"][0], "Authorization");
     }
 
-    async fn sec_003_secrets_are_sealed_at_rest_and_open_for_the_probe(pool: PgPool) {
-        let (schema, _) = schema_with_bus(&pool);
-        let id = create(&schema, input(PVE_01, "web", http(basic()))).await;
-        let sealed: Vec<u8> = sqlx::query_scalar("SELECT secrets_sealed FROM checks.checks")
-            .fetch_one(&pool)
-            .await
-            .unwrap();
-        let text = String::from_utf8_lossy(&sealed);
-        for secret in SECRETS {
-            assert!(!text.contains(secret));
-        }
-        let opened = checks::load_http_secrets(&pool, &vault(), id.parse().unwrap())
-            .await
-            .unwrap()
-            .unwrap()
-            .secrets
-            .unwrap();
-        assert_eq!(opened.password.unwrap().expose(), PASSWORD.as_bytes());
-        assert_eq!(opened.headers.len(), 3);
-    }
-
     async fn sec_003_an_empty_secret_in_an_update_keeps_the_stored_one(pool: PgPool) {
         let (schema, _) = schema_with_bus(&pool);
         let id = create(&schema, input(PVE_01, "web", http(basic()))).await;

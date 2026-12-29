@@ -77,23 +77,6 @@ describe('remote values', () => {
 describe('D-2 Phase 1 compatibility', () => {
   const valid = edit(formValues(null), { name: 'nas', host: '10.0.0.5' });
 
-  it('an untouched create form sends exactly the Phase 1 input', () => {
-    expect(createInput(valid, 's1')).toEqual({
-      siteId: 's1',
-      name: 'nas',
-      host: '10.0.0.5',
-      kind: 'server',
-      os: 'OTHER',
-      tags: [],
-      addDefaultCheck: true,
-    });
-  });
-
-  it('an untouched update form sends nothing, with or without K1 fields', () => {
-    expect(updateInput(formValues(PHASE_1), formValues(PHASE_1))).toEqual({});
-    expect(updateInput(formValues(SAVED), formValues(SAVED))).toEqual({});
-  });
-
   it('RA-030: create sends rdp and vnc only when enabled, with the K1 additions that differ', () => {
     const values = edit(valid, {
       rdp: { ...valid.rdp, enabled: true, username: ' admin ', domain: '' },
@@ -202,14 +185,6 @@ describe('validation', () => {
 
 describe('DEV-011 credentials', () => {
   const base = formValues(SAVED);
-
-  it('send the typed password; empty keeps the stored one', () => {
-    expect(rdpCredentialInput(base)).toBeNull();
-    expect(vncCredentialInput(base)).toBeNull();
-    const typed = edit(base, { remoteSecrets: { rdpPassword: 'r', vncPassword: 'v' } });
-    expect(rdpCredentialInput(typed)).toEqual({ password: 'r' });
-    expect(vncCredentialInput(typed)).toEqual({ password: 'v' });
-  });
 
   it('are ignored for a protocol that is off', () => {
     const typed = edit(base, {

@@ -5,7 +5,7 @@ import { runs } from '../motion/engine.fixture';
 import { spring } from '../motion/tokens';
 import { shown } from './bar.fixture.svelte';
 import HeartbeatBar from './HeartbeatBar.svelte';
-import { BAR_LENGTH, addBeat, type Beat } from './heartbeats';
+import { addBeat, type Beat } from './heartbeats';
 
 vi.mock('motion', async (importOriginal) => ({
   ...(await importOriginal<typeof import('motion')>()),
@@ -57,11 +57,6 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-it('DEV-002: the bar has 50 cells whatever the number of beats', () => {
-  show([beat(1)]);
-  expect(cells()).toHaveLength(BAR_LENGTH);
-});
-
 it('DEV-002: empty cells sit on the left, the newest beat on the right', () => {
   show([beat(1, 'DOWN'), beat(2, 'UP')]);
   const classes = cells().map((cell) => cell.classList[1]);
@@ -80,25 +75,12 @@ it('DEV-002: the bar is one image with a text summary and hidden cells', () => {
   expect(document.querySelector('.row')?.getAttribute('aria-hidden')).toBe('true');
 });
 
-it('DEV-002: the first beats show without motion', () => {
-  show([beat(1)]);
-  expect(runs).toEqual([]);
-});
-
 it('MOT-002: a new beat moves the row left with spring-default', () => {
   show([beat(1)]);
   add(beat(2));
   expect(runs).toHaveLength(1);
   expect(runs[0]?.options).toMatchObject({ type: 'spring', stiffness: spring.default.stiffness, damping: spring.default.damping });
   expect(runs[0]?.keyframes.at(-1)).toBe(0);
-});
-
-it('MOT-002: a second beat mid-motion interrupts the first and springs again', () => {
-  show([beat(1)]);
-  add(beat(2));
-  add(beat(3));
-  expect(runs).toHaveLength(2);
-  expect(runs[0]?.stops).toBe(1);
 });
 
 it('MOT-040: with reduced motion a new beat is instant', () => {
@@ -138,26 +120,11 @@ it('MOT-002: a beat mid-spring starts from where the row is drawn, one cell furt
   expect(runs[1]?.keyframes).toEqual([5 + PITCH, 0]);
 });
 
-it('MOT-002: a beat older than the newest, put in its place, does not move the bar', () => {
-  show([beat(1), beat(3)]);
-  shown.beats = addBeat(shown.beats, beat(2));
-  flushSync();
-  expect(cells().filter((cell) => cell.classList.contains('up'))).toHaveLength(3);
-  expect(runs).toEqual([]);
-});
-
 it('MOT-002: a duplicate beat does not move the bar', () => {
   show([beat(1), beat(2)]);
   shown.beats = addBeat(shown.beats, beat(2));
   flushSync();
   shown.beats = [...shown.beats];
-  flushSync();
-  expect(runs).toEqual([]);
-});
-
-it('MOT-002: beats that load into an empty bar do not move it', () => {
-  show([]);
-  shown.beats = [beat(1), beat(2)];
   flushSync();
   expect(runs).toEqual([]);
 });

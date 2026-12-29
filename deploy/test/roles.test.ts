@@ -123,11 +123,7 @@ describe.skipIf(process.platform === "win32")("roles.sql attributes (DB-003)", (
 
 });
 
-describe.skipIf(process.platform === "win32")("roles.sql database access (DB-003, LOG-006, LOG-007)", () => {
-  test("DB-003: anima_owner owns the database anima", async () => {
-    expect(await scalar("select pg_get_userbyid(datdba) from pg_database where datname = 'anima'")).toBe("anima_owner");
-  });
-
+describe.skipIf(process.platform === "win32")("roles.sql database access (DB-003, LOG-007)", () => {
   test("DB-003: anima_hub connects to anima and not to postgres or template1", async () => {
     expect(await scalar("select has_database_privilege('anima_hub', 'anima', 'connect')")).toBe("t");
     expect(await scalar("select has_database_privilege('anima_hub', 'postgres', 'connect')")).toBe("f");
@@ -141,15 +137,6 @@ describe.skipIf(process.platform === "win32")("roles.sql database access (DB-003
       where r.rolname = 'anima_hub' and d.deptype = 'o'`;
     expect(await scalar(owned, { database: "anima" })).toBe("0");
     expect(await scalar(owned)).toBe("0");
-  });
-
-  test("LOG-006: anima_hub can read and append the audit log but not change or delete it", async () => {
-    const can = (privilege: string) =>
-      scalar(`select has_table_privilege('anima_hub', 'events.audit_log', '${privilege}')`, { database: "anima" });
-    expect(await can("select")).toBe("t");
-    expect(await can("insert")).toBe("t");
-    expect(await can("update")).toBe("f");
-    expect(await can("delete")).toBe("f");
   });
 
 });

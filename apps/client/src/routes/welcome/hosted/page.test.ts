@@ -136,6 +136,8 @@ const failures: [StandInPlan['fail'] & object, string, string, string][] = [
   [{ at: 'poll', problem: 'expired' }, 'The code expired', 'Sign in before the code runs out.', 'Get a new code'],
   [{ at: 'start', problem: 'offline' }, 'No network', 'Anima.ing did not answer. Check the network.', 'Retry'],
   [{ at: 'start', problem: 'refused' }, 'Sign-in refused', 'Anima.ing refused the sign-in.', 'Retry'],
+  [{ at: 'hub', problem: 'refused' }, 'Sign-in refused', 'Anima.ing refused the sign-in.', 'Retry'],
+  [{ at: 'access', problem: 'refused' }, 'Sign-in refused', 'Your hub refused this computer.', 'Retry'],
   [{ at: 'join', problem: 'refused' }, 'Sign-in refused', 'Your hub refused this computer.', 'Retry'],
   [{ at: 'join', problem: 'offline' }, 'No network', 'Anima.ing did not answer. Check the network.', 'Retry'],
 ];

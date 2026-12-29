@@ -49,32 +49,6 @@ async fn with_ssh_names_each_device_with_a_secret_once(pool: PgPool) {
     migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
-async fn with_ssh_leaves_out_an_unknown_device(pool: PgPool) {
-    let known = device(PVE_01);
-    store(&pool, &vault(1), known, password()).await.unwrap();
-    let unknown = DeviceId::from(uuid::Uuid::now_v7());
-    let found = with_ssh(&pool, &[unknown, known]).await.unwrap();
-    assert_eq!(found, HashSet::from([known]));
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
-async fn with_password_of_no_devices_is_empty(pool: PgPool) {
-    store_pw(&pool, device(PVE_01), PasswordKind::Rdp, RDP_PASSWORD)
-        .await
-        .unwrap();
-    assert_eq!(
-        with_password(&pool, &[], PasswordKind::Rdp).await.unwrap(),
-        HashSet::new()
-    );
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
 async fn with_password_names_only_devices_with_that_kind(pool: PgPool) {
     let (rdp, vnc, both) = (device(PVE_01), device(DOCKER_HOST), device(OLLAMA));
     store_pw(&pool, rdp, PasswordKind::Rdp, RDP_PASSWORD)

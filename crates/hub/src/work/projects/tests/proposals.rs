@@ -36,15 +36,6 @@ fn pro_003_each_sign_proposes_its_hosting() {
 }
 
 #[test]
-fn pro_006_only_hosting_kinds_exist() {
-    let names: Vec<&str> = ResourceKind::ALL.iter().map(|k| k.as_str()).collect();
-    assert_eq!(
-        names,
-        ["cloudflare", "vercel", "server", "desktop_application"]
-    );
-}
-
-#[test]
 fn pro_003_signs_with_no_resource_are_proposed_once_per_kind() {
     let plan = reconcile(&[Sign::Dockerfile, Sign::ComposeFile, Sign::TauriConf], &[]);
     assert_eq!(

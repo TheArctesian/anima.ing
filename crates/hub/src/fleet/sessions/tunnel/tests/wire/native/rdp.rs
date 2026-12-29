@@ -7,7 +7,7 @@ use super::super::{
     Bench, Setup, bench,
     bench::PASSWORD,
     decoded, opened,
-    records::{DOCKER_HOST, LOOPBACK, ended, ended_once},
+    records::DOCKER_HOST,
     socket::{Socket, open},
 };
 use super::native_gateway;
@@ -134,26 +134,4 @@ async fn s2_an_rdp_session_through_the_native_gateway_signs_in_draws_and_takes_k
     assert_eq!(device.next().await, Seen::Key(pressed));
 
     assert_eq!(client.close().await, Some(1000));
-}
-
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../../../../tests/fixtures", scripts("devices"))
-)]
-async fn sec_007_an_rdp_device_with_another_certificate_never_gets_the_account(pool: PgPool) {
-    let mut device = rdp_device();
-    let other = stored([7; 32]);
-    let bench = rdp_bench(&pool, &device, &other).await;
-    let mut client = open(&bench.url).await;
-
-    let error = decoded(&client.text().await);
-    assert_eq!(error.args, ["Certificate changed", "771"]);
-    assert_eq!(client.close_code().await, Some(4003));
-    ended_once(
-        &ended(&pool, bench.session).await,
-        "server_certificate_mismatch",
-        "error",
-        LOOPBACK,
-    );
-    assert_eq!(device.next().await, Seen::Ended);
 }

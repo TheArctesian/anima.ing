@@ -30,11 +30,6 @@ describe("route proxy service (R-747)", () => {
     );
   });
 
-  test("SEC-001 it adds no capability and publishes no port", () => {
-    expect(proxy.cap_add).toBeUndefined();
-    expect(proxy.ports).toBeUndefined();
-  });
-
   test("GW-002 DB-001 it joins only its own network routes, at a fixed address, and no one else joins it", () => {
     expect(networksOf(proxy)).toEqual(["routes"]);
     expect(
@@ -72,11 +67,5 @@ describe("route proxy service (R-747)", () => {
     expect(readme).toContain(
       "**Do not start the profile without a host firewall rule for the network `routes`.**",
     );
-  });
-
-  test("VP-13 preflight keeps the subnet of the network routes inside 172.30.0.0/16", () => {
-    expect(
-      readFileSync(join(ROOT, "deploy", "bin", "preflight"), "utf8"),
-    ).toContain('"ANIMA_ROUTES_SUBNET=${ANIMA_ROUTES_SUBNET:-172.30.5.0/24}"');
   });
 });

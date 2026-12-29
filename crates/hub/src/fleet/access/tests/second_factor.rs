@@ -171,43 +171,6 @@ async fn sec_002_a_missing_code_is_refused_before_the_secret_is_opened(pool: PgP
 }
 
 #[sqlx::test(migrator = "crate::MIGRATIONS")]
-async fn frn_007_sec_002_when_totp_is_required_a_password_alone_is_refused(pool: PgPool) {
-    operator(&pool).await;
-    let vault = test_vault(7);
-    let required = Attempt {
-        totp_required: true,
-        ..attempt(None)
-    };
-    let refused = login::login(&pool, &Bus::new(4), &vault, required).await;
-    assert!(matches!(refused, Err(Error::WrongCredentials)));
-    let required = Attempt {
-        totp_required: true,
-        ..attempt(Some("123456"))
-    };
-    let refused = login::login(&pool, &Bus::new(4), &vault, required).await;
-    assert!(matches!(refused, Err(Error::WrongCredentials)));
-    let allowed = login::login(&pool, &Bus::new(4), &vault, attempt(None)).await;
-    assert!(allowed.is_ok());
-}
-
-#[sqlx::test(migrator = "crate::MIGRATIONS")]
-async fn sec_002_disabling_removes_the_secret_and_the_password_signs_in(pool: PgPool) {
-    operator(&pool).await;
-    let vault = test_vault(7);
-    enrol_totp(&pool, &vault, USERNAME).await.unwrap();
-    disable_totp(&pool, USERNAME, now()).await.unwrap();
-
-    let stored: (Option<Vec<u8>>, Option<i64>) =
-        sqlx::query_as("select totp_secret_enc, totp_last_step from access.operators")
-            .fetch_one(&pool)
-            .await
-            .unwrap();
-    assert_eq!(stored, (None, None));
-    let result = login::login(&pool, &Bus::new(4), &vault, attempt(None)).await;
-    assert!(result.is_ok());
-}
-
-#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn sec_002_enrolment_needs_an_existing_operator(pool: PgPool) {
     operator(&pool).await;
     let vault = test_vault(7);

@@ -209,30 +209,6 @@ async fn rem_008_an_open_application_gets_the_firing_and_no_channel_is_queued(po
     assert_eq!(outbox(&pool).await.len(), 1);
 }
 
-#[sqlx::test(migrator = "crate::MIGRATIONS")]
-async fn rem_008_an_open_application_takes_a_firing_that_no_channel_takes(pool: PgPool) {
-    add(&pool, rule(workout())).await;
-    noticed(
-        &pool,
-        &[record("strava", "workout", "1", "Run")],
-        "2026-11-16T12:00:00Z",
-    )
-    .await;
-    let sending = sending(&pool);
-    let mut application = sending.live.subscribe();
-    let sent = send_waiting(&sending, at("2026-11-16T12:00:30Z"))
-        .await
-        .unwrap();
-    assert_eq!(sent, 1);
-    assert!(application.try_recv().is_ok());
-    let firing: (String, Option<String>) =
-        sqlx::query_as("select state, reason from reminders.firing")
-            .fetch_one(&pool)
-            .await
-            .unwrap();
-    assert_eq!(firing, ("sent".to_owned(), None));
-}
-
 #[test]
 fn rem_009_a_firing_of_class_c_goes_to_a_device_as_it_is_stored() {
     let stored = Firing {

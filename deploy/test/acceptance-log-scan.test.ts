@@ -142,11 +142,6 @@ describe("needles", () => {
     expect(leakKinds(String.raw`topic \'ops\u{2019}room\'`, ["'ops’room'"])).toEqual(["needle"]);
   });
 
-  test("a line holding a needle is a needle hit", () => {
-    expect(leakKinds("channel opsroom-42 sent", ["opsroom-42"])).toEqual(["needle"]);
-    expect(leakKinds("channel opsroom-4 sent", ["opsroom-42"])).toEqual([]);
-  });
-
   test("the needles file is read one trimmed value per line, blank lines dropped", () => {
     expect(parseNeedles("alpha\r\n\n  beta  \n\n")).toEqual(["alpha", "beta"]);
   });

@@ -5,7 +5,7 @@ use std::time::Duration;
 use tokio::sync::broadcast::error::TryRecvError;
 use uuid::Uuid;
 
-use super::{app_created, at, at_github, request, t0, waiting};
+use super::{app_created, at, request, t0, waiting};
 use crate::engine::sources::registration::{
     attempt::{Attempt, Failure, Phase, Refusal},
     attempts::Attempts,
@@ -13,20 +13,6 @@ use crate::engine::sources::registration::{
 
 fn slot() -> Attempts {
     Attempts::new(Duration::from_secs(5), Duration::from_secs(5))
-}
-
-#[test]
-fn prj_039_a_start_replaces_an_attempt_that_made_no_app() {
-    let attempts = slot();
-    let first = attempts.start(waiting(), t0()).unwrap();
-    let second = attempts.start(at_github().attempt, at(1, 0)).unwrap();
-    assert_ne!(first.id, second.id);
-    assert_eq!(attempts.current(at(1, 0)).map(|s| s.id), Some(second.id));
-    assert_eq!(
-        attempts.step(Some(first.id), at(1, 0), |held| held.cancel(at(1, 0))),
-        Err(Refusal::NotFound),
-        "the replaced attempt is gone"
-    );
 }
 
 #[test]

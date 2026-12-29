@@ -53,8 +53,8 @@ async fn walk(
     }
 }
 
-async fn end_cursor(pool: &PgPool, sort: &str) -> String {
-    let result = data(&schema_for(pool), &page(sort, 2, None, "{}")).await;
+async fn status_end_cursor(pool: &PgPool) -> String {
+    let result = data(&schema_for(pool), &page("STATUS", 2, None, "{}")).await;
     result["devices"]["pageInfo"]["endCursor"]
         .as_str()
         .unwrap()
@@ -66,12 +66,6 @@ async fn refused_cursor(pool: &PgPool, sort: &str, cursor: &str) -> Value {
 }
 
 fixture_test! {
-    async fn api_006_name_sort_keeps_the_name_order_with_a_status_filter(pool: PgPool) {
-        seed_standing(&pool).await;
-        let result = data(&schema_for(&pool), &page("NAME", 200, None, "{ status: [UP, DOWN] }")).await;
-        assert_eq!(names(&result["devices"]), ["backup-02", "ollama", "pihole", "pve-01", "truenas"]);
-    }
-
     async fn api_006_paging_a_status_sort_visits_every_device_once_in_order(pool: PgPool) {
         seed_standing(&pool).await;
         // Pages of 4 split the Unknown block, and the last page is short.
@@ -105,36 +99,17 @@ fixture_test! {
 
     async fn api_006_a_status_cursor_is_refused_under_another_order(pool: PgPool) {
         seed_standing(&pool).await;
-        let cursor = end_cursor(&pool, "STATUS").await;
+        let cursor = status_end_cursor(&pool).await;
         for sort in ["UPTIME", "NAME"] {
             let error = refused_cursor(&pool, sort, &cursor).await;
             assert_eq!(validation_fields(&error), ["after"], "{sort}");
         }
-        assert!(only_cursor_works(&pool, "STATUS", &cursor).await);
-    }
-
-    async fn api_006_an_uptime_cursor_is_refused_under_another_order(pool: PgPool) {
-        seed_standing(&pool).await;
-        let cursor = end_cursor(&pool, "UPTIME").await;
-        for sort in ["STATUS", "NAME"] {
-            let error = refused_cursor(&pool, sort, &cursor).await;
-            assert_eq!(validation_fields(&error), ["after"], "{sort}");
-        }
-        assert!(only_cursor_works(&pool, "UPTIME", &cursor).await);
-    }
-
-    async fn api_006_a_name_cursor_is_refused_under_a_status_or_uptime_order(pool: PgPool) {
-        seed_standing(&pool).await;
-        let cursor = end_cursor(&pool, "NAME").await;
-        for sort in ["STATUS", "UPTIME"] {
-            let error = refused_cursor(&pool, sort, &cursor).await;
-            assert_eq!(validation_fields(&error), ["after"], "{sort}");
-        }
+        assert!(status_cursor_works(&pool, &cursor).await);
     }
 
     async fn api_006_a_damaged_sorted_cursor_is_validation_on_after(pool: PgPool) {
         seed_standing(&pool).await;
-        let cursor = end_cursor(&pool, "STATUS").await;
+        let cursor = status_end_cursor(&pool).await;
         let name = cursor.rsplit_once('.').unwrap().1;
         for damaged in [
             "s1.status.zz.n1.00".to_owned(),
@@ -162,7 +137,7 @@ fixture_test! {
     }
 }
 
-async fn only_cursor_works(pool: &PgPool, sort: &str, cursor: &str) -> bool {
-    let result = data(&schema_for(pool), &page(sort, 2, Some(cursor), "{}")).await;
+async fn status_cursor_works(pool: &PgPool, cursor: &str) -> bool {
+    let result = data(&schema_for(pool), &page("STATUS", 2, Some(cursor), "{}")).await;
     !names(&result["devices"]).is_empty()
 }

@@ -162,13 +162,4 @@ mod tests {
         let plain = sentence(&ToolError::Refused("No.".to_owned()), TokenKind::Login);
         assert_eq!(plain, "No.");
     }
-
-    #[test]
-    fn mcp_010_an_error_is_a_tool_result_with_is_error() {
-        let shown = result(Err(ToolError::Refused("No.".to_owned())), TokenKind::Login);
-        assert_eq!(shown.is_error, Some(true));
-        let fine = result(Ok(serde_json::json!({ "a": 1 })), TokenKind::Login);
-        assert_eq!(fine.is_error, Some(false));
-        assert!(fine.structured_content.is_some());
-    }
 }

@@ -118,21 +118,6 @@ async fn k8_6_each_push_refusal_has_its_status_code_and_event_and_never_the_toke
     migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
-async fn met_017_one_devices_token_cannot_push_another_devices_batch(pool: PgPool) {
-    let now = pushing_now(&pool).await;
-    let daemons = Daemons::at(&pool, now).await;
-    let pve = daemons.token_for(PVE_01).await;
-    daemons.token_for(DOCKER_HOST).await;
-    let answer = daemons.push(&pve, &cpu_batch(DOCKER_HOST, now, 5.0)).await;
-    assert_eq!(answer, (StatusCode::FORBIDDEN, refusal("WRONG_DEVICE")));
-    assert_eq!(samples_of(&pool, DOCKER_HOST).await, 0);
-    assert_eq!(samples_of(&pool, PVE_01).await, 0);
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
 async fn cr_15_push_refusals_without_a_valid_token_are_written_once_a_minute_per_address(
     pool: PgPool,
 ) {

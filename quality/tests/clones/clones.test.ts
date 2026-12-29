@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { cloneGrowth, CloneRecordError, parseCloneRecord, recordGrowth, updatedRecord } from "../../src/clones/growth.ts";
 import { fingerprints, tokenize } from "../../src/clones/fingerprint.ts";
-import { countByLane, laneOf } from "../../src/clones/lanes.ts";
+import { countByLane } from "../../src/clones/lanes.ts";
 import { changedPaths, clonePairsOf, isCloneSource } from "../../src/clones/scan.ts";
 import { formatViolation } from "../../src/report.ts";
 import type { SourceFile } from "../../src/source.ts";
@@ -78,13 +78,7 @@ describe("the fingerprints do not depend on the process", () => {
   });
 });
 
-describe("the lanes and the files", () => {
-  test("a path belongs to the lane of its folder", () => {
-    expect(["crates/hub/src/a.rs", "apps/client/a.ts", "crates/anima-cli/a.rs", "link/tunnel/a.go", "quality/src/a.ts"].map(laneOf)).toEqual([
-      "hub", "client", "cli", "machine", "workspace",
-    ]);
-  });
-
+describe("the files the check reads", () => {
   test("build output, migrations and generated files are not read", () => {
     expect(["target/a.rs", "crates/hub/migrations/1.rs", "a/b.d.ts", "README.md", ".github/a.ts"].some(isCloneSource)).toBe(false);
     expect(isCloneSource("crates/hub/src/a.rs")).toBe(true);

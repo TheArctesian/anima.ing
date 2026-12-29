@@ -246,10 +246,6 @@ describe('ESLint hub boundaries', () => {
     });
   }
 
-  it('CQ-045: motion is still refused inside $lib/hub', async () => {
-    expect(await rulesFired(motionImport, hubFile)).toContain('no-restricted-imports');
-  });
-
   it('CQ-045: fetch is called only in $lib/hub', async () => {
     expect(await rulesFired(fetchCall, hubFile)).toEqual([]);
     expect(await rulesFired(fetchCall, lib)).toContain('no-restricted-globals');

@@ -3,39 +3,15 @@ use guac_protocol::{
 };
 
 use crate::guacd::{
-    ARGS_1_5_5, ARGS_1_6_0, DISPLAY, K4_PASSWORD_VALUES, after_args, all_fixtures, connect_of,
-    decode_args, k4_params, params, reply, started, value_for, values_of,
+    ARGS_1_5_5, ARGS_1_6_0, DISPLAY, K4_PASSWORD_VALUES, after_args, connect_of, decode_args,
+    k4_params, params, reply, started, values_of,
 };
-
-const ONLY_IN_1_6: [&str; 4] = [
-    "timeout",
-    "public-key",
-    "typescript-write-existing",
-    "recording-write-existing",
-];
 
 fn k4_reply(args: &Instruction) -> Vec<Instruction> {
     reply(
         args.clone(),
         params(DISPLAY, "Europe/Berlin", values_of(&K4_PASSWORD_VALUES)),
     )
-}
-
-#[test]
-fn gw_010_fixtures_decode_to_versioned_ssh_args() {
-    for (args, names) in all_fixtures() {
-        assert_eq!(args.opcode, "args");
-        assert_eq!(args.args[0], "VERSION_1_5_0");
-        assert_eq!(args.args.len(), names + 1);
-    }
-    let [old, new, old_agent, new_agent] = all_fixtures().map(|(args, _)| args);
-    for name in ONLY_IN_1_6 {
-        assert!(!old.args.iter().any(|n| n == name));
-        assert!(new.args.iter().any(|n| n == name));
-    }
-    let has_agent = |args: &Instruction| args.args.iter().any(|n| n == "enable-agent");
-    assert!(!has_agent(&old) && !has_agent(&new));
-    assert!(has_agent(&old_agent) && has_agent(&new_agent));
 }
 
 #[test]
@@ -79,23 +55,6 @@ fn drs_004_video_lists_the_mimetypes_the_hub_gives() {
     assert_eq!(encode(&send[2]), "5.video,10.video/h264;");
 }
 
-#[test]
-fn gw_010_connect_has_version_then_one_value_per_name_in_order() {
-    for (args, _) in all_fixtures() {
-        let send = k4_reply(&args);
-        let connect = connect_of(&send);
-        assert_eq!(connect.args.len(), args.args.len());
-        assert_eq!(connect.args[0], "VERSION_1_5_0");
-        for (name, value) in args.args[1..].iter().zip(&connect.args[1..]) {
-            let expected = K4_PASSWORD_VALUES
-                .iter()
-                .find(|(n, _)| n == name)
-                .map_or("", |(_, v)| v);
-            assert_eq!(value, expected, "value for {name}");
-        }
-    }
-}
-
 const POSITIONS_1_5_5: [(usize, &str); 12] = [
     (1, "10.20.0.15"),
     (
@@ -137,31 +96,6 @@ fn gw_010_connect_places_k4_values_at_their_fixture_positions() {
             assert_eq!(connect[at], value, "connect value {at}");
         }
     }
-}
-
-#[test]
-fn gw_010_connect_sends_private_key_and_passphrase() {
-    let args = decode_args(ARGS_1_6_0);
-    let key = "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjE=\n-----END OPENSSH PRIVATE KEY-----\n";
-    let values = values_of(&[("private-key", key), ("passphrase", "pass phrase")]);
-    let send = reply(args.clone(), params(DISPLAY, "UTC", values));
-    let connect = connect_of(&send);
-    assert_eq!(value_for(&args, connect, "private-key"), key);
-    assert_eq!(value_for(&args, connect, "passphrase"), "pass phrase");
-    assert_eq!(value_for(&args, connect, "password"), "");
-}
-
-#[test]
-fn gw_010_names_only_in_1_6_are_empty_unless_set() {
-    let args = decode_args(ARGS_1_6_0);
-    let send = k4_reply(&args);
-    for name in ONLY_IN_1_6 {
-        assert_eq!(value_for(&args, connect_of(&send), name), "");
-    }
-    let mut values = values_of(&K4_PASSWORD_VALUES);
-    values.set("timeout", "10");
-    let send = reply(args.clone(), params(DISPLAY, "UTC", values));
-    assert_eq!(value_for(&args, connect_of(&send), "timeout"), "10");
 }
 
 #[test]

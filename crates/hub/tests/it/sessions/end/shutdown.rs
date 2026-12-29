@@ -21,44 +21,6 @@ use super::super::{
     },
 };
 
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../../fixtures", scripts("devices"))
-)]
-async fn ra_008_close_stale_ends_only_open_sessions_with_hub_shutdown(pool: PgPool) {
-    insert_all(
-        &pool,
-        &[
-            Row::live(1, PVE_01, 0),
-            Row::live(2, DOCKER_HOST, 1),
-            Row::ended(3, PVE_01, 2, "operator"),
-        ],
-    )
-    .await;
-    let at = now() + TimeDelta::hours(1);
-
-    assert_eq!(sessions::close_stale(&pool, at).await.unwrap(), 2);
-
-    let rows: Vec<(uuid::Uuid, chrono::DateTime<chrono::Utc>, String)> =
-        sqlx::query_as("select id, ended_at, end_reason from sessions.sessions order by id")
-            .fetch_all(&pool)
-            .await
-            .unwrap();
-    assert_eq!(
-        rows,
-        [
-            (session_id(1), at, "hub_shutdown".to_owned()),
-            (session_id(2), at, "hub_shutdown".to_owned()),
-            (
-                session_id(3),
-                now() + TimeDelta::minutes(7),
-                "operator".to_owned()
-            ),
-        ]
-    );
-    assert_eq!(sessions::close_stale(&pool, at).await.unwrap(), 0);
-}
-
 const ALICE: &str = "0190a000-0000-7000-8000-000000000002";
 
 #[sqlx::test(

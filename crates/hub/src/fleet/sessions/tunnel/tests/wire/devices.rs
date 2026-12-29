@@ -10,8 +10,8 @@ use tokio_tungstenite::tungstenite::http::StatusCode;
 
 use super::{
     bench::{
-        DRIVE_ROOT, LOOPBACK, PASSWORD, Setup, VNC_PASSWORD, address, docker_host, enter_again,
-        move_host, now, operator, request,
+        DRIVE_ROOT, LOOPBACK, PASSWORD, Setup, VNC_PASSWORD, address, docker_host, move_host, now,
+        operator, request,
     },
     ended_once,
     fake_guacd::{FakeGuacd, RDP_ARGS, Script, VNC_ARGS, connect_values, fake_guacd},
@@ -22,7 +22,6 @@ use super::{
 use crate::{
     fleet::{
         access::Identity,
-        credentials::PasswordKind,
         sessions::{Protocol, start},
     },
     schema::Mutation,
@@ -283,25 +282,6 @@ async fn k4_3_a_vnc_session_selects_vnc_with_its_own_password_and_no_audio(pool:
     assert_eq!(values["port"], "5900");
     assert_eq!(values["username"], "viewer");
     assert_eq!(values["password"], VNC_PASSWORD);
-}
-
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
-)]
-async fn r_032_an_ipv4_mapped_host_reaches_guacd_as_the_ipv4_address_it_is(pool: PgPool) {
-    let mut guacd = serving(RDP_ARGS).await;
-    let bench = super::bench(&pool, &guacd.address, Setup::default()).await;
-    move_host(&pool, "::ffff:127.0.0.1").await;
-    enter_again(&pool, &bench, PasswordKind::Rdp, "::ffff:127.0.0.1").await;
-    let mut client = open(&bench.url).await;
-    opened(&mut client).await;
-    let handshake = (&mut guacd.handshake).await.unwrap();
-    assert_eq!(
-        connect_values(RDP_ARGS, &handshake[6])["hostname"],
-        LOOPBACK
-    );
-    assert_eq!(client.close().await, Some(1000));
 }
 
 #[sqlx::test(

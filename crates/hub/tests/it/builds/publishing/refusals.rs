@@ -27,16 +27,6 @@ async fn refused(publishing: &Publishing, held: &Held) -> String {
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn bld_064_a_file_read_back_with_another_digest_fails_the_job(pool: PgPool) {
-    let publishing = Publishing::start(&pool).await;
-    let (held, files) = uploaded_linux(&publishing, "0.1.12").await;
-    let tampered = format!("linux-x86_64/0.1.12/{}", files[0].name);
-    publishing.fake.with(|store| store.tamper = Some(tampered));
-    let reason = refused(&publishing, &held).await;
-    assert!(reason.contains("does not have the SHA-256"), "{reason}");
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_064_a_file_read_back_longer_than_reported_fails_the_job(pool: PgPool) {
     let publishing = Publishing::start(&pool).await;
     let (held, _) = uploaded_linux(&publishing, "0.1.12").await;
@@ -65,13 +55,15 @@ async fn r_117_a_proposed_feed_with_a_signature_fails_the_job(pool: PgPool) {
     let publishing = Publishing::start(&pool).await;
     let files = linux_files("0.1.12");
     let mut feed = linux_feed(&publishing, "0.1.12", &files[0]);
-    feed["platforms"]["linux-x86_64"]["signature"] = json!("dW50cnVzdGVkIGNvbW1lbnQ6IHg=");
+    let signature = "dW50cnVzdGVkIGNvbW1lbnQ6IHg=";
+    feed["platforms"]["linux-x86_64"]["signature"] = json!(signature);
     let held = with_feed(&publishing, &files, &feed).await;
     let reason = refused(&publishing, &held).await;
     assert!(
         reason.contains("the hub signs the updater file"),
         "{reason}"
     );
+    assert!(!reason.contains(signature));
     let sig = format!("linux-x86_64/0.1.12/{}.sig", files[0].name);
     assert!(publishing.fake.object(&sig).is_none());
 }

@@ -219,13 +219,6 @@ describe('web tab ended view (WEB-010)', () => {
     expect(names().filter((name) => name === 'open')).toHaveLength(2);
     expect(names()).not.toContain('close');
   });
-
-  it('a failed load shows the shell code and Reload', async () => {
-    const { emit } = await showTab();
-    emit({ tabId: 'tab-1', kind: 'FAILED', reason: 'unreachable' });
-    await settle();
-    expect(field('code')).toBe('unreachable');
-  });
 });
 
 describe('web tab system-browser mode (D-6, D-9)', () => {

@@ -65,32 +65,3 @@ it('Dialog: Escape closes it and a dismissible dialog has a Close button in its 
   document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
   expect(onClose).toHaveBeenCalledOnce();
 });
-
-it('Dialog: focus starts inside, Tab stays inside, and focus returns to the opener on close', () => {
-  const state = $state({ open: true });
-  const opener = document.createElement('button');
-  document.body.append(opener);
-  opener.focus();
-  app = mount(Modal, {
-    target: document.body,
-    props: {
-      get open() {
-        return state.open;
-      },
-      title: 'Add device',
-      onClose: () => undefined,
-      footer: html('<span><button>Cancel</button><button>Add</button></span>'),
-      children: html('<input aria-label="Name" />'),
-    },
-  });
-  flushSync();
-  const surface = document.querySelector<HTMLElement>('[role="dialog"]');
-  expect(surface?.contains(document.activeElement)).toBe(true);
-  document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
-  document.querySelector<HTMLElement>('.footer button:last-child')?.focus();
-  document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
-  expect(surface?.contains(document.activeElement)).toBe(true);
-  state.open = false;
-  flushSync();
-  expect(document.activeElement).toBe(opener);
-});

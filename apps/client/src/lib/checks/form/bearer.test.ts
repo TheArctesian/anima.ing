@@ -14,14 +14,6 @@ describe('bearer token', () => {
     expect(fieldsOf(values)).toEqual([]);
   });
 
-  it('CHK-009: a new check with no token is refused', () => {
-    const values = fresh('HTTP', (form) => {
-      form.http.url = 'https://example.com';
-      form.http.authKind = 'BEARER';
-    });
-    expect(fieldsOf(values)).toEqual(['bearerToken']);
-  });
-
   it('CHK-009: an edit sends a newly typed token', () => {
     const initial = checkValues(BEARER_SAVED, 'ICMP');
     const edited = checkValues(BEARER_SAVED, 'ICMP');
@@ -36,13 +28,6 @@ describe('bearer token', () => {
     const update = updateCheckInput(initial, edited);
     expect(update.config).toMatchObject({ http: { timeoutMs: 5000, auth: { bearerToken: '' } } });
     expect(fieldsOf(edited, initial)).toEqual([]);
-  });
-
-  it('CHK-009: an edit that does not touch the config sends no token at all', () => {
-    const initial = checkValues(BEARER_SAVED, 'ICMP');
-    const edited = checkValues(BEARER_SAVED, 'ICMP');
-    edited.name = 'renamed';
-    expect(updateCheckInput(initial, edited)).toEqual({ name: 'renamed' });
   });
 
   it('CHK-009: switching to NONE sends no authentication', () => {

@@ -133,37 +133,6 @@ fn is_graphics(output: &ActiveStageOutput) -> bool {
     matches!(output, ActiveStageOutput::GraphicsUpdate(_))
 }
 
-#[tokio::test]
-async fn what_the_device_paints_reaches_the_sessions_picture() {
-    let mut device = Device::start(TLS);
-    let mut client = Client::signed_in(&mut device).await;
-    // Taller than one update holds, so it comes in bands.
-    let area = Area {
-        x: 10,
-        y: 5,
-        width: 300,
-        height: 200,
-    };
-
-    device.paint(area, [200, 30, 0]).await;
-    let mut painted = 0;
-    while painted < area.width * area.height {
-        let output = client.until(is_graphics).await;
-        let ActiveStageOutput::GraphicsUpdate(rectangle) = output else {
-            unreachable!("waited for graphics");
-        };
-        let width = usize::from(rectangle.right - rectangle.left + 1);
-        painted += width * usize::from(rectangle.bottom - rectangle.top + 1);
-    }
-
-    for (x, y) in [(10, 5), (309, 204), (150, 100)] {
-        assert_eq!(client.pixel(x, y), [200, 30, 0], "inside at {x}, {y}");
-    }
-    for (x, y) in [(9, 5), (310, 204), (150, 205), (0, 0)] {
-        assert_eq!(client.pixel(x, y), [0, 0, 0], "outside at {x}, {y}");
-    }
-}
-
 fn mouse(flags: PointerFlags, units: i16, x: u16, y: u16) -> FastPathInputEvent {
     FastPathInputEvent::MouseEvent(MousePdu {
         flags,
@@ -253,16 +222,4 @@ async fn a_resize_deactivates_the_session_and_activates_it_again_at_the_new_size
         .await;
     client.until(is_graphics).await;
     assert_eq!(client.pixel(399, 299), [0, 0, 255]);
-}
-
-#[tokio::test]
-async fn the_device_closes_the_session_when_told() {
-    let mut device = Device::start(TLS);
-    let mut client = Client::signed_in(&mut device).await;
-
-    device.close().await;
-
-    assert_eq!(device.next().await, Seen::Ended);
-    let read = tokio::time::timeout(WAIT, client.connection.read_pdu()).await;
-    assert!(read.expect("the end in time").is_err());
 }

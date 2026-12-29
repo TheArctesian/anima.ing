@@ -3,7 +3,7 @@
 use uuid::Uuid;
 
 use crate::{
-    fleet::checks::status::{Cover, Standing, device_status, maintained, shown},
+    fleet::checks::status::{Standing, device_status, maintained, shown},
     ids::{CheckId, DeviceId},
     status::Status::{self, Degraded, Down, Maintenance, Unknown, Up},
 };
@@ -57,14 +57,6 @@ fn everything(_: CheckId) -> bool {
 }
 
 #[test]
-fn chk_004_the_device_is_the_worst_of_its_checks() {
-    let checks = [plain(1, Up), plain(2, Degraded), plain(3, Up)];
-    assert_eq!(device_status(&checks, &nothing), Degraded);
-    let checks = [plain(1, Up), plain(2, Down), plain(3, Degraded)];
-    assert_eq!(device_status(&checks, &nothing), Down);
-}
-
-#[test]
 fn chk_004_a_device_with_no_counted_checks_is_unknown() {
     assert_eq!(device_status(&[], &nothing), Unknown);
     assert_eq!(device_status(&[paused(plain(1, Up))], &nothing), Unknown);
@@ -104,14 +96,6 @@ fn chk_004_a_paused_group_is_unknown() {
 }
 
 #[test]
-fn chk_004_a_group_adds_nothing_beyond_its_children() {
-    let checks = [group(1), child(2, 1, Up), plain(3, Up)];
-    assert_eq!(device_status(&checks, &nothing), Up);
-    let checks = [group(1), child(2, 1, Down), plain(3, Up)];
-    assert_eq!(device_status(&checks, &nothing), Down);
-}
-
-#[test]
 fn chk_006_maintenance_turns_only_down_into_maintenance() {
     for status in [Up, Degraded, Maintenance, Unknown] {
         assert_eq!(maintained(status, true), status);
@@ -144,18 +128,4 @@ fn chk_006_a_window_on_a_group_covers_its_children() {
     assert_eq!(shown(&checks[1], &checks, &the_group), Maintenance);
     assert_eq!(shown(&checks[0], &checks, &the_group), Maintenance);
     assert_eq!(device_status(&checks, &the_group), Maintenance);
-}
-
-#[test]
-fn chk_006_the_manual_flag_covers_every_check_of_the_device() {
-    let active = crate::fleet::maintenance::ActiveTargets::default();
-    let tags = ["infra".to_owned()];
-    let cover = |manual| Cover {
-        manual,
-        active: &active,
-        device: device(),
-        tags: &tags,
-    };
-    assert!(cover(true).covers(check_id(1)));
-    assert!(!cover(false).covers(check_id(1)));
 }

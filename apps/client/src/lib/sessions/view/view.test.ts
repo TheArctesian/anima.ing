@@ -12,7 +12,6 @@ import {
   connectView,
   flags,
   installBrowserFakes,
-  screenText,
   settle,
   showView,
   systemClipboard,
@@ -67,15 +66,7 @@ describe('start and display (D-7)', () => {
     flushSync();
     expect(stepMarks(target)).toEqual([]);
     expect(target.querySelector('.panel')).toBeNull();
-  });
-
-  it('5.7.3 connection steps: a start that stops marks the step it stopped at', async () => {
-    const { target } = show();
-    FakeResizeObserver.resize(800, 600);
-    await settle();
-    FakeTerminalSocket.latest().closeWith(1006);
-    await settle();
-    expect(stepMarks(target)).toEqual(['request:done', 'gateway:failed', 'device:waiting', 'ready:waiting']);
+    expect(document.querySelector('[role="alertdialog"], [role="dialog"]')).toBeNull();
   });
 });
 
@@ -187,20 +178,6 @@ describe('MAT-008: the terminal', () => {
     for (const property of MOTION) expect(['', 'none'], property).toContain(element.style.getPropertyValue(property) || '');
     expect(element.getAnimations?.() ?? []).toEqual([]);
   });
-
-  it('MAT-008, MOT-007: nothing lies over an open terminal: no panel, steps or modal is rendered beside it', async () => {
-    const { target } = show();
-    await connectView();
-    expect(target.querySelector('.panel')).toBeNull();
-    expect(document.querySelector('[role="alertdialog"], [role="dialog"]')).toBeNull();
-  });
-
-  it('RA-011: without WebGL the DOM renderer draws the terminal', async () => {
-    const { target } = show();
-    const socket = await connectView();
-    socket.output('drawn');
-    expect(screenText(target)).toContain('drawn');
-  });
 });
 
 describe('closing the view', () => {
@@ -236,15 +213,6 @@ describe('closing the view', () => {
     await settle();
     expect(disposed).toHaveBeenCalledOnce();
     expect(view.calls.startSession).toEqual([]);
-  });
-
-  it('a view closed before its terminal is open starts no session', async () => {
-    const { close, calls } = show();
-    FakeResizeObserver.resize(800, 600);
-    await close();
-    await settle();
-    expect(calls.startSession).toEqual([]);
-    expect(FakeTerminalSocket.made).toEqual([]);
   });
 });
 

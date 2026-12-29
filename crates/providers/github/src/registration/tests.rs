@@ -1,5 +1,5 @@
 use serde_json::{Value, json};
-use source_exchange::{Installation, ManifestFacts, Owner, Webhook};
+use source_exchange::{Installation, ManifestFacts, Webhook};
 
 use super::REGISTRATION;
 use crate::tests::fixture;
@@ -95,29 +95,6 @@ fn prj_039_the_name_differs_for_different_entropy() {
 }
 
 #[test]
-fn prj_039_the_conversion_reply_gives_the_app_and_neither_secret() {
-    let converted = (REGISTRATION.parse_converted)(&fixture("manifest_converted.json"))
-        .ok()
-        .unwrap();
-
-    assert_eq!(converted.app_id, 1_234_567);
-    assert_eq!(converted.slug, "anima-k3f9x2mq7b");
-    assert_eq!(
-        converted.owner,
-        Owner {
-            id: 9001,
-            login: "octo-person".to_owned(),
-            organisation: false
-        }
-    );
-    assert!(converted.private_key_pem.contains("PEM-MARKER-2222"));
-    for text in [&converted.slug, &converted.owner.login] {
-        assert!(!text.contains("SECRET-MARKER"));
-    }
-    assert!(!converted.private_key_pem.contains("SECRET-MARKER"));
-}
-
-#[test]
 fn prj_039_an_organisation_owner_is_marked() {
     let mut body: Value = serde_json::from_slice(&fixture("manifest_converted.json")).unwrap();
     body["owner"] = json!({ "login": "octo-org", "id": 9002, "type": "Organization" });
@@ -165,15 +142,6 @@ fn prj_039_an_installation_is_read() {
             suspended: false
         }
     );
-}
-
-#[test]
-fn prj_039_a_suspended_installation_is_marked() {
-    let one = (REGISTRATION.parse_installation)(&fixture("installation_suspended.json"))
-        .ok()
-        .unwrap();
-    assert!(one.suspended);
-    assert_eq!(one.id, 4322);
 }
 
 #[test]

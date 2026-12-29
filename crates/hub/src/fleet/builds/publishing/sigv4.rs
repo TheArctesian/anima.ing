@@ -65,12 +65,7 @@ fn hmac(key: &[u8], data: &str) -> [u8; 32] {
     mac.finalize().into_bytes().into()
 }
 
-pub(super) fn signing_key(
-    secret: &str,
-    date: &str,
-    region: &str,
-    service: &str,
-) -> Zeroizing<[u8; 32]> {
+fn signing_key(secret: &str, date: &str, region: &str, service: &str) -> Zeroizing<[u8; 32]> {
     let first = Zeroizing::new(format!("AWS4{secret}"));
     let day = Zeroizing::new(hmac(first.as_bytes(), date));
     let region = Zeroizing::new(hmac(&*day, region));

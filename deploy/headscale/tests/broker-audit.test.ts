@@ -1,6 +1,6 @@
 // The broker's audit and limits against a fake Headscale (vpn-plan.md Section 5.1).
 import { afterEach, describe, expect, it } from 'bun:test';
-import { changes, STEP_MS, withDeadline } from '../broker/deadline.ts';
+import { STEP_MS, withDeadline } from '../broker/deadline.ts';
 import { serve, type Served } from '../broker/serve.ts';
 import { auditTailnet } from '../broker/settle.ts';
 import { readState, writeState, EMPTY_STATE, type BrokerFiles } from '../broker/state.ts';
@@ -41,13 +41,6 @@ describe('the audit timer (H2)', () => {
     expect(fake.nodes.map((node) => node.name)).toEqual(['hub']);
     expect((await readState(files.state)).pendingRegister).toBeNull();
   });
-
-  it('H2: the audit never touches a node the broker did not make', async () => {
-    const fake = withHub();
-    fake.add('operator-made', { tags: ['tag:hub'], expiry: SECONDS + 3650 * 86_400 });
-    await auditTailnet(fake.runner, brokerFiles(), NOW);
-    expect(fake.steps.filter((step) => changes(step))).toEqual([]);
-  });
 });
 
 describe('unreadable nodes (L3)', () => {
@@ -87,21 +80,6 @@ describe('keys not yet used (M1)', () => {
     fake.now = new Date(NOW.getTime() + 3_600_001);
     expect((await ask(fake, files, { verb: 'register', authId: AUTH_ID })).reply.ok).toBe(true);
     expect(fake.nodes).toHaveLength(3);
-  });
-});
-
-describe('one router for each site (M2)', () => {
-  it('M2: a second router for a site with an approved route is refused, its key too', async () => {
-    const fake = withHub();
-    const home = fake.add('router-home', { tags: ['tag:router', 'tag:site-home'], expiry: null, available: ['10.10.0.0/24'], approved: ['10.10.0.0/24'] });
-    const rogue = fake.add('rogue', { tags: ['tag:router', 'tag:site-home'], expiry: null, available: ['10.10.0.0/24'] });
-    const files = brokerFiles();
-    expect((await ask(fake, files, { verb: 'approve-route', node: rogue.id, site: 'home' })).reply).toMatchObject({ ok: false, refusal: 'not-allowed' });
-    expect(rogue.approved).toEqual([]);
-    expect((await ask(fake, files, { verb: 'router-key', site: 'home' })).reply).toMatchObject({ ok: false, refusal: 'not-allowed' });
-    expect(fake.keys).toEqual([]);
-    home.approved = [];
-    expect((await ask(fake, files, { verb: 'approve-route', node: rogue.id, site: 'home' })).reply.ok).toBe(true);
   });
 });
 

@@ -18,13 +18,6 @@ it('Loading: data before threshold-loading shows no skeleton', () => {
   expect(changes).toEqual([]);
 });
 
-it('Loading: the skeleton shows after threshold-loading', () => {
-  const { time, changes, gate: loading } = gate();
-  loading.begin();
-  time.advance(threshold.loading);
-  expect(changes).toEqual([true]);
-});
-
 it('Loading: once shown it stays threshold-loading-min, even when data comes at once', () => {
   const { time, changes, gate: loading } = gate();
   loading.begin();

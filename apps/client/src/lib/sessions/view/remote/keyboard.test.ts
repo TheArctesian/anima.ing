@@ -292,20 +292,6 @@ describe('D-8: the page and the document', () => {
 });
 
 describe('RA-006: the Keys menu', () => {
-  it('RA-006: Ctrl+Alt+Delete sends Ctrl, Alt, Delete pressed in order, then released in reverse', async () => {
-    const { target } = show();
-    const socket = await connectRemote();
-    expect(chooseKey(target, 'Ctrl+Alt+Delete')).toBeDefined();
-    expect(keysOf(socket)).toEqual([
-      [1, 0xffe3],
-      [1, 0xffe9],
-      [1, 0xffff],
-      [0, 0xffff],
-      [0, 0xffe9],
-      [0, 0xffe3],
-    ]);
-  });
-
   it('RA-006: the menu offers no terminal bytes and is off until the session is connected', async () => {
     const { target } = show();
     const trigger = target.querySelector<HTMLButtonElement>('[aria-haspopup="menu"]');

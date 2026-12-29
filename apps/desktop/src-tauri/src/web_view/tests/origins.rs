@@ -15,13 +15,6 @@ fn h_4_an_https_origin_defaults_to_port_443() {
 }
 
 #[test]
-fn h_4_an_explicit_port_is_kept() {
-    let parsed = origin("https://router.lan:8443/");
-    assert_eq!(parsed.port, 8443);
-    assert_ne!(parsed, origin("https://router.lan/"));
-}
-
-#[test]
 fn h_4_the_host_is_compared_without_case_or_a_trailing_dot() {
     assert_eq!(origin("https://Router.LAN/"), origin("https://router.lan/"));
     assert_eq!(

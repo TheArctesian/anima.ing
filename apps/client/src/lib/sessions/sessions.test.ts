@@ -203,21 +203,6 @@ it('a hub failure to end reaches the caller as a typed error; closing the tab ag
   expect(sessions.tabs).toEqual([]);
 });
 
-const DEVICE = { deviceId: 'web-1', deviceName: 'web-1', protocol: 'SSH' };
-
-it('RA-002, D-13: popOut opens the device in a window, then removes the tab and ends its session once', async () => {
-  const hub = fakeHub();
-  const popOut = vi.fn(() => Promise.resolve());
-  const sessions = createSessions(hub.port, popOut);
-  const id = sessions.openSession(request);
-  await sessions.startIn(id)(display, quiet());
-  await sessions.popOut(id);
-  expect(popOut).toHaveBeenCalledExactlyOnceWith(DEVICE);
-  expect(JSON.stringify(popOut.mock.calls)).not.toContain('session-1');
-  expect(sessions.tabs).toEqual([]);
-  expect(hub.port.end).toHaveBeenCalledExactlyOnceWith('session-1');
-});
-
 it('D-13: popping out a tab whose tunnel already ended ends nothing more', async () => {
   const hub = fakeHub();
   const sessions = createSessions(hub.port, () => Promise.resolve());

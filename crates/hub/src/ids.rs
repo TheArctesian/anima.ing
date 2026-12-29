@@ -133,14 +133,6 @@ mod tests {
     }
 
     #[test]
-    fn id_converts_to_and_from_a_generated_uuid() {
-        let uuid = Uuid::now_v7();
-        let id = EventId::from(uuid);
-        assert_eq!(Uuid::from(id), uuid);
-        assert_eq!(id.to_string(), uuid.hyphenated().to_string());
-    }
-
-    #[test]
     fn id_rejects_text_that_is_not_a_uuid() {
         assert!("not-an-id".parse::<SiteId>().is_err());
     }

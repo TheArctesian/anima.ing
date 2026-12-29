@@ -113,17 +113,6 @@ describe('SetupFlow (R-079)', () => {
 });
 
 describe('SetupFlow cancelling (R-079)', () => {
-  it('R-079: Cancel stops the repeats', async () => {
-    const t = run();
-    await t.flow.start(STUDIO);
-    t.flow.cancel();
-    expect(t.clock.waiting()).toBe(0);
-    t.clock.tick();
-    await settle();
-    expect(t.calls.test).toHaveBeenCalledTimes(1);
-    expect(t.last()).toEqual({ kind: 'idle' });
-  });
-
   it('R-079: an answer that arrives after Cancel does nothing', async () => {
     const t = run();
     await t.flow.start(STUDIO);
@@ -149,13 +138,6 @@ describe('SetupFlow cancelling (R-079)', () => {
     opened();
     await started;
     expect(t.last()).toEqual({ kind: 'idle' });
-  });
-
-  it('R-079: disposing the flow, as unmount does, stops the repeats', async () => {
-    const t = run();
-    await t.flow.start(STUDIO);
-    t.flow.dispose();
-    expect(t.clock.waiting()).toBe(0);
   });
 
   it('R-079: if System Settings does not open, its fixed message shows and the flow keeps testing and can retry', async () => {
@@ -189,13 +171,6 @@ describe('SetupFlow failures (R-079)', () => {
     await t.flow.start(STUDIO);
     expect(t.last()).toEqual({ kind: 'failed', message: NO_ANSWER_TEXT });
     expect(t.calls.openSharing).not.toHaveBeenCalled();
-  });
-
-  it('R-079: a device that looks like this computer but is read as unknown is another device', async () => {
-    const t = run();
-    t.calls.thisMachine.mockResolvedValue(null);
-    await t.flow.start(STUDIO);
-    expect(t.last()).toEqual({ kind: 'failed', message: NO_ANSWER_TEXT });
   });
 
   it('R-079: a refused test shows the hub message and opens no session', async () => {

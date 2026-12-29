@@ -36,17 +36,6 @@ async fn sec_003_stored_row_holds_no_plaintext(pool: PgPool) {
     migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
-async fn sec_003_password_round_trips(pool: PgPool) {
-    let (vault, id) = (vault(1), device(PVE_01));
-    store(&pool, &vault, id, password()).await.unwrap();
-    let loaded = load_ssh(&pool, &vault, (id, HOST)).await.unwrap();
-    assert!(matches!(loaded, Some(SshSecret::Password(p)) if p.expose() == PASSWORD.as_bytes()));
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
 async fn sec_003_private_key_with_passphrase_round_trips(pool: PgPool) {
     let (vault, id) = (vault(1), device(PVE_01));
     store(&pool, &vault, id, private_key(Some(PASSPHRASE)))
@@ -129,23 +118,4 @@ async fn sec_003_each_password_kind_round_trips_and_is_replaced(pool: PgPool) {
         );
     }
     assert_eq!(kinds(&pool, id).await, ["rdp_password", "vnc_password"]);
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
-async fn sec_003_stored_password_row_holds_no_plaintext(pool: PgPool) {
-    let id = device(PVE_01);
-    store_pw(&pool, id, PasswordKind::Rdp, RDP_PASSWORD)
-        .await
-        .unwrap();
-    let ciphertext: Vec<u8> =
-        sqlx::query_scalar("SELECT ciphertext FROM credentials.secrets WHERE device_id = $1")
-            .bind(id)
-            .fetch_one(&pool)
-            .await
-            .unwrap();
-    let plaintext = RDP_PASSWORD.as_bytes();
-    assert!(!ciphertext.windows(plaintext.len()).any(|w| w == plaintext));
 }

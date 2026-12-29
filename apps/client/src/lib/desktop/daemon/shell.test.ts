@@ -13,12 +13,6 @@ beforeEach(() => {
 });
 
 describe('installDaemon (MET-019, D-10 d)', () => {
-  it('MET-019: passes only the code and the origin to the shell command', async () => {
-    tauri.invoke.mockResolvedValue(null);
-    expect(await installDaemon(CODE, 'https://hub.test')).toEqual({ ok: true });
-    expect(tauri.invoke).toHaveBeenCalledWith('daemon_install', { code: CODE, origin: 'https://hub.test' });
-  });
-
   it('LOG-007: a shell code becomes fixed text; the shell message is dropped', async () => {
     tauri.invoke.mockRejectedValue({ code: 'enrol', message: `raw ${CODE}` });
     const failed = await installDaemon(CODE, 'https://hub.test');

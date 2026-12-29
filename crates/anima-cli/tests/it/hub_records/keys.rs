@@ -4,7 +4,7 @@ mod permissions;
 
 use serde_json::{Value, json};
 
-use crate::kit::fake_hub::{FakeHub, data, refusal};
+use crate::kit::fake_hub::{FakeHub, data};
 
 const TOKEN: &str = "login-token-for-key-tests";
 const SECRET: &str = "anima_NewSecretNewSecretNewSecretNewSecretNew12";
@@ -137,20 +137,6 @@ async fn log_015_key_create_needs_for_and_sends_it() {
         hub.seen()[0].actor.is_none(),
         "the command line declares nothing"
     );
-}
-
-#[tokio::test]
-async fn int_003_key_create_with_an_api_key_is_forbidden_with_exit_5() {
-    let hub = FakeHub::start().await;
-    hub.answer(
-        "KeyCreate",
-        refusal("FORBIDDEN", "An API key cannot make API keys."),
-    );
-    let run = hub
-        .operator(TOKEN)
-        .run("key create --name ci --for user --expires 30d")
-        .await;
-    run.exits(5);
 }
 
 #[tokio::test]

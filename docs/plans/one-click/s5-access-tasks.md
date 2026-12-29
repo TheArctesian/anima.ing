@@ -137,9 +137,9 @@ Thus the hub rules become key rules with no change to a frozen contract.
 | Rule | Test |
 | --- | --- |
 | LNK-002 | `link/hublink`: `TestLNK002TheHubsSocketGetsEachDeviceByItsOwnAddressAndNoOtherKey`. Hub: `lnk_002_a_request_through_the_socket_has_the_named_device_as_its_peer` |
-| LNK-003 | `link/devicelink`: `TestLNK003ADeviceThatJoinedIsSeenByTheHubUnderItsOwnAddress` (the second use of the invite reaches neither the socket nor the list) |
+| LNK-003 | `link/cmd/anima-link`: `TestLNK003TheOperatorMakesAnInviteAndADeviceJoinsWithIt` (the second use of the invite gets no answer and does not reach the list). `link/devicelink`: `TestLNK003ADeviceJoinsWithAnInviteAndThenReachesTheHub` |
 | LNK-004 | `link/devicelink`: `TestLNK004ARevokedDevicesSessionEndsAtTheHubAndItReachesTheHubNoMore`. `link/devices`: `TestLNK004AKeyThatLeftTheListIsNeverPermittedAgain` |
-| LNK-005 | `link/devicelink`: `TestLNK005TheHubSeesTheSameDeviceAfterAKeyRenewal`, `TestLNK005AnExpiredKeyDoesNotReachTheHubsSocket` |
+| LNK-005 | `link/devicelink`: `TestLNK005TheHubSeesTheSameDeviceAfterAKeyRenewal`, `TestLNK005AnOpenSessionEndsWhenItsKeyExpires`. `link/devices`: `TestLNK005ADeviceKeyIsPermittedFor180Days` |
 | NET-001 (link) | `config::link`: `net_001_in_the_link_mode_the_clients_are_this_computer_and_the_links_devices` |
 | NET-002 (link) | Hub: `net_002_a_socket_connection_that_names_no_device_gets_no_answer_and_is_logged`, `net_002_a_header_names_no_address_outside_the_link_range` |
 | NET-003 (link) | `config::link`: `net_003_in_the_link_mode_the_hub_listens_on_loopback_only`. Hub: `net_003_a_folder_other_users_can_reach_gets_no_socket` |

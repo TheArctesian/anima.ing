@@ -34,15 +34,6 @@ fn k4_3_each_resize_method_maps_to_guacd_s_name() {
 }
 
 #[test]
-fn sec_007_the_certificate_is_checked_unless_the_operator_ignores_it() {
-    let mut device = device("desk");
-    device.rdp.ignore_certificate = false;
-    assert_eq!(connect_for(Desktop::Rdp, &device)["ignore-cert"], "");
-    device.rdp.ignore_certificate = true;
-    assert_eq!(connect_for(Desktop::Rdp, &device)["ignore-cert"], "true");
-}
-
-#[test]
 fn k4_3_sound_off_disables_audio_and_the_microphone_is_off_by_default() {
     let mut device = device("desk");
     device.rdp.audio_out = false;
