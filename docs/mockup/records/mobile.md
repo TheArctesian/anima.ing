@@ -316,3 +316,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `575004704f72c2856f5612b2081c2ec874e6a7f4` (2026-12-29, HMD-046). Compared bottom navigation with Chromium, WebKit and Firefox at 320 px with doubled text. Keyboard focus on CPU clears the bar. The next reading can be below the fold. Native and landscape checks remain open.
 
 - Compared: `0decf726ebffb5338583aedc170e7f68e909d255` (2026-12-29, HMD-046). Compared 39 captures with the earlier phone and location studies. At 320 px and doubled text the CPU outline clears navigation. Location revocation and VNC actions keep their positions. Some charts are still fading at capture time. Native device checks remain open.
+
+- Compared: `217b1dfc9866758ba2391a02cbc4cfeb9628c1cf` (2026-12-29, MOB-010). Compared section 6 with missing-thread recovery. At 320 px and double text the input stacks above the actions. The draft and attachment persist through retry and Send has a complete focus ring above navigation in Chromium, Firefox and WebKit. The lower composer border clips and Retry can require scrolling. The 402 px case covers the empty composer.

@@ -1,0 +1,17 @@
+# `anima code stream piece add`.
+mutation WorkstreamPieceAdd($workstream: ID!, $request: ID!, $input: WorkstreamPieceInput!) {
+  addWorkstreamPiece(workstream: $workstream, request: $request, input: $input) {
+    id
+    title
+    state
+    wait
+    notes
+    waitsFor
+    repositoryId
+    threadIds
+    pullRequestNumber
+    issueNumber
+    mergedSha
+    changedAt
+  }
+}

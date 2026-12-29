@@ -34,6 +34,7 @@ pub fn pushes(dependencies: &schema::Dependencies) -> Router {
         vault,
         sources,
         session_reads,
+        thread_arrivals,
         sign_in_copies,
         runner,
         file_turns,
@@ -53,6 +54,7 @@ pub fn pushes(dependencies: &schema::Dependencies) -> Router {
         ),
     )
     .layer(axum::Extension(session_reads.clone()))
+    .layer(axum::Extension(thread_arrivals.clone()))
     .layer(axum::Extension(Arc::new(sign_in_copies::BotSignIns {
         book: sign_in_copies.clone(),
         runner: runner.clone(),

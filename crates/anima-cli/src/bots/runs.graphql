@@ -1,0 +1,11 @@
+# `anima code bot runs`: how each run of one bot ended, newest first, with the active one.
+query BotRuns($bot: ID!, $result: BotRunResult, $first: Int!, $after: String) {
+  botRuns(bot: $bot, result: $result, first: $first, after: $after) {
+    nodes {
+      id
+      trigger { id kind reference repositoryId author authorLogin at outcome reason thread }
+      thread deviceId startedAt endedAt result reason
+    }
+    pageInfo { hasNextPage endCursor }
+  }
+}
