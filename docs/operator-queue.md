@@ -39,7 +39,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients and site operations | Operator: the check in WorkOS that the Apple method is on for the production client (R-702, OD-M10 (a)); HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md. OD-M9 and OD-M10 of mobile-plan.md Section 3 are decided (R-726: the link now, the gateway later as a second path; R-702: Apple on the account page; R-701: "Delete account" in Settings opens the delete page of the site, task M3-11). Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is In progress: it is built in `dev`, and its device acceptance is open. The claim of M5-7 (2026-11-18, branch `mobile/fdroid-plan`) is stale: the branch has 8 commits that are not in `dev` and no commit after 2026-11-18. The operator decides if the claim stays. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Site operations wait for rows 4.4 to 4.8. The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (271)
+## 2. Open decisions (269)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -271,10 +271,8 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-UND6 | Is a rehearsal an offer or a condition? | Open | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) |
 | OD-UND7 | Where does the data of a rehearsal come from? | Open | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) |
 | OD-UND8 | Can the spike UR8 rent machines on your own cloud account? | Open | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) |
-| OD-WKS2 | What is the name? | Open | [proposals/workstreams.md](proposals/workstreams.md) |
 | OD-WKS4 | Where is the page? | Open | [proposals/workstreams.md](proposals/workstreams.md) |
 | OD-WKS5 | Do the agents of a workstream share notes other than the brief and the decisions? | Open | [proposals/workstreams.md](proposals/workstreams.md) |
-| OD-WKS6 | Do you want the trial WK0 before anything is built? | Open | [proposals/workstreams.md](proposals/workstreams.md) |
 | OD-HOST-129 | C: the copy in the place, and a kind `media` that the copy before an update leaves out | Agree, with F11. The row must also name HOST-054 (R-658) as changed, because HOST-054 names `copies/` of the folder of the application and lists the kinds that… | [research/hosting/h326-design-review.md](research/hosting/h326-design-review.md) |
 | OD-HOST-130 | B: the administrator names the owner, the hub fills `PUID` and `PGID` | Agree, with F15 and the layout of F8. | [research/hosting/h326-design-review.md](research/hosting/h326-design-review.md) |
 | OD-HOST-131 | A: no move in this version | Agree. A move is a switch of live data, which H192 owns. | [research/hosting/h326-design-review.md](research/hosting/h326-design-review.md) |
@@ -366,7 +364,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) | Proposal | Draft |
 | [proposals/workstreams.md](proposals/workstreams.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (508)
+## 4. Checks that only the operator can do (510)
 
 | Check | What |
 | --- | --- |
@@ -842,6 +840,8 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-532 | The picture of a VNC session as video (DRS-004 to DRS-007) |
 | HT-535 | The terms of an agent are confirmed before its first thread (THR-233 to THR-235) |
 | HT-538 | An agent builds, installs and browses in a managed workspace (OS3-R29) |
+| HT-540 | The result of a real run of a bot shows in `anima code bot runs` (TH234) |
+| HT-539 | A piece of a workstream follows a real pull request (WK3) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

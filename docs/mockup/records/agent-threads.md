@@ -183,4 +183,14 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 
 - Compared: `c437e76672a8b320d8dc3b6a8b18c775998ff52c` (2026-12-29, THR-067). At 960 px in Chromium, Firefox and WebKit, finishing a reply returns focus from Stop to the composer or leaves it on Chat options. In the stacked Side Chat preview the title, short quote and actions fit before Tab. The full focus ring clears the lower edge on confirmation and on Cancel after expiry.
 
+- Compared: `a5a6704813e2de401dfe357e1a7d8513dc01c341` (2026-12-29, TH44). Compared Restore files in dark and light Chromium, Firefox and WebKit. Removed and added lines have red and green number gutters and signed markers. Syntax uses a neutral background. The dialog blocks transcript text, and the outline and both actions stay fixed when the patch pans. Cancel returns focus without applying changes.
+
+- Compared: `b14b51ee3bac0c1899ab1102321f0260d88c222e` (2026-12-29, TH44). Checked both themes in Chromium, Firefox and WebKit. In Restore files, Right moves the patch by 40 px while the outline and dialog stay fixed. Left restores the line numbers without losing focus. Repeated the same interaction on macOS WebKit at `1986f7be4231ab52a453a5338f4a225aa5d2b1e9`.
+
+- Compared: `727cd2c8fbf612e07b68ff05714207b94ae77feb` (2026-12-29, TC7). Compared Review Git settings with the commit review layout at 900 px in light and 1280 px in dark across Chromium, Firefox and WebKit. Cancel takes focus first. A missing digest shows recovery guidance with Accept disabled. In a verified preview Tab reveals the outline on Accept. The modal blocks transcript text. Both paths cancelled without changing settings.
+
+- Compared: `2627daa24301637e9b7fbc92a794b7c1c9ab6683` (2026-12-29, DS-10). Compared Review conversation summary at 960 by 640 in Chromium, Firefox and WebKit. Blank text in dark and oversized text in light keep the draft and warning clear of reply metadata. Retry restores the opaque consent dialog with Cancel visibly focused. The desktop actions use the existing 32 px targets. Eight repeated WebKit blank responses kept the gap stable over three consecutive frames.
+
 - Compared: `ec2d1b311f06583a9d9025ecbe6815d5954a7780` (2026-12-29, DS-10). Compared Review conversation summary at 1280 px and 390 px in Chromium, Firefox and WebKit. When Enter requests a summary the first action, Cancel, has a complete outline in both themes. The draft survives cancellation. On touch entry both actions remain visible. Firefox does not show a keyboard outline after a tap.
+
+- Compared: `0f9ce0d240157428a23af55a472a9d5454a49021` (2026-12-29, DS-10). Rechecked Review conversation summary in both appearances after moving notice handling into the composer motion helper. All three engines show the draft and warning clear of metadata and the Cancel outline inside the dialog. The three-frame gap remained stable in eight further WebKit trials.

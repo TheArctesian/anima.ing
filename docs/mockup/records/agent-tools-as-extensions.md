@@ -32,3 +32,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `1c40b01ecf76a7bd41b53a1d9380b08f97ebded3` (2026-12-28, DS-14). Compared the agent tools study by source. The new error association is local to the device agent list. Extension switches and labels are unchanged.
 - Compared: `c1c44664b72d3c6b8ff732ba4dad65e6ba5b9e45` (2026-12-28, IT-3), by source, after a merge of `dev`. The files that changed after the line above are those of this branch, compared in its own lines above. `dev` changed none of them, and the screens that it changed have their own lines.
+
+- Compared: `803236e41512ae91d04ee955816a45801fc6d330` (2026-12-29, H229). Compared the scope of the device page change with the agent tools mockup. The adjacent Agents area stays clear of the focused Work heading. This change leaves extension controls untouched. The test did not install tools or grant access.

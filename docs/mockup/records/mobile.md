@@ -306,3 +306,7 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `27393824c1f52f30bfb621fd7509d7e1bb9d75ea` (2026-12-29, MOB-010). Reviewed interrupted and resumed threads at 200% text in Chromium, Firefox and WebKit. At 320 × 568 scrolling keeps Reconnect in view while revealing the focused draft and Send above navigation. At 402 × 874 the draft and new reply fit without scrolling. Native keyboard and drag remain untested.
 
 - Compared: `4d3b9c6f81c540a2e6dd9024b973438355de7099` (2026-12-29, MOB-010). Compared Connection recovery after a live interruption with draft storage unavailable. At 402 × 874 and double text in Chromium, Firefox and WebKit, the entire warning, Reconnect, final draft line and Send fit above the simulated keyboard. The header scrolls away. Closing and reopening preserves the draft and returns the caret to its end.
+
+- Compared: `803236e41512ae91d04ee955816a45801fc6d330` (2026-12-29, H229). Compared the scrollable Overview and lower navigation with Frame 5 at 390 px in dark. Tapping the Hosting link reveals Work with an intact outline. Wrapped guidance and both switches clear navigation. The mockup does not depict the Work card.
+
+- Compared: `9b09af88f52b0ba52320bb02701452d3a350f123` (2026-12-29, H229). Compared the Work handoff with the interrupted conversation at double text. Work stays clear of navigation. At 320 px scrolling reveals Reconnect and the complete composer with the last draft line visible. At 402 px the full draft remains visible. Recovery leaves both composers accessible.

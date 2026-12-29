@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expectClearNotice, expectCancelRing, returnToMessage } from './history/summary-keyboard';
 import { installDesktopShell } from '../../gallery/threads/desktop-shell';
 import { EVERY_STATE } from '../../gallery/threads/scenario';
 import { HUB_ORIGIN } from '../../synthetic/access';
@@ -16,23 +17,27 @@ interface Message { role: string; content: string }
 interface Calls { cancelled: number; fragments: string[]; sent: Message[][] }
 
 /** Capture the actual summary and follow-up payloads without sending anything outside the page. */
-function capture({ summary, reply }: { summary: string; reply: string }): void {
+function capture({ summary, reply, invalid }: { summary: string; reply: string; invalid: string | null }): void {
   const shell = Reflect.get(window, '__TAURI_INTERNALS__') as { invoke: (name: string, args?: Record<string, unknown>) => Promise<unknown> };
   const invoke = shell.invoke;
   const calls: Calls = { cancelled: 0, fragments: [], sent: [] };
+  let failedId: string | undefined;
   Reflect.set(window, 'summaryCalls', calls);
   shell.invoke = (name, args) => {
     if (name === 'model_chat_cancel') {
       calls.cancelled++;
+      if (failedId && args?.['requestId'] === failedId && calls.cancelled === 1) return Promise.resolve(null);
       return Promise.reject(new Error('No active request to cancel'));
     }
     if (name !== 'model_chat_send') return invoke(name, args);
-    const { messages } = args?.['input'] as { messages: Message[] };
+    const { messages, requestId } = args?.['input'] as { messages: Message[]; requestId: string };
     const channel = args?.['onEvent'] as { onmessage: (event: { text: string }) => void };
     const part = messages[0]?.content.split('Next transcript fragment: ')[1];
     if (messages.length === 1 && part !== undefined) {
       calls.fragments.push(part);
-      channel.onmessage({ text: summary });
+      const fail = invalid !== null && calls.fragments.length === 1;
+      if (fail) failedId = requestId;
+      channel.onmessage({ text: fail ? invalid : summary });
     } else {
       calls.sent.push(messages);
       channel.onmessage({ text: reply });
@@ -89,7 +94,7 @@ async function review(page: Page, touch: boolean, composer: Locator): Promise<Lo
   return dialog;
 }
 
-async function openDraft(page: Page, theme: string, recap: string) {
+async function openDraft(page: Page, theme: string, recap: string, invalid: string | null = null) {
   const context = page.context();
   await installDesktopShell(context, { ...EVERY_STATE, plainChat: first });
   await (await installSyntheticHub(context)).signIn();
@@ -107,7 +112,7 @@ async function openDraft(page: Page, theme: string, recap: string) {
   await message.press('Enter');
   await expect(replies).toContainText('No outages.');
   await expect(send).toBeVisible();
-  await page.evaluate(capture, { summary: recap, reply });
+  await page.evaluate(capture, { summary: recap, reply, invalid });
   return { composer, message, send, replies };
 }
 
@@ -153,6 +158,39 @@ for (const touch of [false, true]) {
         ]]);
       });
     }
+  });
+}
+
+for (const [failure, invalid, theme] of [['blank', '   ', 'dark'], ['oversized', 'x'.repeat(900), 'light']] as const) {
+  test('Require fresh consent after Chat returns ' + failure + ' summary text', async ({ page }, info) => {
+    await page.setViewportSize({ width: 960, height: 640 });
+    const { composer, message, send, replies } = await openDraft(page, theme, summary, invalid);
+    await message.fill(draft);
+    await message.press('Enter');
+    const alert = composer.getByRole('alert');
+    await expect(alert).toContainText('Could not summarize the earlier messages.');
+    await expect(alert).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('dialog', { name: 'Review conversation summary' })).toBeHidden();
+    await expect(message).toHaveText(draft);
+    await expect(send).toBeEnabled();
+    await expect(replies).toContainText('No outages.');
+    await expectClearNotice(composer, replies);
+    const failed = await recorded(page);
+    expect(failed).toEqual({ cancelled: 1, fragments: [expect.stringContaining(first.prompt)], sent: [] });
+    await page.screenshot({ path: info.outputPath('summary-error.png'), scale: 'css', animations: 'disabled' });
+    await returnToMessage(page, composer, message);
+    const dialog = await review(page, false, composer);
+    await expectCancelRing(dialog);
+    const retry = await recorded(page);
+    expect(retry.fragments.slice(1).join('')).toBe('\nUser: ' + first.prompt + '\nAssistant: ' + first.reply);
+    expect(retry.sent).toEqual([]);
+    await page.screenshot({ path: info.outputPath('summary-retry.png'), scale: 'css', animations: 'disabled' });
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(message).toBeFocused();
+    await expect(message).toHaveText(draft);
+    await expect(alert).toHaveCount(0);
+    expect(await recorded(page)).toEqual(retry);
   });
 }
 

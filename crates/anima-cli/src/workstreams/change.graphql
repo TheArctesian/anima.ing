@@ -1,0 +1,13 @@
+# `anima code stream change`.
+mutation WorkstreamChange($id: ID!, $revision: Int!, $input: WorkstreamInput!) {
+  changeWorkstream(id: $id, revision: $revision, input: $input) {
+    id
+    revision
+    name
+    state
+    level
+    projectIds
+    merges { repositoryId branch method ownProcedure broken }
+    atOnce
+  }
+}

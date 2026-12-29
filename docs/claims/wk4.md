@@ -1,8 +1,8 @@
 ---
-task: WK2
+task: WK4
 plan: docs/proposals/workstreams.md
 machine: framework
 agent: Claude Code
-branch: agents/workstreams
-started: 2026-12-28
+branch: agents/workstream-lead
+started: 2026-12-29
 ---

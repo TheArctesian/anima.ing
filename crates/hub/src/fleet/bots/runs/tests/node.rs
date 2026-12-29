@@ -5,7 +5,7 @@ use crate::fleet::{
     bots::{runs::choice, schedule::Node},
 };
 
-fn last_turn(state: &str, outcome: Option<&str>) -> LastTurn {
+pub(super) fn last_turn(state: &str, outcome: Option<&str>) -> LastTurn {
     LastTurn {
         state: state.to_owned(),
         outcome: outcome.map(str::to_owned),
