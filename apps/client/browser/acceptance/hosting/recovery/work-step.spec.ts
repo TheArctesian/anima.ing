@@ -52,10 +52,12 @@ for (const [width, theme] of [[1280, 'light'], [390, 'dark']] as const) {
       await link.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
       if (phone) await aboveNavigation(link);
       else {
+        // macOS WebKit uses Option+Tab to include links in keyboard traversal.
+        const option = process.platform === 'darwin' && page.context().browser()?.browserType().name() === 'webkit';
         await link.focus();
-        await page.keyboard.press('Shift+Tab');
+        await page.keyboard.press(option ? 'Alt+Shift+Tab' : 'Shift+Tab');
         await expect(link).not.toBeFocused();
-        await page.keyboard.press('Tab');
+        await page.keyboard.press(option ? 'Alt+Tab' : 'Tab');
         await keyboardOutline(link);
       }
       await page.screenshot({ path: info.outputPath('work-step.png'), scale: 'css' });
