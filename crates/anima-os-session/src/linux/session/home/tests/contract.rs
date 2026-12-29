@@ -1,5 +1,5 @@
 //! The client parses this answer, so its sample decides the members and their types.
-use super::*;
+use super::{super::backups, *};
 use serde_json::Value;
 use std::path::Path;
 
@@ -50,6 +50,12 @@ fn a_composed_home_has_the_members_and_types_of_the_client_sample() {
     if let Part::Known { value, .. } = &mut parts.drives {
         value.disks[0].health = DiskHealth::Watch;
     }
+    parts.backups = part(backups::Copies {
+        state: backups::State::Ok,
+        copied_at: Some(AT),
+        next_at: Some(AT),
+        not_covered: Some(2),
+    });
     let home = serde_json::to_value(home(parts)).expect("home");
     same_shape("home", &home, &sample);
 }

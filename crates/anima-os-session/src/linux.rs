@@ -1,4 +1,5 @@
 mod account;
+mod backups;
 mod command;
 mod diagnostics;
 mod display;
@@ -36,6 +37,8 @@ enum Error {
     Failed(String),
     #[error("{0}")]
     Update(String),
+    #[error("{0}")]
+    Backup(String),
 }
 
 pub fn run() -> ExitCode {

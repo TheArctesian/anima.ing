@@ -42,6 +42,47 @@ fn an_old_value_is_shown_as_old_and_is_not_ok() {
 }
 
 #[test]
+fn each_part_that_is_lost_keeps_its_last_need() {
+    let mut before = healthy();
+    if let Part::Known { value, .. } = &mut before.apps {
+        value.unhealthy = 1;
+    }
+    if let Part::Known { value, .. } = &mut before.drives {
+        value.disks[0].health = DiskHealth::Missing;
+    }
+    if let Part::Known { value, .. } = &mut before.agents {
+        value.waiting = 1;
+    }
+    if let Part::Known { value, .. } = &mut before.jobs {
+        value.attention = value.active.clone();
+    }
+    if let Part::Known { value, .. } = &mut before.updates {
+        value.boot = Boot::Fallback;
+    }
+    if let Part::Known { value, .. } = &mut before.work {
+        value.admission = Admission::Held;
+    }
+    let ids = |home: Home| {
+        let needs = home.needs_you.value().expect("needs");
+        let ids: Vec<_> = needs.items.iter().map(|need| need.id.clone()).collect();
+        (ids, needs.complete)
+    };
+    let (all, complete) = ids(home(before.clone()));
+    assert_eq!((all.len(), complete), (6, true));
+    let lost = Parts {
+        readings: failed_part(),
+        apps: failed_part(),
+        drives: failed_part(),
+        agents: failed_part(),
+        jobs: failed_part(),
+        updates: failed_part(),
+        work: failed_part(),
+        backups: failed_part(),
+    };
+    assert_eq!(ids(home(lost.or_last(Some(&before)))), (all, false));
+}
+
+#[test]
 fn a_problem_outranks_what_is_unknown() {
     let mut parts = healthy();
     parts.readings = failed_part();
@@ -69,7 +110,7 @@ fn unknown_drive_health_and_volumes_are_named_as_not_checked() {
 
 #[test]
 fn a_waiting_agent_that_was_not_counted_leaves_the_needs_incomplete() {
-    let home = Home::of(healthy(), false, "homebox".to_owned(), AT);
+    let home = Home::of(healthy(), &seen(false), "homebox".to_owned(), AT);
     assert!(!home.needs_you.value().expect("needs").complete);
 }
 

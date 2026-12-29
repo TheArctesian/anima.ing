@@ -1,6 +1,7 @@
 //! Everything the first page shows, in one read. Each part is read beside the others with its own
 //! limit, so a part that fails or hangs is only itself unknown.
 mod apps;
+mod backups;
 mod drives;
 mod part;
 pub(super) mod readings;
@@ -11,11 +12,16 @@ mod tests;
 pub(super) mod updates;
 
 use super::jobs;
-use crate::linux::{Error, Result, diagnostics, workloads};
+use crate::linux::{
+    Error, Result,
+    backups::{Program, status as backup_status},
+    diagnostics, workloads,
+};
 use anima_os_maintenance::WorkAdmission;
+use backups::Backups;
 use part::{Part, Reason};
 use serde_json::Value;
-use shape::{Admission, Agents, Home, Parts, SCHEMA, Work};
+use shape::{Admission, Agents, Home, Need, Parts, SCHEMA, Work};
 use std::{
     future::Future,
     path::Path,
@@ -25,13 +31,14 @@ use tokio::sync::Mutex;
 
 /// The read of the waiting agents has five seconds of its own.
 const LIMIT: Duration = Duration::from_secs(6);
+const BACKUP_SECONDS: u64 = 5;
 /// The most that the client accepts.
 const MOST_BYTES: usize = 64 * 1024;
 
 /// The home of this console session, with the last good value of each part.
 #[derive(Default)]
 pub struct Reader {
-    last: Mutex<Option<Parts>>,
+    last: Mutex<Option<(Parts, Seen)>>,
 }
 
 impl Reader {
@@ -39,27 +46,45 @@ impl Reader {
         if !args.as_object().is_some_and(serde_json::Map::is_empty) {
             return Err(Error::Refused("Invalid home request."));
         }
-        let (parts, waiting_counted) = read_parts().await;
-        let parts = {
+        let read = Box::pin(read_parts()).await;
+        let (parts, seen) = {
             let mut last = self.last.lock().await;
-            let parts = parts.or_last(last.as_ref());
-            *last = Some(parts.clone());
-            parts
+            let read = or_last(read, last.as_ref());
+            *last = Some(read.clone());
+            read
         };
         let host = std::fs::read_to_string("/proc/sys/kernel/hostname").unwrap_or_default();
         let host = shape::plain(&host, 64).unwrap_or_else(|| "localhost".to_owned());
-        bounded(Home::of(parts, waiting_counted, host, now()))
+        bounded(Home::of(parts, &seen, host, now()))
     }
 }
 
-async fn read_parts() -> (Parts, bool) {
-    let (readings, apps, drives, agents, records, status) = tokio::join!(
+/// What the needs are worked out from beside the parts.
+#[derive(Clone)]
+struct Seen {
+    /// Every workspace was asked for its waiting agents.
+    waiting_counted: bool,
+    backup_needs: Vec<Need>,
+}
+
+/// The read, with the last good value and needs of what could not be read.
+fn or_last((parts, mut seen): (Parts, Seen), last: Option<&(Parts, Seen)>) -> (Parts, Seen) {
+    let backups_lost = matches!(parts.backups, Part::Unavailable { .. });
+    if let Some((_, last)) = last.filter(|_| backups_lost) {
+        seen.backup_needs.clone_from(&last.backup_needs);
+    }
+    (parts.or_last(last.map(|(parts, _)| parts)), seen)
+}
+
+async fn read_parts() -> (Parts, Seen) {
+    let (readings, apps, drives, agents, records, status, backups) = tokio::join!(
         within(async { readings::read(Path::new(readings::SOURCE), SystemTime::now()) }),
         within(async { Ok(known(apps::apps(&workloads::applications().await?))) }),
         within(drives::read()),
         within(async { Ok(known(agents(&diagnostics::activity::attention().await?)?)) }),
         within(async { Ok(known(jobs::records().await?)) }),
         within(async { Ok(known(updates::status().await?)) }),
+        Box::pin(backup_status(&Program::INSTALLED, BACKUP_SECONDS)),
     );
     let waiting_counted = matches!(
         &agents,
@@ -68,6 +93,7 @@ async fn read_parts() -> (Parts, bool) {
             ..
         }
     );
+    let backups = Backups::of(backups);
     let update = status.value();
     let parts = Parts {
         readings,
@@ -90,9 +116,13 @@ async fn read_parts() -> (Parts, bool) {
             },
             None => failed(),
         },
-        backups: Part::Unsupported,
+        backups: backups.part,
     };
-    (parts, waiting_counted)
+    let seen = Seen {
+        waiting_counted,
+        backup_needs: backups.needs,
+    };
+    (parts, seen)
 }
 
 /// The waiting agents, and whether every workspace was asked. No read counts the agents that work,
@@ -152,9 +182,9 @@ fn bounded(mut home: Home) -> Result<Value> {
 }
 
 impl Home {
-    fn of(parts: Parts, waiting_counted: bool, host: String, now: u64) -> Self {
-        let needs = rules::needs(&parts, waiting_counted);
-        let health = rules::health(&parts, &needs);
+    fn of(parts: Parts, seen: &Seen, host: String, now: u64) -> Self {
+        let needs = rules::needs(&parts, seen);
+        let health = rules::health(&parts, &needs, now);
         Self {
             schema: SCHEMA,
             sampled_at: now,
@@ -182,7 +212,7 @@ impl Parts {
             jobs: self.jobs.or_last(last.map(|last| &last.jobs)),
             updates: self.updates.or_last(last.map(|last| &last.updates)),
             work: self.work.or_last(last.map(|last| &last.work)),
-            backups: self.backups,
+            backups: self.backups.or_last(last.map(|last| &last.backups)),
         }
     }
 }

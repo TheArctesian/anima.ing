@@ -1,6 +1,6 @@
 //! The home of one server, schema 1. The client makes the same shape from the reads of the hub
 //! (`apps/client/src/lib/server-home/home.ts`), so a member changes in both or in neither.
-use super::part::Part;
+use super::{backups::Copies, part::Part};
 use serde::Serialize;
 
 pub const SCHEMA: u8 = 1;
@@ -32,7 +32,7 @@ pub struct Parts {
     pub jobs: Part<Jobs>,
     pub updates: Part<Updates>,
     pub work: Part<Work>,
-    pub backups: Part<()>,
+    pub backups: Part<Copies>,
 }
 
 /// In rising order, so that the worst of two is the larger.
@@ -76,6 +76,7 @@ pub enum Page {
     Agents,
     Updates,
     Jobs,
+    Backups,
 }
 
 #[derive(Clone, Debug, Serialize)]

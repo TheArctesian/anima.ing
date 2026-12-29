@@ -1,3 +1,4 @@
+mod backups;
 mod contract;
 mod machine;
 mod parts;
@@ -102,7 +103,14 @@ fn jobs() -> Jobs {
 }
 
 fn home(parts: Parts) -> Home {
-    Home::of(parts, true, "homebox".to_owned(), AT)
+    Home::of(parts, &seen(true), "homebox".to_owned(), AT)
+}
+
+fn seen(waiting_counted: bool) -> Seen {
+    Seen {
+        waiting_counted,
+        backup_needs: Vec::new(),
+    }
 }
 
 fn level(parts: Parts) -> shape::Level {

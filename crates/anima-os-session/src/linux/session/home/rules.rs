@@ -1,18 +1,20 @@
 //! What needs a person, and the health that follows from it. The client has the same rules
 //! (`server-home/needs-you.ts` and `health.ts`), and the shared sample tests both.
 use super::{
+    Seen,
     part::Part,
     shape::{
-        Admission, Boot, DiskHealth, Drives, Health, Level, Need, Needs, Page, Parts, Severity,
-        Space, VolumeState,
+        Admission, Boot, DiskHealth, Drives, Health, Job, Level, Need, Needs, Page, Parts,
+        Severity, Space, VolumeState,
     },
 };
 
 const SPACE_LOW_ABOVE_PERCENT: u128 = 85;
 
-pub fn needs(parts: &Parts, waiting_counted: bool) -> Needs {
+pub fn needs(parts: &Parts, seen: &Seen) -> Needs {
     let mut items = drive_needs(parts.drives.value());
-    items.extend(work_needs(parts));
+    items.extend(work_needs(parts, seen));
+    items.extend(seen.backup_needs.iter().cloned());
     // Stable, so the worst needs come first and the others keep the order of the client.
     items.sort_by_key(|need| need.severity);
     let volumes = parts
@@ -22,7 +24,8 @@ pub fn needs(parts: &Parts, waiting_counted: bool) -> Needs {
     Needs {
         items,
         more: 0,
-        complete: waiting_counted
+        complete: seen.waiting_counted
+            && matches!(parts.backups, Part::Known { .. } | Part::Unsupported)
             && volumes
             && required(parts).iter().all(|(_, known)| *known)
             && parts.agents.known()
@@ -60,13 +63,18 @@ fn drive_needs(drives: Option<&Drives>) -> Vec<Need> {
     .collect()
 }
 
-fn work_needs(parts: &Parts) -> Vec<Need> {
+fn work_needs(parts: &Parts, seen: &Seen) -> Vec<Need> {
     let updates = parts.updates.value();
     let returned = updates.is_some_and(|updates| updates.boot == Boot::Fallback);
     let ready = updates.is_some_and(|updates| updates.staged.is_some());
     let held = parts.work.value().map(|work| work.admission) == Some(Admission::Held);
     let trouble = parts.apps.value().map_or(0, |apps| apps.unhealthy);
-    let attention = parts.jobs.value().map_or(0, |jobs| jobs.attention.len());
+    // The need of the backups already tells of these jobs, but never of a restore.
+    let covered = ["backup", "backup-test", "backup-cleanup"];
+    let told = |job: &Job| !seen.backup_needs.is_empty() && covered.contains(&&*job.kind);
+    let attention = parts.jobs.value().map_or(0, |jobs| {
+        jobs.attention.iter().filter(|job| !told(job)).count()
+    });
     let waiting = parts.agents.value().map_or(0, |agents| agents.waiting);
     let (problem, warning, info) = (Severity::Problem, Severity::Warning, Severity::Info);
     [
@@ -92,7 +100,7 @@ fn need(id: &str, severity: Severity, page: Page, count: usize) -> Option<Need> 
 }
 
 /// `ok` only when nothing is wrong and each required part was read now.
-pub fn health(parts: &Parts, needs: &Needs) -> Health {
+pub fn health(parts: &Parts, needs: &Needs, now: u64) -> Health {
     let lowering = needs
         .items
         .iter()
@@ -136,7 +144,10 @@ pub fn health(parts: &Parts, needs: &Needs) -> Health {
                 })
             }),
         ),
-        ("backups", !matches!(parts.backups, Part::Known { .. })),
+        (
+            "backups",
+            !matches!(&parts.backups, Part::Known { value, .. } if value.current(now)),
+        ),
     ];
     not_checked.extend(gaps.iter().filter(|(_, open)| *open).map(|(name, _)| *name));
     Health {

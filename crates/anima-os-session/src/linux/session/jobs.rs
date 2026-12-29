@@ -122,7 +122,7 @@ fn shown(job: &anima_os_jobs::Job) -> Option<Job> {
         percent: progress.and_then(|progress| match (progress.total, progress.unit) {
             (Some(total), _) => percent(progress.done, total),
             (None, Unit::Percent) => percent(progress.done, 100),
-            (None, Unit::Bytes | Unit::Files) => None,
+            (None, Unit::Bytes | Unit::Files | Unit::Things) => None,
         }),
         since: Some(record.created_at),
     })

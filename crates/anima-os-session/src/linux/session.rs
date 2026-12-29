@@ -6,11 +6,12 @@ mod updates;
 use super::{
     Error, Result,
     account::Account,
+    backups,
     command::run,
     diagnostics, display, enrollment, network,
     operator_activity::{Action, OperatorActivity},
 };
-pub(super) use home::shape::DiskHealth;
+pub(super) use home::shape::{DiskHealth, plain};
 use operations::Kind;
 pub(super) use operations::published as published_operations;
 use serde_json::{Value, json};
@@ -89,8 +90,9 @@ impl Session {
             "activity" | "code-attention" => {
                 super::diagnostics::activity::read(operation, &self.activity).await
             }
-            "displays" => display::list().await,
-            "rotate" | "keep-rotation" | "revert" => self.display_operation(operation, args).await,
+            "displays" | "rotate" | "keep-rotation" | "revert" => {
+                self.display_operation(operation, args).await
+            }
             "sign-in" | "sign-in-poll" | "cancel-sign-in" | "enroll" | "enroll-install"
             | "enroll-selfhost" => self.account_operation(operation, args).await,
             "diagnostics" => diagnostics::read().await,
@@ -101,7 +103,10 @@ impl Session {
             | "update-rollback"
             | "update-schedule-activation"
             | "update-cancel-activation" => updates::dispatch(operation, &args).await,
-            _ => Err(Error::Refused("Unsupported operation.")),
+            _ => {
+                let program = backups::Program::INSTALLED;
+                Box::pin(backups::dispatch(&program, operation, args)).await
+            }
         }
     }
 
@@ -124,6 +129,7 @@ impl Session {
 
     async fn display_operation(&self, operation: &str, args: Value) -> Result<Value> {
         match operation {
+            "displays" => display::list().await,
             "rotate" => {
                 *self.rotation.lock().await = Some(display::preview(args).await?);
                 Ok(json!({"revertSeconds":15}))
