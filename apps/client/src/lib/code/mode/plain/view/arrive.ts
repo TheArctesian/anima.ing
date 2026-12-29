@@ -1,3 +1,5 @@
+import { untrack } from 'svelte';
+import type { Follow } from './follow.svelte';
 import type { Animatable, Playback } from '$lib/motion/animate';
 import { flip, type Places } from '$lib/motion/roles/flip';
 
@@ -22,12 +24,20 @@ function play(element: HTMLElement, from: DOMRectReadOnly): void {
 }
 
 /** A fast reply can add notices while the first send still carries the composer over the transcript. */
-export function settleGlide(form: HTMLElement): void {
+function settleGlide(form: HTMLElement): void {
   const playback = latest.get(form);
   if (!playback) return;
   playback.stop();
   latest.delete(form);
   form.style.translate = '';
+}
+
+// A failed follow-up places its notice above the draft. Reveal it without moving focus.
+export function settleNotice(form: HTMLElement, failed: boolean, follow: Follow): void {
+  settleGlide(form);
+  if (!failed) return;
+  form.scrollTop = 0;
+  untrack(() => follow.settle());
 }
 
 /** Call after the layout changed: the whole composer moves, so that its card starts at `top`. */

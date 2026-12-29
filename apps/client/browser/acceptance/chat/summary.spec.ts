@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { expectClearNotice, expectCancelRing, returnToMessage } from './summary-keyboard';
+import { expectClearNotice, expectCancelRing, returnToMessage } from './history/summary-keyboard';
 import { installDesktopShell } from '../../gallery/threads/desktop-shell';
 import { EVERY_STATE } from '../../gallery/threads/scenario';
 import { HUB_ORIGIN } from '../../synthetic/access';
