@@ -60,6 +60,83 @@ async function revealReading(page: Page, reading: Locator) {
   }, { intervals: [200] }).toBe(true);
 }
 
+async function captureReturnFocus(control: Locator, name: string) {
+  await expect(control).toBeFocused();
+  await expect(control).toBeInViewport({ ratio: 1 });
+  await expect(control).toHaveCSS('outline-style', 'solid');
+  await expect.poll(() => control.evaluate(node => {
+    const style = getComputedStyle(node);
+    const width = parseFloat(style.outlineWidth);
+    const margin = Math.max(0, width + parseFloat(style.outlineOffset));
+    const box = node.getBoundingClientRect();
+    // Resolve the inherited token in the same colour format as the computed outline.
+    const probe = document.createElement('span');
+    probe.hidden = true;
+    probe.style.color = 'var(--focus-ring)';
+    probe.style.backgroundColor = 'transparent';
+    node.append(probe);
+    const { color, backgroundColor } = getComputedStyle(probe);
+    probe.remove();
+    return width > 0 && style.outlineColor === color && color !== backgroundColor &&
+      box.left >= margin && box.right <= innerWidth - margin &&
+      box.top >= margin && box.bottom <= innerHeight - margin &&
+      [0.1, 0.9].every(y => node.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height * y)));
+  })).toBe(true);
+  await control.page().screenshot({ path: test.info().outputPath(name), animations: 'disabled', scale: 'css' });
+}
+
+async function scrollStep(back: Locator, key: 'Home' | 'ArrowDown' | 'Alt+Tab') {
+  const start = await back.evaluate(node => node.getBoundingClientRect().top);
+  const page = back.page();
+  await page.keyboard.press(key);
+  if (key === 'Alt+Tab') {
+    await expect(page.getByRole('button', { name: 'Overview', exact: true })).toBeFocused();
+    await page.keyboard.press('Alt+Shift+Tab');
+  }
+  // The focused control can cross the viewport while the browser is still scrolling.
+  await expect.poll(() => back.evaluate(async (node, { before, upward }) => {
+    const top = node.getBoundingClientRect().top;
+    const y = window.scrollY;
+    if (upward ? top <= before : top >= before) return false;
+    for (let frame = 0; frame < 4; frame++) {
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      if (window.scrollY !== y || node.getBoundingClientRect().top !== top) return false;
+    }
+    return true;
+  }, { before: start, upward: key === 'Home' }), { intervals: [50] }).toBe(true);
+  await expect(back).toBeFocused();
+  const position = await back.evaluate(node => {
+    const nav = document.querySelector('#main-nav');
+    if (!nav) throw new Error('Missing phone navigation');
+    const bar = nav.getBoundingClientRect();
+    const style = getComputedStyle(node);
+    const margin = Math.max(0, parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset));
+    const ringBottom = node.getBoundingClientRect().bottom + margin;
+    return {
+      bottomGap: Math.abs(innerHeight - bar.bottom),
+      hit: nav.contains(document.elementFromPoint(innerWidth / 2, innerHeight - 1)),
+      clearance: bar.top - ringBottom,
+    };
+  });
+  expect(position.bottomGap).toBeLessThanOrEqual(1);
+  expect(position.hit).toBe(true);
+  return position.clearance;
+}
+
+async function revealBack(back: Locator) {
+  // At double text size the summary above Back can fill the entire viewport after Home.
+  let clearance = await scrollStep(back, 'Home');
+  // On macOS WebKit, ArrowDown can leave the document at the top after Home.
+  // Traverse to the Overview tab and back using the browser's full keyboard access shortcut.
+  if (clearance < 0 && test.info().project.name === 'webkit' && process.platform === 'darwin') {
+    clearance = await scrollStep(back, 'Alt+Tab');
+  }
+  for (let step = 0; step < 8 && clearance < 0; step++) {
+    clearance = await scrollStep(back, 'ArrowDown');
+  }
+  expect(clearance).toBeGreaterThanOrEqual(0);
+}
+
 async function checkOverviewKeyboard(page: Page, summary: Locator, screenshot: string) {
   const dialog = page.getByRole('dialog');
   const full = dialog.getByRole('button', { name: 'Full details', exact: true });
@@ -78,11 +155,10 @@ async function checkOverviewKeyboard(page: Page, summary: Locator, screenshot: s
   await expect(reading).toBeVisible();
   await revealReading(page, reading);
   await page.screenshot({ path: screenshot, animations: 'disabled', scale: 'css' });
-  await page.keyboard.press('Home');
-  await expect(back).toBeFocused();
+  await revealBack(back);
+  await captureReturnFocus(back, 'overview-back.png');
   await page.keyboard.press('Enter');
-  await expect(full).toBeFocused();
-  await expect(full).toBeInViewport({ ratio: 1 });
+  await captureReturnFocus(full, 'inspector-return.png');
 }
 
 const modes = [
