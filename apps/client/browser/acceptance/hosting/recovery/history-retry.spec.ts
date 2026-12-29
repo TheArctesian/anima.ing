@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { onOperations } from '../../../gallery/steps';
 import { expect, test } from '../../../test-hub';
 import { DEVICE_IDS } from '../../screens';
@@ -28,6 +28,35 @@ async function historyPages(page: Page) {
   return reads;
 }
 
+async function keyboardFocus(button: Locator) {
+  await expect(button).toBeFocused();
+  await expect(button).toBeInViewport({ ratio: 1 });
+  await expect(button).toHaveCSS('outline-style', 'solid');
+  await expect.poll(() => button.evaluate(node =>
+    node.matches(':focus-visible') && parseFloat(getComputedStyle(node).outlineWidth) > 0)).toBe(true);
+}
+
+async function loadByKeyboard(page: Page, rows: Locator, older: Locator, project: string) {
+  const tab = project === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+  await page.keyboard.press(tab);
+  await expect(rows.getByRole('button', { name: 'Inspect operation' })).toBeFocused();
+  await page.keyboard.press(tab);
+  await keyboardFocus(older);
+  await page.keyboard.press('Enter');
+}
+
+async function checkPhoneResult(page: Page, rows: Locator) {
+  const nav = page.getByRole('navigation', { name: 'Main', exact: true });
+  const inspect = rows.getByRole('button', { name: 'Inspect operation' });
+  await rows.getByRole('listitem').evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const top = await nav.evaluate(node => node.getBoundingClientRect().top);
+  for (const item of [rows.getByText(replacement, { exact: true }), inspect]) {
+    await expect(item).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => item.evaluate(node => node.getBoundingClientRect().bottom)).toBeLessThanOrEqual(top);
+  }
+  await inspect.tap({ trial: true });
+}
+
 for (const [width, theme] of [[1280, 'light'], [390, 'dark']] as const) {
   test.describe('Recover installs at ' + String(width) + 'px', () => {
     const phone = width === 390;
@@ -48,7 +77,7 @@ for (const [width, theme] of [[1280, 'light'], [390, 'dark']] as const) {
       else await refresh.press('Enter');
       await expect(rows.getByText(first, { exact: true })).toBeVisible();
       if (phone) await older.tap();
-      else await older.press('Enter');
+      else await loadByKeyboard(page, rows, older, info.project.name);
 
       const error = history.getByRole('status').filter({ hasText: 'Could not read install history' });
       await expect(error).toContainText('Refresh the results to start again.');
@@ -56,17 +85,14 @@ for (const [width, theme] of [[1280, 'light'], [390, 'dark']] as const) {
       await expect(rows.getByText(first, { exact: true })).toBeVisible();
       await expect(source).toHaveValue('DIRECT');
       await expect(error).toBeInViewport({ ratio: 1 });
+      if (!phone) await keyboardFocus(refresh);
       await page.screenshot({ path: info.outputPath('history-failure.png'), scale: 'css' });
       if (phone) {
         const nav = page.getByRole('navigation', { name: 'Main', exact: true });
         const top = await nav.evaluate(node => node.getBoundingClientRect().top);
         expect(await error.evaluate(node => node.getBoundingClientRect().bottom)).toBeLessThanOrEqual(top);
         await refresh.tap();
-      } else {
-        await expect(refresh).toBeFocused();
-        await expect(refresh).toBeInViewport({ ratio: 1 });
-        await page.keyboard.press('Enter');
-      }
+      } else await page.keyboard.press('Enter');
 
       await expect(rows.getByText(replacement, { exact: true })).toBeVisible();
       await expect(rows.getByRole('listitem')).toHaveCount(1);
@@ -76,6 +102,8 @@ for (const [width, theme] of [[1280, 'light'], [390, 'dark']] as const) {
       await expect(source).toHaveValue('DIRECT');
       const filter = { deviceId, applicationId: null, source: 'DIRECT', state: null, after: null };
       expect(reads).toEqual([{ deviceId, applicationId: null, after: null }, filter, { ...filter, after: cursor }, filter]);
+      if (phone) await checkPhoneResult(page, rows);
+      else await keyboardFocus(refresh);
       await page.screenshot({ path: info.outputPath('history-recovered.png'), scale: 'css' });
       expect(watch.pageErrors).toEqual([]);
     });
