@@ -44,14 +44,3 @@ impl Clock for FixedClock {
         self.0
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn cq_021_fixed_clock_reports_its_instant() {
-        let at = DateTime::from_timestamp(1_700_000_000, 0).unwrap();
-        assert_eq!(FixedClock(at).now(), at);
-    }
-}

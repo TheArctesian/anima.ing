@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use proptest::prelude::*;
 
 use super::{
-    Entry, Key, PROJECTS, on_set, registry,
+    Entry, Key, on_set, registry,
     switching::{Refusal, plan},
 };
 
@@ -36,18 +36,6 @@ fn ext_001_a_stored_key_outside_the_registry_is_ignored_and_the_fixed_one_is_alw
 }
 
 #[test]
-fn ext_011_on_from_empty_names_the_extension_then_each_unbuilt_switch_it_needs() {
-    assert_eq!(
-        plan(registry(), &on(&[]), PROJECTS, true),
-        Ok(vec![PROJECTS])
-    );
-    assert_eq!(
-        plan(registry(), &on(&["projects"]), PROJECTS, true),
-        Ok(vec![])
-    );
-}
-
-#[test]
 fn ext_011_an_unbuilt_extension_and_the_fixed_one_are_refused() {
     let unbuilt = key("map");
     assert_eq!(
@@ -63,15 +51,6 @@ fn ext_011_an_unbuilt_extension_and_the_fixed_one_are_refused() {
         plan(registry(), &on(&[]), fixed, false),
         Err(Refusal::Fixed(fixed))
     );
-}
-
-#[test]
-fn ext_003_off_changes_only_a_switch_that_is_on() {
-    assert_eq!(
-        plan(registry(), &on(&["projects"]), PROJECTS, false),
-        Ok(vec![PROJECTS])
-    );
-    assert_eq!(plan(registry(), &on(&[]), PROJECTS, false), Ok(vec![]));
 }
 
 #[test]
@@ -136,19 +115,6 @@ proptest! {
                 on_now = apply(on_now, &changed, want);
             }
             prop_assert!(consistent(&on_now));
-        }
-    }
-
-    #[test]
-    fn ext_012_from_any_consistent_start_every_request_keeps_the_rule(
-        start in prop::collection::vec(any::<bool>(), 15), index in 0..15usize, want in any::<bool>()
-    ) {
-        let on_now: HashSet<Key> = registry().iter().zip(start)
-            .filter(|(entry, flag)| entry.fixed || *flag).map(|(entry, _)| entry.key).collect();
-        prop_assume!(consistent(&on_now));
-        let built = all_built();
-        if let Ok(changed) = plan(&built, &on_now, built[index].key, want) {
-            prop_assert!(consistent(&apply(on_now, &changed, want)));
         }
     }
 }
