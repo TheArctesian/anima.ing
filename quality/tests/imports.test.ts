@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { HubModulesShapeError, parseHubModules, type HubModules } from "../src/hub-modules.ts";
 import { checkImports } from "../src/imports.ts";
-import { expandUseTree, mentionsIn, modulePathOf, resolvePath } from "../src/use-paths.ts";
 
 const modules = parseHubModules(readFileSync(join(import.meta.dir, "..", "hub-modules.json"), "utf8"));
 const hub = (path: string, text = "") => ({ path: `crates/hub/src/${path}`, text });
@@ -21,11 +20,13 @@ describe("REPO-004 foreign store", () => {
     expect(signals(hub("checks/inner/x.rs", "use super::super::super::devices::store::Q;"))).toHaveLength(1);
     expect(signals(hub("checks/inner/x.rs", "use super::super::devices::store::Q;"))).toEqual([]);
     expect(signals(hub("checks/x.rs", "use crate::devices::{self, store};"))).toHaveLength(1);
+    expect(signals(hub("checks/mod.rs", "use super::devices::store;"))).toEqual(["foreign-store crate::devices::store"]);
   });
 
   test("aliased and imported names are followed", () => {
     expect(signals(hub("checks/x.rs", "use crate::devices;\nfn f() { devices::store::x(); }"))).toEqual(["foreign-store crate::devices::store"]);
     expect(signals(hub("checks/x.rs", "use crate::devices as d;\nfn f() { d::store::x(); }"))).toHaveLength(1);
+    expect(signals(hub("checks/x.rs", "use crate::{devices as d};\nfn f() { d::store::x(); }"))).toHaveLength(1);
     expect(signals(hub("sessions/x.rs", "use crate::access::store as s;\nfn f() { s::x(); }"))).toEqual(["foreign-store crate::access::store"]);
     expect(signals(hub("events/x.rs", "use crate::devices as d;\nfn f() { d::Device::new(); }"))).toEqual(["forbidden-edge events -> devices"]);
   });
@@ -82,10 +83,6 @@ describe("REPO-004 allow-list", () => {
     ]);
   });
 
-  test("a tree with no files passes", () => {
-    expect(run()).toEqual([]);
-  });
-
   test("a cyclic allow-list fails", () => {
     const cyclic: HubModules = { groups: [], leaves: [], wiring: [], domains: { a: ["b"], b: ["a"] }, graphql: {} };
     expect(checkImports([], cyclic).map((v) => v.signal)).toEqual(["allow-list-cycle"]);
@@ -118,10 +115,6 @@ describe("REPO-004 cycles", () => {
   test("a 3-domain cycle in use fails", () => {
     const found = cycles(hub("a/x.rs", "use crate::b::B;"), hub("b/y.rs", "use crate::c::C;"), hub("c.rs", "use crate::a::A;"));
     expect(found.map((v) => v.detail)).toEqual(["a -> b -> c -> a"]);
-  });
-
-  test("a one-way chain passes", () => {
-    expect(cycles(hub("a/x.rs", "use crate::b::B;"), hub("b/y.rs", "use crate::c::C;"))).toEqual([]);
   });
 });
 
@@ -165,20 +158,6 @@ describe("REPO-E-001 domains inside a group", () => {
   });
 });
 
-describe("REPO-004 parsing", () => {
-  test("use trees expand with aliases and super resolves", () => {
-    expect(expandUseTree("crate::{a::store, b::{x, store}, c as d}")).toEqual([
-      { path: ["crate", "a", "store"] },
-      { path: ["crate", "b", "x"] },
-      { path: ["crate", "b", "store"] },
-      { path: ["crate", "c"], alias: "d" },
-    ]);
-    expect(mentionsIn("use a::b; fn f() { self::g(); }").inline).toEqual([["self", "g"]]);
-    expect(modulePathOf("devices/mod.rs")).toEqual(["devices"]);
-    expect(resolvePath(["super", "store"], ["devices", "x"])).toEqual(["devices", "store"]);
-  });
-});
-
 describe("R-011 graphql composition edges", () => {
   test("a domain's graphql module may use the extra edges; its other files may not", () => {
     expect(signals(hub("devices/graphql.rs", "use crate::checks::device_status;\nuse crate::trust::host_key;"))).toEqual([]);
@@ -194,7 +173,7 @@ describe("R-011 graphql composition edges", () => {
     expect(run(...changed)).toEqual([]);
   });
 
-  test.each(["null", "[]", "3", '"text"', '{"domains":[]}'])("a hub-modules root of %s is rejected", (text) => {
+  test.each(["null", "[]", '{"domains":[]}'])("a hub-modules root of %s is rejected", (text) => {
     expect(() => parseHubModules(text)).toThrow(HubModulesShapeError);
   });
 

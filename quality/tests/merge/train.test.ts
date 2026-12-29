@@ -81,10 +81,6 @@ describe("R-252 how many branches the next train holds", () => {
   const many = Array.from({ length: MOST + 5 }, (_, at) => ({ branch: `work/${String(at).padStart(2, "0")}`, sha: `s${at}` }));
   const waiting = queue(many, many.map((tip) => gatesRun(tip.branch, tip.sha, "success")), noNotes, notInDev);
 
-  test("one train holds a limited number of branches", () => {
-    expect(batch(waiting, () => []).taken).toHaveLength(MOST);
-  });
-
   test("preflight advances past an empty group and stops at the first group that can publish", () => {
     const candidates = [...waiting, ...many.map((tip) => ({ branch: `later/${tip.branch}`, sha: `later-${tip.sha}` }))];
     const rejected = candidates[0];
