@@ -30,9 +30,11 @@
 </script>
 
 <section aria-label="Reply preview" bind:this={preview}>
-  <h3 tabindex="-1" bind:this={heading}>Reply preview</h3>
+  <div class="source">
+    <h3 tabindex="-1" bind:this={heading}>Reply preview</h3>
+    {#if current}<p>{title}</p>{/if}
+  </div>
   {#if current}
-    <p>{title}</p>
     <blockquote><pre>{text}</pre></blockquote>
   {:else}
     <p role="status">This reply is no longer available.</p>
@@ -46,6 +48,7 @@
 
 <style>
   section {
+    container: reply-preview / size;
     box-sizing: border-box;
     block-size: 100%;
     overflow: auto;
@@ -65,6 +68,12 @@
     font-weight: var(--weight-medium);
   }
 
+  h3:focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: var(--border-thin);
+    border-radius: var(--radius-control);
+  }
+
   blockquote {
     padding-inline-start: var(--space-2);
     border-inline-start: var(--border-thin) solid var(--border-subtle);
@@ -75,6 +84,17 @@
     font: inherit;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+  }
+
+  /* In a short stacked pane, share the title row so the actions fit before Tab. */
+  @container reply-preview (block-size < 8rem) and (inline-size >= 24rem) {
+    .source {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-3);
+    }
+    h3 { flex: none; }
+    h3, p, blockquote { margin-block-end: var(--space-1); }
   }
 
   .actions {

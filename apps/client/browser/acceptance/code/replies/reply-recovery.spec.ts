@@ -101,9 +101,10 @@ for (const [width, theme] of profiles) {
 test('Side Chat moves focus to Cancel when the focused confirmation expires', async ({ page }) => {
   const { parentDraft, childDraft, sideReply, opener, preview, confirm, remove, child } = await openReply(page, 960, 'dark');
   const cancel = preview.getByRole('button', { name: 'Cancel' });
-  await opener.press('Enter');
+  await openFromKeyboard(page, opener);
   await expect(preview.locator('pre')).toHaveText(sideReply);
   await expect(preview.getByRole('heading')).toBeFocused();
+  await expectKeyboardFocus(preview.getByRole('heading'));
   // Tab can scroll a clipped action into view. Check the stacked pane before moving focus.
   await page.screenshot({ path: test.info().outputPath('initial-preview.png') });
   await expectPreviewAction(cancel);
@@ -113,7 +114,7 @@ test('Side Chat moves focus to Cancel when the focused confirmation expires', as
   await page.keyboard.press('Tab');
   await expect(confirm).toBeEnabled();
   await expect(confirm).toBeFocused();
-  await expectKeyboardFocus(confirm);
+  await expectFullRing(confirm);
   await page.screenshot({ path: test.info().outputPath('focused-confirm.png') });
 
   await evictReply(page);
@@ -121,7 +122,7 @@ test('Side Chat moves focus to Cancel when the focused confirmation expires', as
   await expect(preview.locator('pre')).toHaveCount(0);
   await expect(confirm).toBeDisabled();
   await expect(cancel).toBeFocused();
-  await expectKeyboardFocus(cancel);
+  await expectFullRing(cancel);
   await expect(remove).toHaveCount(0);
   await expect(parentDraft).toHaveText('Unsent parent draft');
   await expect(childDraft).toHaveText('Keep my question');
@@ -135,6 +136,19 @@ test('Side Chat moves focus to Cancel when the focused confirmation expires', as
   await expect(parentDraft).toHaveText('Unsent parent draft');
   await expect(childDraft).toHaveText('Keep my question');
 });
+
+async function expectFullRing(control: Locator) {
+  await expectKeyboardFocus(control);
+  await expect.poll(() => control.evaluate(button => {
+    const pane = button.closest('section')?.getBoundingClientRect();
+    if (!pane) return false;
+    const style = getComputedStyle(button);
+    const edge = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+    const rect = button.getBoundingClientRect();
+    return rect.top - edge >= pane.top && rect.bottom + edge <= pane.bottom &&
+      rect.left - edge >= pane.left && rect.right + edge <= pane.right;
+  })).toBe(true);
+}
 
 async function expectPreviewAction(control: Locator) {
   await expect(control).toBeEnabled();
@@ -166,8 +180,7 @@ async function expectKeyboardFocus(control: Locator) {
   })).toBe(true);
 }
 
-async function expireReply(page: Page, state: Awaited<ReturnType<typeof openReply>>, kept: number) {
-  const { parentDraft, childDraft, sideReply, opener, preview, confirm, remove, child } = state;
+async function openFromKeyboard(page: Page, opener: Locator) {
   const firefox = page.context().browser()?.browserType().name() === 'firefox';
   if (firefox) {
     // Locator.press can focus the opener without activating Firefox's keyboard focus ring.
@@ -177,6 +190,12 @@ async function expireReply(page: Page, state: Awaited<ReturnType<typeof openRepl
     await expect(opener).toBeFocused();
     await page.keyboard.press('Enter');
   } else await opener.press('Enter');
+  return firefox;
+}
+
+async function expireReply(page: Page, state: Awaited<ReturnType<typeof openReply>>, kept: number) {
+  const { parentDraft, childDraft, sideReply, opener, preview, confirm, remove, child } = state;
+  const firefox = await openFromKeyboard(page, opener);
   await expect(preview.locator('pre')).toHaveText(sideReply);
   await expect(confirm).toBeEnabled();
   await expect(preview.getByRole('heading')).toBeFocused();
