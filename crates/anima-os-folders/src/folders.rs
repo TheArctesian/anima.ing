@@ -130,7 +130,12 @@ impl<V: Volumes> Folders<V> {
             });
             Ok(())
         })?;
-        self.volumes.enclose(&self.directory(id), false)
+        // A power loss while the folder was made can leave it only in the record.
+        let directory = self.directory(id);
+        if directory.try_exists()? {
+            self.volumes.enclose(&directory, false)?;
+        }
+        Ok(())
     }
 
     pub fn undelete(&mut self, id: Uuid) -> Result<()> {

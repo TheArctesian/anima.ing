@@ -159,3 +159,14 @@ fn a_volume_that_cannot_come_out_stops_the_erase_before_any_loss() {
         assert!(server.folders.point_path(id, point).exists(), "{step}");
     }
 }
+
+#[test]
+fn a_folder_that_a_power_loss_left_only_in_the_record_can_go() {
+    let mut server = Server::new();
+    let id = server.films();
+    fs::remove_dir_all(server.folders.directory(id)).unwrap();
+    server.folders.remove(id, "Films", NOW).unwrap();
+    server.folders.purge(id, "Films").unwrap();
+    assert_eq!(server.folders.differences(), SAME);
+    assert!(server.folders.record().folder(id).is_err());
+}

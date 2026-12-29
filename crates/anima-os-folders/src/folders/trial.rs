@@ -198,6 +198,7 @@ impl Volumes for Trial {
 
     fn enclose(&self, directory: &Path, open: bool) -> Result<()> {
         self.step("enclose")?;
+        std::fs::metadata(directory)?;
         self.open.borrow_mut().insert(directory.into(), open);
         Ok(())
     }

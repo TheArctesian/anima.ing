@@ -76,7 +76,8 @@ fn a_whole_folder_comes_back_the_same() {
     for (name, mode) in [
         ("notes1.txt", 0o600),
         ("写真.jpg", 0o755),
-        ("empty/inside", 0o2750),
+        // The build of Nix refuses the bit of the group (0o2000). The test in a virtual machine has it.
+        ("empty/inside", 0o1750),
     ] {
         fs::set_permissions(folder.join(name), fs::Permissions::from_mode(mode)).unwrap();
     }

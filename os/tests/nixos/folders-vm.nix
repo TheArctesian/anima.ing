@@ -133,6 +133,12 @@ pkgs.testers.runNixOSTest {
             machine.succeed("systemctl reset-failed anima-folders-broker.service; systemctl restart anima-folders-broker.service")
             kinds = {d["kind"] for d in ask("check")["differences"]}
             assert kinds <= {"missing-files"}, kinds
+        # A person can clear what is only in the record. Else the daily run fails each day.
+        for left in [d["folder"] for d in ask("check")["differences"]]:
+            name = ask(f"show {left}")["name"]
+            ask(f"remove {left} --confirm {name}")
+            ask(f"purge {left} --confirm {name}")
+        assert ask("check")["differences"] == []
 
     with subtest("only what the record knows is erased"):
         machine.succeed("btrfs subvolume create /persist/folders/mine")
