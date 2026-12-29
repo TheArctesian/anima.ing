@@ -92,7 +92,7 @@
   {#if notice !== undefined}<span role="status">{notice}</span>{/if}
 </div>
 
-<Modal open={dialog !== undefined} {title} onClose={close} preset="md">
+<Modal open={dialog !== undefined} {title} onClose={close} preset="md" solid>
   <p class="words">Worktree <code>{worktree}</code></p>
   <p class="words">{dialog === 'undo' ? 'Recover the files from before the restore if the worktree still matches the restored files.' : 'Review what will change when the worktree is restored. The conversation and other checkpoints stay available.'}</p>
   {#if problem !== undefined}<p class="problem" role="alert">{problem}</p>{/if}
