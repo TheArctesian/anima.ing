@@ -5,13 +5,13 @@ import { EVERY_STATE } from '../../gallery/threads/scenario';
 const draft = 'Review disk usage';
 const plainChat = { model: 'local-model', prompt: draft + ' briefly', reply: 'Disk usage is stable.' };
 
-interface Calls { sent: string[]; stopped: string[] }
+interface Calls { sent: string[]; stopped: string[]; lengths: number[] }
 
 // Cross the cumulative display limit by one character. Neither chunk exceeds it alone.
 function overflowFirstReply() {
   const shell = Reflect.get(window, '__TAURI_INTERNALS__') as { invoke: (name: string, args?: Record<string, unknown>) => Promise<unknown> };
   const invoke = shell.invoke;
-  const calls: Calls = { sent: [], stopped: [] };
+  const calls: Calls = { sent: [], stopped: [], lengths: [] };
   Reflect.set(window, 'replyCalls', calls);
   shell.invoke = (name, args) => {
     if (name === 'model_chat_cancel') {
@@ -19,7 +19,9 @@ function overflowFirstReply() {
       return Promise.resolve();
     }
     if (name !== 'model_chat_send') return invoke(name, args);
-    calls.sent.push((args?.['input'] as { requestId: string }).requestId);
+    const input = args?.['input'] as { requestId: string; messages: unknown[] };
+    calls.sent.push(input.requestId);
+    calls.lengths.push(input.messages.length);
     if (calls.sent.length > 1) return invoke(name, args);
     const channel = args?.['onEvent'] as { onmessage: (event: { text: string }) => void };
     channel.onmessage({ text: 'Partial' });
@@ -72,6 +74,7 @@ for (const [width, theme] of [[390, 'dark'], [1280, 'light']] as const) {
       await expect(message).toBeEmpty();
       const retried = await calls();
       expect(retried.sent).toHaveLength(2);
+      expect(retried.lengths).toEqual([1, 1]);
       expect(retried.sent[1]).not.toEqual(refused.sent[0]);
       expect(retried.stopped).toEqual(refused.stopped);
       await page.screenshot({ path: info.outputPath('retried.png'), animations: 'disabled', scale: 'css' });
