@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { HUB_ORIGIN } from '../../../synthetic/access';
 import { installSyntheticHub } from '../../../synthetic/synthetic-hub';
 import { installDesktopShell } from '../../../gallery/threads/desktop-shell';
@@ -98,12 +98,29 @@ for (const [width, theme] of profiles) {
   });
 }
 
+async function expectKeyboardFocus(heading: Locator) {
+  await expect(heading).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => heading.evaluate(node => {
+    const style = getComputedStyle(node);
+    return node.matches(':focus-visible') && style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0;
+  })).toBe(true);
+}
+
 async function expireReply(page: Page, state: Awaited<ReturnType<typeof openReply>>, kept: number) {
   const { parentDraft, childDraft, sideReply, opener, preview, confirm, remove, child } = state;
-  await opener.press('Enter');
+  const firefox = page.context().browser()?.browserType().name() === 'firefox';
+  if (firefox) {
+    // Locator.press can focus the opener without activating Firefox's keyboard focus ring.
+    await opener.focus();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+    await expect(opener).toBeFocused();
+    await page.keyboard.press('Enter');
+  } else await opener.press('Enter');
   await expect(preview.locator('pre')).toHaveText(sideReply);
   await expect(confirm).toBeEnabled();
   await expect(preview.getByRole('heading')).toBeFocused();
+  if (firefox) await expectKeyboardFocus(preview.getByRole('heading'));
   await page.screenshot({ path: test.info().outputPath('current.png') });
   // Keep the child open while new entries move the quoted reply out of live history.
   await page.evaluate(thread => {
@@ -120,7 +137,13 @@ async function expireReply(page: Page, state: Awaited<ReturnType<typeof openRepl
   await expect(remove).toHaveCount(kept);
   await expect(parentDraft).toHaveText('Unsent parent draft');
   await expect(childDraft).toHaveText('Keep my question');
+  await expect(preview.getByRole('heading')).toBeFocused();
+  if (firefox) await expectKeyboardFocus(preview.getByRole('heading'));
   await page.screenshot({ path: test.info().outputPath('expired.png') });
+  if (firefox) {
+    await page.keyboard.press('Tab');
+    await expect(preview.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  }
   await preview.getByRole('button', { name: 'Cancel' }).press('Enter');
   await expect(preview).toHaveCount(0);
   await expect(child.getByRole('button', { name: 'Close Side Chat pane' })).toBeFocused();
