@@ -166,7 +166,7 @@ async fn a_tcp_stream_holds_a_place_of_its_route_until_it_ends() {
 #[tokio::test]
 async fn a_websocket_after_its_101_holds_a_place_of_its_route() {
     let proxy = proxy(&[("ANIMA_ROUTE_PROXY_CONNECTIONS", "1")]);
-    assert_eq!(proxy.refresh().await.unwrap().0, 1);
+    assert_eq!(proxy.refresh().await.unwrap().serving, 1);
     let client = "203.0.113.7".parse().unwrap();
     let (mut socket, side) = duplex(4096);
     let held = Arc::clone(&proxy);
