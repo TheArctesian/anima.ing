@@ -3,6 +3,7 @@
 mod journal;
 mod processes;
 mod reader;
+mod retry;
 
 use anima_os_jobs::{
     AfterRestart, Draft, Folders, Journal, Name, Progress, Recovery, Row, Source, State, Unit,

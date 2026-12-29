@@ -9,6 +9,7 @@ use crate::{
 };
 pub use recovery::Recovery;
 use retention::FOLDER_LIMIT;
+pub use retention::StartedBy;
 use rustix::process::geteuid;
 use std::{
     fs::{DirBuilder, File},
@@ -53,6 +54,29 @@ impl Journal {
     /// # Errors
     /// `Conflict`: the id belongs to other work. `Full`: too many jobs are open.
     pub fn create(&self, draft: Draft, now: u64) -> Result<Record> {
+        self.add(draft, now, |_| Ok(StartedBy::Person))
+    }
+
+    /// Add new work that is a new try of all earlier work of the same kind on the same subject.
+    /// Their failures leave the list of current work. When the list is still full, the oldest
+    /// failures of other work leave it too, so that failures alone never refuse new work.
+    ///
+    /// # Errors
+    /// `Conflict`: the id belongs to other work. `Full`: too many jobs are open that did not fail.
+    pub fn retry(&self, draft: Draft, by: StartedBy, now: u64) -> Result<Record> {
+        self.add(draft, now, |record| {
+            self.clear_failures_of(record, now)?;
+            self.make_room(by, now)?;
+            Ok(by)
+        })
+    }
+
+    fn add(
+        &self,
+        draft: Draft,
+        now: u64,
+        before: impl FnOnce(&Record) -> Result<StartedBy>,
+    ) -> Result<Record> {
         let _lock = self.lock()?;
         let record = Record::queued(draft, self.owner.clone(), now);
         match self.load(record.id) {
@@ -61,8 +85,9 @@ impl Journal {
             Err(Error::NotFound) => {}
             Err(error) => return Err(error),
         }
+        let by = before(&record)?;
         self.tidy(now)?;
-        if !self.has_room()? {
+        if self.open_jobs()? >= by.limit() {
             return Err(Error::Full);
         }
         self.save(record, now)

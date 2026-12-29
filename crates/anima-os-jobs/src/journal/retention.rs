@@ -9,25 +9,59 @@ use std::{fs, io, path::Path};
 const FINISHED_SECONDS: u64 = 7 * 24 * 3600;
 const FINISHED_LIMIT: usize = 256;
 const OPEN_LIMIT: usize = 128;
+/// Work that nobody asked for leaves this much of the limit free.
+const FOR_A_PERSON: usize = 16;
 /// Every record, a leftover for each of them, and the lock.
 pub(crate) const FOLDER_LIMIT: usize = 2 * (FINISHED_LIMIT + OPEN_LIMIT) + 1;
 
+/// Who wants new work.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum StartedBy {
+    Person,
+    /// It leaves room for work that a person starts.
+    Schedule,
+}
+
+impl StartedBy {
+    pub(super) const fn limit(self) -> usize {
+        match self {
+            Self::Person => OPEN_LIMIT,
+            Self::Schedule => OPEN_LIMIT - FOR_A_PERSON,
+        }
+    }
+}
+
 impl Journal {
     /// Records that cannot be read count too, so that damage cannot make the folder grow.
-    pub(super) fn has_room(&self) -> Result<bool> {
+    pub(super) fn open_jobs(&self) -> Result<usize> {
         let finished = self.list()?.iter().filter(|r| !r.active()).count();
         let (names, more) = self.folder()?.names(FOLDER_LIMIT)?;
         let all = names
             .iter()
             .filter(|name| record_id(name).is_some())
             .count();
-        Ok(!more && all.saturating_sub(finished) < OPEN_LIMIT)
+        Ok(if more {
+            OPEN_LIMIT
+        } else {
+            all.saturating_sub(finished)
+        })
     }
 
-    /// A finished success proves that earlier failures of the same work are fixed.
-    pub(super) fn clear_failures_of(&self, success: &Record, now: u64) -> Result<()> {
+    /// Take the oldest failures off the list, as many as one more job needs.
+    pub(super) fn make_room(&self, by: StartedBy, now: u64) -> Result<()> {
+        let excess = (self.open_jobs()? + 1).saturating_sub(by.limit());
+        let failures = self.list()?.into_iter().filter(needs_new_request);
+        for record in failures.take(excess) {
+            self.clear(record, now)?;
+        }
+        Ok(())
+    }
+
+    /// A finished success proves that earlier failures of the same work are fixed, and a new try
+    /// takes their place.
+    pub(super) fn clear_failures_of(&self, newer: &Record, now: u64) -> Result<()> {
         for record in self.list()? {
-            if record.same_work(success) && needs_new_request(&record) {
+            if record.same_work(newer) && needs_new_request(&record) {
                 self.clear(record, now)?;
             }
         }

@@ -121,6 +121,8 @@ impl Record {
 pub enum Unit {
     Bytes,
     Files,
+    /// Whole folders, applications or drives, for a job that works through several.
+    Things,
     Percent,
 }
 
