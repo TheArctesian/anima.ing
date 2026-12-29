@@ -10,13 +10,18 @@ window.AnimaPages = {
     }
 
     function restoreFocus(content, previous) {
-      const attributes = ['id', 'name', 'data-action', 'data-page', 'data-container', 'data-attempt'];
+      const attributes = ['id', 'name', 'data-action', 'data-page', 'data-container', 'data-attempt', 'data-app'];
       const identity = attributes.flatMap(attribute => previous.hasAttribute(attribute)
         ? [`[${attribute}="${CSS.escape(previous.getAttribute(attribute))}"]`] : []).join('');
       if (!identity && !previous.matches('h1,summary')) return;
-      const target = content.querySelector(previous.localName + identity);
+      // Several links can open one page: the same place in the list is the same link.
+      const selector = previous.localName + identity;
+      const matches = content.querySelectorAll(selector);
+      const target = matches[place(selector, previous)] ?? matches[0];
       target?.focus({preventScroll: true});
     }
+
+    const place = (selector, element) => [...element.closest('.page-content').querySelectorAll(selector)].indexOf(element);
 
     function show(destination, html) {
       const navigating = destination !== page;

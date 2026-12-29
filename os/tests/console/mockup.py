@@ -19,18 +19,9 @@ fixture += "\nfixture.scan=[{device:'wlan0',bssid:'00:11:22:33:44:01',ssid:'Work
 fixture += """
 fixture.builds=[{attempt:'a7320a3c-0000-4000-8000-000000000001',workspace:'abc12345-0000-4000-8000-000000000001',
  phase:'failed',strategy:'railpack',workerProgress:{schema:1,stage:'detecting',failed:true}}];
-fixture.workAdmission='hosting-pressure';
-fixture.dataVolumes=[{uuid:'6318ea8b-0bfa-44d1-8d7a-92408bbbf178',model:'Workshop SSD',
- mountpoint:'/persist/volumes/6318ea8b-0bfa-44d1-8d7a-92408bbbf178',state:'mounted',
- capacity:{total:42949672960,available:25769803776,used:17179869184}}];
+fixture.busyServer();
 fixture.hosting={setup:'settings-saved',service:'active',socket:true};
-fixture.containers=[
- {id:'a'.repeat(64),name:'workshop-web',service:'web',state:'running',status:'Up 1 minute (unhealthy)',health:'unhealthy',image:'example/web',project:'anima-0192f6b07c1e7a3b9d2f4e5a6b7c8d9e',application:'0192f6b0-7c1e-7a3b-9d2f-4e5a6b7c8d9e'},
- {id:'b'.repeat(64),name:'workshop-db',service:'db',state:'exited',status:'Exited',image:'example/db',project:'anima-0192f6b07c1e7a3b9d2f4e5a6b7c8d9e',application:'0192f6b0-7c1e-7a3b-9d2f-4e5a6b7c8d9e'},
- {id:'c'.repeat(64),name:'backup',state:'running',status:'Up',image:'example/backup',project:''}
-];
 """
-fixture += "\nfixture.attention={entries:[{workspace:'abc12345-0000-4000-8000-000000000001',generation:3,waitingThreads:1}],complete:true};\n"
 html = html.replace('<script src="qrc:///qtwebchannel/qwebchannel.js"></script>', '<script>\n' + fixture + '</script>')
 for name in re.findall(r'<script src="([^"/]+\.js)"></script>', html):
     html = html.replace(f'<script src="{name}"></script>', '<script>\n' + (source / name).read_text() + '</script>')

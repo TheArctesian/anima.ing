@@ -64,17 +64,17 @@ def check_capacity_frame(frame, total, used, available):
 
     capacity = f'{available:.1f} GiB available of {total:.1f} GiB'
     usage = f'{used:.1f} GiB used'
-    labels = ('System storage', 'Data volumes', 'Attached fixture volume', capacity, usage,
-              'Absent fixture volume', 'Recorded filesystem is unmounted', 'Refresh data volumes')
+    labels = ('Data volumes', 'Attached fixture volume', capacity, usage,
+              'Absent fixture volume', 'Recorded filesystem is unmounted', 'Physical disks')
     lines = rendered_lines(frame)
     bounds = [label_bounds(lines, label) for label in labels]
-    system, data, attached, free, consumed, missing, unmounted, refresh = (box[1] for box in bounds)
-    attached_end = max(top + height for _, top, _, height in bounds[2:5])
-    assert system < data < min(attached, free, consumed), 'The attached capacity must appear under Data volumes'
-    assert attached_end < min(missing, unmounted) and max(missing, unmounted) < refresh, (
+    data, attached, free, consumed, missing, unmounted, disks = (box[1] for box in bounds)
+    attached_end = max(top + height for _, top, _, height in bounds[1:4])
+    assert data < min(attached, free, consumed), 'The attached capacity must appear under Data volumes'
+    assert attached_end < min(missing, unmounted) and max(missing, unmounted) < disks, (
         'The missing volume must appear on its own row below the attached volume')
     assert not any('gib' in word['text'].lower() for line in lines for word in line
-                   if attached_end < int(word['top'])//2 < refresh), 'The absent volume must show no capacity'
+                   if attached_end < int(word['top'])//2 < disks), 'The absent volume must show no capacity'
 
 
 def check_storage_view(machine, output, password):
@@ -118,8 +118,11 @@ def check_storage_view(machine, output, password):
         match = re.search(r'(?:^|\n)ANIMA_DATA_CAPACITY:(\d+):(\d+):(\d+)', machine.buffer[start:machine.offset])
         assert match, 'The attached volume capacity was not sampled'
         total, used, available = map(int, match.groups())
-        x, y, w, h = wait_label(output, 'Storage')
+        x, y, w, h = wait_label(output, 'Drives')
         click(machine, x+w//2, y+h//2)
+        wait_label(output, 'What fills the system drive')
+        # The data volumes are below the first screen of the page.
+        machine.command('DISPLAY=:0 XAUTHORITY=/home/admin/.Xauthority xdotool mousemove 640 500 click --repeat 30 --delay 30 5')
         wait_label(output, 'Recorded filesystem is unmounted')
         frame = output/'console-storage-capacity.ppm'
         shutil.copyfile(output/'current.ppm', frame)

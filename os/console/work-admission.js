@@ -22,9 +22,31 @@ window.AnimaWorkAdmission = (() => {
       <div role="status"><small class="overline">New agent and build work</small><br><strong>${title}</strong>${detail ? `<p>${detail}</p>` : ''}</div>${next}</section>`;
   }
 
+  /** What a person can do about a hold, and where: [words, page or action]. */
+  const steps = {
+    maintenance: ['Review maintenance', {action: 'maintenance-review'}],
+    draining: ['Review maintenance', {action: 'maintenance-review'}],
+    'update-window': ['See the planned restart', {page: 'Updates'}],
+    'hosting-pressure': ['Stop an app that you do not need', {page: 'Workloads'}],
+    'pressure-unavailable': ['See what is running', {page: 'Workloads'}],
+    reconciling: ['See what is running', {page: 'Workloads'}],
+  };
+
+  /** The hold as one row of Home; empty when new work can start or when that is still being read. */
+  function overview(state) {
+    if (state === undefined || state === 'clear') return '';
+    const known = Object.hasOwn(labels, state);
+    const [step, data] = known ? steps[state] : ['Open diagnostics', {page: 'Recovery'}];
+    return AnimaParts.html`<div data-work-admission>${AnimaParts.linkRow({
+      glyph: data.page ?? 'locked', data, title: known ? 'New agent and build work waits' : 'It is not known whether new work can start',
+      detail: known ? `${labels[state][0]}. ${step}` : step,
+    })}</div>`;
+  }
+
   function create(call, changed) {
     const admission = AnimaReading.create({call, op: 'work-admission', equal: (a, b) => a === b, changed});
-    return {clear: admission.clear, refresh: admission.refresh, render: () => render(admission.value)};
+    return {clear: admission.clear, refresh: admission.refresh, render: () => render(admission.value),
+      overview: () => overview(admission.value), accepted: () => admission.value === 'clear' && AnimaLockWelcome.enrolled()};
   }
 
   return {create, render};

@@ -81,8 +81,10 @@ window.AnimaParts = (() => {
     return trusted(`${link}<h1 tabindex="-1">${text(title)}</h1>${detail === undefined ? '' : html`<p>${detail}</p>`}`);
   }
 
-  const pageLink = (name, title, detail) => trusted(
-    `<button type="button" class="setting-link" data-page="${escape(name)}">${icon(name)}<span><strong>${text(title)}</strong>${detail === '' ? '' : html`<small>${detail}</small>`}</span>${icon('arrow-right')}</button>`);
+  /** A whole row that is one link. data says where it goes: a page or an action. */
+  const linkRow = ({glyph, title, detail = '', data}) => trusted(
+    `<button type="button" class="setting-link"${dataAttributes(data)}>${icon(glyph)}<span><strong>${text(title)}</strong>${detail === '' ? '' : html`<small>${detail}</small>`}</span>${icon('arrow-right')}</button>`);
+  const pageLink = (name, title, detail) => linkRow({glyph: name, title, detail, data: {page: name}});
 
   /** A labelled select. options are [value, label] pairs. */
   function choice({label, name, id, options, selected, data, inline = false}) {
@@ -100,5 +102,5 @@ window.AnimaParts = (() => {
     return render(value);
   }
 
-  return {trusted, html, escape, icon, action, utility, busy, row, notice, empty, loading, section, pageHeader, pageLink, choice, reading};
+  return {trusted, html, escape, icon, action, utility, busy, row, notice, empty, loading, section, pageHeader, linkRow, pageLink, choice, reading};
 })();

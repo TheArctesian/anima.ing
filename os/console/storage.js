@@ -1,6 +1,7 @@
 window.AnimaStorage = {
-  create({call, redraw, size}) {
-    const {action, html, notice, pageHeader, reading, row, section, trusted} = AnimaParts;
+  create({call, supports, redraw, size}) {
+    const {action, html, pageHeader, pageLink, reading, row, section} = AnimaParts;
+    const drives = AnimaDrives.create({call, supports, size, changed: redraw});
     const volumes = AnimaReading.create({
       call, op: 'data-volumes', notifyStart: true, changed: redraw,
       accept(value) {
@@ -13,6 +14,8 @@ window.AnimaStorage = {
       'unexpected-mount': 'Unexpected filesystem mounted here',
       unavailable: 'Mount or capacity is unavailable',
     };
+    const free = storage => storage.available ?? storage.total - storage.used;
+    const line = storage => storage ? `${size(free(storage))} free of ${size(storage.total)}` : 'Free space is not known';
 
     function volumeRow(volume) {
       const capacity = volume.state === 'mounted' ? volume.capacity : null;
@@ -26,37 +29,49 @@ window.AnimaStorage = {
       });
     }
 
-    function dataVolumes() {
-      const refresh = action({label: 'Refresh data volumes', action: 'storage-refresh', glyph: 'renew', busy: volumes.loading});
-      return section({
-        title: 'Data volumes', attributes: {'data-data-volumes': true},
-        children: [reading(volumes, {
-          loading: 'Reading data volumes…', unavailable: 'Data volume status is unavailable.',
-          empty: 'No data volumes configured.', render: list => list.map(volumeRow),
-        }), refresh],
-      });
+    const dataVolumes = () => section({
+      title: 'Data volumes', attributes: {'data-data-volumes': true},
+      children: html`<div class="card">${reading(volumes, {
+        loading: 'Reading data volumes…', unavailable: 'Data volume status is unavailable.',
+        empty: 'No data volumes configured.', render: list => list.map(volumeRow),
+      })}</div>`,
+    });
+
+    function system(storage) {
+      if (!storage) return html`<p>System storage is unavailable.</p>`;
+      const values = [['Used', storage.used], ['Available', free(storage)], ['Total', storage.total]];
+      return html`${drives.bar(storage)}<dl class="figures">${values.map(([label, bytes]) =>
+        html`<div><dt>${label}</dt><dd>${size(bytes)}</dd></div>`)}</dl>`;
     }
 
-    function persistent(storage) {
-      if (!storage) return trusted('<p>System storage is unavailable.</p>');
-      const values = [
-        ['Used', storage.used],
-        ['Available', storage.available ?? storage.total - storage.used],
-        ['Total', storage.total],
-      ];
-      return html`<div class="numbers">${values.map(([label, bytes]) =>
-        html`<div><div class="overline">${label}</div><div class="number">${size(bytes)}</div></div>`)}</div>`;
+    function devices(state) {
+      const disks = (state?.drives || []).filter(disk => disk.type === 'disk').map(disk =>
+        row({title: disk.model || disk.name, details: '/dev/' + disk.name, value: size(disk.size), glyph: 'data-base'}));
+      if (!disks.length) return '';
+      return drives.listed
+        ? html`<details><summary>Physical disks</summary>${disks}</details>`
+        : section({title: 'Physical disks', children: html`<div class="card">${disks}</div>`});
     }
 
     function render(state) {
-      const drives = (state?.drives || []).filter(drive => drive.type === 'disk').map(drive =>
-        row({title: drive.model || drive.name, details: '/dev/' + drive.name, value: size(drive.size), glyph: 'data-base'}));
-      return html`${pageHeader({title: 'Storage', detail: 'Disks and persistent capacity on this computer.'})}
-        ${section({title: 'System storage', children: persistent(state?.storage)})}${dataVolumes()}
-        ${drives.length ? section({title: 'Physical disks', children: drives}) : ''}
-        ${notice({title: 'OS rollback keeps the current workload data.'})}`;
+      const again = action({label: 'Refresh', action: 'storage-refresh', busy: volumes.loading || drives.loading, glyph: 'renew', ariaLabel: 'Refresh drives and volumes'});
+      return html`<div class="page-top"><div>${pageHeader({title: 'Drives', detail: line(state?.storage)})}</div>${again}</div>
+        <div class="home-grid"><div class="home-main">${
+        section({title: 'What fills the system drive', children: html`<div class="card">${system(state?.storage)}${drives.shares()}</div>`})}${
+        drives.list()}${dataVolumes()}${devices(state)}</div>
+        <div class="home-side">${section({title: 'If a drive fails', children: html`<div class="card">${drives.warning()}</div>`})}${
+        section({title: 'System updates', children: html`<div class="card"><p>If you go back to the previous system, your data stays as it is.</p>${pageLink('Updates', 'OS updates', '')}</div>`})}</div></div>`;
     }
 
-    return {clear: volumes.clear, refresh: volumes.refresh, render};
+    const summary = state => section({title: 'Drives', attributes: {'data-home-drives': true}, children: html`<div class="card">${
+      html`<p class="free">${line(state?.storage)}</p>`}${drives.bar(state?.storage)}${drives.verdict()}${drives.warning()}${
+      pageLink('Storage', 'See drives', '')}</div>`});
+
+    return {
+      render, summary, driveCheck: drives.check, readDrives: drives.refresh,
+      settled: async () => { if (drives.loading) await drives.refresh(); },
+      clear() { volumes.clear(); drives.clear(); },
+      refresh: () => Promise.all([volumes.refresh(), drives.refresh()]),
+    };
   },
 };

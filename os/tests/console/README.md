@@ -52,6 +52,21 @@ the existing operation through staging without resubmitting the download.
 
 Display settings use two synthetic outputs with distinct orientations. The browser checks the initial value, selection focus, exact preview target, and the form after keeping or reverting a preview.
 
+The Home checks (`home.mjs`) run the page for an earlier system, for a quiet
+server and for a busy one (`fixture.busyServer()`). They cover the headline,
+what was not checked, the order of the long work, failed, old and incomplete
+reads, the controls of the earlier first page, and keyboard focus over a redraw.
+The Drives checks (`drives.mjs`) cover the reason, temperature and wear of each
+drive, unknown and old readings, the measured and unmeasured space, and the
+warning without protection. Both pages are also checked at 390 and 320 pixels.
+Both pages must give the same sentence for drive health and for who waits, and
+each need is one row with one link. The system says how old a drive reading is
+(`age`); an old good result is shown only with its age.
+The fixture has the members and values that the local session sends. `home` is
+compared with the sample that the session and the client share
+(`apps/client/src/lib/server-home/console/home.json`); `drives` and `usage`
+follow the Rust types by hand. The checks do not run that session.
+
 Regenerate the standalone synthetic design reference after changing presentation:
 
 ```sh

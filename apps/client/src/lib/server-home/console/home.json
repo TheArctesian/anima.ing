@@ -42,7 +42,7 @@
   "jobs": {
     "state": "known", "at": 1798559990,
     "value": {
-      "active": [{ "id": "0190a000-0000-7000-8012-000000000001", "kind": "drive_check", "subject": "sda", "state": "running", "step": "checking", "percent": 62, "since": 1798552800 }],
+      "active": [{ "id": "0190a000-0000-7000-8012-000000000001", "kind": "drive-check", "subject": "sda", "state": "running", "step": "checking", "percent": 62, "since": 1798552800 }],
       "attention": [], "more": 0, "scope": "machine", "complete": true
     }
   },

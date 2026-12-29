@@ -21,13 +21,24 @@ window.AnimaActivity=(()=>{
  function waitingLabel(count){
   return count===1?'1 coding session is waiting for a response':count+' coding sessions are waiting for a response';
  }
+ /* What the last read says about waiting sessions; the needs and the agents of Home both use it. */
+ function waiting(){
+  const count=attention.value?.entries.reduce((sum,entry)=>sum+entry.waitingThreads,0)??0;
+  return {count,complete:attention.value?.complete===true,before:!count&&sawWaiting,reading:attention.value===undefined};
+ }
  function overview(){
-  const total=attention.value?.entries.reduce((sum,entry)=>sum+entry.waitingThreads,0);
-  if(!total&&!sawWaiting)return '';
-  const detail=total
-   ? waitingLabel(total)+(attention.value.complete?'':' · Some workspaces could not be checked')
-   : 'A previous check found a waiting session · Current status unavailable';
-  return notice({children:pageLink('Activity','Needs you',detail)});
+  const {count,complete,before}=waiting();
+  if(before)return pageLink('Activity','A coding session may wait for you','Current status unavailable. See the last check');
+  if(!count)return '';
+  return pageLink('Activity',count===1?'A coding session waits for you':count+' coding sessions wait for you',
+   complete?'Open Code in an Anima app to answer':'Some workspaces could not be checked. Open Code to answer');
+ }
+ function waitingLine(){
+  const {count,complete,before,reading}=waiting();
+  if(count)return count===1?'One waits for you.':count+' wait for you.';
+  if(before)return 'One may wait for you.';
+  if(reading)return 'Checking whether one waits for you…';
+  return complete?'None waits for you.':'It is not known whether one waits for you.';
  }
  function updateAttention(page){
   const summary=page.querySelector('.page-content [data-attention-overview]');
@@ -76,5 +87,5 @@ window.AnimaActivity=(()=>{
     section({title:'Service events since boot',attributes:{'data-service-events':true},children:systemEvents(snapshot.system)})}${
     AnimaWorkloads.builds(snapshot.builds)}`})}${diagnostics}`;
  }
- return {connect,clear,refresh,refreshAttention,overview,updateAttention,render};
+ return {connect,clear,refresh,refreshAttention,waiting,overview,waitingLine,updateAttention,render};
 })();
