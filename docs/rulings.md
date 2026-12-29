@@ -10820,3 +10820,14 @@ API key or an AI agent waits for the confirmation of a person; that a run of a b
 person can withdraw a confirmation.
 
 It does not decide: the tooltips of Section 4.19 (THR-225 to THR-232, THR-236 and THR-237), or BOT-024 beyond the confirmation.
+## R-979 — Claude Code and Codex on Anima OS change only with the OS
+
+Operator, 2026-12-28, first-hand in the chat of the session of OS3-R29. The question: how updates of Claude Code and Codex reach
+Anima OS. The options: tested versions between the OS releases, with a signed list and a way back (recommended by the session);
+or only with the OS. The operator wrote: "think only with os"
+
+It decides: the managed workspace of Anima OS carries the versions of the reviewed list
+(`crates/daemon-core/src/agents/packages/native.json`), and an OS update is the only way to change them. There is no separate
+update path for the agent programs, and the updater of Claude Code stays off in the workspace.
+
+It does not decide: how agents update on personal computers.

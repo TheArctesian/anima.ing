@@ -9,7 +9,7 @@ const patch = '@@ -1 +1 @@\n-old marker\n+new code\n@@ -50 +50 @@\n-old\n+' + lo
 const file = { path: 'settings.ts', kind: 'modified', additions: 2, deletions: 2, patch, binary: false };
 const changes = { files: [file], additions: 2, deletions: 2, truncated: false };
 
-async function openChanges(page: Page, theme: string): Promise<Locator> {
+async function openChanges(page: Page, theme: string, selectedPatch = patch): Promise<Locator> {
   const workspace = { kind: 'worktree', top: '/Users/you/anima', branch: 'code/gates-limits' };
   const running = EVERY_STATE.running.map(row => row['id'] === IDS.talked ? { ...row, preview_files: true, workspace } : row);
   await installDesktopShell(page.context(), { ...EVERY_STATE, running });
@@ -40,7 +40,7 @@ async function openChanges(page: Page, theme: string): Promise<Locator> {
         } }), { once: true });
       });
     };
-  }, { changes, thread: IDS.talked });
+  }, { changes: { ...changes, files: [{ ...file, patch: selectedPatch }] }, thread: IDS.talked });
   await page.getByRole('button', { name: 'Add to message', exact: true }).press('Enter');
   const menu = page.getByRole('dialog', { name: 'Add to message' });
   await menu.getByRole('button', { name: 'Diff hunk', exact: true }).press('Enter');
@@ -124,3 +124,108 @@ for (const width of [1280, 900]) {
     }
   });
 }
+
+async function obscuredEdges(control: Locator): Promise<string[]> {
+  return control.evaluate(node => {
+    const box = node.getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    const y = box.top + box.height / 2;
+    const points = { top: [x, box.top + 1], center: [x, y], bottom: [x, box.bottom - 1], left: [box.left + 1, y], right: [box.right - 1, y] } as const;
+    return Object.entries(points).flatMap(([edge, point]) => {
+      const hit = document.elementFromPoint(point[0], point[1]);
+      return node.contains(hit) ? [] : [edge + ' under ' + (hit?.getAttribute('data-direction') ?? hit?.tagName ?? 'outside viewport')];
+    });
+  });
+}
+
+const distant = ['@@ -1,41 +1,41 @@', '-old top', '+new top',
+  ...Array.from({ length: 40 }, (_, index) => ' line ' + String(index + 2)),
+  '@@ -90 +90 @@', '-old end', '+new end', ''].join('\n');
+
+test('Keep the file and keyboard controls visible while stepping between distant hunks', async ({ page }, info) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const panel = await openChanges(page, 'light', distant);
+  await page.evaluate(() => document.documentElement.style.setProperty('--code-text-scale', '2'));
+  const header = panel.getByRole('button', { name: /settings.ts/u });
+  await header.press('Enter');
+  const navigation = panel.getByRole('group', { name: 'Hunk navigation for settings.ts' });
+  const next = navigation.getByRole('button', { name: 'Next hunk' });
+  const previous = navigation.getByRole('button', { name: 'Previous hunk' });
+  const diff = panel.getByRole('region', { name: 'Diff of settings.ts' });
+  await expect(navigation.getByRole('status')).toHaveText('Hunk 1 of 2');
+  await expect(previous).toHaveAttribute('aria-disabled', 'true');
+  await expect(diff.getByText('new end', { exact: true })).not.toBeInViewport();
+  for (const [control, key, count, line] of [[next, 'Enter', '2', 'end'], [previous, 'Space', '1', 'top']] as const) {
+    await control.press(key);
+    await expect(navigation.getByRole('status')).toHaveText('Hunk ' + count + ' of 2');
+    await expect(control).toBeFocused();
+    await expect(control).toHaveAttribute('aria-disabled', 'true');
+    await page.screenshot({ path: info.outputPath(line + '.png'), scale: 'css', animations: 'disabled' });
+    for (const target of [header, previous, next]) {
+      expect.soft(await obscuredEdges(target), String(await target.textContent()) + ' is unobscured').toEqual([]);
+    }
+    for (const [label, sign] of [['old ', '-removed'], ['new ', '+added']] as const) {
+      const change = diff.getByRole('row').filter({ hasText: label + line });
+      const marker = change.locator('.sign');
+      await expect(marker).toHaveText(sign);
+      await expect.soft(marker).toBeInViewport({ ratio: 1 });
+      expect.soft(await obscuredEdges(marker), 'Visible sign on ' + label + line).toEqual([]);
+    }
+  }
+});
+
+test('Hunk navigation reveals line signs after Find pans to a distant column', async ({ page }, info) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const panel = await openChanges(page, 'dark');
+  await panel.getByRole('button', { name: /settings.ts/u }).press('Enter');
+  await panel.getByRole('button', { name: 'Find in changes' }).press('Enter');
+  const field = panel.getByRole('searchbox', { name: 'Find in changes' });
+  await field.fill('marker');
+  await field.press('Enter');
+  await expect(panel.getByRole('search')).toContainText('2/2');
+  await expectVisibleMatch(panel.locator('mark[data-patch-match]'));
+  const diff = panel.getByRole('region', { name: 'Diff of settings.ts' });
+  const offset = () => diff.evaluate(el => el.scrollLeft);
+  const marker = diff.locator('tr.added .sign').last();
+  await expect.poll(offset).toBeGreaterThan(0);
+  await expect(marker).not.toBeInViewport();
+  const next = panel.getByRole('button', { name: 'Next hunk' });
+  await next.press('Enter');
+  await expect(next).toBeFocused();
+  await expect(panel.getByText('Hunk 2 of 2')).toBeVisible();
+  await page.screenshot({ path: info.outputPath('after-find.png'), scale: 'css', animations: 'disabled' });
+  expect(await offset()).toBe(0);
+  await expect(marker).toHaveText('+added');
+  await expect(marker).toBeInViewport({ ratio: 1 });
+  expect(await obscuredEdges(marker)).toEqual([]);
+  await field.press('Shift+Enter');
+  await expect(panel.getByRole('search')).toContainText('1/2');
+  await expectVisibleMatch(panel.locator('mark[data-patch-match]'));
+});
+
+test('Reopening a collapsed file restarts keyboard navigation at the first visible hunk', async ({ page }, info) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const panel = await openChanges(page, 'light', distant);
+  const header = panel.getByRole('button', { name: /settings.ts/u });
+  const navigation = panel.getByRole('group', { name: 'Hunk navigation for settings.ts' });
+  const next = navigation.getByRole('button', { name: 'Next hunk' });
+  const diff = panel.getByRole('region', { name: 'Diff of settings.ts' });
+  await header.press('Enter');
+  await next.press('Enter');
+  await expect(navigation.getByRole('status')).toHaveText('Hunk 2 of 2');
+  await expect(diff.getByText('new end', { exact: true })).toBeInViewport();
+  await header.press('Space');
+  await expect(diff).toBeHidden();
+  await expect(header).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(header).toBeFocused();
+  await expect(diff.getByText('new top', { exact: true })).toBeInViewport();
+  await expect(diff.getByText('new end', { exact: true })).not.toBeInViewport();
+  await page.screenshot({ path: info.outputPath('reopened.png'), scale: 'css', animations: 'disabled' });
+  expect(await navigation.getByRole('status').textContent()).toBe('Hunk 1 of 2');
+  await expect(navigation.getByRole('button', { name: 'Previous hunk' })).toHaveAttribute('aria-disabled', 'true');
+  await expect(next).toHaveAttribute('aria-disabled', 'false');
+  await next.press('Space');
+  await expect(next).toBeFocused();
+  await expect(diff.getByText('new end', { exact: true })).toBeInViewport();
+});

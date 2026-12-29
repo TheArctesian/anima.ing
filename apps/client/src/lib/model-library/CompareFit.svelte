@@ -1,5 +1,6 @@
 <script lang="ts">
   import { SvelteMap } from 'svelte/reactivity';
+  import PanelSummary from '$lib/forms/disclosure/PanelSummary.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Input from '$lib/forms/input/Input.svelte';
   import Select from '$lib/forms/input/Select.svelte';
@@ -66,7 +67,7 @@
 </script>
 
 <details ontoggle={onToggle}>
-  <summary>{store.deviceId === undefined ? 'Compare fit on a machine' : 'Compare fit on this machine'}</summary>
+  <PanelSummary label={store.deviceId === undefined ? 'Compare fit on a machine' : 'Compare fit on this machine'} />
   <div class="content">
     <p class="variant">{address}</p>
     {#if store.deviceId !== undefined || (machines?.ok === true && machines.value.length > 0)}
@@ -76,7 +77,7 @@
         {:else if machines?.ok}
           <label>
             <span>Target machine</span>
-            <Select bind:value={chosen} required>
+            <Select bind:value={chosen} required wrap>
               <option value="">Choose a machine</option>
               {#each machines.value as machine (machine.id)}<option value={machine.id}>{machineLabel(machine)}</option>{/each}
             </Select>
@@ -86,7 +87,7 @@
           <span>Context tokens</span>
           <Input type="number" bind:value={context} min={1} max={MAX_CONTEXT} step={1} required />
         </label>
-        <FormButton type="submit" size="sm" {busy}>{busy ? 'Estimating…' : 'Estimate'}</FormButton>
+        <FormButton type="submit" size="sm" reflow {busy}>{busy ? 'Estimating…' : 'Estimate'}</FormButton>
       </form>
     {:else if loadingMachines}
       <p role="status">Reading machines…</p>
@@ -131,21 +132,26 @@
 <style>
   details {
     margin-inline: var(--space-4);
+    padding-inline: var(--space-3);
+    overflow-wrap: anywhere;
     border: var(--border-thin) solid var(--border-subtle);
     border-radius: var(--radius-md);
     background: var(--surface-base);
   }
 
-  summary {
-    padding: var(--space-2) var(--space-3);
-    color: var(--text);
-    cursor: pointer;
+  @container (max-width: 20rem) {
+    details { margin-inline: var(--space-2); padding-inline: var(--space-2); }
+  }
+
+  @media (max-width: 767.98px) {
+    form :global(input) { min-block-size: var(--target-min-touch); }
   }
 
   .content {
     display: grid;
     gap: var(--space-3);
-    padding: 0 var(--space-3) var(--space-3);
+    padding-block-end: var(--space-3);
+    grid-template-columns: minmax(0, 1fr);
   }
 
   form {
@@ -160,6 +166,7 @@
   label {
     display: grid;
     flex: 1 1 8rem;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-1);
     min-inline-size: 0;
   }
@@ -187,6 +194,7 @@
 
   .result {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
     padding-block-start: var(--space-2);
     border-block-start: var(--border-thin) solid var(--border-subtle);
@@ -198,6 +206,14 @@
     gap: var(--space-2);
     align-items: center;
     justify-content: space-between;
+  }
+
+  .verdict :global(.badge) {
+    box-sizing: border-box;
+    max-inline-size: 100%;
+    min-block-size: var(--space-5);
+    block-size: auto;
+    white-space: normal;
   }
 
   dl {
