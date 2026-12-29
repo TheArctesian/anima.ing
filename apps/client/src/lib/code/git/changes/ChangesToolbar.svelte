@@ -90,7 +90,8 @@
 
   select,
   .tools button {
-    block-size: var(--git-file-row);
+    min-block-size: max(var(--git-file-row), calc(1em * var(--leading-normal) + 2 * var(--border-thin)));
+    padding-block: 0;
     padding-inline: var(--space-2);
     border: var(--border-thin) solid var(--git-line);
     border-radius: var(--radius-md);
