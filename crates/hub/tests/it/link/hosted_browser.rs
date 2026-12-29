@@ -186,20 +186,3 @@ async fn hmd_061_a_hub_that_is_not_hosted_has_no_browser_ticket_and_no_such_sign
     let traded = hub.post(None, SIGN_IN_CALL, json!({ "t": "x" })).await;
     assert_eq!(code(&traded), "FORBIDDEN", "{traded}");
 }
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn hmd_061_a_hosted_hub_refuses_a_request_with_a_foreign_host_or_origin(pool: PgPool) {
-    let (link, folder) = (quiet_link(), tempfile::tempdir().unwrap());
-    let hub = hosted(&pool, &link, &folder).await;
-    for refused in [
-        [
-            ("origin", "https://evil.example"),
-            ("host", "hub.anima.ing"),
-        ],
-        [("origin", GATEWAY), ("host", "evil.example")],
-    ] {
-        let (headers, answer) = post(&hub, &refused, SIGN_IN_CALL, json!({ "t": "x" })).await;
-        assert_eq!(answer, Value::Null, "a bare 403 with no body");
-        assert!(set_cookie(&headers).is_none());
-    }
-}

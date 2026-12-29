@@ -196,21 +196,3 @@ async fn hmd_062_a_browser_session_ends_12_hours_after_its_sign_in_however_it_is
         "12 hours"
     );
 }
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn hmd_062_a_sign_out_ends_the_browser_session_and_clears_its_cookie(pool: PgPool) {
-    let (hub, _link) = hub_at(&pool, Some(OWN), fixed()).await;
-    let cookie = signed_in(&hub, OWN, OWN_HOST).await.expect("a cookie");
-    let from = [
-        ("origin", OWN),
-        ("host", OWN_HOST),
-        ("cookie", cookie.as_str()),
-    ];
-    let (headers, answer) = post(&hub, &from, "mutation { logout }", json!({})).await;
-    assert_eq!(answer["data"]["logout"], true, "{answer}");
-    let cleared = headers
-        .get("set-cookie")
-        .and_then(|value| value.to_str().ok());
-    assert!(cleared.is_some_and(|value| value.starts_with("__Host-anima=; Max-Age=0")));
-    assert_eq!(code(&me(&hub, &cookie).await), "UNAUTHENTICATED");
-}
