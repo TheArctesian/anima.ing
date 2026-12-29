@@ -119,7 +119,10 @@
   $effect(() => {
     if (empty || !form || chat.pending) return;
     if (chat.messageProblem || chat.plan.count || chat.plan.problem) settleGlide(form);
-    if (chat.messageProblem) form.scrollTop = 0;
+    if (chat.messageProblem) {
+      form.scrollTop = 0;
+      untrack(() => follow.settle());
+    }
   });
 
   export function canLeave(): boolean {

@@ -36,6 +36,16 @@ export class Follow {
     void tick().then(() => { this.#toEnd(); });
   }
 
+  /** A failed follow-up removes its bubble. Discard any scroll velocity from the old transcript height. */
+  settle(): void {
+    if (!this.following) return;
+    if (this.#gliding) {
+      this.#cancel();
+      this.#gliding = false;
+    }
+    this.#toEnd();
+  }
+
   /** The reader asked for the end. */
   readonly glide = (): void => {
     const lane = this.#lane;
