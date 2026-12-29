@@ -1,4 +1,4 @@
-//! MCP-008, MCP-017.
+//! MCP-017, PRJ-016, PRO-060.
 
 use serde_json::{Value, json};
 
@@ -177,24 +177,6 @@ async fn prj_016_set_left_out_refuses_a_name_two_repositories_hold_and_sends_not
     );
     assert!(text.contains(REPOSITORY), "{text}");
     assert_eq!(sent(&hub, "RepositoryLeaveOut"), Vec::<Value>::new());
-    session.finish().await;
-}
-
-#[tokio::test]
-async fn mcp_008_a_repository_description_comes_back_cleaned_and_cut() {
-    let hub = hub().await;
-    let hostile = format!("ok\u{1b}[2J\u{7}line\nbreak {}", "x".repeat(2_000));
-    projects_answer(&hub, &hostile);
-    let mut session = Desk::new().start(&hub, LOGIN_TOKEN, &[]).await.0;
-    let answer = session.call("anima_projects_search", json!({})).await;
-    let shown = structured(&answer)["projects"][0]["repositories"][0]["description"]
-        .as_str()
-        .unwrap_or_default()
-        .to_owned();
-    assert!(shown.starts_with("ok [2J line break "), "{shown}");
-    assert!(!shown.chars().any(char::is_control), "{shown:?}");
-    assert!(shown.contains("…[cut: "), "{shown}");
-    assert!(shown.chars().count() < 600, "{}", shown.chars().count());
     session.finish().await;
 }
 

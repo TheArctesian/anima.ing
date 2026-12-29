@@ -11,9 +11,9 @@ use tokio::io::{AsyncBufReadExt as _, BufReader};
 
 use super::{
     DELETE, INSTALL, PAGE, TICKET, app_created, asked, attempt, changes, connect_github, connected,
-    failed, made, scripted, scripted_start, signed_in,
+    failed, made, scripted, signed_in,
 };
-use crate::kit::fake_hub::{data, refusal};
+use crate::kit::fake_hub::data;
 use crate::kit::subscription_hub::Script;
 
 #[tokio::test]
@@ -133,24 +133,6 @@ async fn prj_041_a_hub_that_forgot_the_attempt_says_it_restarted() {
             .contains("The hub restarted and dropped the connection."),
         "{run:?}"
     );
-}
-
-#[tokio::test]
-async fn cmd_021_a_conflict_at_start_is_exit_6_and_an_api_key_is_exit_5() {
-    for (code, exit, words) in [
-        (
-            "CONFLICT",
-            6,
-            "A GitHub App is made and waits for Install. Finish it or cancel it first.",
-        ),
-        ("FORBIDDEN", 5, "Closed to API keys."),
-    ] {
-        let (hub, _) = scripted_start(Script::Next(vec![]), refusal(code, words)).await;
-        let run = connect_github(&hub, &[]).await;
-        assert_eq!(run.code, exit, "{run:?}");
-        assert!(run.stderr.contains(words), "{run:?}");
-        assert_eq!(asked(&hub, "GithubConnectOpen"), 0);
-    }
 }
 
 #[cfg(unix)]

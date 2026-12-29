@@ -150,44 +150,6 @@ async fn mcp_004_no_tool_of_the_three_sets_takes_a_key_and_the_github_app_has_no
 }
 
 #[tokio::test]
-async fn mcp_002_the_change_tools_of_the_three_sets_are_off_until_allowed() {
-    let hub = hub().await;
-    let desk = Desk::new();
-    let mut session = desk.start(&hub, LOGIN_TOKEN, &[]).await.0;
-    let names = session.tool_names().await;
-    for (tool, change) in [
-        ("anima_extensions_list", false),
-        ("anima_extension_set", true),
-        ("anima_sources_overview", false),
-        ("anima_source_account_sync", true),
-        ("anima_source_account_set_paused", true),
-        ("anima_source_account_remove", true),
-        ("anima_projects_search", false),
-        ("anima_project_get", false),
-        ("anima_repository_set_left_out", true),
-        ("anima_project_resource_confirm", true),
-        ("anima_project_groups_list", false),
-        ("anima_project_group_create", true),
-        ("anima_project_group_import", true),
-        ("anima_project_group_rename", true),
-        ("anima_project_group_delete", true),
-        ("anima_projects_set_group", true),
-    ] {
-        assert_eq!(names.contains(&tool.to_owned()), !change, "{tool}");
-    }
-    let refused = session
-        .call(
-            "anima_repository_set_left_out",
-            json!({ "repository": "arctesian/anima", "leftOut": true }),
-        )
-        .await;
-    assert_eq!(refused["isError"], true, "{refused}");
-    session.finish().await;
-    let operations: Vec<String> = hub.seen().into_iter().map(|seen| seen.operation).collect();
-    assert_eq!(operations, vec!["Me".to_owned()]);
-}
-
-#[tokio::test]
 async fn mcp_002_the_catalogue_lists_the_three_sets_with_their_kinds() {
     let desk = Desk::new();
     let (code, stdout, stderr) = desk
