@@ -185,8 +185,8 @@ fn refusal(code: &str) -> &'static str {
         "check_failed" => "The copies did not pass the check.",
         "needs_person" => "The expected copies are not on this drive.",
         "cancelled" => "The work was cancelled.",
-        "clock_behind" => {
-            "The clock of the server is behind the last copy. Correct the time first."
+        "clock_behind" | "clock_not_set" => {
+            "The clock of the server is not set. Connect the server to the internet, so that it reaches a time server."
         }
         _ => "The backup program could not finish. Try again.",
     }

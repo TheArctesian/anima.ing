@@ -1,6 +1,7 @@
 /*
  * A synthetic backup program for the console. Its answers are the samples of crates/anima-os-backup, which the
  * runner adds as fixture.backupSamples, moved to the present. It refuses arguments that the contract does not name.
+ * Its work is made from the sample of crates/anima-os-session, which a test of the session compares with its answer.
  */
 (() => {
   const SAMPLE_COPY = 1798514100;
@@ -8,7 +9,7 @@
   // The program does not have `first` and `next` of the copies yet: the page needs them for a list that is cut.
   // The arguments of each operation. Their kinds are in operations.json.
   const operations = {
-    'backup-status': [], 'backup-places': [], 'backup-plan': ['thing'],
+    'backup-status': [], 'backup-jobs': [], 'backup-places': [], 'backup-plan': ['thing'],
     'backup-copies': ['thing', 'newest', 'first'], 'backup-files': ['copy', 'path', 'first'],
     'backup-place-add': ['fileSystem', 'name'], 'backup-place-forget': ['place', 'confirmed'],
     'backup-key-create': ['place'], 'backup-key-check': ['place', 'recoveryKey'],
@@ -26,18 +27,27 @@
     if (night > new Date()) night.setDate(night.getDate() - 1);
     return Math.floor(night / 1000) - SAMPLE_COPY;
   }
+  /** Between the hour of the copies and the time of the sample, the next copy is the one of tomorrow. */
+  const later = at => Number.isInteger(at) && at < now() ? at + 86400 : at;
   function present(value, delta = shift()) {
     if (Array.isArray(value)) return value.map(entry => present(entry, delta));
-    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, present(entry, delta)]));
+    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, key === 'nextAt' ? later(present(entry, delta)) : present(entry, delta)]));
     if (value === SAMPLE_RETRY) return now() + 900;
     return Number.isInteger(value) && value > 1.79e9 && value < 1.81e9 ? value + delta : value;
   }
   const sample = name => present(structuredClone(fixture.backupSamples[name].data));
 
+  const sent = fixture.sessionSamples['backup-jobs'];
+  /** Sets members of a row. The session sends only the members of its sample, so another one is a mistake of the test. */
+  function change(row, rest) {
+    const strange = Object.keys(rest).filter(name => !Object.hasOwn(sent.jobs[0], name));
+    if (strange.length) throw Error(`The session does not send: ${strange.join(', ')}`);
+    return Object.assign(row, rest);
+  }
   let work = 0;
-  const job = (kind, subject, rest = {}) => ({row: 'job', schema: 1, id: `0199b1c2-9f40-7d11-a2b3-${String(++work).padStart(12, '0')}`, owner: 'backup', kind, subject,
-    state: 'running', step: 'copy', error: null, afterRestart: 'check', canCancel: true, cancelRequested: false, createdAt: now(), updatedAt: now(), clearedAt: null, revision: 1,
-    active: true, progress: {done: 62, total: 100, unit: 'percent'}, ...rest});
+  const job = (kind, subject, rest = {}) => change(structuredClone(sent.jobs.find(row => row.kind === kind && row.state === 'running')),
+    {id: `0199b1c2-9f40-7d11-a2b3-${String(++work).padStart(12, '0')}`, subject, createdAt: now(), updatedAt: now(), ...rest});
+  const end = (row, state, error = null) => change(row, {state, error, active: state === 'failed', canCancel: false, progress: null, updatedAt: now()});
   // The recovery key is held as numbers, so that a search for its text finds only what the console kept.
   const secret = () => String.fromCharCode(...fixture.backups.keyCodes);
   const codes = text => [...text].map(letter => letter.charCodeAt(0));
@@ -64,6 +74,8 @@
     const running = status.things.findIndex(entry => entry.job);
     if (running >= 0) fixture.backups.jobs.push(job('backup', status.places[0].name, {id: status.things[running].job, step: 'copying', progress: counting(running)}));
   };
+  /** The work exactly as the session sends it. */
+  fixture.sampleWork = () => { fixture.backups.jobs = present(structuredClone(sent.jobs)); };
   // One row for each thing here, so its copy is its newest one.
   fixture.homeBackups = () => {
     const {status, plan} = fixture.backups;
@@ -83,14 +95,14 @@
     mine.progress = counting(at + 1);
     if (next) return Object.assign(next, {state: 'running', job: mine.id});
     const bad = status.things.find(row => row.reason);
-    Object.assign(mine, {state: bad ? 'failed' : 'succeeded', active: false, updatedAt: now()});
+    end(mine, bad ? 'failed' : 'succeeded', bad?.reason.replaceAll('_', '-'));
     status.state = bad?.state ?? 'ok';
   };
   /** The restore ends and its files are in a new folder. */
   fixture.finishRestore = () => {
     const {jobs, status} = fixture.backups;
     const done = jobs.find(entry => entry.kind === 'backup-restore');
-    Object.assign(done, {state: 'succeeded', active: false, progress: null, updatedAt: now()});
+    end(done, 'succeeded');
     const server = fixture.backups.restoring === 'server';
     const folder = '0199b1d0-3333-7aaa-8bbb-000000000003';
     status.restored.push({job: done.id, thing: fixture.backups.restoring, folder: server ? null : folder, name: server ? null : `${done.subject} (restored 2026-12-29)`,
@@ -151,9 +163,11 @@
     },
     'backup-cancel'({job: id}) {
       const {status, jobs} = fixture.backups;
-      Object.assign(jobs.find(entry => entry.id === id), {state: 'cancelled', active: false, cancelRequested: true});
-      Object.assign(status.things.find(entry => entry.job === id), {state: 'failed', job: null, reason: 'cancelled'});
-      if (!status.things.some(entry => entry.job)) status.state = 'failed';
+      change(end(jobs.find(entry => entry.id === id), 'cancelled'), {cancelRequested: true});
+      // Between two things of the job, no thing has it.
+      const entry = status.things.find(row => row.job === id);
+      if (entry) Object.assign(entry, {state: 'failed', job: null, reason: 'cancelled'});
+      if (entry && !status.things.some(row => row.job)) status.state = 'failed';
       return {job: id, cancelRequested: true};
     },
     'backup-restore'({thing}) {
@@ -194,7 +208,7 @@
       placeOf(args).cleanup.state = 'scheduled';
       return {job: '0199b1c2-9f40-7d11-a2b3-1c2d3e4f5a6b'};
     },
-    jobs: () => ({schema: 1, jobs: fixture.backups.jobs, unreadable: []}),
+    'backup-jobs': () => ({...sent, jobs: fixture.backups.jobs.filter(row => row.active || row.kind === 'backup-restore' && row.state === 'succeeded')}),
   };
 
   /** Null for an operation of another part. The record of the calls never holds the key. */

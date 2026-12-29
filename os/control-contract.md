@@ -174,7 +174,9 @@ then updates that receipt with the reported result. An interrupted request
 can retain an unavailable outcome. An accepted reboot request means the
 power owner accepted dispatch. Activity reports unavailable or incomplete
 history if recording fails, while ordinary maintenance and recovery remain
-available.
+available. An action name that this version does not know stays in the
+history as "An action of another version"; versions before this rule cannot
+read a history that has such a name, for example after a rollback.
 
 The authenticated `activity` reply includes the projected records
 alongside service transitions and build receipts. Request arguments,

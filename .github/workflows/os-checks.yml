@@ -102,7 +102,7 @@ jobs:
               # The daemon uses the command line, whose key store needs D-Bus (as in gates-packages.sh).
               apt-get update -qq
               apt-get install --yes --no-install-recommends libdbus-1-dev pkg-config >/dev/null
-              cargo test --locked -j 2 -p anima-os-session --test migration \
+              cargo test --locked -j 2 -p anima-os-session --test migration --test backups \
                 -- --ignored --test-threads=1
               cargo test --locked -j 2 -p anima-os-maintenance --lib source_pipeline::tests:: \
                 -- --ignored --test-threads=1

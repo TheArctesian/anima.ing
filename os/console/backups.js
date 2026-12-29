@@ -9,7 +9,7 @@ window.AnimaBackups = {
     const status = AnimaReading.create({call: (op, args) => call(op, args).catch(error => { problem = error.message; throw error; }),
       op: 'backup-status', keepOnFailure: true, changed, accept: value => list('places')(list('things')(value))});
     const plan = reading('backup-plan', value => list('notCovered')(list('things')(value)));
-    const jobs = reading('jobs', list('jobs'));
+    const jobs = reading('backup-jobs', list('jobs'));
     let problem = '';
     const supported = () => supports('backup-status');
     /** An earlier answer does not count when the program itself is not there. */
@@ -18,7 +18,7 @@ window.AnimaBackups = {
     /** The state and the work are read often. The plan measures folders, so it is read on a visit only. */
     async function refresh({visit = false} = {}) {
       if (!supported()) return;
-      const wanted = [status.refresh(), supports('jobs') && jobs.refresh(), visit && plan.refresh()];
+      const wanted = [status.refresh(), supports('backup-jobs') && jobs.refresh(), visit && plan.refresh()];
       await Promise.all(wanted.filter(Boolean));
     }
     /** A read that started before a change could still show the old state. */

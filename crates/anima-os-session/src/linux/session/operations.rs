@@ -44,6 +44,7 @@ const OPERATIONS: &[(&str, Kind)] = &[
     ("usage", Kind::Background),
     ("folders", Kind::Background),
     ("backup-status", Kind::Background),
+    ("backup-jobs", Kind::Background),
     ("backup-places", Kind::Background),
     ("backup-plan", Kind::Background),
     ("backup-copies", Kind::Background),

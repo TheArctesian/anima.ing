@@ -17,15 +17,15 @@ import {checkUpdateProgress,checkUpdateWindow} from './updates.mjs';
 import {checkApplicationTerminal,checkBuildProgress,checkWorkAdmission,checkWorkloadRefresh,checkWorkloadViews} from './workloads.mjs';
 const source=resolve(process.env.ANIMA_UI_SOURCE||resolve(import.meta.dir,'../../console')),out=resolve(process.argv[2]||mkdtempSync(join(tmpdir(),'anima-ui-results-')));mkdirSync(out,{recursive:true});
 const folder=mkdtempSync(join(tmpdir(),'anima-ui-'));
-// The answers of the backup program, as its own tests keep them.
-const samples=resolve(import.meta.dir,'../../../crates/anima-os-backup/samples');
-const backupSamples=()=>Object.fromEntries(readdirSync(samples).map(name=>[name.replace('.json',''),JSON.parse(readFileSync(join(samples,name),'utf8'))]));
+// The answers of the backup program and of the session, as their own tests keep them.
+const samplesOf=crate=>{const samples=resolve(import.meta.dir,'../../../crates',crate,'samples');
+ return JSON.stringify(Object.fromEntries(readdirSync(samples).map(name=>[name.replace('.json',''),JSON.parse(readFileSync(join(samples,name),'utf8'))])));};
 for(const name of readdirSync(source))if(/\.(js|css|html)$/.test(name))copyFileSync(join(source,name),join(folder,name));
 copyFileSync(resolve(import.meta.dir,'../../branding/wordmark.svg'),join(folder,'wordmark.svg'));
 copyFileSync(resolve(import.meta.dir,'../../branding/hero.png'),join(folder,'hero.png'));
 copyFileSync(join(import.meta.dir,'fixture.js'),join(folder,'fixture.js'));
 // The session publishes the kinds of its operations at unlock; the fixture answers with the same list.
-appendFileSync(join(folder,'fixture.js'),'\nfixture.backupSamples='+JSON.stringify(backupSamples())+';\n'+readFileSync(join(import.meta.dir,'backups-fixture.js'),'utf8'));
+appendFileSync(join(folder,'fixture.js'),'\nfixture.backupSamples='+samplesOf('anima-os-backup')+';\nfixture.sessionSamples='+samplesOf('anima-os-session')+';\n'+readFileSync(join(import.meta.dir,'backups-fixture.js'),'utf8'));
 appendFileSync(join(folder,'fixture.js'),'\nfixture.operations='+readFileSync(join(import.meta.dir,'operations.json'),'utf8')+';\n');
 const fontDirectory=process.env.ANIMA_TEST_FONT_DIRECTORY;
 if(fontDirectory)for(const [weight,name] of [[300,'Light'],[400,'Regular'],[500,'Medium']]){

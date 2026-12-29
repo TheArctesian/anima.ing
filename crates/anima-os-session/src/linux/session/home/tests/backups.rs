@@ -118,6 +118,20 @@ fn a_place_that_waits_for_a_person_is_one_need() {
 }
 
 #[test]
+fn a_cleanup_that_waits_for_the_clock_is_no_need() {
+    for (reason, needs) in [
+        (json!("clock_behind"), 0),
+        (json!("clock_not_set"), 0),
+        (json!("changed_a_lot"), 1),
+        (Value::Null, 1),
+    ] {
+        let mut status = status("ok", "ok");
+        status["places"] = json!([{"cleanup":{"state":"held","reason":reason}}]);
+        assert_eq!(view(&with(Ok(status))).0.len(), needs, "{reason}");
+    }
+}
+
+#[test]
 fn only_a_copy_of_the_last_two_days_counts_as_checked() {
     for (at, open) in [
         (json!(AT - 47 * 3600), false),

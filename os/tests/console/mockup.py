@@ -15,8 +15,10 @@ for name in re.findall(r'<link rel="stylesheet" href="([^"]+)">', html):
 wordmark = base64.b64encode((source.parent / 'branding/wordmark.svg').read_bytes()).decode()
 html = html.replace('src="wordmark.svg"', 'src="data:image/svg+xml;base64,' + wordmark + '"')
 fixture = Path(__file__).with_name('fixture.js').read_text()
-samples = {path.stem: json.loads(path.read_text()) for path in sorted((root / 'crates/anima-os-backup/samples').glob('*.json'))}
-fixture += '\nfixture.backupSamples=' + json.dumps(samples) + ';\n' + Path(__file__).with_name('backups-fixture.js').read_text()
+for name, crate in [('backupSamples', 'anima-os-backup'), ('sessionSamples', 'anima-os-session')]:
+    samples = {path.stem: json.loads(path.read_text()) for path in sorted((root / 'crates' / crate / 'samples').glob('*.json'))}
+    fixture += f'\nfixture.{name}={json.dumps(samples)};\n'
+fixture += Path(__file__).with_name('backups-fixture.js').read_text()
 fixture += '\nfixture.operations=' + Path(__file__).with_name('operations.json').read_text() + ';\n'
 fixture += "\nfixture.scan=[{device:'wlan0',bssid:'00:11:22:33:44:01',ssid:'Workshop',signal:'91',security:'WPA3'},{device:'wlan0',bssid:'00:11:22:33:44:02',ssid:'Guest',signal:'64',security:'--'}];\nsetTimeout(()=>{fixture.signedIn=true;document.querySelector('[name=password]').value='preview';document.querySelector('#unlock-form').requestSubmit();},100);\n"
 fixture += """

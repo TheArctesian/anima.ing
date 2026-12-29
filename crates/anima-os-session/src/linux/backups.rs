@@ -24,7 +24,7 @@ const MOST_FILES: usize = 1_000;
 
 /// A drive that sleeps takes some seconds to answer.
 const READ_SECONDS: u64 = 30;
-/// Opening the copies with a key takes long by design, and longer on a slow drive.
+/// Mounting a place and opening its copies with a key takes long, and longer on a slow drive.
 const KEY_SECONDS: u64 = 120;
 
 /// The state of the backups, for the first page. `seconds` is the most that it may take.
@@ -63,7 +63,7 @@ async fn read(program: &Program<'_>, operation: &str, args: Value) -> Result<Val
         }
         "backup-places" => {
             empty(&args)?;
-            let call = Call::new(&["place", "list"], READ_SECONDS);
+            let call = Call::new(&["place", "list"], KEY_SECONDS);
             program.answer(call).await
         }
         "backup-plan" => {
@@ -92,7 +92,7 @@ async fn read(program: &Program<'_>, operation: &str, args: Value) -> Result<Val
 }
 
 fn of_thing(action: &str, thing: Option<&Thing>) -> Call {
-    let call = Call::new(&[action], READ_SECONDS);
+    let call = Call::new(&[action], KEY_SECONDS);
     match thing {
         Some(thing) => call.and(&[thing.as_str()]),
         None => call,

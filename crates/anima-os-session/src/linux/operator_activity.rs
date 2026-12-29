@@ -117,6 +117,24 @@ impl Action {
     }
 }
 
+/// An action in the saved history. After a rollback the history can name one that only a later
+/// version knows; it stays in the history as it is.
+#[derive(Deserialize, Serialize)]
+#[serde(untagged)]
+enum Recorded {
+    Known(Action),
+    Unknown(String),
+}
+
+impl Recorded {
+    const fn label(&self) -> &'static str {
+        match self {
+            Self::Known(action) => action.label(),
+            Self::Unknown(_) => "An action of another version",
+        }
+    }
+}
+
 #[derive(Clone, Copy, Deserialize, Serialize)]
 #[serde(rename_all = "kebab-case")]
 enum Outcome {
@@ -181,7 +199,7 @@ impl Actor {
 struct Entry {
     id: Uuid,
     actor: Actor,
-    action: Action,
+    action: Recorded,
     at_ms: u64,
     outcome: Outcome,
 }
@@ -224,7 +242,7 @@ impl OperatorActivity {
         let entry = Entry {
             id,
             actor: self.actor.clone(),
-            action,
+            action: Recorded::Known(action),
             at_ms,
             outcome: Outcome::Requested,
         };

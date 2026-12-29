@@ -5,6 +5,7 @@
   "backup-cleanup-agree": "destructive",
   "backup-copies": "background",
   "backup-files": "read",
+  "backup-jobs": "background",
   "backup-key-check": "change",
   "backup-key-create": "change",
   "backup-place-add": "change",

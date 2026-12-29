@@ -6,7 +6,7 @@
 window.AnimaBackupSetup = {
   create({call, dialog, unlocked, size, refreshed, placeOf}) {
     const {action, html, notice, row} = AnimaParts;
-    const {amount, when} = AnimaBackupWords;
+    const {amount, nameOf, when} = AnimaBackupWords;
     const KEY_REFUSED = 'This key does not open the copies.';
     const NOT_NEWEST = 'This is not the new key. If it is the old one, it still opens the copies. Type the newest key.';
     const LOST = 'If this server and this key are both lost, nobody can open the copies. Anima cannot either.';
@@ -68,12 +68,12 @@ window.AnimaBackupSetup = {
       chosen = drives[index];
       dialog.modal('Use this drive', html`<p>${titleOf(chosen)} · ${size(chosen.sizeBytes)}</p><p>Nothing on the drive is erased.</p>${chosen.holdsCopies
         ? html`<p data-holds-copies>This server goes on with copies that it made itself. Copies of another server stay, and new ones go beside them and need space of their own. To go on with the copies of another server, open them with their recovery key instead.</p>` : ''}
-        <form id="backup-place-form"><label>Name of the drive<input name="name" value="${chosen.label || chosen.model || 'Backup drive'}" maxlength="60" autocomplete="off" required></label>
+        <form id="backup-place-form"><label>Name of the drive<input name="name" value="${nameOf(chosen.label, chosen.model, 'Backup drive')}" maxlength="64" autocomplete="off" required></label>
         ${action({label: 'Use this drive', tone: 'primary', glyph: 'checkmark', submit: true})}</form>`, html`${go('Back', 'backup-choose')}${cancel}`);
     }
 
     async function add(form) {
-      const request = call('backup-place-add', {fileSystem: chosen.fileSystem, name: form.elements.name.value.trim()});
+      const request = call('backup-place-add', {fileSystem: chosen.fileSystem, name: nameOf(form.elements.name.value, chosen.model, 'Backup drive')});
       wait('Use this drive', 'Preparing the drive…');
       const added = await ask(request);
       refreshed();
@@ -146,7 +146,7 @@ window.AnimaBackupSetup = {
       form.parentElement.querySelector('.message')?.remove();
       let found;
       try {
-        found = await ask(call('backup-adopt', {fileSystem: chosen.fileSystem, name: chosen.known?.name || chosen.label || chosen.model || 'Earlier copies', recoveryKey: take(form)}));
+        found = await ask(call('backup-adopt', {fileSystem: chosen.fileSystem, name: nameOf(chosen.known?.name, chosen.label, chosen.model, 'Earlier copies'), recoveryKey: take(form)}));
       } catch (error) {
         form.elements.password.focus();
         throw error;

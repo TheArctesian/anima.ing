@@ -29,7 +29,14 @@ window.AnimaBackupWords = (() => {
     needs_person: 'The expected copies are not on the drive.',
     cancelled: 'A person stopped it.',
     clock_behind: 'The clock of this server is behind.',
+    clock_not_set: 'The clock of this server is not set.',
   };
+  /** The first name that has text, as the session accepts it: at most 64 characters, none that hides or turns text. */
+  function nameOf(...names) {
+    const clean = name => [...String(name ?? '').replace(/[\p{Cc}\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu, '').trim()].slice(0, 64).join('').trim();
+    return names.map(clean).find(Boolean);
+  }
+
   const known = (map, key) => Object.hasOwn(map, key);
   const now = () => Date.now() / 1000;
 
@@ -101,7 +108,7 @@ window.AnimaBackupWords = (() => {
   const reason = code => code == null ? '' : known(reasons, code) ? reasons[code] : 'The reason is not known.';
   const title = code => states[code][0];
 
-  return {verdict, times, next, gaps, missing, listed, amount, reason, title, when, now,
+  return {nameOf, verdict, times, next, gaps, missing, listed, amount, reason, title, when, now,
     // The words of the operations when the backup program is not installed.
     ABSENT: 'This version of Anima OS does not make backups.',
     UNSUPPORTED: ['Not set up', 'Anima OS cannot make copies of your data yet. Keep another copy of anything you need.']};

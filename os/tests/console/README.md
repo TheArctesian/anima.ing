@@ -54,7 +54,8 @@ Display settings use two synthetic outputs with distinct orientations. The brows
 
 The Backups checks (`backups.mjs`) use a synthetic backup program
 (`backups-fixture.js`) that answers with the samples of `crates/anima-os-backup`,
-moved to the present, with a nearly full drive where a copy did not fit. It refuses unknown arguments and a second copy at the same
+moved to the present, and with work made from `crates/anima-os-session/samples/backup-jobs.json`,
+which a test of the session compares with its own answer, with a nearly full drive where a copy did not fit. It refuses unknown arguments and a second copy at the same
 time, as the real one does. The checks cover the words and the one next step of
 each state, a lost key, a place that needs its key again, that only a recent complete copy is green, the whole set-up with real
 key presses, restore, takeover, and failed reads. They search the document, the

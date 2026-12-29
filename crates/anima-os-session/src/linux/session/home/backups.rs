@@ -198,10 +198,13 @@ fn needs(status: &Status) -> Vec<Need> {
 }
 
 /// The copies or the cleanup at the place stop until a person acts. A cleanup that a failed test
-/// holds has the need of that test.
+/// holds has the need of that test, and one that the clock holds goes on by itself.
 fn waits(place: &Value) -> bool {
     has(place, "/state", "needs_key")
-        || has(place, "/cleanup/state", "held") && !has(place, "/cleanup/reason", "test_failed")
+        || has(place, "/cleanup/state", "held")
+            && !["test_failed", "clock_behind", "clock_not_set"]
+                .iter()
+                .any(|reason| has(place, "/cleanup/reason", reason))
 }
 
 fn need(id: &str, count: usize) -> Need {

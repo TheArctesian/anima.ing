@@ -71,7 +71,7 @@ window.AnimaHome = (() => {
     const drives = (driveCheck?.needs ?? []).map(({title, detail, severity}) => ({title, severity, row: pageLink('Storage', title, detail)}));
     const rank = entry => ['problem', 'warning', 'info'].indexOf(entry.severity);
     const serious = [...drives, ...items].sort((a, b) => rank(a) - rank(b));
-    const copies = items.some(entry => entry.id.startsWith('backup-')) ? ['backup'] : [];
+    const copies = items.some(entry => entry.id.startsWith('backup-')) ? ['backup', 'backup-test', 'backup-cleanup'] : [];
     const rows = [
       ...serious.map(entry => entry.row), AnimaJobs.need(home?.jobs, copies),
       html`<div data-attention-overview>${AnimaActivity.overview()}</div>`,

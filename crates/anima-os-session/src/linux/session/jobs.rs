@@ -1,4 +1,6 @@
 //! One list of the long work on this machine: the records of every owner and the system update.
+pub(super) mod backups;
+
 use super::home::{
     readings::percent,
     shape::{Job, JobState, Jobs, MOST_JOBS, Scope},
@@ -37,12 +39,17 @@ pub(super) async fn read(args: &Value) -> Result<Value> {
 }
 
 pub(super) async fn records() -> Result<Vec<Row>> {
-    let read = tokio::task::spawn_blocking(|| {
+    rows_of(sources).await
+}
+
+/// The records of the owners that `find` names. It gets the folder of all records.
+async fn rows_of(find: fn(&Path) -> io::Result<Vec<Source>>) -> Result<Vec<Row>> {
+    let read = tokio::task::spawn_blocking(move || {
         let folders = Folders {
             records: RECORDS.into(),
             volatile: VOLATILE.into(),
         };
-        let sources = sources(&folders.records)?;
+        let sources = find(&folders.records)?;
         Ok::<_, io::Error>(anima_os_jobs::read(&folders, &sources))
     });
     match tokio::time::timeout(LIMIT, read).await {

@@ -13,8 +13,11 @@ window.AnimaBackupPage = (() => {
   const usable = place => place.state === 'ready' && place.access === 'read_write' && keyReady(place);
   /** The key of an earlier server is held until a restart only. */
   const lostKey = place => place.access === 'read_only' && place.state === 'needs_person';
-  /** A failed test holds the cleanup too, and then there is nothing for a person to agree to. */
-  const changedALot = place => place.cleanup.state === 'held' && place.cleanup.reason !== 'test_failed';
+  const CLOCK = ['clock_behind', 'clock_not_set'];
+  const clockHolds = place => place.cleanup.state === 'held' && CLOCK.includes(place.cleanup.reason);
+  /** A failed test or the clock holds the cleanup too, and then there is nothing for a person to agree to. */
+  const changedALot = place => place.cleanup.state === 'held' && place.cleanup.reason !== 'test_failed' && !clockHolds(place);
+  const KEPT = 'Old copies are not cleaned up until the clock of this server is set.';
   const own = status => status.places.filter(place => place.access === 'read_write');
   /** The copies that run now. Between two things of one job, only the list of work has it. */
   const copying = ({status, jobs}) => [...new Set([...status.things.map(entry => entry.job).filter(Boolean),
@@ -65,9 +68,9 @@ window.AnimaBackupPage = (() => {
       'A backup needs a USB drive. Nothing on the drive is erased. You also get a recovery key to write down.',
       button('Choose a drive', 'backup-choose', {}, 'primary')];
     if (copying(view).length || code === 'running') return ['A copy is being made now. It goes on when you leave this page.', button('Cancel', 'backup-cancel')];
-    if (causes.includes('clock_behind')) return ['The clock of this server is behind, so nothing is copied. Connect the server to the internet: it then sets its clock, and the next copy starts by itself. Without internet, set the date and time in the setup screen of the computer.',
+    if (causes.some(cause => CLOCK.includes(cause))) return [`The clock of this server is ${causes.includes('clock_behind') ? 'behind' : 'not set'}, so nothing is copied. Connect the server to the internet. It must reach a time server once, and the next copy then starts by itself. A date that you set by hand is not enough.`,
       action({label: 'Open Network', glyph: null, data: {page: 'Network'}})];
-    if (causes.includes('no_space')) return [`There was not enough space for ${without('no_space')}. Use a drive with more space, or make space on this one.`,
+    if (causes.includes('no_space')) return [`There was not enough space for ${without('no_space')}. Use a drive with more space, or make space on this one.${places.some(clockHolds) ? ` ${KEPT}` : ''}`,
       button('Choose another drive', 'backup-choose', {}, 'primary')];
     if (code === 'target_away' || away.length && (!ready || causes.includes('target_away'))) {
       return [`Plug in ${away.map(entry => entry.name).join(' or ') || 'the drive'}. The next copy then starts by itself.`, again];
@@ -116,7 +119,7 @@ window.AnimaBackupPage = (() => {
       const listed = names === null ? 'How many there are is not known' : names.length === 0 ? 'None on this computer'
         : names.slice(0, SHOWN).join(', ') + (names.length > SHOWN ? ` and ${names.length - SHOWN} more` : '');
       return row({title: Object.hasOwn(gapTitles, kind) ? gapTitles[kind] : AnimaJobs.words(kind),
-        details: [listed, removed ? 'Files in Removed are deleted after 30 days.' : ''], value: removed ? 'In Removed' : undefined});
+        details: [listed, removed ? 'Folders in Removed stay there. Nothing deletes them by itself.' : ''], value: removed ? 'In Removed' : undefined});
     });
     return section({title: 'Not backed up', attributes: {'data-not-covered': true}, children: html`<div class="card">${rows}<p class="hint">Keep another copy of anything important in these.</p></div>`});
   }
@@ -199,6 +202,7 @@ window.AnimaBackupPage = (() => {
     const rows = own(status).filter(place => changedALot(place)).map(place => row({title: `A lot changed on ${place.name} at once`,
       details: 'No old copy is deleted until you agree. Look in the newest copy first.',
       actions: button('Decide', 'backup-cleanup', {place: place.id})}));
+    if (own(status).some(clockHolds)) rows.push(row({title: KEPT, details: 'Connect the server to the internet. It must reach a time server once, and the cleanup then goes on by itself.'}));
     return rows.length ? section({title: 'Old copies are kept', attributes: {'data-held': true}, children: html`<div class="card">${rows}</div>`}) : '';
   }
 
@@ -218,7 +222,7 @@ window.AnimaBackupPage = (() => {
     const listed = jobs.jobs.filter(job => ours(job) && job.active).map(job => ({...job, percent: percent(job), step: stage(job)}));
     const active = listed.filter(job => !['failed', 'interrupted'].includes(job.state));
     const attention = listed.filter(job => job.kind === 'backup-restore' && ['failed', 'interrupted'].includes(job.state));
-    return AnimaJobs.render({state: 'known', value: {active, attention, more: 0, complete: true}});
+    return AnimaJobs.render({state: 'known', value: {active, attention, more: 0, complete: jobs.complete}});
   }
 
   /** Where the restored files went, as the program recorded it for the job. */
@@ -266,7 +270,7 @@ window.AnimaBackupPage = (() => {
       ? notice({tone: 'warning', live: true, title: 'The backups could not be checked.', line: `${view.problem} Do not rely on them until they can be checked.`}) : html`<p role="status">Reading the backups…</p>`}${refresh}`;
     const verdict = judged(status);
     const next = step(verdict.code, view);
-    const runs = !copying(view).length && verdict.code !== 'running' && own(status).some(usable) && !status.things.some(entry => entry.reason === 'clock_behind') && !String(next[1]).includes('data-action="backup-run"');
+    const runs = !copying(view).length && verdict.code !== 'running' && own(status).some(usable) && !status.things.some(entry => CLOCK.includes(entry.reason)) && !String(next[1]).includes('data-action="backup-run"');
     return html`<div class="page-top"><div>${pageHeader({title: 'Backups'})}</div><div class="actions backup-actions">${
       runs ? action({label: 'Back up now', action: 'backup-run', glyph: 'download', tone: next[1] ? 'default' : 'primary'}) : ''}${
       status.places.some(keyReady) ? action({label: 'Restore', action: 'backup-restore', glyph: 'arrow-left'}) : ''}${refresh}</div></div>${trouble(view)}${

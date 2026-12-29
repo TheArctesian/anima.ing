@@ -53,6 +53,8 @@ export async function checkBackups(tools) {
   await checkSetup(tools);
   await checkSecret(tools);
   await checkWork(tools);
+  await checkSentWork(tools);
+  await checkNames(tools);
   await checkRestore(tools);
   await checkReplacement(tools);
   await checkForgotten(tools);
@@ -87,7 +89,7 @@ async function checkStates(tools) {
       && ${JSON.stringify(home.all)}.includes('How many things are not backed up yet is not known.')`, `What is not backed up is always beside the state ${name}`);
     await assert(`${text('main')}.split('How many there are is not known').length === 2 && [...document.querySelectorAll('[data-not-covered] .row')].find(row => row.textContent.includes('is not known')).textContent.trim().startsWith('Agent workspaces')`, `Only the unknown kind is called not known, and once, for ${name}`);
     await assert(`!/virtual machine/i.test(${text('main')} + ${JSON.stringify(home.all)})`, `No kind that this system cannot have is named for ${name}`);
-    await assert(`!/not backed up yet|removed them/i.test(${text('[data-not-covered]')}) && ['Old scans', 'Files in Removed are deleted after 30 days.', 'In Removed'].every(part => ${text('[data-not-covered]')}.includes(part))`, `A row says only what the title does not for ${name}`);
+    await assert(`!/not backed up yet|removed them/i.test(${text('[data-not-covered]')}) && ['Old scans', 'Folders in Removed stay there. Nothing deletes them by itself.', 'In Removed'].every(part => ${text('[data-not-covered]')}.includes(part))`, `A row says only what the title does not for ${name}`);
     await assert(`fixture.backups.status.things.filter(entry => entry.reason === 'no_space').every(entry => { const {drive} = fixture.backups.status.places.find(place => place.id === entry.place); return drive.freeBytes < drive.sizeBytes / 100 && fixture.backups.places.candidates.find(other => other.fileSystem === drive.fileSystem).freeBytes === drive.freeBytes; })`, `The reason "not enough space" has a nearly full drive in ${name}`);
     await assert(`document.querySelectorAll('main .primary').length <= 1 && ${state}.textContent.includes('Next try: ') === ${['failed', 'incomplete'].includes(code) && name !== 'clock-behind'}`, `The state ${name} has one main button and names a new try`);
     await assert(`!/undefined|null|NaN|Invalid/.test(${text('main')})`, `The state ${name} has no empty value`);
@@ -117,9 +119,13 @@ async function checkStates(tools) {
   await assert(`document.querySelector('[data-needs] [data-page=Backups]')?.textContent.startsWith('The last test restore failed')`, 'A failed test is a need that opens Backups');
   await js(`fixture.home.needsYou.value.items = [{id: 'backup-failed', severity: 'problem', page: 'backups', count: 1}]; fixture.home.jobs.value.attention = [{...fixture.home.jobs.value.attention[0], kind: 'backup'}]`);
   await tools.click('nav [data-page=Overview]');
-  await tools.click('main [data-action=home-refresh]');
-  await assert(`document.querySelector('[data-needs] [data-page=Backups]')?.textContent.startsWith('The last copy failed') && !document.querySelector('[data-needs] [data-action=job-show]')`,
-    'A failed copy is one need that opens Backups, and its job is not a second one');
+  for (const [kind, apart] of [['backup', false], ['backup-test', false], ['backup-cleanup', false], ['backup-restore', true]]) {
+    await js(`fixture.home.jobs.value.attention[0].kind = '${kind}'`);
+    await tools.click('main [data-action=home-refresh]');
+    await tools.until('fixture.pending === 0');
+    await assert(`document.querySelector('[data-needs] [data-page=Backups]')?.textContent.startsWith('The last copy failed') && !!document.querySelector('[data-needs] [data-action=job-show]') === ${apart}`,
+      `Beside the need of the backups, a failed ${kind} is ${apart ? 'a need of its own' : 'not a second one'}`);
+  }
   await js(`fixture.busyServer()`);
 }
 
@@ -151,7 +157,7 @@ async function checkDoubt(tools) {
   await click('header [data-action=lock]');
   await js(`document.querySelector('[name=password]').value = 'synthetic'; document.querySelector('#unlock-form').requestSubmit()`);
   await assert(`${text('main')}.includes('The backups could not be checked. The backups are unavailable. Do not rely on them until they can be checked.') && !${state}`, 'Without any answer the page claims nothing');
-  await js(`fixture.failBackups = ['backup-plan', 'jobs', 'folders']`);
+  await js(`fixture.failBackups = ['backup-plan', 'backup-jobs', 'folders']`);
   await click('main [data-action=backups-refresh]');
   await assert(`${state}?.dataset.backupState === 'ok' && ${text('[data-not-covered]')}.includes('Immich')`, 'Without the plan the page still says what is not backed up');
   await js('delete fixture.failBackups');
@@ -309,6 +315,44 @@ async function checkWork(tools) {
   await until('fixture.pending === 0');
 }
 
+/** The sample is the answer of the session, so the page must find all of its work in it. */
+async function checkSentWork(tools) {
+  const {js, click, assert} = tools;
+  await visit(tools, 'healthy', 'fixture.sampleWork()');
+  const work = text('main [data-jobs]');
+  await assert(`document.querySelectorAll('main [data-jobs] .job').length === 3 && ['62%', '1 of 3 done', 'Stopped by a restart'].every(part => ${work}.includes(part)) && !${work}.includes('Testing a backup')`, 'Running work has its progress, and a restore that stopped is told');
+  await assert(`!!document.querySelector('[data-brought-back]') && ${state}.querySelector('button').dataset.action === 'backup-cancel'`, 'A restore of this week is told, and the copy can be cancelled');
+  await click('[data-backup-state] [data-action=backup-cancel]');
+  await assert(`${calls('backup-cancel')}[0]?.args.job === fixture.sessionSamples['backup-jobs'].jobs.find(row => row.kind === 'backup').id`, 'Cancel names the job of the copy between two things');
+  await visit(tools, 'running', `window.answerWork = fixture.answerBackup; fixture.answerBackup = (op, args) => op === 'backup-jobs' ? {value: {...fixture.sessionSamples['backup-jobs'], jobs: [], complete: false}} : answerWork(op, args)`);
+  await assert(`${work}.includes('Some work could not be read')`, 'A list that is not complete says so');
+  await js('fixture.answerBackup = answerWork');
+}
+
+/** The session refuses a name that is too long or has characters that a person cannot see. */
+async function checkNames(tools) {
+  const {click, assert, js} = tools;
+  const accepted = name => `(() => { const name = ${name}; return typeof name === 'string' && name.length > 0 && [...name].length <= 64 && name === name.trim() && !/[\\p{Cc}\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]/u.test(name); })()`;
+  const odd = JSON.stringify(`  \u202e${'My \u0007drive '.repeat(12)} `);
+  for (const [label, model, start] of [[odd, 'null', 'My drive My drive'], ["' \\u202e '", odd, 'My drive My drive'], ["' '", 'null', '']]) {
+    const drive = `Object.assign(fixture.backups.places.candidates[1], {label: ${label}, model: ${model}, holdsCopies: true, problem: null})`;
+    await visit(tools, 'no-place', `${plant(KEY)}; fixture.backups.places.places = []; ${drive}`);
+    await click('main [data-action=backup-adopt]');
+    await click('.dialog [data-drive="1"] [data-action=backup-open]');
+    await js(`document.querySelector('#backup-adopt-form [name=password]').value = String.fromCharCode(...fixture.backups.keyCodes); document.querySelector('#backup-adopt-form').requestSubmit()`);
+    await assert(`${dialogTitle} === 'What the copies hold'`, 'The step ends');
+    await assert(`${accepted(`${calls('backup-adopt')}[0]?.args.name`)} && ${calls('backup-adopt')}[0].args.name.startsWith('${start || 'Earlier copies'}')`, 'The name of an opened drive is one that the session accepts');
+    await click('.dialog [data-action=close]');
+    await visit(tools, 'no-place', `fixture.backups.places.places = []; ${drive}`);
+    await click('main [data-action=backup-choose]');
+    await click('.dialog [data-drive="1"] [data-action=backup-use]');
+    await click('#backup-place-form button');
+    await assert(`${dialogTitle} === 'Write down the recovery key'`, 'The step ends');
+    await assert(`${accepted(`${calls('backup-place-add')}[0]?.args.name`)} && ${calls('backup-place-add')}[0].args.name.startsWith('${start || 'Backup drive'}')`, 'The name of an added drive is one that the session accepts');
+    await click('.dialog [data-action=close]');
+  }
+}
+
 async function checkRestore(tools) {
   const {js, click, assert} = tools;
   await visit(tools, 'healthy', `fixture.backups.files.entries[1].name = '<img data-untrusted-file>'; fixture.backups.copies.away = ['${PLACE}']; fixture.backups.copies.copies.push({...fixture.backups.copies.copies[0], thing: 'server'})`);
@@ -347,10 +391,10 @@ async function checkRestore(tools) {
   await click('.page-top [data-action=backup-restore]');
   await assert(`JSON.stringify(${calls('backup-copies')}.map(call => call.args)) === '[{"newest":true}]' && document.querySelectorAll('.dialog [data-restore-thing]').length === 4 && ${text('.dialog [data-more]')} === '3 things are not shown yet. This version of Anima OS cannot show the rest.' && !document.querySelector('.dialog [data-more] button')`, 'The first list has the newest copy of each thing and says when it is cut');
   await assert(`(() => { const names = [1, 2].map(index => document.querySelector('[data-restore-thing="folder:gone-' + index + '"] strong').textContent);
-    return names.every(name => name.startsWith('Folder with no known name, copied today, 03:15, ')) && names[0].endsWith('4.7 GiB') && names[1].endsWith('6.5 GiB'); })()`, 'Two folders without a name can be told apart');
+    return names.every(name => name.startsWith('Folder with no known name, copied ' + AnimaBackupWords.when(fixture.backups.copies.copies[0].at) + ', ')) && names[0].endsWith('4.7 GiB') && names[1].endsWith('6.5 GiB'); })()`, 'Two folders without a name can be told apart');
   await assert(`${text('.dialog .notice')} === 'A drive could not be read, so its copies are missing from this list.The copies did not pass the check.'`, 'A place that cannot be read is told beside the others');
   await click('.dialog [data-restore-thing="folder:gone-2"] button');
-  await assert(`${text('.dialog')}.includes('copied today, 03:15, 6.5 GiB') && ${text('.dialog [data-more]')}.startsWith('3 older copies are not shown yet.')`, 'The list of one thing says when it is cut too');
+  await assert(`${text('.dialog')}.includes('copied ' + AnimaBackupWords.when(fixture.backups.copies.copies[0].at) + ', 6.5 GiB') && ${text('.dialog [data-more]')}.startsWith('3 older copies are not shown yet.')`, 'The list of one thing says when it is cut too');
   await click('.dialog [data-action=close]');
   await checkMore(tools, gone);
 
@@ -542,9 +586,19 @@ async function checkTests(tools) {
   await assert(`${calls('backup-test')}.length === 1 && ${text('[data-test]')}.startsWith('Test restore passed today') && ${title}.startsWith('Backed up ')`, 'The test can be made again');
 
   await visit(tools, 'clock-behind');
-  await assert(`${state}.textContent.includes('The clock of this server is behind, so nothing is copied. Connect the server to the internet') && !document.querySelector('main [data-action=backup-run]') && ${text('main')}.includes('Last try: The clock of this server is behind.')`, 'A clock that is behind says what to do and offers no copy');
+  await assert(`${state}.textContent.includes('The clock of this server is behind, so nothing is copied. Connect the server to the internet. It must reach a time server once') && ${state}.textContent.includes('by hand is not enough') && !/set the date/i.test(${text('main')}) && !document.querySelector('main [data-action=backup-run]') && ${text('main')}.includes('Last try: The clock of this server is behind.')`, 'A clock that is behind says what to do and offers no copy');
   await keys.enter('[data-backup-state] button');
   await assert(`document.querySelector('nav [data-page=Network]').getAttribute('aria-current') === 'page'`, 'The button opens Network');
+  for (const reason of ['clock_behind', 'clock_not_set']) {
+    const kept = 'Old copies are not cleaned up until the clock of this server is set.';
+    const hold = `Object.assign(fixture.backups.status.places[0].cleanup, {state: 'held', reason: '${reason}'})`;
+    await visit(tools, 'healthy', hold);
+    await assert(`${text('[data-held]')}.includes('${kept}') && !/A lot changed|agree/.test(${text('main')}) && !document.querySelector('main [data-action=backup-cleanup]')`, `A cleanup held by ${reason} says what it waits for and asks for no yes`);
+    await visit(tools, 'failed', hold);
+    await assert(`${state}.textContent.includes('There was not enough space for') && ${state}.textContent.includes('${kept}')`, `A full drive says that ${reason} holds the cleanup`);
+    await visit(tools, 'clock-behind', `for (const entry of fixture.backups.status.things) if (entry.reason) entry.reason = '${reason}'`);
+    await assert(`${state}.textContent.includes('It must reach a time server once') && !document.querySelector('main [data-action=backup-run]')`, `Copies that ${reason} stops have the same next step`);
+  }
 }
 
 async function checkPhone(tools) {

@@ -192,7 +192,7 @@ async fn work_that_did_not_start_is_not_a_job() {
         (4, "The backup drive is not connected."),
         (
             11,
-            "The clock of the server is behind the last copy. Correct the time first.",
+            "The clock of the server is not set. Connect the server to the internet, so that it reaches a time server.",
         ),
         (99, "The backup program could not finish. Try again."),
     ] {
@@ -203,6 +203,23 @@ async fn work_that_did_not_start_is_not_a_job() {
     let machine = Machine::new("exit 1");
     machine.script("systemctl", "echo inactive");
     assert!(machine.ask("backup-run", run()).await.is_err());
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_call_that_opens_the_drives_gets_the_time_for_it() {
+    let machine = Machine::new("exec sleep 5");
+    for (operation, args, seconds) in [
+        ("backup-status", json!({}), 30),
+        ("backup-places", json!({}), 120),
+        ("backup-plan", json!({}), 120),
+        ("backup-copies", json!({"newest":true}), 120),
+        ("backup-files", json!({"copy":copy(),"path":"/"}), 120),
+    ] {
+        // The clock of the test jumps to the end of the limit while the program still sleeps.
+        let start = tokio::time::Instant::now();
+        assert!(machine.ask(operation, args).await.is_err());
+        assert_eq!(start.elapsed().as_secs(), seconds, "{operation}");
+    }
 }
 
 #[tokio::test]

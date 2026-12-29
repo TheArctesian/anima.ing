@@ -75,7 +75,7 @@ impl Session {
             | "maintenance-impact"
             | "maintenance-drain-begin"
             | "maintenance-drain-cancel" => maintenance(operation, &args).await,
-            "home" | "jobs" => self.overview_operation(operation, &args).await,
+            "home" | "jobs" | "backup-jobs" => self.overview_operation(operation, &args).await,
             "data-volumes" | "drives" | "usage" | "folders" => {
                 super::storage::dispatch(operation, &args).await
             }
@@ -123,6 +123,7 @@ impl Session {
         match operation {
             "home" => self.home.read(args).await,
             "jobs" => jobs::read(args).await,
+            "backup-jobs" => jobs::backups::read(args).await,
             _ => Err(Error::Refused("Unsupported overview operation.")),
         }
     }
