@@ -20,6 +20,14 @@ test.use({
   },
 });
 
+async function keyboardOutline(control: Locator): Promise<void> {
+  await expect(control).toBeFocused();
+  await expect.poll(() => control.evaluate(node => {
+    const style = getComputedStyle(node);
+    return node.matches(':focus-visible') && style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0;
+  })).toBe(true);
+}
+
 async function aboveNavigation(target: Locator): Promise<void> {
   const nav = target.page().getByRole('navigation', { name: 'Main', exact: true });
   await expect.poll(async () => {
@@ -43,7 +51,13 @@ for (const [width, theme] of [[1280, 'light'], [390, 'dark']] as const) {
       await expect(link).toHaveAttribute('href', destination);
       await link.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
       if (phone) await aboveNavigation(link);
-      else await link.focus();
+      else {
+        await link.focus();
+        await page.keyboard.press('Shift+Tab');
+        await expect(link).not.toBeFocused();
+        await page.keyboard.press('Tab');
+        await keyboardOutline(link);
+      }
       await page.screenshot({ path: info.outputPath('work-step.png'), scale: 'css' });
       if (phone) await link.tap();
       else await page.keyboard.press('Enter');
@@ -58,11 +72,12 @@ for (const [width, theme] of [[1280, 'light'], [390, 'dark']] as const) {
       await expect(toggle).toHaveAccessibleName('Takes work');
       await expect(toggle).toBeEnabled();
       await expect(toggle).toHaveAttribute('aria-checked', 'false');
-      await page.screenshot({ path: info.outputPath('work-card.png'), scale: 'css' });
       await expect(heading).toBeFocused();
       await expect(heading).toBeInViewport({ ratio: 1 });
       await expect(toggle).toBeInViewport({ ratio: 1 });
       if (phone) await aboveNavigation(toggle);
+      else await keyboardOutline(heading);
+      await page.screenshot({ path: info.outputPath('work-card.png'), scale: 'css' });
       expect(hub.recording.where({ operation: 'SetMachineWork' })).toHaveLength(0);
       expect(hub.recording.where({ operation: 'SetMachineWorkExcluded' })).toHaveLength(0);
       expect(watch.pageErrors).toEqual([]);
