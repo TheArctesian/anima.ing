@@ -50,8 +50,9 @@ for (const [width, theme] of [[1280, 'light'], [390, 'dark']] as const) {
 
       await expect(page).toHaveURL(destination);
       const heading = page.getByRole('heading', { name: 'Work', exact: true });
-      const toggle = page.getByRole('switch', { name: 'Takes work', exact: true });
+      const toggle = page.locator('[role="switch"][aria-labelledby="overview-work-on"]');
       await expect(page.locator('details').filter({ has: heading })).toHaveJSProperty('open', true);
+      await expect(toggle).toHaveAccessibleName('Takes work');
       await expect(toggle).toBeEnabled();
       await expect(toggle).toHaveAttribute('aria-checked', 'false');
       await page.screenshot({ path: info.outputPath('work-card.png'), scale: 'css' });

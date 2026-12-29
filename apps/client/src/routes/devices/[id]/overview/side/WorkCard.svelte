@@ -30,16 +30,17 @@
   });
 
   onMount(() => {
-    if (!reveal || !heading) return;
+    if (reveal) heading?.focus();
+  });
+
+  // The metrics above the card can grow after the fragment receives focus.
+  let revealed = false;
+  $effect(() => {
+    if (!reveal || !ready || !heading || revealed) return;
     const title = heading;
-    title.focus();
-    // The details section may still be expanding when the fragment receives focus.
     const frame = requestAnimationFrame(() => {
-      if (document.activeElement !== title) return;
-      const rect = title.getBoundingClientRect();
-      if (rect.top < 0 || rect.bottom > window.innerHeight) {
-        title.scrollIntoView({ block: 'center', behavior: 'instant' });
-      }
+      revealed = true;
+      if (document.activeElement === title) title.scrollIntoView({ block: 'center', behavior: 'instant' });
     });
     return () => cancelAnimationFrame(frame);
   });
