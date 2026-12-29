@@ -1,9 +1,30 @@
+import type { Locator } from '@playwright/test';
 import { expect, test } from '../../../../test-hub';
 import { onOperations } from '../../../../gallery/steps';
 import { installDesktopShell } from '../../../../gallery/threads/desktop-shell';
 import { EVERY_STATE } from '../../../../gallery/threads/scenario';
 import { installCodeAnswers } from '../../../../gallery/code-phone/answers';
 import { ANDROID, expectPhoneFrame, IPHONE } from '../../../../gallery/code-phone/phone-frame';
+
+async function checkRetryLabel(retry: Locator, missing: Locator) {
+  const noticeSize = await missing.evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+  const label = await retry.evaluate(el => {
+    const box = el.getBoundingClientRect();
+    const text = document.createRange();
+    text.selectNodeContents(el);
+    const bounds = text.getBoundingClientRect();
+    return {
+      size: parseFloat(getComputedStyle(el).fontSize),
+      height: box.height,
+      reachable: el.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)),
+      fits: bounds.left >= box.left && bounds.right <= box.right && bounds.top >= box.top && bounds.bottom <= box.bottom,
+    };
+  });
+  expect(label.size).toBeGreaterThanOrEqual(noticeSize);
+  expect(label.height).toBeGreaterThanOrEqual(44);
+  expect(label.reachable).toBe(true);
+  expect(label.fits).toBe(true);
+}
 
 for (const [width, height, userAgent] of [[402, 874, IPHONE], [320, 568, ANDROID]] as const) {
   test.describe('Thread recovery at ' + String(width) + 'px', () => {
@@ -41,23 +62,7 @@ for (const [width, height, userAgent] of [[402, 874, IPHONE], [320, 568, ANDROID
         await page.screenshot({ path: info.outputPath('retry.png'), scale: 'css' });
       }
       await expect(retry).toBeInViewport({ ratio: 1 });
-      const noticeSize = await missing.evaluate(el => parseFloat(getComputedStyle(el).fontSize));
-      const label = await retry.evaluate(el => {
-        const box = el.getBoundingClientRect();
-        const text = document.createRange();
-        text.selectNodeContents(el);
-        const bounds = text.getBoundingClientRect();
-        return {
-          size: parseFloat(getComputedStyle(el).fontSize),
-          height: box.height,
-          reachable: el.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)),
-          fits: bounds.left >= box.left && bounds.right <= box.right && bounds.top >= box.top && bounds.bottom <= box.bottom,
-        };
-      });
-      expect(label.size).toBeGreaterThanOrEqual(noticeSize);
-      expect(label.height).toBeGreaterThanOrEqual(44);
-      expect(label.reachable).toBe(true);
-      expect(label.fits).toBe(true);
+      await checkRetryLabel(retry, missing);
       await retry.tap();
       await expect(page.getByRole('textbox', { name: 'Follow-up' })).toBeVisible();
       await expect(missing).toHaveCount(0);
