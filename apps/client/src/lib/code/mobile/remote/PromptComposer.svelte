@@ -28,18 +28,20 @@
     if (!thread || !field.form) return;
     const observer = new ResizeObserver(() => {
       if (field !== document.activeElement || !document.documentElement.hasAttribute('data-keyboard')) return;
-      // WebKit can preserve the old scroll position while shrinking the field.
-      requestAnimationFrame(() => {
-        if (field === document.activeElement && field.selectionStart === field.value.length) field.scrollTop = field.scrollHeight;
-      });
       const form = field.form;
       if (!form) return;
       const hidden = form.getBoundingClientRect().bottom - thread.getBoundingClientRect().bottom;
       if (hidden > 0) thread.scrollTop += hidden;
     });
+    // Refocusing can restore an old scroll position after the keyboard resizes.
+    // Reuse the edit guard so the next manual scroll always wins.
+    field.addEventListener('focus', revealEnd);
     observer.observe(thread);
     observer.observe(field.form);
-    return () => observer.disconnect();
+    return () => {
+      field.removeEventListener('focus', revealEnd);
+      observer.disconnect();
+    };
   }
 
   // Chromium can reset a one-line textarea to its first row after a wrapped edit.
