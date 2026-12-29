@@ -30,7 +30,11 @@
   });
 
   onMount(() => {
-    if (reveal) heading?.focus();
+    if (reveal && heading) {
+      // Firefox can lose the keyboard indication across a route change.
+      const options = { focusVisible: true, preventScroll: false };
+      heading.focus(options);
+    }
   });
 
   // The metrics above the card can grow after the fragment receives focus.
