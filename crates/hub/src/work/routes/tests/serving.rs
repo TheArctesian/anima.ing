@@ -175,8 +175,8 @@ db_test! {
         .collect();
         let proxy_settings = settings::from_env(&env).unwrap().unwrap();
         let proxy = Arc::new(Proxy::new(HubSocket(path.clone()), &proxy_settings).unwrap());
-        let (names, left_out) = proxy.refresh().await.unwrap();
-        assert_eq!((names, left_out.len()), (1, 0), "only the private route serves");
+        let read = proxy.refresh().await.unwrap();
+        assert_eq!((read.serving, read.left_out.len()), (1, 0), "only the private route serves");
 
         let private = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = private.local_addr().unwrap();

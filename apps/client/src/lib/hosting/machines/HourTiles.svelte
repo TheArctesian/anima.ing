@@ -9,14 +9,21 @@
   import type { MachinePageStore } from './page.svelte';
 
   const { store }: { store: MachinePageStore } = $props();
+  let header: HTMLElement;
   const options = RANGES.map(({ range, label }) => ({ value: range, label }));
   const phrase = $derived(RANGES.find(({ range }) => range === store.metricsRange)?.phrase ?? 'selected period');
   const minutes = $derived(rangeBucketSeconds(store.metricsRange) / 60);
   const hasDisk = $derived([...store.tiles, ...store.additional].some(({ chart }) => chart.key.startsWith('disk:')));
   const hasPower = $derived(store.additional.some(({ chart }) => chart.key.startsWith('GPU_POWER_W:')));
 
-  function read(range: MetricRange = store.metricsRange): void {
+  function read(range: MetricRange): void {
     void store.readMetrics(range);
+  }
+
+  function retry(): void {
+    // Retry disappears during the read. Keep focus on the range being requested.
+    header.querySelector<HTMLButtonElement>('[role="radio"][aria-checked="true"]')?.focus();
+    read(store.metricsRange);
   }
 </script>
 
@@ -36,7 +43,7 @@
 {/snippet}
 
 <section class="metrics" aria-labelledby="hosting-machine-metrics">
-  <header>
+  <header bind:this={header}>
     <div>
       <h3 id="hosting-machine-metrics">Resource metrics</h3>
       <p class="note">{minutes}-minute buckets</p>
@@ -44,7 +51,7 @@
     <Segmented label="Metric range" size="sm" {options} value={store.metricsRange} onchange={read} />
   </header>
   {#if store.metricsStatus === 'failed'}
-    <ErrorState message={store.metricsProblem} onRetry={() => read()} />
+    <ErrorState message={store.metricsProblem} onRetry={retry} />
   {:else if store.metricsStatus !== 'ready'}
     <LoadingState label="Reading resource metrics" />
   {:else if store.tiles.length === 0 && store.additional.length === 0}

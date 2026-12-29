@@ -39,11 +39,13 @@
   function send(): void {
     // Send preserves the editor caret. After closing the picker, Enter must not reopen it.
     actions.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]:focus')?.blur();
+    chat.summary.fromEditor = false;
     onask();
   }
 
   function onKey(event: KeyboardEvent): boolean {
     if (!enterSends({ key: event.key, shift: event.shiftKey, alt: event.altKey, composing: event.isComposing })) return false;
+    chat.summary.fromEditor = true;
     onask();
     return true;
   }
