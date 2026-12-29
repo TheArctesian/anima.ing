@@ -95,8 +95,7 @@ impl Session {
             }
             "sign-in" | "sign-in-poll" | "cancel-sign-in" | "enroll" | "enroll-install"
             | "enroll-selfhost" => self.account_operation(operation, args).await,
-            "diagnostics" => diagnostics::read().await,
-            "machine-check" => diagnostics::machine::read().await,
+            "diagnostics" | "machine-check" => diagnosis(operation).await,
             "update-status"
             | "update-check"
             | "update-download"
@@ -192,6 +191,14 @@ fn confirmed(args: &Value, message: &'static str) -> Result<()> {
         return Err(Error::Refused(message));
     }
     Ok(())
+}
+
+async fn diagnosis(operation: &str) -> Result<Value> {
+    if operation == "machine-check" {
+        diagnostics::machine::read().await
+    } else {
+        diagnostics::read().await
+    }
 }
 
 async fn maintenance(operation: &str, args: &Value) -> Result<Value> {
