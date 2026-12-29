@@ -252,7 +252,7 @@
   .storage { margin-block-end: var(--space-4); }
   .storage p { margin: 0; }
   .outcome { font-weight: var(--weight-medium); }
-  .outcome:focus-visible { outline: var(--border-focus) solid var(--focus-ring); }
+  .outcome:focus { outline: var(--border-focus) solid var(--focus-ring); }
   p, dd, label { overflow-wrap: anywhere; }
 
   dl {
