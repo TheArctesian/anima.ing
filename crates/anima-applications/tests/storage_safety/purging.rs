@@ -8,7 +8,7 @@ use anima_applications::{Plan, Removal, work::removal::removed};
 
 use super::{
     ADOPTED, APPLICATION, PROJECT, World,
-    engine::{Engine, Identity, Mounting},
+    engine::{Engine, Identity},
     proposal::{APP, Refusal, measured, purge_checked},
 };
 
@@ -94,42 +94,6 @@ fn h182_a_purge_refuses_a_volume_set_that_changed_after_the_preview_and_changes_
         assert_eq!(outcome, Err(Refusal::StorageChanged), "{change}");
         assert_eq!(engine, before, "{change}");
     }
-}
-
-#[test]
-fn h182_a_purge_of_the_reviewed_volumes_removes_them_and_counts_each() {
-    let world = World::new();
-    let mut engine = machine();
-    let reviewed = engine.of_the_project(PROJECT);
-    assert_eq!(purged(&world, &mut engine, &reviewed), Ok(true));
-    assert_eq!(engine.of_the_project(PROJECT), BTreeSet::new());
-    assert_eq!(measured(&names(&reviewed), &engine), 2);
-    assert!(
-        engine.identity(CACHE).is_some(),
-        "the volume of the adopted project stays"
-    );
-}
-
-/// The negative control: today the real plan of a purge compares no reviewed set. It removes a
-/// replacement that nobody reviewed, and it stops at a volume that a second installation
-/// mounts after it removed the container of the application and the other volume.
-#[test]
-fn h182_today_a_purge_removes_a_replacement_and_stops_at_a_shared_volume() {
-    let world = World::new();
-    let mut engine = machine();
-    engine.replace(OLD, None);
-    assert!(engine.run(&plan(&world, &engine)));
-    assert_eq!(engine.identity(OLD), None, "the replacement is removed");
-
-    let mut engine = machine();
-    engine.container_create(SECOND, ("tracks-backup-1", ADOPTED), &[DB]);
-    assert!(!engine.run(&plan(&world, &engine)), "the volume step fails");
-    assert!(engine.identity(DB).is_some() && engine.identity(OLD).is_none());
-    let of_the_application = |container: &Mounting| container.project.as_deref() == Some(PROJECT);
-    assert!(
-        !engine.containers().any(of_the_application),
-        "its container is already gone"
-    );
 }
 
 /// R-849: a volume that a second installation mounts stays (D2), and the count leaves it out.

@@ -150,6 +150,10 @@ fn k10_6_4_8_when_the_folder_is_gone_the_removal_is_by_the_project_label() {
             project: Some(PROJECT.to_owned()),
         },
         Volume {
+            name: "anima-old".to_owned(),
+            project: Some(PROJECT.to_owned()),
+        },
+        Volume {
             name: "unrelated-store".to_owned(),
             project: Some("tracks".to_owned()),
         },
@@ -167,15 +171,18 @@ fn k10_6_4_8_when_the_folder_is_gone_the_removal_is_by_the_project_label() {
         ]
     );
     world.settings.hub_may_delete_volumes = true;
+    let with_volumes = [
+        format!("container rm --force -- {OF_ANIMA}"),
+        "network rm -- anima-net".to_owned(),
+        "volume rm -- anima-store anima-old".to_owned(),
+    ];
     let plan = removed(&removal(true, false), &world.facts()).expect("by the label");
-    assert_eq!(
-        verbs(&plan),
-        [
-            format!("container rm --force -- {OF_ANIMA}"),
-            "network rm -- anima-net".to_owned(),
-            "volume rm -- anima-store".to_owned(),
-        ]
-    );
+    assert_eq!(verbs(&plan), with_volumes);
+    // A record that says `files/` is gone takes the same path as no record.
+    world.records = World::new().records;
+    world.records.applications[0].has_files = false;
+    let plan = removed(&removal(true, false), &world.facts()).expect("by the label");
+    assert_eq!(verbs(&plan), with_volumes);
 }
 
 #[test]
