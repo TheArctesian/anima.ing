@@ -10,9 +10,15 @@ async function expectKeyboardRing(block: Locator) {
   await expect(block).toBeFocused();
   await expect(block).toBeInViewport({ ratio: 1 });
   await expect.poll(() => block.evaluate(node => {
+    const swatch = document.createElement('span');
+    swatch.hidden = true;
+    swatch.style.color = 'var(--focus-ring)';
+    node.append(swatch);
+    const expected = getComputedStyle(swatch).color;
+    swatch.remove();
     const style = getComputedStyle(node);
     return node.matches(':focus-visible') && style.outlineStyle === 'solid'
-      && parseFloat(style.outlineWidth) > 0 && style.outlineColor !== 'rgba(0, 0, 0, 0)';
+      && parseFloat(style.outlineWidth) > 0 && style.outlineColor === expected;
   })).toBe(true);
 }
 
@@ -40,6 +46,15 @@ async function readLineEnds(block: Locator, expected: string[]) {
     });
   });
   expect(values).toEqual(expected);
+}
+
+async function compareValues(blocks: Locator, tab: string, secondOffset: number | undefined) {
+  await blocks.first().focus();
+  await readLineEnds(blocks.first(), ['-7', '+5']);
+  expect(await blocks.last().evaluate(node => node.scrollLeft)).toBe(secondOffset);
+  await blocks.page().keyboard.press(tab);
+  await readLineEnds(blocks.last(), ['-3', '+2']);
+  await expectKeyboardRing(blocks.last());
 }
 
 function patch(key: string, oldValue: string, newValue: string) {
@@ -109,12 +124,7 @@ for (const [width, theme, userAgent] of [[320, 'dark', IPHONE], [390, 'light', A
       expect(await offsets()).toEqual(panned);
       await expectPhoneFrame(page);
       await page.screenshot({ path: info.outputPath('corrected.png'), scale: 'css' });
-      await blocks.first().focus();
-      await readLineEnds(blocks.first(), ['-7', '+5']);
-      expect((await offsets())[1]).toBe(panned[1]);
-      await page.keyboard.press(tab);
-      await readLineEnds(blocks.last(), ['-3', '+2']);
-      await expectKeyboardRing(blocks.last());
+      await compareValues(blocks, tab, panned[1]);
       await expect(draft).toHaveValue('Keep change 2');
       await page.screenshot({ path: info.outputPath('values.png'), scale: 'css' });
       expect(sends).toBe(0);
