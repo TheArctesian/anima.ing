@@ -112,7 +112,7 @@ russh-sftp.workspace = true
 sha1.workspace = true
 # Each end-to-end test gets its own migrated database on the throwaway server (R-009, R-019).
 sqlx.workspace = true
-tokio = { workspace = true, features = ["process"] }
+tokio = { workspace = true, features = ["process", "test-util"] }
 
 [target.'cfg(unix)'.dependencies]
 # `O_NOFOLLOW` for other programs' configuration files (MCP-034); the user ID of the process for session files.

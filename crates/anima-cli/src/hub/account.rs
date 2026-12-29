@@ -3,7 +3,8 @@ use super::HubError;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use zeroize::Zeroizing;
 
-const SITE: &str = "https://anima.ing";
+/// The account site itself: `anima.ing` answers with a redirect, which this client never follows.
+const SITE: &str = super::cloud::CLOUD_URL;
 
 /// What the person approves: the hub gives a claim of that kind only.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]

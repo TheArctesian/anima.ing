@@ -6,66 +6,99 @@ unset ANIMA_TOKEN ANIMA_HUB
 fail() { printf 'anima-setup: %s\n' "$1" >&2; exit 1; }
 [ "$(id -u)" != 0 ] || fail "run as a dedicated user, not root"
 CLI_ONLY=false
-LINGER=false
+LINGER=ask
+AGAIN=false
+REMOTE_CODE=true
 COMPUTER=$(hostname)
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --cli-only) CLI_ONLY=true ;;
-        --enable-linger) LINGER=true ;;
+        --enable-linger) LINGER=yes ;;
+        --again) AGAIN=true ;;
+        --no-remote-code) REMOTE_CODE=false ;;
         --computer) [ "$#" -ge 2 ] || fail "--computer needs a name"; COMPUTER=$2; shift ;;
-        *) fail "use --cli-only, --enable-linger, or --computer NAME" ;;
+        *) fail "use --cli-only, --enable-linger, --again, --no-remote-code, or --computer NAME" ;;
     esac
     shift
 done
-case $(uname -s) in Linux|Darwin) ;; *) fail "this installer supports Linux and macOS" ;; esac
+SYSTEM=$(uname -s)
+case $SYSTEM in Linux|Darwin) ;; *) fail "this installer supports Linux and macOS" ;; esac
 [ -n "${HOME:-}" ] || fail "HOME is not set"
 SOURCE=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 DEST="$HOME/.local/bin"
+PROGRAMS="anima anima-link anima-daemon anima-applications anima-hosting-settings"
+for program in $PROGRAMS; do
+    [ -f "$SOURCE/$program" ] || fail "the release bundle is incomplete"
+done
+
+# Another installation keeps its daemon in the same folder, so this comes before any copy.
+HUB=$("$SOURCE/anima-daemon" hub) || fail "the enrolment of this computer could not be read. Nothing was changed"
+HERE="unix:${XDG_CONFIG_HOME:-$HOME/.config}/anima/hosted/link.sock"
+case "$HUB" in
+    "" | "$HERE") ;;
+    *)
+        if [ "$CLI_ONLY" = true ]; then
+            PROGRAMS=anima
+        else
+            case "$HUB" in
+                https:*) [ "$AGAIN" = true ] || fail "this computer reports to $HUB already. Nothing was changed. To move it from there, run this again with --again" ;;
+                *) fail "the Anima application or another private link looks after this computer already. Nothing was changed" ;;
+            esac
+        fi
+        ;;
+esac
+
 mkdir -p "$DEST"
 # Rename each verified program in place, so a running process keeps its original inode.
-for program in anima anima-link anima-daemon; do
-    [ -f "$SOURCE/$program" ] || fail "the release bundle is incomplete"
+for program in $PROGRAMS; do
     cp "$SOURCE/$program" "$DEST/.$program.install"
     chmod 0755 "$DEST/.$program.install"
     mv -f "$DEST/.$program.install" "$DEST/$program"
 done
 printf 'Installed Anima in %s. Add this directory to PATH if needed.\n' "$DEST" >&2
 if [ "$CLI_ONLY" = true ]; then exit 0; fi
-CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
-if [ "$(uname -s)" = Darwin ]; then
-    DAEMON_HOME="${ANIMA_DAEMON_HOME:-$HOME/Library/Application Support/anima-daemon}"
-else
-    DAEMON_HOME="${ANIMA_DAEMON_HOME:-$CONFIG/anima-daemon}"
-fi
 # `curl | sh` leaves the script on standard input, so each question goes to the terminal itself.
 TERMINAL=/dev/null
 if (: < /dev/tty) 2> /dev/null; then TERMINAL=/dev/tty; fi
 
-if [ -f "$DAEMON_HOME/daemon.json" ]; then
-    [ -f "$CONFIG/anima/hosted/joined" ] || fail "this computer is in Anima already, by the application or by its own daemon. Nothing was changed there"
-    # The computer is a device already: only its programs are new.
+# A process keeps the program that it started with, so an update starts the two services again.
+restart() {
+    if [ "$SYSTEM" = Linux ]; then
+        XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}" systemctl --user restart anima-link.service
+    else
+        launchctl kickstart -k "gui/$(id -u)/ing.anima.link" > /dev/null
+    fi || fail "the programs are new, and the private link did not start again"
     "$DEST/anima-daemon" install --no-hosting > /dev/null || fail "the programs are new, and the daemon did not start again"
-    printf 'This computer was added to Anima before. Its programs are up to date.\n' >&2
-    exit 0
-fi
-# The QR code. The approval on the phone adds this computer; it signs nobody in here (HM-T70).
-"$DEST/anima" daemon install --hosted --computer "$COMPUTER" < "$TERMINAL"
+}
 
 offer_linger() {
-    [ "$(uname -s)" = Linux ] || return 0
+    [ "$SYSTEM" = Linux ] || return 0
     USER_NAME=$(id -un)
     [ "$(loginctl --no-ask-password show-user "$USER_NAME" -p Linger --value 2> /dev/null)" != yes ] || return 0
-    if [ "$LINGER" = false ] && [ "$TERMINAL" = /dev/tty ]; then
+    ALLOWED=$LINGER
+    if [ "$LINGER" = ask ] && [ "$TERMINAL" = /dev/tty ]; then
         printf 'Anima stops when you log out, and does not start with the computer, unless your user services may keep running. This applies to all your user services.\nType yes to allow it: ' >&2
-        ANSWER=""
-        IFS= read -r ANSWER < "$TERMINAL" || ANSWER=""
-        [ "$ANSWER" != yes ] || LINGER=true
+        IFS= read -r ALLOWED < "$TERMINAL" || ALLOWED=""
     fi
-    if [ "$LINGER" = true ] && loginctl --no-ask-password enable-linger "$USER_NAME" > /dev/null 2>&1; then
+    if [ "$ALLOWED" = yes ] && loginctl --no-ask-password enable-linger "$USER_NAME" > /dev/null 2>&1; then
         printf 'Anima starts with the computer and keeps running after you log out.\n' >&2
         return 0
     fi
     printf 'To keep Anima running after you log out and at each start, run: sudo loginctl enable-linger %s\n' "$USER_NAME" >&2
+    [ "$LINGER" != yes ] || fail "--enable-linger was refused: an administrator must run the command above"
 }
-offer_linger
+
+if [ "$HUB" = "$HERE" ] && [ "$AGAIN" = false ]; then
+    # The computer is a device already: only its programs are new.
+    restart
+    printf 'This computer was added to Anima before. Its programs are up to date.\nIf you removed it in Anima, add it again by running this with --again.\n' >&2
+    offer_linger
+    exit 0
+fi
+# The QR code. The approval on the phone adds this computer; it signs nobody in here (HM-T70).
+set -- --hosted --computer "$COMPUTER"
+[ "$REMOTE_CODE" = true ] || set -- "$@" --no-remote-code
+[ "$AGAIN" = false ] || set -- "$@" --move
+"$DEST/anima" daemon install "$@" < "$TERMINAL"
 printf 'Done. This computer is in Anima under Devices as %s.\n' "$COMPUTER" >&2
+offer_linger

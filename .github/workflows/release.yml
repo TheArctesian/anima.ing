@@ -1496,11 +1496,14 @@ jobs:
             cp windows-cli/anima-windows-x86_64.zip out/
             files="$files anima-windows-x86_64.zip"
           fi
-          tar -xzf macos/Anima.app.tar.gz -C work/mac Anima.ing.app/Contents/MacOS/anima Anima.ing.app/Contents/MacOS/anima-link Anima.ing.app/Contents/MacOS/anima-daemon
+          programs="anima anima-link anima-daemon anima-applications anima-hosting-settings"
           mac=work/mac/Anima.ing.app/Contents/MacOS
+          for program in $programs; do
+            tar -xzf macos/Anima.app.tar.gz -C work/mac "Anima.ing.app/Contents/MacOS/$program"
+          done
           file "$mac/anima" | grep -q 'Mach-O universal binary with 2 architectures'
           chmod +x "linux/Anima_${VERSION}_amd64.AppImage"
-          for program in anima anima-link anima-daemon; do
+          for program in $programs; do
             (cd work/linux && "../../linux/Anima_${VERSION}_amd64.AppImage" --appimage-extract "usr/bin/$program" > /dev/null)
           done
           linux=work/linux/squashfs-root/usr/bin

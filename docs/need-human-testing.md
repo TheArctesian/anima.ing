@@ -2473,9 +2473,16 @@ account sign-in, a real private link, a camera, systemd or a restart.
    running after a logout and after a restart.
 5. Open Devices in Anima. Expected: the computer is there and reports its metrics.
 6. On the new computer, run `~/.local/bin/anima auth status`. Expected: it is not signed in.
-7. Run the command of step 1 again. Expected: no QR code, and "Its programs are up to date".
+7. Run the command of step 1 again. Expected: no QR code, "Its programs are up to date", and the private link and
+   the daemon start again with the new programs.
 8. On a different computer, press Deny on the phone. Expected: the terminal says that the approval was denied, and
    Devices has no new computer.
+9. Remove the computer of step 1 in Devices, and run `curl -fsSL https://anima.ing/install.sh | sh -s -- --again` on
+   it. Expected: a new QR code, and after the approval the computer is in Devices again.
+10. On a computer with Docker, answer yes to the question about applications. Expected: it asks for the password of
+    an administrator, and Hosting shows the computer.
+11. Start the command of step 1 in a shell of `su - <user>` that has no user session. Expected: it stops before the QR
+    code and says to log in as that user.
 
 ### HT-129: the one-line installation of the link and of the daemon on a computer with no application (task HM-T33, R-240 c)
 

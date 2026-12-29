@@ -11,6 +11,7 @@ use crate::config::origin::{Origin, OriginError};
 use crate::units::plan::Target;
 
 pub const USAGE: &str = "usage: anima-daemon enrol <code | -> [--hub <origin>] [--no-remote-code]
+       anima-daemon hub
        anima-daemon run [--hosted-hub <data folder>]
        anima-daemon install [--system] [--no-hosting]
        anima-daemon bootstrap --version <version> [--from <folder>] [--plan]   (Linux, as root)
@@ -49,6 +50,8 @@ pub enum Command {
         remote_code: bool,
         hub: Origin,
     },
+    /// Prints the hub that this daemon reports to; nothing when it has no enrolment (HM-T70).
+    Hub,
     /// `hosted_hub` is the data folder of the hosted hub whose container runs this daemon
     /// (HMD-071).
     Run {
@@ -138,6 +141,7 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Command, CliError
     let mut args = args.into_iter();
     match args.next().as_deref() {
         Some("run") => run(args),
+        Some("hub") if args.next().is_none() => Ok(Command::Hub),
         Some("uninstall") if args.next().is_none() => Ok(Command::Uninstall),
         Some("stop") if args.next().is_none() => Ok(Command::Stop),
         Some("work") => {

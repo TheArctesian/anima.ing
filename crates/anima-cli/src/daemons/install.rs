@@ -1,8 +1,8 @@
 //! Enrol this computer without exposing either enrolment credential.
 use crate::{
-    auth::hosted,
+    auth::{hosted, remote_link},
     failure::Failure,
-    hub::{Hub, HubError, account::Purpose},
+    hub::{Hub, HubError, Origin, account::Purpose},
     invocation::Invocation,
 };
 use graphql_client::GraphQLQuery;
@@ -35,6 +35,20 @@ pub struct InstallArgs {
     /// Do not set this computer up to host applications.
     #[arg(long)]
     no_hosting: bool,
+    #[command(flatten)]
+    consent: Consent,
+}
+
+/// What the person allows beyond adding the computer.
+#[derive(Debug, clap::Args)]
+struct Consent {
+    /// Do not let Anima start Claude Code and Codex sessions on this computer.
+    #[arg(long)]
+    no_remote_code: bool,
+    /// Move this computer here from the hub that it reports to now, or add it again after it was
+    /// removed in Anima.
+    #[arg(long = "move")]
+    moves: bool,
 }
 
 impl InstallArgs {
@@ -50,11 +64,22 @@ impl InstallArgs {
             .computer
             .unwrap_or_else(|| whoami::hostname().unwrap_or_else(|_| "This computer".to_owned()));
         let (hub, claim) = if self.hosted {
-            by_scan(invocation, &name).await?
+            let here = remote_link::origin(invocation.config_dir()?)?;
+            may_enrol(&here, enrolled_at().await?.as_deref(), self.consent.moves)?;
+            if !self.consent.no_remote_code {
+                invocation.output.message(REMOTE_CODE);
+            }
+            by_scan(invocation, &name, self.consent.moves).await?
         } else {
-            by_session(invocation, name).await?
+            let hub = invocation.hub()?;
+            may_enrol(
+                hub.origin(),
+                enrolled_at().await?.as_deref(),
+                self.consent.moves,
+            )?;
+            by_session(hub, name).await?
         };
-        enrol(&hub, claim, os).await?;
+        enrol(&hub, claim, os, !self.consent.no_remote_code).await?;
         invocation
             .output
             .done("This computer is enrolled. Its daemon is installed as a user service.");
@@ -65,12 +90,45 @@ impl InstallArgs {
     }
 }
 
+/// What the daemon turns on at a first enrolment, said before the person approves it (THR-129).
+const REMOTE_CODE: &str = "Anima will also be able to start supervised Claude Code and Codex sessions on this computer, in a private folder of their own. To leave that out, stop now and run the same command with --no-remote-code.";
+
+/// An enrolment replaces the one before it, so a computer of another hub is moved only when the
+/// person says so.
+fn may_enrol(here: &Origin, enrolled_at: Option<&str>, moves: bool) -> Result<(), Failure> {
+    match enrolled_at {
+        Some(hub) if !moves && hub != here.as_text() => Err(failed(&format!(
+            "This computer reports to {hub} already, so nothing was changed. To move it from there, run the same command with --move."
+        ))),
+        _ => Ok(()),
+    }
+}
+
+/// The hub that the daemon of this computer reports to now.
+async fn enrolled_at() -> Result<Option<String>, Failure> {
+    let answer = Command::new(program()?)
+        .arg("hub")
+        .stdin(Stdio::null())
+        .output()
+        .await
+        .ok()
+        .filter(|answer| answer.status.success())
+        .and_then(|answer| String::from_utf8(answer.stdout).ok())
+        .ok_or_else(|| failed("The enrolment of this computer could not be read."))?;
+    Ok(Some(answer.trim().to_owned()).filter(|hub| !hub.is_empty()))
+}
+
 /// The person approves on another device; the claim adds this computer and does no more (HM-T70).
-async fn by_scan(invocation: &Invocation, name: &str) -> Result<(Hub, Zeroizing<String>), Failure> {
-    let (origin, access) = hosted::approved(invocation, name, Purpose::Computer, |started| {
+async fn by_scan(
+    invocation: &Invocation,
+    name: &str,
+    moves: bool,
+) -> Result<(Hub, Zeroizing<String>), Failure> {
+    let (link, access) = hosted::approved(invocation, name, Purpose::Computer, |started| {
         hosted::show_scan(invocation, name, started)
     })
     .await?;
+    let origin = link.connect(&access, moves).await?;
     Ok((
         Hub::new(origin, None)?,
         Zeroizing::new(access.claim.clone()),
@@ -78,11 +136,7 @@ async fn by_scan(invocation: &Invocation, name: &str) -> Result<(Hub, Zeroizing<
 }
 
 /// The session of the command line on this computer makes the claim.
-async fn by_session(
-    invocation: &Invocation,
-    name: String,
-) -> Result<(Hub, Zeroizing<String>), Failure> {
-    let hub = invocation.hub()?;
+async fn by_session(hub: Hub, name: String) -> Result<(Hub, Zeroizing<String>), Failure> {
     if hub.origin().socket_path().is_none() {
         return Err(failed(
             "Run anima daemon install --hosted to add this computer with your phone.",
@@ -105,6 +159,7 @@ async fn enrol(
     hub: &Hub,
     claim: Zeroizing<String>,
     os: local_computer_enrolment::OperatingSystem,
+    remote_code: bool,
 ) -> Result<(), Failure> {
     let mut request = LocalComputerEnrolment::build_query(local_computer_enrolment::Variables {
         claim: claim.to_string(),
@@ -116,7 +171,11 @@ async fn enrol(
     zeroize::Zeroize::zeroize(&mut request.variables.claim);
     let code = Zeroizing::new(answer?.claim_computer_enrolment.code);
     let origin = hub.origin().as_text();
-    run_daemon(&["enrol", "--hub", &origin, "-"], Some(&code)).await?;
+    let mut args = vec!["enrol", "--hub", &origin, "-"];
+    if !remote_code {
+        args.push("--no-remote-code");
+    }
+    run_daemon(&args, Some(&code)).await?;
     run_daemon(&["install", "--no-hosting"], None).await
 }
 
@@ -186,5 +245,26 @@ fn failed(message: &str) -> Failure {
     Failure::Usage {
         message: message.to_owned(),
         hint: None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Origin, may_enrol};
+
+    #[test]
+    fn hm_t70_a_computer_of_another_hub_moves_only_when_the_person_says_so() {
+        let here = Origin::parse("unix:/home/ada/.config/anima/hosted/link.sock").unwrap();
+        let own = here.as_text();
+        for enrolled_at in [None, Some(own.as_str())] {
+            assert!(may_enrol(&here, enrolled_at, false).is_ok());
+        }
+        let elsewhere = Some("https://hub.example");
+        let refused = may_enrol(&here, elsewhere, false).unwrap_err().to_string();
+        assert!(
+            refused.contains("https://hub.example") && refused.contains("--move"),
+            "{refused}"
+        );
+        assert!(may_enrol(&here, elsewhere, true).is_ok());
     }
 }

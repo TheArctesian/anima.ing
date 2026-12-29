@@ -8,7 +8,7 @@ pub mod documents;
 pub(crate) mod hosted;
 pub(crate) mod lock;
 pub mod login;
-mod remote_link;
+pub(crate) mod remote_link;
 mod sessions;
 pub mod token_file;
 pub mod token_store;

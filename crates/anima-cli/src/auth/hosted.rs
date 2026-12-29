@@ -5,13 +5,14 @@ use crate::{
     failure::Failure,
     hub::{
         Hub, HubError, Origin, Token,
-        account::{self, Purpose, Started},
+        account::{self, Access, Polled, Purpose, Started},
     },
     invocation::Invocation,
     output::{Phrase, Tone},
 };
 use graphql_client::GraphQLQuery;
-use std::time::{Duration, Instant};
+use std::time::Duration;
+use tokio::time::Instant;
 use zeroize::Zeroizing;
 
 #[derive(GraphQLQuery)]
@@ -19,15 +20,16 @@ use zeroize::Zeroizing;
 struct ClaimCommandLineToken;
 
 const PAGE: &str = "https://anima.ing/device";
+const EXPIRED: &str = "The code expired. Run the same command again.";
 
-/// Waits for the person to approve this computer for `purpose`, then joins the private link of
-/// their hub. The claim in the answer is of that kind only.
+/// Waits for the person to approve this computer for `purpose`. The claim in the answer is of that
+/// kind only, and the link is ready to join their hub.
 pub(crate) async fn approved(
     invocation: &Invocation,
     computer: &str,
     purpose: Purpose,
     show: impl FnOnce(&Started) -> Result<(), Failure>,
-) -> Result<(Origin, account::Access), Failure> {
+) -> Result<(RemoteLink, Access), Failure> {
     let link = RemoteLink::prepare(invocation.config_dir()?).await?;
     let mut started = account::start(computer, purpose).await?;
     let code = Zeroizing::new(std::mem::take(&mut started.device_code));
@@ -35,9 +37,8 @@ pub(crate) async fn approved(
         return Err(HubError::Malformed { status: 200 }.into());
     }
     show(&started)?;
-    let access = wait(code, started.interval).await?;
-    let origin = link.connect(&access).await?;
-    Ok((origin, access))
+    let access = wait(started.interval, async || account::poll(&code).await).await?;
+    Ok((link, access))
 }
 
 /// Shows the QR code that a phone scans, with the page and the code for a person who cannot scan.
@@ -75,7 +76,7 @@ pub(super) async fn sign_in(
     web: bool,
     computer: &str,
 ) -> Result<(Origin, SignedIn), Failure> {
-    let (origin, access) = approved(invocation, computer, Purpose::CommandLine, |started| {
+    let (link, access) = approved(invocation, computer, Purpose::CommandLine, |started| {
         device::show_code(
             invocation,
             web,
@@ -84,6 +85,7 @@ pub(super) async fn sign_in(
         )
     })
     .await?;
+    let origin = link.connect(&access, false).await?;
     let hub = Hub::new(origin.clone(), None)?;
     let mut request = ClaimCommandLineToken::build_query(claim_command_line_token::Variables {
         claim: access.claim.clone(),
@@ -104,28 +106,30 @@ pub(super) async fn sign_in(
     ))
 }
 
-async fn wait(code: Zeroizing<String>, initial: u64) -> Result<account::Access, Failure> {
+/// Asks until the person answers or the code ends. A request that the network or the site fails is
+/// asked again: the code still works.
+async fn wait(
+    initial: u64,
+    mut poll: impl AsyncFnMut() -> Result<Polled, HubError>,
+) -> Result<Access, Failure> {
     let deadline = Instant::now() + Duration::from_secs(600);
     let mut interval = initial;
     loop {
         if !(5..=600).contains(&interval)
             || Instant::now() + Duration::from_secs(interval) >= deadline
         {
-            return Err(device::ended(
-                "The code expired. Run the same command again.",
-            ));
+            return Err(device::ended(EXPIRED));
         }
         tokio::time::sleep(Duration::from_secs(interval)).await;
-        let answer = account::poll(&code).await?;
+        let answer = match poll().await {
+            Err(error) if error.may_pass() => continue,
+            answer => answer?,
+        };
         interval = interval.max(answer.interval);
         match answer.status.as_str() {
             "WAITING" | "SLOW_DOWN" => {}
             "DENIED" => return Err(device::ended("The approval was denied.")),
-            "EXPIRED" => {
-                return Err(device::ended(
-                    "The code expired. Run the same command again.",
-                ));
-            }
+            "EXPIRED" => return Err(device::ended(EXPIRED)),
             "APPROVED" => {
                 return answer
                     .access
@@ -135,3 +139,6 @@ async fn wait(code: Zeroizing<String>, initial: u64) -> Result<account::Access, 
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

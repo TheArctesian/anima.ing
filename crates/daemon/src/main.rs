@@ -110,6 +110,7 @@ async fn daemon(args: Vec<String>) -> ExitCode {
 async fn dispatch(command: Command, home: Home) -> ExitCode {
     match command {
         Command::Run { hosted_hub } => run(&home, hosted_hub).await,
+        Command::Hub => entries::hub(&home),
         Command::ProviderTools(value) => {
             done(anima_daemon::provider_install::reconcile(&home, Some(&value)).await)
         }
