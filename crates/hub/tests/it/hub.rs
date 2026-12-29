@@ -211,6 +211,7 @@ pub fn dependencies(pool: &PgPool, clock: Arc<dyn Clock>, bus: Bus) -> Dependenc
     Dependencies {
         cloud_caller: Arc::new(crate::cloud_servers::NoCloud),
         computer_claims: anima_hub::fleet::link::ComputerClaims::default(),
+        workstream_forge: Arc::new(anima_hub::work::workstreams::facts::Github),
         config: Arc::new(config::from_env(&BTreeMap::new()).unwrap()),
         clock,
         pool: pool.clone(),

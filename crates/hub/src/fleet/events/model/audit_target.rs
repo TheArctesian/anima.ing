@@ -5,6 +5,7 @@ use crate::ids::{
     CloudAccountId, CloudServerId, DeviceId, IngestTokenId, JobId, KeyOfferId, OperationalKeyId,
     OperatorId, PlaceId, ProjectGroupId, ProjectId, ProposalId, RecordLinkId, ReleaseId,
     ReminderRuleId, RepositoryId, SealedRecordId, SessionId, SiteId, SourceAccountId, WindowId,
+    WorkstreamId,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -71,6 +72,8 @@ pub enum AuditTarget {
     CloudAccount(CloudAccountId),
     /// A server that Anima made in such an account (CVM-030).
     CloudServer(CloudServerId),
+    /// A workstream, its pieces and its decisions; the change never holds their text (WKS-001).
+    Workstream(WorkstreamId),
 }
 
 impl AuditTarget {
@@ -114,6 +117,7 @@ impl AuditTarget {
             Self::Bot(_) => "bot",
             Self::CloudAccount(_) => "cloud_account",
             Self::CloudServer(_) => "cloud_server",
+            Self::Workstream(_) => "workstream",
         }
     }
 
@@ -156,6 +160,7 @@ impl AuditTarget {
             Self::Bot(id) => id.to_string(),
             Self::CloudAccount(id) => id.to_string(),
             Self::CloudServer(id) => id.to_string(),
+            Self::Workstream(id) => id.to_string(),
         }
     }
 }

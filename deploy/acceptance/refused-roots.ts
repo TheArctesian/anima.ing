@@ -143,6 +143,9 @@ export const REFUSED_ROOTS: readonly string[] = [
   "agentSessionContent",
   // A rollout, a hold, a new try and the update setting decide what the machines run (OD-ROL-9, ROL-052).
   "startRollout", "pauseRollout", "stopRollout", "rollBackRollout", "holdDeviceUpdate", "tryDeviceUpdateAgain", "setUpdateSetting",
+  // Only the person makes, changes and decides a workstream (WKS-001, WKS-020, WKS-030).
+  "makeWorkstream", "changeWorkstream", "setWorkstreamState", "deleteWorkstream", "addWorkstreamPiece",
+  "decideWorkstreamPiece", "orderWorkstreamPieces", "linkWorkstreamPiece", "decideWorkstreamQuestion",
 ];
 
 /**

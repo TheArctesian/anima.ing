@@ -1,0 +1,17 @@
+# `anima code stream list`.
+# Also the lookup of a workstream by its ID or name, and of a question by its ID.
+query WorkstreamList {
+  workstreams {
+    id
+    revision
+    name
+    state
+    level
+    projectIds
+    merges { repositoryId branch method ownProcedure broken }
+    atOnce
+    changedAt
+    pieces { id state wait }
+    decisions { id revision answer }
+  }
+}

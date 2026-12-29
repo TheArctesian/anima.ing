@@ -1,0 +1,4 @@
+# `anima code stream delete`.
+mutation WorkstreamDelete($id: ID!, $confirm: String!) {
+  deleteWorkstream(id: $id, confirm: $confirm)
+}

@@ -1,0 +1,51 @@
+# `anima code stream get`.
+query WorkstreamGet($id: ID!) {
+  workstream(id: $id) {
+    id
+    revision
+    name
+    state
+    level
+    brief { purpose notPartOfIt finishedWhen openQuestions }
+    projectIds
+    leadBotId
+    merges { repositoryId branch method ownProcedure broken }
+    atOnce
+    review
+    mergesOwnChecks
+    readsEveryone
+    pieces {
+      id
+      title
+      description
+      finishLine
+      state
+      wait
+      notes
+      serves
+      waitsFor
+      repositoryId
+      threadIds
+      pullRequestNumber
+      issueNumber
+      mergedSha
+      createdByLead
+      changedAt
+    }
+    decisions {
+      id
+      revision
+      question
+      options
+      recommendation
+      answer
+      reason
+      byLead
+      pieceIds
+      askedAt
+      decidedAt
+    }
+    createdAt
+    changedAt
+  }
+}

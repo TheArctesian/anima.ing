@@ -48,7 +48,7 @@
 /// browser or command-line token only (THR-233, MCP-005).
 /// `setDevicePolicy` is not here: a key that holds the permission `DEVICE_POLICY` may select
 /// it, and any other key may not (R-335, `Permission::gating`).
-pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 169] = [
+pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 178] = [
     "answerAgentTerms",
     "connectCloudAccount",
     "disconnectCloudAccount",
@@ -232,4 +232,15 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 169] = [
     "holdDeviceUpdate",
     "tryDeviceUpdateAgain",
     "setUpdateSetting",
+    // Only the person makes, changes and decides a workstream: the level and the branches of it
+    // are what the hub may do with no person (WKS-001, WKS-020, WKS-030).
+    "makeWorkstream",
+    "changeWorkstream",
+    "setWorkstreamState",
+    "deleteWorkstream",
+    "addWorkstreamPiece",
+    "decideWorkstreamPiece",
+    "orderWorkstreamPieces",
+    "linkWorkstreamPiece",
+    "decideWorkstreamQuestion",
 ];
