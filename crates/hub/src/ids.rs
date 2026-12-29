@@ -118,6 +118,12 @@ entity_id! {
     CloudAccountId,
     /// A server that Anima made in such an account (CVM-030).
     CloudServerId,
+    /// A workstream: one purpose that stays over many threads (WKS-001).
+    WorkstreamId,
+    /// A piece of work of a workstream (WKS-005).
+    WorkstreamPieceId,
+    /// A question of a workstream and its decision (WKS-022).
+    WorkstreamDecisionId,
 }
 
 #[cfg(test)]

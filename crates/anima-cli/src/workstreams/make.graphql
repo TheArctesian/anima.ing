@@ -1,0 +1,13 @@
+# `anima code stream make`.
+mutation WorkstreamMake($input: WorkstreamInput!) {
+  makeWorkstream(input: $input) {
+    id
+    revision
+    name
+    state
+    level
+    projectIds
+    merges { repositoryId branch method ownProcedure broken }
+    atOnce
+  }
+}

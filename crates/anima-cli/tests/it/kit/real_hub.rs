@@ -100,6 +100,7 @@ async fn dependencies(
             clock.clone(),
         )),
         computer_claims: anima_hub::fleet::link::ComputerClaims::default(),
+        workstream_forge: Arc::new(anima_hub::work::workstreams::facts::Github),
         vpn_broker: None,
         config,
         clock,

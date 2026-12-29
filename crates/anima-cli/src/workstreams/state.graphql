@@ -1,0 +1,13 @@
+# `anima code stream pause`, `resume` and `finish`.
+mutation WorkstreamSetState($id: ID!, $revision: Int!, $state: WorkstreamState!) {
+  setWorkstreamState(id: $id, revision: $revision, state: $state) {
+    id
+    revision
+    name
+    state
+    level
+    projectIds
+    merges { repositoryId branch method ownProcedure broken }
+    atOnce
+  }
+}

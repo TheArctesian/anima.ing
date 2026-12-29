@@ -198,6 +198,7 @@ impl BotTool {
                  Returns the deleted ID.",
             )
             .returns(&[("deleted", "string", "The ID of the deleted bot.")]),
+            Self::Workstream(tool) => tool.definition(),
             Self::List
             | Self::Get
             | Self::Triggers

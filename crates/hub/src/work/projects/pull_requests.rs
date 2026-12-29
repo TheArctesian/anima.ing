@@ -6,9 +6,12 @@ mod bulk;
 mod changes;
 mod graphql;
 mod input;
+mod linked;
 mod merge;
 #[cfg(test)]
 mod tests;
 mod views;
 
+pub(crate) use self::linked::{Progress, linked};
+pub use self::views::MergeMethod;
 pub(super) use self::{changes::Mutation, graphql::Query};

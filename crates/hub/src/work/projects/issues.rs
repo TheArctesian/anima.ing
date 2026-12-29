@@ -4,8 +4,10 @@
 mod back;
 mod changes;
 mod graphql;
+mod linked;
 #[cfg(test)]
 mod tests;
 mod views;
 
+pub(crate) use self::linked::exists;
 pub(super) use self::{changes::Mutation, graphql::Query};

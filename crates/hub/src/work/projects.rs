@@ -32,6 +32,9 @@ use async_graphql::{Context, Error as GraphQlError};
 
 pub use self::compose_source::{FOLLOW_EVERY, Following, follow_sources};
 pub use self::forge::{KeyChanges, RequestReads};
+pub(crate) use self::issues::exists as issue_exists;
+pub use self::pull_requests::MergeMethod;
+pub(crate) use self::pull_requests::{Progress, linked as linked_pull_request};
 pub(super) use self::store::reads::{checkout_identity, locked_checkout_matches};
 use chrono::{DateTime, Utc};
 use source_exchange::{Change, Number, RepositoryName, Settled, Text};
