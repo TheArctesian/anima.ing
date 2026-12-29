@@ -43,7 +43,9 @@
   });
   let scroller = $state<HTMLElement>();
   let form = $state<HTMLElement>();
-  const follow = new Follow(() => chat.pending !== null);
+  // A restored draft can resize again after the failure notice mounts. Keep following
+  // the new end without restarting the scroll spring while the notice is visible.
+  const follow = new Follow(() => chat.pending !== null || !!chat.messageProblem);
   let clearing = $state(false);
   let clearFailed = $state(false);
   let composer: Composer | undefined = $state();
