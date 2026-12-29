@@ -40,16 +40,16 @@ async function delayedRemoval(page: Page, outcome: 'stopped' | 'orphan') {
   return { requests, reads, release };
 }
 
-async function captureClose(close: Locator, name: string) {
-  await expect(close).toBeFocused();
-  await expect(close).toHaveCSS('outline-style', 'solid');
-  await expect(close).not.toHaveCSS('outline-width', '0px');
-  await expect(close).toBeInViewport({ ratio: 1 });
-  expect(await close.evaluate(node => {
+async function captureFocus(target: Locator, name: string) {
+  await expect(target).toBeFocused();
+  await expect(target).toHaveCSS('outline-style', 'solid');
+  await expect(target).not.toHaveCSS('outline-width', '0px');
+  await expect(target).toBeInViewport({ ratio: 1 });
+  expect(await target.evaluate(node => {
     const box = node.getBoundingClientRect();
     return node.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
   })).toBe(true);
-  await close.page().screenshot({ path: test.info().outputPath(name), scale: 'css', animations: 'disabled' });
+  await target.page().screenshot({ path: test.info().outputPath(name), scale: 'css', animations: 'disabled' });
 }
 
 async function submitRemoval(page: Page, theme: 'light' | 'dark') {
@@ -87,12 +87,31 @@ async function checkOutcome(
   await expect(dialog).not.toContainText(/Retention requested|volume count|Removed \d/i);
   await expect(dialog.getByRole('alert')).toHaveCount(0);
   await expect(dialog.getByRole('button')).toHaveCount(1);
-  await captureClose(close, capture);
+  await captureFocus(close, capture);
   await close.page().keyboard.press('Enter');
   await expect(dialog).toHaveCount(0);
   await expect(opener).toBeFocused();
   expect(fixture.requests).toEqual([{ input }]);
   expect(fixture.reads).toEqual([{ id }, { id }]);
+}
+
+async function checkRetryHandoff(page: Page, theme: 'light' | 'dark') {
+  const fixture = await delayedRemoval(page, 'stopped');
+  const review = await submitRemoval(page, theme);
+  const { dialog, status } = review;
+  try {
+    await dialog.getByRole('button', { name: 'Check again' }).press('Enter');
+    await expect.poll(() => fixture.reads.length).toBe(2);
+    const pending = dialog.getByRole('button', { name: 'Reading receipt' });
+    await expect(pending).toBeFocused();
+    await expect(pending).toBeDisabled();
+  } finally {
+    fixture.release();
+  }
+  await expect(status).toHaveText('The removal stopped. Check the application before you try again.');
+  await captureFocus(status, 'retry-outcome.png');
+  await page.keyboard.press('Tab');
+  await checkOutcome(review, fixture, 'retry-close.png');
 }
 
 for (const [width, theme] of [[390, 'dark'], [1280, 'light']] as const) {
@@ -119,12 +138,17 @@ for (const [width, theme] of [[390, 'dark'], [1280, 'light']] as const) {
         await expect(label).toBeInViewport({ ratio: 1 });
         expect(await pending.evaluate(node => node.getBoundingClientRect().width)).toBe(widthBefore);
         await page.keyboard.press(info.project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Shift+Tab' : 'Shift+Tab');
-        await captureClose(close, 'receipt-pending.png');
+        await captureFocus(close, 'receipt-pending.png');
       } finally {
         fixture.release();
       }
       await expect(status).toHaveText('The removal stopped. Check the application before you try again.');
       await checkOutcome(review, fixture, 'receipt-stopped.png');
+      expect(watch.pageErrors).toEqual([]);
+    });
+
+    test('H88: a focused receipt retry hands off to the stopped outcome', async ({ page, watch }) => {
+      await checkRetryHandoff(page, theme);
       expect(watch.pageErrors).toEqual([]);
     });
 
@@ -144,7 +168,7 @@ for (const [width, theme] of [[390, 'dark'], [1280, 'light']] as const) {
         await expect(dialog.getByRole('button')).toHaveCount(1);
         await expect(dialog.getByRole('alert')).toHaveCount(0);
         await expect.poll(() => fixture.reads.length).toBe(2);
-        await captureClose(close, 'resumed-receipt.png');
+        await captureFocus(close, 'resumed-receipt.png');
       } finally {
         fixture.release();
       }

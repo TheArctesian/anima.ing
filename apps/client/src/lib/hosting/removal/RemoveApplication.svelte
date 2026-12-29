@@ -22,6 +22,7 @@
   let plan = $state.raw<RemovalPlan | null>(null);
   let planning = $state(false);
   let planProblem = $state('');
+  let outcome = $state<HTMLParagraphElement>();
   let problem = $state('');
   let reading = $state(false);
   let keyboardReceipt = $state(false);
@@ -129,20 +130,22 @@
     }
   }
 
-  async function read(id: string): Promise<void> {
+  async function read(id: string, trigger?: HTMLButtonElement): Promise<void> {
     const current = cycle;
     const saved = attempt;
     if (reading || saved?.kind !== 'known' || saved.receipt.id !== id) return;
     reading = true;
     const answer = await store.removal.status(id);
+    if (current === cycle) reading = false;
     if (submissions.get(saved.target.applicationId) === saved && answer.ok && answer.value !== null
       && answer.value.id === id && exact(answer.value, saved.target)) {
-      if (current === cycle) problem = '';
       submissions.set(saved.target.applicationId, { ...saved, receipt: answer.value });
+      if (current !== cycle) return;
+      problem = '';
+      if (trigger === document.activeElement) outcome?.focus();
     } else if (current === cycle) {
       problem = 'The latest state of this receipt is unavailable. Check it again.';
     }
-    if (current === cycle) reading = false;
   }
 </script>
 
@@ -175,7 +178,7 @@
       </label>
     {:else}
       {@const storage = storageMessage(status)}
-      <p class="outcome" role="status">{removalMessage(status)}</p>
+      <p class="outcome" role="status" tabindex="-1" bind:this={outcome}>{removalMessage(status)}</p>
       {#if storage !== null}
         {@const unavailable = status.volumes && status.removed?.volumes == null}
         <div class="storage" class:unavailable>
@@ -202,7 +205,7 @@
           busy={reading}
           feedback={reading ? 'pending' : 'idle'}
           pendingLabel="Reading receipt"
-          onclick={() => void read(status?.id ?? '')}
+          onclick={(event) => void read(status?.id ?? '', event.currentTarget)}
         >Check again</FormButton>
       {/if}
     {/snippet}
@@ -249,6 +252,7 @@
   .storage { margin-block-end: var(--space-4); }
   .storage p { margin: 0; }
   .outcome { font-weight: var(--weight-medium); }
+  .outcome:focus-visible { outline: var(--border-focus) solid var(--focus-ring); }
   p, dd, label { overflow-wrap: anywhere; }
 
   dl {
@@ -261,10 +265,7 @@
 
   dt { font-weight: 500; }
 
-  dd {
-    margin: 0;
-    color: var(--text-secondary);
-  }
+  dd { margin: 0; color: var(--text-secondary); }
 
   .option {
     display: flex;
