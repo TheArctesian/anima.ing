@@ -33,6 +33,8 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-NEW-drivehealth | Drive health on real drives (OS3-R32) | An Anima OS computer with a SATA drive and a USB drive, and an image that holds OS3-R32 | Open |
+| HT-NEW-serverhome | Home and Drives on an installed Anima OS (OS3-R35) | An Anima OS computer with a screen and an image that holds OS3-R35 | Open |
 | HT-532 | The picture of a VNC session as video, on a slow path and in each window (DRS-T5) | A Mac or a Linux computer that is shown, a second computer far from it with the app of this change (macOS, and Windows if you have it), a hub of this change that uses the gateway of Anima | Open |
 | HT-528 | A computer stays awake by its device setting, with no desktop application (R-939) | A MacBook, a Linux desktop and a Linux server with the system unit, each with the daemon of this change, a hub of this change | Open |
 | HT-519 | The import of a server that an own cloud account has already (CVM-T3) | An account at one provider with a server that Anima did not make (some cents), a hub with this change and a link | Open |
@@ -15274,5 +15276,33 @@ What the gates do not cover: a real agent that is signed in, a network, and the 
 5. Ask it to commit the work. Expected: the commit is made. Its author is "Anima agent" when you set no name.
    Then change a file and commit in the client. Expected: with no name set, the client says that Git needs one.
 6. Look at the hosted applications on the same computer during step 3. Expected: they answer as before.
+
+Result: Open.
+
+## HT-NEW-drivehealth — Drive health on real drives (OS3-R32)
+
+Status: Open. Task OS3-R32 of [spare-computer-os.md](proposals/spare-computer-os.md).
+
+What the gates do not cover: a real drive. The tests use recorded and invented output.
+
+1. Put a SATA drive and a USB drive that nothing uses in standby. In the terminal, run `sudo systemctl start anima-drive-health`.
+   Expected: neither drive starts to turn within one minute.
+2. Run `sudo anima-os-storage drives --saved`. Expected: each drive once, with the correct model and size. A drive that cannot be
+   read is `unknown` with a reason, never `good`.
+3. Compare the temperature and the wear of one drive with `sudo smartctl -a` on it. Expected: the same values.
+4. Remove the USB drive and repeat step 1. Expected: the other drives are still read.
+
+Result: Open.
+
+## HT-NEW-serverhome — Home and Drives on an installed Anima OS (OS3-R35)
+
+Status: Open. Task OS3-R35 of [spare-computer-os.md](proposals/spare-computer-os.md).
+
+What the gates do not cover: the installed console with real reads.
+
+1. Unlock the console. Expected: Home opens, and each statement on it is true for this computer. What was not checked is named.
+2. Open Drives. Expected: the same drives as in HT-NEW-drivehealth, and the used space agrees with `df -h /persist`.
+3. Stop one hosted application. Expected: Home shows it as stopped within ten seconds.
+4. Use the page with the keyboard only. Expected: each control can be reached and its focus is visible.
 
 Result: Open.
