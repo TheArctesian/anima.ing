@@ -12,10 +12,11 @@ use anima_os_disks::{
     smart::{self, Kind, Outcome, TestResult},
 };
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 use crate::{
-    PERSIST, RECORD_NAME, Result, VOLUME_MOUNTS,
-    btrfs::{self, Errors},
+    Error, PERSIST, RECORD_NAME, Result, VOLUME_MOUNTS,
+    btrfs::{self, Errors, Members},
     records, saved,
 };
 use place::{Filesystem, Place};
@@ -106,7 +107,8 @@ struct LastTest {
 /// Read every drive now, without waking one that sleeps.
 ///
 /// # Errors
-/// The caller is not root, or the drives or the volume record cannot be listed.
+/// The caller is not root, the drives or the volume record cannot be listed, or no drive can be
+/// named as the one that holds the system.
 pub fn drives() -> Result<DriveReport> {
     crate::require_root("Reading drives needs local root authority.")?;
     let volumes =
@@ -115,7 +117,12 @@ pub fn drives() -> Result<DriveReport> {
     let disks = disks::scan_within(deadline.next())?;
     // A damaged earlier reading only loses what was known about a sleeping drive.
     let before = saved::read::<DriveReport>(saved::HEALTH).ok().flatten();
-    let filesystems = filesystems(&volumes, &deadline);
+    let filesystems = filesystems(
+        &disks,
+        &volumes,
+        |mount| btrfs::uuid(mount, deadline.next()).ok(),
+        |mount| btrfs::members(mount, deadline.next()).ok(),
+    )?;
     let place = Place {
         disks: &disks,
         volumes: &volumes,
@@ -163,14 +170,24 @@ pub fn saved_drives() -> Result<Option<DriveReport>> {
     saved::read(saved::HEALTH)
 }
 
-fn filesystems(volumes: &[crate::Volume], deadline: &Deadline) -> Vec<Filesystem> {
-    let mounted = |mount: &str| btrfs::uuid(mount, deadline.next()).ok();
-    let members = |mount: &str| btrfs::members(mount, deadline.next()).ok();
-    let system = mounted(PERSIST).map(|uuid| Filesystem {
-        uuid: uuid.to_string(),
+/// The filesystems of Anima OS. Without the one of the system, its drives would read as unused, so
+/// the reading fails instead and the kept one goes stale.
+fn filesystems(
+    disks: &[Disk],
+    volumes: &[crate::Volume],
+    mounted: impl Fn(&str) -> Option<Uuid>,
+    members: impl Fn(&str) -> Option<Members>,
+) -> Result<Vec<Filesystem>> {
+    let system = mounted(PERSIST)
+        .map(|uuid| uuid.to_string())
+        .filter(|uuid| disks.iter().any(|disk| place::holds(disk, uuid)))
+        .or_else(|| place::mounted_at(disks, PERSIST).map(str::to_owned))
+        .ok_or(Error::Refused("The system drive could not be identified."))?;
+    let system = Filesystem {
+        uuid: system,
         role: Role::System,
         members: members(PERSIST),
-    });
+    };
     let data = volumes.iter().map(|volume| {
         let mount = format!("{VOLUME_MOUNTS}/{}", volume.uuid);
         let here = mounted(&mount) == Some(volume.uuid);
@@ -180,5 +197,5 @@ fn filesystems(volumes: &[crate::Volume], deadline: &Deadline) -> Vec<Filesystem
             members: here.then(|| members(&mount)).flatten(),
         }
     });
-    system.into_iter().chain(data).collect()
+    Ok(std::iter::once(system).chain(data).collect())
 }

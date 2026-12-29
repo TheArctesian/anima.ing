@@ -33,8 +33,20 @@ pub fn is_drive(disk: &Disk) -> bool {
         && !(name.starts_with("mmcblk") && name.contains("boot"))
 }
 
-fn holds(disk: &Disk, uuid: &str) -> bool {
+pub fn holds(disk: &Disk, uuid: &str) -> bool {
     disk.uuid.as_deref() == Some(uuid) || disk.children().iter().any(|child| holds(child, uuid))
+}
+
+/// The filesystem that the kernel lists at this path, for when Btrfs itself does not answer.
+pub fn mounted_at<'a>(disks: &'a [Disk], mount: &str) -> Option<&'a str> {
+    disks.iter().find_map(|disk| {
+        let mut mounts = disk.mountpoints.iter().flatten().flatten();
+        if mounts.any(|path| path == mount) {
+            disk.uuid.as_deref()
+        } else {
+            mounted_at(disk.children(), mount)
+        }
+    })
 }
 
 fn contains(disk: &Disk, path: &str) -> bool {

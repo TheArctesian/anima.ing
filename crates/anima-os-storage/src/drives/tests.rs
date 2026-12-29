@@ -9,7 +9,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 use serde_json::json;
 
 use super::{
-    Cover, Deadline, DriveReport, Role, answers, compose,
+    Cover, Deadline, DriveReport, Role, answers, compose, filesystems,
     place::{Filesystem, Place, is_drive},
 };
 use crate::{
@@ -154,6 +154,26 @@ fn errors_on_the_filesystem_or_unreadable_counters_end_a_good_result() {
             (health, Some(reason))
         );
         assert_eq!(reading.protection.state, Cover::Unknown);
+    }
+}
+
+#[test]
+fn a_system_drive_that_btrfs_does_not_name_is_never_unused_or_good() {
+    let disks = [disk("/dev/sda", "1", SYSTEM), disk("/dev/sdb", "2", SYSTEM)];
+    let found = filesystems(&disks, &[], |_| None, |_| None).expect("the mounted filesystem");
+    for disk in &disks {
+        let reading = read(disk, good(), &place(&disks, &found, None), None);
+        let drive = &reading.drives[0];
+        assert_eq!(
+            (drive.role, drive.health, drive.errors),
+            (Role::System, Health::Unknown, None)
+        );
+        assert_eq!(drive.reason.as_deref(), Some("errors-unreadable"));
+    }
+
+    let unnamed = [disk("/dev/sda", "1", "")];
+    for answer in [None, SYSTEM.parse().ok()] {
+        assert!(filesystems(&unnamed, &[], |_| answer, |_| None).is_err());
     }
 }
 

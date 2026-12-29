@@ -1,9 +1,11 @@
 //! The last reading of a timer, kept so that a page opens without waking a drive.
 use std::{
-    fs::{self, File, OpenOptions, Permissions},
+    fs::{self, File, OpenOptions, Permissions, TryLockError},
     io,
     os::unix::fs::{MetadataExt as _, OpenOptionsExt as _, PermissionsExt as _},
     path::Path,
+    thread,
+    time::{Duration, Instant},
 };
 
 use anima_os_maintenance::durable;
@@ -13,6 +15,9 @@ use crate::{Error, Result, records};
 
 const DIRECTORY: &str = "/persist/anima-drives";
 const MAX_BYTES: u64 = 256 * 1024;
+/// Another timer holds the lock only while it writes one small file.
+const LOCK_LIMIT: Duration = Duration::from_secs(10);
+const LOCK_PAUSE: Duration = Duration::from_millis(50);
 
 pub const HEALTH: &str = "health.json";
 pub const USAGE: &str = "usage.json";
@@ -38,7 +43,7 @@ pub fn write(name: &str, reading: &impl Serialize) -> Result<()> {
     if !metadata.is_dir() || metadata.uid() != 0 || metadata.mode() & 0o077 != 0 {
         return Err(Error::Refused("The folder of drive readings is unsafe."));
     }
-    let _writer = lock(directory)?;
+    let _writer = lock(directory, LOCK_LIMIT)?;
     Ok(durable::replace(
         &directory.join(name),
         &serde_json::to_vec(reading)?,
@@ -46,7 +51,8 @@ pub fn write(name: &str, reading: &impl Serialize) -> Result<()> {
     )?)
 }
 
-fn lock(directory: &Path) -> Result<File> {
+/// Wait for the other timer, so that a finished reading is not lost.
+fn lock(directory: &Path, limit: Duration) -> Result<File> {
     let lock = OpenOptions::new()
         .write(true)
         .create(true)
@@ -54,7 +60,36 @@ fn lock(directory: &Path) -> Result<File> {
         .mode(0o600)
         .custom_flags(rustix::fs::OFlags::NOFOLLOW.bits().cast_signed())
         .open(directory.join("lock"))?;
-    lock.try_lock()
-        .map_err(|_| Error::Refused("Another drive reading is being saved."))?;
-    Ok(lock)
+    let deadline = Instant::now() + limit;
+    loop {
+        match lock.try_lock() {
+            Ok(()) => return Ok(lock),
+            Err(TryLockError::WouldBlock) if Instant::now() < deadline => thread::sleep(LOCK_PAUSE),
+            Err(TryLockError::WouldBlock) => {
+                return Err(Error::Refused("Another drive reading is being saved."));
+            }
+            Err(TryLockError::Error(error)) => return Err(error.into()),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_reading_waits_for_the_other_timer_but_not_forever() {
+        let directory = std::env::temp_dir().join(format!("anima-drives-{}", std::process::id()));
+        fs::create_dir_all(&directory).expect("a folder");
+        let other = lock(&directory, Duration::ZERO).expect("a free lock");
+        assert!(lock(&directory, Duration::from_millis(100)).is_err());
+
+        let writer = thread::spawn(move || {
+            thread::sleep(Duration::from_millis(200));
+            drop(other);
+        });
+        assert!(lock(&directory, LOCK_LIMIT).is_ok());
+        writer.join().expect("the other timer");
+        fs::remove_dir_all(&directory).expect("an empty folder");
+    }
 }
