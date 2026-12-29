@@ -1,9 +1,9 @@
+import { reviewSettings } from './git-settings';
 import { expect, test, type Page, type Locator } from '@playwright/test';
 import { installDesktopShell } from '../../gallery/threads/desktop-shell';
 import { EVERY_STATE, IDS } from '../../gallery/threads/scenario';
 import { HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
-import { reviewSettings } from './git-settings';
 
 const longLine = 'segment/'.repeat(70);
 const patch = '@@ -1 +1 @@\n-old marker\n+new code\n@@ -50 +50 @@\n-old\n+' + longLine + 'marker\n';
