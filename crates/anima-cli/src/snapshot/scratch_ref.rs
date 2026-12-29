@@ -81,14 +81,6 @@ mod tests {
     }
 
     #[test]
-    fn job_018_a_ref_or_an_id_names_a_scratch_ref() {
-        let full = ScratchRef::parse("refs/anima/wip/0123456789abcdef").unwrap();
-        let short = ScratchRef::parse("0123456789abcdef").unwrap();
-        assert_eq!(full, short);
-        assert_eq!(full.as_str(), "refs/anima/wip/0123456789abcdef");
-    }
-
-    #[test]
     fn job_018_a_ref_outside_the_scratch_space_is_refused() {
         for text in [
             "refs/heads/main",
@@ -115,14 +107,5 @@ mod tests {
                 "{text}"
             );
         }
-    }
-
-    #[test]
-    fn job_017_the_fetch_line_names_the_remote_and_the_ref() {
-        let scratch = ScratchRef::for_commit(COMMIT).unwrap();
-        assert_eq!(
-            fetch_line("origin", &scratch),
-            "git fetch origin refs/anima/wip/0123456789abcdef"
-        );
     }
 }

@@ -1,5 +1,6 @@
 //! TML-002, TML-005 to TML-007, CMD-026.
 
+use chrono::SubsecRound as _;
 use serde_json::{Value, json};
 
 use crate::kit::Anima;
@@ -83,9 +84,11 @@ async fn tml_007_timeline_list_shows_each_entry_with_its_uncertainty_and_sends_t
 async fn tml_007_with_no_time_the_span_is_one_day_and_json_is_the_k1_connection() {
     let hub = FakeHub::start().await;
     hub.answer("TimelineList", page(&[entry("event:1", "one", None)], None));
+    let before = chrono::Utc::now().trunc_subsecs(6);
     let run = signed_in()
         .run(&["timeline", "list", "--json", "--hub", &hub.origin])
         .await;
+    let after = chrono::Utc::now();
     assert_eq!(run.code, 0, "{run:?}");
     assert_eq!(
         run.json()["edges"][0]["node"],
@@ -97,6 +100,7 @@ async fn tml_007_with_no_time_the_span_is_one_day_and_json_is_the_k1_connection(
         chrono::DateTime::parse_from_rfc3339(&text).expect("RFC 3339")
     };
     assert_eq!(instant("to") - instant("from"), chrono::Duration::days(1));
+    assert!(instant("to") >= before && instant("to") <= after);
     assert!(
         seen[0]
             .variables
