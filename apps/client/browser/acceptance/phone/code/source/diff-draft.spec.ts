@@ -17,9 +17,26 @@ async function expectKeyboardRing(block: Locator) {
     const expected = getComputedStyle(swatch).color;
     swatch.remove();
     const style = getComputedStyle(node);
-    return node.matches(':focus-visible') && style.outlineStyle === 'solid'
-      && parseFloat(style.outlineWidth) > 0 && style.outlineColor === expected;
-  })).toBe(true);
+    return {
+      focused: document.activeElement === node,
+      focusVisible: node.matches(':focus-visible'),
+      outlineStyle: style.outlineStyle,
+      width: parseFloat(style.outlineWidth) > 0 || style.outlineWidth,
+      color: style.outlineColor === expected || { actual: style.outlineColor, expected },
+    };
+  })).toEqual({ focused: true, focusVisible: true, outlineStyle: 'solid', width: true, color: true });
+}
+
+async function enterPatches(draft: Locator, blocks: Locator, browserName: string) {
+  const option = browserName === 'webkit' && process.platform === 'darwin';
+  const back = option ? 'Alt+Shift+Tab' : 'Shift+Tab';
+  await draft.focus();
+  await expect(draft).toBeFocused();
+  await draft.page().keyboard.press(back);
+  await expectKeyboardRing(blocks.last());
+  await draft.page().keyboard.press(back);
+  await expectKeyboardRing(blocks.first());
+  return option ? 'Alt+Tab' : 'Tab';
 }
 
 async function readLineEnds(block: Locator, expected: string[]) {
@@ -97,11 +114,13 @@ for (const [width, theme, userAgent] of [[320, 'dark', IPHONE], [390, 'light', A
       await expect(blocks.locator('.sign')).toHaveText(['-', '+', '-', '+']);
       await page.evaluate(() => document.fonts.ready);
       const offsets = () => blocks.evaluateAll(nodes => nodes.map(node => node.scrollLeft));
-      await blocks.first().press('ArrowRight');
+      const draft = page.getByRole('textbox', { name: 'Follow-up' });
+      const tab = await enterPatches(draft, blocks, browserName);
+      await page.keyboard.press('ArrowRight');
       const [first, second] = await offsets();
       expect(first).toBeGreaterThan(0);
       expect(second).toBe(0);
-      const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+      await expectKeyboardRing(blocks.first());
       await page.keyboard.press(tab);
       await expectKeyboardRing(blocks.last());
       await page.keyboard.press('ArrowRight');
@@ -112,7 +131,6 @@ for (const [width, theme, userAgent] of [[320, 'dark', IPHONE], [390, 'light', A
       await expectKeyboardRing(blocks.last());
       await page.screenshot({ path: info.outputPath('compare.png'), scale: 'css' });
 
-      const draft = page.getByRole('textbox', { name: 'Follow-up' });
       await draft.tap();
       await expect(draft).toBeFocused();
       await page.keyboard.insertText('Keep change 1');
