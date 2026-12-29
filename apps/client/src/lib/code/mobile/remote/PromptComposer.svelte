@@ -25,7 +25,7 @@
   // A warning or a stacked toolbar can leave less than a line above the keyboard.
   function followKeyboard(field: HTMLTextAreaElement) {
     const thread = field.closest('.mobile-code > .conversation:not(.embedded)');
-    if (!thread || !field.form) return;
+    if (!thread || !field.form || typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(() => {
       if (field !== document.activeElement || !document.documentElement.hasAttribute('data-keyboard')) return;
       const form = field.form;
