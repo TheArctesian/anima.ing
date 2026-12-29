@@ -20,7 +20,9 @@ This page shows how to install the Anima OS preview in a virtual machine, so tha
 | Computer | A 64-bit Intel or AMD computer with virtualisation turned on, or an Apple Silicon Mac if you can wait | Intel or AMD |
 | Memory for the virtual machine | We test with 8 GB | 8 GB, on a computer with 16 GB or more |
 | Virtual disk | 32 GB. The installer refuses a smaller disk | 128 GB. The file starts small and grows as you use it |
-| Free space on your computer | 10 GB. The installer file and a new installation used about 6.5 GB | 25 GB or more, if you plan to add applications |
+| Free space on your computer | 25 GB. The installer file and a new installation used about 6.5 GB, and updates need more | 50 GB or more, if you plan to add applications |
+
+Anima OS updates itself. While the virtual machine runs, it checks for a new version, downloads it and can restart into it at night. Each update makes the virtual disk file bigger. We did not try an update for this page.
 
 You do not need an Anima account to install Anima OS and look around. You need one, or a hub of your own, to add the virtual machine to your devices.
 
@@ -161,7 +163,8 @@ Make a new virtual machine with these settings. We have not tested them in each 
 | Secure Boot | Off |
 | Processors | 2 or more |
 | Memory | 8 GB (8192 MB) |
-| Disk | A new virtual disk of 128 GB that grows as you use it. Do not use a USB disk: the installer refuses it |
+| Disk | A new virtual disk of 128 GB that grows as you use it |
+| Disk connection, also called bus or controller | VirtIO, SATA or NVMe. Do not use the SCSI disk of Hyper-V or VMware: the installed system has no driver to start from it. Do not use USB: the installer refuses it |
 | Network | NAT, also called shared network. Do not use a bridge |
 | CD/DVD drive | The file `anima-os-x86_64.iso` |
 
@@ -216,12 +219,25 @@ The account is named `admin`. You need the name if you open a text console or si
 
 This step is optional. It adds the virtual machine to your real device list. We have not tried it in a virtual machine for this page.
 
+With an Anima account:
+
 1. On **Overview**, select **Sign in to Anima**.
 2. Sign in to your Anima account in the window that opens.
 3. Select **Add this computer**.
 4. Check that the virtual machine is in the device list of the app. Its name starts with `anima-node-`.
 
-If you run your own hub, select **Use your own hub** in place of step 1.
+With a hub of your own:
+
+1. On a computer where `anima` is signed in to your hub, make an install code. The code is a secret.
+
+   ```sh
+   anima link install anima-os-vm
+   ```
+
+2. In the virtual machine, on **Overview**, select **Use your own hub**.
+3. Type the code in the field **Install code**. The code is long, and the QEMU window does not share the clipboard of your computer, so you must type it by hand.
+4. Select **Connect this computer**.
+5. Check that the virtual machine is in the device list of the app.
 
 ## How long it takes
 
