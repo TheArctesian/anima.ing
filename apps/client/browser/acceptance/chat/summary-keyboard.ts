@@ -33,8 +33,14 @@ export async function expectCancelRing(dialog: Locator) {
   const cancel = dialog.getByRole('button', { name: 'Cancel', exact: true });
   await expect(cancel).toBeFocused();
   await expect.poll(() => cancel.evaluate(node => {
+    const swatch = document.createElement('span');
+    swatch.hidden = true;
+    swatch.style.color = 'var(--focus-ring)';
+    node.append(swatch);
+    const expected = getComputedStyle(swatch).color;
+    swatch.remove();
     const style = getComputedStyle(node);
     return node.matches(':focus-visible') && style.outlineStyle === 'solid' && parseFloat(style.outlineWidth) > 0
-      && style.outlineColor !== 'rgba(0, 0, 0, 0)';
+      && style.outlineColor === expected;
   })).toBe(true);
 }
