@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../../../test-hub';
 import { onOperations } from '../../../gallery/steps';
 import { DEVICE_IDS } from '../../screens';
@@ -35,6 +35,29 @@ async function partialInventory(page: Page) {
   return { reads, release };
 }
 
+async function keyboardOutline(refresh: Locator) {
+  await expect(refresh).toBeFocused();
+  await expect(refresh).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => refresh.evaluate(node => {
+    const style = getComputedStyle(node);
+    return node.matches(':focus-visible') && style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0;
+  })).toBe(true);
+}
+
+async function capturePhoneCount(count: Locator, summary: Locator, path: string) {
+  await count.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expect(count).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => count.evaluate(cell => {
+    const box = cell.getBoundingClientRect();
+    const nav = document.querySelector('#main-nav')?.getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    return !!nav && box.top >= 0 && box.bottom <= nav.top && box.left >= 0 && box.right <= innerWidth
+      && [box.top + 1, box.bottom - 1].every(y => cell.contains(document.elementFromPoint(x, y)));
+  })).toBe(true);
+  await count.page().screenshot({ path, scale: 'css' });
+  await summary.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+}
+
 for (const [width, theme] of [[1280, 'light'], [390, 'dark']] as const) {
   test.describe('Machines at ' + String(width) + 'px', () => {
     const phone = width === 390;
@@ -57,6 +80,7 @@ for (const [width, theme] of [[1280, 'light'], [390, 'dark']] as const) {
         await expect(total).toHaveText(/^1\s*application observed$/);
         await expect(count).toHaveText('Reading');
         await page.screenshot({ path: info.outputPath('checking.png'), scale: 'css' });
+        if (phone) await capturePhoneCount(count, summary, info.outputPath('checking-count.png'));
       } finally {
         release();
       }
@@ -65,16 +89,24 @@ for (const [width, theme] of [[1280, 'light'], [390, 'dark']] as const) {
       await expect(docker).toHaveText('1');
       await expect(total).toHaveText(/^1\s*application observed$/);
       await expect(total).toBeInViewport({ ratio: 1 });
+      if (!phone) {
+        await page.getByRole('combobox', { name: 'Sort', exact: true }).focus();
+        await page.keyboard.press(info.project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
+        await keyboardOutline(refresh);
+      }
       await page.screenshot({ path: info.outputPath('incomplete.png'), scale: 'css' });
+      if (phone) await capturePhoneCount(count, summary, info.outputPath('incomplete-count.png'));
       if (phone) await refresh.tap();
-      else await refresh.press('Enter');
+      else await page.keyboard.press('Enter');
       await expect(count).toHaveText('0');
       await expect(mini.getByText('Docker readable')).toBeVisible();
       await expect(docker).toHaveText('2');
       await expect(online).toHaveText('2 of 2');
       await expect(total).toHaveText(/^1\s*application$/);
       await expect(total).toBeInViewport({ ratio: 1 });
+      if (!phone) await keyboardOutline(refresh);
       await page.screenshot({ path: info.outputPath('complete.png'), scale: 'css' });
+      if (phone) await capturePhoneCount(count, summary, info.outputPath('complete-count.png'));
       expect(reads).toEqual({ atlas: 2, mini: 2 });
       expect(watch.pageErrors).toEqual([]);
     });
