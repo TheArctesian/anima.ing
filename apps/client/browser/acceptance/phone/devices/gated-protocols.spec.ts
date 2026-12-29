@@ -176,6 +176,10 @@ for (const [width, height, userAgent, theme] of [[320, 568, ANDROID, 'dark'], [3
       await page.screenshot({ path: info.outputPath('vnc-only.png'), scale: 'css' });
       await expect.poll(() => displayTarget(display)).toBe(true);
       await expectFocusRing(display);
+      await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+      await expectFocusRing(display);
+      await page.screenshot({ path: info.outputPath('vnc-settled.png'), scale: 'css' });
+      expect(await displayTarget(display)).toBe(true);
       await expect(row.getByText('Unverified server', { exact: true })).toBeInViewport({ ratio: 1 });
       expect(hub.recording.where({ operation: 'StartSession' })).toHaveLength(0);
       await display.tap();
