@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from '../../../../test-hub';
 import { installDesktopShell } from '../../../../gallery/threads/desktop-shell';
 import { EVERY_STATE } from '../../../../gallery/threads/scenario';
@@ -8,6 +9,19 @@ const operation = 'MobileThreadEntries';
 const reason = 'Connection interrupted.';
 const draft = 'Check the total.';
 const reply = 'The total is correct.';
+
+async function checkComposer(page: Page) {
+  const input = page.getByRole('textbox', { name: 'Follow-up' });
+  const send = page.getByRole('button', { name: 'Send follow-up' });
+  for (const control of [input, send]) {
+    await expect(control).toBeInViewport({ ratio: 1 });
+    const reachable = await control.evaluate(el => {
+      const box = el.getBoundingClientRect();
+      return [box.top + 2, box.bottom - 2].every(y => el.contains(document.elementFromPoint(box.left + box.width / 2, y)));
+    });
+    expect(reachable).toBe(true);
+  }
+}
 
 for (const [width, height, userAgent] of [[320, 568, ANDROID], [402, 874, IPHONE]] as const) {
   test.describe('Live thread at ' + String(width) + 'px', () => {
@@ -49,6 +63,13 @@ for (const [width, height, userAgent] of [[320, 568, ANDROID], [402, 874, IPHONE
       expect(target.visible).toBe(true);
       expect(target.fits).toBe(true);
 
+      await input.evaluate(el => el.closest('form')?.scrollIntoView({ block: 'nearest' }));
+      await checkComposer(page);
+      await input.tap();
+      await expect(input).toBeFocused();
+      await expect(input).toHaveValue(draft);
+      await page.screenshot({ path: info.outputPath('draft.png'), scale: 'css', animations: 'disabled' });
+      await expect(reconnect).toBeInViewport({ ratio: 1 });
       await reconnect.tap();
       await expect.poll(subscriptions).toBe(2);
       await expect(notice).toHaveCount(0);
@@ -60,6 +81,7 @@ for (const [width, height, userAgent] of [[320, 568, ANDROID], [402, 874, IPHONE
       expect(hub.push(operation, { agentThreadEntries })).toBe(1);
       const messages = page.getByRole('list', { name: 'Recent messages' });
       await expect(messages.getByText(reply, { exact: true })).toBeVisible();
+      await checkComposer(page);
       await expect(input).toHaveValue(draft);
       await expectPhoneFrame(page);
       await page.screenshot({ path: info.outputPath('resumed.png'), scale: 'css', animations: 'disabled' });
