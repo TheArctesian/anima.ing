@@ -31,8 +31,12 @@ function sourceRows(lines: readonly PatchLine[], hunk: readonly number[], side: 
   return source ? { indices, source } : undefined;
 }
 
+function patchLanguage(path: string) {
+  return baseName(path).toLowerCase() === 'dockerfile' ? 'dockerfile' : fileExtension(path);
+}
+
 export async function patchColours(path: string, lines: readonly PatchLine[], stale: () => boolean): Promise<Colours | undefined> {
-  const language = baseName(path).toLowerCase() === 'dockerfile' ? 'dockerfile' : fileExtension(path);
+  const language = patchLanguage(path);
   if (!language || lines.length > 1200) return;
   const hunks = groups(lines);
   if (!hunks) return;
