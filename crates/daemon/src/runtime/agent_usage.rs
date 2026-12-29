@@ -259,6 +259,12 @@ mod tests {
         };
         assert!(sends(None), "no settings file");
         assert!(sends(Some("{}")), "an empty settings file");
+        assert!(sends(Some(r#"{"sendAccounts":true}"#)), "turned on");
         assert!(!sends(Some(r#"{"sendAccounts":false}"#)), "turned off");
+        let null = decided(Some(r#"{"sendAccounts":null}"#), None);
+        assert!(
+            matches!(null, Counting::Silent(UsageState::TurnedOff)),
+            "null is refused, so the function turns off"
+        );
     }
 }
