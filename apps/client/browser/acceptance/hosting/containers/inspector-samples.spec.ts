@@ -1,5 +1,24 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from '../../../test-hub';
 import { readings } from '../fixtures/readings';
+
+async function checkEnlargedHeader(page: Page) {
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await page.evaluate(() => document.fonts.ready);
+  const list = page.getByRole('radiogroup', { name: 'List', exact: true });
+  const apps = list.getByRole('radio', { name: 'Applications' });
+  const containers = list.getByRole('radio', { name: 'Containers' });
+  const deploy = page.getByRole('button', { name: 'Deploy Compose', exact: true });
+  for (const action of [apps, containers, deploy]) {
+    await expect(action).toBeVisible();
+    expect(await action.evaluate(node => {
+      const rect = node.getBoundingClientRect();
+      return rect.left >= 0 && rect.right <= innerWidth && node.scrollWidth <= node.clientWidth;
+    })).toBe(true);
+  }
+  expect(await apps.evaluate(node => node.getBoundingClientRect().bottom)).toBeLessThanOrEqual(
+    await containers.evaluate(node => node.getBoundingClientRect().top));
+}
 
 const modes = [
   ['wide desktop dark', 1440, 'dark'],
@@ -26,22 +45,8 @@ for (const [mode, width, theme] of modes) {
         const usage = page.getByRole('button', { name: 'Resource use', exact: true });
         const select = page.getByRole('button', { name: 'mosaic on atlas', exact: true });
         await expect(select).toBeVisible();
-        if (mode === '200% text') await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
         if (mode === '200% text') {
-          await page.evaluate(() => document.fonts.ready);
-          const list = page.getByRole('radiogroup', { name: 'List', exact: true });
-          const apps = list.getByRole('radio', { name: 'Applications' });
-          const containers = list.getByRole('radio', { name: 'Containers' });
-          const deploy = page.getByRole('button', { name: 'Deploy Compose', exact: true });
-          for (const action of [apps, containers, deploy]) {
-            await expect(action).toBeVisible();
-            expect(await action.evaluate(node => {
-              const rect = node.getBoundingClientRect();
-              return rect.left >= 0 && rect.right <= innerWidth && node.scrollWidth <= node.clientWidth;
-            })).toBe(true);
-          }
-          expect(await apps.evaluate(node => node.getBoundingClientRect().bottom)).toBeLessThanOrEqual(
-            await containers.evaluate(node => node.getBoundingClientRect().top));
+          await checkEnlargedHeader(page);
           if (sample === 'limits') await page.screenshot({ path: info.outputPath('header.png'), scale: 'css' });
         }
         if (phone) await usage.tap();

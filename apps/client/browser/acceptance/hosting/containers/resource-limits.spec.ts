@@ -1,5 +1,26 @@
+import type { Locator } from '@playwright/test';
 import { expect, test } from '../../../test-hub';
 import { readings } from '../fixtures/readings';
+
+async function checkPortSelection(port: Locator, mapping: string) {
+  const selection = await port.evaluate(node => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const selected = window.getSelection();
+    selected?.removeAllRanges();
+    selected?.addRange(range);
+    const text = selected?.toString();
+    selected?.removeAllRanges();
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    let target = walker.nextNode();
+    while (target && !target.textContent?.includes('->')) target = walker.nextNode();
+    if (!target) throw new Error('Missing port arrow');
+    range.setStart(target, (target.textContent ?? '').indexOf('->'));
+    range.setEnd(target, (target.textContent ?? '').length);
+    return { text, lines: new Set([...range.getClientRects()].map(rect => rect.top)).size };
+  });
+  expect(selection).toEqual({ text: mapping, lines: 1 });
+}
 
 test.use({ signedIn: true, reducedMotion: 'reduce', hasTouch: true });
 
@@ -40,23 +61,7 @@ for (const [width, theme] of [[320, 'dark'], [390, 'light'], [1280, 'dark']] as 
     expect(await port.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: info.outputPath('limits.png'), animations: 'disabled', scale: 'css' });
-    const selection = await port.evaluate(node => {
-      const range = document.createRange();
-      range.selectNodeContents(node);
-      const selected = window.getSelection();
-      selected?.removeAllRanges();
-      selected?.addRange(range);
-      const text = selected?.toString();
-      selected?.removeAllRanges();
-      const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
-      let target = walker.nextNode();
-      while (target && !target.textContent?.includes('->')) target = walker.nextNode();
-      if (!target) throw new Error('Missing port arrow');
-      range.setStart(target, (target.textContent ?? '').indexOf('->'));
-      range.setEnd(target, (target.textContent ?? '').length);
-      return { text, lines: new Set([...range.getClientRects()].map(rect => rect.top)).size };
-    });
-    expect(selection).toEqual({ text: mapping, lines: 1 });
+    await checkPortSelection(port, mapping);
     if (width < 768) {
       const sheet = page.getByRole('dialog', { name: 'mosaic' });
       await expect(sheet).toBeVisible();
