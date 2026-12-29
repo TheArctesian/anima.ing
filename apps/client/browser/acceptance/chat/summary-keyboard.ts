@@ -9,14 +9,22 @@ export async function expectClearNotice(composer: Locator, replies: Locator) {
     const answer = form.closest('section')?.querySelector('article');
     if (!answer) throw new Error('Missing previous reply');
     const samples: number[] = [];
+    const geometry = [];
     for (let index = 0; index < 3; index++) {
       await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      const lane = form.closest('section')?.querySelector('[role="region"]');
+      geometry.push([form, answer, lane].map(node => {
+        if (!node) return null;
+        const rect = node.getBoundingClientRect();
+        return [rect.top, rect.bottom, node.scrollTop, node.scrollHeight, getComputedStyle(node).translate,
+          document.fonts.status, node.getAnimations({ subtree: true }).map(a => a.constructor.name)];
+      }));
       samples.push(form.getBoundingClientRect().top - answer.getBoundingClientRect().bottom);
     }
-    return samples;
+    return { samples, geometry };
   });
-  expect(Math.min(...frames)).toBeGreaterThanOrEqual(0);
-  expect(Math.max(...frames) - Math.min(...frames)).toBeLessThan(1);
+  expect(Math.min(...frames.samples)).toBeGreaterThanOrEqual(0);
+  expect(Math.max(...frames.samples) - Math.min(...frames.samples), JSON.stringify(frames.geometry)).toBeLessThan(1);
 }
 
 export async function returnToMessage(page: Page, composer: Locator, message: Locator) {
