@@ -375,3 +375,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `fc6e18c625dbb6619e1403d0703d0db67d62e3cb` (2026-12-29, H77). Compared Frame 26 after an older page failed and after refreshing the filtered history. At 1280 px in light mode Chromium, Firefox and WebKit show a complete focus ring on Refresh results. At 390 px in dark mode the retained install and recovery message remain readable. Scrolling reveals the replacement operation ID and Inspect operation above navigation.
 
 - Compared: `803236e41512ae91d04ee955816a45801fc6d330` (2026-12-29, H229). Compared the readiness layout with Frame 14 in the Hub off state. Tab reveals the outline on Review device work settings. Enter and phone taps open the same machine without enabling work.
+
+- Compared: `9b09af88f52b0ba52320bb02701452d3a350f123` (2026-12-29, H229). Compared the integrated Work handoff and Frame 26 in Chromium, Firefox and WebKit. The review link and Work heading show their focus outlines. After the failed history request the filters stay intact and scrolling reveals the recovered record and Inspect action above phone navigation.
