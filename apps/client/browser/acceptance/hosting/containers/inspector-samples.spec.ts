@@ -95,35 +95,35 @@ const modes = [
 ] as const;
 
 for (const [mode, width, theme] of modes) {
+  const phone = width < 768;
+  const openInspector = async (page: Page, sample: 'missing' | 'older' | 'limits', header?: string) => {
+    const count = await readings(page, sample);
+    await page.addInitScript(value => localStorage.setItem('anima.theme', value), theme);
+    await page.goto('/hosting');
+    const usage = page.getByRole('button', { name: 'Resource use', exact: true });
+    const select = page.getByRole('button', { name: 'mosaic on atlas', exact: true });
+    await expect(select).toBeVisible();
+    if (mode === '200% text') {
+      await checkEnlargedHeader(page);
+      if (header !== undefined) await page.screenshot({ path: header, scale: 'css' });
+    }
+    if (phone) await usage.tap();
+    else await usage.press('Space');
+    await expect.poll(count).toBe(1);
+    if (phone) await select.tap();
+    else await select.press('Enter');
+
+    const summary = page.locator('.facts section').filter({ has: page.getByRole('heading', { name: 'Resource use' }) });
+    await expect(summary).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    return { count, summary };
+  };
+
   test.describe('HSE-024 inspector ' + mode, () => {
-    const phone = width < 768;
     test.use({
       signedIn: true, hasTouch: phone, viewport: { width, height: 844 },
       reducedMotion: mode === 'reduced motion' ? 'reduce' : 'no-preference',
     });
-
-    async function openInspector(page: Page, sample: 'missing' | 'older' | 'limits', header?: string) {
-      const count = await readings(page, sample);
-      await page.addInitScript(value => localStorage.setItem('anima.theme', value), theme);
-      await page.goto('/hosting');
-      const usage = page.getByRole('button', { name: 'Resource use', exact: true });
-      const select = page.getByRole('button', { name: 'mosaic on atlas', exact: true });
-      await expect(select).toBeVisible();
-      if (mode === '200% text') {
-        await checkEnlargedHeader(page);
-        if (header !== undefined) await page.screenshot({ path: header, scale: 'css' });
-      }
-      if (phone) await usage.tap();
-      else await usage.press('Space');
-      await expect.poll(count).toBe(1);
-      if (phone) await select.tap();
-      else await select.press('Enter');
-
-      const summary = page.locator('.facts section').filter({ has: page.getByRole('heading', { name: 'Resource use' }) });
-      await expect(summary).toBeVisible();
-      await page.evaluate(() => document.fonts.ready);
-      return { count, summary };
-    }
 
     if (mode === '200% text') {
       test('keyboard reveals the missing reading above phone navigation and returns to the inspector', async ({ page, watch }, info) => {
