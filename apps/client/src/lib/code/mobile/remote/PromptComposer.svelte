@@ -26,13 +26,24 @@
   function followKeyboard(field: HTMLTextAreaElement) {
     const thread = field.closest('.mobile-code > .conversation:not(.embedded)');
     if (!thread || !field.form || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() => {
+    const fit = () => {
       if (field !== document.activeElement || !document.documentElement.hasAttribute('data-keyboard')) return;
       const form = field.form;
       if (!form) return;
       const hidden = form.getBoundingClientRect().bottom - thread.getBoundingClientRect().bottom;
       if (hidden > 0) thread.scrollTop += hidden;
+    };
+    const observer = new ResizeObserver(fit);
+    // A late interruption moves the form without resizing it or the viewport.
+    const notices = new MutationObserver(records => {
+      for (const record of records) {
+        if (Array.from(record.addedNodes).some(node => node instanceof Element && node.matches('.reconnect'))) {
+          fit();
+          return;
+        }
+      }
     });
+    notices.observe(thread, { childList: true });
     // Refocusing can restore an old scroll position after the keyboard resizes.
     // Reuse the edit guard so the next manual scroll always wins.
     field.addEventListener('focus', revealEnd);
@@ -40,6 +51,7 @@
     observer.observe(field.form);
     return () => {
       field.removeEventListener('focus', revealEnd);
+      notices.disconnect();
       observer.disconnect();
     };
   }
