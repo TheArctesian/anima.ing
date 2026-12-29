@@ -236,18 +236,8 @@
     text-decoration: none;
   }
 
-  button {
-    padding-inline: var(--space-3);
-    border: 0;
-    border-radius: var(--space-6);
-    background: var(--surface-base);
-  }
-
-  .conversation > button, .reconnect > button {
-    font: inherit;
-    font-size: var(--text-sm);
-    font-weight: var(--weight-medium);
-  }
+  button { padding-inline: var(--space-3); border: 0; border-radius: var(--space-6); background: var(--surface-base); }
+  .conversation > button, .reconnect > button { font: inherit; font-size: var(--text-sm); font-weight: var(--weight-medium); }
 
   nav :global(.icon-button) { padding: 0; border: 0; min-inline-size: var(--target-min-touch); }
 
