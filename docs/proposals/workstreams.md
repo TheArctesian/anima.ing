@@ -1,7 +1,7 @@
 ---
 kind: Proposal
 state: Draft
-evidence: Version 3 (2026-12-28) records the start of the build with no trial (R-NEW-wkstart); WK2 and the merge rule of WK10 are built. Version 2 (2026-12-28) adds Full auto (Section 3.7) at the word of the operator: the lead starts its own work and the hub merges (R-NEW-fullauto decides OD-WKS1 and OD-WKS3). Version 1 (2026-12-28) is the first form, written at the word of the operator in chat after the comparison with Factory AI. WKS-001 to WKS-043 are in build by R-NEW-wkstart. Its open decisions are OD-WKS1 to OD-WKS6.
+evidence: Version 3 (2026-12-28) records the start of the build with no trial (R-NEW-wkstart); WK2, WK3 and the merge rule of WK10 are built in 1dde14297c; the check of WK3 with the real GitHub is HT-NEW-wkpull. Version 2 (2026-12-28) adds Full auto (Section 3.7) at the word of the operator: the lead starts its own work and the hub merges (R-980 decides OD-WKS1 and OD-WKS3). Version 1 (2026-12-28) is the first form, written at the word of the operator in chat after the comparison with Factory AI. WKS-001 to WKS-043 are in build by R-NEW-wkstart. Its open decisions are OD-WKS4 and OD-WKS5.
 ---
 
 # Proposal: workstreams (one goal that stays, a lead agent, and one page that shows where the work is)
@@ -163,7 +163,7 @@ On the phone the first part is the full page, and the other parts are behind one
 ## 5. Security
 
 - A lead starts agents with Full access when no person is there. This is the power of a bot today (Section 4.22.3 of agent-threads.md). Full auto adds two powers: the lead starts its own ideas, and their code is merged.
-- **The largest risk of Full auto:** text from outside changes what an agent does, and the result is merged with no person. The hub cannot know where an idea came from. The operator accepts this risk with R-NEW-fullauto. These things make it smaller: WKS-043, the checks and the
+- **The largest risk of Full auto:** text from outside changes what an agent does, and the result is merged with no person. The hub cannot know where an idea came from. The operator accepts this risk with R-980. These things make it smaller: WKS-043, the checks and the
   review of WKS-035, the rule for the files that define checks (WKS-040), and the list of branches. None of them is a wall.
 - A merge into a branch that releases a product reaches its users. The page of WKS-020 shows the workflows that a push to that branch starts. The person selects the branch, and the form does not select one that starts a release.
 - A stolen login can make a workstream in Full auto. It can start Full access threads and merge today (R-459). The audit log has an entry for each change of a level or a permission, each start and each merge, with the workstream and the commit, and with no text of the brief.
@@ -179,15 +179,15 @@ R-NEW-wkstart names WK2, WK3, WK4, WK5, WK9, WK10 and WK11. The conditions in "N
 | --- | --- | --- | --- |
 | WK0 | A trial by hand: one real purpose of the operator for two weeks, with bots and threads that exist and one Markdown file as the page. A record in `docs/research/workstreams/`: what was read each day, what was lost, what was not used | The word of the operator; the use of their accounts | Not done: R-NEW-wkstart skips it |
 | WK1 | The mockup of the page, desktop and phone | None | Not started |
-| WK2 | The states of a piece as a pure function of facts, with its tests (WKS-005 to WKS-008, WKS-031) | None | Built on `agents/workstreams`, not merged |
-| WK3 | The contract text, the store, the audit entries and `anima code stream`: the workstream with no lead, its pieces, threads that exist and its decisions (WKS-001 to WKS-004, WKS-009, WKS-010, WKS-022 to WKS-024, WKS-032) | WK2. The contract is approved (R-NEW-wkapi). The person links a pull request by its number; the automatic link waits for TH238 | In progress on `agents/workstreams` |
+| WK2 | The states of a piece as a pure function of facts, with its tests (WKS-005 to WKS-008, WKS-031) | None | Done (1dde14297c) |
+| WK3 | The contract text, the store, the audit entries and `anima code stream`: the workstream with no lead, its pieces, threads that exist and its decisions (WKS-001 to WKS-004, WKS-009, WKS-010, WKS-022 to WKS-024, WKS-032) | WK2. The contract is approved (R-NEW-wkapi). The person links a pull request by its number; the automatic link waits for TH238 | Built (1dde14297c), with its security read of 2026-12-28. It waits for HT-NEW-wkpull |
 | WK4 | The tools of the lead at level 1, the check of the level in the hub, the identifiers of the calls (WKS-011, WKS-013 to WKS-015, WKS-017 to WKS-021) | WK3; TH234 (the result of a run); a security read | Not started |
 | WK5 | The wake of the lead, one run for many events, and level 2 with a start on a different computer (WKS-012, WKS-016) | WK4; TH235; a ruling for the two new things of WKS-011; a security read | Not started |
 | WK6 | The page on the desktop, then the phone, and the summary of the day (WKS-028) | WK1, WK3 | Not started |
 | WK7 | The result and the limit: merged, reverted, needed a fix, use (WKS-025 to WKS-027) | WK3; TH238 | Not started |
 | WK8 | The human check: Full auto for one night on a real project with a test branch, with two computers, one of them off | WK5, WK6, WK9 to WK11 | Not started |
 | WK9 | Stop everything, with a stop that waits for a computer (WKS-029) | WK4; a change of K10 with its ruling; a security read | Not started |
-| WK10 | The merge by the hub: the permission, the facts of WKS-035 as a pure function with its tests, one merge at a time, a project with its own procedure, a target branch that fails, and "Take it back" (WKS-034 to WKS-038) | WK3; TH238; a ruling for the contract (CON-001); a security read | In progress: the rule of WKS-035 is built on `agents/workstreams`. No code calls it yet |
+| WK10 | The merge by the hub: the permission, the facts of WKS-035 as a pure function with its tests, one merge at a time, a project with its own procedure, a target branch that fails, and "Take it back" (WKS-034 to WKS-038) | WK3; TH238; a ruling for the contract (CON-001); a security read | In part: the rule of WKS-035 is built (1dde14297c). No code calls it yet |
 | WK11 | Full auto: the lead starts its own pieces, answers questions, and stops only for the cases of WKS-040; the loop and the review are on (WKS-033, WKS-039 to WKS-043) | WK5, WK9, WK10; the tasks of the loop (Section 6.19 of agent-threads.md) and of the review (its Section 6.22); a security read | Not started |
 
 **The way to Full auto** is WK2, WK3, WK4, WK5, WK9, WK10 and WK11. The stop button (WK9) comes before Full auto.
@@ -223,9 +223,9 @@ The classes of failure of the [record](../research/workstreams/factory-and-human
 
 | ID | Question | Options and recommendation | State |
 | --- | --- | --- | --- |
-| OD-WKS1 | Can a workstream merge by itself? | (A) No. (B) Later, for one project that you name. (C) Yes | Decided (R-NEW-fullauto, operator, 2026-12-28): C. The hub merges in Full auto (Section 3.7) |
+| OD-WKS1 | Can a workstream merge by itself? | (A) No. (B) Later, for one project that you name. (C) Yes | Decided (R-980, operator, 2026-12-28): C. The hub merges in Full auto (Section 3.7) |
 | OD-WKS2 | What is the name? | (A) Workstream. (B) Track. (C) Mission | Decided (R-NEW-wkapi, operator, 2026-12-28): A |
-| OD-WKS3 | Can the lead start work that you did not accept? | (A) No. (B) Later, only for a lead that reads no text from outside. (C) Yes | Decided (R-NEW-fullauto, operator, 2026-12-28): C. In Full auto the lead makes its own pieces and branches |
+| OD-WKS3 | Can the lead start work that you did not accept? | (A) No. (B) Later, only for a lead that reads no text from outside. (C) Yes | Decided (R-980, operator, 2026-12-28): C. In Full auto the lead makes its own pieces and branches |
 | OD-WKS4 | Where is the page? | (A) A section of Code beside Bots. (B) A tab of a project. Recommendation: A, because a workstream can have more than one project; the project shows a link | Open |
 | OD-WKS5 | Do the agents of a workstream share notes other than the brief and the decisions? | (A) No. (B) A folder in the repository. (C) The shared memory, after OD-MEM1. Recommendation: A for the first version | Open |
 | OD-WKS6 | Do you want the trial WK0 before anything is built? | (A) Yes, two weeks. (B) No, start with WK2 | Decided (R-NEW-wkstart, operator, 2026-12-28): B |

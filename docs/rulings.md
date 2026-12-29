@@ -10832,7 +10832,7 @@ update path for the agent programs, and the updater of Claude Code stays off in 
 
 It does not decide: how agents update on personal computers.
 
-## R-NEW-fullauto — A workstream has Full auto: the lead starts its own work, and the work is merged
+## R-980 — A workstream has Full auto: the lead starts its own work, and the work is merged
 
 Operator, 2026-12-28, in chat, after a walk through the open decisions of [workstreams.md](proposals/workstreams.md). The session had
 recommended no merge by a workstream (OD-WKS1) and no start of work that the operator did not accept (OD-WKS3). The operator wrote that

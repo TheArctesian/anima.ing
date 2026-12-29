@@ -199,7 +199,7 @@
     bind:element={trigger}
     onclick={() => { if (can.can) open = !open; }}
   >
-    <ChoiceLabel {chatOnly} {provider} {name} {summary} {size} unavailable={model?.can.can === false} />
+    <ChoiceLabel {chatOnly} icon={model?.icon ?? provider?.icon} {name} {summary} {size} unavailable={model?.can.can === false} />
   </Control>
 {/snippet}
 
