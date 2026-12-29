@@ -7,6 +7,7 @@ cp "$root"/{Cargo.toml,Cargo.lock,rust-toolchain.toml} "$destination/"
 crates=(
   anima-applications anima-osd anima-os-session anima-os-update anima-os-install
   anima-os-maintenance anima-os-execution anima-os-storage anima-os-hardware
+  anima-os-disks anima-os-folders anima-os-jobs
   agent-threads anima-applications-wire compose-rules daemon-core oci-artifact
   power redaction remote-login
 )
