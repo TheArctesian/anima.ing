@@ -184,6 +184,8 @@
   @container thread-inbox (inline-size < 7rem) {
     .toolbar {
       padding-inline: calc(2 * var(--border-focus));
+      /* Leave the trailing resize handle clear of the action targets. */
+      padding-inline-end: min(var(--space-4), 16px);
       gap: 0;
     }
     .search {
