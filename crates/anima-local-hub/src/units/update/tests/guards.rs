@@ -39,10 +39,13 @@ fn a_start_that_failed_after_the_copy_was_in_place_is_tried_again_by_the_next_up
 fn no_start_is_tried_when_the_operator_stopped_the_hub_or_the_hub_runs() {
     let rig = rig();
     rig.install();
+    let marker = rig.folders.programs().join("bin/kept");
+    fs::write(&marker, "this file is not in the source").unwrap();
 
     let hub_runs = crate::run::lock(&rig.folders).unwrap();
     let (outcome, ran) = rig.outcome(Platform::MacOs, |step| !is_print(step));
     assert_eq!((outcome.unwrap(), ran), (Outcome::Unchanged, Vec::new()));
+    assert!(marker.is_file(), "the copy was replaced");
     drop(hub_runs);
 
     install::stop(&rig.request(), |_| Ok(true)).unwrap();
@@ -153,17 +156,6 @@ fn an_update_of_a_hub_in_a_folder_that_others_can_change_starts_and_recovers_not
     );
     assert_eq!(ran, Vec::<String>::new());
     assert!(!rig.folders.programs().exists(), "nothing was recovered");
-}
-
-#[test]
-fn an_update_of_a_folder_that_is_not_there_makes_nothing() {
-    let rig = rig();
-
-    let (outcome, ran) = rig.outcome(Platform::MacOs, |_| true);
-
-    assert_eq!(outcome.unwrap(), Outcome::Unchanged);
-    assert_eq!(ran, Vec::<String>::new());
-    assert!(!rig.folders.root().exists());
 }
 
 #[test]

@@ -59,7 +59,13 @@ fn an_install_without_an_address_and_a_remove_forget_the_recorded_one() {
 fn a_recorded_address_that_is_not_loopback_is_not_used() {
     let rig = rig();
     rig.install();
-    for text in ["0.0.0.0:8443", "10.0.0.1:8443", "garbage", ""] {
+    for text in [
+        "0.0.0.0:8443",
+        "10.0.0.1:8443",
+        "127.0.0.1:0",
+        "garbage",
+        "",
+    ] {
         fs::write(rig.folders.listen_file(), text).unwrap();
         assert_eq!(crate::units::listen::recorded(&rig.folders), None, "{text}");
     }
