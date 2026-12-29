@@ -35,7 +35,7 @@
   <p>This summary will replace {exchanges(summary.review?.count ?? 0)} in the model’s context. The full chat stays here.</p>
   <pre role="region" aria-label="Proposed summary" {@attach node => edgeFade(node, true)}>{summary.review?.text}</pre>
   {#snippet footer()}
-    <FormButton data-autofocus onclick={cancel}>Cancel</FormButton>
+    <FormButton data-autofocus data-summary-enter={summary.fromEditor ? '' : undefined} onclick={cancel}>Cancel</FormButton>
     <FormButton tone="primary" onclick={() => summary.decide(true)}>Use summary and send</FormButton>
   {/snippet}
 </Modal>
@@ -43,6 +43,8 @@
 <style>
   p, pre { overflow-wrap: anywhere; white-space: pre-wrap; font-size: var(--text-sm); }
   pre { max-block-size: 40vh; overflow: auto; }
+  /* Firefox may focus the safe action without :focus-visible after Enter in an editor. */
+  :global(button[data-summary-enter]:focus:not(:focus-visible)),
   pre:focus-visible {
     outline: var(--border-focus) solid var(--focus-ring);
     outline-offset: var(--border-focus);
