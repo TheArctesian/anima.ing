@@ -286,3 +286,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `037547ac3f4368e5de6cc77981542ed122c0fc5e` (2026-12-29, DS-14). Compared the Bot draft and New bot sheet in WebKit at 320 px with double text. Europe/London fits on one line in both places. After rotating to 844 by 320, the field, Cancel and Create are visible together.
 
 - Compared: `01ffa1950715adc701120fdab458e25ea0d1d2f9` (2026-12-29, DS-14). Compared the first prompt after workspace selection in WebKit. At 320 px with double text, the complete four-line draft and the Start button fit together. At 600 px, choosing Storefront and Supervised with the keyboard keeps the draft intact. A longer draft scrolls.
+
+- Compared: `d1f4806d28ef23df6cac8b0fbec840c797c3bf2b` (2026-12-29, DS-10). Compared the New project mockup against the WebKit phone view. The Projects selector moves below the title when enlarged type leaves too little room beside it. At 320 px and 200% text, New project stays on one line and Saved project breaks between words. Both leave space for the back arrow.
