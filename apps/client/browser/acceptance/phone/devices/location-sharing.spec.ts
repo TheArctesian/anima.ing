@@ -57,6 +57,19 @@ async function expectVisibleFocus(control: Locator): Promise<void> {
   })).toEqual({ visible: true, clear: true, reachable: true });
 }
 
+async function expectSharingRow(sharing: Locator): Promise<void> {
+  await expect.poll(() => sharing.evaluate(node => {
+    const label = node.closest('label')?.getBoundingClientRect();
+    const status = document.getElementById(node.getAttribute('aria-describedby') ?? '')?.getBoundingClientRect();
+    const head = document.querySelector('.phone-devices-head')?.getBoundingClientRect();
+    const nav = document.querySelector('#main-nav')?.getBoundingClientRect();
+    const box = node.getBoundingClientRect();
+    return !!(label && status && head && nav && label.height >= 44 && label.width >= 44
+      && label.top >= head.bottom + 4 && box.width >= 20 && box.height >= 20
+      && status.top > label.bottom && status.bottom <= nav.top);
+  })).toBe(true);
+}
+
 for (const [width, height, theme] of [[320, 568, 'dark'], [390, 844, 'light']] as const) {
   test(`DS-14: revoke saved phone location sharing without a device link at ${width}px`, async ({ page, hub, watch }, info) => {
     await page.setViewportSize({ width, height });
@@ -77,8 +90,14 @@ for (const [width, height, theme] of [[320, 568, 'dark'], [390, 844, 'light']] a
     }
     await page.screenshot({ path: info.outputPath('sharing.png'), animations: 'disabled', scale: 'css' });
     await expectVisibleFocus(sharing);
-    await sharing.tap();
+    await expectSharingRow(sharing);
+    if (width === 320) await sharing.tap();
+    else await page.getByText('Share this device’s precise location with the hub including in the background', { exact: true }).tap();
     await expect(sharing).toHaveCount(0);
+    const feedback = page.getByRole('status').filter({ hasText: 'Saved location sharing preference cleared.' });
+    await expect(feedback).toBeFocused();
+    await expect(feedback).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: info.outputPath('stopped.png'), animations: 'disabled', scale: 'css' });
     await expect.poll(saved).toBeNull();
     const expected = [[HUB_ORIGIN, device, true], [HUB_ORIGIN, device, false]];
     await expect.poll(calls).toEqual(expected);
