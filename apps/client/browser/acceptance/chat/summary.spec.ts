@@ -244,3 +244,51 @@ for (const theme of ['light', 'dark']) {
     await page.screenshot({ path: info.outputPath('restored.png'), animations: 'disabled', scale: 'css' });
   });
 }
+
+test.describe('Chat summary with a keyboard and touch on the same device', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  test('Retry an editor failure by touch, then re-enter review from keyboard Send', async ({ page }, info) => {
+    const { composer, message, send } = await openDraft(page, 'dark', summary, '   ');
+    await message.fill(draft);
+    await page.keyboard.press('Enter');
+    await expect(composer.getByRole('alert')).toContainText('Could not summarize the earlier messages.');
+    await expect(message).toHaveText(draft);
+    const failed = await recorded(page);
+    expect(failed.sent).toEqual([]);
+    const transcript = '\nUser: ' + first.prompt + '\nAssistant: ' + first.reply;
+    const dialog = await review(page, true, composer);
+    const cancel = dialog.getByRole('button', { name: 'Cancel', exact: true });
+    await expect(cancel).toBeFocused();
+    // A browser may paint its own focus-visible ring on tap. The editor fallback must be gone.
+    expect(await cancel.evaluate(node => node.hasAttribute('data-summary-enter'))).toBe(false);
+    expect(await cancel.evaluate(node => node.matches(':focus-visible') || getComputedStyle(node).outlineStyle === 'none')).toBe(true);
+    await expect(dialog).toHaveCSS('opacity', '1');
+    await page.screenshot({ path: info.outputPath('touch-retry.png'), scale: 'css' });
+    const tapped = await recorded(page);
+    expect(tapped.fragments.slice(failed.fragments.length).join('')).toBe(transcript);
+    expect(tapped.sent).toEqual([]);
+    await cancel.tap();
+    await expect(dialog).toBeHidden();
+    await expect(message).toHaveText(draft);
+    expect(await recorded(page)).toEqual(tapped);
+
+    const tab = info.project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+    await composer.getByRole('button', { name: 'Model, local-model' }).press(tab);
+    await expect(send).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(dialog).toContainText(summary);
+    await expectInitialRing(cancel);
+    await expect(cancel).toBeInViewport({ ratio: 1 });
+    await expect(dialog.getByRole('button', { name: 'Use summary and send' })).toBeInViewport({ ratio: 1 });
+    await expect(dialog).toHaveCSS('opacity', '1');
+    await page.screenshot({ path: info.outputPath('keyboard-send.png'), scale: 'css' });
+    const reopened = await recorded(page);
+    expect(reopened.fragments.slice(tapped.fragments.length).join('')).toBe(transcript);
+    expect(reopened.sent).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(message).toHaveText(draft);
+    expect(await recorded(page)).toEqual(reopened);
+  });
+});
