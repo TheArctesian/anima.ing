@@ -10805,7 +10805,7 @@ runner is empty until BI2a and BI2b: until a recipe with its two SHA-256 and its
 ends `failed` with `step_failed` after its clone. The environment that turns the self-update of Codex off is not known
 yet; the recipe of BI2b names it, and step 4 checks it.
 
-Changed on the branch `agents/node-bot-run-end` (`DEF-NEW-nodereply`): a run on a node starts, ends by itself when its last
+Changed on the branch `agents/node-bot-run-end` (`DEF-027`): a run on a node starts, ends by itself when its last
 turn ended with nothing open, and posts its reply. The tests played the daemon on the real routes of the hub. They did
 not use a real node or a real agent. Steps 11 to 13 check it.
 

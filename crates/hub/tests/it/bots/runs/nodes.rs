@@ -1,4 +1,4 @@
-//! The end of a run on a node (THR-264, THR-265, THR-270; `DEF-NEW-nodereply`). The test plays the
+//! The end of a run on a node (THR-264, THR-265, THR-270; `DEF-027`). The test plays the
 //! daemon of `pve-01` on its real routes: it takes the launch of the bot, binds a thread and
 //! uploads the entries that `thread_sync` uploads. The hub must see the end of the run by itself.
 
