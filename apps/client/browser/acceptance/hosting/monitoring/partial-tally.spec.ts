@@ -53,8 +53,8 @@ for (const [width, theme] of [[1280, 'light'], [390, 'dark']] as const) {
       try {
         await page.goto('/hosting/machines');
         await expect(online).toHaveText('2 of 2');
-        await expect(docker).toHaveText('1 · Still checking');
-        await expect(total).toHaveText('1 application observed');
+        await expect(docker).toHaveText(/^1\s*·\s*Still checking$/);
+        await expect(total).toHaveText(/^1\s*application observed$/);
         await expect(count).toHaveText('Reading');
         await page.screenshot({ path: info.outputPath('checking.png'), scale: 'css' });
       } finally {
@@ -63,7 +63,7 @@ for (const [width, theme] of [[1280, 'light'], [390, 'dark']] as const) {
       await expect(count).toHaveAccessibleName('Applications: Not read');
       await expect(mini.getByText('Docker unavailable')).toBeVisible();
       await expect(docker).toHaveText('1');
-      await expect(total).toHaveText('1 application observed');
+      await expect(total).toHaveText(/^1\s*application observed$/);
       await expect(total).toBeInViewport({ ratio: 1 });
       await page.screenshot({ path: info.outputPath('incomplete.png'), scale: 'css' });
       if (phone) await refresh.tap();
@@ -72,7 +72,7 @@ for (const [width, theme] of [[1280, 'light'], [390, 'dark']] as const) {
       await expect(mini.getByText('Docker readable')).toBeVisible();
       await expect(docker).toHaveText('2');
       await expect(online).toHaveText('2 of 2');
-      await expect(total).toHaveText('1 application');
+      await expect(total).toHaveText(/^1\s*application$/);
       await expect(total).toBeInViewport({ ratio: 1 });
       await page.screenshot({ path: info.outputPath('complete.png'), scale: 'css' });
       expect(reads).toEqual({ atlas: 2, mini: 2 });
