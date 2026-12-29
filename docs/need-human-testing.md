@@ -33,7 +33,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
-| HT-NEW-wkpull | A piece of a workstream follows a real pull request (WK3) | A hub of this change with the GitHub App on a test repository, and `anima` signed in to it | Open |
+| HT-539 | A piece of a workstream follows a real pull request (WK3) | A hub of this change with the GitHub App on a test repository, and `anima` signed in to it | Open |
 | HT-532 | The picture of a VNC session as video, on a slow path and in each window (DRS-T5) | A Mac or a Linux computer that is shown, a second computer far from it with the app of this change (macOS, and Windows if you have it), a hub of this change that uses the gateway of Anima | Open |
 | HT-528 | A computer stays awake by its device setting, with no desktop application (R-939) | A MacBook, a Linux desktop and a Linux server with the system unit, each with the daemon of this change, a hub of this change | Open |
 | HT-519 | The import of a server that an own cloud account has already (CVM-T3) | An account at one provider with a server that Anima did not make (some cents), a hub with this change and a link | Open |
@@ -405,7 +405,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-529 | A model of voice control loads after a restart with no hub, and stays on battery (VC9) | A portable Mac or Linux computer with an enrolled daemon of this work, an installed runtime and a small model | Open |
 | HT-521 | Claude in Chat through the person's own sign-in (CH25) | macOS or Linux desktop application of this work, Claude Code signed in to a Claude plan | Open |
 | HT-NEW-wklead | The lead of a workstream reads it and proposes work from a real computer (WK4) | A hub and a daemon of this work, and WK5: nothing starts a lead before it | Open |
-| HT-NEW-botruns | The result of a real run of a bot shows in `anima code bot runs` (TH234) | A hub and a daemon of this work, and a bot whose runs start (HT-356) | Open |
+| HT-540 | The result of a real run of a bot shows in `anima code bot runs` (TH234) | A hub and a daemon of this work, and a bot whose runs start (HT-356) | Open |
 
 ### HT-231: Linux MCP startup and connection health
 
@@ -15292,7 +15292,7 @@ What the gates do not cover: a real agent that is signed in, a network, and the 
 
 Result: Open.
 
-## HT-NEW-botruns — The result of a real run of a bot shows in `anima code bot runs` (TH234)
+## HT-540 — The result of a real run of a bot shows in `anima code bot runs` (TH234)
 
 Status: Open. Task TH234 of [agent-threads.md](proposals/agent-threads.md), THR-296.
 
@@ -15315,7 +15315,7 @@ Do these steps with a bot that runs on a computer of yours. `<name>` is the name
 
 Result: Open.
 
-## HT-NEW-wkpull — A piece of a workstream follows a real pull request (WK3)
+## HT-539 — A piece of a workstream follows a real pull request (WK3)
 
 Status: Open. Task WK3 of [workstreams.md](proposals/workstreams.md); WKS-004, WKS-006.
 

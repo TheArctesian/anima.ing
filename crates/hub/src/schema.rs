@@ -115,6 +115,9 @@ pub struct Dependencies {
     /// The hub's one book of session reads (THR-288, K8 Section 13.2): the daemon routes get a
     /// clone of this same value, or no read the schema asks reaches its node.
     pub session_reads: agent_threads::sessions::Reads,
+    /// The hub's one `Arrivals` of thread entries: the daemon routes and the runs of the bots get
+    /// a clone of this same value, so `agentThreadEntries` hears of each entry at its commit (THR-023).
+    pub thread_arrivals: agent_threads::Arrivals,
     /// The hub's one book of requests for the copy of a sign-in (K8 Sections 14.3 to 14.5): the
     /// daemon routes get a clone of this same value, and `main.rs` closes it when the hub stops.
     pub sign_in_copies: bots::sign_ins::requests::CopyRequests,
@@ -209,6 +212,7 @@ fn schema_builder(dependencies: Dependencies) -> Builder {
         reminders,
         runner,
         session_reads,
+        thread_arrivals,
         bot_nodes,
         sign_in_copies,
         file_turns: _,
@@ -228,7 +232,7 @@ fn schema_builder(dependencies: Dependencies) -> Builder {
             >)
         .data(vault);
     let builder = with_bots(builder, runner, bot_nodes, sign_in_copies);
-    let builder = with_pending_requests(builder).data(session_reads);
+    let builder = with_pending_requests(builder, session_reads, thread_arrivals);
     let builder = with_devices_loaders(builder, &pool, &clock);
     let builder = with_field_loaders(builder, &pool, &clock)
         .data(live.sightings().clone())
@@ -273,9 +277,16 @@ fn with_bots(
 }
 
 /// The state that the hub starts empty and keeps in memory only: the open sign-in replies,
-/// claims and browser tickets, and the pace of the remote thread changes.
-fn with_pending_requests(builder: Builder) -> Builder {
+/// claims and browser tickets, the pace of the remote thread changes, the session reads and the
+/// wake-ups of the followed threads.
+fn with_pending_requests(
+    builder: Builder,
+    reads: agent_threads::sessions::Reads,
+    arrivals: agent_threads::Arrivals,
+) -> Builder {
     builder
+        .data(reads)
+        .data(arrivals)
         .data(bots::sign_ins::workspace::sender())
         .data(bots::graphql::hub_sign_in::Replies::default())
         .data(agent_threads::managed::provider_login::Replies::default())

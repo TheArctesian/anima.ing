@@ -35,6 +35,7 @@ pub fn pushes(dependencies: &schema::Dependencies) -> Router {
         vault,
         sources,
         session_reads,
+        thread_arrivals,
         sign_in_copies,
         runner,
         file_turns,
@@ -54,18 +55,13 @@ pub fn pushes(dependencies: &schema::Dependencies) -> Router {
         ),
     )
     .layer(axum::Extension(session_reads.clone()))
+    .layer(axum::Extension(thread_arrivals.clone()))
     .layer(axum::Extension(Arc::new(sign_in_copies::BotSignIns {
         book: sign_in_copies.clone(),
         runner: runner.clone(),
     })
         as Arc<dyn fleet::metrics::SignInCopies>))
-    .layer(axum::Extension(
-        Arc::new(crate::work::workstreams::lead::runs::LeadTools::new(
-            pool.clone(),
-            bus.clone(),
-            clock.clone(),
-        )) as Arc<dyn fleet::metrics::ThreadTools>,
-    ))
+    .layer(lead_tools::layer(dependencies))
     .layer(axum::Extension(
         fleet::compute::policy::model_budget as crate::work::jobs::ModelPolicy,
     ))

@@ -11,7 +11,7 @@
   import Header from './view/Header.svelte';
   import { Follow } from './view/follow.svelte';
   import ToEnd from './view/ToEnd.svelte';
-  import { cardTop, fitGreeting, glide, rise } from './view/arrive';
+  import { cardTop, fitGreeting, glide, rise, settleNotice } from './view/arrive';
   import { cloudLabel, cloudModel } from './cloud';
   import type { Discover } from './native';
   import type { Turn } from './record';
@@ -43,7 +43,9 @@
   });
   let scroller = $state<HTMLElement>();
   let form = $state<HTMLElement>();
-  const follow = new Follow(() => chat.pending !== null);
+  // A restored draft can resize again after the failure notice mounts. Keep following
+  // the new end without restarting the scroll spring while the notice is visible.
+  const follow = new Follow(() => chat.pending !== null || !!chat.messageProblem);
   let clearing = $state(false);
   let clearFailed = $state(false);
   let composer: Composer | undefined = $state();
@@ -115,9 +117,9 @@
     if (!chat.storageIssue && !chat.draftTooLong) untrack(() => onsaved?.(savedDraft, chat.turns));
   });
 
-  // A failed follow-up inserts its notice above the draft. Keep it in view without moving focus.
   $effect(() => {
-    if (!empty && chat.messageProblem && form) form.scrollTop = 0;
+    if (empty || !form || chat.pending) return;
+    if (chat.messageProblem || chat.plan.count || chat.plan.problem) settleNotice(form, !!chat.messageProblem, follow);
   });
 
   export function canLeave(): boolean {

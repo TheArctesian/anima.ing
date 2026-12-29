@@ -50,6 +50,7 @@ async fn ends(scene: &mut Scene, run: Uuid, outcome: &str, cause: Option<&str>) 
 /// The hub of `scene` after a restart: it follows no run.
 pub(super) fn restarted(scene: &Scene, pool: &PgPool) -> Starter {
     Starter::new(Running {
+        arrivals: anima_hub::fleet::agent_threads::Arrivals::default(),
         pool: pool.clone(),
         bus: scene.bots.hub.bus.clone(),
         link: scene.link.clone(),

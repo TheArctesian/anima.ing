@@ -79,7 +79,7 @@ async fn step(running: &Running, run: Uuid, report: Option<RunReport>) -> Step {
 /// Writes one batch of events as entries of the thread of `run`, then acknowledges it. A batch
 /// that the database did not take is not acknowledged: the runner keeps it and sends it again.
 pub(super) async fn keep(running: &Running, run: Uuid, events: Events) {
-    match thread::keep(running, run, events).await {
+    match thread::keep((&running.pool, &running.arrivals), run, events).await {
         Ok(kept) => acknowledge(running, run, kept),
         Err(error) => {
             tracing::warn!(job = "bot_runs", %error, "the events of a run were not stored");

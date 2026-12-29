@@ -1,7 +1,7 @@
 ---
 kind: Proposal
 state: Draft
-evidence: Version 3 (2026-12-28) records the start of the build with no trial (R-NEW-wkstart); WK2, WK3 and the merge rule of WK10 are built in 1dde14297c; the check of WK3 with the real GitHub is HT-NEW-wkpull. Version 2 (2026-12-28) adds Full auto (Section 3.7) at the word of the operator: the lead starts its own work and the hub merges (R-980 decides OD-WKS1 and OD-WKS3). Version 1 (2026-12-28) is the first form, written at the word of the operator in chat after the comparison with Factory AI. WKS-001 to WKS-043 are in build by R-NEW-wkstart. Its open decisions are OD-WKS4 and OD-WKS5.
+evidence: Version 3 (2026-12-28) records the start of the build with no trial (R-982); WK2, WK3 and the merge rule of WK10 are built in 1dde14297c; the check of WK3 with the real GitHub is HT-539. Version 2 (2026-12-28) adds Full auto (Section 3.7) at the word of the operator: the lead starts its own work and the hub merges (R-980 decides OD-WKS1 and OD-WKS3). Version 1 (2026-12-28) is the first form, written at the word of the operator in chat after the comparison with Factory AI. WKS-001 to WKS-043 are in build by R-982. Its open decisions are OD-WKS4 and OD-WKS5.
 ---
 
 # Proposal: workstreams (one goal that stays, a lead agent, and one page that shows where the work is)
@@ -10,7 +10,7 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 
 Version: 3. Date: 2026-12-28.
 From: the operator, 2026-12-28. They asked for a look at Factory Workstreams and at all the work of Factory, and then for plans.
-Status: the header of this document holds the state (PLN-020). R-NEW-wkstart names the tasks that can be built (PLN-007).
+Status: the header of this document holds the state (PLN-020). R-982 names the tasks that can be built (PLN-007).
 Map: [work-plan.md](../work-plan.md), category Use. It serves row 4.24 of the [priority order](../plan/priorities.md).
 Identifiers: WKS-001 to WKS-043, OD-WKS1 to OD-WKS6, tasks WK0 to WK11.
 Language: STE (design specification Section 0).
@@ -92,7 +92,7 @@ the decisions here belong to one workstream. [jobs.md](jobs.md) owns the placeme
 | **3. Full auto** (selected in the form) | Make and start its own pieces and branches, answer the questions of its agents, and get the work merged | Only for the cases of WKS-040 |
 
 - **WKS-019.** At levels 1 and 2 the person merges. In Full auto the hub merges (Section 3.7).
-- **WKS-020.** Only the person raises a level, with a login, browser or command-line token (R-NEW-wktoken). An API key and a request that declares an AI agent are refused. The hub never raises it. When the person selects Full auto, one page, or the question of the command, shows the projects, the branches that it can merge into and what a merge starts there. One press confirms all of it.
+- **WKS-020.** Only the person raises a level, with a login, browser or command-line token (R-983). An API key and a request that declares an AI agent are refused. The hub never raises it. When the person selects Full auto, one page, or the question of the command, shows the projects, the branches that it can merge into and what a merge starts there. One press confirms all of it.
 - **WKS-021.** The page must be honest about the wall. The level controls the tools of the lead. An agent with Full access has a shell and can use each sign-in of its computer: it can push or merge with `gh`, and it can use the `anima` login of the person. The text of a
   level says what the lead is told and what its tools refuse. It must not say "cannot". A computer with no such sign-in, or the runner of the hub, is the stronger choice, and the page says so.
 
@@ -124,7 +124,7 @@ the decisions here belong to one workstream. [jobs.md](jobs.md) owns the placeme
 
 **The merge**
 
-- **WKS-034.** **The hub merges, and no agent does.** The person gives a permission one time, with a login, browser or command-line token (R-NEW-wktoken): these projects, and for each one the branch to merge into. The lead can only ask the hub to merge a piece. No API key and no MCP tool gets the right to merge,
+- **WKS-034.** **The hub merges, and no agent does.** The person gives a permission one time, with a login, browser or command-line token (R-983): these projects, and for each one the branch to merge into. The lead can only ask the hub to merge a piece. No API key and no MCP tool gets the right to merge,
   so the closed roots of D-23 and R-100 stay closed. `mergePullRequest` is not changed.
 - **WKS-035.** The hub merges when all of these are true, and it reads each one from GitHub or from its own record:
   1. The pull request belongs to a piece of this workstream, is not from a fork, and goes to a branch of the permission.
@@ -173,15 +173,15 @@ On the phone the first part is the full page, and the other parts are behind one
 
 ## 6. Tasks
 
-R-NEW-wkstart names WK2, WK3, WK4, WK5, WK9, WK10 and WK11. The conditions in "Needs" stay: a ruling for each contract (CON-001) and a security read. R-NEW-wkapi approves the K1 text of [workstreams-k1.graphql](../../contracts/proposed/workstreams-k1.graphql).
+R-982 names WK2, WK3, WK4, WK5, WK9, WK10 and WK11. The conditions in "Needs" stay: a ruling for each contract (CON-001) and a security read. R-981 approves the K1 text of [workstreams-k1.graphql](../../contracts/proposed/workstreams-k1.graphql).
 
 | Task | Work | Needs | State |
 | --- | --- | --- | --- |
-| WK0 | A trial by hand: one real purpose of the operator for two weeks, with bots and threads that exist and one Markdown file as the page. A record in `docs/research/workstreams/`: what was read each day, what was lost, what was not used | The word of the operator; the use of their accounts | Not done: R-NEW-wkstart skips it |
+| WK0 | A trial by hand: one real purpose of the operator for two weeks, with bots and threads that exist and one Markdown file as the page. A record in `docs/research/workstreams/`: what was read each day, what was lost, what was not used | The word of the operator; the use of their accounts | Not done: R-982 skips it |
 | WK1 | The mockup of the page, desktop and phone | None | Not started |
 | WK2 | The states of a piece as a pure function of facts, with its tests (WKS-005 to WKS-008, WKS-031) | None | Done (1dde14297c) |
-| WK3 | The contract text, the store, the audit entries and `anima code stream`: the workstream with no lead, its pieces, threads that exist and its decisions (WKS-001 to WKS-004, WKS-009, WKS-010, WKS-022 to WKS-024, WKS-032) | WK2. The contract is approved (R-NEW-wkapi). The person links a pull request by its number; the automatic link waits for TH238 | Built (1dde14297c), with its security read of 2026-12-28. It waits for HT-NEW-wkpull |
-| WK4 | The tools of the lead at level 1, the check of the level in the hub, the identifiers of the calls (WKS-011, WKS-013 to WKS-015, WKS-017 to WKS-021) | WK3; TH234 (the result of a run); a security read. The contract is approved (R-NEW-wklead) | In progress on `agents/workstream-lead`: the six tools, the route, and the tool server of the daemon are built. The separate security read is done and its findings are corrected. Left: HT-NEW-wklead, which waits for WK5 |
+| WK3 | The contract text, the store, the audit entries and `anima code stream`: the workstream with no lead, its pieces, threads that exist and its decisions (WKS-001 to WKS-004, WKS-009, WKS-010, WKS-022 to WKS-024, WKS-032) | WK2. The contract is approved (R-981). The person links a pull request by its number; the automatic link waits for TH238 | Built (1dde14297c), with its security read of 2026-12-28. It waits for HT-539 |
+| WK4 | The tools of the lead at level 1, the check of the level in the hub, the identifiers of the calls (WKS-011, WKS-013 to WKS-015, WKS-017 to WKS-021) | WK3; TH234 (the result of a run); a security read. The contract is approved (R-NEW-wklead) | Built (4646c0b094): the six tools, the route, and the tool server of the daemon, with its security read and the corrections of its findings. It waits for HT-NEW-wklead, which waits for WK5 |
 | WK5 | The wake of the lead, one run for many events, and level 2 with a start on a different computer (WKS-012, WKS-016) | WK4; TH235; a ruling for the two new things of WKS-011; a security read. From WK4: stop a launch whose workstream was deleted before the claim, or it starts as an ordinary run with no tools; show "The computer needs an update" when a daemon that does not know the member `tools` drops the claim, because it sends no refusal; start a new session for a Codex lead, which cannot resume with tools; permit the six tools in the mode `ask`, or an unattended lead waits for a person | Not started |
 | WK6 | The page on the desktop, then the phone, and the summary of the day (WKS-028) | WK1, WK3 | Not started |
 | WK7 | The result and the limit: merged, reverted, needed a fix, use (WKS-025 to WKS-027) | WK3; TH238 | Not started |
@@ -200,7 +200,7 @@ The classes of failure of the [record](../research/workstreams/factory-and-human
 
 ## 7. How we know that it works
 
-- There is no trial (R-NEW-wkstart). After two weeks of use, the operator says if the page helps. If not, change it before more is built.
+- There is no trial (R-982). After two weeks of use, the operator says if the page helps. If not, change it before more is built.
 - A property test makes random facts. The state must never be Done with no merge, no reached goal and no word of the person.
 - Two events at the same time and a repeated call start one run and one thread. A test stops the hub between the two steps.
 - A test calls each tool of the lead at each level. Each call that Section 3.4 does not permit is refused in the hub.
@@ -224,8 +224,8 @@ The classes of failure of the [record](../research/workstreams/factory-and-human
 | ID | Question | Options and recommendation | State |
 | --- | --- | --- | --- |
 | OD-WKS1 | Can a workstream merge by itself? | (A) No. (B) Later, for one project that you name. (C) Yes | Decided (R-980, operator, 2026-12-28): C. The hub merges in Full auto (Section 3.7) |
-| OD-WKS2 | What is the name? | (A) Workstream. (B) Track. (C) Mission | Decided (R-NEW-wkapi, operator, 2026-12-28): A |
+| OD-WKS2 | What is the name? | (A) Workstream. (B) Track. (C) Mission | Decided (R-981, operator, 2026-12-28): A |
 | OD-WKS3 | Can the lead start work that you did not accept? | (A) No. (B) Later, only for a lead that reads no text from outside. (C) Yes | Decided (R-980, operator, 2026-12-28): C. In Full auto the lead makes its own pieces and branches |
 | OD-WKS4 | Where is the page? | (A) A section of Code beside Bots. (B) A tab of a project. Recommendation: A, because a workstream can have more than one project; the project shows a link | Open |
 | OD-WKS5 | Do the agents of a workstream share notes other than the brief and the decisions? | (A) No. (B) A folder in the repository. (C) The shared memory, after OD-MEM1. Recommendation: A for the first version | Open |
-| OD-WKS6 | Do you want the trial WK0 before anything is built? | (A) Yes, two weeks. (B) No, start with WK2 | Decided (R-NEW-wkstart, operator, 2026-12-28): B |
+| OD-WKS6 | Do you want the trial WK0 before anything is built? | (A) Yes, two weeks. (B) No, start with WK2 | Decided (R-982, operator, 2026-12-28): B |

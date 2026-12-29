@@ -10848,7 +10848,7 @@ merge (WKS-034), so D-23 and R-100 do not change; the cases in which Full auto s
 It does not decide: the approval of WKS-001 to WKS-043, the start of a task, or a change of a contract (CON-001). The security read of
 unattended work stays (THR-285).
 
-## R-NEW-botruns — The record of how each run of a bot ended is approved
+## R-984 — The record of how each run of a bot ended is approved
 
 Operator, 2026-12-28, in chat: "yes, approve both and build the command and agent tool". The question named the read `botRuns` of K1 and the
 table `bots.runs` of K2, and that any token with the read scope can use the read. The operator had asked on the same day for the next step of Full auto of workstreams, and task WK4
@@ -10860,7 +10860,7 @@ It decides: task TH234 can be built for THR-296 (PLN-007). Under CON-001 it adds
 It does not decide: the other requirements of Sections 4.26 to 4.30 of [agent-threads.md](proposals/agent-threads.md), the tool of THR-303,
 or the open decisions OD-THR163 to OD-THR167.
 
-## R-NEW-wkstart — The build of Full auto starts with no trial
+## R-982 — The build of Full auto starts with no trial
 
 Operator, 2026-12-28, in chat: "skip the workstreams trial and start building full auto".
 
@@ -10869,7 +10869,7 @@ WK2, WK3, WK4, WK5, WK9, WK10 and WK11, with the requirements that they name, an
 
 It does not decide: the text of a contract (CON-001), the result of a security read (THR-285), or a release.
 
-## R-NEW-wkapi — The K1 contract of workstreams is approved
+## R-981 — The K1 contract of workstreams is approved
 
 Operator, 2026-12-28, in chat: "yes, approve the API and build the database and commands". The question named the draft
 [contracts/proposed/workstreams-k1.graphql](../contracts/proposed/workstreams-k1.graphql) and these points of it: Full auto is the default of a new
@@ -10881,12 +10881,12 @@ tables to K2 and the domain to K3. `stopWorkstream` moves with WK9 and `takeWork
 
 It does not decide: OD-WKS4, OD-WKS5, a change of K8 or K10, or the result of a security read (THR-285).
 
-## R-NEW-wktoken — The command-line token can select Full auto
+## R-983 — The command-line token can select Full auto
 
 Operator, 2026-12-28, in chat: "keep full auto". It is the answer to the question if Full auto, and the changes of its merge and review
 settings, must be limited to the app or a browser.
 
-It decides: there is no such limit. The approved K1 text (R-NEW-wkapi) stays. A login, browser or command-line token can select Full auto and
+It decides: there is no such limit. The approved K1 text (R-981) stays. A login, browser or command-line token can select Full auto and
 change its settings. WKS-020 and WKS-034 now agree with K1.
 
 The risk that the operator accepts: an agent on a computer of the operator that uses the saved command-line token, and does not declare

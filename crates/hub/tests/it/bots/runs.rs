@@ -102,6 +102,7 @@ impl Scene {
             pool: pool.clone(),
             bus: bots.hub.bus.clone(),
             link: link.clone(),
+            arrivals: anima_hub::fleet::agent_threads::Arrivals::default(),
             vault: test_vault(),
             forge: Arc::clone(&github) as Arc<dyn Forge>,
             nodes,
