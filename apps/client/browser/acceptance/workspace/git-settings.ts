@@ -1,0 +1,56 @@
+import { expect, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { IDS } from '../../gallery/threads/scenario';
+
+async function changedSettings(page: Page, changed: string[]) {
+  await page.evaluate(settings => {
+    interface Action { call: string; git: string; thread: string; repository: string }
+    const shell = Reflect.get(window, '__TAURI_INTERNALS__') as {
+      invoke: (name: string, args?: { action?: Action }) => Promise<unknown>;
+    };
+    const invoke = shell.invoke;
+    const reads: Action[] = [];
+    Reflect.set(window, 'settingsReads', reads);
+    shell.invoke = (name, args) => {
+      const action = args?.action;
+      if (name !== 'agent_runner_call' || action?.call !== 'git_v2') return invoke(name, args);
+      reads.push(action);
+      if (action.git !== 'status') return Promise.reject(new Error('Unexpected Git action during settings review'));
+      return Promise.resolve({
+        outcome: 'git', result: 'status', is_default_branch: false, changed: settings,
+        ...(reads.length === 2 ? { accept: 'a'.repeat(64) } : {}),
+      });
+    };
+  }, changed);
+  return () => page.evaluate(() => Reflect.get(window, 'settingsReads') as unknown[]);
+}
+
+export async function reviewSettings(page: Page, panel: Locator, info: TestInfo): Promise<void> {
+  const settings = ['user.email = reviewer@example.invalid', 'remote.origin.url = https://example.invalid/project', 'core.hooksPath = .hooks'];
+  const requests = await changedSettings(page, settings);
+  const opener = panel.getByRole('button', { name: 'Review for commit' });
+  const dialog = page.getByRole('dialog', { name: 'Review Git settings' });
+  const cancel = dialog.getByRole('button', { name: 'Cancel' });
+  const accept = dialog.getByRole('button', { name: 'Accept settings' });
+  await opener.press('Enter');
+  await expect(dialog.getByRole('listitem')).toHaveText(settings);
+  await expect(cancel).toBeFocused();
+  await expect(accept).toBeDisabled();
+  await page.screenshot({ path: info.outputPath('missing-digest.png'), scale: 'css', animations: 'disabled' });
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(opener).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await expect(cancel).toBeFocused();
+  await expect(accept).toBeEnabled();
+  await page.keyboard.press('Tab');
+  await expect(accept).toBeFocused();
+  await page.screenshot({ path: info.outputPath('review-settings.png'), scale: 'css', animations: 'disabled' });
+  await page.keyboard.press('Shift+Tab');
+  await expect(cancel).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(dialog).toBeHidden();
+  await expect(opener).toBeFocused();
+  const status = { call: 'git_v2', git: 'status', repository: 'anima', thread: IDS.talked };
+  expect(await requests()).toEqual([status, status]);
+}

@@ -3,6 +3,7 @@ import { installDesktopShell } from '../../gallery/threads/desktop-shell';
 import { EVERY_STATE, IDS } from '../../gallery/threads/scenario';
 import { HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
+import { reviewSettings } from './git-settings';
 
 const longLine = 'segment/'.repeat(70);
 const patch = '@@ -1 +1 @@\n-old marker\n+new code\n@@ -50 +50 @@\n-old\n+' + longLine + 'marker\n';
@@ -122,6 +123,14 @@ for (const width of [1280, 900]) {
         await search(panel);
       });
     }
+  });
+}
+
+for (const [width, theme] of [[900, 'light'], [1280, 'dark']] as const) {
+  test('Review Git settings before commit without granting trust in ' + theme, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: width === 900 ? 600 : 800 });
+    const panel = await openChanges(page, theme);
+    await reviewSettings(page, panel, info);
   });
 }
 
