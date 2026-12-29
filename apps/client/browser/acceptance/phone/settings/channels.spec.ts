@@ -32,6 +32,23 @@ async function reachable(control: Locator) {
   })).toEqual({ fits: true, hit: true, touch: true });
 }
 
+async function checkAddContent(add: Locator) {
+  const content = await add.evaluate(node => {
+    const button = node.getBoundingClientRect();
+    const icon = node.querySelector('svg');
+    const label = node.querySelector('span');
+    if (!icon || !label) throw new Error('Missing Add channel icon or label');
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    const lines = Array.from(range.getClientRects());
+    const outside = [icon.getBoundingClientRect(), ...lines].filter(rect =>
+      rect.left < button.left || rect.right > button.right || rect.top < button.top || rect.bottom > button.bottom);
+    return { lines: lines.length, outside: outside.map(rect => rect.toJSON()) };
+  });
+  expect(content.lines).toBeGreaterThan(0);
+  expect(content.outside).toEqual([]);
+}
+
 async function revealLabels(add: Locator, first: Locator) {
   const page = add.page();
   const heading = first.locator('.head');
@@ -50,8 +67,10 @@ async function revealLabels(add: Locator, first: Locator) {
   }
   await expect.poll(clearance).toBeGreaterThanOrEqual(0);
   await reachable(add);
-  await checkLabel(first.getByText('ops-webhook', { exact: true }));
-  await checkLabel(first.getByText('Webhook', { exact: true }));
+  const name = await checkLabel(first.getByText('ops-webhook', { exact: true }));
+  const kind = await checkLabel(first.getByText('Webhook', { exact: true }));
+  expect(name.length).toBeLessThanOrEqual(2);
+  expect(Math.min(...kind.map(line => line.top))).toBeGreaterThanOrEqual(Math.max(...name.map(line => line.bottom)));
 }
 
 async function checkLabel(label: Locator) {
@@ -63,11 +82,12 @@ async function checkLabel(label: Locator) {
     return Array.from(text.getClientRects(), line => {
       const hit = document.elementFromPoint(line.left + line.width / 2, line.top + line.height / 2);
       const visible = node.contains(hit) && nav !== undefined && line.bottom <= nav.top;
-      return { visible, navTop: nav?.top, bounds: line.toJSON(), hit: hit?.tagName, style: hit?.className };
+      return { visible, top: line.top, bottom: line.bottom, navTop: nav?.top, bounds: line.toJSON(), hit: hit?.tagName, style: hit?.className };
     });
   });
   expect(lines.length).toBeGreaterThan(0);
   expect(lines.filter(line => !line.visible)).toEqual([]);
+  return lines;
 }
 
 test('R-096: phone Channels stay in place and keep focus when the list arrives at double text', async ({ page, watch }, info) => {
@@ -117,6 +137,8 @@ test('R-096: phone Channels stay in place and keep focus when the list arrives a
   await expect(skeleton).toHaveCount(0);
   expect([await position(channels), await position(add)]).toEqual(before);
   await reachable(add);
+  await page.screenshot({ path: info.outputPath('loaded-before-scroll.png'), scale: 'css' });
+  await checkAddContent(add);
   await revealLabels(add, list.getByRole('listitem').first());
   await page.screenshot({ path: info.outputPath('loaded.png'), scale: 'css' });
   const tab = info.project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';

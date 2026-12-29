@@ -107,7 +107,9 @@
     {#snippet label()}
       <h3>Channels</h3>
     {/snippet}
-    <FormButton tabindex={0} tone="ghost" icon="carbon:add" data-add onclick={() => { editing = { channel: null }; }}>Add channel</FormButton>
+    <FormButton tabindex={0} tone="ghost" icon="carbon:add" reflow data-add onclick={() => { editing = { channel: null }; }}>
+      <span>Add channel</span>
+    </FormButton>
   </SettingRow>
   <div class="stack" aria-busy={loading}>
     {#if loadFailed}
