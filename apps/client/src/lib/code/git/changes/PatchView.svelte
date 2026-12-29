@@ -1,10 +1,12 @@
 <script lang="ts">
   import '../git.css';
+  import '$lib/code/syntax/palette.css';
   import type { Snippet } from 'svelte';
   import type { Side } from '$lib/agent-threads/workspace/comments';
   import type { PatchMatch } from './find';
   import { readPatch } from './patch';
   import { hunkContexts } from './hunk-context';
+  import { patchColours, sliceInk, type Colours, type Ink } from './syntax/colours';
 
   interface Props {
     /** Keep the same heading mounted when collapsing the file so keyboard focus survives. */
@@ -28,12 +30,27 @@
   const hunkCount = $derived(view?.lines.filter((line) => line.kind === 'hunk').length ?? 0);
   let tools = $state<HTMLDivElement>();
   let region = $state<HTMLDivElement>();
+  let colours = $state.raw<Colours>();
   let selected = $state<{ path: string; patch: string | undefined; index: number }>();
   const current = $derived(selected?.path === path && selected.patch === patch ? selected.index : 0);
 
   // Collapsing removes the rows but keeps the file button mounted for keyboard focus.
   $effect(() => {
     if (!open) selected = undefined;
+  });
+
+  $effect(() => {
+    colours = undefined;
+    if (!open || !view) return;
+    let stale = false;
+    void patchColours(path, view.lines, () => stale).then(result => {
+      if (stale || !result || !region) return;
+      // Replacing literal text with spans would discard a selection made while loading.
+      const selection = document.getSelection();
+      if (selection && !selection.isCollapsed && selection.rangeCount > 0 && selection.getRangeAt(0).intersectsNode(region)) return;
+      colours = result;
+    });
+    return () => { stale = true; };
   });
 
   function stepHunk(direction: -1 | 1): void {
@@ -56,8 +73,22 @@
   }
 </script>
 
+{#snippet coloured(tokens: readonly Ink[])}
+  {#each tokens as token, i (i)}<span style:color={token.color}>{token.content}</span>{/each}
+{/snippet}
+
 {#snippet textOf(text: string, row: number)}
-  {#if match?.row === row}{text.slice(0, match.start)}<mark data-patch-match>{text.slice(match.start, match.end)}</mark>{text.slice(match.end)}{:else}{text}{/if}
+  {@const tokens = colours?.get(row)}
+  {#if match?.row === row}
+    {@const source = tokens ?? [{ content: text }]}
+    {@const before = sliceInk(source, 0, match.start)}
+    {@const after = sliceInk(source, match.end, text.length)}
+    {@render coloured(before)}<mark data-patch-match>{text.slice(match.start, match.end)}</mark>{@render coloured(after)}
+  {:else if tokens}
+    {@render coloured(tokens)}
+  {:else}
+    {text}
+  {/if}
 {/snippet}
 
 {#snippet coordinate(side: Side, number: number | undefined)}
@@ -89,7 +120,7 @@
 {:else if view !== undefined}
   <!-- The view scrolls, so the keyboard must reach it. -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-  <div class="patch" class:wrap role="region" aria-label="Diff of {path}" tabindex="0" bind:this={region}>
+  <div class="patch syntax" class:wrap role="region" aria-label="Diff of {path}" tabindex="0" bind:this={region}>
     <table>
       <tbody>
         {#each view.lines as line, index (index)}
