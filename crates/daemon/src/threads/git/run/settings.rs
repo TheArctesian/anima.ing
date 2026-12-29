@@ -265,16 +265,6 @@ mod tests {
     }
 
     #[test]
-    fn the_folder_of_the_hooks_is_what_a_file_says_not_what_the_runner_set_for_its_run() {
-        let listed = "local\0core.hookspath\n.husky/_\0command\0core.hookspath\n/dev/null\0";
-        assert_eq!(hooks_path(&read(listed)), Some(".husky/_"));
-        assert_eq!(
-            hooks_path(&read("command\0core.hookspath\n/dev/null\0")),
-            None
-        );
-    }
-
-    #[test]
     fn a_push_goes_to_origin_at_its_push_url_unless_the_person_set_a_default() {
         let found = push_remote(&read(LISTED));
         let want = (

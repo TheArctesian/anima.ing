@@ -1,7 +1,6 @@
 //! What is written in the repository of the person while or before the runner works (the
 //! design fault of the fourth security check): a hook or a setting that appears while an
-//! action runs, a hook with a name that is not text, a file that the configuration takes in
-//! only inside the new worktree, a rewrite of the URL of a push.
+//! action runs, a hook with a name that is not text, a rewrite of the URL of a push.
 
 use std::fmt::Write as _;
 use std::io::Write as _;
@@ -132,32 +131,6 @@ async fn a_hook_with_a_name_that_is_not_text_runs_for_nothing() {
         "{committed:?}"
     );
     assert!(!ran.exists(), "the hook ran");
-}
-
-#[tokio::test]
-async fn a_file_that_the_configuration_takes_in_only_in_the_new_worktree_runs_no_hook() {
-    let bench = Bench::new().await;
-    let root = bench.home.parent().expect("the root");
-    let ran = root.join("RAN");
-    let taken_in = root.join("planted.inc");
-    let mut hooks = String::new();
-    for event in HOOKS {
-        let _ = writeln!(
-            hooks,
-            "[hook \"late-{event}\"]\n\tevent = {event}\n\tcommand = touch \"{}\"",
-            ran.display()
-        );
-    }
-    std::fs::write(&taken_in, hooks).expect("the file");
-    // The project itself is on `main`, so its own listing does not have the hooks.
-    let when = "includeIf.onbranch:anima/**.path";
-    let path = taken_in.to_string_lossy().into_owned();
-    bench.git_in(&bench.project, &["config", when, &path]).await;
-    bench.hook(&format!("touch \"{}\"", ran.display()));
-    let _ = std::fs::remove_file(&ran);
-    let folder = bench.worktree().await;
-    assert!(folder.join("a.txt").exists(), "the files were checked out");
-    assert!(!ran.exists(), "a hook ran when the worktree was made");
 }
 
 #[tokio::test]

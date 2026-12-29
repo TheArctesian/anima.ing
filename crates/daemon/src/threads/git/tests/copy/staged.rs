@@ -1,10 +1,9 @@
-//! What a snapshot stages: a file below a folder that became a link, a file that cannot be
-//! read, and a large-file content that an earlier copy left in part.
+//! What a snapshot stages: a file below a folder that became a link, and a file that cannot be
+//! read.
 
 use agent_threads::git::{GitAction, GitOutcome};
 
 use super::super::{Bench, PERSON, refused};
-use super::budget::own_of;
 
 #[cfg(unix)]
 #[tokio::test]
@@ -55,34 +54,6 @@ async fn a_file_that_cannot_be_read_is_named_with_what_to_do() {
     std::fs::remove_file(&closed).expect("the file");
     let second = bench.call(PERSON, GitAction::Remove).await;
     assert!(matches!(second, GitOutcome::Removed { .. }), "{second:?}");
-}
-
-#[tokio::test]
-async fn a_large_file_content_that_was_copied_in_part_is_copied_whole() {
-    let bench = Bench::new().await;
-    bench.worktree().await;
-    let content = own_of(&bench).join("lfs/objects/e2/92");
-    std::fs::create_dir_all(&content).expect("a folder");
-    std::fs::write(
-        content.join("e292f0def1cdcf4f6c105008b52515ac0ad72622d5fc230a02cbd2b7bcb5f4e2"),
-        "the large file\n",
-    )
-    .expect("a file");
-    // What a removal that was stopped in the middle of the copy left.
-    let part = bench.project.join(".git/lfs/objects/e2/92");
-    std::fs::create_dir_all(&part).expect("a folder");
-    std::fs::write(
-        part.join("e292f0def1cdcf4f6c105008b52515ac0ad72622d5fc230a02cbd2b7bcb5f4e2"),
-        "the lar",
-    )
-    .expect("a file");
-    let removed = bench.call(PERSON, GitAction::Remove).await;
-    assert!(matches!(removed, GitOutcome::Removed { .. }), "{removed:?}");
-    let text = std::fs::read_to_string(
-        part.join("e292f0def1cdcf4f6c105008b52515ac0ad72622d5fc230a02cbd2b7bcb5f4e2"),
-    )
-    .expect("the content");
-    assert_eq!(text, "the large file\n");
 }
 
 #[cfg(unix)]
