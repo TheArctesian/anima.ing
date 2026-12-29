@@ -275,6 +275,7 @@
 
 <style>
   .inbox {
+    container: thread-inbox / inline-size;
     display: flex;
     flex: 1;
     flex-direction: column;

@@ -38,6 +38,9 @@ test('TH180: clear a populated 208px desktop inbox search at 200% text', async (
   await expect.poll(() => inbox.evaluate(node => node.getBoundingClientRect().width)).toBe(208);
   await field.fill('gates');
   await expect(inbox.getByRole('option', { name: /gates run stop/ })).toBeVisible();
+  const title = inbox.getByRole('option', { name: /gates run stop/ }).locator('.title');
+  await expect(title).toBeVisible();
+  expect(await title.evaluate(node => node.clientWidth)).toBeGreaterThan(100);
   await expect(field).toHaveValue('gates');
   await expect(field).toHaveAttribute('aria-expanded', 'true');
   await page.keyboard.press(info.project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');

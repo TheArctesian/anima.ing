@@ -117,6 +117,17 @@
     white-space: nowrap;
   }
 
+  @container thread-inbox (inline-size < 14rem) {
+    .hits { padding-inline: var(--space-1); }
+    li {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 0;
+      padding-inline: var(--space-1);
+    }
+    .title { grid-area: 2 / 1 / 3 / -1; }
+  }
+
   .none {
     margin: 0;
     padding: var(--space-6) var(--space-2);
