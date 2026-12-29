@@ -85,20 +85,21 @@ async function captureReturnFocus(control: Locator, name: string) {
   await control.page().screenshot({ path: test.info().outputPath(name), animations: 'disabled', scale: 'css' });
 }
 
-async function returnHome(back: Locator) {
+async function scrollStep(back: Locator, key: 'Home' | 'ArrowDown') {
   const start = await back.evaluate(node => node.getBoundingClientRect().top);
-  await back.page().keyboard.press('Home');
+  await back.page().keyboard.press(key);
   // The focused control can cross the viewport while the browser is still scrolling.
-  await expect.poll(() => back.evaluate(async (node, before) => {
+  await expect.poll(() => back.evaluate(async (node, { before, upward }) => {
     const top = node.getBoundingClientRect().top;
     const y = window.scrollY;
-    if (top <= before) return false;
+    if (upward ? top <= before : top >= before) return false;
     for (let frame = 0; frame < 4; frame++) {
       await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
       if (window.scrollY !== y || node.getBoundingClientRect().top !== top) return false;
     }
     return true;
-  }, start)).toBe(true);
+  }, { before: start, upward: key === 'Home' }), { intervals: [50] }).toBe(true);
+  await expect(back).toBeFocused();
   const position = await back.evaluate(node => {
     const nav = document.querySelector('#main-nav');
     if (!nav) throw new Error('Missing phone navigation');
@@ -114,7 +115,16 @@ async function returnHome(back: Locator) {
   });
   expect(position.bottomGap).toBeLessThanOrEqual(1);
   expect(position.hit).toBe(true);
-  expect(position.clearance).toBeGreaterThanOrEqual(0);
+  return position.clearance;
+}
+
+async function revealBack(back: Locator) {
+  // At double text size the summary above Back can fill the entire viewport after Home.
+  let clearance = await scrollStep(back, 'Home');
+  for (let step = 0; step < 8 && clearance < 0; step++) {
+    clearance = await scrollStep(back, 'ArrowDown');
+  }
+  expect(clearance).toBeGreaterThanOrEqual(0);
 }
 
 async function checkOverviewKeyboard(page: Page, summary: Locator, screenshot: string) {
@@ -135,7 +145,7 @@ async function checkOverviewKeyboard(page: Page, summary: Locator, screenshot: s
   await expect(reading).toBeVisible();
   await revealReading(page, reading);
   await page.screenshot({ path: screenshot, animations: 'disabled', scale: 'css' });
-  await returnHome(back);
+  await revealBack(back);
   await captureReturnFocus(back, 'overview-back.png');
   await page.keyboard.press('Enter');
   await captureReturnFocus(full, 'inspector-return.png');
