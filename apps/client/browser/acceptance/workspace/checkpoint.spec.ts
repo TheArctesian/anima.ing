@@ -4,6 +4,7 @@ import { installDesktopShell } from '../../gallery/threads/desktop-shell';
 import { EVERY_STATE, IDS } from '../../gallery/threads/scenario';
 import { HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
+import { expectRestoreRows, installRestorePreview } from './restore-preview';
 
 const longLine = 'segment/'.repeat(70);
 const patch = '@@ -1 +1 @@\n-old marker\n+new code\n@@ -50 +50 @@\n-old\n+' + longLine + 'marker\n';
@@ -238,3 +239,36 @@ test('Reopening a collapsed file restarts keyboard navigation at the first visib
   await expect(next).toBeFocused();
   await expect(diff.getByText('new end', { exact: true })).toBeInViewport();
 });
+
+for (const theme of ['dark', 'light']) {
+  test('TC7: inspect a checkpoint restore diff by keyboard without applying it in ' + theme, async ({ page }, info) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const panel = await openChanges(page, theme);
+    const requests = await installRestorePreview(page);
+    await panel.getByRole('combobox', { name: 'Show changes of' }).selectOption('turn-1');
+    const opener = panel.getByRole('button', { name: 'Preview file restore' });
+    await opener.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Restore files', exact: true });
+    await expect(dialog.getByRole('button', { name: 'Restore these files' })).toBeEnabled();
+    await dialog.locator('summary').filter({ hasText: 'settings.ts' }).press('Enter');
+    const diff = dialog.getByRole('region', { name: 'Diff of settings.ts' });
+    await page.keyboard.press('Tab');
+    await expect(diff).toBeFocused();
+    await expectRestoreRows(diff);
+    await page.screenshot({ path: info.outputPath('restore-preview.png'), animations: 'disabled' });
+    expect(await diff.evaluate(el => el.scrollLeft)).toBe(0);
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => diff.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+    await expect(diff).toBeFocused();
+    await page.screenshot({ path: info.outputPath('restore-panned.png'), animations: 'disabled' });
+    await page.keyboard.press('ArrowLeft');
+    await expect.poll(() => diff.evaluate(el => el.scrollLeft)).toBe(0);
+    await expect(diff).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(opener).toBeFocused();
+    expect(await requests()).toEqual([
+      { call: 'git_v2', git: 'restore_files', thread: IDS.talked, repository: 'anima', restore: 'preview', turn: 1 },
+    ]);
+  });
+}
