@@ -60,13 +60,14 @@ async fn sec_002_d_9_operator_set_clears_the_addresses_its_name_was_tried_from(p
     assert!(hub.login(USERNAME, PASSWORD).await["data"]["login"]["token"].is_string());
 }
 
-async fn insert_attempt(pool: &PgPool, at: DateTime<Utc>) {
+async fn insert_attempt(pool: &PgPool, at: DateTime<Utc>, ok: bool) {
     sqlx::query(
         "insert into access.login_attempts (id, at, username, client_addr, ok) \
-         values (gen_random_uuid(), $1, 'operator', $2::inet, false)",
+         values (gen_random_uuid(), $1, 'operator', $2::inet, $3)",
     )
     .bind(at)
     .bind(CLIENT)
+    .bind(ok)
     .execute(pool)
     .await
     .unwrap();
@@ -89,8 +90,10 @@ async fn insert_token(pool: &PgPool, fill: u8, expires_at: DateTime<Utc>) {
 async fn sec_002_prune_keeps_89_days_of_attempts_and_tokens_until_their_expiry(pool: PgPool) {
     set_operator(&pool).await;
     let now = start();
-    insert_attempt(&pool, now - TimeDelta::days(90)).await;
-    insert_attempt(&pool, now - TimeDelta::days(89)).await;
+    for ok in [false, true] {
+        insert_attempt(&pool, now - TimeDelta::days(90), ok).await;
+        insert_attempt(&pool, now - TimeDelta::days(89), ok).await;
+    }
     insert_token(&pool, 1, now).await;
     insert_token(&pool, 2, now + TimeDelta::seconds(1)).await;
 
@@ -98,15 +101,16 @@ async fn sec_002_prune_keeps_89_days_of_attempts_and_tokens_until_their_expiry(p
     assert_eq!(
         pruned,
         access::Pruned {
-            attempts: 1,
+            attempts: 2,
             tokens: 1
         }
     );
-    let attempt_at: DateTime<Utc> = sqlx::query_scalar("select at from access.login_attempts")
-        .fetch_one(&pool)
-        .await
-        .unwrap();
-    assert_eq!(attempt_at, now - TimeDelta::days(89));
+    let attempts_at: Vec<DateTime<Utc>> =
+        sqlx::query_scalar("select at from access.login_attempts")
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+    assert_eq!(attempts_at, [now - TimeDelta::days(89); 2]);
     let token_expiry: DateTime<Utc> =
         sqlx::query_scalar("select expires_at from access.api_tokens")
             .fetch_one(&pool)
@@ -138,7 +142,7 @@ async fn sec_002_d_8_failures_older_than_the_window_still_hold_a_lockout(pool: P
     let now = start();
     // The fifth failure is 12 minutes ago: the store looks past the 15-minute window for the first two.
     for minutes in [20, 18, 16, 14, 12] {
-        insert_attempt(&pool, now - TimeDelta::minutes(minutes)).await;
+        insert_attempt(&pool, now - TimeDelta::minutes(minutes), false).await;
     }
     let hub = Hub::new(&pool, now);
     assert_eq!(
