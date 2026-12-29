@@ -104,6 +104,10 @@ test('Side Chat moves focus to Cancel when the focused confirmation expires', as
   await opener.press('Enter');
   await expect(preview.locator('pre')).toHaveText(sideReply);
   await expect(preview.getByRole('heading')).toBeFocused();
+  // Tab can scroll a clipped action into view. Check the stacked pane before moving focus.
+  await page.screenshot({ path: test.info().outputPath('initial-preview.png') });
+  await expectPreviewAction(cancel);
+  await expectPreviewAction(confirm);
   await page.keyboard.press('Tab');
   await expect(cancel).toBeFocused();
   await page.keyboard.press('Tab');
@@ -131,6 +135,16 @@ test('Side Chat moves focus to Cancel when the focused confirmation expires', as
   await expect(parentDraft).toHaveText('Unsent parent draft');
   await expect(childDraft).toHaveText('Keep my question');
 });
+
+async function expectPreviewAction(control: Locator) {
+  await expect(control).toBeEnabled();
+  await expect(control).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => control.evaluate(button => {
+    const { left, top, width, height, bottom } = button.getBoundingClientRect();
+    return [top + 2, top + height / 2, bottom - 2].every(y =>
+      button.contains(document.elementFromPoint(left + width / 2, y)));
+  })).toBe(true);
+}
 
 async function evictReply(page: Page) {
   // Keep the child open while new entries move the quoted reply out of live history.
