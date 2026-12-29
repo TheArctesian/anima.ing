@@ -1,4 +1,4 @@
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../../../test-hub';
 import { installDesktopShell } from '../../../gallery/threads/desktop-shell';
 import { EVERY_STATE } from '../../../gallery/threads/scenario';
@@ -18,6 +18,30 @@ async function checkTarget(button: Locator) {
   });
   expect(target.size).toBeGreaterThanOrEqual(24);
   expect(target.hits).toEqual([true, true, true]);
+}
+
+async function checkDock(page: Page, inbox: Locator) {
+  const modes = page.getByRole('group', { name: 'Code and Chat modes' });
+  const toggle = page.getByRole('button', { name: /^Toggle the thread list/ });
+  const limits = inbox.getByRole('button', { name: /^Limits:/ });
+  const archived = inbox.getByRole('button', { name: 'Archived (2)' });
+  await expect(limits).toContainText('82 %');
+  const edge = await inbox.evaluate(node => node.getBoundingClientRect().right);
+  for (const item of [modes, archived, limits]) {
+    expect(await item.evaluate(node => node.getBoundingClientRect().right)).toBeLessThanOrEqual(edge);
+  }
+  for (const action of [toggle, modes.getByRole('button', { name: 'Chat mode' }),
+    modes.getByRole('button', { name: 'Code mode' }), archived, limits]) {
+    await checkTarget(action);
+  }
+  const lines = await limits.evaluate(button => {
+    const label = button.querySelector('span');
+    if (!label) throw new Error('Missing limit percentage');
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    return range.getClientRects().length;
+  });
+  expect(lines).toBe(1);
 }
 
 async function checkCard(card: Locator) {
@@ -59,6 +83,7 @@ test('TH180: clear a populated 208px desktop inbox search at 200% text', async (
   });
   // The stored track includes the trailing border, while computed width measures the content.
   await expect.poll(() => inbox.evaluate(node => node.getBoundingClientRect().width)).toBe(208);
+  await checkDock(page, inbox);
   await field.fill('gates');
   await expect(inbox.getByRole('option', { name: /gates run stop/ })).toBeVisible();
   const title = inbox.getByRole('option', { name: /gates run stop/ }).locator('.title');

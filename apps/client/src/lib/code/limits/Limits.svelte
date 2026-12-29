@@ -97,7 +97,7 @@
       onclick={toggle}
       {@attach press()}
     >
-      <CodeIcon name="chart-no-axes-column" /><span>{nearestWords(nearest.limit)}</span>
+      <CodeIcon name="chart-no-axes-column" /><span class:percent={!nearest.limit.reached}>{nearestWords(nearest.limit)}</span>
     </button>
   </Tooltip>
 {/if}
@@ -142,6 +142,12 @@
     font-size: var(--code-text-meta);
     font-variant-numeric: tabular-nums;
     cursor: pointer;
+  }
+
+  .percent { white-space: nowrap; }
+
+  @container thread-inbox (inline-size < 14em) {
+    .trigger { padding-inline: min(var(--space-1), 4px); }
   }
 
   .trigger.high {
