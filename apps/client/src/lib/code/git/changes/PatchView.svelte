@@ -261,9 +261,19 @@
     user-select: text;
   }
 
+  /* Keep the change tint in the gutter. The shared syntax palette needs a
+     neutral surface, especially for comments and keywords on Nord. */
+  .added .number, .removed .number {
+    color: var(--text);
+  }
+
+  .text, .sign {
+    background: var(--surface-base);
+  }
+
   mark {
     color: var(--surface-base);
-    background: var(--status-warning);
+    background: var(--status-warning-text);
   }
 
   .added {
