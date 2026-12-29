@@ -67,3 +67,5 @@
 
 - Compared: `7954b36aff83af8aedb52bd7c6130653248f16fe` (2026-12-28, DS-11). Rechecked project cards after the accessibility change in WebKit at 1280, 390 and doubled 320 px. The project link stays on a readable line, followed by its repository. At the narrowest width the status and caption wrap before reaching the right edge. Checked separate scrolled captures of the chart and repository area. No changes to the workspace rail or history view.
 - Compared: `74c2b8e483bb2f5621077b7ae8fc6c53cc73f150` (2026-12-28, IT-3), by source, after a merge of the running batch of `dev`. The files that changed after the line above are those of this branch, compared in its own lines above. The batch changed none of them, and the screens that it changed have their own lines.
+
+- Compared: `65305319bce8f4bef10c9ef6a3bc7382d5170584` (2026-12-29, HM-T70), by source. The change is in the dialog that opens after "Enroll another device": a choice between the app and the command line, drawn in [computer-install](../computer-install/index.html). This mockup does not draw that dialog, and the page around it is the same.
