@@ -20,6 +20,29 @@ async function checkTarget(button: Locator) {
   expect(target.hits).toEqual([true, true, true]);
 }
 
+async function checkCard(card: Locator) {
+  const title = card.locator('.title');
+  const stamp = card.locator('.slot');
+  await expect(title).toBeInViewport({ ratio: 1 });
+  await expect(stamp).toBeInViewport({ ratio: 1 });
+  await expect(stamp).toHaveCSS('opacity', '1');
+  await expect(stamp).toHaveText(/\S/);
+  expect(await title.evaluate(node => node.clientWidth)).toBeGreaterThan(100);
+  const layout = await card.evaluate(button => {
+    const node = button.querySelector('.slot');
+    const heading = button.querySelector('.title')?.getBoundingClientRect();
+    if (!node || !heading) throw new Error('Missing card timestamp or title');
+    const bounds = node.getBoundingClientRect();
+    const row = button.getBoundingClientRect();
+    return {
+      inside: bounds.left >= row.left && bounds.right <= row.right,
+      complete: node.scrollWidth <= node.clientWidth + 1,
+      separate: bounds.bottom <= heading.top,
+    };
+  });
+  expect(layout).toEqual({ inside: true, complete: true, separate: true });
+}
+
 test('TH180: clear a populated 208px desktop inbox search at 200% text', async ({ context, page, watch }, info) => {
   await installDesktopShell(context, EVERY_STATE);
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -62,6 +85,8 @@ test('TH180: clear a populated 208px desktop inbox search at 200% text', async (
   await expect(field).toHaveValue('');
   await expect(field).toHaveAttribute('aria-expanded', 'false');
   await expect(clear).toHaveCount(0);
+  await checkCard(inbox.getByRole('button', { name: /Why does the gates run stop at limits/ }).first());
+  await checkCard(inbox.getByRole('button', { name: /Group the accounts on Agent usage/ }).first());
   await page.screenshot({ path: info.outputPath('minimum-cleared.png'), animations: 'disabled', scale: 'css' });
   expect(watch.pageErrors).toEqual([]);
 });
