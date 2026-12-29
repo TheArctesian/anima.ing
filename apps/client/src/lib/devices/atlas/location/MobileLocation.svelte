@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
+  import Icon from '$lib/icons/Icon.svelte';
   import { useHub } from '$lib/hub/context';
   import { currentMobileHost } from '$lib/metrics/mobile/report';
   import { comparable } from '$lib/hosted/this-computer';
@@ -11,7 +12,7 @@
   const hub = useHub();
   let host = $state<string | null>(null);
   let revoked = $state(false);
-  let status: HTMLParagraphElement | undefined;
+  let status = $state<HTMLParagraphElement>();
   const current = $derived(currentComputerId(devices, host));
   onMount(() => {
     void currentMobileHost(hub).then((address) => { if (address) host = comparable(address); }).catch(() => undefined);
@@ -35,6 +36,7 @@
     {#if current || reporter.device}
       <label>
         <input type="checkbox" checked={reporter.device !== null} onchange={change} aria-describedby="location-status" />
+        <span class="tick" aria-hidden="true"><Icon name="carbon:checkmark" size="sm" /></span>
         <span>Share this device’s precise location with the hub including in the background</span>
       </label>
     {/if}
@@ -57,6 +59,30 @@
     align-items: center;
     min-block-size: var(--target-min-touch);
     cursor: pointer;
+  }
+
+  input, .tick {
+    grid-area: 1 / 1;
+    justify-self: center;
+  }
+
+  .tick {
+    display: none;
+    pointer-events: none;
+    color: var(--on-accent);
+  }
+
+  /* Keep the native control in forced colours and use the paired theme inks elsewhere. */
+  @media (forced-colors: none) {
+    input:checked {
+      appearance: none;
+      border-radius: var(--radius-sm);
+      background: var(--accent);
+    }
+
+    input:checked + .tick {
+      display: inline-flex;
+    }
   }
 
   input {
