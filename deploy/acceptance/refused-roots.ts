@@ -5,7 +5,7 @@
  * with the VPN roots (VP-7, VP-10) and without the recording roots (R-113).
  */
 export const REFUSED_ROOTS: readonly string[] = [
-  "connectCloudAccount", "disconnectCloudAccount", "setCloudAccountLimits", "setCloudServerEnd",
+  "answerAgentTerms", "connectCloudAccount", "disconnectCloudAccount", "setCloudAccountLimits", "setCloudServerEnd",
   "importCloudServer", "forgetCloudServer",
   "libraryLookup", "libraryConnections", "libraryIncoming", "libraryFilms", "libraryRegions", "librarySearch",
   "manageLibraryConnection", "correctLibraryRegion", "saveLibraryFilm", "libraryImportLinks", "libraryBooks", "libraryNotes",
@@ -133,6 +133,9 @@ export const REFUSED_ROOTS: readonly string[] = [
   "setBotAskers",
   "hubAgentSignIns",
   "removeHubAgentSignIn",
+  // The hub signs in to a vendor with the person at the page of that vendor (IT-3, R-771).
+  "hubAgentSignIn",
+  "replyHubAgentSignIn",
   // The copy of a sign-in from a node and the nodes that can give one: a person only (R-770).
   "copyAgentSignInToHub",
   "agentSignInSources",
@@ -180,6 +183,9 @@ export const PERMISSION_GATED_ROOTS: readonly string[] = [
   "createCloudServer",
   "deleteCloudServer",
 ];
+
+/** The refused roots that are subscriptions. The hub refuses them by name before it looks at the kind of operation. */
+export const SUBSCRIPTION_ROOTS: readonly string[] = ["hubAgentSignIn"];
 
 export const QUERY_ROOTS: readonly string[] = [
   "cloudAccounts", "cloudAccountOptions", "cloudServers", "cloudFoundServers",

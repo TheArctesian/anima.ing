@@ -66,7 +66,7 @@
       {#if group.status === 'failed'}<span class="summary problem">{group.problem}</span>{/if}
     </th>
   </tr>
-  {#if store.view === 'applications'}<InstallRows rows={visibleInstalls(store.installs, inventory, group.id)} logs={store.logs} onlog={(id) => void store.toggleLog(id)} ondismiss={(id) => { store.dismiss(id); }} />{/if}
+  {#if store.view === 'applications'}<InstallRows fleet={routes !== undefined} rows={visibleInstalls(store.installs, inventory, group.id)} logs={store.logs} onlog={(id) => void store.toggleLog(id)} ondismiss={(id) => { store.dismiss(id); }} />{/if}
 {/snippet}
 
 {#snippet inventoryRow(group: PlaceGroup, row: ApplicationRow)}
@@ -212,6 +212,10 @@
   thead th:nth-child(4) {
     inline-size: calc(var(--control-lg) * 4 + var(--space-6));
   }
+
+  /* Keep the last divider clear of the viewport when scrolling to a row
+     with a fractional height. This leaves the table density unchanged. */
+  tr:not(.group) { scroll-margin-block-end: var(--space-2); }
 
   .action { text-align: end; }
 

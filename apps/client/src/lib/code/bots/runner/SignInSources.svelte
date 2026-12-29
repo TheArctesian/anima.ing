@@ -34,9 +34,9 @@
 <!-- The chooser of the node from which the hub copies the sign-in of a program (THR-264, K8 Section 14, R-770). -->
 <div class="sources">
   {#if sources !== null && choices.length === 0}
-    <span>No node reports {name} yet. Sign in to {name} on a node that runs the Anima daemon.</span>
+    <span>You can also copy a sign-in from a computer. No node reports {name} yet: sign in to {name} on a node that runs the Anima daemon.</span>
   {:else}
-    <span>Copy it from a node where you are signed in to {name}:</span>
+    <span>Or copy the sign-in from a node where you are signed in to {name}:</span>
     <ul>
       {#each choices as choice (choice.device)}
         <li class:off={!choice.enabled}>
@@ -91,12 +91,12 @@
 
   li.off .node,
   .reason {
-    color: var(--code-quiet-text);
+    color: var(--text-secondary);
   }
 
   .reason {
     grid-column: 1;
-    font-size: var(--code-text-meta);
+    font-size: var(--text-sm);
   }
 
   li :global(button) {
@@ -107,6 +107,6 @@
   .problem {
     margin: 0;
     color: var(--status-down-text);
-    font-size: var(--code-text-meta);
+    font-size: var(--text-sm);
   }
 </style>

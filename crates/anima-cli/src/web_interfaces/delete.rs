@@ -1,7 +1,7 @@
 use super::documents::{WebDelete, web_delete};
 use crate::failure::Failure;
 use crate::invocation::Invocation;
-use crate::output::Table;
+use crate::output::{Phrase, Table};
 
 #[derive(Debug, clap::Args)]
 pub struct DeleteArgs {
@@ -16,8 +16,10 @@ impl DeleteArgs {
     /// [`Failure::Usage`] when it cannot ask; the hub's refusal.
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         let hub = invocation.hub()?;
-        let question = format!("Delete the web interface {}?", self.id);
-        invocation.prompter.confirm(&question)?;
+        let question = Phrase::from("Delete the web interface ")
+            .strong(&self.id)
+            .plain("?");
+        invocation.prompter.confirm(question)?;
         let answer = hub
             .run::<WebDelete>(web_delete::Variables { id: self.id })
             .await?;

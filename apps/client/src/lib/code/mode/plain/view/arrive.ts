@@ -33,3 +33,14 @@ export function rise(lane: HTMLElement, top: number): void {
   const box = bubble.getBoundingClientRect();
   if (box.top < top) play(bubble, new DOMRect(box.left, top, box.width, box.height));
 }
+
+/** Only measure while the new-chat greeting is mounted. Its padding includes the gap above the card. */
+export function fitGreeting(heading: HTMLElement, lane: HTMLElement | undefined): (() => void) | undefined {
+  if (!lane || typeof ResizeObserver !== 'function') return;
+  const measure = () => heading.toggleAttribute('data-crowded', heading.offsetHeight >= lane.clientHeight);
+  const sizes = new ResizeObserver(measure);
+  sizes.observe(lane);
+  sizes.observe(heading);
+  measure();
+  return () => sizes.disconnect();
+}

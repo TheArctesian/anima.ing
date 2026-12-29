@@ -1,9 +1,13 @@
 <script lang="ts">
+  import { highlight } from '$lib/code/syntax/highlight';
+  import '$lib/code/syntax/palette.css';
+  import { baseName, fileExtension } from '../kinds';
   import { centredTop, clampLine, sourceLines } from './lines';
 
   interface Props {
     /** The text of the file. It is not trusted: each line is set as text, never as markup. */
     text: string;
+    path?: string;
     /** Long lines wrap; else the view scrolls sideways. */
     wrap?: boolean;
     /** The line to show: it gets a tint and comes to the centre. It is held to the lines of the file. */
@@ -12,10 +16,10 @@
     reveal?: number;
   }
 
-  const { text, wrap = false, line, reveal = 0 }: Props = $props();
+  const { text, path = '', wrap = false, line, reveal = 0 }: Props = $props();
   let scroller = $state<HTMLElement>();
   let code = $state<HTMLElement>();
-  const lines = $derived(sourceLines(text));
+  const source = $derived({ rows: sourceLines(text), path });
 
   /**
    * The lines are built in one pass with the DOM, one plain element for each line and no component: a file of 1 MB
@@ -47,24 +51,52 @@
     if (scroller !== undefined) scroller.scrollTop = centredTop({ top: row.offsetTop, height: row.offsetHeight }, scroller.clientHeight);
   }
 
+  // Keep the original rows, including their gutter, reveal marker and empty-line breaks.
+  async function colour(node: HTMLElement, content: string, file: string, stale: () => boolean): Promise<void> {
+    const language = baseName(file).toLowerCase() === 'dockerfile' ? 'dockerfile' : fileExtension(file);
+    const tokens = await highlight(content, language);
+    if (stale() || !tokens) return;
+    const selection = document.getSelection();
+    if (selection && !selection.isCollapsed && selection.rangeCount > 0 && selection.getRangeAt(0).intersectsNode(node)) return;
+    tokens.forEach((line, index) => {
+      const row = node.children[index];
+      if (!row || !line.length || row.firstElementChild?.tagName === 'BR') return;
+      const parts = document.createDocumentFragment();
+      for (const token of line) {
+        if (!token.color) parts.append(token.content);
+        else {
+          const span = document.createElement('span');
+          span.style.color = token.color;
+          span.textContent = token.content;
+          parts.append(span);
+        }
+      }
+      row.replaceChildren(parts);
+    });
+  }
+
   $effect(() => {
-    if (code !== undefined) fill(code, lines);
+    if (code === undefined) return;
+    fill(code, source.rows);
+    let stale = false;
+    void colour(code, text.includes('\r') ? source.rows.join('\n') : text, source.path, () => stale);
+    return () => { stale = true; };
   });
 
   // After the lines: a new text, a new line or the same line asked again shows the line.
   $effect(() => {
-    void lines;
+    void source;
     void reveal;
     if (code !== undefined) show(code, line);
   });
 </script>
 
 <!--
-  The source of a file, read-only (report 05, Sections 3.7 and 3.8): plain text with line numbers, wrap on or off, and
-  "go to line". No syntax colours and no editing here: both wait for the decision on the editor library.
+  The source of a file, read-only (report 05, Sections 3.7 and 3.8): selectable text with line numbers, wrap on or off, and
+  "go to line". Plain text remains available while the grammar loads.
 -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex (a region that scrolls takes the focus, so the keys can scroll it) -->
-<div class="source" role="region" aria-label="File contents" tabindex="0" bind:this={scroller}>
+<div class="source syntax" role="region" aria-label="File contents" tabindex="0" bind:this={scroller}>
   <pre class:wrap><code bind:this={code}></code></pre>
 </div>
 

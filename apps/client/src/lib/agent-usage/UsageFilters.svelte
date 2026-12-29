@@ -28,11 +28,12 @@
 
 <!-- The choices at the head of the page; each is in the address, so Back and a copied link restore them. -->
 <div class="filters" role="group" aria-label="Usage filters">
-  <!-- The two segmented choices share one row; on a phone that row scrolls sideways and the menus take the next. -->
+  <!-- Wrap the two groups separately so a date range never hides beyond the edge. -->
   <div class="choices">
   <Segmented
     label="Count"
     size="sm"
+    reflow
     options={COUNT_CHOICES}
     value={query.count}
     onchange={(value) => {
@@ -42,6 +43,7 @@
   <Segmented
     label="Days"
     size="sm"
+    reflow
     options={DAYS}
     value={String(query.days)}
     onchange={(value) => {
@@ -84,7 +86,8 @@
 
   .choices {
     display: flex;
-    flex: none;
+    flex-wrap: wrap;
+    max-inline-size: 100%;
     gap: var(--space-2) var(--space-3);
     min-inline-size: 0;
   }
@@ -96,12 +99,10 @@
 
     .choices {
       flex: 1 1 100%;
-      overflow-x: auto;
-      scrollbar-width: none;
     }
 
     .choices > :global(*) {
-      flex: none;
+      flex: 1 1 auto;
     }
   }
 </style>

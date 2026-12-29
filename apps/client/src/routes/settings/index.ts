@@ -54,7 +54,7 @@ export const SECTIONS = {
   // A function of the hub, so it shows on every platform (U7 of daemon-and-hub-update-plan.md).
   machineUpdates: { id: MACHINE_UPDATES_SECTION, title: 'Machine updates', icon: 'carbon:update-now', description: 'The daemon on each machine: releases, rollouts and automatic updates.' },
   apiKeys: { id: 'settings-api-keys', title: 'API keys', icon: 'carbon:api-key', description: "Keys for programs that call the hub's GraphQL API." },
-  integrations: { id: 'settings-integrations', title: 'Integrations', icon: 'carbon:link', description: 'Where Anima.ing reads records from. Keys stay in the hub.' },
+  integrations: { id: 'settings-integrations', title: 'Integrations', icon: 'carbon:link', description: 'The accounts that this hub uses: coding agents, GitHub and your own clouds. Keys stay in the hub.' },
   mcp: { id: 'settings-mcp', title: 'MCP', icon: 'carbon:security', description: 'What coding agents may do through anima mcp on this computer.' },
   outside: { id: 'settings-outside-connections', title: 'Outside connections', icon: 'carbon:earth', description: 'The outside service of the device map: what it receives, and whether it is on.' },
   vpn: { id: 'settings-vpn', title: 'VPN', icon: 'carbon:connect', description: 'How the hub reaches each site, and when each VPN key expires.' },

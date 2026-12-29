@@ -9,16 +9,18 @@
     icon: IconName;
     /** The device's Settings tab has none (D17). */
     description?: string | undefined;
+    /** The content draws its own panels, so the section draws none around it. */
+    open?: boolean;
     children: Snippet;
   }
 
-  const { id, title, icon, description, children }: Props = $props();
+  const { id, title, icon, description, open = false, children }: Props = $props();
 </script>
 
 <section aria-labelledby={id} aria-describedby={description === undefined ? undefined : `${id}-about`} data-section={id}>
   <SectionLabel text={title} {icon} level={2} {id} />
   {#if description !== undefined}<p id="{id}-about">{description}</p>{/if}
-  <div class="rows">{@render children()}</div>
+  <div class="rows" class:open>{@render children()}</div>
 </section>
 
 <style>
@@ -47,6 +49,12 @@
     background: var(--surface-raised);
     border: var(--border-thin) solid var(--border-subtle);
     border-radius: var(--radius-panel);
+  }
+
+  .rows.open {
+    padding: 0;
+    border: 0;
+    background: none;
   }
 
   .rows > :global(.row:first-child) {

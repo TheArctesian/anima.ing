@@ -41,6 +41,8 @@
   import { applyTypefaces, storedTypefaces } from '$lib/typeface/typeface';
   import { provideDesktopUpdates } from '$lib/updates/desktop.svelte';
   import WindowStrip from '$lib/code/shell/WindowStrip.svelte';
+  import TermsDialog from '$lib/code/terms/TermsDialog.svelte';
+  import { asking } from '$lib/code/terms/gate.svelte';
   import AgentUsageModal from '$lib/agent-usage/modal/AgentUsageModal.svelte';
 
   const { children: routeContent }: { children: Snippet } = $props();
@@ -158,8 +160,11 @@
 {#if shell !== null && showsSignedOutPage(page.url)}
   <!-- Before sign-in the window shows the page alone: no bar, no sessions, no hub status (NAV-009). -->
   <div class="bare">
-    <div class="drag" data-tauri-drag-region></div>
-    <WindowStrip bare />
+    {#if capabilities().overlayTitleBar}
+      <div class="drag" data-tauri-drag-region></div>
+    {:else if capabilities().framelessWindow}
+      <WindowStrip bare />
+    {/if}
     <main>{@render routeContent()}</main>
   </div>
 {:else if shell !== null}
@@ -181,8 +186,11 @@
       oncollapse={(next) => folding.toggle(next)}
     />
     <!-- On a Mac the strip above the page moves the window. -->
-    <div class="drag" data-tauri-drag-region></div>
-    <WindowStrip />
+    {#if capabilities().overlayTitleBar}
+      <div class="drag" data-tauri-drag-region></div>
+    {:else if capabilities().framelessWindow}
+      <WindowStrip />
+    {/if}
     <main data-shell-shift>
       <SessionTabs />
       <div class="stage">
@@ -203,6 +211,8 @@
     <ToastStack now={clock.current} />
     <!-- Agent usage opens over any page, from the Limits panel, the palette and a thread (AU-14). -->
     <AgentUsageModal />
+    <!-- The terms of an agent are confirmed once on each device, over the page that starts it (THR-233). -->
+    {#if asking.question}<TermsDialog question={asking.question} />{/if}
   </div>
 {:else if start.kind === 'refused'}
   <p class="refused" role="alert">{start.message}</p>
@@ -285,8 +295,19 @@
     /* The gutter of 20 px and the 6 px over the title are those of the approved mockups. */
     .shell > main {
       --page-gutter: var(--space-5);
-      padding-block-start: calc(var(--space-1) + var(--border-focus));
+      --phone-page-top: calc(var(--space-1) + var(--border-focus));
+      padding-block-start: var(--phone-page-top);
       padding-block-end: calc(var(--space-8) + var(--toast-clearance, var(--phone-bar-block-size)));
+    }
+
+    /* Mobile Code scrolls the transcript. Count the page top and the body safe inset once. */
+    .shell > main:has(:global(.mobile-code > .conversation:not(.embedded, [hidden] *, [inert] *))) {
+      --thread-clearance: var(--compact-thread-clearance, var(--space-8));
+      padding-block-end: calc(var(--thread-clearance) - var(--phone-page-top) + var(--toast-clearance, var(--phone-bar-block-size)) - var(--safe-block-end));
+    }
+
+    @media (width <= 24rem) {
+      .shell > main { --compact-thread-clearance: var(--space-3); }
     }
   }
 

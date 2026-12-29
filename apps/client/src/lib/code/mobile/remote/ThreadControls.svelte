@@ -10,6 +10,7 @@
   import { transferStatus, recoverFirst } from '../files/transfers.svelte';
   import PromptComposer from './PromptComposer.svelte';
   import CommandStatus from './CommandStatus.svelte';
+  import type { AgentPlace } from '$lib/code/terms/place';
   import QuestionAnswer from './QuestionAnswer.svelte';
   import type { RecoveryScope } from './recovery';
   import { followReceipt, watchRemote } from './receipt.svelte';
@@ -22,11 +23,13 @@
     scope: RecoveryScope;
     thread: string;
     connection: Connection;
+    /** The agent of the thread and its place, for the terms confirmation. */
+    agent?: AgentPlace | undefined;
     children: Snippet;
     transcript: Snippet;
   }
 
-  const { native = false, api, scope, thread, connection, children, transcript }: Props = $props();
+  const { native = false, api, scope, thread, connection, agent, children, transcript }: Props = $props();
   const suggestions = [
     ['Continue', 'Continue', 'pencil'],
     ['Run tests', 'Run tests', 'flask-conical'],
@@ -122,7 +125,7 @@
     const input = { thread, prompt: draft };
     const transfer = native ? upload.take(files) : undefined;
     void prompt.start((command, reentry) => submitCommand(
-      reentry, (current) => current.actions.includes('prompt'), () => api.prompt({ ...input, command }, transfer),
+      reentry, (current) => current.actions.includes('prompt'), () => api.prompt({ ...input, command }, transfer, agent),
     ));
   }
 
@@ -252,7 +255,7 @@
     {#if (!hasComposer || answers.length > 0) && endTargets.length > 0}
       <FormButton onclick={() => { sessionOpen = true; }}>Session controls</FormButton>
     {/if}
-    <CommandStatus action={prompt} label="Follow-up" offered={canPrompt} />
+    <CommandStatus action={prompt} label="Follow-up" offered={canPrompt} hasDraft={hasComposer && answers.length === 0 && draft.trim() !== ''} />
     <CommandStatus action={answer} label="Answer" offered={answers.length > 0} />
     <CommandStatus action={stop} label="Stop" offered={stopTargets.length > 0} />
   </section>
@@ -283,5 +286,8 @@
     .suggestions :global(button) { inline-size: var(--target-min-touch); min-inline-size: var(--target-min-touch); padding-inline: 0; }
   }
   .conversation-actions { grid-template-columns: minmax(0, 1fr); display: grid; gap: var(--space-2); flex-shrink: 0; padding-block-start: var(--space-2); min-inline-size: 0; }
+  @container phone-thread (inline-size < 12rem) {
+    .conversation-actions { gap: var(--space-1); padding-block-start: var(--space-1); }
+  }
   .session-menu { min-inline-size: var(--target-min-touch); min-block-size: var(--target-min-touch); padding: 0; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--text-secondary); font: inherit; font-size: var(--text-xl); cursor: pointer; }
 </style>

@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import { resolve } from '$app/paths';
   import FormButton from '$lib/forms/FormButton.svelte';
-  import Icon from '$lib/icons/Icon.svelte';
+  import StorageHeading from './StorageHeading.svelte';
   import CleanUpDialog from '../cleanup/CleanUpDialog.svelte';
   import type { CleanUpCalls } from '../cleanup/api';
   import { setupProblem } from '../readiness/observations';
+  import LoadingState from '$lib/states/LoadingState.svelte';
   import ErrorState from '$lib/states/ErrorState.svelte';
   import HostingToolbar from '../toolbar/HostingToolbar.svelte';
   import Workspace from '../workspace/Workspace.svelte';
@@ -21,7 +23,8 @@
    */
   const { store, machineDetail = false, cleanUp }: { store: VolumeStore; machineDetail?: boolean; cleanUp?: CleanUpCalls } = $props();
   let reviewing = $state<{ id: string; name: string } | null>(null);
-  const pending = $derived(store.places.some((place) => place.status === 'loading'));
+  const pending = $derived(store.places.some((place) =>
+    place.status === 'loading' && (store.machine === '' || store.machine === place.id)));
   const failed = $derived(store.places.filter((place) => place.status === 'failed').length);
 
   const groups = $derived(volumeGroups(store.places, { search: store.search, machine: store.machine, show: store.show, sort: store.sort.value }, machineDetail));
@@ -30,6 +33,29 @@
   const index = $derived(resources.findIndex((resource) => resource.row.key === key));
   const current = $derived(resources[index]);
   const withImages = $derived(!machineDetail && groups.some((group) => group.rows.some((row) => row.image)));
+  let controls: HTMLDivElement | undefined = $state();
+  const retrying = $derived(store.status === 'loading' && store.problem !== '');
+
+  // Keep a keyboard retry in the list without opening a software keyboard on touch.
+  function retry(event?: MouseEvent): void {
+    void store.load();
+    if (event?.detail === 0) void tick().then(() => controls?.querySelector<HTMLElement>('.reading')?.focus());
+  }
+
+  $effect.pre(() => {
+    if (retrying || !controls?.querySelector('.reading:focus')) return;
+    const target = store.status === 'failed' ? '[role="alert"] button' : 'input[type="search"]';
+    void tick().then(() => controls?.querySelector<HTMLElement>(target)?.focus());
+  });
+
+  function clearFilters(event: MouseEvent): void {
+    store.machine = '';
+    store.show = 'all';
+    store.search = '';
+    // The reset button disappears. Return keyboard users to the field without opening a touch keyboard.
+    if (event.detail === 0) controls?.querySelector<HTMLInputElement>('input[type="search"]')?.focus();
+  }
+
   function step(offset: number): void {
     key = resources[index + offset]?.row.key ?? '';
   }
@@ -40,11 +66,20 @@
 {/if}
 
 {#snippet inventory()}
+<div class="controls" bind:this={controls}>
 {#if store.status === 'failed'}
-  <ErrorState message={store.problem} onRetry={() => void store.load()} />
+  <ErrorState message={store.problem} onRetry={retry} />
+{:else if retrying}
+  <div class="reading" tabindex="-1">
+    <p>Reading storage reports…</p>
+    <LoadingState label="Reading storage reports" />
+  </div>
 {:else}
   <HostingToolbar find={machineDetail ? 'Find a volume' : 'Find a resource'} bind:search={store.search} pills={volumePills(store.places, machineDetail, store.show)} bind:pill={store.show} machines={machineDetail ? undefined : store.places} bind:machine={store.machine}
     sorts={store.sort.choices} bind:sort={store.sort.value} readAt={store.readAt} busy={store.status === 'loading'} onrefresh={() => void store.load()} />
+{/if}
+</div>
+{#if store.status !== 'failed' && !retrying}
   {#if !machineDetail}
     <p class="hint">Docker reports current use. Cleanup excludes volumes, including those marked “Not used”.</p>
   {/if}
@@ -52,7 +87,7 @@
     <div class="empty">
       <span role="status">{store.places.length === 0 ? 'No machines found.' : 'No resources match in the available reports.'}</span>
       {#if store.search !== '' || store.machine !== '' || store.show !== 'all'}
-        <FormButton size="sm" onclick={() => { store.machine = ''; store.show = 'all'; store.search = ''; }}>Clear filters</FormButton>
+        <FormButton size="sm" onclick={clearFilters}>Clear filters</FormButton>
       {/if}
     </div>
   {/if}
@@ -67,24 +102,10 @@
         <tbody>
           <tr class="group">
             <th scope="rowgroup" colspan={withImages ? 4 : 3}>
-              <div class="heading">
-                <Icon name="carbon:bare-metal-server" />
-                {#if machineDetail}
-                  <span class="name">{group.name}</span>
-                {:else}
-                  <a class="name" href={resolve('/hosting/machines/[machine]', { machine: group.id })}>{group.name}</a>
-                {/if}
-                {#if group.empty}· No volumes{/if}
-                <span class="summary state {group.tone}"><span class="dot" aria-hidden="true"></span>{group.state}</span>
-                {#if group.status === 'ready' && !group.empty}<span class="summary">{group.summary}</span>{/if}
-                {#if group.status === 'loading'}<span class="summary">Reading…</span>{/if}
-                {#if cleanUp && store.status === 'ready' && place && !place.androidNode && setupProblem(place.setup) === null && group.status === 'ready'}
-                  <span class="review">
-                    <FormButton size="sm" icon="carbon:trash-can" aria-label="Review cleanup on {group.name}" onclick={() => { reviewing = { id: group.id, name: group.name }; }}>Review cleanup</FormButton>
-                  </span>
-                {/if}
-              </div>
-              {#if group.status === 'failed'}<span class="summary problem">{group.problem}</span>{/if}
+              <StorageHeading {group} {machineDetail}
+                onretry={!machineDetail && store.status === 'ready' ? () => void store.retryReport(group.id) : undefined}
+                onreview={cleanUp && store.status === 'ready' && place && !place.androidNode && setupProblem(place.setup) === null && group.status === 'ready'
+                  ? () => { reviewing = { id: group.id, name: group.name }; } : undefined} />
               {#if !machineDetail && group.status === 'ready'}
                 <div class="totals">
                   {#each group.usage.filter((entry) => ['Local Volumes', 'Images'].includes(entry.type)) as entry (entry.type)}
@@ -143,6 +164,9 @@
 {/if}
 
 <style>
+  .controls { display: contents; }
+  .reading { padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-raised); }
+  .reading p { margin: var(--space-2) var(--space-4); }
   .totals { display: flex; gap: var(--space-3); flex-wrap: wrap; }
   .totals:not(:empty) { margin-block-start: var(--space-2); }
   strong { color: var(--text); font-size: var(--text-md); font-variant-numeric: tabular-nums; }
@@ -169,18 +193,16 @@
   .selected th { box-shadow: inset var(--border-focus) 0 var(--accent); }
 
   .inventory { container-type: inline-size; }
-  .heading, .empty {
+  .empty {
     display: flex;
     gap: var(--space-2) var(--space-3);
     flex-wrap: wrap;
     align-items: center;
+    justify-content: center;
+    padding: var(--space-5);
   }
 
-  .review { margin-inline-start: auto; }
-  .empty { justify-content: center; padding: var(--space-5); }
   .hint, .empty { color: var(--text-secondary); font-size: var(--text-sm); }
-  .problem { display: block; margin-block-start: var(--space-2); color: var(--status-warning-text); }
-  .name { font-size: var(--text-md); text-underline-offset: 0.15em; }
   tbody tr:not(.group):is(:hover, :focus-within) { background: var(--surface-hover); }
   table {
     inline-size: 100%;
@@ -191,8 +213,7 @@
     font-size: var(--text-sm);
   }
 
-  caption,
-  .hidden {
+  caption {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
@@ -236,10 +257,6 @@
     font-weight: var(--weight-medium);
   }
 
-  .name {
-    color: var(--text);
-  }
-
   .volume {
     font-weight: var(--weight-medium);
   }
@@ -247,10 +264,6 @@
   .volume a {
     color: var(--accent);
     text-underline-offset: 0.15em;
-  }
-
-  .summary {
-    font-weight: var(--weight-regular);
   }
 
   .sub,
@@ -269,33 +282,6 @@
     border: var(--border-thin) solid var(--border-subtle);
     border-radius: var(--radius-pill);
     color: var(--text-secondary);
-  }
-
-  .state {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    white-space: nowrap;
-  }
-
-  /* The dot repeats the word beside it; colour is never the only sign (MAT-005). */
-  .dot {
-    inline-size: var(--space-2);
-    block-size: var(--space-2);
-    border-radius: var(--radius-pill);
-    background: var(--status-unknown);
-  }
-
-  .up .dot {
-    background: var(--status-up);
-  }
-
-  .down .dot {
-    background: var(--status-down);
-  }
-
-  .warning .dot {
-    background: var(--status-warning);
   }
 
   /* HSE-012: on a phone a row is the name of the volume, with what uses it and its size below it, under the header of

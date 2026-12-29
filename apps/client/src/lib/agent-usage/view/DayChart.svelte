@@ -9,7 +9,7 @@
     /** The text of a value on the value axis. */
     axisValue: (value: number) => string;
     /** The text of a value of one day. */
-    dayValue: (value: number) => string;
+    dayValue: (value: number | null) => string;
   }
 
   const { title, lines, axisValue, dayValue }: Props = $props();
@@ -35,7 +35,7 @@
           <span class="sum">{dayValue(day.value)}</span>
           {#if many}
             {#each lines.series as line, at (line.label)}
-              <span class="part" style:--series="var(--chart-series-{line.colour})">{line.label} {dayValue(day.parts[at] ?? 0)}</span>
+              <span class="part" style:--series="var(--chart-series-{line.colour})">{line.label} {dayValue(day.parts[at] ?? null)}</span>
             {/each}
           {/if}
         </span>

@@ -150,6 +150,27 @@ pub fn prepare(
     Ok(names)
 }
 
+/// The helper `login-home`, as the login user: makes an empty home with the folder of the login
+/// file of `program`, for a sign-in of the hub (K12 Section 8.4), and gives its name.
+///
+/// # Errors
+/// An I/O error.
+pub fn login_home(program: Program, runs: &Path) -> io::Result<String> {
+    let name = fresh_name()?;
+    let home = runs.join(&name);
+    private_folder(&home)?;
+    if let Some(parent) = home.join(login_file(program)).parent() {
+        private_folder(parent)?;
+    }
+    Ok(name)
+}
+
+/// The helper `login-clean`, as the login user: deletes the home `home`; whether it is gone.
+#[must_use]
+pub fn login_clean(runs: &Path, home: &str) -> bool {
+    delete(runs, home)
+}
+
 /// The helper `renew-token`, as the run user: replaces the git token of the home `home` with the
 /// token from `input` (K12 Section 7.4). It writes a new file with a fresh name, `O_EXCL` and
 /// `O_NOFOLLOW`, mode `0600`, then renames it over the old one, so git never reads half a token and

@@ -352,7 +352,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/temporary-permission.md](proposals/temporary-permission.md) | Proposal | Draft |
 | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (502)
+## 4. Checks that only the operator can do (508)
 
 | Check | What |
 | --- | --- |
@@ -365,6 +365,8 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-186 | one VNC monitor at a time on iPad and desktop |
 | HT-171-touch | VNC and RDP with touch on iPadOS and Android |
 | HT-193 | the iPhone app is back on the network a few seconds after it comes back from the background |
+| HT-534 | Solo through Apple in the iPhone and iPad application (M5-10, R-974) |
+| HT-533 | Delete account, the privacy policy and support in the iPhone application (M3-11, R-701) |
 | HT-451 | the notice of a newer version on an iPhone and an Android phone with an older build (UPD-017, RLS-006, R-896; task U20) |
 | HT-194 | the scroll wheel of the trackpad and the motion of the connection steps on an iPhone |
 | HT-195 | the haptics of the trackpad wheel and of a session start on an iPhone |
@@ -821,7 +823,11 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-527 | A new node hosts from its setup, and Docker is installed |
 | HT-525 | One command on a real device |
 | HT-526 | The question before a destructive action, in a real coding agent |
+| HT-537 | One page for the accounts of the hub |
+| HT-536 | The hub signs in to Claude Code and Codex itself |
 | HT-532 | The picture of a VNC session as video (DRS-004 to DRS-007) |
+| HT-535 | The terms of an agent are confirmed before its first thread (THR-233 to THR-235) |
+| HT-538 | An agent builds, installs and browses in a managed workspace (OS3-R29) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

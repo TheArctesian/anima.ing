@@ -186,6 +186,8 @@ pub enum Failure {
     CommandFailed,
     #[error("the command output cannot be read")]
     OutputUnreadable,
+    #[error("the Anima OS Docker socket is restricted for the SSH account")]
+    DockerRestricted,
     #[error("the container was not found")]
     ContainerNotFound,
     /// The state class is one of the fixed words of the Docker parser, never device text.

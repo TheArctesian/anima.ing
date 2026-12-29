@@ -44,9 +44,12 @@
 /// Connecting a cloud account takes its credentials, and disconnecting it forgets them: login,
 /// browser or command-line token only. The servers in it are open to a key with the permission
 /// `CLOUD_SERVERS` (CVM-030, `Permission::gating`).
+/// Confirming the terms of an agent, or withdrawing it, is the answer of a person: login,
+/// browser or command-line token only (THR-233, MCP-005).
 /// `setDevicePolicy` is not here: a key that holds the permission `DEVICE_POLICY` may select
 /// it, and any other key may not (R-335, `Permission::gating`).
-pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 166] = [
+pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 169] = [
+    "answerAgentTerms",
     "connectCloudAccount",
     "disconnectCloudAccount",
     "setCloudAccountLimits",
@@ -211,6 +214,9 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 166] = [
     "setBotAskers",
     "hubAgentSignIns",
     "removeHubAgentSignIn",
+    // The hub signs in to a vendor with the person at the page of that vendor (IT-3, R-771).
+    "hubAgentSignIn",
+    "replyHubAgentSignIn",
     // The copy of a sign-in from a node and the nodes that can give one: a person only (R-770).
     "copyAgentSignInToHub",
     "agentSignInSources",

@@ -19,7 +19,7 @@
   import { statusNow } from '../status/clock.svelte';
   import { edgeOf, shownLabel, shownStatus } from '../status/precedence';
   import type { ListQuery } from '../query';
-  import './list.css';
+  import './layout/list.css';
 
   interface Props {
     counts?: ReadonlyMap<string, number> | undefined;
@@ -36,11 +36,20 @@
   const { devices, counts, beats, query = UNGROUPED, onConnect, charges, memory }: Props = $props();
   const items: readonly ListEntry<CardDevice>[] = $derived(listItems(devices, query));
   const track = reorderMotion(() => items.map((item) => item.key).join('\n'));
+
+  // Firefox can leave a partially visible connection button behind the fixed phone bar.
+  function revealAction(event: FocusEvent): void {
+    const button = event.target;
+    if (!(button instanceof HTMLButtonElement)) return;
+    requestAnimationFrame(() => {
+      if (button.matches(':focus-visible')) button.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    });
+  }
 </script>
 
 <!-- The device list in the phone layout (mockup 4): problems first under their own title. The row opens the device;
      the same icon buttons as the desktop list open sessions. A long name ends with an ellipsis (MOB-015). -->
-<div class="phone-devices" role="list" aria-label="Devices">
+<div class="phone-devices" role="list" aria-label="Devices" onfocusin={revealAction}>
   {#each items as item, index (item.key)}
     <!-- One wrapper per entry, the loop's direct child: it moves to a new place and fades in and out (Reorder, 5.7.3). -->
     <div class="entry" role="none" transition:listRow={{ index }} {@attach track(item.key)}>
@@ -56,16 +65,18 @@
             <OsIcon {device} os={device.os} distribution={device.distribution} />
             <div class="identity">
               <span class="name" {@attach sharedItem(`device-name:${device.id}`)}>{device.name}</span>
-              <span class="line">
-                {#if shown === 'UP'}
-                  <span class="dot up" role="img" aria-label={shownLabel(shown)}></span>
-                {:else}
-                  <span class="badge {shown.toLowerCase()}">{shownLabel(shown)}</span>
-                {/if}
-                {#if device.uptime !== null}<span class="uptime"><span class="period">24 h uptime</span> <Odometer value={uptimeText(device.uptime)} /></span>{/if}
-              </span>
-              {#if count}<span class="why">Needs you · {count}</span>{/if}
-              {#if reason !== null}<span class="why">{reason.text}</span>{/if}
+              <div class="condition">
+                <span class="line">
+                  {#if shown === 'UP'}
+                    <span class="dot up" role="img" aria-label={shownLabel(shown)}></span>
+                  {:else}
+                    <span class="badge {shown.toLowerCase()}">{shownLabel(shown)}</span>
+                  {/if}
+                  {#if device.uptime !== null}<span class="uptime"><span class="period">24 h uptime</span> <Odometer value={uptimeText(device.uptime)} /></span>{/if}
+                </span>
+                {#if count}<span class="why">{count} {count === 1 ? 'request' : 'requests'}</span>{/if}
+                {#if reason !== null}<span class="why">{reason.text}</span>{/if}
+              </div>
               {#if (device.metricsSource !== 'NONE' && device.metricsSource != null) || device.batteries?.length}
                 <Meters appCpu={device.os === 'ANDROID' && device.metricsSource === 'DAEMON'} phone readings={device.readings ?? null} source={device.metricsSource} battery={batteryBar(device.batteries, charges?.of(device.id))} container={isHubDevice(device)} memoryBytes={memory?.of(device.id) ?? null} />
               {/if}

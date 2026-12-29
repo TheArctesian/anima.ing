@@ -456,6 +456,12 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .approval-fragment .kv { margin: 0; gap: var(--space-1) var(--space-2); }
 .v2 .approval-fragment dd { margin: 0; overflow-wrap: anywhere; }
 .v2 .approval-fragment pre { margin: 0; max-block-size: 10rem; overflow-y: auto; font: inherit; font-family: var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.v2 .approval-fragment pre { background: var(--surface-sunken); }
+.v2 .approval-fragment pre span { display: inline-block; min-inline-size: 100%; box-sizing: border-box; padding-inline: var(--space-2); vertical-align: top; }
+.v2 .approval-fragment .filename { color: var(--text-secondary); }
+.v2 .approval-fragment .hunk { color: color-mix(in srgb, var(--accent), var(--text)); background: var(--accent-tint); }
+.v2 .approval-fragment .removed { color: var(--status-down-text); background: var(--status-down-tint); box-shadow: inset var(--border-focus) 0 var(--status-down); }
+.v2 .approval-fragment .added { color: var(--status-up-text); background: var(--status-up-tint); box-shadow: inset var(--border-focus) 0 var(--status-up); }
 .v2 .approval-fragment .btn.ghost { justify-self: start; }
 @media (any-pointer: coarse), (width < 40rem) {
   .v2 .approval-fragment .btn { min-height: 44px; min-width: 44px; }
@@ -945,21 +951,21 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     </dl>
     <span class="note">Claude Code</span>
     <span class="note">Patch</span>
-    <pre id="approval-patch" tabindex="0" aria-label="Patch">--- a/example.txt
-+++ b/example.txt
-@@ -1,11 +1,11 @@
--Old option
-+New option
-+cfg⟦U+202E⟧txt
- Context line 1
- Context line 2
- Context line 3
- Context line 4
- Context line 5
- Context line 6
- Context line 7
- Context line 8
- Final line</pre>
+    <pre id="approval-patch" tabindex="0" aria-label="Patch"><span class="filename">--- a/example.txt</span>
+<span class="filename">+++ b/example.txt</span>
+<span class="hunk">@@ -1,11 +1,11 @@</span>
+<span class="removed">-Old option</span>
+<span class="added">+New option</span>
+<span class="added">+cfg⟦U+202E⟧txt</span>
+<span> Context line 1</span>
+<span> Context line 2</span>
+<span> Context line 3</span>
+<span> Context line 4</span>
+<span> Context line 5</span>
+<span> Context line 6</span>
+<span> Context line 7</span>
+<span> Context line 8</span>
+<span> Final line</span></pre>
     <button class="btn sm ghost" type="button" aria-expanded="true" aria-controls="approval-patch">Show less</button>
     <div class="answers">
       <span class="waiting">Waiting for approval</span>

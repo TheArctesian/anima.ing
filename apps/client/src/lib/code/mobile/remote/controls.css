@@ -82,7 +82,7 @@
 }
 
 /* Keep absolutely positioned message headings inside the scrolling transcript. */
-.conversation-history { position: relative; flex: 1; min-block-size: var(--space-16); overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable; }
+.conversation-history { position: relative; flex: 1; min-block-size: var(--space-16); overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable; scroll-padding-block-end: var(--space-1); }
 
 .frame:has(.code-project) { align-items: end; }
 .surface:has(.code-project), .surface:has(.code-history) { box-sizing: border-box; min-inline-size: 0; border-radius: var(--space-6); }
@@ -113,6 +113,40 @@
   .welcome { display: grid; place-items: center; flex: 1; min-block-size: calc(var(--space-16) * 4); text-align: center; }
 
   .welcome h2 { margin: 0; font-size: var(--text-2xl); font-weight: var(--weight-medium); }
+  .composer:has(.agent-chip) {
+    container: launch-composer / inline-size;
+    padding: min(var(--space-3), 4vw);
+    border-radius: min(var(--space-8), 10vw);
+  }
+
+  @container launch-composer (inline-size < 14rem) {
+    .composer textarea { padding-inline: var(--space-1); }
+    .composer .composer-footer {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: var(--space-1);
+    }
+    .composer-footer .context { display: contents; }
+    .composer-footer .agent-chip {
+      grid-column: 2 / -1;
+      justify-content: center;
+      gap: var(--space-1);
+      padding-inline: var(--space-1);
+      font-size: var(--text-sm);
+      overflow-wrap: anywhere;
+    }
+    .composer-footer .access-label { grid-column: 1 / -2; padding: 0; }
+    .composer-footer button[type='submit'] { grid-column: -2; }
+  }
+
   .agent-chip { display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: var(--target-min-touch); padding-inline: var(--space-3); border: 0; border-radius: var(--radius-pill); background: var(--surface-base); color: var(--text); font: inherit; }
   .access-label { overflow-wrap: anywhere; display: inline-block; padding-inline-start: var(--space-2); font-size: var(--text-sm); }
+}
+
+/* On a short phone at enlarged type, scroll a long draft before Send reaches the bottom bar. */
+@media (height <= 44rem) {
+  @container phone-thread (inline-size < 14rem) {
+    .conversation-history:has(+ .conversation-actions .composer) { min-block-size: var(--target-min-touch); }
+    .conversation-actions .composer textarea { max-block-size: 18dvh; }
+  }
 }

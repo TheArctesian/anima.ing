@@ -37,6 +37,11 @@
     list-style: none;
   }
 
+  /* Keep the last line above the follow-up composer when the text is enlarged. */
+  @container phone-thread (inline-size < 12rem) {
+    ol { margin-block-end: var(--space-1); }
+  }
+
   li {
     min-inline-size: 0;
     line-height: var(--leading-relaxed);

@@ -158,6 +158,7 @@
         return;
       }
       const session = await authorizedSession();
+      await api.messageTerms(fresh.session, { device, program });
       // From the first file or command onwards delivery can be uncertain.
       // Recover using the existing receipts. Never replay the submission.
       safe = false;

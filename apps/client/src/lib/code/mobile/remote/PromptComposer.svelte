@@ -21,12 +21,36 @@
   }
 
   let { value = $bindable(), label, action, ready, locked = false, expanded = false, start = false, resume = false, placeholder = 'Message', submit, children, leading, files }: Props = $props();
+
+  // Chromium can reset a one-line textarea to its first row after a wrapped edit.
+  function revealEnd(event: Event): void {
+    const field = event.currentTarget;
+    if (expanded || !(field instanceof HTMLTextAreaElement) || (event instanceof InputEvent && event.isComposing)) return;
+    const end = field.value.length;
+    if (field.selectionStart !== end || !end) return;
+    const guard = new AbortController();
+    const stop = () => guard.abort();
+    const reveal = () => {
+      if (guard.signal.aborted) return;
+      if (document.activeElement !== field || field.value.length !== end || field.selectionStart !== end) {
+        stop();
+        return;
+      }
+      field.scrollTop = field.scrollHeight;
+    };
+    // A touch fling can continue after typing. Yield immediately to the next user gesture.
+    for (const name of ['keydown', 'input', 'pointerdown', 'wheel', 'blur']) {
+      field.addEventListener(name, stop, { signal: guard.signal, passive: true });
+    }
+    field.addEventListener('scroll', reveal, { signal: guard.signal });
+    requestAnimationFrame(reveal);
+  }
 </script>
 
 <form class="composer" class:expanded class:stacked={!expanded && (!!files || leading !== undefined)} class:with-leading={leading !== undefined} onsubmit={submit}>
   <label>
     <span class="sr-only">{label}</span>
-    <textarea onpaste={(event) => files?.paste(event)} bind:value rows="1" disabled={locked} {placeholder} aria-label={label}></textarea>
+    <textarea onclick={revealEnd} oninput={revealEnd} onpaste={(event) => files?.paste(event)} bind:value rows="1" disabled={locked} {placeholder} aria-label={label}></textarea>
   </label>
   <div class="composer-footer">
     {#if leading}<div class="leading">{@render leading()}</div>{/if}
@@ -80,6 +104,27 @@
   }
   @container composer-actions (width < calc(264px + 1.25rem)) {
     .stacked.with-leading .composer-footer .context:has(:global(.suggestions)) { grid-column: 1 / -1; grid-row: auto; }
+  }
+  /* Fit the five icon buttons in one row at large text sizes. Below five
+     touch targets and four narrow gaps, keep the separate suggestions row. */
+  @media (orientation: portrait) {
+    @container phone-thread (inline-size < 12rem) {
+      .stacked:not(.with-leading) {
+        padding: calc(var(--space-1) / 2);
+        row-gap: calc(var(--space-1) / 2);
+        & textarea { padding-block: calc(var(--space-1) / 2); }
+        @media (height <= 38rem) {
+          /* Keep the inset outside the scrollport so a partial line cannot show through it. */
+          & label { padding-block: calc(var(--space-1) / 2); }
+          & textarea { max-block-size: 1lh; padding-block: 0; }
+        }
+        & .composer-footer, & :global(.suggestions) { column-gap: calc(var(--space-1) / 4); }
+        & :global(.suggestions button) { block-size: var(--target-min-touch); }
+        @container composer-actions (width >= 230px) {
+          & .composer-footer .context:has(:global(.suggestions)) { grid-column: 2; grid-row: 1; }
+        }
+      }
+    }
   }
   .stacked.with-leading .composer-footer { grid-template-columns: repeat(2, max-content) minmax(0, 1fr) var(--target-min-touch); }
   .leading { grid-column: 1; grid-row: 1; }

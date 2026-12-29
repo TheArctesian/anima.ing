@@ -9,7 +9,7 @@ case "$(uname -s)" in
  *) exit 1 ;;
 esac
 work=$(mktemp -d /tmp/anima-install.XXXXXXXX)
-trap 'rm -rf "$work"' EXIT
+trap 'rm -rf "$work" "$home/router.new" "$home/sing-box.new"' EXIT
 cd "$work"
 cat "$source/router" > router
 cat "$source/archive" > archive
@@ -18,9 +18,18 @@ case "$(uname -s)" in
  Linux) printf '%s  router\n%s  archive\n' "$router_hash" "$archive_hash" | sha256sum -c - ;;
 esac
 tar -xzf archive "$bundle/sing-box"
+(umask 022; mkdir -p "$(dirname "$home")")
 mkdir -p "$home"
-install -m 0755 router "$home/router"
-install -m 0755 "$bundle/sing-box" "$home/sing-box"
+install -m 0755 router "$home/router.new"
+install -m 0755 "$bundle/sing-box" "$home/sing-box.new"
+sync
+# A VPN can start while the authorization prompt is open. Its adapter must stay up.
+# The router carries the revision, so it moves last: an update that stops early is offered again.
+replace() {
+ "$home/router.new" idle
+ mv -f "$home/sing-box.new" "$home/sing-box"
+ mv -f "$home/router.new" "$home/router"
+}
 case "$(uname -s)" in
  Darwin)
  cat >service <<PLIST
@@ -32,7 +41,15 @@ case "$(uname -s)" in
 </dict></plist>
 PLIST
  install -m 0644 service /Library/LaunchDaemons/ing.anima.exit.plist
- launchctl bootstrap system /Library/LaunchDaemons/ing.anima.exit.plist
+ replace
+ launchctl bootout system/ing.anima.exit 2>/dev/null || true
+ # A service that is still stopping refuses the bootstrap for a moment.
+ tries=0
+ until launchctl bootstrap system /Library/LaunchDaemons/ing.anima.exit.plist; do
+  tries=$((tries + 1))
+  [ "$tries" -lt 10 ]
+  sleep 1
+ done
  ;;
  Linux)
  cat >service <<UNIT
@@ -50,6 +67,8 @@ WantedBy=multi-user.target
 UNIT
  install -m 0644 service /etc/systemd/system/anima-exit.service
  systemctl daemon-reload
- systemctl enable --now anima-exit.service
+ systemctl enable anima-exit.service
+ replace
+ systemctl restart anima-exit.service
  ;;
 esac

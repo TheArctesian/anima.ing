@@ -32,6 +32,8 @@
 # the cloud servers and KeyPermission.CLOUD_SERVERS.
 # R-939 (operator, 2026-12-24; CON-001) adds KeepAwakeMode, KeepAwakeState, DeviceKeepAwake, Device.keepAwake
 # and setDeviceKeepAwake.
+# R-976 (operator, 2026-12-27; CON-001; task IT-3) adds the subscription hubAgentSignIn, the mutation
+# replyHubAgentSignIn, HubAgentSignInStep and HubAgentSignInState, and makes HubAgentSignIn.deviceId nullable.
 # Conventions: contracts/conventions.md.
 # A token of the kind command_line (R-383) may do what a login token may do, except issueCommandLineToken.
 # Every operation needs a valid token, except `login`, `signInBrowser`, `hostedDeviceInvite`, `hostedLinkAddress`, `claimDeviceToken`, `hostedBrowserTicket`, `hostedBrowserSignIn` and `claimComputerEnrolment` (API-003, D-4, R-111, R-129, HMD-061, HM-T33).
@@ -6487,12 +6489,35 @@ enum BotReason {
   EDITED
 }
 
-"The copy of the sign-in of one program on the hub (THR-264). It holds no value, no path and no account name (MCP-004)."
+"The sign-in of one program that the hub holds (THR-264). It holds no value, no path and no account name (MCP-004)."
 type HubAgentSignIn {
   program: AgentThreadLaunchProgram!
-  "The node from which the hub copied it."
-  deviceId: ID!
+  "The node from which the hub copied it. Null when the hub signed in itself (hubAgentSignIn, K12 Section 8.4)."
+  deviceId: ID
+  "When the hub copied it, or when the hub signed in itself."
   copiedAt: DateTime!
+}
+
+"One step of a sign-in of the hub (K12 Section 8.4)."
+type HubAgentSignInStep {
+  session: ID!
+  state: HubAgentSignInState!
+  "With CHALLENGE only: the page of the vendor."
+  url: String
+  "With CHALLENGE only, for a program that shows a code to enter there."
+  code: String
+  expiresAt: DateTime!
+}
+
+enum HubAgentSignInState {
+  STARTING
+  INSTALLING
+  CHALLENGE
+  CHECKING
+  SUCCEEDED
+  FAILED
+  EXPIRED
+  CANCELLED
 }
 
 "What one node reports about one program (K8 Section 14.2, R-770). No account, address, path or token."
@@ -6975,6 +7000,8 @@ type Query {
   job(id: ID!): WorkJobDetail
   "List remote Code start targets. Requires a person login, never an API key."
   agentThreadStartTargets: [AgentThreadStartTarget!]!
+  "The vendor terms of each agent program that Code starts, and whether a person confirmed them on this device (BOT-038, THR-233). A null device is the hub itself."
+  agentTerms(device: ID): [AgentTerms!]!
   "Installed model IDs shared by this computer for a fresh Code offer. Use a signed-in operator token, never an API key."
   agentThreadLocalModels(device: ID!): [String!]!
   "Missing pinned packages advertised by the current personal runner. Login or browser token only."
@@ -7382,6 +7409,8 @@ type Mutation {
   setProjectWorkMachine(projectId: ID!, deviceId: ID): Boolean!
   "Exclude a device from work that names no device. Requires a person login, never an API key."
   setDeviceWorkExcluded(deviceId: ID!, excluded: Boolean!): Boolean!
+  "Confirm the terms of an agent program on a device, answer not now, or withdraw a confirmation (THR-233 to THR-235). Each answer writes one audit entry. revision must be the one the person read, or CONFLICT. Requires a person login, never an API key or a request that declares an AI agent. While there is no confirmation, a start is refused with the code TERMS_NOT_CONFIRMED and the members program and device (null for the hub)."
+  answerAgentTerms(input: AgentTermsInput!): AgentTerms!
   "Start a remote Code thread. Requires a person login, never an API key."
   startAgentThread(input: AgentThreadStartInput!): AgentThreadLaunchReceipt!
   "Stage one encrypted part for a native prompt. Login or browser token only."
@@ -7424,6 +7453,8 @@ type Mutation {
   copyAgentSignInToHub(program: AgentThreadLaunchProgram!, device: ID!): HubAgentSignIn!
   "Delete the copy of the sign-in of a program on the hub. Each bot on the hub with that program becomes BROKEN with HUB_SIGN_IN_MISSING. Tier confirm. Person only, in the app or a browser: a login or browser token, never an API key, never a command-line token (R-771), and FORBIDDEN for a request that declares an AI agent. No MCP tool (MCP-004). False when the hub held no copy."
   removeHubAgentSignIn(program: AgentThreadLaunchProgram!): Boolean!
+  "Give the code that the page of the vendor showed. Only the session that opened the sign-in. False when the sign-in ended. Person only, in the app or a browser: a login or browser token, never an API key, never a command-line token (R-771). No MCP tool (MCP-004)."
+  replyHubAgentSignIn(session: ID!, code: String!): Boolean!
   hostedCommandLineClaim(cloudKey: String!, computer: String!): HostedDeviceInvite!
   claimCommandLineToken(claim: String!): RemoteAuthPayload!
 
@@ -7896,6 +7927,8 @@ type Mutation {
 type Subscription {
   managedCodeProviderLogin(device: ID!, input: ManagedCodeProviderLoginInput!): JSON!
   agentThreadEntries(id: ID!, afterSequence: String!): AgentThreadEntry!
+  "Sign the hub in to a program. Ends the sign-in when the client ends the subscription. Person only, in the app or a browser: a login or browser token, never an API key, never a command-line token (R-771). CONFLICT while a different sign-in of that program is open. UNAVAILABLE when the hub has no runner that is ready. No MCP tool (MCP-004)."
+  hubAgentSignIn(program: AgentThreadLaunchProgram!): HubAgentSignInStep!
 
   deviceStatusChanged(deviceId: ID): DeviceStatusChange!
   heartbeatAdded(checkId: ID, deviceId: ID): HeartbeatAdded!
@@ -8195,6 +8228,34 @@ type RemoteAuthPayload {
   token: String!
   expiresAt: DateTime
   operator: Operator!
+}
+
+enum AgentTermsProgram { claude_code codex grok }
+
+enum AgentTermsVerdict { allowed restricted unclear }
+
+enum AgentTermsAnswer { confirm not_now withdraw }
+
+"The terms of one agent program, and their confirmation on one device or on the hub (BOT-038)."
+type AgentTerms {
+  program: AgentTermsProgram!
+  "Who receives the messages of the agent."
+  vendor: String!
+  verdict: AgentTermsVerdict!
+  "The day of the last check, YYYY-MM-DD."
+  checkedOn: String!
+  url: String!
+  "Names the terms row. A changed row asks again."
+  revision: String!
+  "Null while a person must confirm the row of now."
+  confirmedAt: DateTime
+}
+
+input AgentTermsInput {
+  device: ID
+  program: AgentTermsProgram!
+  revision: String!
+  answer: AgentTermsAnswer!
 }
 
 type AgentThreadTool {

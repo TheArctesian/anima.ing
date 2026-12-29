@@ -1,7 +1,8 @@
 //! The copies of the sign-ins of agent programs that the hub keeps for its bots (THR-264).
 //! `copy-sign-in` and `sign-in-sources` (task TH207, K8 Section 14, R-770) take a login, browser
 //! or command-line token. `sign-ins` and `remove-sign-in` (task TH204) are for the person in the
-//! Anima app or a browser only (R-771): they send nothing and say so. None has an MCP tool: they
+//! Anima app or a browser only (R-771): they send nothing and say so. `sign-in` (IT-3) prints the
+//! address of the page where the person signs the hub in, and starts nothing. None has an MCP tool: they
 //! name the place of a secret or move it (MCP-004, THR-281).
 
 use super::definition::choices::ProgramArg;
@@ -25,6 +26,8 @@ pub enum SignInCommand {
     RemoveSignIn(RemoveSignInArgs),
     /// Copy the sign-in of a program from a node to the hub, for the bots that run on the hub.
     CopySignIn(CopySignInArgs),
+    /// Where to sign the hub in to a program: prints the address of the Integrations page.
+    SignIn(SignInArgs),
     /// For each node and program: the sign-in state and whether the hub can copy it.
     SignInSources(SignInSourcesArgs),
 }
@@ -40,6 +43,7 @@ impl SignInCommand {
             Self::SignIns(_) => Err(in_app::refused("see the copies of the sign-ins on the hub")),
             Self::RemoveSignIn(_) => Err(in_app::refused("remove a copy of a sign-in on the hub")),
             Self::CopySignIn(args) => args.run(invocation).await,
+            Self::SignIn(args) => args.run(invocation),
             Self::SignInSources(args) => args.run(invocation).await,
         }
     }
@@ -82,10 +86,51 @@ impl CopySignInArgs {
             .data(&copied.copy_agent_sign_in_to_hub, |copied| {
                 let mut table = Table::record();
                 table.pair("Program", program);
-                table.pair("Copied from", copied.device_id.as_str());
+                table.pair(
+                    "Copied from",
+                    copied.device_id.as_deref().unwrap_or("the hub itself"),
+                );
                 table.pair("Copied at", copied.copied_at.as_str());
                 table
             })
+    }
+}
+
+#[derive(Debug, clap::Args)]
+pub struct SignInArgs {
+    /// The agent program that the hub signs in to.
+    #[arg(value_enum)]
+    program: ProgramArg,
+}
+
+/// Where the person signs the hub in to a program.
+#[derive(Debug, serde::Serialize)]
+struct SignInPage {
+    program: &'static str,
+    page: String,
+}
+
+impl SignInArgs {
+    /// Prints the address of the Integrations page. It sends nothing: only the person in the app
+    /// or a browser starts a sign-in (R-771), and no code passes through a command.
+    ///
+    /// # Errors
+    /// [`Failure`] when no hub is set.
+    pub fn run(&self, invocation: &Invocation) -> Result<(), Failure> {
+        let page = SignInPage {
+            program: self.program.k1(),
+            page: format!(
+                "{}/settings#settings-integrations",
+                invocation.origin()?.as_text()
+            ),
+        };
+        invocation.output.data(&page, |page| {
+            let mut table = Table::record();
+            table.pair("Program", page.program);
+            table.pair("Open", page.page.as_str());
+            table.pair("Then", "Press Sign in, in the Anima app or a browser.");
+            table
+        })
     }
 }
 

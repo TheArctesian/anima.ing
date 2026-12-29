@@ -29,3 +29,37 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `78dbf8a09b6d4e3599cf1412719db09aeb61a1e4` (2026-12-26, PRO-073). The only client changes are keyboard handlers and an import. The thread title and project group controls retain their existing markup, labels and styling. Focused component tests check that cancelling input method composition leaves the editor open.
 
 - Compared: `e2cc2d5e541b6ab21ab976395c33cb684f2e0f25` (2026-12-27). The empty filtered list keeps the Bots and Settled shelves in place. A long project name wraps above Show all projects. Reset reveals the active threads and preserves keyboard navigation.
+
+- Compared: `8195eafc7b7174df3dbf942b07979ecb16a43c97` (2026-12-27). Compared the pending changes section on the phone with the thread controls. At 600 pixels the collapsed file summary includes additions and deletions. At 320 pixels keyboard focus encloses the wrapped name. The command request still directs the user to its computer.
+
+- Compared: `435a0e1db8b3bbcc5705f71ee88ce49a3387731d` (2026-12-27, MOB-019). Following WebKit CI 52053270560, compared the focus outline of the first expanded file in a pending patch. At 320 px with double text the stacked toolbar leaves space on both sides of the four-line focus ring in local WebKit. Chromium at 390 and Firefox at 600 also show a complete outline. All 48 local patch, context and follow-up checks passed with the original clearance assertion. Linux WebKit verification remains with CI.
+
+- Compared: `64f7c3459dbd10e6e684831e1337b3c30f43ab5a` (2026-12-27). Checked the 390 WebKit patch with both sections open. The file name wraps without losing its signed counts or keyboard outline. All nine checks at 320, 390 and 600 passed. Body syntax is tracked separately.
+
+- Compared: `672015296a2883e3e1ba6127b8c9f87b94045597` (2026-12-27). Reviewed iPhone and Android Code conversations at 390 and 360 using mobile user agents. The thread toolbar clears the screen edge, with no desktop frame. Checked refusal recovery and doubled text against the phone bar. All 57 checks passed on the refreshed candidate.
+
+- Compared: `512528bea104f2fb96ab0b1cdbc5737cd0c4240e` (2026-12-27). WebKit 390px file disclosure and 320px large text summary show compact chevrons and visible counts. Nine browser checks passed across three engines.
+
+- Compared: `33b16209866e98dcac8228e8febddb355dcd9212` (2026-12-27). Verified the enlarged Android file focus and final patch line above the phone bar with simulated system insets. All 18 checks passed on three engines.
+
+- Compared: `672015296a2883e3e1ba6127b8c9f87b94045597` (2026-12-27). Reviewed iPhone and Android Code conversations at 390 and 360 using mobile user agents. The thread toolbar clears the screen edge, with no desktop frame. Checked refusal recovery and doubled text against the phone bar. All 57 checks passed on the refreshed candidate.
+
+- Compared: `218b02881517fe6179dd3aa1c5a3656e7854635a` (2026-12-27). Compared 360 and 390 phone conversations in Chromium and the 390 WebKit thread on dev 81affeb048. The toolbar has no window controls. At 320 the refused message and retry guidance stay above navigation. All 57 phone checks passed. The separate direct sessions toolbar from cancelled train 406cf45ba1 is absent from this revision.
+
+- Compared: `def940443c8a10bd6df23e7ec16e2582f190e3b6` (2026-12-27). Compared custom snooze keyboard recovery at desktop width in dark WebKit and Firefox. Amount and Unit remain aligned with the validation message below Amount. Reopening the next day displays the new date and time and a visible focus ring. Only synthetic listing changes were used.
+
+- Compared: `3ae63aa3a5e4c4012a1bb29a584f3828955f6364` (2026-12-27). Compared invalid duration in WebKit and the reopened next-day picker in Chromium after the dev sync. Focus stays visible and the form opens with a fresh date. Three browser checks passed.
+
+- Compared: `e5512e9cca217172c095f397b31770e1b67a7446` (2026-12-27). Compared invalid duration in WebKit and the reopened next-day picker in Chromium after the device and Chat train. Focus stays visible and the form opens with a fresh date. Three browser checks passed.
+
+
+- Compared: `bf67d65c448cb930c1766223cb6193340a9257c2` (2026-12-27, TH226). In WebKit the phone toolbar has a History clock and New thread at opposite ends. The clock opens the History drawer in landscape. Checked the phone shell for desktop window controls before and after rotation. Narrow desktop previews have their own gallery folder.
+- Compared: `83f30a488a257d1d08537f8c09947d410d36fc30` (2026-12-27, IT-2), by source and component tests. For a bot on the hub, the place says if the hub has the sign-in and links to Integrations; the copy and "Remove the copy" are there now. The text of the mockup says this.
+- Compared: `a9acdff66bf9bb38840e631699772eef84f185bb` (2026-12-27, IT-2), by source. The place of a bot reads the sign-in again when its page returns. The layout stays the same. The other changed files came with the merge of `dev`, which compared them in the lines above.
+- Compared: `9478fbe5f3b86073b77f6efd27be729a49cd9c3a` (2026-12-27, IT-3), by source and component tests. The place "the hub" of a bot now says if the hub is signed in to the program; the mockup has the same words. The layout stays the same.
+- Compared: `a76f8ea7a14e3d0915280afb2e0492c0eea09327` (2026-12-27, IT-3), by source, after a merge of `dev`. `dev` compared the screens that it changed in its own lines above. The Settings page is the one screen that both sides changed: `dev` added rows of the phone application to the Account section and IT-1 keeps the section Integrations mounted, so neither changes the other.
+
+- Compared: `34086d654882b38486228398d594c6f61f9756d5` (2026-12-27, MOB-019). Compared the nested file summary with the signed patch reference in code-bots/index.html. The 320 px and 390 px captures preserve the signed green and red counts and a focus ring around the filename. Body syntax colours are tracked separately.
+- Compared: `f9bede8b7b93955384f633ca30f187edd03051c9` (2026-12-28, IT-3), by source, after a merge of `dev`. The files that changed after the line above are those of this branch, compared in its own lines above. `dev` changed none of them, and the screens that it changed have its own lines.
+
+- Compared: `bbca5982d3f929e169b8283f04219559b2e6c42d` (2026-12-28, DS-10). Compared the hub runner status with the phone Integrations flow. At 320 px in synthetic WebKit the masked response and Finish sign-in are visible above the navigation bar. On expiry the field disappears, leaving the explanation and Sign in action above the runner details. Retrying creates an empty field.

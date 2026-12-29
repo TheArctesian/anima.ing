@@ -4,8 +4,11 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use uuid::Uuid;
 
-use super::values::{
-    Cleaned, Code, Egress, InstallOutcome, Limits, Program, ProgramVersion, RunState, Version,
+use super::{
+    login::{LoginDone, LoginStep},
+    values::{
+        Cleaned, Code, Egress, InstallOutcome, Limits, Program, ProgramVersion, RunState, Version,
+    },
 };
 use crate::{
     proof::{Nonce, Proof, base64_bytes},
@@ -152,6 +155,8 @@ pub enum FromRunner {
     CommandResult(CommandResult),
     Refresh(Refresh),
     Ended(Ended),
+    LoginStep(LoginStep),
+    LoginDone(LoginDone),
     Ping,
     Pong,
 }

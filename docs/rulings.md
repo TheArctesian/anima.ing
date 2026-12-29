@@ -10747,6 +10747,18 @@ node should be the default rather than node to hub to node node being any device
 - The session chose, under R-919: the encoder is in `anima-gateway` (OD-DRS2); the shown device enforces the rules of the session after a security review
   (OD-DRS3); terminal sessions follow the same rule after the remote display (DRS-012).
 
+## R-977 — One Integrations page for each account that the hub uses
+
+Operator, 2026-12-26, in chat: "we need a unified panel for all of these integrations go in, so beyond just the CC and codecs, you also need for the bring your
+own cloud, so for all the clouds that we support, and then for future integrations as well as the GitHub page, all of these come in together or should be
+displayed as one integrations page." The session made a clickable sketch and asked on 2026-12-27: "Is this the right layout to build?" The answer: "Yes, build
+the integrations page".
+
+- It approves the layout of [integrations/index.html](mockup/integrations/index.html) and changes Section 4.5 of
+  [extensions-plan.md](plans/extensions-plan.md): ITG-001 groups the rows by the kind of service, and the tabs Sources and Outputs go. It names tasks IT-1 and IT-2
+  (PLN-007).
+- The accounts of clouds move out of the dialog of Devices, and the copies of agent sign-ins out of the page of a bot. Both link to the page.
+- It does not approve a sign-in of the hub itself for a coding agent (IT-3): that needs a contract text with its own yes (CON-001).
 ## R-973 — The text of the tunnel contract for video
 
 2026-12-26. The operator asked for video in place of pictures (R-972: "changing it to video instead of photo the response can by
@@ -10758,3 +10770,64 @@ contract, records them and lists them in its report. R-919 says this for a diffe
 - Nothing changes for a client, a hub or a gateway that does not know the pair. Each gets the pictures of before.
 - The session chose the codec: H.264 with OpenH264, built from its source (OD-DRS5 of [direct-sessions-plan.md](plans/direct-sessions-plan.md)). The licence of the
   patents is open (OD-DRS6).
+
+## R-978 — The rest of the accounts comes into Integrations
+
+Operator, 2026-12-27, in chat. The session listed what the Integrations page does not have: a sign-in of the hub itself for Claude Code and Codex, the reading
+accounts of Library, the key of the VPN exits, and the notification services, with the advice to keep the last ones in Notifications and link to them. The answer:
+"Well let's add all this in".
+
+- It approves ITG-014 to ITG-016 and the tasks IT-4 to IT-6 of [extensions-plan.md](plans/extensions-plan.md) (PLN-007).
+- The session chose, under R-919: the key of the VPN exits stays in the keychain of the computer. One entry can save it in both places. The hub gives no credential back.
+- For the sign-in of the hub (IT-3), it asks for the draft of the contract text. It does not approve that text (CON-001).
+
+## R-976 — The hub signs in to Claude Code and Codex itself
+
+Operator, 2026-12-27, in chat. The question was: "Do you approve the hub sign-in contract text, including the exception that lets Anima make a vendor login
+on the hub, so I can build the "Sign in" button?" The answer: "yes".
+
+- It approves the draft of the contract (K1, K2 and K12) as written (CON-001). The text is now in Section 8.4 of [hub-runner.md](../contracts/hub-runner.md),
+  in [schema.graphql](../contracts/schema.graphql) and in [database.md](../contracts/database.md), and the draft file is deleted.
+- It adds an exception to BOT-020 of [bots.md](proposals/bots.md): one login of one person, made on the hub, for the bots and sessions of that person.
+- It approves the build of IT-3 of [extensions-plan.md](plans/extensions-plan.md) (PLN-007).
+## R-974 — The iPhone and iPad application sells Solo through Apple
+
+Operator, 2026-12-27, first-hand in the chat of the session of the App Store release. The question: how the iPhone application
+treats the paid Solo plan, because Settings links to the page of the account that sells it (Guidelines 3.1.1 and 3.1.3 of the
+App Store review). The options: A (recommended by the session), no link and no text about payment in the iPhone and iPad
+application; B, keep the links and release in the United States only at first; C, sell Solo as a purchase of Apple in the
+application. The operator wrote: "C"
+
+It decides: a person can buy Solo in the iPhone and iPad application with a subscription of Apple. The sale on the account
+site stays, and a hub on Solo is the same hub whichever way it was paid for.
+
+It does not decide: the price in the App Store, the sale of extra use or of a different plan through Apple, or the change of
+a server or a production deploy. Each of these gets its own yes. The price is not written in this repository (R-434).
+
+## R-975 — A person confirms the terms of an agent once on each device before its first thread
+
+Operator, 2026-12-27, first-hand in the chat of the session of the App Store release. The question: how the application asks
+for permission before personal data goes to an AI of a different company (Guideline 5.1.2(i) of the App Store review). The options:
+A (recommended by the session), a sheet of the iPhone and iPad application only; B, build the full confirmation of R-737 on every
+device, with audit entries, which is more work and a later release; C, submit without it. The operator wrote: "B"
+
+It decides: THR-233 to THR-235 and BOT-038 for the agents that Code starts, and it names the tasks TH157 and TH163 of
+[agent-threads.md](proposals/agent-threads.md) Section 4.19. The hub, the desktop client, the phone client and the command
+line use the same confirmation, with the text of Section 4.19.5.
+
+The session chose, and lists in its report: the one line that names the company that receives the messages; that a write by an
+API key or an AI agent waits for the confirmation of a person; that a run of a bot keeps its own confirmation (THR-273); that a
+person can withdraw a confirmation.
+
+It does not decide: the tooltips of Section 4.19 (THR-225 to THR-232, THR-236 and THR-237), or BOT-024 beyond the confirmation.
+## R-979 — Claude Code and Codex on Anima OS change only with the OS
+
+Operator, 2026-12-28, first-hand in the chat of the session of OS3-R29. The question: how updates of Claude Code and Codex reach
+Anima OS. The options: tested versions between the OS releases, with a signed list and a way back (recommended by the session);
+or only with the OS. The operator wrote: "think only with os"
+
+It decides: the managed workspace of Anima OS carries the versions of the reviewed list
+(`crates/daemon-core/src/agents/packages/native.json`), and an OS update is the only way to change them. There is no separate
+update path for the agent programs, and the updater of Claude Code stays off in the workspace.
+
+It does not decide: how agents update on personal computers.
