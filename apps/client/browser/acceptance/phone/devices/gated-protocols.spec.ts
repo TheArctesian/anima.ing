@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { ANDROID, IPHONE, expectPhoneFrame } from '../../../gallery/code-phone/phone-frame';
 import type { Row } from '../../../synthetic/fixtures';
 import { installSyntheticHub } from '../../../synthetic/synthetic-hub';
@@ -52,6 +52,22 @@ async function filteredRow(page: Page, name: string) {
   return row;
 }
 
+async function displayTarget(display: Locator) {
+  return display.evaluate(el => {
+    const { x, y, width, height, bottom } = el.getBoundingClientRect();
+    const bar = document.querySelector('#main-nav')?.getBoundingClientRect();
+    const hit = document.elementFromPoint(x + width / 2, y + height / 2);
+    if (bar && bottom <= bar.top && width >= 44 && height >= 44 && el.contains(hit)) return true;
+    const root = document.documentElement;
+    return {
+      x, y, width, height, bottom, navTop: bar?.top, viewportHeight: innerHeight,
+      hit: hit?.tagName, hitClass: hit?.getAttribute('class'), hitLabel: hit?.closest('[aria-label]')?.getAttribute('aria-label'),
+      hitsButton: el.contains(hit), focusVisible: el.matches(':focus-visible'),
+      scrollY, maxScrollY: root.scrollHeight - innerHeight, scrollPadding: getComputedStyle(root).scrollPaddingBottom,
+    };
+  });
+}
+
 for (const [width, height, userAgent, theme] of [[320, 568, ANDROID, 'dark'], [390, 844, IPHONE, 'light']] as const) {
   test.describe('Filtered phone actions at ' + String(width) + 'px', () => {
     test.use({ userAgent, viewport: { width, height } });
@@ -87,13 +103,8 @@ for (const [width, height, userAgent, theme] of [[320, 568, ANDROID, 'dark'], [3
       await expect(display).toBeFocused();
       await expect(display).toHaveText('');
       await expect(display.locator('svg')).toBeVisible();
-      await expect.poll(() => display.evaluate(el => {
-        const { x, y, width, height, bottom } = el.getBoundingClientRect();
-        const bar = document.querySelector('#main-nav')?.getBoundingClientRect();
-        return !!bar && bottom <= bar.top && width >= 44 && height >= 44 &&
-          el.contains(document.elementFromPoint(x + width / 2, y + height / 2));
-      })).toBe(true);
       await page.screenshot({ path: info.outputPath('vnc-only.png'), scale: 'css' });
+      await expect.poll(() => displayTarget(display)).toBe(true);
       expect(hub.recording.where({ operation: 'StartSession' })).toHaveLength(0);
       await display.tap();
       await expect.poll(() => hub.recording.where({ channel: 'tunnel', operation: 'ticket accepted' }).length).toBe(1);
