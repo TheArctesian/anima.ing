@@ -11,7 +11,9 @@
   const { chat }: { chat: PlainConversation } = $props();
   const disabled = $derived(chat.pending !== null || chat.cancelling || chat.historyBlocked);
   const levels = Array.from({ length: 21 }, (_, index) => index / 10);
-  const label = $derived(chat.customized ? 'Chat settings, custom' : 'Chat settings');
+  // The saved local temperature stays in the draft while a cloud model manages its own.
+  const custom = $derived(chat.system.trim() !== '' || (!chat.cloud && chat.temperature !== null));
+  const label = $derived(custom ? 'Chat settings, custom' : 'Chat settings');
   let open = $state(false);
   let root = $state<HTMLElement>();
   const systemId = $props.id();
@@ -62,7 +64,7 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <span class="root" bind:this={root} {onkeydown} onfocusout={(event) => { if (event.relatedTarget instanceof Node && root?.contains(event.relatedTarget) === false) open = false; }}>
-  <span class="trigger" class:custom={chat.customized}>
+  <span class="trigger" class:custom>
     <Tooltip text={label}><IconButton {label} icon="sliders-horizontal" pressed={open} onclick={() => (open = !open)} /></Tooltip>
   </span>
   {#if open}
@@ -78,13 +80,17 @@
       <label class="temperature">
         <span>Temperature<small>{chat.cloud ? `${chat.cloud.name} sets its own.` : 'Lower values make replies more predictable.'}</small></span>
         <span class="choice">
-          <select bind:value={chat.temperature} disabled={disabled || chat.cloud !== undefined}>
-            <option value={null}>Default</option>
-            {#each levels as level (level)}
-              <option value={level}>{level.toFixed(1)}</option>
-            {/each}
-          </select>
-          <CodeIcon name="chevron-down" />
+          {#if chat.cloud}
+            <select disabled><option>Auto</option></select>
+          {:else}
+            <select bind:value={chat.temperature} {disabled}>
+              <option value={null}>Default</option>
+              {#each levels as level (level)}
+                <option value={level}>{level.toFixed(1)}</option>
+              {/each}
+            </select>
+            <CodeIcon name="chevron-down" />
+          {/if}
         </span>
       </label>
     </div>
@@ -192,7 +198,7 @@
     border-radius: var(--radius-md);
   }
 
-  .choice:hover { background: var(--surface-hover); }
+  .choice:has(select:enabled):hover { background: var(--surface-hover); }
 
   .choice:has(:focus-visible) {
     outline: var(--border-focus) solid var(--focus-ring);
@@ -200,7 +206,13 @@
 
   select {
     padding: var(--space-1) var(--space-6) var(--space-1) var(--space-2);
-    cursor: pointer;
+  }
+
+  select:enabled { cursor: pointer; }
+
+  select:only-child {
+    padding-inline-end: var(--space-2);
+    color: var(--text-secondary);
   }
 
   .choice :global(.code-icon) {

@@ -16,6 +16,7 @@ pub mod terms;
 mod upload;
 
 pub use arrivals::Arrivals;
+pub(in crate::fleet) use model::LastTurn;
 pub(in crate::fleet) use upload::{append, append_on_hub};
 
 use chrono::{DateTime, Utc};
@@ -95,6 +96,19 @@ pub(in crate::fleet) async fn final_message(
     device: Option<DeviceId>,
 ) -> Result<Option<String>, sqlx::Error> {
     store::final_message(db, thread, device.map(Into::into)).await
+}
+
+/// The last turn of the thread `thread` of `device`: whether a run of a bot on a node ended, and how
+/// (THR-265, THR-270). `None` when the hub does not hold the thread.
+///
+/// # Errors
+/// Returns a store error if the thread cannot be read.
+pub(in crate::fleet) async fn last_turn(
+    db: &sqlx::PgPool,
+    thread: uuid::Uuid,
+    device: DeviceId,
+) -> Result<Option<LastTurn>, sqlx::Error> {
+    store::turns::last_turn(db, thread, device).await
 }
 
 /// The nodes that offer a start of `pair.program` for `pair.project` to `account` now, each once,

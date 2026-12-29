@@ -281,3 +281,15 @@ it('TH82 nests a thread that an agent started under its parent, and a held tree 
   await settle();
   expect(document.querySelector('section[aria-label="Side chats"]')?.textContent ?? '').not.toContain('Agent child');
 });
+
+it('opens the hidden thread list before focusing search with the slash shortcut', async () => {
+  await open('local');
+  const toggle = document.querySelector<HTMLButtonElement>('[aria-label^="Toggle the thread list"]') ?? expect.fail('No toggle');
+  toggle.click();
+  await settle();
+  expect(toggle.getAttribute('aria-pressed')).toBe('false');
+  toggle.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true }));
+  await settle();
+  expect(toggle.getAttribute('aria-pressed')).toBe('true');
+  expect(document.activeElement?.getAttribute('aria-label')).toBe('Search threads');
+});

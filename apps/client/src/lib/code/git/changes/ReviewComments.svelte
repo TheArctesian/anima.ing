@@ -9,7 +9,7 @@
     anchor: CommentAnchor | null;
     busy: boolean;
     onApply: (action: ReviewAction) => Promise<boolean>;
-    onClose: () => void;
+    onClose: (reason: 'added' | 'cancelled') => void;
   }
   const { scope, comments, anchor, busy, onApply, onClose }: Props = $props();
 
@@ -36,7 +36,7 @@
     if (await onApply({ ...anchor, kind: 'add', scope, text: body })) {
       if (anchor?.id !== id) return;
       body = '';
-      onClose();
+      onClose('added');
       // Let the line editor unmount before deciding whether focus needs a new home.
       await tick();
       if (messageEditor?.isConnected && document.activeElement === document.body) messageEditor.focus();
@@ -67,7 +67,7 @@
         </label>
         <div class="actions">
           <button type="submit" disabled={busy || body.trim() === ''}>Add comment</button>
-          <button type="button" disabled={busy} onclick={() => { body = ''; onClose(); }}>Cancel</button>
+          <button type="button" disabled={busy} onclick={() => { body = ''; onClose('cancelled'); }}>Cancel</button>
         </div>
       </form>
     {/if}

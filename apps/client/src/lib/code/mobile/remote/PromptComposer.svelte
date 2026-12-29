@@ -21,12 +21,58 @@
   }
 
   let { value = $bindable(), label, action, ready, locked = false, expanded = false, start = false, resume = false, placeholder = 'Message', submit, children, leading, files }: Props = $props();
+
+  // A warning or a stacked toolbar can leave less than a line above the keyboard.
+  function followKeyboard(field: HTMLTextAreaElement) {
+    const thread = field.closest('.mobile-code > .conversation:not(.embedded)');
+    if (!thread || !field.form || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      if (field !== document.activeElement || !document.documentElement.hasAttribute('data-keyboard')) return;
+      const form = field.form;
+      if (!form) return;
+      const hidden = form.getBoundingClientRect().bottom - thread.getBoundingClientRect().bottom;
+      if (hidden > 0) thread.scrollTop += hidden;
+    });
+    // Refocusing can restore an old scroll position after the keyboard resizes.
+    // Reuse the edit guard so the next manual scroll always wins.
+    field.addEventListener('focus', revealEnd);
+    observer.observe(thread);
+    observer.observe(field.form);
+    return () => {
+      field.removeEventListener('focus', revealEnd);
+      observer.disconnect();
+    };
+  }
+
+  // Chromium can reset a one-line textarea to its first row after a wrapped edit.
+  function revealEnd(event: Event): void {
+    const field = event.currentTarget;
+    if (expanded || !(field instanceof HTMLTextAreaElement) || (event instanceof InputEvent && event.isComposing)) return;
+    const end = field.value.length;
+    if (!end || (event.type !== 'focus' && field.selectionStart !== end)) return;
+    const guard = new AbortController();
+    const stop = () => guard.abort();
+    const reveal = () => {
+      if (guard.signal.aborted) return;
+      if (document.activeElement !== field || field.value.length !== end || field.selectionStart !== end) {
+        stop();
+        return;
+      }
+      field.scrollTop = field.scrollHeight;
+    };
+    // A touch fling can continue after typing. Yield immediately to the next user gesture.
+    for (const name of ['keydown', 'input', 'pointerdown', 'wheel', 'blur']) {
+      field.addEventListener(name, stop, { signal: guard.signal, passive: true });
+    }
+    field.addEventListener('scroll', reveal, { signal: guard.signal });
+    requestAnimationFrame(reveal);
+  }
 </script>
 
 <form class="composer" class:expanded class:stacked={!expanded && (!!files || leading !== undefined)} class:with-leading={leading !== undefined} onsubmit={submit}>
   <label>
     <span class="sr-only">{label}</span>
-    <textarea onpaste={(event) => files?.paste(event)} bind:value rows="1" disabled={locked} {placeholder} aria-label={label}></textarea>
+    <textarea {@attach followKeyboard} onclick={revealEnd} oninput={revealEnd} onpaste={(event) => files?.paste(event)} bind:value rows="1" disabled={locked} {placeholder} aria-label={label}></textarea>
   </label>
   <div class="composer-footer">
     {#if leading}<div class="leading">{@render leading()}</div>{/if}
@@ -90,7 +136,9 @@
         row-gap: calc(var(--space-1) / 2);
         & textarea { padding-block: calc(var(--space-1) / 2); }
         @media (height <= 38rem) {
-          & textarea { max-block-size: calc(1lh + var(--space-1)); }
+          /* Keep the inset outside the scrollport so a partial line cannot show through it. */
+          & label { padding-block: calc(var(--space-1) / 2); }
+          & textarea { max-block-size: 1lh; padding-block: 0; }
         }
         & .composer-footer, & :global(.suggestions) { column-gap: calc(var(--space-1) / 4); }
         & :global(.suggestions button) { block-size: var(--target-min-touch); }
@@ -124,6 +172,10 @@
     field-sizing: content;
   }
 
+  /* Reserve up to four full lines for enlarged launch text when the keyboard is away. */
+  :global(:root:not([data-keyboard])) .expanded textarea {
+    max-block-size: clamp(30dvh, calc(4lh + 2 * var(--space-2)), 45dvh);
+  }
   textarea::placeholder { color: var(--text-secondary); }
   .composer-footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
   .context { flex: 1; min-inline-size: 0; color: var(--text-secondary); font-size: var(--text-sm); }

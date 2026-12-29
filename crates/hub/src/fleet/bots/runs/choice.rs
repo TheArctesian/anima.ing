@@ -13,6 +13,7 @@ use super::super::runner::{
 };
 use super::super::schedule::{Node, Window};
 use super::forge::Posted;
+use crate::fleet::agent_threads::LastTurn;
 
 /// The hub sends a new git token this long before GitHub ends the old one (K12 Section 5.4).
 pub const RENEW_BEFORE: TimeDelta = TimeDelta::minutes(10);
@@ -112,4 +113,23 @@ pub fn ended_on_node(state: &str, binding: &str) -> bool {
         state,
         "refused" | "failed" | "stopped" | "expired" | "retired"
     ) || binding == "unavailable"
+}
+
+/// Whether the work of a run on a node is over, by the last turn of its thread: its program ended,
+/// or its last turn ended and it is idle, so no request to the person is open, and no child works
+/// (THR-265). A thread that waits for its first prompt is idle too, and its run is not over.
+#[must_use]
+pub fn over(turn: &LastTurn) -> bool {
+    match turn.state.as_str() {
+        "stopped" => true,
+        "idle" => turn.outcome.is_some() && !turn.work_after && !turn.child_works,
+        _ => false,
+    }
+}
+
+/// Whether the last turn of a run on a node succeeded, so that its final message is its reply
+/// (THR-270).
+#[must_use]
+pub fn succeeded(turn: &LastTurn) -> bool {
+    turn.outcome.as_deref() == Some("completed") && !turn.work_after
 }

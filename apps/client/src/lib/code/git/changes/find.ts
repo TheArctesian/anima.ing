@@ -42,7 +42,7 @@ export function revealPatchMatch(body: HTMLElement): void {
   if (patch === null) return;
   const match = mark.getBoundingClientRect();
   const bounds = body.getBoundingClientRect();
-  const fileHeader = patch.closest('article')?.querySelector('.file-band')?.getBoundingClientRect().height ?? 0;
+  const fileHeader = patch.closest('article')?.querySelector('.patch-tools')?.getBoundingClientRect().height ?? 0;
   if (match.top < bounds.top + fileHeader || match.bottom > bounds.bottom) {
     body.scrollTop += match.top - bounds.top - (fileHeader + body.clientHeight) / 2;
   }
