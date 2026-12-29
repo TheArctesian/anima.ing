@@ -76,6 +76,13 @@
     for (const name of ['keydown', 'input', 'pointerdown', 'wheel', 'blur']) {
       field.addEventListener(name, stop, { signal: guard.signal, passive: true });
     }
+    // After Reconnect the draft can fit until the keyboard reopens. A shorter
+    // field need not emit a scroll event when its scroll position stays at zero.
+    if (event.type === 'focus' && typeof ResizeObserver !== 'undefined') {
+      const resize = new ResizeObserver(reveal);
+      guard.signal.addEventListener('abort', () => resize.disconnect(), { once: true });
+      resize.observe(field);
+    }
     field.addEventListener('scroll', reveal, { signal: guard.signal });
     requestAnimationFrame(reveal);
   }
