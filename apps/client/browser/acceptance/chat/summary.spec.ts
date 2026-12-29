@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expectClearNotice, expectCancelRing, returnToMessage } from './summary-keyboard';
 import { installDesktopShell } from '../../gallery/threads/desktop-shell';
 import { EVERY_STATE } from '../../gallery/threads/scenario';
 import { HUB_ORIGIN } from '../../synthetic/access';
@@ -149,10 +150,13 @@ for (const [failure, invalid, theme] of [['blank', '   ', 'dark'], ['oversized',
     await expect(message).toHaveText(draft);
     await expect(send).toBeEnabled();
     await expect(replies).toContainText('No outages.');
+    await expectClearNotice(composer, replies);
     const failed = await recorded(page);
     expect(failed).toEqual({ cancelled: 1, fragments: [expect.stringContaining(first.prompt)], sent: [] });
     await page.screenshot({ path: info.outputPath('summary-error.png'), scale: 'css', animations: 'disabled' });
+    await returnToMessage(page, composer, message);
     const dialog = await review(page, false, composer);
+    await expectCancelRing(dialog);
     const retry = await recorded(page);
     expect(retry.fragments.slice(1).join('')).toBe('\nUser: ' + first.prompt + '\nAssistant: ' + first.reply);
     expect(retry.sent).toEqual([]);

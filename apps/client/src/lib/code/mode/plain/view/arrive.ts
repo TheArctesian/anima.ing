@@ -14,8 +14,20 @@ function play(element: HTMLElement, from: DOMRectReadOnly): void {
   const playback = flip(places);
   latest.set(element, playback);
   void playback.finished.then(() => {
-    if (latest.get(element) === playback) element.style.translate = '';
+    if (latest.get(element) === playback) {
+      latest.delete(element);
+      element.style.translate = '';
+    }
   });
+}
+
+/** A fast reply can add notices while the first send still carries the composer over the transcript. */
+export function settleGlide(form: HTMLElement): void {
+  const playback = latest.get(form);
+  if (!playback) return;
+  playback.stop();
+  latest.delete(form);
+  form.style.translate = '';
 }
 
 /** Call after the layout changed: the whole composer moves, so that its card starts at `top`. */

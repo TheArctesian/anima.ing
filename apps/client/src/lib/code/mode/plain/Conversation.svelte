@@ -11,7 +11,7 @@
   import Header from './view/Header.svelte';
   import { Follow } from './view/follow.svelte';
   import ToEnd from './view/ToEnd.svelte';
-  import { cardTop, fitGreeting, glide, rise } from './view/arrive';
+  import { cardTop, fitGreeting, glide, rise, settleGlide } from './view/arrive';
   import { cloudLabel, cloudModel } from './cloud';
   import type { Discover } from './native';
   import type { Turn } from './record';
@@ -117,7 +117,9 @@
 
   // A failed follow-up inserts its notice above the draft. Keep it in view without moving focus.
   $effect(() => {
-    if (!empty && chat.messageProblem && form) form.scrollTop = 0;
+    if (empty || !form || chat.pending) return;
+    if (chat.messageProblem || chat.plan.count || chat.plan.problem) settleGlide(form);
+    if (chat.messageProblem) form.scrollTop = 0;
   });
 
   export function canLeave(): boolean {
