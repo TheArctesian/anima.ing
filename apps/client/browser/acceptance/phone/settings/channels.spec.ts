@@ -34,14 +34,16 @@ async function reachable(control: Locator) {
 
 async function checkLabel(label: Locator) {
   await expect(label).toBeInViewport({ ratio: 1 });
-  const clear = await label.evaluate(node => {
+  const lines = await label.evaluate(node => {
     const text = document.createRange();
     text.selectNodeContents(node);
-    const lines = Array.from(text.getClientRects());
-    return lines.length > 0 && lines.every(line =>
-      node.contains(document.elementFromPoint(line.left + line.width / 2, line.top + line.height / 2)));
+    return Array.from(text.getClientRects(), line => {
+      const hit = document.elementFromPoint(line.left + line.width / 2, line.top + line.height / 2);
+      return { visible: node.contains(hit), bounds: line.toJSON(), hit: hit?.tagName, style: hit?.className };
+    });
   });
-  expect(clear).toBe(true);
+  expect(lines.length).toBeGreaterThan(0);
+  expect(lines.filter(line => !line.visible)).toEqual([]);
 }
 
 test('R-096: phone Channels stay in place and keep focus when the list arrives at double text', async ({ page, watch }, info) => {
