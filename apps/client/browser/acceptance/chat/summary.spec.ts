@@ -50,10 +50,33 @@ async function recorded(page: Page): Promise<Calls> {
   return page.evaluate(() => Reflect.get(window, 'summaryCalls') as Calls);
 }
 
+async function expectInitialRing(cancel: Locator) {
+  await expect(cancel).toBeFocused();
+  // Enter in an editor need not set :focus-visible. Check the painted focus token directly.
+  await expect.poll(() => cancel.evaluate(node => {
+    const probe = document.createElement('span');
+    probe.hidden = true;
+    probe.style.color = 'var(--focus-ring)';
+    node.append(probe);
+    const expected = getComputedStyle(probe).color;
+    probe.remove();
+    const style = getComputedStyle(node);
+    return {
+      focused: document.activeElement === node,
+      style: style.outlineStyle,
+      width: parseFloat(style.outlineWidth) > 0 || style.outlineWidth,
+      color: style.outlineColor === expected || { expected, actual: style.outlineColor },
+    };
+  })).toEqual({ focused: true, style: 'solid', width: true, color: true });
+}
+
 async function review(page: Page, touch: boolean, composer: Locator): Promise<Locator> {
   const send = composer.getByRole('button', { name: 'Send', exact: true });
   if (touch) await send.tap();
-  else await composer.getByRole('textbox', { name: 'Message' }).press('Enter');
+  else {
+    await expect(composer.getByRole('textbox', { name: 'Message' })).toBeFocused();
+    await page.keyboard.press('Enter');
+  }
   const dialog = page.getByRole('dialog', { name: 'Review conversation summary' });
   await expect(dialog).toContainText(summary);
   await expect(dialog).toContainText('replace the first exchange in');
@@ -67,7 +90,7 @@ async function review(page: Page, touch: boolean, composer: Locator): Promise<Lo
       expect(height).toBeGreaterThanOrEqual(44);
     }
   }
-  if (!touch) await expect(cancel).toBeFocused();
+  if (!touch) await expectInitialRing(cancel);
   return dialog;
 }
 
@@ -79,6 +102,7 @@ async function openDraft(page: Page, theme: string, recap: string, invalid: stri
   await page.emulateMedia({ reducedMotion: theme === 'light' ? 'reduce' : 'no-preference' });
   await page.goto(`${HUB_ORIGIN}/code`);
   await page.getByRole('button', { name: 'Chat mode', exact: true }).click();
+  await page.mouse.move(1, 1);
   const composer = page.getByRole('form', { name: 'Chat composer' });
   const message = composer.getByRole('textbox', { name: 'Message' });
   const send = composer.getByRole('button', { name: 'Send', exact: true });
