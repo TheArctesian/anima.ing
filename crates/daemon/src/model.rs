@@ -22,3 +22,4 @@ pub mod state;
 pub mod supervise;
 pub mod tree;
 pub mod unpack;
+pub mod voice;

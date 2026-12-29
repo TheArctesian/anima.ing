@@ -74,7 +74,7 @@ pub struct ConfirmInput {
 pub struct DeleteInput {
     /// The bot's ID or exact name.
     pub(super) bot: String,
-    /// The bot's name, exactly. Ask the operator first (MCP-007).
+    /// The bot's name, exactly (MCP-007).
     pub(super) confirm: String,
 }
 
@@ -124,6 +124,7 @@ impl BotTool {
                 ("nextCursor", "string", "Give as `after` for the next page."),
             ]),
             Self::ImportPreview => import_definition(),
+            Self::Draft => super::draft::definition(),
             _ => self.change_definition(),
         }
     }
@@ -193,7 +194,7 @@ impl BotTool {
                 Access::Write,
                 Effect::Removes,
                 "Deletes a bot's record; the threads of its runs stay. It is refused while a \
-                 run is active. `confirm` must be the bot's exact name: ask the operator first. \
+                 run is active. `confirm` must be the bot's exact name. \
                  Returns the deleted ID.",
             )
             .returns(&[("deleted", "string", "The ID of the deleted bot.")]),
@@ -201,6 +202,7 @@ impl BotTool {
             | Self::Get
             | Self::Triggers
             | Self::ImportPreview
+            | Self::Draft
             | Self::Make
             | Self::Change
             | Self::Confirm => self.read_definition(),

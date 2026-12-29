@@ -48,3 +48,17 @@ export async function readThisMachine(hub: Hub): Promise<ThisMachine | null> {
     return null;
   }
 }
+
+/**
+ * The addresses of this computer's network interfaces that are up, as the shell lists them (TRL-033). None outside
+ * the desktop app, and none where the shell cannot list them (Windows). Nothing here is logged (LOG-007).
+ */
+export async function readThisMachineAddresses(): Promise<readonly string[]> {
+  if (!isTauri()) return [];
+  try {
+    const answer: unknown = await invoke('this_machine_addresses');
+    return Array.isArray(answer) ? answer.filter((address): address is string => typeof address === 'string') : [];
+  } catch {
+    return [];
+  }
+}

@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { flushSync, mount, unmount } from 'svelte';
-import { afterEach, expect, it, vi } from 'vitest';
-import { chatKey, writeChat } from '../plain/record';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { installAnimations, played } from '$lib/forms/animations.fixture';
+import { chatKey, readChat, writeChat } from '../plain/record';
 import Library from './Library.svelte';
-import { describe, forget, load, revise } from './catalog';
+import { describe, erase, forget, load, revise } from './catalog';
 
 const calls = vi.hoisted(() => ({
   listChatModels: vi.fn(async () => ({ data: [{ id: 'local' }] })),
@@ -17,6 +18,13 @@ const base = chatKey(origin, 'me');
 const turn = { id: 'one', prompt: 'First line\nmore', answer: 'An unusual answer', model: 'local' };
 let app: ReturnType<typeof mount> | undefined;
 
+beforeEach(() => {
+  installAnimations();
+  Object.defineProperty(Element.prototype, 'getAnimations', { configurable: true, value: () => [] });
+  played.length = 0;
+  window.matchMedia = (media: string) => Object.assign(new EventTarget(), { media, matches: false }) as unknown as MediaQueryList;
+});
+
 afterEach(async () => {
   if (app) await unmount(app);
   app = undefined;
@@ -25,7 +33,7 @@ afterEach(async () => {
 });
 
 function button(label: string): HTMLButtonElement {
-  return [...document.querySelectorAll('button')].find((node) => node.textContent.trim().startsWith(label))
+  return [...document.querySelectorAll('button')].find((node) => (node.getAttribute('aria-label') ?? node.textContent.trim()).startsWith(label))
     ?? expect.fail('Missing ' + label);
 }
 
@@ -49,8 +57,8 @@ it('finds existing replies locally and preserves separate drafts when switching'
   field.value = 'UNUSUAL';
   field.dispatchEvent(new Event('input'));
   flushSync();
-  expect(document.querySelectorAll('nav button')).toHaveLength(1);
-  button('First line').click();
+  expect(document.querySelectorAll('nav [aria-label^="Open chat"]')).toHaveLength(1);
+  button('Open chat First line').click();
   flushSync();
   expect(document.querySelector('[role="textbox"]')?.textContent).toBe('Remember');
   expect(load(base).some((entry) => entry.title === 'Second')).toBe(true);
@@ -79,7 +87,7 @@ it('refuses to switch away from a pending reply', async () => {
   flushSync();
   button('New chat').click();
   flushSync();
-  expect(button('Cancel reply')).toBeDefined();
+  expect(button('Stop generation')).toBeDefined();
   expect(document.querySelector('[role="alert"]')?.textContent).toContain('Finish the reply');
   expect(load(base)).toHaveLength(1);
 });
@@ -99,4 +107,36 @@ it('reopens the chosen conversation without trusting a key from another account'
   start();
   expect(document.querySelector('nav [aria-current]')?.textContent).toContain('Pinned');
   expect(document.body.textContent).not.toContain('Other account');
+});
+
+it('deletes a chat that is not open only while its text is the text in the list', () => {
+  writeChat(base, null, { draft: '', turns: [turn] });
+  const listed = load(base)[0] ?? expect.fail('Missing chat');
+  const other = [turn, { ...turn, id: 'two', prompt: 'Written in another window' }];
+  localStorage.setItem(base, JSON.stringify({ draft: '', turns: other }));
+  expect(erase(listed)).toBe(false);
+  expect(readChat(base).saved?.turns).toHaveLength(2);
+  expect(erase(load(base)[0] ?? expect.fail('Missing chat'))).toBe(true);
+  expect(localStorage.getItem(base)).toBeNull();
+});
+
+it('moves the rows for a new chat, but not on first load, on a search or on opening another chat', () => {
+  const rowsPlayed = () => played.splice(0).filter(({ element }) => element.matches('[data-thread]')).length;
+  writeChat(base, null, { draft: '', turns: [turn] });
+  revise(describe(base, '', [turn]), { updated: 10 });
+  start();
+  expect(rowsPlayed()).toBe(0);
+  button('New chat').click();
+  flushSync();
+  expect(rowsPlayed()).toBeGreaterThan(0);
+  button('Open chat First line').click();
+  flushSync();
+  expect(rowsPlayed()).toBe(0);
+  const field = document.querySelector<HTMLInputElement>('input[type="search"]') ?? expect.fail('Missing search');
+  for (const text of ['unusual', '']) {
+    field.value = text;
+    field.dispatchEvent(new Event('input'));
+    flushSync();
+    expect(rowsPlayed()).toBe(0);
+  }
 });

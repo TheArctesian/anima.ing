@@ -2,7 +2,7 @@ import type { Listing } from '../listing/listing';
 import { shelfOf } from '../listing/shelf';
 import { folderName } from '../thread';
 import type { RequestKind, Update } from './run';
-import type { LiveThread } from './timeline';
+import { promptedAt, type LiveThread } from './timeline';
 import { allowsCodeNotice, storedNotices, type CodeNoticeEvent } from './notices/preferences';
 
 export const ASK_WORDS: Readonly<Record<RequestKind, string>> = {
@@ -63,7 +63,7 @@ function suppressed(listing: Listing | undefined, thread: LiveThread, trigger: T
   if (listing.archived || listing.removed) return true;
   return shelfOf(listing, {
     last: thread.last,
-    prompted: thread.entries.findLast(({ kind }) => kind === 'prompt')?.at ?? thread.row.started,
+    prompted: promptedAt(thread) ?? thread.row.started,
     working: thread.row.state === 'working',
     asked: trigger.kind === 'ask' ? trigger.at : null,
   }, now).shelf !== 'active';

@@ -86,6 +86,7 @@ pub(in crate::fleet::devices) fn device_added(
         "metricsSource": new.remote.metrics_source.as_str(),
         "transfer": transfer_json(new.remote.transfer),
         "sessionLimit": new.remote.session_limit.map(NonZeroU8::get),
+        "qualityPreset": new.remote.quality_preset.as_str(),
     });
     if default_check {
         change["defaultCheck"] = json!(true);
@@ -139,6 +140,13 @@ pub(super) fn device_updated(device: &Device, change: &DeviceChange) -> TrailEnt
             .remote
             .session_limit
             .map(|limit| json!(limit.map(NonZeroU8::get))),
+    );
+    put(
+        "qualityPreset",
+        change
+            .remote
+            .quality_preset
+            .map(|preset| json!(preset.as_str())),
     );
     TrailEntry {
         source: Source::Device,

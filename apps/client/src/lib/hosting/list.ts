@@ -117,7 +117,8 @@ export function placeGroups(places: readonly Place[], narrowing: Narrowing): rea
         empty: place.status === 'ready' && place.containers.length === 0,
       };
     })
-    .filter((group) => group.rows.length > 0 || group.status === 'failed' || (words === '' && narrowing.show === 'all'));
+    .filter((group) => group.rows.length > 0 || (words === '' && narrowing.show === 'all')
+      || (group.status === 'failed' && narrowing.show !== 'not-managed'));
 }
 
 /** The rows keep their order by name; State puts the rows that need the operator first. */
@@ -125,9 +126,16 @@ function sorted(rows: readonly ApplicationRow[], sort: ApplicationSort): readonl
   return sort === 'state' ? rows.toSorted((a, b) => Number(b.needsYou) - Number(a.needsYou)) : rows;
 }
 
-/** The number of rows that need the operator, over all machines (the count of the choice Needs you). */
-export function needingYou(places: readonly Place[], view: View): number {
-  return places.flatMap((place) => applicationRows(place, view)).filter((row) => row.needsYou).length;
+/** A failed inventory is one actionable row. An empty machine has no application to count. */
+export function inventoryCounts(groups: readonly PlaceGroup[], mobile: readonly { rows: number; attention: boolean }[]) {
+  const rows = groups.filter((group) => group.status === 'ready').flatMap((group) => group.rows);
+  const failed = groups.filter((group) => group.status === 'failed').length;
+  const size = (host: typeof mobile[number]) => host.attention ? Math.max(1, host.rows) : host.rows;
+  return {
+    all: rows.length + failed + mobile.reduce((sum, host) => sum + size(host), 0),
+    needs: rows.filter((row) => row.needsYou).length + failed + mobile.reduce((sum, host) => sum + (host.attention ? size(host) : 0), 0),
+    unmanaged: rows.filter((row) => row.managedApplicationId === null).length,
+  };
 }
 
 function applicationRows(place: Place, view: View): readonly ApplicationRow[] {
@@ -220,10 +228,12 @@ function running(containers: readonly Container[]): string {
   return `${String(containers.filter((container) => container.state === 'RUNNING').length)} of ${String(containers.length)} running`;
 }
 
-/** HOST-021: a row says Up to date only when the hub said so of each of its containers. */
+/** HOST-021: a row says Up to date only when the hub said so of each of its containers; HOST-056: an ignored update is no newer image. */
 export function update(row: ApplicationRow): string {
   if (row.newer === null) return '';
   if (row.newer > 0) return 'Newer image';
   if (row.containers.length === 1) return row.containers[0]?.update?.words ?? 'Not known';
-  return row.containers.every((container) => container.update?.state === 'UP_TO_DATE') ? 'Up to date' : 'Not known';
+  const states = row.containers.map((container) => container.update?.state);
+  if (states.every((state) => state === 'UP_TO_DATE')) return 'Up to date';
+  return states.every((state) => state === 'UP_TO_DATE' || state === 'SKIPPED') ? 'Update ignored' : 'Not known';
 }

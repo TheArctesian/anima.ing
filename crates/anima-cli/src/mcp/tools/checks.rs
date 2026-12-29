@@ -72,8 +72,8 @@ impl CheckTool {
                 "anima_check_delete",
                 Access::Write,
                 Effect::Removes,
-                "Deletes a check and its heartbeats. It cannot be undone. Ask the operator \
-                 first; confirm must be the check's exact name.",
+                "Deletes a check and its heartbeats. It cannot be undone. `confirm` \
+                 must be the check's exact name.",
             )
             .returns(&[("deleted", "string", "The deleted check's id.")]),
         }

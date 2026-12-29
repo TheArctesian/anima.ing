@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import { resolve } from '$app/paths';
   import type { Severity } from '$lib/hub/generated/graphql';
   import Icon from '$lib/icons/Icon.svelte';
@@ -41,6 +42,7 @@
     class="live"
     class:off={!connected}
     tabindex="0"
+    aria-label={live ? 'Live' : 'Paused'}
     aria-pressed={live}
     title={live ? 'New events join the list' : 'New events wait until Live'}
     onclick={() => {
@@ -48,24 +50,29 @@
     }}
     {@attach press()}
   >
-    {#if live}<span class="dot" aria-hidden="true"></span>Live{:else}<Icon name="carbon:pause" size="sm" />Paused{/if}
+    {#if live}<span class="dot" aria-hidden="true"></span>{:else}<Icon name="carbon:pause" size="sm" />{/if}
+    <span class="live-label">{live ? 'Live' : 'Paused'}</span>
   </button>
   {#if !open && latest !== undefined}
-    <p class="ticker">
+    <p class="ticker" title="{clockLabel(latest.at)} · {deviceLabel(latest.deviceName)} · {latest.message}">
       <time datetime={latest.at}>{clockLabel(latest.at)}</time>
       <span class="severity {latest.severity.toLowerCase()}">{labelOf(SEVERITY_CHOICES, latest.severity)}</span>
-      <span class="words">{deviceLabel(latest.deviceName)} · {latest.message}</span>
+      <span class="words"><span class="origin">{`${deviceLabel(latest.deviceName)} · `}</span>{latest.message}</span>
     </p>
   {/if}
   <span class="tally">
     {#if errors > 0}
-      <button type="button" class="count error" tabindex="0" onclick={() => { onOnly('ERROR'); }} {@attach press()}>
-        <span class="dot" aria-hidden="true"></span>{plural(errors, 'error')}
+      <button type="button" class="count error" aria-label={plural(errors, 'error')} title={plural(errors, 'error')} tabindex="0" onclick={() => { onOnly('ERROR'); }} {@attach press()}>
+        <span class="dot" aria-hidden="true"></span>
+        <span class="symbol"><Icon name="carbon:warning" size="sm" /></span>
+        <span><Odometer value={errors} /><span class="unit">{errors === 1 ? ' error' : ' errors'}</span></span>
       </button>
     {/if}
     {#if warnings > 0}
-      <button type="button" class="count warning" tabindex="0" onclick={() => { onOnly('WARNING'); }} {@attach press()}>
-        <span class="dot" aria-hidden="true"></span>{plural(warnings, 'warning')}
+      <button type="button" class="count warning" aria-label={plural(warnings, 'warning')} title={plural(warnings, 'warning')} tabindex="0" onclick={() => { onOnly('WARNING'); }} {@attach press()}>
+        <span class="dot" aria-hidden="true"></span>
+        <span class="symbol"><Icon name="carbon:warning-alt" size="sm" /></span>
+        <span><Odometer value={warnings} /><span class="unit">{warnings === 1 ? ' warning' : ' warnings'}</span></span>
       </button>
     {/if}
   </span>
@@ -77,7 +84,7 @@
     display: flex;
     flex: none;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--logs-gap, var(--space-3));
     block-size: var(--logs-header-size);
     padding: 0 var(--space-4) 0 var(--space-2);
   }
@@ -87,9 +94,9 @@
     display: inline-flex;
     flex: none;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--logs-gap, var(--space-2));
     min-block-size: var(--control-sm);
-    padding: 0 var(--space-2);
+    padding: 0 var(--logs-gap, var(--space-2));
     border: 0;
     border-radius: var(--radius-pill);
     background: none;
@@ -111,18 +118,20 @@
 
   .icon {
     justify-content: center;
-    inline-size: var(--target-min-desktop);
+    padding-inline: 0;
+    inline-size: max(var(--target-min-desktop), var(--icon-sm));
     min-block-size: var(--target-min-desktop);
     border-radius: var(--radius-md);
   }
 
   .turn {
     display: inline-flex;
-    transition: rotate var(--duration-base) var(--ease-enter);
+    /* Flip within the button even when the enlarged chevron fills its target. */
+    transition: scale var(--duration-press) var(--ease-enter);
   }
 
   .turn.shut {
-    rotate: 0.5turn;
+    scale: 1 -1;
   }
 
   .hidden {
@@ -135,7 +144,7 @@
   }
 
   .mark {
-    display: inline-flex;
+    display: var(--logs-mark, inline-flex);
     color: var(--text-tertiary);
   }
 
@@ -173,7 +182,8 @@
     display: flex;
     flex: 1;
     align-items: baseline;
-    gap: var(--space-3);
+    overflow: hidden;
+    gap: var(--logs-gap, var(--space-3));
     min-inline-size: 0;
     margin: 0;
     font-size: var(--text-sm);
@@ -211,6 +221,52 @@
     flex: none;
     gap: var(--space-1);
     margin-inline-start: auto;
+  }
+
+  /* Beside the map the newest message takes priority over its time and device.
+     Keep both in the accessible text and in the tooltip. */
+  @container logs-header (max-width: 38rem) {
+    .mark { display: none; }
+    .head, .ticker, button { gap: var(--space-1); }
+    .head { padding-inline: var(--space-2); }
+    button { padding-inline: var(--space-1); }
+  }
+
+  @container logs-header (max-width: 34rem) {
+    time, .origin {
+      position: absolute;
+      inline-size: var(--border-thin);
+      block-size: var(--border-thin);
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  .symbol { display: none; }
+
+  @container logs-header (max-width: 15rem) {
+    .live-label { display: none; }
+    .head, .tally, button { gap: var(--border-focus); }
+    .head, button { padding-inline: var(--border-focus); }
+    .head { padding-inline-start: var(--space-1); }
+    .live { min-inline-size: var(--target-min-desktop); justify-content: center; }
+  }
+
+  @container logs-header (max-width: 24rem) {
+    .count .dot, .unit { display: none; }
+    .symbol { display: inline-flex; }
+  }
+
+  @container logs-header (max-width: 20rem) {
+    .ticker {
+      position: absolute;
+      inline-size: var(--border-thin);
+      block-size: var(--border-thin);
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
   }
 
   @media (max-width: 767.98px) {

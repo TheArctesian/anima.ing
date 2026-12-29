@@ -19,13 +19,23 @@ const key = chatKey(origin, 'operator');
 afterEach(() => {
   localStorage.clear();
   vi.clearAllMocks();
+  vi.unstubAllGlobals();
 });
 
-it('keeps settings with one chat and clears them with its history', async () => {
+it.each([false, true])('keeps settings with one chat and clears them with its history (narrow: %s)', async narrow => {
+  vi.stubGlobal('matchMedia', (media: string) => ({
+    media,
+    matches: narrow && media.includes('width'),
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+  Element.prototype.animate ??= () => ({ cancel: () => undefined, finished: Promise.resolve() }) as unknown as Animation;
   const app = mount(Conversation, { target: document.body, props: { origin, key } });
   flushSync();
+  document.querySelector<HTMLButtonElement>('[aria-label="Chat settings"]')?.click();
+  flushSync();
   const system = document.querySelector('textarea') ?? expect.fail('No prompt');
-  const temperature = document.querySelector<HTMLSelectElement>('details select') ?? expect.fail('No temperature');
+  const temperature = document.querySelector<HTMLSelectElement>('[role="dialog"] select') ?? expect.fail('No temperature');
   system.value = 'Be brief';
   system.dispatchEvent(new Event('input', { bubbles: true }));
   temperature.selectedIndex = 1;

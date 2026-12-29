@@ -114,3 +114,28 @@ async fn k4_ssh_and_files_reach_the_device_and_a_moved_host_gets_no_credential(p
     assert_eq!(device.attempts(), attempts, "the moved host got a sign-in");
     refused.assert_never_shows(PASSWORD);
 }
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn ra_091_one_command_gives_its_outputs_and_status_and_is_in_the_audit_log(pool: PgPool) {
+    let hub = RealHub::start(pool).await;
+    let reader = hub.login_token().await;
+    let anima = hub.anima().with("ANIMA_TOKEN", &reader);
+    let device = Device::start(10).await;
+    reachable_device(&anima, &device).await;
+
+    let ran = anima
+        .run_with_input(&words("ssh box -- tr a-z A-Z"), "typed input\n")
+        .await;
+    assert_eq!(ran.code, 3, "the status of the command: {ran:?}");
+    assert_eq!(ran.stdout, "TYPED INPUT\n", "only its output: {ran:?}");
+    assert!(ran.stderr.contains("a complaint"), "{ran:?}");
+    assert!(ran.stderr.contains("exit status 3"), "{ran:?}");
+
+    let audit = anima.run(&words("audit list --json")).await;
+    assert_eq!(audit.code, 0, "{audit:?}");
+    assert!(audit.stdout.contains("tr a-z A-Z"), "{audit:?}");
+    assert!(!audit.stdout.contains("typed input"), "{audit:?}");
+
+    let refused = anima.run(&words("ssh box -- unknown")).await;
+    assert_eq!(refused.code, 7, "{refused:?}");
+}

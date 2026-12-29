@@ -1,30 +1,16 @@
 use std::path::{Path, PathBuf};
 
 use super::{
-    Engine, Folders, PLIST, PROGRAM, SETTINGS, SETTINGS_PROGRAM, Sources, apple_script, engine,
-    off_steps, on_steps, plist_text, script, through_sudo,
+    Engine, Folders, PLIST, PROGRAM, SETTINGS, SETTINGS_PROGRAM, apple_script, engine,
+    has_other_engine, off_steps, on_steps, plist_text, signature_steps, update_steps,
 };
-use crate::units::step::Step;
-
-fn line(step: &Step) -> String {
-    std::iter::once(step.program)
-        .chain(step.args.iter().map(String::as_str))
-        .collect::<Vec<_>>()
-        .join(" ")
-}
+use crate::units::root_shell::{script, shown as line};
 
 fn desktop() -> Engine {
     Engine {
         socket: PathBuf::from("/Users/ada/.docker/run/docker.sock"),
         docker: "/Applications/Docker.app/Contents/Resources/bin/docker",
         compose: "/Applications/Docker.app/Contents/Resources/cli-plugins/docker-compose",
-    }
-}
-
-fn sources() -> Sources<'static> {
-    Sources {
-        folder: Path::new("/Users/ada/.local/bin"),
-        plist: Path::new("/tmp/plist"),
     }
 }
 
@@ -49,11 +35,21 @@ fn h32_a_mac_takes_the_socket_of_docker_desktop_of_the_user_and_its_programs() {
 }
 
 #[test]
-fn h32_on_installs_the_programs_settings_and_launch_daemon_as_root_and_checks_the_signature() {
-    let lines: Vec<String> = on_steps(&sources(), &desktop(), 501, Some("anchor apple generic"))
-        .iter()
-        .map(line)
-        .collect();
+fn h32_docker_desktop_does_not_start_when_the_person_can_use_a_different_engine() {
+    let home = Path::new("/Users/ada");
+    let only = |there: &'static str| has_other_engine(home, move |path| path == Path::new(there));
+    assert!(only("/Users/ada/.orbstack/run/docker.sock"));
+    assert!(only("/Applications/OrbStack.app"));
+    assert!(only("/Users/ada/.colima/default/colima.yaml"));
+    assert!(!only("/Users/ada/.docker/run/docker.sock"));
+    assert!(!only("/Applications/Docker.app"));
+}
+
+const STAGED: &str = "/Library/PrivilegedHelperTools/ing.anima.hosting-setup";
+
+#[test]
+fn h32_on_installs_the_programs_settings_and_launch_daemon_from_the_copies_of_root() {
+    let lines: Vec<String> = on_steps(&desktop(), 501).iter().map(line).collect();
     let at = |want: &str| {
         lines
             .iter()
@@ -61,25 +57,40 @@ fn h32_on_installs_the_programs_settings_and_launch_daemon_as_root_and_checks_th
             .unwrap_or_else(|| panic!("{want}"))
     };
     let copied = at(&format!(
-        "-o root -g wheel -m 0755 /Users/ada/.local/bin/anima-hosting-settings {SETTINGS_PROGRAM}"
-    ));
-    let checked = at(&format!(
-        "--verify --strict -R=anchor apple generic {SETTINGS_PROGRAM}"
+        "-o root -g wheel -m 0755 {STAGED}/anima-hosting-settings {SETTINGS_PROGRAM}"
     ));
     let settings = at(&format!(
         "{SETTINGS_PROGRAM} --enable-user {SETTINGS} /Users/ada/.docker/run/docker.sock /Applications/Docker.app/Contents/Resources/bin/docker /Applications/Docker.app/Contents/Resources/cli-plugins/docker-compose --user 501"
     ));
-    let plist = at(&format!("-o root -g wheel -m 0644 /tmp/plist {PLIST}"));
+    let plist = at(&format!(
+        "-o root -g wheel -m 0644 {STAGED}/applications.plist {PLIST}"
+    ));
     let start = at(&format!("/bin/launchctl bootstrap system {PLIST}"));
-    assert!(copied < checked && checked < settings && settings < plist && plist < start);
-    assert!(at(&format!("anima-applications {PROGRAM}")) < checked);
+    assert!(copied < settings && settings < plist && plist < start);
+    assert!(at(&format!("{STAGED}/anima-applications {PROGRAM}")) < settings);
     assert!(!lines.iter().any(|line| line.contains("/Users/ada/Library")));
 }
 
 #[test]
-fn h32_an_unsigned_daemon_installs_with_no_check_of_a_team() {
-    let steps = on_steps(&sources(), &desktop(), 501, None);
-    assert!(!steps.iter().any(|step| step.program == "/usr/bin/codesign"));
+fn h32_the_signature_is_checked_on_the_copies_of_root() {
+    let lines = signature_steps("anchor apple generic").map(|step| line(&step));
+    for (line, name) in lines
+        .iter()
+        .zip(["anima-applications", "anima-hosting-settings"])
+    {
+        assert!(line.ends_with(&format!(
+            "--verify --strict -R=anchor apple generic {STAGED}/{name}"
+        )));
+    }
+}
+
+#[test]
+fn h32_an_update_replaces_the_programs_while_they_are_stopped_and_keeps_the_settings() {
+    let lines: Vec<String> = update_steps().iter().map(line).collect();
+    assert!(lines[0].contains(" bootout "));
+    assert!(lines[1].ends_with(PROGRAM));
+    assert!(lines.last().expect("a start").contains(" bootstrap "));
+    assert!(!lines.iter().any(|line| line.contains(SETTINGS)));
 }
 
 #[test]
@@ -123,18 +134,21 @@ fn h32_a_home_folder_too_long_for_a_socket_is_refused() {
 }
 
 #[test]
-fn h32_the_terminal_runs_each_step_through_sudo_and_the_window_in_one_root_shell() {
-    let steps = through_sudo(off_steps());
-    assert!(steps.iter().all(|step| step.program == "/usr/bin/sudo"));
-    assert!(steps[0].may_fail);
-    let text = script(&on_steps(&sources(), &desktop(), 501, None));
-    assert!(text.starts_with("set -u\n"));
+fn h32_the_window_of_the_system_gets_the_script_as_one_text() {
+    let text = script(&on_steps(&desktop(), 501), &[]);
     assert!(text.contains("'/bin/launchctl' 'bootout' 'system/ing.anima.applications' || true\n"));
-    assert!(text.contains("ok=0\n"));
-    assert!(text.ends_with(&format!(
-        "[ \"$ok\" = 1 ] || '/bin/launchctl' 'bootstrap' 'system' '{PLIST}' || exit 1\n"
-    )));
-    let quoted = apple_script("echo 'a\"b' \\\nnext");
+    assert!(text.contains(&format!("{{ '/bin/rm' '-f' '{PLIST}'; fail ")));
+    let quoted = apple_script("echo 'a\"b' \\\nnext", "Anima asks.");
     assert!(quoted.starts_with("do shell script \"echo 'a\\\"b' \\\\\\nnext\""));
     assert!(quoted.ends_with("with administrator privileges"));
+}
+
+#[test]
+fn h32_the_installer_prints_the_same_commands_when_nobody_gives_the_password() {
+    let installer = include_str!("../../../../../deploy/bin/anima-install");
+    for step in off_steps() {
+        let name = step.program.rsplit('/').next().unwrap_or_default();
+        let printed = format!("  sudo {name} {}\n", step.args.join(" "));
+        assert!(installer.contains(&printed), "{printed}");
+    }
 }

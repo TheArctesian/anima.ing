@@ -11,6 +11,7 @@ pub mod os_update_status;
 pub mod pairing;
 pub mod points;
 pub mod readings;
+pub mod unix_accounts;
 pub mod wire;
 pub mod work;
 pub mod work_repositories;

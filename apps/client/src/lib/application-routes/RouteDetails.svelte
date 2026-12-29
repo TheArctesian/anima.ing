@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import { resolve } from '$app/paths';
   import FormButton from '$lib/forms/FormButton.svelte';
   import ConfirmModal from '$lib/forms/modal/ConfirmModal.svelte';
@@ -74,10 +75,10 @@
       </details>
     </section>
     <section class="card stats" aria-label="Traffic">
-      <div><span class="label">Requests</span><b title={String(route.requests)}>{count(route.requests)}</b></div>
-      <div><span class="label">Bytes received</span><b title="{String(route.bytesIn)} bytes">{bytes(route.bytesIn)}</b></div>
-      <div><span class="label">Bytes sent</span><b title="{String(route.bytesOut)} bytes">{bytes(route.bytesOut)}</b></div>
-      <div><span class="label">Refused</span><b title={String(route.refused)}>{count(route.refused)}</b></div>
+      <div><span class="label">Requests</span><b title={String(route.requests)}><Odometer value={count(route.requests)} /></b></div>
+      <div><span class="label">Bytes received</span><b title="{String(route.bytesIn)} bytes"><Odometer value={bytes(route.bytesIn)} /></b></div>
+      <div><span class="label">Bytes sent</span><b title="{String(route.bytesOut)} bytes"><Odometer value={bytes(route.bytesOut)} /></b></div>
+      <div><span class="label">Refused</span><b title={String(route.refused)}><Odometer value={count(route.refused)} /></b></div>
     </section>
   </div>
 
@@ -99,11 +100,12 @@
 <section class="card" aria-label="Remove">
   <div class="toolbar">
     <div class="grow"><b>Remove this route</b><p class="note">Review the link that ends here and the application it reaches.</p></div>
-    <FormButton tone="danger" disabled={store.pendingRemovals.has(route.id)} onclick={() => { removing = true; }}>Remove route</FormButton>
+    <FormButton reflow tone="danger" disabled={store.removing.has(route.id) || store.pendingRemovals.has(route.id)} onclick={() => { removing = true; }}>Remove route</FormButton>
   </div>
 </section>
 
 <ConfirmModal
+  reflow
   solid
   open={removing}
   title="Remove {route.name}?"

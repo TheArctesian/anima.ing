@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Versions from '$lib/updates/compatibility/Versions.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import ConfirmModal from '$lib/forms/modal/ConfirmModal.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
@@ -85,7 +86,12 @@
     </SettingRow>
     <div class="list">
       {#if shown === 'failed'}
-        <p role="alert">Can't load the link's devices.</p>
+        {#if answer && !answer.ok && needsNewerHub(answer.error)}
+          <p role="alert">The hub answered but does not support the device list request.</p>
+          <Versions />
+        {:else}
+          <p role="alert">Could not load the device list. Check the connection in Settings → Hub, then retry.</p>
+        {/if}
         <FormButton size="sm" onclick={() => void load()}>Retry</FormButton>
       {:else if devices.length === 0}
         <p class="quiet">No devices yet.</p>

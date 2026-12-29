@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHub, NO_HUB_ADDRESS } from '../hub';
-import { acknowledge, FAKE_WEBSOCKET, FakeSocket, FIRST_RETRY_MS, NOW, settle } from './fake';
+import { acknowledge, FAKE_WEBSOCKET, FakeSocket, FIRST_RETRY_MS, NOW, settle, STEP } from './fake';
 import type { Visibility } from './socket';
 
 beforeEach(() => {
@@ -46,7 +46,7 @@ async function failUntilTheWaitIsLong(): Promise<void> {
 describe('MOB-036: the socket after a time in the background', () => {
   it('a socket that waits to retry retries at once when the page shows again, and then waits from the first wait', async () => {
     const { page, turn } = phonePage();
-    const hub = createHub({ address: NO_HUB_ADDRESS, token: () => Promise.resolve('s3cret-token'), WebSocket: FAKE_WEBSOCKET, now: () => NOW, visibility: page });
+    const hub = createHub({ address: NO_HUB_ADDRESS, token: () => Promise.resolve('s3cret-token'), WebSocket: FAKE_WEBSOCKET, now: () => NOW, visibility: page, random: STEP });
     await settle();
     turn('hidden');
     await failUntilTheWaitIsLong();
@@ -66,7 +66,7 @@ describe('MOB-036: the socket after a time in the background', () => {
 
   it('a page that goes to the background, and a hub that is closed, do not retry', async () => {
     const { page, turn } = phonePage();
-    const hub = createHub({ address: NO_HUB_ADDRESS, token: () => Promise.resolve('s3cret-token'), WebSocket: FAKE_WEBSOCKET, now: () => NOW, visibility: page });
+    const hub = createHub({ address: NO_HUB_ADDRESS, token: () => Promise.resolve('s3cret-token'), WebSocket: FAKE_WEBSOCKET, now: () => NOW, visibility: page, random: STEP });
     await settle();
     await failUntilTheWaitIsLong();
     const waiting = FakeSocket.opened.length;

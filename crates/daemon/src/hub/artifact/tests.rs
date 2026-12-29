@@ -78,7 +78,7 @@ async fn a_private_link_upload_waits_for_the_receipt_without_blocking_a_lease_re
 }
 
 fn identity(key: &str) -> super::super::link_identity::LinkIdentity {
-    super::super::link_identity::LinkIdentity::parse(format!("link:sha256:{}", key.repeat(64)))
+    super::super::link_identity::LinkIdentity::parse(&format!("link:sha256:{}", key.repeat(64)))
         .unwrap()
 }
 

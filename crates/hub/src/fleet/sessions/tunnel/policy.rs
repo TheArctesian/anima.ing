@@ -11,12 +11,22 @@ const RDP_PROMPTS: &[&str] = &["username", "password", "domain"];
 /// The credential names guacd's VNC plugin asks for with `required` (GW-015).
 const VNC_PROMPTS: &[&str] = &["username", "password"];
 
+/// Who decodes the device's picture.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Picture {
+    /// The gateway, which sends drawing instructions.
+    Drawn,
+    /// The client, from a Mac's own VNC stream (RA-084).
+    Passed,
+}
+
 /// One session's switches. VNC has no audio input and no shared drive, so for VNC both are
 /// always off, whatever the device's RDP settings say.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct Policy {
     pub(super) desktop: Desktop,
     pub(super) view_only: bool,
+    pub(super) picture: Picture,
     pub(super) transfer: TransferPolicy,
     /// The client may send RDP audio input.
     pub(super) microphone: bool,
@@ -30,6 +40,7 @@ impl Policy {
         Self {
             desktop,
             view_only,
+            picture: Picture::Drawn,
             transfer: if view_only {
                 TransferPolicy {
                     copy: false,
@@ -42,6 +53,19 @@ impl Policy {
             },
             microphone: rdp && device.rdp.microphone && !view_only,
             shared_drive: rdp && device.rdp.shared_drive && !view_only,
+        }
+    }
+
+    /// The same session for a client that decodes the picture itself; `None` when it may not. The
+    /// device's clipboard is inside that stream, so it needs copying to be on (RA-033).
+    pub(super) const fn passing_through(self) -> Option<Self> {
+        if matches!(self.desktop, Desktop::Vnc) && !self.view_only && self.transfer.copy {
+            Some(Self {
+                picture: Picture::Passed,
+                ..self
+            })
+        } else {
+            None
         }
     }
 

@@ -13,12 +13,14 @@
   "documentation_url": "https://github.com/dani-garcia/vaultwarden/wiki",
   "icon_url": null,
   "anima": {
+    "revision": 1,
     "images": [
       {
         "service": "vaultwarden",
         "image": "vaultwarden/server@sha256:4fe17f415f90087377d37c755e0ea3cf189dcc6794e49cdd2a9adbb4937d9e1f",
         "tag": "1.37.5",
-        "resolved": "2026-11-20"
+        "resolved": "2026-11-20",
+        "platforms": ["linux/amd64", "linux/arm/v6", "linux/arm/v7", "linux/arm64"]
       }
     ],
     "marks": [],
@@ -30,6 +32,8 @@
     ],
     "generated": [],
     "paid_hosting": {"license": "AGPL-3.0", "allowed": true, "note": "A changed program offers its source to its users (section 13 of the licence).", "read": "2026-12-18"},
+    "addresses": { "DOMAIN": "origin" },
+    "sign_in": { "kind": "first-visit", "note": "Sign-ups are off. Turn them on for your first account, then off again." },
     "test": {
       "service": "vaultwarden",
       "port": 80,

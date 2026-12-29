@@ -13,6 +13,7 @@ use crate::kit::{at, device, origin, points, pushed_times, rig, token, year};
 
 mod containers;
 mod hosted;
+mod keep_awake;
 mod os_update;
 mod version;
 

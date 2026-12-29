@@ -1,0 +1,15 @@
+# `anima daemon status` on a hub older than R-897 (R-790): the document of `status.graphql` without
+# the daemon build, which such a hub does not know.
+query LegacyDaemonStatus($id: ID!) {
+  device(id: $id) {
+    id
+    name
+    metricsSource
+    metricsStale
+    daemonVersion
+    daemonNeed
+    readings {
+      at
+    }
+  }
+}

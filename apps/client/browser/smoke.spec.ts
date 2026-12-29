@@ -69,8 +69,8 @@ test.describe('VNC layout', () => {
     const display = page.locator('[data-display]');
     const picture = display.locator(':scope > div');
     await expect(picture).toBeVisible();
-    const paneCenter = await centerOf(display);
-    expect(paneCenter).not.toBeNull();
+    const pane = await display.boundingBox();
+    if (!pane) throw new Error('VNC display has no box');
     const fitWidth = page.getByRole('button', { name: 'Fit width' });
     await expect(fitWidth).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(() => display.evaluate((element) => {
@@ -88,6 +88,17 @@ test.describe('VNC layout', () => {
 
     await fitWidth.click();
     await expect(fitWidth).toHaveAttribute('aria-pressed', 'false');
-    await expect.poll(() => centerOf(picture)).toEqual(paneCenter);
+    // TRL-032 starts an unscaled picture on a device pixel. An odd spare pixel stays at the end.
+    const ratio = await page.evaluate(() => window.devicePixelRatio);
+    const inset = (gap: number) => Math.floor(gap * ratio / 2) / ratio;
+    await expect.poll(() => picture.boundingBox()).toEqual({
+      x: pane.x + inset(pane.width - 360),
+      y: pane.y + inset(pane.height - 640),
+      width: 360, height: 640,
+    });
+
+    // Also check an exact centre when both gaps split evenly.
+    await page.setViewportSize({ width: 1440 + pane.width % 2, height: 900 + pane.height % 2 });
+    await expect.poll(() => centerOf(picture)).toEqual(await centerOf(display));
   });
 });

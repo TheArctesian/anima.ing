@@ -44,8 +44,9 @@ func (l *Link) sweep(every time.Duration) {
 			return
 		case <-ticker.C:
 		}
-		for key, path := range l.hub.Paths() {
-			connected := path.Kind != tunnel.PathNone || l.streams.count(key) > 0
+		// The reading also keeps the bytes of each device between two lists (LNK-019).
+		for key, peer := range l.Peers() {
+			connected := peer.Path.Kind != tunnel.PathNone || l.streams.count(key) > 0
 			if connected && !l.admitted(key) {
 				l.log.Info("a device that is not permitted any more was disconnected", "device", key)
 				l.disconnect(key)

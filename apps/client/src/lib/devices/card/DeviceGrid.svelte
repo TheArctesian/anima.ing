@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import type { Beat } from '$lib/checks/heartbeats';
   import type { CardDevice } from '$lib/devices/api';
   import { listRow } from '$lib/motion/roles/transitions';
@@ -47,7 +48,7 @@
     <!-- The tile is the direct child of the loop, so its fade plays when the list changes, not only when its kind does. -->
     <li class:group={item.kind === 'group'} transition:listRow={{ index }} {@attach track(item.key)}>
       {#if item.kind === 'group'}
-        {item.title}<span class="count">{item.count}</span>
+        {item.title}<span class="count"><Odometer value={item.count} /></span>
       {:else}
         <DeviceCard device={item.device} beats={beats.get(item.device.id)} current={item.device.id === currentId} compact={atlas} {onConnect} {onOpenWeb} {wake} {screenSharing} {charges} {memory} />
       {/if}

@@ -1,6 +1,13 @@
 { pkgs, lib, systems, installerProgram }:
 let
   yaml = value: builtins.toJSON value;
+  scanDrives = pkgs.writeShellApplication {
+    name = "anima-scan-drives";
+    text = ''
+      ${pkgs.systemd}/bin/udevadm settle --timeout=10
+      exec ${installerProgram}/bin/anima-os-install inventory
+    '';
+  };
   extension = pkgs.runCommand "anima-calamares" {} ''
     mkdir -p $out/{etc/calamares/modules,lib/calamares/modules/anima,share/calamares/branding/anima}
     cp ${./calamares/module.desc} $out/lib/calamares/modules/anima/module.desc
@@ -66,6 +73,7 @@ let
       cp ${./calamares/shell/AnimaCompletion.h} src/calamares/AnimaCompletion.h
       substituteInPlace src/calamares/AnimaCompletion.h --replace-fail @powerIcon@ ${../branding/power.svg} --replace-fail @restartIcon@ ${../branding/restart.svg}
       chmod -R u+w src/modules/animasetup
+      substituteInPlace src/modules/animasetup/Storage.cpp --replace-fail @scanDrives@ ${scanDrives}/bin/anima-scan-drives
       substituteInPlace src/modules/animasetup/Hero.cpp --replace-fail @hero@ ${../branding/hero.png}
       substituteInPlace src/calamares/CalamaresWindow.cpp --replace-fail @wordmark@ ${../branding/wordmark.svg} --replace-fail @settingsIcon@ ${../branding/settings.svg} --replace-fail @backIcon@ ${../branding/back.svg} --replace-fail @nextIcon@ ${../branding/next.svg}
     '';
@@ -81,7 +89,14 @@ let
       exec 9>/run/anima-installer.lock
       flock --nonblock 9 || exit 1
       umask 077
-      ${installerProgram}/bin/anima-os-install inventory > /run/anima-installer-disks.json
+      # Keep Storage available for a retry if discovery fails during boot.
+      snapshot=/run/anima-installer-disks.json
+      temporary=$(mktemp /run/anima-installer-disks.XXXXXX)
+      if ${scanDrives}/bin/anima-scan-drives > "$temporary"; then
+        mv -f "$temporary" "$snapshot"
+      else
+        rm -f "$temporary" "$snapshot"
+      fi
       ${installerProgram}/bin/anima-os-install profiles --systems ${systems} > /run/anima-installer-profiles.json
       export XDG_DATA_DIRS="${extension}/share:''${XDG_DATA_DIRS:-/run/current-system/sw/share}"
       export XDG_CONFIG_DIRS="${extension}/etc:/etc/xdg"

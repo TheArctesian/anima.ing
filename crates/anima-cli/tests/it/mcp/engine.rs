@@ -150,10 +150,10 @@ async fn mcp_004_no_tool_of_the_three_sets_takes_a_key_and_the_github_app_has_no
 }
 
 #[tokio::test]
-async fn mcp_002_the_change_tools_of_the_three_sets_are_off_until_allowed() {
+async fn mcp_002_the_change_tools_of_the_three_sets_are_off_for_a_read_only_agent() {
     let hub = hub().await;
     let desk = Desk::new();
-    let mut session = desk.start(&hub, LOGIN_TOKEN, &[]).await.0;
+    let mut session = desk.start(&hub, LOGIN_TOKEN, &["--read-only"]).await.0;
     let names = session.tool_names().await;
     for (tool, change) in [
         ("anima_extensions_list", false),
@@ -213,7 +213,7 @@ async fn mcp_002_the_catalogue_lists_the_three_sets_with_their_kinds() {
             || name.contains("search")
             || name.ends_with("_get");
         assert_eq!(row["kind"], if reads { "read" } else { "change" }, "{name}");
-        assert_eq!(row["state"], if reads { "allow" } else { "off" }, "{name}");
+        assert_eq!(row["state"], "allow", "{name}");
     }
     for set in ["extensions", "sources", "projects"] {
         assert!(rows.iter().any(|row| row["toolset"] == set), "{set}");

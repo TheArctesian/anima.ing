@@ -1,6 +1,7 @@
 //! The shipped recipes and the static test of each recipe (HOST-047, R-300).
 //! The test reaches no machine, and each failure is a fixed code with the recipe's identifier, never text of a file.
 
+mod addresses;
 mod database;
 pub mod entry;
 mod example;
@@ -8,16 +9,20 @@ mod fields;
 mod file;
 mod folder;
 pub mod gpu;
+mod lifecycle;
 pub mod linuxserver;
 pub mod overrides;
 pub mod postgresql;
 mod privileges;
 mod shipped;
+mod shown;
+mod sign_in;
 
 #[cfg(test)]
 mod tests;
 
 pub use folder::{ReadError, read};
+pub use lifecycle::replacements;
 pub use privileges::Privilege;
 pub use shipped::shipped;
 
@@ -78,6 +83,9 @@ pub enum Code {
     /// A length of `generated_bytes` is for a variable that is not generated, or is not 16 to
     /// 64 bytes (task H283).
     GeneratedLengthNotPermitted,
+    /// A variable that the entry shows one time is not generated, or its label is not a short
+    /// plain text (OD-HOST-127, task H288).
+    ShownNotPermitted,
     /// The last test on a machine failed: the entry leaves the list.
     MachineTestFailed,
     /// The fields about a database are not complete: a server of kind `database`, or the
@@ -121,6 +129,29 @@ pub enum Code {
     GpuFormNotMatched(gpu::Backend),
     /// A finding of the GPU form of this backend.
     InGpuForm(gpu::Backend, Box<Code>),
+    /// A variable of `addresses` is not a line of the example file with a value of its form, is
+    /// generated, or fills no value of the Compose file (HOST-063, task H312).
+    AddressesNotPermitted,
+    /// An image gives no platform, a platform twice, or one that is not `os/architecture` or
+    /// `os/architecture/variant` (HOST-064, task H314).
+    PlatformsNotDescribed,
+    /// The revision is absent or 0 (HOST-065, task H316).
+    RevisionNotPermitted,
+    /// The deprecation names the entry itself or a text that is not a name, or its note is not
+    /// short plain text (HOST-065).
+    DeprecatedNotPermitted,
+    /// The replacement of a deprecated entry is not an entry of the catalogue, or is deprecated
+    /// too: a finding of [`replacements`], which reads the whole catalogue.
+    ReplacementNotPermitted,
+    /// A version has two notes or is not one word, or a note is not plain text of 1 to 300
+    /// characters (HOST-057).
+    VersionNotesNotPermitted,
+    /// An entry that a person wrote does not say how a person first signs in; or the note is not
+    /// short plain text, the value is not in `shown_once`, or the log is not of a service of the
+    /// file (HOST-072, task H324).
+    SignInNotDescribed,
+    /// The tag of the main image does not name the version of the entry (HOST-073, task H325).
+    VersionNotMatched,
 }
 
 impl Code {
@@ -146,6 +177,7 @@ impl Code {
             Self::SecretInExample => "secret_in_example",
             Self::GeneratedNotMarked => "generated_not_marked",
             Self::GeneratedLengthNotPermitted => "generated_length_not_permitted",
+            Self::ShownNotPermitted => "shown_not_permitted",
             Self::MachineTestFailed => "machine_test_failed",
             Self::DatabaseNotDescribed => "database_not_described",
             Self::DatabasePortPublished => "database_port_published",
@@ -164,6 +196,14 @@ impl Code {
             Self::GpuFormNotNeeded(_) => "gpu_form_not_needed",
             Self::GpuFormNotMatched(_) => "gpu_form_not_matched",
             Self::InGpuForm(_, code) => code.code(),
+            Self::AddressesNotPermitted => "addresses_not_permitted",
+            Self::PlatformsNotDescribed => "platforms_not_described",
+            Self::RevisionNotPermitted => "revision_not_permitted",
+            Self::DeprecatedNotPermitted => "deprecated_not_permitted",
+            Self::ReplacementNotPermitted => "replacement_not_permitted",
+            Self::VersionNotesNotPermitted => "version_notes_not_permitted",
+            Self::SignInNotDescribed => "sign_in_not_described",
+            Self::VersionNotMatched => "version_not_matched",
         }
     }
 
@@ -236,25 +276,29 @@ pub fn published(recipe: &Recipe) -> Vec<u16> {
         .map_or_else(|_| Vec::new(), |checked| file::published(&checked.unfilled))
 }
 
-/// `compose.yaml` and each GPU form; each image of the entry is used by one of them.
-fn compose_files(
-    anima: &entry::Anima,
-    recipe: &Recipe,
-    compose: &str,
-    environment: &str,
-) -> Vec<Code> {
+/// `compose.yaml` and each GPU form; each image of the entry is used by one of them, and the
+/// main image of each names the version.
+fn compose_files(entry: &Entry, recipe: &Recipe, compose: &str, environment: &str) -> Vec<Code> {
+    let anima = &entry.anima;
     let plain = file::check(anima, compose, environment, false);
     let mut used = plain.used.clone();
     let mut codes = plain.codes.clone();
+    let mut versioned = !plain.passed || file::version_matched(entry, &plain.used);
     for form in &recipe.gpu_forms {
         let (found, form_used) = gpu::check(anima, &plain, form, environment);
         codes.extend(found);
+        versioned &= form_used.is_empty() || file::version_matched(entry, &form_used);
         used.extend(form_used);
     }
     codes.extend(gpu::permitted(anima, &recipe.gpu_forms));
     if plain.passed && !file::each_image_used(anima, &used) {
         codes.push(Code::ImageNotUsed);
     }
+    if !versioned {
+        codes.push(Code::VersionNotMatched);
+    }
+    let services = plain.passed.then_some(plain.services.as_slice());
+    codes.extend(sign_in::check(anima, services));
     codes
 }
 
@@ -267,6 +311,7 @@ fn codes(recipe: &Recipe) -> Vec<Code> {
         return vec![Code::EntryNotReadable];
     };
     let mut codes = fields::check(&entry, &recipe.folder);
+    codes.extend(lifecycle::check(&entry));
     codes.extend(database::check(&entry.anima));
     if matches!(entry.anima.last_test, MachineTest::Failed { .. }) {
         codes.push(Code::MachineTestFailed);
@@ -280,7 +325,12 @@ fn codes(recipe: &Recipe) -> Vec<Code> {
         &entry.anima.generated,
         &entry.anima.generated_bytes,
     ));
-    codes.extend(compose_files(&entry.anima, recipe, compose, environment));
+    codes.extend(shown::check(
+        &entry.anima.generated,
+        &entry.anima.shown_once,
+    ));
+    codes.extend(addresses::check(&entry.anima, compose, environment));
+    codes.extend(compose_files(&entry, recipe, compose, environment));
     if !entry.anima.override_slots.is_empty()
         && overrides::validate_recipe(&entry.anima, compose, environment).is_err()
     {

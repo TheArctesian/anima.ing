@@ -194,6 +194,7 @@ pub(super) fn request(protocol: Protocol) -> StartRequest {
             timezone: Some("Europe/Berlin".to_owned()),
         },
         view_only: false,
+        command: None,
         wake: None,
     }
 }
@@ -241,6 +242,7 @@ pub(super) async fn bench(pool: &PgPool, guacd: &str, setup: Setup) -> Bench {
         client,
         StartRequest {
             view_only: setup.view_only,
+            command: None,
             ..request(setup.protocol)
         },
     )

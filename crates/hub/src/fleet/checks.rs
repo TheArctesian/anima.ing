@@ -46,7 +46,7 @@ use config::{CheckConfig, IpVersion};
 use sealing::{prepare_change, sealed};
 
 pub use evaluation::{CheckSettings, CheckState, evaluate};
-pub use exposition::exposition_router;
+pub use exposition::{CountedPath, LinkCount, LinkCounts, exposition_router};
 pub(in crate::fleet::checks) use model::Attempt;
 pub use model::{
     Beat, Check, CheckChange, CheckDefaults, Definition, Due, FieldError, Heartbeat, HttpSetup,

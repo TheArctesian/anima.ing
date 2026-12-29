@@ -108,6 +108,8 @@ async fn push(
         browse_folders: None,
         request_estimate: None,
         agent_threads: Some(receipt),
+        thread_programs: None,
+        thread_marks: None,
         session_references: None,
         sign_ins: None,
         keys: None,
@@ -117,6 +119,7 @@ async fn push(
         profile_handles: None,
         screen_sharing: None,
         rotate_key: false,
+        keep_awake: None,
         hub: None,
     })
     .into_response()

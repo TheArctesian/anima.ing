@@ -88,6 +88,25 @@ fn a_codex_file_approval_shows_the_diff_of_its_item() {
 }
 
 #[test]
+fn thr_295_a_codex_mcp_call_gives_the_text_of_its_result_or_its_error() {
+    let lines = [
+        r#"{"method":"item/started","params":{"item":{"type":"mcpToolCall","id":"mcp-1","server":"anima","tool":"anima_bot_draft","arguments":{"name":"nightly"},"status":"inProgress"}}}"#,
+        r#"{"method":"item/completed","params":{"item":{"type":"mcpToolCall","id":"mcp-1","server":"anima","tool":"anima_bot_draft","arguments":{"name":"nightly"},"status":"completed","result":{"content":[{"type":"text","text":"{\"missing\":[]}"}],"structuredContent":{"missing":[]}},"error":null}}}"#,
+        r#"{"method":"item/completed","params":{"item":{"type":"mcpToolCall","id":"mcp-2","server":"anima","tool":"anima_bot_draft","arguments":{},"status":"failed","result":null,"error":{"message":"name: 1 to 32 letters."}}}}"#,
+    ];
+    let events = codex(&lines.join("\n"));
+    assert!(
+        matches!(&events[0], DriveEvent::ToolCall { name, input, .. } if name == "mcp" && input == "anima anima_bot_draft")
+    );
+    assert!(
+        matches!(&events[1], DriveEvent::ToolOutput { output, failed: false, .. } if output == r#"{"missing":[]}"#)
+    );
+    assert!(
+        matches!(&events[2], DriveEvent::ToolOutput { output, failed: true, .. } if output == "name: 1 to 32 letters.")
+    );
+}
+
+#[test]
 fn a_codex_interrupt_closes_the_calls_that_are_still_open() {
     let lines = [
         r#"{"method":"item/started","params":{"item":{"type":"commandExecution","id":"exec-9","command":"sleep 31","status":"inProgress"}}}"#,

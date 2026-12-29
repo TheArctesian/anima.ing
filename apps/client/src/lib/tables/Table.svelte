@@ -1,4 +1,5 @@
 <script lang="ts" generics="Row">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import type { Snippet } from 'svelte';
   import {
     SEVERITY_WORDS,
@@ -51,7 +52,7 @@
               {@const level = column.severity?.(row) ?? 'info'}
               <td><span class="severity {level}"><span class="dot" aria-hidden="true"></span>{SEVERITY_WORDS[level]}</span></td>
             {:else if column.kind === 'number'}
-              <td class="number">{text}</td>
+              <td class="number"><Odometer value={text} /></td>
             {:else}
               <td class="text" title={text}>{text}</td>
             {/if}

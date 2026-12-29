@@ -11,7 +11,7 @@ export interface SharedOptions {
 /** The last match: the layout's keyed block mounts each new page after the pages still fading out. */
 function counterpart(element: HTMLElement, key: string): HTMLElement | undefined {
   const matches = [...document.querySelectorAll<HTMLElement>('[data-shared]')].filter(
-    (other) => other !== element && other.dataset.shared === key,
+    (other) => other !== element && other.dataset.shared === key && !other.closest('[hidden]'),
   );
   return matches.at(-1);
 }

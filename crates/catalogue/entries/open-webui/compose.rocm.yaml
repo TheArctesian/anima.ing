@@ -1,0 +1,45 @@
+# The AMD form: the -rocm image of Ollama with /dev/kfd and /dev/dri (docs/docker.mdx of
+# ollama v0.40.25, docker-compose.amdgpu.yaml of open-webui v0.14.3). Open WebUI is unchanged.
+services:
+  ollama:
+    image: ollama/ollama@sha256:8fe02f1eac700d5149e154bb9ac9297ef192abaff0e0756a39912c8961d13e07
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    volumes:
+      - type: volume
+        source: ollama
+        target: /root/.ollama
+  open-webui:
+    image: ghcr.io/open-webui/open-webui@sha256:49abb55aed2a250949a39c37078a997b8ab3df6a4dee1affc3e52f706349d076
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY}
+      OPENAI_API_BASE_URL: ${OPENAI_API_BASE_URL:-https://api.openai.com/v1}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    depends_on:
+      - ollama
+    healthcheck:
+      disable: false
+    ports:
+      - target: 8080
+        published: 3060
+        host_ip: 127.0.0.1
+        protocol: tcp
+    volumes:
+      - type: volume
+        source: open-webui
+        target: /app/backend/data
+volumes:
+  ollama:
+  open-webui:

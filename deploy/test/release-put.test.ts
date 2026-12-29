@@ -144,6 +144,24 @@ describe.skipIf(process.platform === "win32")("release-put daemon (ROL-005)", ()
   });
 });
 
+describe.skipIf(process.platform === "win32")("release-put hosting (H33)", () => {
+  const names = ["anima-applications", "anima-hosting-settings", "release-record.json.sig", "release-record.json"];
+
+  test("it puts the two hosting programs and their own record, last, in the folder hosting", () => {
+    for (const name of names.slice(0, 2)) writeFileSync(join(release, name), `the bytes of ${name}\n`);
+    const result = run(["hosting", release, "linux-x86_64", "0.9.3"]);
+    expect(result.code, result.out).toBe(0);
+    expect(puts(result.log)).toEqual(names.map((name) => `linux-x86_64/0.9.3/hosting/${name}`));
+  });
+
+  test("a folder of the daemon is refused before the first put", () => {
+    const result = run(["hosting", release, "linux-x86_64", "0.9.3"]);
+    expect(result.code).not.toBe(0);
+    expect(puts(result.log)).toEqual([]);
+    expect(result.out).toContain("anima-applications is not there; nothing is put");
+  });
+});
+
 describe.skipIf(process.platform === "win32")("release-put file (R-361)", () => {
   test("R-361 it puts one file at its key", () => {
     const script = join(folder, "anima-install.sh");
@@ -156,7 +174,7 @@ describe.skipIf(process.platform === "win32")("release-put file (R-361)", () => 
 
 describe.skipIf(process.platform === "win32")("the refusals of the build of the daemon alone (ROL-051)", () => {
   test("daemon-build refuses a version of a different form before it builds", () => {
-    const result = Bun.spawnSync(["/bin/sh", join(ROOT, "deploy", "bin", "daemon-build"), "0.9", join(folder, "out")], { stdout: "pipe", stderr: "pipe" });
+    const result = Bun.spawnSync(["/bin/sh", join(ROOT, "deploy", "bin", "daemon-build"), "0.9", join(folder, "out"), join(folder, "hosting")], { stdout: "pipe", stderr: "pipe" });
     expect(result.exitCode).toBe(1);
     expect(result.stderr.toString()).toContain("the version is not like 0.9.23");
     expect(existsSync(join(folder, "out"))).toBe(false);

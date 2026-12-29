@@ -23,7 +23,7 @@ fn start() -> Value {
 
 fn ready() -> Value {
     json!({
-        "type": "ready", "protocol": 1, "runnerVersion": "0.9.3",
+        "type": "ready", "protocol": 2, "runnerVersion": "0.9.3",
         "catalogue": [{"program": "claude_code", "version": "2.3.1"}],
         "installed": [], "slots": 2,
         "limits": {"memoryMib": 2048, "processors": 1.0, "hostMemoryMib": 7820, "hostProcessors": 4, "freeDiskMib": 18000},
@@ -138,7 +138,7 @@ fn k12_4_3_a_wrong_base64_is_refused() {
         decode_from_hub(&bytes(&frame)).err(),
         Some(Malformed::Value)
     );
-    let short = json!({"type": "hello", "protocol": 1, "challenge": STANDARD.encode([1; 31])});
+    let short = json!({"type": "hello", "protocol": 2, "challenge": STANDARD.encode([1; 31])});
     assert_eq!(
         decode_from_hub(&bytes(&short)).err(),
         Some(Malformed::Value)

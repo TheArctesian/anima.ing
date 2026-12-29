@@ -7,7 +7,14 @@ const THREAD_REFUSALS: readonly string[] = [
   'target_unavailable', 'LAUNCH_CONFLICT', 'COMMAND_CONFLICT', 'MALFORMED', 'COMMANDS_FULL',
   'thread_unknown', 'THREAD_NOT_FOUND', 'WORK_OFF', 'threads_off', 'invalid_answer',
   'request_stale', 'target_stale', 'DEVICE_NOT_FOUND', 'LAUNCH_UNKNOWN', 'COMMAND_UNKNOWN',
+  'TERMS_NOT_CONFIRMED',
 ];
+
+/** The agent and the place of a start that waits for the terms confirmation; the place null is the hub. */
+export interface UnconfirmedTerms {
+  readonly program: 'claude_code' | 'codex' | 'grok';
+  readonly device: string | null;
+}
 
 export type HubCode = (typeof HUB_CODES)[number];
 
@@ -21,8 +28,11 @@ export interface FieldError {
  * `message` is a plain sentence for the operator and never holds the token (LOG-007).
  */
 export type HubError =
-  | { readonly code: Exclude<HubCode, 'VALIDATION' | 'INTERNAL'>; readonly message: string }
-  | { readonly code: 'INTERNAL'; readonly message: string; readonly reason?: string }
+  | { readonly code: Exclude<HubCode, 'VALIDATION' | 'INTERNAL' | 'CONFLICT'>; readonly message: string }
+  /** `reason` is the hub's `extensions.reason`, for example `SESSION_LIMIT` (K4 Section 1); most conflicts have none. */
+  | { readonly code: 'CONFLICT'; readonly message: string; readonly reason?: string }
+  /** `terms` names the agent and the place (null: the hub) that wait for a confirmation (THR-234). */
+  | { readonly code: 'INTERNAL'; readonly message: string; readonly reason?: string; readonly terms?: UnconfirmedTerms }
   | { readonly code: 'VALIDATION'; readonly message: string; readonly fields: readonly FieldError[] }
   | { readonly code: 'unreachable' | 'malformed'; readonly message: string }
   | { readonly code: 'unserved'; readonly message: string; readonly legacyHistory?: true };
@@ -94,6 +104,17 @@ function parseFields(value: unknown): FieldError[] | undefined {
   return fields.length === value.length ? fields : undefined;
 }
 
+/** A coded error; a CONFLICT keeps the hub's `extensions.reason` when it gives one (K4 Section 1). */
+function coded(code: Exclude<HubCode, 'VALIDATION'>, message: string, reason: unknown): HubError {
+  if (code === 'CONFLICT' && typeof reason === 'string') return { code, message, reason };
+  return { code, message };
+}
+
+function unconfirmedTerms({ code, program, device }: JsonObject): UnconfirmedTerms | undefined {
+  if (code !== 'TERMS_NOT_CONFIRMED' || (program !== 'claude_code' && program !== 'codex' && program !== 'grok')) return undefined;
+  return { program, device: typeof device === 'string' ? device : null };
+}
+
 function parseError(value: unknown): HubError {
   if (!isObject(value) || typeof value.message !== 'string') return MALFORMED;
   const message = value.message;
@@ -103,12 +124,14 @@ function parseError(value: unknown): HubError {
     const fields = parseFields(extensions.fields);
     return fields === undefined ? MALFORMED : { code, message, fields };
   }
-  if (isHubCode(code) && code !== 'VALIDATION') return { code, message };
+  if (isHubCode(code) && code !== 'VALIDATION') return coded(code, message, extensions.reason);
   if (UNKNOWN_FIELD.test(message) || UNKNOWN_INPUT_FIELD.test(message) || UNKNOWN_GROUP_IMPORT.test(message)) return UNSERVED;
+  const terms = unconfirmedTerms(extensions);
   return {
     code: 'INTERNAL',
     message: message === '' ? UNCODED_MESSAGE : message,
     ...(typeof code === 'string' && THREAD_REFUSALS.includes(code) && { reason: code }),
+    ...(terms !== undefined && { terms }),
   };
 }
 

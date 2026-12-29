@@ -53,6 +53,12 @@ query CatalogueShow($id: String!) {
       note
       read
     }
+    signIn {
+      kind
+      variable
+      service
+      note
+    }
     gpuForms
     composeFile
   }

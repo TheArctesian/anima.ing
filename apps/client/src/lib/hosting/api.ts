@@ -4,6 +4,7 @@ import { historyApi, type HistoryCalls } from './history/api';
 import { sourceApi, type SourceCalls } from './source/api';
 import { configurationApi, type ConfigurationCalls } from './configuration/api';
 import { removalApi, type RemovalCalls } from './removal/api';
+import { skipsApi, type SkipCalls } from './skips/api';
 import { containerActionApi, type ContainerActionCalls } from '$lib/containers/action/api';
 import type { SavedSetup } from './readiness/observations';
 import { graphql } from '$lib/hub/generated';
@@ -80,6 +81,8 @@ export interface HostingCalls {
   readonly configuration?: ConfigurationCalls;
   /** Task H16 (HOST-031): start, stop, restart or update of a Compose project adopted at the machine. */
   readonly adopted: AdoptedCalls;
+  /** Task H319 (HOST-056): ignore one newer image, and take that back. */
+  readonly skips?: SkipCalls;
   /** The SSH-enabled inventory, or the full device cohort for setup diagnosis. */
   machines(diagnose?: boolean, includeAndroid?: boolean): Promise<HubResult<readonly Machine[]>>;
   containers(machineId: string, includeUsage?: boolean): Promise<HubResult<readonly Container[]>>;
@@ -109,6 +112,7 @@ export function hostingApi(hub: Pick<Hub, 'request'>): HostingCalls {
     source: sourceApi(hub),
     configuration: configurationApi(hub),
     adopted: adoptedApi(hub),
+    skips: skipsApi(hub),
     machines: async (diagnose = false, includeAndroid = false) => {
       const machines: Machine[] = [];
       let after: string | null = null;

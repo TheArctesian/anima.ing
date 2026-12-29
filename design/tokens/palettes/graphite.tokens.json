@@ -86,6 +86,14 @@
         "$value": "#000000",
         "$description": "Pure black: the dark shadow and the dark scrim. Source token only (TOK-010)."
       },
+      "polar-0": {
+        "$value": "#2E3440",
+        "$description": "Polar night nord0 value (#2E3440), the phone bar on Graphite light. Source token only (TOK-010)."
+      },
+      "snow-4": {
+        "$value": "#D8DEE9",
+        "$description": "Snow storm nord4 value (#D8DEE9), text on the phone bar on Graphite light. Source token only (TOK-010)."
+      },
       "frost-7": {
         "$value": "#8FBCBB",
         "$description": "Frost nord7 value, copied into the Graphite palette (chart series 4). Source token only (TOK-010)."

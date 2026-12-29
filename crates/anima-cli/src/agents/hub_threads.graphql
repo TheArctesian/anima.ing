@@ -22,3 +22,14 @@ query HubThread($id: ID!) {
 subscription WatchHubThread($id: ID!, $after: String!) {
   agentThreadEntries(id: $id, afterSequence: $after) { sequence content }
 }
+
+query HubThreadHistory($id: ID!, $before: String!) {
+  agentThreadHistory(id: $id, beforeSequence: $before) { sequence content }
+}
+
+mutation MarkHubThread($thread: ID!, $change: AgentThreadMarkInput!) {
+  markAgentThread(thread: $thread, change: $change) {
+    id title state promptedAt
+    marks { settledAt unsettledAt snoozedAt snoozedUntil wokeAt }
+  }
+}

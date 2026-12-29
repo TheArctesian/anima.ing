@@ -5,7 +5,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::DeviceTool;
-use crate::devices::documents::{DeviceGet, device_get, device_list};
+use crate::devices::documents::{device_get, device_list};
 use crate::devices::get::{battery, resolve};
 use crate::devices::list::{Query, fetch, site_id};
 use crate::hub::Hub;
@@ -109,7 +109,9 @@ pub fn definition(tool: DeviceTool) -> Definition {
              onInHub, heldOffUntil, excluded; null when the machine never asked for work), \
              osUpdate of an Anima OS device (release, staged, boot: CURRENT, FALLBACK or UNKNOWN, \
              UNKNOWN never healthy; unattended.enabled: the automatic switch; null otherwise) and \
-             expectedOfflineUntil (the time until which it restarts; null otherwise). detail adds \
+             expectedOfflineUntil (the time until which it restarts; null otherwise), keepAwake \
+             (chosen, effective, and state: what its daemon does about the sleep of the computer; \
+             null when the daemon does not take the setting). detail adds \
              daemonVersion and SSH, RDP and VNC settings (never a credential). Next: anima_check_get for a check, anima_device_metrics.",
         )
         .returns(&[
@@ -157,7 +159,7 @@ const SEARCH_KEYS: [&str; 9] = [
     "tags",
     "daemonNeed",
 ];
-const GET_KEYS: [&str; 20] = [
+const GET_KEYS: [&str; 21] = [
     "id",
     "name",
     "status",
@@ -178,6 +180,7 @@ const GET_KEYS: [&str; 20] = [
     "daemonNeed",
     "osUpdate",
     "expectedOfflineUntil",
+    "keepAwake",
 ];
 
 pub async fn overview(hub: &Hub) -> Result<Value, ToolError> {
@@ -239,7 +242,7 @@ pub async fn get(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, Tool
     let input: GetInput = parse(arguments)?;
     let id = resolve(hub, &input.device).await?;
     let device = hub
-        .run::<DeviceGet>(device_get::Variables { id: id.clone() })
+        .read_device(device_get::Variables { id: id.clone() })
         .await?
         .device
         .ok_or_else(|| ToolError::Refused(gone(&id)))?;

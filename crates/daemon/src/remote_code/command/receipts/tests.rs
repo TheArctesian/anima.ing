@@ -1,11 +1,14 @@
-use agent_threads::drive::Mode;
+use agent_threads::{
+    drive::Mode,
+    offer::{Decision, Request, Rule},
+};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
 use crate::{
     config::home::Home,
     remote_code::{
-        command::{Decision, Offer, Request, Rule},
+        command::Offer,
         launch::{ProcessIdentity, Reservation, started_fixture},
     },
 };

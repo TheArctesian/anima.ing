@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countdownText, deviceLinkText, devicesShown, expiryText, inviteFailure, pathText, secondsLeft } from './devices';
+import { countdownText, deviceLinkText, devicesShown, expiryText, inviteFailure, pathText, secondsLeft, trafficText } from './devices';
 
 describe('a link device in words (FRN-009, LNK-006)', () => {
   it('LNK-006: the path says direct, relayed with its relay, or not yet', () => {
@@ -7,6 +7,13 @@ describe('a link device in words (FRN-009, LNK-006)', () => {
     expect(pathText({ path: 'RELAYED', relay: 'fra' })).toBe('Relayed through fra');
     expect(pathText({ path: 'RELAYED', relay: null })).toBe('Relayed');
     expect(pathText({ path: 'NONE', relay: null })).toBe('Not yet connected');
+  });
+
+  it('LNK-019: the bytes sent and received, or nothing from a hub that does not count them', () => {
+    expect(trafficText({ sentBytes: 1_610_612_736, receivedBytes: 512 })).toBe('1.5 GiB sent, 512 B received');
+    expect(trafficText({ sentBytes: 0, receivedBytes: 0 })).toBe('0 B sent, 0 B received');
+    expect(trafficText({ sentBytes: null, receivedBytes: null })).toBeNull();
+    expect(trafficText({})).toBeNull();
   });
 
   it('FRN-009: a key with no expiry says so; an unreadable one is a dash', () => {

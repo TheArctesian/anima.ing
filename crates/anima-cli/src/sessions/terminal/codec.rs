@@ -13,6 +13,8 @@ pub const MAX_TEXT: usize = 256;
 /// The largest input frame sent; the hub takes up to 64 KiB (K4 Section 8.5).
 pub const MAX_INPUT_FRAME: usize = 32 * 1024;
 pub const PING: &str = r#"{"type":"ping"}"#;
+/// The end of a command's standard input (K4 Section 8.8).
+pub const EOF: &str = r#"{"type":"eof"}"#;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CellSize {
@@ -45,6 +47,8 @@ pub fn resize(size: CellSize) -> String {
 pub enum HubMessage {
     Ping,
     End(EndReason),
+    /// The exit status of the command (K4 Section 8.8).
+    Exit(u32),
 }
 
 #[derive(Deserialize)]
@@ -52,6 +56,24 @@ pub enum HubMessage {
 enum Wire {
     Ping {},
     End { reason: String },
+    Exit { status: u32 },
+}
+
+/// Where a command session's bytes go: the first byte of each frame says it (K4 Section 8.8).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Printed<'a> {
+    Output(&'a [u8]),
+    Errors(&'a [u8]),
+}
+
+/// `None` for an empty frame or a stream this version does not know.
+#[must_use]
+pub const fn printed(frame: &[u8]) -> Option<Printed<'_>> {
+    match frame {
+        [1, bytes @ ..] => Some(Printed::Output(bytes)),
+        [2, bytes @ ..] => Some(Printed::Errors(bytes)),
+        _ => None,
+    }
 }
 
 /// The hub message `text` holds, or `None` for anything outside the closed set.
@@ -63,6 +85,7 @@ pub fn decode(text: &str) -> Option<HubMessage> {
     match serde_json::from_str::<Wire>(text).ok()? {
         Wire::Ping {} => Some(HubMessage::Ping),
         Wire::End { reason } => EndReason::parse(&reason).map(HubMessage::End),
+        Wire::Exit { status } => Some(HubMessage::Exit(status)),
     }
 }
 
@@ -125,7 +148,12 @@ mod tests {
             decode(r#" { "type" : "end", "reason" : "HOST_KEY_MISMATCH" } "#),
             Some(HubMessage::End(EndReason::HostKeyMismatch))
         );
+        assert_eq!(
+            decode(r#"{"type":"exit","status":3}"#),
+            Some(HubMessage::Exit(3))
+        );
         for text in [
+            r#"{"type":"exit","status":-1}"#,
             r#"{"type":"ping","x":1}"#,
             r#"{"type":"end"}"#,
             r#"{"type":"end","reason":"SOMETHING_NEW"}"#,
@@ -149,6 +177,14 @@ mod tests {
         assert_eq!(frames.len(), 3);
         assert!(frames.iter().all(|frame| frame.len() <= MAX_INPUT_FRAME));
         assert_eq!(frames.concat(), bytes);
+    }
+
+    #[test]
+    fn k4_8_8_the_first_byte_names_the_stream() {
+        assert_eq!(printed(b"\x01out"), Some(Printed::Output(b"out")));
+        assert_eq!(printed(b"\x02err"), Some(Printed::Errors(b"err")));
+        assert_eq!(printed(b"\x03new"), None);
+        assert_eq!(printed(b""), None);
     }
 
     fn next(state: &mut u64) -> u64 {
@@ -190,7 +226,7 @@ mod tests {
                 text.push_str(pieces[index]);
             }
             match decode(&text) {
-                None | Some(HubMessage::Ping) => {}
+                None | Some(HubMessage::Ping | HubMessage::Exit(_)) => {}
                 Some(HubMessage::End(reason)) => assert!(text.contains(reason.as_str())),
             }
         }

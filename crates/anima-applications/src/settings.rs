@@ -27,6 +27,7 @@
 //! ["/srv/tracks/compose.yaml"] }`. In `limits`, `null` is the value of the machine: a
 //! quarter of its memory, each of its processors.
 
+mod graphics;
 mod guard;
 mod public;
 mod reading;
@@ -35,6 +36,7 @@ mod setup;
 #[cfg(unix)]
 mod user_engine;
 
+pub use graphics::{Found, found};
 pub use guard::{Guarded, NotGuarded, guard};
 pub use public::{NEVER_PUBLIC, NotPublic, PublicPort, may_be_public};
 pub use reading::{LARGEST_SETTINGS, SettingsFault, read};
@@ -71,10 +73,10 @@ pub struct Managed {
 }
 
 impl Managed {
-    /// The text of a settings file with this "Manage applications" and each other setting as
-    /// after the install.
+    /// The text of a settings file with this "Manage applications", "Graphics processors" as
+    /// given, and each other setting as after the install.
     #[must_use]
-    pub fn settings_text(&self) -> String {
+    pub fn settings_text(&self, graphics_processors: bool) -> String {
         let defaults = Settings::after_install();
         let engine = match self.engine {
             EngineKind::System => "system",
@@ -92,7 +94,7 @@ impl Managed {
             },
             "allContainers": defaults.all_containers,
             "openToNetwork": defaults.open_to_network,
-            "graphicsProcessors": defaults.graphics_processors,
+            "graphicsProcessors": graphics_processors,
             "hubMayDeleteVolumes": defaults.hub_may_delete_volumes,
             "adoptedProjects": [],
             "protected": defaults.protected,

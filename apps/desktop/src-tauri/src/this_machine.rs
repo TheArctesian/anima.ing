@@ -1,7 +1,10 @@
-//! This computer for the Add device form (R-058, R-060). The web view passes in only `vpnLoginServer`.
-//! None of it is secret, but the user name and the address are not logged (LOG-007).
+//! This computer for the Add device form (R-058, R-060), and its addresses for the check before a
+//! session to its own screen (TRL-033). The web view passes in only `vpnLoginServer`. None of it is
+//! secret, but the user name and the addresses are not logged (LOG-007).
 
 mod address;
+#[cfg(unix)]
+mod interfaces;
 mod name;
 mod vpn_client;
 
@@ -111,4 +114,17 @@ pub async fn this_machine_read(login_server: String) -> Result<ThisMachine, This
         log::warn!("this computer could not be read: {}", error.code());
     }
     machine
+}
+
+/// The addresses of this computer's network interfaces that are up (TRL-033).
+#[cfg(unix)]
+#[tauri::command]
+pub async fn this_machine_addresses() -> Result<Vec<std::net::IpAddr>, ThisMachineError> {
+    let read = tauri::async_runtime::spawn_blocking(interfaces::read)
+        .await
+        .map_err(|_| ThisMachineError::Failed)?;
+    read.map_err(|error| {
+        log::warn!("the network interfaces of this computer could not be read: {error}");
+        ThisMachineError::Failed
+    })
 }

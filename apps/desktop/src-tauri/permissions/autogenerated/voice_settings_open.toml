@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-voice-settings-open"
+description = "Enables the voice_settings_open command without any pre-configured scope."
+commands.allow = ["voice_settings_open"]
+
+[[permission]]
+identifier = "deny-voice-settings-open"
+description = "Denies the voice_settings_open command without any pre-configured scope."
+commands.deny = ["voice_settings_open"]

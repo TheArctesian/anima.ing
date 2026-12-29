@@ -22,6 +22,37 @@ const AWK: [&str; 4] = ["awk", "gawk", "mawk", "nawk"];
 const AWK_COMMAND: [&str; 3] = ["system", "getline", "|"];
 /// The variables of the init of `LinuxServer` that get or install code at the start.
 const MODS: [&str; 3] = ["DOCKER_MODS", "INSTALL_PACKAGES", "INSTALL_PIP_PACKAGES"];
+/// The server program of PostgreSQL, whose option `-c name=value` sets one setting and runs no
+/// shell (HOST-073, task H325).
+const DATABASE: &str = "postgres";
+/// The settings of PostgreSQL that `-c` may set without a reviewed command. Each takes a number,
+/// a size, a time or a switch. None of them runs a program, loads a library or names a file:
+/// `archive_command`, `restore_command`, `ssl_passphrase_command`, `shared_preload_libraries`,
+/// `config_file` and the like are not here, so they still need a person who read them.
+const DATABASE_SETTINGS: [&str; 22] = [
+    "checkpoint_completion_target",
+    "checkpoint_timeout",
+    "default_statistics_target",
+    "effective_cache_size",
+    "effective_io_concurrency",
+    "huge_pages",
+    "idle_in_transaction_session_timeout",
+    "jit",
+    "lock_timeout",
+    "maintenance_work_mem",
+    "max_connections",
+    "max_locks_per_transaction",
+    "max_parallel_workers",
+    "max_parallel_workers_per_gather",
+    "max_wal_size",
+    "max_worker_processes",
+    "min_wal_size",
+    "random_page_cost",
+    "shared_buffers",
+    "statement_timeout",
+    "wal_buffers",
+    "work_mem",
+];
 
 fn split(node: Option<&Node>) -> Vec<&str> {
     match node {
@@ -72,6 +103,42 @@ fn is_shell(word: &str) -> bool {
     SHELLS.contains(&program) || word == "-c"
 }
 
+/// `name=value` with a name of [`DATABASE_SETTINGS`] and a value of letters, digits and `.`
+/// only: no space, quote, `$`, `;`, `/` or other character that a shell or a path would need.
+fn is_database_setting(word: &str) -> bool {
+    word.split_once('=').is_some_and(|(name, value)| {
+        DATABASE_SETTINGS.contains(&name)
+            && !value.is_empty()
+            && value
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || byte == b'.')
+    })
+}
+
+/// The words of `command` with each `-c` of a database setting left out. A `-c` is the option of
+/// the database server, not a shell, only when the service sets no `entrypoint` (so the image
+/// runs its own), the first word is the server program `postgres`, and the next word is a
+/// setting of the fixed list. Each other `-c` stays, and so does each shell word: `sh -c`,
+/// `bash`, `python -c` and an `entrypoint` are refused as before.
+fn without_database_options<'a>(service: &Node, command: Vec<&'a str>) -> Vec<&'a str> {
+    let database = entrypoint(service).is_empty()
+        && command.first().map(|word| program(word)) == Some(DATABASE);
+    if !database {
+        return command;
+    }
+    let mut kept = Vec::with_capacity(command.len());
+    for (at, word) in command.iter().enumerate() {
+        let option = *word == "-c"
+            && command
+                .get(at + 1)
+                .is_some_and(|next| is_database_setting(next));
+        if !option {
+            kept.push(*word);
+        }
+    }
+    kept
+}
+
 /// The inline-code options of the interpreter of `word`, if any: `python3.12` is `python`.
 fn inline_options(word: &str) -> Option<(&'static str, &'static [&'static str])> {
     let bare = program(word)
@@ -116,10 +183,8 @@ fn runs_inline_code(words: &[&str]) -> bool {
 
 pub(crate) fn runs_shell(service: &Node) -> bool {
     let (test, shell) = health(service);
-    let found: Vec<&str> = split(service.get("command"))
-        .into_iter()
-        .chain(test)
-        .collect();
+    let command = without_database_options(service, split(service.get("command")));
+    let found: Vec<&str> = command.into_iter().chain(test).collect();
     shell || found.iter().copied().any(is_shell) || runs_inline_code(&found)
 }
 

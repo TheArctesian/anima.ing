@@ -50,9 +50,12 @@ async fn mcp_017_timeline_list_returns_the_entries_and_the_next_cursor() {
 }
 
 #[tokio::test]
-async fn mcp_002_the_link_tools_that_change_are_off_until_writing_is_allowed() {
+async fn mcp_002_the_link_tools_that_change_are_off_for_a_read_only_agent() {
     let hub = hub().await;
-    let mut reading = Desk::new().start(&hub, LOGIN_TOKEN, &[]).await.0;
+    let mut reading = Desk::new()
+        .start(&hub, LOGIN_TOKEN, &["--read-only"])
+        .await
+        .0;
     let names = reading.tool_names().await;
     assert!(names.iter().any(|name| name == "anima_timeline_list"));
     assert!(names.iter().any(|name| name == "anima_record_links_list"));
@@ -209,9 +212,12 @@ fn place() -> Value {
 }
 
 #[tokio::test]
-async fn mcp_002_the_place_tools_that_change_are_off_until_writing_is_allowed() {
+async fn mcp_002_the_place_tools_that_change_are_off_for_a_read_only_agent() {
     let hub = hub().await;
-    let mut reading = Desk::new().start(&hub, LOGIN_TOKEN, &[]).await.0;
+    let mut reading = Desk::new()
+        .start(&hub, LOGIN_TOKEN, &["--read-only"])
+        .await
+        .0;
     let names = reading.tool_names().await;
     assert!(names.iter().any(|name| name == "anima_places_list"));
     assert!(names.iter().any(|name| name == "anima_place_get"));

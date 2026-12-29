@@ -43,7 +43,7 @@ pub async fn enqueue_container_action(
         NewJob {
             work_type: WorkType::ContainerAction,
             kind: WorkKind::Host,
-            os: Some(WorkOs::Linux),
+            os: None,
             architecture: None,
             project: None,
             target: Target::Host,
@@ -80,7 +80,7 @@ pub async fn enqueue_application_remove(
     use events::TokenKind;
     if !matches!(
         asker.0.actor.token(),
-        Some(TokenKind::Login | TokenKind::Browser)
+        Some(TokenKind::Login | TokenKind::Browser | TokenKind::CommandLine)
     ) {
         return Err(Error::Invalid("a removal requires an operator session"));
     }
@@ -106,7 +106,7 @@ fn removal_job(device: DeviceId, parameters: serde_json::Value) -> NewJob {
     NewJob {
         work_type: WorkType::ApplicationRemove,
         kind: WorkKind::Host,
-        os: Some(WorkOs::Linux),
+        os: None,
         architecture: None,
         project: None,
         target: Target::Host,
@@ -138,8 +138,15 @@ pub(super) async fn admit<'a>(
         {
             None
         }
-        // The `anima` command may ask for an adopted project (R-823).
-        Some(TokenKind::CommandLine) if job.asked.work_type == WorkType::AdoptedApply => None,
+        // Managed files and removal require the linked operator at the API (H349).
+        Some(TokenKind::CommandLine)
+            if matches!(
+                job.asked.work_type,
+                WorkType::AdoptedApply | WorkType::ApplicationApply | WorkType::ApplicationRemove
+            ) =>
+        {
+            None
+        }
         Some(TokenKind::ApiKey) => Some(
             operator
                 .actor
@@ -178,22 +185,28 @@ pub(super) async fn admit<'a>(
     Ok(key)
 }
 
+/// Each container type of K10 Section 6.4.
+pub(super) const TYPES: [WorkType; 9] = [
+    WorkType::ContainerAction,
+    WorkType::ContainerFollow,
+    WorkType::ApplicationApply,
+    WorkType::ApplicationBack,
+    WorkType::ApplicationRemove,
+    WorkType::DockerPrune,
+    WorkType::AdoptedApply,
+    WorkType::ApplicationAdmission,
+    WorkType::CatalogueOverrideApply,
+];
+
+/// Whether `kind` waits in the queue of a machine; a follow never does.
+pub(super) fn is_queued(kind: WorkType) -> bool {
+    kind != WorkType::ContainerFollow && TYPES.contains(&kind)
+}
+
 pub(super) fn can_take(claim: &Claim) -> bool {
-    claim.os == WorkOs::Linux
+    matches!(claim.os, WorkOs::Linux | WorkOs::Macos)
         && claim.applications == Switch::On
-        && claim.types.iter().any(|kind| {
-            matches!(
-                kind,
-                WorkType::ContainerAction
-                    | WorkType::ApplicationApply
-                    | WorkType::ApplicationBack
-                    | WorkType::ApplicationRemove
-                    | WorkType::DockerPrune
-                    | WorkType::AdoptedApply
-                    | WorkType::ApplicationAdmission
-                    | WorkType::CatalogueOverrideApply
-            )
-        })
+        && claim.types.iter().any(|kind| is_queued(*kind))
         && claim.kinds.contains(&WorkKind::Host)
 }
 

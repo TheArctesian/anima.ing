@@ -43,6 +43,7 @@ it.each([
     await vi.waitFor(() => {
       expect(document.querySelector('a[href="/code?thread=thread-a"]')?.textContent ?? '').toContain('Inspect the fixtures');
     });
+    expect(document.title).toBe('Code – Anima.ing');
     expect(calls.keepFresh).not.toHaveBeenCalled();
     document.querySelector<HTMLButtonElement>('[aria-label="Code on a node"]')?.click();
     await vi.waitFor(() => expect(document.querySelector('[aria-label="Close and return to Code"]')).not.toBeNull());

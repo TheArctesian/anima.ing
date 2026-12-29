@@ -135,3 +135,69 @@ Keep sensitive networks isolated from the build network.
    `systemctl --user disable --now anima-build`, retire the unit, check
    for stale GitHub registrations and remove only that builder's files.
    Preserve any pre-existing linger policy.
+
+## Anima placement pilot for Mac tests (B8fallback, B8placement)
+
+Run these commands from the repository root.
+
+```sh
+bun test deploy/test/runner-fallback.test.ts deploy/test/runner-placement.test.ts
+bun deploy/gate-runner/pilot/preview.ts
+```
+
+The tests use synthetic clocks and disposable databases. The preview reads the
+current Anima hub and the GitHub runner list with the signed-in operator's CLI.
+It prints counts and a decision only. It uses a temporary account with no
+trusted bindings, so the expected destination is GitHub. It cannot dispatch
+a job or change a setting. The production switches above keep their meaning.
+
+### Who chooses the host
+
+Run the controller independently of the workstations. Use one durable database
+per account for this repository. Keep credentials and database access on the
+controller. Authenticate the parent and pin its run, attempt, Mac gate,
+source and comparison commits. Never trust a branch to specify eligibility,
+runner IDs, timestamps, results or the trusted flag.
+
+- The account starts off. The controller's `setEnabled(true)` includes newly
+  discovered and existing eligible hosts. `exclude(deviceId, true)` always wins
+  and survives switching off and on. Disabling a host invalidates any pending
+  or running local attempt on it. The executor must stop that child.
+- Read the hub's Apple silicon build capability and device work settings.
+  Require fresh metrics, active work on both sides and no hold, exclusion or
+  maintenance. Treat missing, partial or stale inventory as no local capacity.
+- Record each disposable guest's ID and authenticated Anima host ID together
+  at registration with `registered`. Never derive identity from names or labels.
+  Match an online idle guest against the fresh inventory. Each guest ID can be
+  used once. A workflow requests the Mac gate without naming any machine.
+- Reserve atomically and require admission before checkout. Pass a fresh
+  authenticated child identity to each attempt. Recheck policy at admission.
+  Keep the required parent check and every sibling gate intact.
+
+### Loss and recovery
+
+Use controller time in milliseconds. Poll `check` even after restart.
+A 120-second admission timeout closes local admission before cancellation.
+Cancel only the isolated child. Require its terminal cancellation and verified
+removal before moving to GitHub. An accepted cancellation request is insufficient.
+
+Send heartbeats more often than the 90-second lease. A silent worker loses
+ownership at expiry. Reject its late heartbeat and result even before a poll.
+The runner job stays single use under K10 Section 7. Only its parent test request
+can start another isolated child. Verify termination of the old child and removal
+of the registration, then call `stopped` while the parent is still active.
+Restart from the same two commits on a different eligible host or GitHub.
+Never resume a partial workspace. The third lost lease, loss of a hosted
+worker, a failed test or missing cancellation proof after 120 seconds fails
+the gate. Parent cancellation is final. Never replay signing or publication.
+
+### Private integration trial (B8live)
+
+The [live trial](live/README.md) connects the controller to an isolated
+repository with single-use registration, per-account controls, admission and
+cancellation. The simulation above has a two-minute cancellation window.
+The trial keeps the 120-second pickup and 90-second lease limits but permits
+eight minutes to verify terminal cancellation, removal and replacement.
+The [GitHub cancellation procedure](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-cancellation)
+can take five minutes when a machine disconnects. Neither the preview nor
+the trial routes any job from the production repository.

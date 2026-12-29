@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { assign, isShared, placeholders } from "../../src/merge/numbers.ts";
+import { assign, isShared, placeholders, placeholdersInWorkflows } from "../../src/merge/numbers.ts";
 
 const RULINGS = "- **R-205 (operator).** A ruling.\n- **R-206 (operator).** A ruling.\n";
 const CHECKS = "### HT-043: a check\n\n### HT-044: a check\n";
@@ -56,5 +56,26 @@ describe("numbers that a merge assigns (PLN-021)", () => {
   test("only dev and main refuse a placeholder", () => {
     expect(["dev", "main"].map(isShared)).toEqual([true, true]);
     expect(["quality/faster-gates", "HEAD", "", "develop"].map(isShared)).toEqual([false, false, false, false]);
+  });
+});
+
+describe("no number placeholder in a workflow file (PLN-021)", () => {
+  const texts: Record<string, string> = {
+    ".github/workflows/gates.yml": "# The browser gate (R-NEW-gate, DEF-NEW-gate).\n",
+    ".github/workflows/release.yml": "# The browser gate (R-252).\n",
+    ".github/actionlint.yaml": "# R-NEW-gate\n",
+    "docs/rulings.md": "- **R-NEW-gate (operator).** A ruling.\n",
+  };
+  const found = placeholdersInWorkflows(Object.keys(texts), (path) => texts[path] ?? "");
+
+  test("each placeholder in a workflow fails; a number that exists and a file outside the folder pass", () => {
+    expect(found.map((v) => `${v.path}: ${v.signal} ${v.detail.split(":")[0] ?? ""}`)).toEqual([
+      ".github/workflows/gates.yml: number-placeholder-in-workflow R-NEW-gate",
+      ".github/workflows/gates.yml: number-placeholder-in-workflow DEF-NEW-gate",
+    ]);
+  });
+
+  test("the message says what to write", () => {
+    expect(found[0]?.detail).toContain("name the plan row");
   });
 });

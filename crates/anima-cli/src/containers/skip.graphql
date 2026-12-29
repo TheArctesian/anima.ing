@@ -1,0 +1,9 @@
+mutation UpdateSkip($target: UpdateSkipTarget!, $skipped: String!) {
+  skipUpdate(target: $target, skipped: $skipped) {
+    deviceId
+    kind
+    subject
+    skipped
+    skippedAt
+  }
+}

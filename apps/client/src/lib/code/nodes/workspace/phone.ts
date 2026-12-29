@@ -2,6 +2,7 @@ import type { Conversations } from '../files/conversations';
 import type { HubResult } from '$lib/hub/hub';
 import type { NodeCodeApi } from '../api';
 import { workspaces, type Workspace } from '../receipts';
+import { phoneRefusal, phoneStart } from './host/memory';
 import { fitsCapacity, inventory, uuid, type Action, type PhoneLabel, type Row } from './records';
 
 export type Program = 'codex' | 'claude_code';
@@ -146,8 +147,8 @@ export async function prepare(setup: Setup): Promise<Workspace> {
     row = await provision(setup, id, action, root.expired);
   }
   if (canStart(row)) {
-    const start = { kind: 'start' as const, generation: row.generation + 1, memory_bytes: 2 ** 30, cpu_millis: 500, tasks: 256 };
-    if (!fitsCapacity(capacity, start)) throw new Error('This node needs more free capacity to start Code.');
+    const start = phoneStart(capacity, row.generation + 1);
+    if (!fitsCapacity(capacity, start)) throw new Error(phoneRefusal(capacity, start.memory_bytes));
     progress('Starting your workspace…');
     row = await provision(setup, id, start);
   }

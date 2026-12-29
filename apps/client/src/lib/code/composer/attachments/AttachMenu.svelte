@@ -101,8 +101,8 @@
 <div class="attach-menu" bind:this={host} onfocusout={(event) => { if (!host?.contains(event.relatedTarget as Node | null)) close(false); }}>
   <input type="file" multiple hidden tabindex="-1" bind:this={files} onchange={(event) => chosen(event, 'file-picker')} />
   <input type="file" accept="image/*" multiple hidden tabindex="-1" bind:this={photos} onchange={(event) => chosen(event, 'photo-picker')} />
-  <Tooltip text={label}>
-    <button class="trigger" type="button" aria-label={label}
+  <Tooltip text={label} side="below">
+    <button class="trigger" type="button" tabindex="0" aria-label={label}
       aria-expanded={open && offered} aria-controls={open && offered ? id : undefined} aria-disabled={!offered}
       onclick={() => void toggle()} {@attach press()}><CodeIcon name="plus" /></button>
   </Tooltip>

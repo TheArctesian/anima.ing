@@ -115,6 +115,35 @@ describe('turns that stop or steer', () => {
     expect(turns.at(-1)?.parts.map((part) => part.kind)).toEqual(['ask']);
   });
 
+  it('keeps one turn running while the program goes on after an end, and folds it once at the last end', () => {
+    const going = [prompt('Restart the train', 0), reply('Restarted.', 4), end(4), call(tool('command', '{"command":"gh run list"}'), 6)];
+    const running = turnsOf(going, { ...IDLE, working: true });
+    expect(running).toHaveLength(1);
+    expect(running[0]?.running).toBe(true);
+    expect(running[0]?.parts.map((part) => part.kind)).toEqual(['reply', 'work']);
+    expect(running[0] === undefined ? '' : turnLine(running[0], at(7))).toBe('Working for 7s');
+
+    const [done] = turnsOf([...going, reply('All four builders are online.', 9), end(9)], IDLE);
+    expect(done === undefined ? null : folded(done).hidden.map((part) => part.kind)).toEqual(['reply', 'work']);
+    expect(done === undefined ? '' : turnLine(done, at(10))).toBe('Worked for 9s');
+  });
+
+  it('says Working, not Worked, for a turn that ended while the thread still works', () => {
+    const [turn] = turnsOf([prompt('Go', 0), reply('Done', 3), end(3)], { ...IDLE, working: true });
+    expect(turn?.running).toBe(true);
+    expect(turn === undefined ? null : folded(turn).answer).toBeNull();
+  });
+
+  it('folds a turn that ended while the thread only waits for the person', () => {
+    const [turn] = turnsOf([prompt('Go', 0), reply('Done', 3), end(3)], { ...IDLE, working: true, waiting: true });
+    expect(turn?.running).toBe(false);
+  });
+
+  it('does not take a prompt after a resumed turn for a steer', () => {
+    const turns = turnsOf([prompt('Go', 0), end(2), call(tool('command', '{"command":"ls"}'), 3), prompt('Next', 5)], { ...IDLE, working: true });
+    expect(turns.map((turn) => turn.prompt?.steer)).toEqual([false, false]);
+  });
+
   it('marks a tool call cut by a stop as stopped', () => {
     const [turn] = turnsOf([prompt('Go', 0), call(tool('command', '{"command":"sleep 9"}', null), 1), end(5, true)], IDLE);
     const work = turn?.parts[0];

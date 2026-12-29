@@ -1,6 +1,8 @@
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
 
+#[cfg(not(target_os = "linux"))]
+use super::tree::Process;
 use super::*;
 
 fn key(byte: u8) -> Zeroizing<String> {
@@ -146,6 +148,7 @@ async fn smoke_live_offload() {
         settings: &daemon_core::model_work::settings::ServerSettings::default(),
         reserve_bytes: None,
         keep: None,
+        voice: false,
     };
     loads.load(&at, &ask).await.expect("automatic load");
     let path = address::file(Some(home.dir()), None).unwrap();

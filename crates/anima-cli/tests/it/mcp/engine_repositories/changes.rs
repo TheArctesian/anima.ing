@@ -68,10 +68,10 @@ fn files(dir: &Path, extension: &str) -> Vec<PathBuf> {
 }
 
 #[tokio::test]
-async fn mcp_002_the_issue_tools_are_change_tools_that_are_off_until_allowed() {
+async fn mcp_002_the_issue_tools_are_change_tools_that_read_only_turns_off() {
     let hub = hub().await;
     let desk = Desk::new();
-    let mut session = desk.start(&hub, API_KEY, &[]).await.0;
+    let mut session = desk.start(&hub, API_KEY, &["--read-only"]).await.0;
     let names = session.tool_names().await;
     for tool in CHANGE_TOOLS {
         assert!(
@@ -111,7 +111,7 @@ async fn mcp_002_the_issue_tools_are_change_tools_that_are_off_until_allowed() {
         let expected = (
             &json!("repositories"),
             &json!("change"),
-            &json!("off"),
+            &json!("allow"),
             &json!(false),
         );
         assert_eq!(facts, expected, "{tool}");

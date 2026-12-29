@@ -2,7 +2,7 @@ import { reportedOs, type AdvertisementEvidence } from '$lib/hosting/readiness/a
 import { machineToolProbe } from '$lib/hosting/readiness/api';
 import { refusalCode, setupBlockCode } from '$lib/hosting/readiness/observations';
 import { graphql } from '$lib/hub/generated';
-import type { CataloguePlanRecipeQuery } from '$lib/hub/generated/graphql';
+import type { CataloguePlanFormQuery, CataloguePlanRecipeQuery } from '$lib/hub/generated/graphql';
 import type { Hub, HubError, HubResult } from '$lib/hub/hub';
 import { dockerPorts, requirements, type Requirements } from './requirements';
 
@@ -38,7 +38,15 @@ const TARGETS = graphql(`
   query CataloguePlanTargets { applicationApplyTargets { id } }
 `);
 
+/** Apart from the recipe, so that a hub from before task H281 refuses only this read. */
+const FORM = graphql(`
+  query CataloguePlanForm($id: String!, $deviceId: ID!) {
+    catalogueEntry(id: $id) { installForm(deviceId: $deviceId) { file backend code reason } }
+  }
+`);
+
 type Recipe = NonNullable<CataloguePlanRecipeQuery['catalogueEntry']>;
+export type InstallForm = NonNullable<CataloguePlanFormQuery['catalogueEntry']>['installForm'];
 type Observation<T> =
   | { readonly state: 'observed'; readonly readAt: string; readonly value: T }
   | { readonly state: 'unknown'; readonly readAt: string | null; readonly code: string }
@@ -60,7 +68,14 @@ export interface Plan {
   /** What the Compose guidance of H227 reads besides the Compose list; null when the Hub refused the read of the work switch. */
   readonly guidance: Omit<AdvertisementEvidence, 'listed'> | null;
   readonly composeAdvertisement: Observation<boolean>;
+  /** The Compose file that an install on the machine takes now, and why (task H281). */
+  readonly installForm: Observation<InstallForm>;
   readonly publishedPortOverlap: Observation<ReturnType<typeof dockerPorts>>;
+}
+
+/** The reason of compose.yaml starts with its name; a GPU form gets its file in front. */
+export function formSummary(form: InstallForm): string {
+  return form.backend == null ? form.reason : `${form.file} · ${form.reason}`;
 }
 
 function refused(error: HubError): Observation<never> {
@@ -95,6 +110,13 @@ async function inventory(hub: Pick<Hub, 'request'>, id: string, ssh: Ssh, recipe
   return result.ok ? observed(dockerPorts(result.value.containers, recipe.publishedPorts)) : refused(result.error);
 }
 
+async function installForm(hub: Pick<Hub, 'request'>, entryId: string, deviceId: string): Promise<Plan['installForm']> {
+  const result = await hub.request(FORM, { id: entryId, deviceId });
+  if (!result.ok) return refused(result.error);
+  const entry = result.value.catalogueEntry;
+  return entry == null ? { state: 'unknown', readAt: new Date().toISOString(), code: 'NOT_FOUND' } : observed(entry.installForm);
+}
+
 async function advertisement(hub: Pick<Hub, 'request'>, id: string): Promise<Plan['composeAdvertisement']> {
   const result = await hub.request(TARGETS, {});
   return result.ok ? observed(result.value.applicationApplyTargets.some((target) => target.id === id)) : refused(result.error);
@@ -119,15 +141,16 @@ export async function readPlan(hub: Pick<Hub, 'request'>, entryId: string, devic
   const machineRecordReadAt = new Date().toISOString();
   const device = machine.value.device;
   if (device?.id !== deviceId) return absent('No machine matches this target.');
-  const [publishedPortOverlap, composeAdvertisement, setup] = await Promise.all([
+  const [publishedPortOverlap, composeAdvertisement, form, setup] = await Promise.all([
     inventory(hub, device.id, device.ssh, wanted),
     advertisement(hub, device.id),
+    installForm(hub, entry.id, device.id),
     guidance(hub, device.id, device.os),
   ]);
   return { ok: true, value: {
     entryId: entry.id, entryName: entry.name, recipeRevision: entry.hostingRevision, recipeReadAt,
     imageDigests: entry.digests, bindingNames: entry.environmentVariables, requirements: wanted, defaultInstall: entry.install,
     machineId: device.id, machineName: device.name, monitoredStatus: device.status, machineRecordReadAt, guidance: setup,
-    composeAdvertisement, publishedPortOverlap,
+    composeAdvertisement, installForm: form, publishedPortOverlap,
   } };
 }

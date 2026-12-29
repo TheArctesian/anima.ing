@@ -2,7 +2,9 @@
 
 #[cfg(unix)]
 use daemon_core::model_work::memory::pool;
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
+use daemon_core::model_work::voice::standing::Standing;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 use daemon_core::wire::container_follow::Accepted;
 use daemon_core::wire::{Claim, DaemonToken, Reported, WorkType};
 use serde::Serialize;
@@ -47,6 +49,26 @@ impl HubClient {
             Answer::Accepted(share @ 1..=100) => Some(share),
             _ => None,
         }
+    }
+
+    /// The limits that the daemon keeps for the models of voice control; `None` from a hub that does not know them.
+    #[cfg(unix)]
+    pub(crate) async fn standing_policy(&self, token: &DaemonToken) -> Answer<Option<Standing>> {
+        let call = Call {
+            route: "work/v1/model-permit",
+            bearer: Some(token),
+            body: json(&serde_json::json!({"version": 2})),
+            response_limit: 512,
+            ok: &[200, 204],
+        };
+        self.post(call, |status, body| {
+            if status == 204 {
+                Some(None)
+            } else {
+                Standing::read(body).map(Some)
+            }
+        })
+        .await
     }
 
     #[cfg(unix)]
@@ -120,7 +142,7 @@ impl HubClient {
         self.post(call, |_, body| read_json(body)).await
     }
 
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     pub(crate) async fn report_follow(
         &self,
         token: &DaemonToken,
@@ -137,16 +159,16 @@ impl HubClient {
     }
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 mod hosting;
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub use hosting::ApplicationStartError;
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 mod secrets;
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub(crate) use secrets::ReleasedSecret;
 
 #[cfg(test)]

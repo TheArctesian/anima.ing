@@ -16,6 +16,15 @@ pub struct DaemonStatus;
 #[derive(GraphQLQuery)]
 #[graphql(
     schema_path = "schema.graphql",
+    query_path = "src/daemons/legacy_status.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub struct LegacyDaemonStatus;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
     query_path = "src/daemons/enrol.graphql",
     response_derives = "Serialize",
     variables_derives = "Debug"

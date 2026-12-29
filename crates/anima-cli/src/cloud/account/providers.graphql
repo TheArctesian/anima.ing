@@ -1,0 +1,8 @@
+query CloudProviders {
+  cloudProviders {
+    key
+    name
+    sizedByHand
+    fields { key label secret file required help link choices { value label } }
+  }
+}

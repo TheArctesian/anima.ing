@@ -120,3 +120,58 @@ async fn rng_001_local_only_on_either_party_blocks_both_renewals(pool: PgPool) {
         );
     }
 }
+
+async fn standing(hub: &Daemons, token: &str) -> (StatusCode, Value) {
+    let req = Request::post("/work/v1/model-permit")
+        .header(header::CONTENT_TYPE, "application/json")
+        .header(header::AUTHORIZATION, format!("Bearer {token}"))
+        .body(Body::from(json!({"version":2}).to_string()))
+        .unwrap();
+    let (status, text) = hub.send(req, PERMITTED).await;
+    (status, serde_json::from_str(&text).unwrap_or(Value::Null))
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../fixtures", scripts("devices"))
+)]
+async fn voc_045_the_standing_policy_leaves_out_power_activity_and_the_automatic_hold(
+    pool: PgPool,
+) {
+    let now = pushing_now(&pool).await;
+    let hub = Daemons::served(&pool, now).await;
+    let token = hub.token_for(PVE_01).await;
+    let mut pushed = super::cpu_batch(PVE_01, now - chrono::TimeDelta::seconds(10), 5.0);
+    pushed["hardware"] = json!({ "systemMemoryBytes": 17_179_869_184_u64, "cpuFeatures": [],
+        "backends": [], "powerSource": "battery", "operatorActive": true });
+    assert_eq!(hub.push(&token, &pushed).await.0, StatusCode::NO_CONTENT);
+    claim(&hub, &token, PVE_01, "on").await;
+    let mut wanted = super::input(true, true);
+    wanted["quietHours"] = json!({"start":"22:00","end":"07:00","timeZone":"Europe/Paris"});
+    super::set(&hub, PVE_01, wanted).await;
+    sqlx::query("UPDATE jobs.machines SET off_until = $1 WHERE device_id = $2::uuid")
+        .bind(now + chrono::TimeDelta::hours(1))
+        .bind(PVE_01)
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(permission(&hub, &token, true).await, StatusCode::NO_CONTENT);
+    let quiet = json!({"start":"22:00","end":"07:00","zone":"Europe/Paris"});
+    assert_eq!(
+        standing(&hub, &token).await,
+        (
+            StatusCode::OK,
+            json!({"version":2,"permitted":true,"memoryShare":60,"quietHours":quiet})
+        )
+    );
+    sqlx::query("UPDATE jobs.machines SET off_by_operator = true WHERE device_id = $1::uuid")
+        .bind(PVE_01)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let (_, off) = standing(&hub, &token).await;
+    assert_eq!(
+        (&off["permitted"], &off["reason"]),
+        (&json!(false), &json!("off_in_hub"))
+    );
+}

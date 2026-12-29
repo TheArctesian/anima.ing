@@ -53,8 +53,9 @@ describe("the map of `anima` alone (task B8h)", () => {
 
 describe("the map of the iOS application (task B8i)", () => {
   test.skipIf(Bun.which("cargo") === null)("the crates that affect it are the crates below `crates/` that the shell is built from", () => {
-    // The release map includes the desktop shell's shared crates, while Android-only code cannot affect iOS.
-    const crates = cratesOf("anima-app", (dependency) => dependency.target !== 'cfg(target_os = "android")');
+    // The release map includes the desktop shell's shared crates, while code for Android or for a Mac only cannot affect iOS.
+    const elsewhere = ['cfg(target_os = "android")', 'cfg(target_os = "macos")'];
+    const crates = cratesOf("anima-app", (dependency) => !elsewhere.includes(dependency.target ?? ""));
     expect(cratesIn("ios")).toEqual(crates.filter((folder) => folder.startsWith("crates/")));
   });
 });

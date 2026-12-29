@@ -13,9 +13,12 @@ use tokio::{
 };
 use zeroize::{Zeroize, Zeroizing};
 
-use super::{opening::NotOpened, route::Timing};
+use super::{arguments::PASS_THROUGH, opening::NotOpened, route::Timing};
 
 pub(super) const READ_BYTES: usize = MAX_INSTRUCTION_BYTES;
+
+/// The VNC values that a gateway must list when the hub sends one.
+const VNC_REQUIRED: [&str; 2] = ["cert-fingerprints", PASS_THROUGH];
 
 /// Anyone who reaches guacd with this ID can join the session: it is never sent, logged or stored (GW-014).
 #[expect(
@@ -56,11 +59,14 @@ async fn handshake(
     protocol: &'static str,
     params: ConnectParams,
 ) -> Result<Connected, NotOpened> {
-    let pinned_vnc = protocol == "vnc"
-        && params
-            .values
-            .get("cert-fingerprints")
-            .is_some_and(|pin| !pin.is_empty());
+    // A gateway that does not know these would open a session without them.
+    let required: Vec<&str> = VNC_REQUIRED
+        .into_iter()
+        .filter(|name| {
+            let value = params.values.get(name);
+            protocol == "vnc" && value.is_some_and(|value| !value.is_empty())
+        })
+        .collect();
     let (mut handshake, select) = Handshake::new(protocol, params);
     send(&mut stream, vec![select]).await?;
     let mut decoder = Decoder::new();
@@ -78,13 +84,8 @@ async fn handshake(
             .map_err(NotOpened::Garbled)?
             .into_iter();
         while let Some(instruction) = instructions.next() {
-            if pinned_vnc
-                && instruction.opcode == "args"
-                && !instruction
-                    .args
-                    .iter()
-                    .any(|name| name == "cert-fingerprints")
-            {
+            let lists = |name: &&str| instruction.args.iter().any(|listed| listed == name);
+            if instruction.opcode == "args" && !required.iter().all(lists) {
                 return Err(NotOpened::Broken);
             }
             match handshake

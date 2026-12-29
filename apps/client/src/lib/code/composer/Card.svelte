@@ -83,7 +83,7 @@
   let caretAt = $state(0);
   const tools = $derived(toolEntries(engine.sources, caretAt));
   let allQueued = $state(false);
-  let picking = $state(false);
+  let picking = $state<'editor' | 'footer' | null>(null);
   let previewed = $state<string | null>(null);
   // No list exists for pull requests yet, so `#` opens nothing.
   const trigger = $derived(watch.open !== null && watch.open.kind !== 'pull-request' ? watch.open : null);
@@ -131,7 +131,7 @@
     const asksCompact = choice.kind === 'command' && choice.command.name === 'compact' && choice.command.effect === 'act';
     if (asksCompact && onCompact === undefined) return;
     editor?.replace(insertion.start, insertion.end, insertion.text);
-    if (choice.kind === 'command' && choice.command.name === 'model') picking = true;
+    if (choice.kind === 'command' && choice.command.name === 'model') picking = 'editor';
     if (asksCompact) void onCompact?.();
   }
 
@@ -142,7 +142,7 @@
     if (insertion === null) return;
     editor?.focus();
     editor?.replace(insertion.start, insertion.end, insertion.text);
-    if (choice.kind === 'command' && choice.command.name === 'model') picking = true;
+    if (choice.kind === 'command' && choice.command.name === 'model') picking = 'editor';
   }
 
   function referenceWorkspace(): void {
@@ -173,7 +173,7 @@
     if (queueKey(event)) return true;
     // ⌘⇧M, or Ctrl+Shift+M: the model picker (T3 Code `keybindings.ts:115`).
     if (event.code === 'KeyM' && event.shiftKey && (event.metaKey || event.ctrlKey) && !event.altKey) {
-      if (engine.pick.can) picking = !picking;
+      if (engine.pick.can) picking = picking === null ? 'editor' : null;
       return true;
     }
     if (!enterSends({ key: event.key, shift: event.shiftKey, alt: event.altKey, composing: event.isComposing })) return false;
@@ -183,9 +183,7 @@
 
   export function unsentText(): string { return card.editing === null ? card.prompt : ''; }
 
-  export function addReplyImage(target: string, selection: ReplyImageSelection): boolean {
-    return attachReplyImage(card, engine, target, selection);
-  }
+  export function addReplyImage(target: string, selection: ReplyImageSelection): boolean { return attachReplyImage(card, engine, target, selection); }
 
   export function addContext(thread: string, context: DraftContext): boolean { return card.addContext(thread, context); }
 
@@ -209,7 +207,7 @@
 
 <svelte:window onkeydown={held} onkeyup={held} onblur={() => (card.alternate = false)} />
 
-<div class="composer" bind:this={root}>
+<div class="composer" data-code-composer bind:this={root}>
   <QueuedMessages
     queue={engine.queued}
     waits={engine.queueWaits ?? null}
@@ -259,7 +257,7 @@
         {chips}
         {onCaret}
         {onKey}
-        controls={trigger === null ? undefined : menuId}
+        controls={trigger === null || activeOption === undefined ? undefined : menuId}
         activeDescendant={trigger === null ? undefined : activeOption}
         onFiles={(files, how, folders) => {
           // A drop goes on to the card's own drop zone, which takes it one time.
@@ -275,7 +273,9 @@
         draft={card.prompt} onInsertSaved={(text) => insertSavedPrompt(editor, card.prompt, text)} />
       {@render choices?.()}
       <div class="actions">
-        <ModelPicker draft={card} catalogue={favourites.apply(catalogue)} onFavourite={favourites.set} value={card.shownChoice(engine.choice)} onChange={(next) => void card.choose(next)} can={engine.pick} onAsk={running ? () => void running?.refresh() : engine.askModels} shortcut={card.modifier === '⌘' ? '⌘⇧M' : 'Ctrl+Shift+M'} align="end" bind:open={picking} />
+        <ModelPicker draft={card} catalogue={favourites.apply(catalogue)} onFavourite={favourites.set} value={card.shownChoice(engine.choice)} onChange={(next) => void card.choose(next)} can={engine.pick} onAsk={running ? () => void running?.refresh() : engine.askModels} shortcut={card.modifier === '⌘' ? '⌘⇧M' : 'Ctrl+Shift+M'} align="end"
+          bind:open={() => picking !== null, (open) => { picking = open ? 'footer' : null; }}
+          onEscape={picking === 'editor' ? () => editor?.focus() : undefined} />
         <!-- T3 mounts the microphone only where dictation works (`ChatComposer.tsx:3897`); ours has none yet. -->
         {#if engine.dictate.can}<MicButton can={engine.dictate} onStart={() => undefined} />{/if}
         {#if showsSend(card.turn)}<SendButton face={card.face} onPress={(alternate) => pressed(() => card.submit(alternate))} />{/if}
@@ -323,27 +323,6 @@
     position: relative;
     padding: var(--code-composer-pad-start) var(--code-composer-pad-inline) var(--code-composer-pad-end);
     font-size: var(--code-text-body);
-  }
-
-  /* The choices of a start (Runs on, the repository) can be wider than a phone: the actions then take a line of their own. */
-  .footer {
-    display: flex;
-    flex-wrap: wrap;
-    row-gap: var(--space-2);
-    align-items: center;
-    min-inline-size: 0;
-    padding: 0 var(--code-composer-footer-pad) var(--code-composer-footer-pad);
-  }
-
-  /* The model and the send keep their width: with no room left they go to a line of their own, never under the choices. */
-  .actions {
-    display: flex;
-    flex: 1 0 auto;
-    gap: var(--code-composer-actions-gap);
-    align-items: center;
-    justify-content: flex-end;
-    min-inline-size: 0;
-    margin-inline-start: var(--space-2);
   }
 
   .queued {

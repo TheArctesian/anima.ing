@@ -10,7 +10,7 @@ use super::cause::Cause;
 use super::names::{Backend, Runtime, Word};
 
 /// GHSA-j8rj-fmpv-wcxw covers builds through b7991, GHSA-3p4r-fq3f-q74v through b8145.
-pub const LOWEST: [(Runtime, u64); 1] = [(Runtime::LlamaServer, 8146)];
+pub const LOWEST: [(Runtime, u64); 2] = [(Runtime::LlamaServer, 8146), (Runtime::AnimaSpeech, 1)];
 
 pub const ADVISORIES: [(Runtime, u64); 0] = [];
 
@@ -29,6 +29,7 @@ impl Release {
     pub fn number(runtime: Runtime, version: &str) -> Option<u64> {
         let digits = match runtime {
             Runtime::LlamaServer => version.strip_prefix('b')?,
+            Runtime::AnimaSpeech => version.strip_prefix('v')?,
             Runtime::MlxLm | Runtime::Vllm => return None,
         };
         let plain = (1..=9).contains(&digits.len()) && digits.bytes().all(|b| b.is_ascii_digit());

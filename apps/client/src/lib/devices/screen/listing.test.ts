@@ -77,3 +77,46 @@ it('MET-004: a reading of a device listed with its metrics source changes its re
   expect(held.held).toHaveLength(1);
   expect(screen.list?.devices[0]?.readings?.cpuPercent).toBe(91);
 });
+
+it('DEV-002: duplicate pushes and unchanged inventory reads preserve the list and heartbeat bars', async () => {
+  const { held, listing: screen } = listing();
+  open = screen;
+  screen.start();
+  const row = () => device('a', { metricsSource: 'DAEMON', readings: readings() });
+  const first = screen.load(DEFAULT_QUERY);
+  held.held[0]?.release([row()]);
+  await first;
+  const original = screen.list;
+  const bar = screen.beats.get('a');
+  held.push('DeviceStatusChanged', { deviceStatusChanged: { deviceId: 'a', status: 'UP', at: 'now' } });
+  held.push('CardReadingsAdded', { metricsAdded: { deviceId: 'a', readings: readings() } });
+  expect(screen.list).toBe(original);
+  const refresh = screen.load(DEFAULT_QUERY, 1);
+  held.held[1]?.release([row()]);
+  await refresh;
+  expect(screen.list).toBe(original);
+  expect(screen.beats.get('a')).toBe(bar);
+});
+
+it('keeps loaded pages and a newer reading while applying a settings edit to one device', async () => {
+  const { held, listing: screen } = listing();
+  open = screen;
+  screen.start();
+  const a = device('a', { metricsSource: 'DAEMON', readings: readings() });
+  const first = screen.load(DEFAULT_QUERY);
+  held.held[0]?.release([a], 'first');
+  await first;
+  const more = screen.loadMore();
+  held.held[1]?.release([device('b')]);
+  await more;
+  const unchanged = screen.list?.devices[1];
+  const refresh = screen.load(DEFAULT_QUERY, 1);
+  held.held[2]?.release([{ ...a, name: 'Edited' }], 'new');
+  await settle();
+  expect(held.held[3]?.variables['after']).toBe('new');
+  held.push('CardReadingsAdded', { metricsAdded: { deviceId: 'a', readings: readings({ cpuPercent: 91 }) } });
+  held.held[3]?.release([device('b')]);
+  await refresh;
+  expect(screen.list?.devices[0]).toMatchObject({ name: 'Edited', readings: { cpuPercent: 91 } });
+  expect(screen.list?.devices[1]).toBe(unchanged);
+});

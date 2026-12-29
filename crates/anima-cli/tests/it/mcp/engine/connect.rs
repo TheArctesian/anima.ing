@@ -153,10 +153,10 @@ async fn mcp_017_github_connect_cancel_cancels_the_open_attempt_and_refuses_when
 }
 
 #[tokio::test]
-async fn mcp_002_the_start_and_cancel_tools_are_off_until_allowed_and_closed_to_api_keys() {
+async fn mcp_002_the_start_and_cancel_tools_are_off_when_read_only_and_closed_to_api_keys() {
     let hub = hub().await;
     let desk = Desk::new();
-    let mut session = desk.start(&hub, LOGIN_TOKEN, &[]).await.0;
+    let mut session = desk.start(&hub, LOGIN_TOKEN, &["--read-only"]).await.0;
     let names = session.tool_names().await;
     assert!(names.contains(&STATE.to_owned()), "a read tool is on");
     assert!(!names.contains(&START.to_owned()) && !names.contains(&CANCEL.to_owned()));

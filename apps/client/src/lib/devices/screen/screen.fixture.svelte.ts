@@ -1,7 +1,7 @@
 import type { CardDevice } from '../api';
 import { DEFAULT_QUERY, type ListQuery } from '../query';
 
-export const url: { query: ListQuery; writes: ListQuery[] } = $state({ query: { ...DEFAULT_QUERY, view: 'grid', sort: 'NAME' }, writes: [] });
+export const url: { version?: number; query: ListQuery; writes: ListQuery[] } = $state({ query: { ...DEFAULT_QUERY, view: 'grid', sort: 'NAME' }, writes: [] });
 
 export function device(id: string, over: Partial<CardDevice> = {}): CardDevice {
   return {

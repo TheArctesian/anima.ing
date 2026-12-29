@@ -2,6 +2,8 @@
 # (function 60 lines, 4 parameters, complexity 15, nesting 4).
 severity = "error"
 confidence = 0.8
+# The patched copy of a library, written by third_party/tailcat.sh; its own project owns its style.
+exclude = ["third_party/..."]
 errorCode = 1
 warningCode = 1
 

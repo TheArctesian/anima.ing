@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createHub, NO_HUB_ADDRESS } from '../hub';
 import {
   acknowledge,
   DEFAULT_TIMEOUT_MS,
+  FAKE_WEBSOCKET,
   FakeSocket,
   FIRST_RETRY_MS,
   liveSubscription,
@@ -48,6 +50,17 @@ describe('Hub connects when it is created', () => {
     await settle(1);
     expect(hub.status.current.connection).toBe('unreachable');
     void hub.close();
+  });
+
+  it('RA-054: each wait before a retry is spread by 20 % to each side, so that clients do not retry together', async () => {
+    const early = createHub({ address: NO_HUB_ADDRESS, token: () => Promise.resolve(null), WebSocket: FAKE_WEBSOCKET, now: () => NOW, random: () => 0 });
+    await settle();
+    onlySocket().close(1006);
+    await settle(FIRST_RETRY_MS * 0.8 - 1);
+    expect(FakeSocket.opened).toHaveLength(1);
+    await settle(1);
+    expect(FakeSocket.opened).toHaveLength(2);
+    void early.close();
   });
 });
 

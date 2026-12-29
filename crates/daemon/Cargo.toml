@@ -78,17 +78,17 @@ zeroize.workspace = true
 # The macOS Keychain holds the daemon token (MET-013). Linux uses a 0600 file and never builds this.
 [target.'cfg(target_os = "linux")'.dependencies]
 des = { version = "0.9", features = ["zeroize"] }
-anima-applications-wire = { path = "../anima-applications-wire" }
 # The restart locks of Anima OS (AOS-046): the daemon holds one for each job that it owns.
 anima-os-maintenance = { path = "../anima-os-maintenance" }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 reqwest = { workspace = true, features = ["stream"] }
 
-# The frames of the socket of the jobs program, and the settings of the native jobs of a Mac
+# The frames of the sockets of the jobs program and of the applications program, and the settings of the native jobs of a Mac
 # (task W4).
 [target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
 anima-cli = { path = "../anima-cli" }
 anima-jobs = { path = "../anima-jobs" }
+anima-applications-wire = { path = "../anima-applications-wire" }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 keyring.workspace = true

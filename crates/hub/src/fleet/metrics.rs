@@ -120,6 +120,21 @@ pub async fn readings(
     Ok(readings)
 }
 
+/// The busiest minute of the processor of `device` in percent from `since` to `now`; `None` when
+/// more than one minute in ten has no reading, because then nobody knows what it did.
+///
+/// # Errors
+/// `Database` when the query fails.
+pub async fn busiest_minute(
+    db: &PgPool,
+    device: DeviceId,
+    (since, now): (DateTime<Utc>, DateTime<Utc>),
+) -> Result<Option<f64>, Error> {
+    let (known, busiest) = store::processor_minutes(db, device, (since, now)).await?;
+    let known_enough = known * 10 >= (now - since).num_minutes() * 9;
+    Ok(busiest.filter(|_| known_enough))
+}
+
 /// The storage of `device` drive by drive (MET-026, MET-029, D-8); a device whose drives the hub
 /// does not know lists its mounts.
 ///

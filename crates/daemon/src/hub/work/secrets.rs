@@ -1,8 +1,7 @@
 //! Read one work input in a zeroized buffer outside the journal. On a Mac only the secret of a job
-//! of the work route is read (task W4-mac).
+//! of the work route (task W4-mac) and the files of an application (task H62) are read.
 #[cfg(target_os = "linux")]
 use agent_threads::managed::workspace::CheckoutRequest;
-#[cfg(target_os = "linux")]
 use anima_applications_wire::{MAX_COMPOSE_BYTES, MAX_ENVIRONMENT_BYTES};
 use chrono::{DateTime, Utc};
 #[cfg(target_os = "linux")]
@@ -70,20 +69,6 @@ impl HubClient {
         }
     }
 
-    pub(crate) async fn apply_file(
-        &self,
-        token: &DaemonToken,
-        item: Held,
-        purpose: &'static str,
-    ) -> Answer<ReleasedSecret> {
-        let limit = match purpose {
-            COMPOSE_FILE => MAX_COMPOSE_BYTES,
-            ENVIRONMENT_FILE => MAX_ENVIRONMENT_BYTES,
-            _ => return Answer::Failed(Cause::Unreadable),
-        };
-        self.work_secret(token, item, (purpose, limit)).await
-    }
-
     pub(crate) async fn checkout_token(
         &self,
         token: &DaemonToken,
@@ -100,6 +85,20 @@ impl HubClient {
 }
 
 impl HubClient {
+    pub(crate) async fn apply_file(
+        &self,
+        token: &DaemonToken,
+        item: Held,
+        purpose: &'static str,
+    ) -> Answer<ReleasedSecret> {
+        let limit = match purpose {
+            COMPOSE_FILE => MAX_COMPOSE_BYTES,
+            ENVIRONMENT_FILE => MAX_ENVIRONMENT_BYTES,
+            _ => return Answer::Failed(Cause::Unreadable),
+        };
+        self.work_secret(token, item, (purpose, limit)).await
+    }
+
     /// The value of one secret of a job of the work route (K10 Section 8), after its isolation
     /// exists.
     pub(crate) async fn job_secret(

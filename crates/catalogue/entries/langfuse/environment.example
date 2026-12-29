@@ -1,0 +1,31 @@
+# Langfuse. The install makes each secret; this file holds none.
+# The password of the PostgreSQL user of Langfuse.
+# generated at install
+DATABASE_PASSWORD=
+# The password of the ClickHouse user of Langfuse.
+# generated at install
+CLICKHOUSE_PASSWORD=
+# The password of the MinIO root user, which Langfuse uses to store events.
+# generated at install
+MINIO_ROOT_PASSWORD=
+# The salt of the hashed API keys.
+# generated at install
+SALT=
+# The key that encrypts stored secrets, such as the keys of model connections.
+# generated at install
+ENCRYPTION_KEY=
+# The key that signs the login sessions.
+# generated at install
+NEXTAUTH_SECRET=
+# The name of the MinIO root user.
+MINIO_ROOT_USER=minio
+# The address that people open Langfuse at.
+NEXTAUTH_URL=http://localhost:3040
+# Langfuse AI (Ask AI, the assistant). Empty key or model: off.
+# For a model of your own, give the address of its OpenAI-compatible API and the model name.
+LANGFUSE_AI_PROVIDER=openai
+LANGFUSE_AI_BASE_URL=https://api.openai.com/v1
+LANGFUSE_AI_MODEL=
+LANGFUSE_AI_API_KEY=
+# Host names of models on your own network that Langfuse may call, separated by commas.
+LANGFUSE_LLM_CONNECTION_WHITELISTED_HOST=

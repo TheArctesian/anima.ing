@@ -110,7 +110,7 @@ describe("the fast tier: what it does not guess", () => {
 
 describe("the groups of the gates (--group)", () => {
   test("each gate has one group, and the groups together are the full list in its order", () => {
-    const grouped = ofGroups(FULL, ["rust", "go", "bun", "quality"]);
+    const grouped = ofGroups(FULL, ["rust", "go", "bun", "browsers", "quality"]);
     expect(grouped).toEqual(FULL);
     expect(ofGroups(FULL, ["go"]).map((gate) => gate.name)).toEqual([
       "go-fmt", "go-vet", "go-staticcheck", "go-revive", "go-test", "go-build",

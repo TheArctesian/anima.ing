@@ -4,12 +4,14 @@
   import ContainerConnections from './networking/ContainerConnections.svelte';
   import type { HostingStore } from './store.svelte';
 
-  const { store, machineId, machineName, container, showConnections, onaction }: {
+  const { store, machineId, machineName, container, showConnections, brief = false, onaction }: {
     store: HostingStore;
     machineId: string;
     container: ContainerRow;
     machineName: string;
     showConnections: boolean;
+    /** Only the log and the actions; the name of the row opens the rest. */
+    brief?: boolean;
     onaction: (opener: HTMLElement) => void;
   } = $props();
 
@@ -20,9 +22,9 @@
   let connectionsFrom = $state.raw<HTMLElement | null>(null);
 </script>
 
-<FormButton size="sm" tone="ghost" aria-pressed={pressed('detail')} aria-label="Details of {container.name}" onclick={() => void store.openDetail(machineId, container.id, container.name)}>Details</FormButton>
+{#if !brief}<FormButton size="sm" tone="ghost" aria-pressed={pressed('detail')} aria-label="Details of {container.name}" onclick={() => void store.openDetail(machineId, container.id, container.name)}>Details</FormButton>{/if}
 <FormButton size="sm" tone="ghost" aria-pressed={pressed('log')} aria-label="Log of {container.name}" onclick={() => void store.openLog(machineId, container.id, container.name)}>Log</FormButton>
-{#if showConnections}
+{#if showConnections && !brief}
   <FormButton size="sm" tone="ghost" icon="carbon:network-3" label="Ports and networks for {container.name}"
     onclick={(event) => { connectionsFrom = event.currentTarget; }} />
 {/if}

@@ -191,10 +191,16 @@ test('a finished stream reveals and copies its full reply on the next frame', as
       value: { writeText: async (text: string) => { Reflect.set(window, '__copiedStream', text); } },
     });
   });
-  const final = await emitAndRead(page, [
-    { kind: 'message', text: reply, parent: null },
-    { kind: 'turn_ended', outcome: 'completed', detail: null },
-  ], '.final:last-child .prose', 1100);
+  // The runner sets the thread idle when the turn ends: only then is the turn done and its reply whole.
+  const row = EVERY_STATE.running.find((each) => each['id'] === IDS.talked);
+  const final = await page.evaluate(async ({ thread, reply, row }) => {
+    const send = (detail: unknown): void => { window.dispatchEvent(new CustomEvent('gallery-runner-update', { detail })); };
+    send({ thread, seq: 1100, change: 'said', event: { kind: 'message', text: reply, parent: null } });
+    send({ thread, seq: 1101, change: 'said', event: { kind: 'turn_ended', outcome: 'completed', detail: null } });
+    send({ thread, seq: 1102, change: 'state', state: 'idle', row: { ...row, state: 'idle', started: new Date(Date.now() - 60_000).toISOString() } });
+    await new Promise<void>((done) => window.requestAnimationFrame(() => { done(); }));
+    return [...document.querySelectorAll('.final:last-child .prose')].at(-1)?.textContent ?? '';
+  }, { thread: IDS.talked, reply, row });
   expect(final).toBe(reply);
   const finished = page.locator('.final').filter({ hasText: reply });
   await finished.getByRole('button', { name: 'Copy message' }).focus();

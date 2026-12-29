@@ -6,6 +6,7 @@ pub mod agent_usage;
 pub mod bots;
 pub mod builds;
 pub mod checks;
+pub mod cloud_servers;
 pub(crate) mod code_previews;
 pub mod compute;
 pub mod credentials;

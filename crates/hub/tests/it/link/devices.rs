@@ -30,6 +30,35 @@ async fn lnk_004_link_devices_lists_each_device_with_its_path_and_expiry(pool: P
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn lnk_019_link_devices_gives_the_bytes_and_the_last_handshake_or_null(pool: PgPool) {
+    const COUNTERS: &str = "{ linkDevices { sentBytes receivedBytes lastHandshake } }";
+    let link = FakeLink::start(|_| {
+        let mut listed: Value = serde_json::from_str(one_device().trim()).unwrap();
+        let counted = listed["result"][0].clone();
+        let device = listed["result"][0].as_object_mut().unwrap();
+        device.insert("sent".into(), json!(5_000_000_000_u64));
+        device.insert("received".into(), json!(1200));
+        device.insert("handshake".into(), json!("2030-05-06T07:08:09Z"));
+        listed["result"] = json!([listed["result"][0].clone(), counted]);
+        format!("{listed}\n")
+    });
+    let (hub, token) = hub_over(&pool, &link).await;
+
+    let listed = data(&hub, &token, COUNTERS, json!({})).await;
+    assert_eq!(
+        listed["linkDevices"],
+        json!([
+            {
+                "sentBytes": 5_000_000_000.0, "receivedBytes": 1200.0,
+                "lastHandshake": "2030-05-06T07:08:09+00:00",
+            },
+            // An older link gives none of the three.
+            { "sentBytes": null, "receivedBytes": null, "lastHandshake": null },
+        ])
+    );
+}
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn lnk_004_revoke_link_device_closes_the_streams_and_writes_an_audit_entry(pool: PgPool) {
     let link = FakeLink::start(|request| match request["verb"].as_str() {
         Some("devices.revoke") => ok(&json!({ "streamsClosed": 3 })),

@@ -10,6 +10,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 
 mod question;
+pub mod record;
 
 use super::definition::Definition;
 use super::outcome::OPERATOR_ONLY;

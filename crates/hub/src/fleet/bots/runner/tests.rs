@@ -41,15 +41,34 @@ fn other_vault() -> Vault {
 }
 
 #[test]
+fn th204_a_sealed_sign_in_opens_with_the_same_key_program_and_node() {
+    let (vault, node) = (test_vault(), Some(device()));
+    let sealed = SignIn::new(MARKER.to_vec())
+        .unwrap()
+        .seal(&vault, (Program::Codex, node))
+        .unwrap();
+    assert!(
+        !sealed
+            .ciphertext()
+            .windows(MARKER.len())
+            .any(|window| window == MARKER),
+        "the sealed form holds the plain sign-in"
+    );
+    let opened = sign_in::open(&vault, &sealed, (Program::Codex, node)).unwrap();
+    assert_eq!(opened.expose(), MARKER);
+}
+
+#[test]
 fn th204_a_sealed_sign_in_moved_to_a_different_program_or_node_or_key_does_not_open() {
-    let (vault, node) = (test_vault(), device());
+    let (vault, node) = (test_vault(), Some(device()));
     let sealed = SignIn::new(MARKER.to_vec())
         .unwrap()
         .seal(&vault, (Program::Codex, node))
         .unwrap();
     for (vault, place) in [
         (test_vault(), (Program::ClaudeCode, node)),
-        (test_vault(), (Program::Codex, device())),
+        (test_vault(), (Program::Codex, Some(device()))),
+        (test_vault(), (Program::Codex, None)),
         (other_vault(), (Program::Codex, node)),
     ] {
         assert!(matches!(

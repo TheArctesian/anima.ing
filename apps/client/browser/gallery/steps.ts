@@ -15,10 +15,11 @@ export async function openGpuBox(page: Page, tab?: string): Promise<void> {
   if (tab !== undefined) await page.getByRole('tab', { name: tab }).click();
 }
 
-export async function openSettings(page: Page): Promise<void> {
+export async function openSettings(page: Page, name = 'Account'): Promise<void> {
   await page.goto(`${HUB_ORIGIN}/settings`);
-  await expect(page.getByRole('heading', { level: 2, name: 'API keys' })).toBeVisible();
-  await expect(page.getByText('router-lab').first()).toBeVisible();
+  const navigation = page.getByRole('navigation', { name: 'Settings sections' });
+  await navigation.getByRole('link', { name, exact: true }).click();
+  await expect(section(page, name)).toBeVisible();
 }
 
 export const section = (page: Page, name: string) => page.getByRole('region', { name, exact: true });

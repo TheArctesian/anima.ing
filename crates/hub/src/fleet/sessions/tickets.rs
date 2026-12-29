@@ -8,7 +8,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 use sha2::{Digest as _, Sha256};
 use zeroize::Zeroizing;
 
-use super::model::Protocol;
+use super::{Command, Woken, model::Protocol};
 use crate::{
     fleet::events::{ClientAddr, Operator},
     ids::{DeviceId, SessionId},
@@ -73,6 +73,8 @@ pub struct Ticket {
     pub tunnel_path: &'static str,
     /// `startSession` sent a Wake-on-LAN packet first (K4 Section 1 `wakeSent`).
     pub wake_sent: bool,
+    /// How the packet left, or why none did (K1 `wake` and `wakeNotSent`; TRL-004).
+    pub woken: Woken,
 }
 
 impl Ticket {
@@ -89,6 +91,7 @@ impl Ticket {
             expires_at,
             tunnel_path: protocol.tunnel_path(),
             wake_sent: false,
+            woken: Woken::NotAsked,
         }
     }
 
@@ -104,6 +107,7 @@ impl Ticket {
             expires_at,
             tunnel_path: FILES_PATH,
             wake_sent: false,
+            woken: Woken::NotAsked,
         }
     }
 
@@ -123,6 +127,7 @@ impl fmt::Debug for Ticket {
             .field("expires_at", &self.expires_at)
             .field("tunnel_path", &self.tunnel_path)
             .field("wake_sent", &self.wake_sent)
+            .field("woken", &self.woken)
             .finish()
     }
 }
@@ -141,6 +146,20 @@ pub struct PendingTicket {
     pub expires_at: DateTime<Utc>,
     pub wake_sent: bool,
     pub view_only: bool,
+    /// What the SSH session runs in place of a shell (K4 Section 8.8).
+    pub command: Option<Command>,
+    pub picture: AskedPicture,
+}
+
+/// How the tunnel request asked to get the picture (K4 Section 2).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum AskedPicture {
+    #[default]
+    Images,
+    /// The client decodes H.264 (DRS-004).
+    Video,
+    /// The device's own VNC stream (RA-084).
+    DeviceStream,
 }
 
 impl PendingTicket {

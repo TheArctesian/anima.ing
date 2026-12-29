@@ -15,8 +15,8 @@ use super::{
 
 const STATE_ARGS: [&str; 2] = ["applications", "state"];
 const STATE_DEADLINE: Duration = Duration::from_secs(10);
-/// The daemon waits five minutes for its root shell; the rest is margin.
-const TURN_DEADLINE: Duration = Duration::from_secs(330);
+/// The daemon waits 40 minutes for its root shell when it installs Docker; the rest is margin.
+const TURN_DEADLINE: Duration = Duration::from_mins(41);
 const LONGEST: u64 = 64;
 
 /// The words of `applications state`.
@@ -95,8 +95,9 @@ pub async fn daemon_applications_state<R: Runtime>(
 }
 
 /// Sets "Manage applications" on or off; one word of `anima-daemon applications`, or `no-daemon`
-/// or `old-daemon`. It holds the one install, so no update of the daemon replaces the copy while
-/// it runs.
+/// or `old-daemon`. It holds the claim of the setup of hosting, so the daemon can still be
+/// updated or removed while the password window waits or Docker installs: root checks the files
+/// that it copied against the ones that the daemon read before the question.
 #[tauri::command]
 pub async fn daemon_applications_turn<R: Runtime>(
     webview: Webview<R>,
@@ -107,7 +108,7 @@ pub async fn daemon_applications_turn<R: Runtime>(
     if !cfg!(any(target_os = "linux", target_os = "macos")) {
         return Err(DaemonError::Unavailable);
     }
-    let claim = installing.claim()?;
+    let claim = installing.claim_hosting()?;
     let args = ["applications", if on { "on" } else { "off" }, "--dialog"];
     let work = move || ask(&args, TURN_DEADLINE, &ANSWERS, &claim.stop);
     let result = tauri::async_runtime::spawn_blocking(work)

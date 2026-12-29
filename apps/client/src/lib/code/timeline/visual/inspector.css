@@ -19,6 +19,8 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  /* WebKit can leave the scroller at zero height after Find resizes the grid row. */
+  block-size: 100%;
   min-block-size: 0;
   min-inline-size: 0;
 }

@@ -105,6 +105,7 @@ pub(in crate::fleet::sessions) fn request() -> StartRequest {
             timezone: Some("Europe/Berlin".to_owned()),
         },
         view_only: false,
+        command: None,
         wake: None,
     }
 }
@@ -199,11 +200,15 @@ pub(in crate::fleet::sessions) async fn end_kinds(
     (audits, events)
 }
 
+/// The values of each session, audit entry and event, not the names of their columns: a column
+/// such as `mean_frames_per_second` must not count as kept text (RA-008, RA-067).
 pub(in crate::fleet::sessions) async fn stored_text(pool: &PgPool) -> String {
     let rows: Vec<String> = sqlx::query_scalar(
-        "select row_to_json(s)::text from sessions.sessions s \
-         union all select row_to_json(a)::text from events.audit_log a \
-         union all select row_to_json(e)::text from events.event_log e",
+        "select coalesce(v.value, '') from sessions.sessions s, json_each_text(row_to_json(s)) v \
+         union all select coalesce(v.value, '') from events.audit_log a, \
+         json_each_text(row_to_json(a)) v \
+         union all select coalesce(v.value, '') from events.event_log e, \
+         json_each_text(row_to_json(e)) v",
     )
     .fetch_all(pool)
     .await

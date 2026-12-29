@@ -5,6 +5,7 @@
   import Icon from '$lib/icons/Icon.svelte';
   import type { IconName } from '$lib/icons/icons';
   import { pageTitle } from './title';
+  import { usePage } from './workspace/context';
 
   interface Props {
     back: { readonly to: Pathname; readonly label: string };
@@ -18,6 +19,7 @@
   }
 
   const { back, icon, title, meta, actions, reason, tabs }: Props = $props();
+  const page = usePage();
   let sentinel = $state<HTMLElement>();
   let stuck = $state(false);
 
@@ -34,7 +36,8 @@
   });
 </script>
 
-<svelte:head><title>{title === null ? 'Anima.ing' : pageTitle(title)}</title></svelte:head>
+<!-- A retained page that is hidden leaves the window title to the page in view, and sets it again when it returns. -->
+<svelte:head>{#if page.active}<title>{title === null ? 'Anima.ing' : pageTitle(title)}</title>{/if}</svelte:head>
 
 <div class="sentinel" aria-hidden="true" bind:this={sentinel}></div>
 <header class:stuck>
@@ -77,11 +80,6 @@
     padding: var(--space-3) calc(var(--page-gutter, var(--space-6)) + var(--page-room, 0px)) 0;
     border-block-end: var(--border-thin) solid var(--border-subtle);
     background: var(--surface-sunken);
-  }
-
-  /* Below the compact breakpoint the unreachable strip takes the top of the window; the bar pins under it. */
-  :global(:root[data-nav='icons'][data-hub-banner]) header {
-    inset-block-start: calc(var(--nav-banner-block-size) + var(--titlebar-block-size));
   }
 
   header:not(:has(.tabs)) {

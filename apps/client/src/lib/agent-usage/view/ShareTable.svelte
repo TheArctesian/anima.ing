@@ -1,34 +1,12 @@
 <script lang="ts" module>
-  import type { IconName } from '$lib/icons/icons';
-  import type { DeviceSystem, SessionRow, UsageSums } from '../api';
-  import type { BatteryBar } from '$lib/metrics/battery/battery';
-
-  /** One line of a table of shares: a program and model, or a device. */
-  export interface ShareRow {
-    readonly key: string;
-    readonly name: string;
-    /** A second, quieter part of the name: the model. */
-    readonly detail?: string;
-    /** The state of a device's daemon, in words; `reads` is the working state. */
-    readonly state?: { readonly words: string; readonly reads: boolean };
-    /** The battery of a device that has one (MET-032). */
-    readonly battery?: BatteryBar | null;
-    /** The counts; null for a device that sends none. */
-    readonly sums: UsageSums | null;
-    /** The mark of a program: it stands for the name, and the model is the one line beside it (AU-12). */
-    readonly icon?: IconName;
-    /** The system of a device, for its logo (UI-015). */
-    readonly system?: DeviceSystem;
-    /** Stays first and is not sorted: the line of all the lines (AU-14). */
-    readonly pinned?: boolean;
-    /** The whole name, as the tooltip of a name that the table cuts short. */
-    readonly full?: string;
-    /** A line that cannot be picked: the use that the hub's filter cannot ask for alone. */
-    readonly fixed?: boolean;
-  }
+  import type { SessionRow } from '../api';
+  import type { ShareRow as UsageRow } from '../sorting/columns';
+  export type ShareRow = UsageRow;
 </script>
 
 <script lang="ts">
+  import { tick } from 'svelte';
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import OsIcon from '$lib/devices/os/OsIcon.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import BatteryMark from '$lib/metrics/battery/BatteryMark.svelte';
@@ -67,6 +45,25 @@
 
   const { label, note, head, rows, count, picked = null, onPick, sessionsOf, sessionsLeftOut = 0, host = '', now = 0 }: Props = $props();
   const tip = new RowTip();
+  let table = $state<HTMLTableElement>();
+
+  export function revealFirst(pointer?: { x: number; y: number }): void {
+    const first = table?.tBodies[0]?.rows[0] ?? table;
+    if (!first?.scrollIntoView) return;
+    // Scrolling a row under the click that selected this split is not a hover.
+    tip.stationary = pointer;
+    first.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  async function revealSortedRow(): Promise<void> {
+    const header = document.activeElement;
+    if (!(header instanceof HTMLElement) || !table?.tHead?.contains(header)) return;
+    await tick();
+    if (document.activeElement !== header) return;
+    revealFirst();
+    // At large text sizes the header and result may not both fit. Keep the active control visible.
+    header.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }
+
   const shown = $derived(tip.shown);
   const shownRow = $derived(shown === null ? undefined : rows.find((row) => row.key === shown.key));
   const sum = $derived(rows.reduce((all, row) => all + (row.sums === null ? 0 : countOf(row.sums, count)), 0));
@@ -82,13 +79,13 @@
 <!-- The counts of each line, with the share of what the page counts as a bar and as the last number. -->
 <div class="block">
   <div class="over"><span class="label">{label}</span><span class="note">{note}</span></div>
-  <table>
+  <table bind:this={table} {@attach tip.listen}>
     <caption class="sr">{sortedWords === null ? label : `${label}, ${sortedWords}`}</caption>
     <thead>
       <tr>
         {#each columns as column (column.column)}
           <th scope="col" class:n={column.numeric} aria-sort={ariaSort(order, column.column)}>
-            <SortButton {column} {order} onSort={(chosen) => { order = nextOrder(order, chosen); }} />
+            <SortButton {column} {order} onSort={(chosen) => { order = nextOrder(order, chosen); void revealSortedRow(); }} />
           </th>
         {/each}
       </tr>
@@ -98,20 +95,14 @@
         {@const sums = row.sums}
         <tr
           aria-selected={onPick === undefined ? undefined : picked === row.key}
-          onpointerenter={(event) => {
-            if (sessionsOf !== undefined && event.pointerType !== 'touch') tip.hovered({ key: row.key, anchor: event.currentTarget });
-          }}
+          onpointerenter={(event) => { if (sessionsOf) tip.point({ key: row.key, anchor: event.currentTarget }, event); }}
+          onpointermove={(event) => { if (sessionsOf) tip.point({ key: row.key, anchor: event.currentTarget }, event); }}
           onpointerleave={() => { tip.unhovered(row.key); }}
           onfocusin={(event) => {
             if (sessionsOf !== undefined && event.target instanceof Element && event.target.matches(':focus-visible')) tip.focused({ key: row.key, anchor: event.currentTarget });
           }}
           onfocusout={(event) => {
             if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) tip.unfocused(row.key);
-          }}
-          onkeydown={(event) => {
-            if (event.key !== 'Escape' || tip.shown === null) return;
-            tip.dismiss();
-            event.stopPropagation();
           }}
         >
           <th scope="row" colspan={sums === null ? 5 : undefined}>
@@ -133,7 +124,7 @@
           {#if sums !== null}
             <td class="n">
               {#if sessionsOf === undefined}
-                {whole(sums.sessions)}
+                <Odometer value={whole(sums.sessions)} />
               {:else}
                 <button
                   type="button"
@@ -142,15 +133,15 @@
                   aria-expanded={shown?.key === row.key}
                   aria-label="{whole(sums.sessions)} sessions: show the sessions of {row.name}"
                   onclick={(event) => { tip.toggle({ key: row.key, anchor: event.currentTarget.closest('tr') ?? event.currentTarget }); }}
-                >{whole(sums.sessions)}</button>
+                ><Odometer value={whole(sums.sessions)} /></button>
               {/if}
             </td>
-            <td class="n">{whole(sums.prompts)}</td>
-            <td class="n">{tokens(totalTokens(sums))}</td>
+            <td class="n"><Odometer value={whole(sums.prompts)} /></td>
+            <td class="n"><Odometer value={tokens(totalTokens(sums))} /></td>
             <td class="n">
               <span class="cost">
                 <span class="track" aria-hidden="true"><i style:inline-size="{share(countOf(sums, count), sum) * 100}%"></i></span>
-                <span>{costText(sums)}</span>
+                <span><Odometer value={costText(sums)} /></span>
               </span>
             </td>
           {/if}
@@ -167,8 +158,8 @@
     {host}
     {now}
     anchor={shown.anchor}
-    onenter={() => { tip.hovered(shown); }}
-    onleave={() => { tip.unhovered(shown.key); }}
+    onenter={() => { if (tip.shown) tip.hovered(tip.shown); }}
+    onleave={() => { if (tip.shown) tip.unhovered(tip.shown.key); }}
   />
 {/if}
 <svelte:document
@@ -226,6 +217,7 @@
   }
 
   tbody tr {
+    scroll-margin-block-end: var(--space-6);
     border-block-start: var(--border-thin) solid var(--border-subtle);
   }
 
@@ -352,6 +344,11 @@
     th,
     td {
       padding-inline: var(--space-2);
+    }
+
+    tbody th:has(.state) {
+      min-inline-size: 0;
+      padding-inline-start: var(--space-1);
     }
 
     .track {

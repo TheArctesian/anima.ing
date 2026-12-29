@@ -1,7 +1,10 @@
 <script lang="ts">
+  import StateMark from './StateMark.svelte';
+  import type { IconName } from '$lib/icons/icons';
   import type { Snippet } from 'svelte';
 
   interface Props {
+    icon?: IconName;
     title: string;
     line: string;
     action?: Snippet;
@@ -9,10 +12,11 @@
     level?: 1 | 3;
   }
 
-  const { title, line, action, level = 3 }: Props = $props();
+  const { icon = 'carbon:circle-dash', title, line, action, level = 3 }: Props = $props();
 </script>
 
 <div class="empty">
+  <StateMark {icon} />
   <svelte:element this={`h${level}`} class="title">{title}</svelte:element>
   <p>{line}</p>
   {#if action}<div class="action">{@render action()}</div>{/if}
@@ -36,7 +40,8 @@
   }
 
   p {
-    max-inline-size: 36ch;
+    text-wrap: balance;
+    max-inline-size: 42ch;
     margin: 0;
     color: var(--text-secondary);
     line-height: var(--leading-normal);

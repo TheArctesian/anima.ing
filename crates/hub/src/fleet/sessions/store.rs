@@ -7,6 +7,7 @@ use super::{
     Error,
     model::{EndReason, Protocol, Session, SessionEnd, SessionFilter},
     page::{Cursor, Page, split_page},
+    quality::QualityNumbers,
 };
 use crate::{
     fleet::events::{Actor, ClientAddr, Operator},
@@ -14,7 +15,10 @@ use crate::{
 };
 
 const SESSION_COLUMNS: &str = "id, device_id, device_name, protocol, operator_id, operator_name, \
-                               client_addr, started_at, ended_at, end_reason";
+                               client_addr, started_at, ended_at, end_reason, quality_reports, \
+                               mean_hub_round_trip_ms, mean_gateway_round_trip_ms, \
+                               mean_processing_lag_ms, mean_frames_per_second, \
+                               mean_dropped_frames_per_second, mean_bytes_per_second";
 
 #[derive(sqlx::FromRow)]
 struct SessionRow {
@@ -28,6 +32,35 @@ struct SessionRow {
     started_at: DateTime<Utc>,
     ended_at: Option<DateTime<Utc>>,
     end_reason: Option<String>,
+    #[sqlx(flatten)]
+    summary: SummaryRow,
+}
+
+/// The summary columns of migration 0680 (CMD-043); all null when no number was heard.
+#[derive(sqlx::FromRow)]
+struct SummaryRow {
+    quality_reports: Option<i32>,
+    mean_hub_round_trip_ms: Option<f64>,
+    mean_gateway_round_trip_ms: Option<f64>,
+    mean_processing_lag_ms: Option<f64>,
+    mean_frames_per_second: Option<f64>,
+    mean_dropped_frames_per_second: Option<f64>,
+    mean_bytes_per_second: Option<f64>,
+}
+
+impl SummaryRow {
+    fn numbers(self) -> Option<QualityNumbers> {
+        let reports = u32::try_from(self.quality_reports?).unwrap_or(0);
+        Some(QualityNumbers {
+            hub_round_trip_ms: self.mean_hub_round_trip_ms,
+            gateway_round_trip_ms: self.mean_gateway_round_trip_ms,
+            processing_lag_ms: self.mean_processing_lag_ms,
+            frames_per_second: self.mean_frames_per_second,
+            dropped_frames_per_second: self.mean_dropped_frames_per_second,
+            bytes_per_second: self.mean_bytes_per_second,
+            reports,
+        })
+    }
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -60,6 +93,7 @@ impl TryFrom<SessionRow> for Session {
             client: row.client_addr,
             started_at: row.started_at,
             end,
+            summary: row.summary.numbers(),
         })
     }
 }
@@ -183,6 +217,33 @@ pub(super) async fn end<'e>(
     .fetch_optional(db)
     .await?;
     Ok(row.map(Session::try_from).transpose()?)
+}
+
+/// Writes the summary of a live row that is ending, in the transaction of its end (CMD-043).
+/// An ended row keeps the summary it has.
+pub(super) async fn save_summary(
+    conn: &mut PgConnection,
+    id: SessionId,
+    summary: &QualityNumbers,
+) -> Result<(), Error> {
+    sqlx::query(
+        "update sessions.sessions set quality_reports = $2, mean_hub_round_trip_ms = $3, \
+                mean_gateway_round_trip_ms = $4, mean_processing_lag_ms = $5, \
+                mean_frames_per_second = $6, mean_dropped_frames_per_second = $7, \
+                mean_bytes_per_second = $8 \
+         where id = $1 and ended_at is null",
+    )
+    .bind(id)
+    .bind(i32::try_from(summary.reports).unwrap_or(i32::MAX))
+    .bind(summary.hub_round_trip_ms)
+    .bind(summary.gateway_round_trip_ms)
+    .bind(summary.processing_lag_ms)
+    .bind(summary.frames_per_second)
+    .bind(summary.dropped_frames_per_second)
+    .bind(summary.bytes_per_second)
+    .execute(conn)
+    .await?;
+    Ok(())
 }
 
 pub(super) async fn get<'e>(

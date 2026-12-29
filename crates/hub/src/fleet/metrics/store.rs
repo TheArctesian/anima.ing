@@ -12,7 +12,7 @@ mod retention;
 mod rows;
 
 pub(super) use batteries::{batteries, write_batteries};
-pub(super) use chart::chart;
+pub(super) use chart::{chart, processor_minutes};
 pub(super) use drives::{drives, replace_drives, write_drives};
 pub(super) use gpus::{Discovery, gpus, replace_gpus, write_gpus};
 pub(super) use hardware::{hardware, hardware_for, write_hardware};

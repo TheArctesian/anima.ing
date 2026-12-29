@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { readThisMachine, type ThisMachine } from '$lib/desktop/this-machine';
+import { readThisMachine, readThisMachineAddresses, type ThisMachine } from '$lib/desktop/this-machine';
 import { fakeHub } from '$lib/devices/hub.fixture';
 
 const shell = vi.hoisted(() => ({ invoke: vi.fn(), isTauri: vi.fn(() => true) }));
@@ -60,5 +60,27 @@ describe('readThisMachine', () => {
   ])('R-060: refuses a shell answer with %s', async (_shape, answer) => {
     shell.invoke.mockResolvedValue(answer);
     expect(await readThisMachine(hub())).toBeNull();
+  });
+});
+
+describe('readThisMachineAddresses', () => {
+  it('TRL-033: gives the addresses that the shell lists and drops what is not text', async () => {
+    shell.invoke.mockResolvedValue(['192.168.1.20', 7, 'fe80::20', null]);
+    expect(await readThisMachineAddresses()).toEqual(['192.168.1.20', 'fe80::20']);
+    expect(shell.invoke).toHaveBeenCalledWith('this_machine_addresses');
+  });
+
+  it('TRL-033: gives none outside the desktop app, without asking the shell', async () => {
+    shell.isTauri.mockReturnValue(false);
+    expect(await readThisMachineAddresses()).toEqual([]);
+    expect(shell.invoke).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a refusal (a shell with no such command)', () => shell.invoke.mockRejectedValue({ code: 'failed' })],
+    ['an answer that is not a list', () => shell.invoke.mockResolvedValue({ addresses: ['192.168.1.20'] })],
+  ])('TRL-033: gives none for %s', async (_case, answer) => {
+    answer();
+    expect(await readThisMachineAddresses()).toEqual([]);
   });
 });

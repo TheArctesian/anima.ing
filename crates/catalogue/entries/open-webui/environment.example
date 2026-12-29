@@ -1,0 +1,8 @@
+# Open WebUI with Ollama. The install makes each secret; this file holds none.
+# The key that signs the sign-ins and encrypts stored keys. Keep it: a new one signs everyone out.
+# generated at install
+WEBUI_SECRET_KEY=
+# Read on the first start only; later, change it in Settings > Connections.
+# A model service with an OpenAI-compatible API, beside the bundled Ollama. Empty key: none.
+OPENAI_API_BASE_URL=https://api.openai.com/v1
+OPENAI_API_KEY=

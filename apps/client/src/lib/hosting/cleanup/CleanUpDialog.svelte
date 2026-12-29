@@ -25,6 +25,7 @@
   let receiptUnavailable = $state(false);
   let problem = $state('');
   let statusProblem = $state('');
+  let receiptStatus = $state<HTMLParagraphElement>();
 
   $effect(() => {
     const id = machine.id;
@@ -46,7 +47,7 @@
     return () => { clearTimeout(timer); };
   });
 
-  async function readStatus(current: PruneStatus): Promise<void> {
+  async function readStatus(current: PruneStatus, source?: EventTarget | null): Promise<void> {
     if (statusBusy || prune !== current) return;
     statusBusy = true;
     try {
@@ -57,12 +58,20 @@
         || !sameClasses(current.what, answer.value.what)) {
         statusProblem = 'The Hub did not return the selected cleanup receipt.';
       } else {
+        // The retry disappears. Only return its focus if the operator is still there.
+        if (source === document.activeElement) receiptStatus?.focus();
         prune = answer.value;
         statusProblem = '';
       }
     } finally {
       statusBusy = false;
     }
+  }
+
+  function showError(alert: HTMLElement): void {
+    // A mismatched receipt replaces the submit button, leaving no focused action.
+    if (receiptUnavailable) alert.focus({ preventScroll: true });
+    alert.scrollIntoView?.({ block: 'center' });
   }
 
   async function queue(): Promise<void> {
@@ -109,7 +118,7 @@
   {:else}
     {@const current = prune}
     {@const counts = removedLines(current)}
-    <p role="status">{statusProblem === '' ? '' : 'Last observed · '}{pruneMessage(current)}</p>
+    <p role="status" tabindex="-1" bind:this={receiptStatus}>{statusProblem === '' ? '' : 'Last observed · '}{pruneMessage(current)}</p>
     <dl class="receipt">
       <div><dt>Cleanup ID</dt><dd><code>{current.id}</code></dd></div>
       <div><dt>Selected classes</dt><dd>{CHOICES.filter((choice) => current.what.includes(choice.member)).map((choice) => choice.label).join(', ')}</dd></div>
@@ -120,11 +129,11 @@
       <p class="estimate">The machine did not report removal counts.</p>
     {/if}
     {#if statusProblem !== ''}
-      <p class="error" role="alert">{statusProblem}</p>
-      <FormButton size="sm" tone="ghost" busy={statusBusy} onclick={() => void readStatus(current)}>Retry status</FormButton>
+      <p class="error" role="alert" {@attach showError}>{statusProblem}</p>
+      <FormButton size="sm" tone="ghost" busy={statusBusy} onclick={(event) => void readStatus(current, event.currentTarget)}>Retry status</FormButton>
     {/if}
   {/if}
-  {#if problem !== ''}<p class="error" role="alert">{problem}</p>{/if}
+  {#if problem !== ''}<p class="error" role="alert" tabindex="-1" {@attach showError}>{problem}</p>{/if}
   {#snippet footer()}
     {#if prune === null && !receiptUnavailable}
       <FormButton data-autofocus onclick={onClose}>Cancel</FormButton>
@@ -188,7 +197,12 @@
     overflow-wrap: anywhere;
   }
 
+  [role="status"]:focus {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: var(--border-thin);
+  }
+
   .error {
-    color: var(--status-down);
+    color: var(--status-down-text);
   }
 </style>

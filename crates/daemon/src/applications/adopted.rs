@@ -1,11 +1,10 @@
 //! Read the list of adopted projects from the applications owner (K10 Section 7).
 use anima_applications_wire::{
-    AdoptedList, Command, MAX_ADOPTED_REPLY_BYTES, MAX_REQUEST_BYTES, Message, Reply, SOCKET,
+    AdoptedList, Command, MAX_ADOPTED_REPLY_BYTES, MAX_REQUEST_BYTES, Message, Reply,
 };
-use std::path::Path;
 use tokio::time;
 
-use super::{CONNECT, Client, Error, PREPARATION, read_within, root_peer, send};
+use super::{CONNECT, Client, Error, PREPARATION, read_within, send};
 
 impl Client {
     /// The projects that the owner of the machine adopted, as the program gives them.
@@ -13,7 +12,7 @@ impl Client {
     /// # Errors
     /// The socket is unavailable, owned by another user, or sent something else.
     pub(crate) async fn adopted(&self) -> Result<AdoptedList, Error> {
-        let mut stream = time::timeout(CONNECT, root_peer(Path::new(SOCKET)))
+        let mut stream = time::timeout(CONNECT, self.owner.connect())
             .await
             .map_err(|_| Error::Connection)??;
         let message = Message {

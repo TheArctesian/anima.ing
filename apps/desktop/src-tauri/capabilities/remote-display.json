@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/mobile-schema.json",
+  "identifier": "remote-display",
+  "description": "Show the screen of a Mac over the page: open and close its tunnel, send it keys and pasted text, and place it (RA-084). Main web view only.",
+  "platforms": ["iOS"],
+  "webviews": ["main"],
+  "permissions": ["allow-remote-display-open", "allow-remote-display-send", "allow-remote-display-place", "allow-remote-display-close"]
+}

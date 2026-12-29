@@ -1,7 +1,7 @@
 {
   "id": "radarr",
   "name": "radarr",
-  "description": "radarr - A fork of Sonarr to work with movies à la Couchpotato.",
+  "description": "Keeps a list of the films that you want, finds their releases on Usenet and BitTorrent indexers, sends them to your download client and files the result in your library. You add the indexers and the download client, such as qBittorrent, in its settings.",
   "version": "7.0.3.10918-ls328",
   "author": "LinuxServer.io",
   "tags": [
@@ -11,8 +11,9 @@
   "compose_url": "compose.yaml",
   "env_url": "environment.example",
   "documentation_url": "https://github.com/linuxserver/docker-radarr",
-  "icon_url": "https://raw.githubusercontent.com/linuxserver/docker-templates/master/linuxserver.io/img/radarr.png",
+  "icon_url": null,
   "anima": {
+    "revision": 1,
     "class": "application",
     "origin": {
       "from": "linuxserver",
@@ -26,7 +27,11 @@
         "service": "radarr",
         "image": "lscr.io/linuxserver/radarr@sha256:044788f5508b7f67a3e0368cdd142c77c4d4cd5aec2efaba53e1a68b6b6231e7",
         "tag": "7.0.3.10918-ls328",
-        "resolved": "2026-11-21"
+        "resolved": "2026-11-21",
+        "platforms": [
+          "linux/amd64",
+          "linux/arm64"
+        ]
       }
     ],
     "marks": [],
@@ -55,6 +60,10 @@
       }
     ],
     "generated": [],
+    "sign_in": {
+      "kind": "first-visit",
+      "note": "The first visit sets the user name and password."
+    },
     "test": {
       "service": "radarr",
       "port": 7878,

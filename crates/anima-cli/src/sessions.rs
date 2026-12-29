@@ -5,6 +5,7 @@ pub mod end;
 pub mod files;
 pub mod list;
 pub mod pace;
+pub mod quality;
 pub mod start;
 pub mod terminal;
 pub mod watch;

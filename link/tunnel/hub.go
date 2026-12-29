@@ -5,10 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"sync"
 	"sync/atomic"
 	"time"
 
 	"github.com/tailscale/tailcat"
+	"tailscale.com/ipn/ipnstate"
 	"tailscale.com/tailcfg"
 	"tailscale.com/types/key"
 	"tailscale.com/types/logger"
@@ -48,6 +50,9 @@ type HubConfig struct {
 	Relay Relay
 	// RelayMapURL is empty for Tailcat's default map of shared relays.
 	RelayMapURL string
+	// UDPPort is the UDP port of the direct paths, so that a router or a host can open it (DRS-001). Zero, or a
+	// port that is not free, gives a random one; UDPPort of the running hub tells which.
+	UDPPort uint16
 	// Admit decides if a device key can connect; it is not asked again while the device stays connected (LNK-002).
 	Admit func(DeviceKey) bool
 	// DebugLogf, if set, gets the library's log.
@@ -59,9 +64,16 @@ type Hub struct {
 	server *tailcat.Server
 	relay  Relay
 	probe  atomic.Pointer[key.NodePublic]
+	// relayName is the name of the relay for the paths; a lookup in the relay map can replace it (TRL-002).
+	relayName  atomic.Pointer[string]
+	stopNaming context.CancelFunc
+	naming     sync.WaitGroup
 }
 
-const relayCheckLimit = 10 * time.Second
+const (
+	relayCheckLimit = 10 * time.Second
+	relayNameLimit  = 15 * time.Second
+)
 
 // StartHub connects the hub side to its relay. ctx limits the start only.
 func StartHub(ctx context.Context, cfg HubConfig) (*Hub, error) {
@@ -80,6 +92,7 @@ func startServer(ctx context.Context, cfg HubConfig, server *tailcat.Server) (*H
 	server.PresharedKey = cfg.PresharedKey.psk
 	server.Region = cfg.Relay.region
 	server.DERPMapURL = cfg.RelayMapURL
+	server.ListenPort = cfg.UDPPort
 	server.Logf = cfg.DebugLogf.orDiscard()
 	server.AllowClient = func(k key.NodePublic) bool {
 		if probe := hub.probe.Load(); probe != nil && *probe == k {
@@ -105,7 +118,21 @@ func startServer(ctx context.Context, cfg HubConfig, server *tailcat.Server) (*H
 		server.Close()
 		return nil, err
 	}
+	hub.nameRelay(cfg.RelayMapURL)
 	return hub, nil
+}
+
+// nameRelay reads the name of the relay from the relay map without delaying the start.
+func (h *Hub) nameRelay(mapURL string) {
+	name := h.relay.RegionName()
+	h.relayName.Store(&name)
+	ctx, stop := context.WithTimeout(context.Background(), relayNameLimit)
+	h.stopNaming = stop
+	h.naming.Go(func() {
+		defer stop()
+		named := h.relay.NamedFrom(ctx, mapURL).RegionName()
+		h.relayName.Store(&named)
+	})
 }
 
 func (h *Hub) checkRelay(ctx context.Context, probeKey PrivateKey, debugLogf Logf) error {
@@ -149,6 +176,9 @@ func (h *Hub) Address() Address { return Address{text: h.server.TailcatAddr()} }
 // Relay is the relay in use. Give it back at the next start, or the address changes (LNK-001).
 func (h *Hub) Relay() Relay { return h.relay }
 
+// UDPPort is the UDP port of the direct paths over IPv4.
+func (h *Hub) UDPPort() uint16 { return h.server.LocalPort() }
+
 // Listen accepts streams that devices open to one port of the hub.
 func (h *Hub) Listen(port uint16) (net.Listener, error) {
 	return h.server.Listen(context.Background(), "tcp", fmt.Sprintf(":%d", port))
@@ -167,21 +197,43 @@ func (h *Hub) Disconnect(device DeviceKey) bool { return h.server.DisconnectClie
 // Paths reports the path of each device that the library knows; a disconnected device can stay with PathNone.
 func (h *Hub) Paths() map[DeviceKey]Path {
 	paths := map[DeviceKey]Path{}
-	for k, peer := range h.server.Status().Peer {
-		switch {
-		case peer.CurAddr != "":
-			paths[DeviceKey{k}] = Path{Kind: PathDirect}
-		case peer.Relay != "":
-			paths[DeviceKey{k}] = Path{Kind: PathRelayed, Relay: peer.Relay}
-		default:
-			paths[DeviceKey{k}] = Path{Kind: PathNone}
-		}
+	for device, peer := range h.Peers() {
+		paths[device] = peer.Path
 	}
 	return paths
 }
 
+// Peers reports what the library knows of each device: its path, its bytes and its last handshake (LNK-019).
+func (h *Hub) Peers() map[DeviceKey]Peer {
+	peers := map[DeviceKey]Peer{}
+	for k, peer := range h.server.Status().Peer {
+		peers[DeviceKey{k}] = Peer{Path: h.pathOf(peer), Sent: peer.TxBytes, Received: peer.RxBytes, Handshake: peer.LastHandshake}
+	}
+	return peers
+}
+
+// pathOf names the relay of a relayed device by the hub's relay: the hub has one relay, so the device goes through it.
+func (h *Hub) pathOf(peer *ipnstate.PeerStatus) Path {
+	switch {
+	case peer.CurAddr != "":
+		return Path{Kind: PathDirect}
+	case peer.Relay != "":
+		name := peer.Relay
+		if known := h.relayName.Load(); known != nil && *known != "" {
+			name = *known
+		}
+		return Path{Kind: PathRelayed, Relay: name}
+	default:
+		return Path{Kind: PathNone}
+	}
+}
+
 // Close stops the hub side.
-func (h *Hub) Close() error { return h.server.Close() }
+func (h *Hub) Close() error {
+	h.stopNaming()
+	h.naming.Wait()
+	return h.server.Close()
+}
 
 const (
 	// HubPort carries the hub's own traffic.

@@ -18,6 +18,9 @@ async fn frn_009_link_devices_returns_the_devices_with_their_names_cleaned() {
     let devices = &structured(&answer)["devices"];
     assert_eq!(devices[0]["fingerprint"], "1a2b3c4d");
     assert_eq!(devices[0]["path"], "RELAYED");
+    // LNK-019: the bytes and the last handshake come through as the API gives them.
+    assert_eq!(devices[0]["sentBytes"], 1_610_612_736.0);
+    assert_eq!(devices[0]["lastHandshake"], "2030-05-06T07:08:09+00:00");
     let name = devices[0]["name"].as_str().unwrap();
     assert!(
         name.starts_with("laptop") && !name.contains('\u{1b}'),

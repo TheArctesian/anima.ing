@@ -4,7 +4,17 @@
 use super::Error;
 use crate::fleet::ssh::LinkError;
 
-pub(super) fn sentence(error: &Error) -> &'static str {
+/// Added after the sentence of the relay when devices of the link were asked first (TRL-004).
+const AFTER_LINK: &str = "The devices of the link on its network did not send it either.";
+
+pub(super) fn sentence(error: &Error) -> String {
+    match error {
+        Error::AfterLink(relayed) => format!("{} {AFTER_LINK}", sentence(relayed)),
+        other => fixed(other).to_owned(),
+    }
+}
+
+fn fixed(error: &Error) -> &'static str {
     match error {
         Error::NotFound(_) => "No Wake-on-LAN packet was sent: the device does not exist.",
         Error::NoMacAddress => {
@@ -24,7 +34,9 @@ pub(super) fn sentence(error: &Error) -> &'static str {
             "No Wake-on-LAN packet was sent: wakeonlan failed on the wake relay. Check that \
              it is installed there."
         }
-        Error::Devices(_) | Error::Events(_) | Error::Database(_) => HUB_FAULT,
+        Error::AfterLink(_) | Error::Devices(_) | Error::Events(_) | Error::Database(_) => {
+            HUB_FAULT
+        }
     }
 }
 

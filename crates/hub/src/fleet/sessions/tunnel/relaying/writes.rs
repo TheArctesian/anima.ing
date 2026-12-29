@@ -46,10 +46,11 @@ pub(super) async fn write_gateway(
     }
 }
 
-/// Tells guacd the hub is leaving, then closes the connection. Best effort within
-/// [`CLOSE_WAIT`]: guacd may be gone, and dropping the socket ends its side either way.
-pub(super) async fn leave_gateway(mut gateway: TcpStream) {
+/// Sends `releases` (RA-061), tells guacd the hub is leaving, then closes the connection. Best
+/// effort within [`CLOSE_WAIT`]: guacd may be gone, and dropping the socket ends its side either way.
+pub(super) async fn leave_gateway(mut gateway: TcpStream, releases: &[u8]) {
     let _ = timeout(CLOSE_WAIT, async {
+        gateway.write_all(releases).await?;
         gateway.write_all(DISCONNECT).await?;
         gateway.shutdown().await
     })

@@ -1,9 +1,12 @@
-use agent_threads::drive::Answer as ProviderAnswer;
+use agent_threads::{
+    drive::Answer as ProviderAnswer,
+    offer::{self, Answer},
+};
 use uuid::Uuid;
 
 use super::{ClaudeInput, Driver, ProgramState, RunState, Step, Thread};
 use crate::remote_code::{
-    command::{Action, Answer, Offer, Target, provider::request},
+    command::{Action, Offer, Target},
     launch::ProcessIdentity,
 };
 
@@ -63,12 +66,13 @@ impl Thread {
                 turn: turn.clone(),
             });
         }
-        offer.requests = self
-            .open
-            .iter()
-            .filter(|(_, open)| !open.answering)
-            .filter_map(|(id, open)| request(*id, &open.request))
-            .collect();
+        // The IDs are UUIDs of version 7, so the oldest request comes first.
+        offer.requests = offer::requests(
+            self.open
+                .iter()
+                .filter(|(_, open)| !open.answering)
+                .map(|(id, open)| (id.to_string(), &open.request)),
+        );
         if !offer.requests.is_empty() {
             offer.actions.push(Action::Answer);
         }
@@ -81,6 +85,6 @@ impl Thread {
         answer: &Answer,
     ) -> Option<ProviderAnswer> {
         let open = self.open.get(&id).filter(|open| !open.answering)?;
-        crate::remote_code::command::provider::selected(&open.request, answer)
+        answer.for_program(&open.request)
     }
 }

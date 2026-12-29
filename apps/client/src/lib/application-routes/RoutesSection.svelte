@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { overlayCovers } from '$lib/overlay/overlay.svelte';
   import Workspace from '$lib/hosting/workspace/Workspace.svelte';
   import EmptyState from '$lib/states/EmptyState.svelte';
   import ErrorState from '$lib/states/ErrorState.svelte';
@@ -19,6 +20,25 @@
    * route sends a name to one application on one machine. Add a route is the main action of the toolbar of the list (HSE-021), and of the empty list.
    */
   const { store, adder, now, embedded = false }: { embedded?: boolean;  store: RoutesStore; adder: AddCalls; now?: () => Date } = $props();
+  let removalStatus = $state<HTMLParagraphElement>();
+  // Wait for the confirmation and inspector to release focus before revealing a new receipt.
+  let announced = '';
+  $effect(() => {
+    const note = store.removalNote;
+    const status = removalStatus;
+    if (!status || !note || note === announced || store.status !== 'ready' || overlayCovers()) return;
+    const frame = requestAnimationFrame(() => {
+      announced = note;
+      const active = document.activeElement;
+      if (store.selected && store.selected !== store.removalRouteId) return;
+      const returned = active instanceof HTMLElement && active.dataset.routeId === store.removalRouteId
+        && status.parentElement?.contains(active);
+      if (active !== document.body && active !== status && !returned) return;
+      status.focus({ preventScroll: true });
+      if (document.activeElement === status) status.scrollIntoView?.({ block: 'center' });
+    });
+    return () => cancelAnimationFrame(frame);
+  });
   const shown = $derived(store.shown);
   const visible = $derived(store.view === 'certificates'
     ? certificateGroups(store.visible, now?.() ?? new Date()).flatMap((group) => group.routes) : store.visible);
@@ -34,7 +54,7 @@
 </script>
 
 <div class="routes">
-  {#if store.removalNote !== ''}<p class="note" role="status">{store.removalNote}</p>{/if}
+  {#if store.removalNote !== ''}<p class="note" role="status" tabindex="-1" bind:this={removalStatus}>{store.removalNote}</p>{/if}
   {#if store.notLinux}
     <Notice tone="warning" title={NOT_LINUX} />
   {:else if store.status === 'failed'}
@@ -92,6 +112,11 @@
     gap: var(--space-3);
     container-type: inline-size;
     min-inline-size: 0;
+  }
+
+  .note:focus {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: var(--border-thin);
   }
 
   .note {

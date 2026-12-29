@@ -72,7 +72,7 @@ pub enum Tool {
     Bots(bots::BotTool),
     Secrets(secrets::SecretTool),
     Billing(billing::BillingTool),
-    Cloud(cloud::CloudRead),
+    Cloud(cloud::CloudSet),
 }
 
 impl Tool {
@@ -112,7 +112,7 @@ impl Tool {
         tools.extend(bots::BotTool::ALL.map(Self::Bots));
         tools.extend(secrets::SecretTool::ALL.map(Self::Secrets));
         tools.extend(billing::BillingTool::ALL.map(Self::Billing));
-        tools.extend(cloud::CloudRead::all().map(Self::Cloud));
+        tools.extend(cloud::CloudSet::all().map(Self::Cloud));
         tools
     }
 

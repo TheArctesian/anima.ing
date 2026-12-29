@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import type { ContainerRow } from '$lib/containers/rows';
   import { formatBytes } from '$lib/metrics/units';
   import { cpuText, usageOf } from './observations';
@@ -15,11 +16,11 @@
     <span>No current reading</span>
   {:else}
     <dl>
-      <div><dt>CPU</dt><dd>{usage.cpu.value === null ? count(usage.cpu.observed) : cpuText(usage.cpu.value)}</dd></div>
+      <div><dt>CPU</dt><dd><Odometer value={usage.cpu.value === null ? count(usage.cpu.observed) : cpuText(usage.cpu.value)} /></dd></div>
       <div>
         <dt>Memory</dt>
         <dd>
-          {usage.memory.value === null ? count(usage.memory.observed) : formatBytes(usage.memory.value)}
+          <Odometer value={usage.memory.value === null ? count(usage.memory.observed) : formatBytes(usage.memory.value)} />
           {#if usage.memory.value !== null && usage.memoryLimit !== null}
             <span class="limit">of {formatBytes(usage.memoryLimit)}</span>
             {#if usage.memory.value <= usage.memoryLimit}

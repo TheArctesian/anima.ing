@@ -1,0 +1,3 @@
+mutation CloudServerEnd($id: ID!, $input: CloudServerEndInput!) {
+  setCloudServerEnd(id: $id, input: $input) { id name deleteAt idleMinutes }
+}

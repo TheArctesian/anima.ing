@@ -8,6 +8,44 @@ use crate::{
 pub(crate) const COMPOSE: &str = "compose.yaml";
 /// It does not start with `.env`, so that no tool takes it for a file of secrets.
 pub(crate) const ENVIRONMENT: &str = "environment.example";
+/// The characters of a plain text beside letters, digits and spaces. None of them is markup.
+const PUNCTUATION: [char; 10] = ['.', ',', ':', ';', '\'', '(', ')', '/', '-', '@'];
+
+/// One line of 1 to `longest` characters: letters, digits, single spaces and plain punctuation,
+/// so that a screen shows it as it is (a label, a note of an entry).
+pub(crate) fn is_plain(text: &str, longest: usize) -> bool {
+    (1..=longest).contains(&text.chars().count())
+        && text.trim() == text
+        && !text.contains("  ")
+        && text
+            .chars()
+            .all(|found| found.is_alphanumeric() || found == ' ' || PUNCTUATION.contains(&found))
+}
+
+/// `os/architecture` or `os/architecture/variant`, each part of small letters and digits, as a
+/// registry names the platform of an image (HOST-064).
+fn is_platform(text: &str) -> bool {
+    let parts: Vec<&str> = text.split('/').collect();
+    (2..=3).contains(&parts.len())
+        && parts.iter().all(|part| {
+            !part.is_empty()
+                && part
+                    .bytes()
+                    .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit())
+        })
+}
+
+/// Each image gives its platforms, each one time and well formed (task H314).
+fn platforms_described(anima: &Anima) -> bool {
+    anima.images.iter().all(|image| {
+        let mut distinct: Vec<&String> = image.platforms.iter().collect();
+        distinct.sort_unstable();
+        distinct.dedup();
+        !image.platforms.is_empty()
+            && distinct.len() == image.platforms.len()
+            && image.platforms.iter().all(|platform| is_platform(platform))
+    })
+}
 
 fn is_date(text: &str) -> bool {
     let parts: Vec<&str> = text.split('-').collect();
@@ -150,6 +188,9 @@ fn parts(anima: &Anima) -> Vec<Code> {
     }
     if !placement_described(anima) {
         codes.push(Code::PlacementNotDescribed);
+    }
+    if !platforms_described(anima) {
+        codes.push(Code::PlatformsNotDescribed);
     }
     codes
 }

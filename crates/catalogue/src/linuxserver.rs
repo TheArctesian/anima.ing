@@ -1,19 +1,21 @@
 //! The tier 2 recipe form of LinuxServer.io images (H39, HOST-049); the caller reads the network.
 
 mod assess;
+mod description;
 mod entry;
 mod plan;
 mod update;
 mod write;
 
 pub use assess::{Assessment, assess};
-pub use update::{Change, reviewed, tested, update};
+pub use description::description;
+pub use update::{Change, reviewed, revision, signed_in, tested, update};
 
 use serde::Deserialize;
 
 use crate::{
     Finding, Recipe, check,
-    entry::{MachineTest, Reviewed},
+    entry::{MachineTest, Reviewed, SignIn},
 };
 
 #[derive(Debug, thiserror::Error)]
@@ -56,17 +58,17 @@ pub fn list(text: &str) -> Result<List, FleetError> {
     })
 }
 
+/// The facts of one image in the list. The form reads no description and no icon of the
+/// publisher: that text is GPL-3.0 (OD-HOST-128).
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(default)]
 pub struct Image {
     pub name: String,
-    pub description: String,
     /// The tag of the last build, for example `7.0.3.10918-ls328`.
     pub version: String,
     /// The categories, separated by `,`.
     pub category: String,
     pub github_url: String,
-    pub project_logo: String,
     pub deprecated: bool,
     pub config: Config,
 }
@@ -155,6 +157,8 @@ pub struct Pin {
     pub resolved: String,
     /// The day of the data of the fleet list, `YYYY-MM-DD`.
     pub read: String,
+    /// The platforms of the digest, as the registry gave them (HOST-064, task H314).
+    pub platforms: Vec<String>,
 }
 
 /// What the catalogue holds already for the recipe that the form makes.
@@ -166,6 +170,10 @@ pub struct Existing<'a> {
     pub tested: Option<&'a MachineTest>,
     /// The ports of the machine that the other recipes of the catalogue publish.
     pub taken: &'a [u16],
+    /// The sign-in that a person wrote in the recipe that exists (HOST-072), which the form keeps.
+    pub sign_in: Option<&'a SignIn>,
+    /// The revision of the recipe that exists (HOST-065), which the form keeps; 1 for a new one.
+    pub revision: Option<u32>,
 }
 
 /// Why an image cannot be a recipe from the hub. Such an image is tier 3: it is installed at

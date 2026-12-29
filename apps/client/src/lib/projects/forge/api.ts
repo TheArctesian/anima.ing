@@ -1,3 +1,4 @@
+import { changeBuilders, readBuilders } from '$lib/settings/builders/api';
 import { graphql } from '$lib/hub/generated';
 import type { HubResult } from '$lib/hub/hub';
 import { codeApi } from '../code/api';
@@ -52,7 +53,12 @@ async function access(hub: Asker, slug: string): Promise<HubResult<ReadonlyMap<s
 
 /** PRJ-027 to PRJ-035. */
 export function forgeApi(hub: Asker) {
-  return { access: (slug: string) => access(hub, slug), ...workApi(hub), ...codeApi(hub), ...historyApi(hub) };
+  return {
+    access: (slug: string) => access(hub, slug),
+    builders: () => readBuilders(hub),
+    enableBuilders: () => changeBuilders(hub, true, null),
+    ...workApi(hub), ...codeApi(hub), ...historyApi(hub),
+  };
 }
 
 export type ForgeApi = ReturnType<typeof forgeApi>;

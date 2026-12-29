@@ -8,7 +8,7 @@ use std::{
 use anima_applications_wire::{Command, Message, Reply};
 
 use crate::{
-    Refusal, Work,
+    Refusal, Settings, Work,
     execution::{Fault, hosting},
     request,
     startup::{self, Ready},
@@ -21,6 +21,15 @@ use super::{
 
 #[cfg(target_os = "linux")]
 use super::follow;
+
+/// The answer for the claim member `graphicsProcessors` (K10 Section 4, version 0.12): the
+/// setting as the program read it at its start; a message is answered only while the file still
+/// says the same (`enabled`).
+fn graphics_processors(settings: &Settings) -> Reply {
+    Reply::GraphicsProcessors {
+        on: settings.graphics_processors,
+    }
+}
 
 pub(super) fn probe_follow(ready: &Ready) -> Reply {
     #[cfg(target_os = "linux")]
@@ -85,6 +94,7 @@ impl HostingControl<'_> {
         let configuration_probe = matches!(message.command, Command::ProbeConfigurationV1);
         let follow_probe = matches!(message.command, Command::ProbeFollow);
         let public_ask = matches!(message.command, Command::PublicPorts);
+        let graphics_ask = matches!(message.command, Command::GraphicsProcessors);
         let list = matches!(message.command, Command::Adopted);
         let item = match read_item(message.command) {
             Ok(item) => item,
@@ -104,6 +114,9 @@ impl HostingControl<'_> {
         }
         if public_ask {
             return self.public_ports();
+        }
+        if graphics_ask {
+            return graphics_processors(self.ready.settings());
         }
         item.map_or_else(
             || self.probe(list, apply_probe),
@@ -250,5 +263,19 @@ mod tests {
         ] {
             assert!(matches!(read_item(blocked), Err(Refusal::TypeUnknown)));
         }
+    }
+
+    #[test]
+    fn k10_4_the_answer_for_the_claim_is_the_setting_that_the_program_read() {
+        let answer = |on| {
+            let settings = Settings {
+                graphics_processors: on,
+                ..Settings::after_install()
+            };
+            serde_json::to_value(graphics_processors(&settings)).expect("a reply")
+        };
+        let expected = |on| serde_json::json!({"outcome": "graphics_processors", "on": on});
+        assert_eq!(answer(true), expected(true));
+        assert_eq!(answer(false), expected(false));
     }
 }

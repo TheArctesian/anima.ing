@@ -1,0 +1,9 @@
+# Hermes Agent. The install makes each secret; this file holds none.
+# The name you sign in to the web app with.
+HERMES_DASHBOARD_BASIC_AUTH_USERNAME=admin
+# The password you sign in with.
+# generated at install
+HERMES_DASHBOARD_BASIC_AUTH_PASSWORD=
+# The key that signs sign-ins, so they last across restarts.
+# generated at install
+HERMES_DASHBOARD_BASIC_AUTH_SECRET=

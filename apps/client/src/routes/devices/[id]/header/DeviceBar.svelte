@@ -18,6 +18,8 @@
   import type { IconName } from '$lib/icons/icons';
   import DetailBar from '$lib/page/DetailBar.svelte';
   import type { SessionProtocol } from '$lib/sessions/tabs';
+  import { capabilities } from '$lib/platform/platform';
+  import VoiceButton from '$lib/voice/VoiceButton.svelte';
   import type { WebInterface } from '$lib/web-interfaces/api';
   import type { SettingsSection } from '../tabs/tabs';
   import { actionWords, connectActions, headerLine, statusReason, type HeaderDevice, type ProtocolAction } from './header';
@@ -74,6 +76,7 @@
 
 {#snippet actions()}
   {#if device !== null && line !== null && connect !== null}
+    {#if capabilities().voiceControl}{#key device.id}<VoiceButton deviceId={device.id} />{/key}{/if}
     <!-- One way in (D16): the first protocol that connects, the rest and their set-ups behind the chevron (DEV-022). -->
     <SplitButton
       tone="primary"

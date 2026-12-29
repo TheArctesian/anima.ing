@@ -14,7 +14,8 @@ lock files of each package. This page is a thank-you on top of them, not a repla
 | [Coolify](https://github.com/coollabsio/coolify) and [Sentinel](https://github.com/coollabsio/sentinel) | Designs and read-only shell commands for the management of a server. Ideas only, no code. |
 | [Unsloth](https://github.com/unslothai/unsloth) | The design of the model screens, and the idea to move part of a model to system memory, from its offload planner. |
 | [ServerOS](https://github.com/serveroshq/panel) | Ideas for the first read-only scan of a server. Ideas only, no code. |
-| [TailRemote](https://github.com/LewisOrton/tailremote) | How a remote screen stays fast and reachable over a mesh network: reconnect with back-off, the relayed path shown with what to check, the notice of a weak network, the display woken at each connection, Wake-on-LAN through a peer on the same network, and its test bench of slow networks. Ideas only, no code. |
+| [TailRemote](https://github.com/LewisOrton/tailremote) | How a remote screen stays fast and reachable over a mesh network: reconnect with back-off, the relayed path shown with what to check, the notice of a weak network, the display woken at each connection, Wake-on-LAN through a peer on the same network, and its test bench of slow networks; from its full history also dead keys, click counts and side buttons on macOS, the owner of a local connection, upload names that Windows changes, sharp pixels at a fractional scale and its security policy. Ideas only, no code. |
+| [Warpgate](https://github.com/warp-tech/warpgate) and [OpenScreens](https://github.com/burakgon/OpenScreens) | The container images of the gateway lab: xrdp and TigerVNC from Warpgate, and x11vnc, wayvnc and the security set-ups of TigerVNC from OpenScreens. Test files only; Anima does not ship them. Notice: [NOTICE](crates/anima-gateway/tests/lab/NOTICE). |
 | [Portainer](https://github.com/portainer/portainer) and [Dokploy](https://github.com/Dokploy/dokploy) | How to run containers and Compose files on a machine, and how to show them. |
 | [Proxmox VE](https://www.proxmox.com) | How a machine that is a server should behave. |
 | [Open WebUI](https://github.com/open-webui/open-webui) | The list of chat functions that the Chat screen measures itself against. |
@@ -24,6 +25,8 @@ lock files of each package. This page is a thank-you on top of them, not a repla
 
 Each of these has its licence notice beside the files that use it.
 
+- [OpenScreens](https://github.com/burakgon/OpenScreens) by Burak Goncu, whose canvas and touch input show a Mac on the iPhone: [notice](apps/desktop/remote-display/ios/Display/LICENSE)
+- [rootshellVNC](https://github.com/kitknox/rootshell) by Rootshell LLC and Kit Knox, the engine under it: [notice](apps/desktop/remote-display/ios/Engine/LICENSE)
 - [Lucide](https://github.com/lucide-icons/lucide) icons: [notice](apps/client/src/lib/code/icons/LICENSE-Lucide.txt)
 - `@pierre/diffs`: [notice](apps/client/src/lib/code/panel/diff/LICENSE-PierreDiffs.txt)
 - `@pierre/trees`, which includes code from [headless-tree](https://github.com/lukasbach/headless-tree): [notice](apps/client/src/lib/code/panel/tree/LICENSE-PierreTrees.txt)
@@ -49,8 +52,9 @@ Each of these has its licence notice beside the files that use it.
   [xterm.js](https://github.com/xtermjs/xterm.js) and [Motion](https://github.com/motiondivision/motion).
 - **Remote screens and networks:** [Apache Guacamole](https://github.com/apache/guacamole-server),
   [FreeRDP](https://github.com/FreeRDP/FreeRDP), [Tailscale](https://github.com/tailscale/tailscale),
-  [tailcat](https://github.com/tailscale/tailcat), [Headscale](https://github.com/juanfont/headscale) and
-  [Go](https://github.com/golang/go).
+  [tailcat](https://github.com/tailscale/tailcat) (with a small patch, in `link/third_party/`), [Headscale](https://github.com/juanfont/headscale) and
+  [Go](https://github.com/golang/go). [OpenH264](https://github.com/cisco/openh264) by Cisco makes the video of a remote screen
+  ([notice](crates/session-video/LICENSE-OpenH264)), through [openh264-rs](https://github.com/ralfbiedert/openh264-rs) by Ralf Biedert.
 - **The tools that check each change:** [Bun](https://github.com/oven-sh/bun),
   [cargo-nextest](https://github.com/nextest-rs/nextest), [sccache](https://github.com/mozilla/sccache),
   [Playwright](https://github.com/microsoft/playwright) and [Vitest](https://github.com/vitest-dev/vitest).

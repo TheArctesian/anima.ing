@@ -1,5 +1,5 @@
 import { HUB_ORIGIN } from '../synthetic/access';
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import type { Screen } from './shots';
 import { openedDialog, openSettings, section } from './steps';
 import { POOL_ANSWER } from '../../src/lib/hosted/usage/usage.fixture.ts';
@@ -8,10 +8,15 @@ import { POOL_ANSWER } from '../../src/lib/hosted/usage/usage.fixture.ts';
 
 const SECTIONS = ['Account', 'Appearance', 'Notifications', 'Default check settings', 'Data retention', 'API keys', 'VPN'] as const;
 
+async function openPopulatedSection(page: Page, name: (typeof SECTIONS)[number]): Promise<void> {
+  await openSettings(page, name);
+  if (name === 'VPN') await expect(section(page, name).getByText('router-lab').first()).toBeVisible();
+}
+
 function sectionScreen(name: (typeof SECTIONS)[number]): Screen {
   return {
     name: `settings-${name.toLowerCase().replaceAll(' ', '-')}`,
-    open: openSettings,
+    open: (page) => openPopulatedSection(page, name),
     target: (page) => section(page, name),
   };
 }
@@ -20,7 +25,7 @@ function channelDialog(slug: string, channel: string): Screen {
   return {
     name: `settings-edit-channel-${slug}`,
     open: async (page) => {
-      await openSettings(page);
+      await openSettings(page, 'Notifications');
       await page.getByRole('button', { name: `Edit ${channel}`, exact: true }).click();
       await openedDialog(page);
     },
@@ -63,7 +68,7 @@ export const SETTINGS_SCREENS: readonly Screen[] = [
   {
     name: 'settings-scrolled-to-end',
     open: async (page) => {
-      await openSettings(page);
+      await openPopulatedSection(page, 'VPN');
       await section(page, 'VPN').scrollIntoViewIfNeeded();
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     },
@@ -72,7 +77,7 @@ export const SETTINGS_SCREENS: readonly Screen[] = [
   {
     name: 'settings-scrolled-to-notifications',
     open: async (page) => {
-      await openSettings(page);
+      await openSettings(page, 'Notifications');
       await section(page, 'Notifications').scrollIntoViewIfNeeded();
     },
     windowOnly: true,
@@ -80,7 +85,7 @@ export const SETTINGS_SCREENS: readonly Screen[] = [
   {
     name: 'settings-add-channel',
     open: async (page) => {
-      await openSettings(page);
+      await openSettings(page, 'Notifications');
       await page.getByRole('button', { name: 'Add channel' }).click();
       await openedDialog(page);
     },
@@ -93,7 +98,7 @@ export const SETTINGS_SCREENS: readonly Screen[] = [
   {
     name: 'settings-delete-channel-confirm',
     open: async (page) => {
-      await openSettings(page);
+      await openSettings(page, 'Notifications');
       await page.getByRole('button', { name: 'Delete ops-webhook' }).click();
       await openedDialog(page);
     },
@@ -102,8 +107,7 @@ export const SETTINGS_SCREENS: readonly Screen[] = [
   {
     name: 'settings-scoped-application-history',
     open: async (page) => {
-      await page.goto(`${HUB_ORIGIN}/settings`);
-      await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name: 'API keys', exact: true }).click();
+      await openSettings(page, 'API keys');
       await page.getByRole('button', { name: 'Create API key' }).click();
       const dialog = await openedDialog(page, 'Create API key');
       await dialog.getByLabel('Name', { exact: true }).fill('charts-history');
@@ -120,7 +124,7 @@ export const SETTINGS_SCREENS: readonly Screen[] = [
   {
     name: 'settings-revoke-key-confirm',
     open: async (page) => {
-      await openSettings(page);
+      await openSettings(page, 'API keys');
       await page.getByRole('button', { name: 'Revoke metrics-scrape' }).click();
       await openedDialog(page);
     },
@@ -129,7 +133,7 @@ export const SETTINGS_SCREENS: readonly Screen[] = [
   {
     name: 'settings-retention-invalid',
     open: async (page) => {
-      await openSettings(page);
+      await openSettings(page, 'Data retention');
       const field = page.getByRole('spinbutton', { name: 'Events' });
       await field.fill('1');
       await page.getByRole('button', { name: 'Save Events' }).click();

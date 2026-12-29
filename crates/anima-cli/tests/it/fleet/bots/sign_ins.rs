@@ -76,6 +76,15 @@ async fn th207_sign_in_sources_says_what_to_do_next_for_each_node() {
 }
 
 #[tokio::test]
+async fn it_3_sign_in_prints_the_page_and_sends_nothing() {
+    let hub = FakeHub::start().await;
+    let run = hub.operator(TOKEN).run("code bot sign-in codex").await;
+    run.succeeds()
+        .prints(&["codex", "/settings#settings-integrations"]);
+    assert!(hub.seen().is_empty(), "the command starts nothing");
+}
+
+#[tokio::test]
 async fn th207_sign_in_sources_json_is_the_k1_list() {
     let hub = FakeHub::start().await;
     let sources = json!([

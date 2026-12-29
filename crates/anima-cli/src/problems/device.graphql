@@ -1,0 +1,33 @@
+# The device of `anima problem brief` with its checks and the last 24 hours of its metrics.
+query BriefDevice($id: ID!) {
+  device(id: $id) {
+    id
+    name
+    kind
+    os
+    status
+    metricsSource
+    metricsStale
+    expectedOfflineUntil
+    readings {
+      at
+      diskPercent
+      diskMount
+    }
+    checks {
+      id
+      name
+      type
+      status
+      paused
+    }
+    metrics(range: DAY) {
+      kind
+      label
+      points {
+        at
+        value
+      }
+    }
+  }
+}

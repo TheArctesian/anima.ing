@@ -1,0 +1,131 @@
+# K1 text for storage places and the media place (HOST-074, step H327 a of
+# docs/proposals/hosting-storage-places.md). K1 amendment accepted under R-926 (operator, 2026-12-22;
+# CON-001), with the K10 text and version 2 of contracts/catalogue-overrides.md. Until its tasks move it
+# into schema.graphql, the hub does not serve it.
+# It composes with contracts/schema.graphql. A K1 change needs its code in the same commit: task H327 d
+# moves the read of the places, and task H327 e the override, into schema.graphql with the hub, the anima
+# command and the MCP tool. The last of the two deletes this file.
+#
+# These texts of schema.graphql change too, which SDL cannot extend:
+# - CatalogueOverrideSlot: "volume and media describe a VOLUME_PLACE slot; volume is null and media is false
+#   for each other kind."
+# - CatalogueOverrideValueInput: "volumePlace: the text default, the name of a storage place that the
+#   newest claim of the device reports OK, or media for the media volume. Never a path."
+# - ContainerMount.source: no change. The hub reads the detail of a container itself with docker container
+#   inspect over its SSH login (HOST-017). The source of a mount of a volume in a storage place is the folder
+#   _data of the volume in the engine; the source of the media place is the real path of its folder data.
+#   The design asked for place:<name>; docs/research/hosting/h327a-contract-text.md gives the reason that
+#   this text does not.
+# - Mutation.queueApplicationRemove: "For an application with places (applicationVolumePlaces is not empty),
+#   the hub keeps the machine binding after a removal with volumes false, after a removal with volumes whose
+#   keptFolders count is above 0, and after a catalogue override apply with places that failed, and it accepts
+#   a later removal with volumes true. The hub drops the places and the binding when a removal with volumes
+#   ends done with keptFolders 0 or null (K10 Section 6.4.8)." The built hub deletes the binding after a
+#   removal with volumes false and refuses a later removal with CONFLICT (docs/research/hosting/
+#   h182-storage-safety.md); that rule stays for an application with no places.
+#
+# No field here holds a path, a device name or a mount point.
+
+"The state of a storage place or of the media place in the newest claim of the device (K10 Section 4)."
+enum HostingStoragePlaceState {
+  "The place passes each rule of K10 Section 6.4.2."
+  OK
+  "The place breaks a rule of K10 Section 6.4.2, for example its disk is not mounted. An item that names it is refused (place_missing)."
+  MISSING
+}
+
+"A storage place or the media place of a machine (HOST-074): its name and its bytes only."
+type HostingStoragePlace {
+  "The name that the administrator gave the place at the machine; media for the media place."
+  name: String!
+  state: HostingStoragePlaceState!
+  "True for the media place."
+  media: Boolean!
+  "The bytes that the file system gives to a user that is not root (f_bavail). Null when the state is MISSING."
+  freeBytes: Float
+  "The size of the file system in bytes. Null when the state is MISSING."
+  totalBytes: Float
+  "True when the place is on a network file system; only the media place can be. Null when the state is MISSING."
+  network: Boolean
+}
+
+"The places of one device, from its newest claim of the last 30 seconds whose applications is on."
+type HostingStoragePlaceReport {
+  "When the hub received that claim. Null when the device sent no such claim in the last 30 seconds, or none since the hub started."
+  readAt: DateTime
+  "Each place of that claim, in the order of the names. Empty when readAt is null, or when the machine has no place."
+  places: [HostingStoragePlace!]!
+}
+
+"The user and the group that own the files of the media place (OD-HOST-130 B). Each is a whole number from 1."
+type HostingMediaOwner {
+  user: Int!
+  group: Int!
+}
+
+"The place of one volume of an application that Anima installed (HOST-074), as the hub recorded it with the receipt of the override."
+type ApplicationVolumePlace {
+  "The name of the volume in the Compose file."
+  volume: String!
+  "The name of a storage place, or media for the media place."
+  place: String!
+  "The kind of copy of the volume: files, sqlite, postgresql, stopped, cache or media. Null for the volume in the media place."
+  kind: String
+}
+
+extend type Query {
+  "The storage places and the media place of a device (HOST-074, task H327 d). Names and bytes only. Open to a read key."
+  hostingStoragePlaces(deviceId: ID!): HostingStoragePlaceReport!
+  "The place of each volume of one application that has places. Empty for an application with none, and for an application that the hub does not know."
+  applicationVolumePlaces(applicationId: ID!): [ApplicationVolumePlace!]!
+}
+
+extend enum CatalogueOverrideKind {
+  "The place of one named volume of the recipe (catalogue-overrides.md, version 2)."
+  VOLUME_PLACE
+}
+
+extend type CatalogueOverrideSlot {
+  "For a VOLUME_PLACE slot: the name of the volume in the Compose file."
+  volume: String
+  "For a VOLUME_PLACE slot: true when the volume is the media volume of the entry, which takes only default or media."
+  media: Boolean!
+}
+
+extend input CatalogueOverrideValueInput {
+  volumePlace: String
+}
+
+"The place of one volume in a plan: default (the disk of the engine), the name of a storage place, or media."
+type CatalogueOverrideVolumePlaceValue {
+  volume: String!
+  place: String!
+  "The free bytes of the place in the claim that the plan read. Display only: the plan digest omits it. Null for default."
+  freeBytes: Float
+}
+
+extend union CatalogueOverrideValue = CatalogueOverrideVolumePlaceValue
+
+extend type CatalogueOverridePlan {
+  "The owner that the plan gives the variables of anima.mediaOwner. Null when the plan does not use the media place."
+  mediaOwner: HostingMediaOwner
+}
+
+extend enum CatalogueOverrideAdmissionReason {
+  "The probe refused with the fixed code storage_place_missing: a storage place or the media place that the plan names is not set at the machine, breaks a rule of K10 Section 6.4.2, or has a different media owner."
+  STORAGE_PLACE_MISSING
+  "The probe refused with the fixed code storage_folder_exists: a storage place that the plan names already holds a folder for the new application."
+  STORAGE_FOLDER_EXISTS
+}
+
+extend enum CatalogueOverrideOutcome {
+  "The worker reported the fixed code storage_place_missing: the apply ended with place_missing (K10 Section 6.4.6)."
+  STORAGE_PLACE_MISSING
+  "The worker reported the fixed code storage_name_taken: the apply ended with name_taken for a place, because its folder existed or a volume of the name was there before."
+  STORAGE_NAME_TAKEN
+}
+
+extend type RemovedParts {
+  "The folders in a storage place that a removal with volumes kept, because they were on a different mount or had a different inode (K10 Sections 6.4.8 and 7). The machine still holds them, and a later removal with volumes tries again. 0 when it kept none, also for an application with no place. Null when the removal did not delete volumes, or the machine is older and has no places."
+  keptFolders: RemovedCount
+}

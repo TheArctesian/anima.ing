@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { pageTitle } from '$lib/page/title';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { supportsExit } from '$lib/desktop/link/exit';
@@ -7,6 +8,8 @@
 
   const extensions = useExtensions();
 </script>
+
+<svelte:head><title>{pageTitle('System VPN')}</title></svelte:head>
 
 {#if supportsExit() && extensions.vpnOn}
   <InternetExit onback={() => { void goto(resolve('/extensions')); }} />

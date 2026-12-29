@@ -3,7 +3,7 @@ import type { Screen } from './shots';
 import { failOperations, holdOperations, openedDialog, openSettings } from './steps';
 
 async function addComputer(page: Page): Promise<void> {
-  await openSettings(page);
+  await openSettings(page, 'VPN');
   await page.getByRole('button', { name: 'Add computer' }).click();
   await openedDialog(page);
 }
@@ -43,7 +43,7 @@ export const VPN_SCREENS: readonly Screen[] = [
   {
     name: 'vpn-add-router',
     open: async (page) => {
-      await openSettings(page);
+      await openSettings(page, 'VPN');
       await page.getByRole('button', { name: 'Add router' }).first().click();
       await openedDialog(page);
     },
@@ -52,7 +52,7 @@ export const VPN_SCREENS: readonly Screen[] = [
   {
     name: 'vpn-add-router-key',
     open: async (page) => {
-      await openSettings(page);
+      await openSettings(page, 'VPN');
       await page.getByRole('button', { name: 'Add router' }).first().click();
       await openedDialog(page);
       await dialog(page).getByRole('button', { name: /key/i }).first().click();
@@ -63,7 +63,7 @@ export const VPN_SCREENS: readonly Screen[] = [
   {
     name: 'vpn-approve-route-confirm',
     open: async (page) => {
-      await openSettings(page);
+      await openSettings(page, 'VPN');
       await page.getByRole('button', { name: 'Approve route' }).click();
       await openedDialog(page);
     },
@@ -73,7 +73,7 @@ export const VPN_SCREENS: readonly Screen[] = [
     name: 'vpn-unavailable-error',
     open: async (page) => {
       await failOperations(page, ['Vpn']);
-      await page.goto('https://hub.anima.ing/settings');
+      await openSettings(page, 'VPN');
       await page.waitForTimeout(1500);
     },
   },
@@ -82,7 +82,7 @@ export const VPN_SCREENS: readonly Screen[] = [
     loading: true,
     open: async (page) => {
       await holdOperations(page, ['Vpn']);
-      await page.goto('https://hub.anima.ing/settings');
+      await openSettings(page, 'VPN');
       await expect(page.getByRole('heading', { level: 2, name: 'VPN' })).toBeVisible();
     },
   },

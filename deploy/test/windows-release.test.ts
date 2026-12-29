@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { GROUPS } from "../../quality/src/gates/gates.ts";
 
 interface Step { name?: string; uses?: string; run?: string; if?: string; with?: Record<string, unknown> }
 interface Workflow {
@@ -177,4 +178,14 @@ interface Gates { jobs: Record<string, { env?: Record<string, string>; if?: stri
 test("the Windows release uses the remote baseline present in a fresh checkout", () => {
   const release = Bun.YAML.parse(readFileSync(join(root, ".github/workflows/release.yml"), "utf8")) as Gates;
   expect(release.jobs["windows"]?.env?.["BASE_REF"]).toBe("origin/dev");
+});
+
+test("R-969 the Windows jobs run each group but the browser tests, and PowerShell passes the list as one word", () => {
+  const list = `'${GROUPS.filter((group) => group !== "browsers").join(",")}'`;
+  for (const file of ["windows-trial.yml", "release.yml"]) {
+    const source = readFileSync(join(root, ".github", "workflows", file), "utf8");
+    const calls = source.match(/& bun run gates.*/g) ?? [];
+    expect(calls, file).toHaveLength(1);
+    expect(calls[0], file).toContain(`--group ${list}`);
+  }
 });

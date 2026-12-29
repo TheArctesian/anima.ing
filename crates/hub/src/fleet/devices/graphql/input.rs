@@ -5,7 +5,7 @@ use async_graphql::{ID, InputObject, Result};
 use crate::{
     api_errors::invalid,
     fleet::devices::{
-        FieldError, MetricsSource, OperatingSystem, SshAuth,
+        FieldError, MetricsSource, OperatingSystem, QualityPreset, SshAuth,
         model::{DeviceChangeInput, NewDeviceInput, SshInput},
         remote::RemoteForm,
         rules::DEFAULT_KIND,
@@ -65,6 +65,8 @@ pub(super) struct CreateDeviceInput {
     transfer: Option<TransferPolicyInput>,
     /// Empty is no limit; 1 to 100 sets one.
     session_limit: Option<i32>,
+    #[graphql(default_with = "Some(QualityPreset::Balanced)")]
+    quality_preset: Option<QualityPreset>,
     /// When true (the default), the hub adds one ICMP check (spec 6.2).
     #[graphql(default_with = "Some(true)")]
     add_default_check: Option<bool>,
@@ -88,6 +90,7 @@ pub(super) struct UpdateDeviceInput {
     transfer: Option<TransferPolicyInput>,
     /// Empty keeps the limit, 0 clears it, 1 to 100 sets it.
     session_limit: Option<i32>,
+    quality_preset: Option<QualityPreset>,
 }
 
 fn site_id(id: &ID) -> Result<SiteId, FieldError> {
@@ -129,6 +132,7 @@ impl CreateDeviceInput {
                 metrics_source: self.metrics_source,
                 transfer: self.transfer.map(Into::into),
                 session_limit: self.session_limit,
+                quality_preset: self.quality_preset,
             },
         };
         (form, bad_site)
@@ -158,6 +162,7 @@ impl UpdateDeviceInput {
                 metrics_source: self.metrics_source,
                 transfer: self.transfer.map(Into::into),
                 session_limit: self.session_limit,
+                quality_preset: self.quality_preset,
             },
         };
         (form, bad_site)

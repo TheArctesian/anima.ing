@@ -27,7 +27,7 @@ use crate::{
         credentials::Vault,
         events::Bus,
         sessions::{
-            Live, Protocol, Redeemed, Serving, admission,
+            AskedPicture, Live, Protocol, Redeemed, Serving, admission,
             end::{Records, Unfinished},
             tickets::{RECONNECT, WOKEN_OPENING},
             upgrade::run_session,
@@ -42,6 +42,11 @@ const PATH: &str = "/tunnel";
 /// cap (`admission`) is eight of guacd's largest instructions, so one message never decodes
 /// into an unbounded number of instructions (WP-08 H-3).
 const SUBPROTOCOL: &str = "guacamole";
+/// The subprotocol of the app that decodes a Mac's picture itself (RA-084): the same text messages,
+/// and the device's VNC stream in binary messages.
+const PASSED: &str = "anima-vnc";
+/// In the query of a client that decodes H.264 (DRS-004). Any other value is a client of a later version: pictures.
+const VIDEO: &str = "video=h264";
 /// How long the hub waits for the guacd handshake and for the upgrade after it (K4 Section 3,
 /// D-7).
 const HANDSHAKE_WAIT: Duration = Duration::from_secs(10);
@@ -123,14 +128,24 @@ async fn open(
     upgrade: Result<WebSocketUpgrade, WebSocketUpgradeRejection>,
 ) -> Response {
     let query = Zeroizing::new(query.unwrap_or_default());
-    let redeemed = match redeem(&route, &query, &extensions).await {
+    let mut redeemed = match redeem(&route, &query, &extensions).await {
         Ok(redeemed) => redeemed,
         Err(status) => return status.into_response(),
     };
+    let video = query.split('&').any(|pair| pair == VIDEO);
     drop(query);
     let (answer, answered) = oneshot::channel();
     // Not awaited here: dropping this handler must not drop the session (MV-003).
-    let upgrade = admission::offering(upgrade, SUBPROTOCOL);
+    let upgrade = admission::offering(upgrade, &[SUBPROTOCOL, PASSED]);
+    let passed = upgrade
+        .as_ref()
+        .and_then(WebSocketUpgrade::selected_protocol)
+        .is_some_and(|chosen| chosen == PASSED);
+    redeemed.ticket.picture = match (passed, video) {
+        (true, _) => AskedPicture::DeviceStream,
+        (false, true) => AskedPicture::Video,
+        (false, false) => AskedPicture::Images,
+    };
     let records = Records::new(&route.db, &route.bus, &route.clock);
     tokio::spawn(run_session(
         route,

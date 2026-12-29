@@ -1,0 +1,9 @@
+# `anima device keep-awake`: when the daemon of a device keeps its computer awake. A null mode is the
+# default of the hub.
+mutation KeepAwakeSet($deviceId: ID!, $mode: KeepAwakeMode) {
+  setDeviceKeepAwake(deviceId: $deviceId, mode: $mode) {
+    chosen
+    effective
+    state
+  }
+}

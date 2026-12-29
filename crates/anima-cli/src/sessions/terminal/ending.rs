@@ -75,6 +75,8 @@ pub struct Ending {
     pub stop: Stop,
     pub said: Option<EndReason>,
     pub close: Option<u16>,
+    /// The exit status of a command (K4 Section 8.8); a shell gives none.
+    pub exit: Option<u32>,
 }
 
 /// # Errors
@@ -117,6 +119,36 @@ pub fn verdict(recorded: Option<EndReason>, ending: Ending, device: &str) -> Res
     }
 }
 
+/// The exit code of `anima ssh DEVICE -- COMMAND` is the command's own. The status that arrived
+/// wins over how the connection then ended.
+///
+/// # Errors
+/// [`Failure::Ended`] with the command's status, or 255 when the device gave none; else as
+/// [`verdict`].
+pub fn command_verdict(
+    recorded: Option<EndReason>,
+    ending: Ending,
+    device: &str,
+) -> Result<(), Failure> {
+    match ending.exit {
+        Some(0) => Ok(()),
+        Some(status) => Err(Failure::Ended {
+            message: format!("The command on {device} ended with exit status {status}."),
+            status: u8::try_from(status).unwrap_or(NO_STATUS),
+        }),
+        None => {
+            verdict(recorded, ending, device)?;
+            Err(Failure::Ended {
+                message: format!("The command on {device} ended and gave no exit status."),
+                status: NO_STATUS,
+            })
+        }
+    }
+}
+
+/// As `ssh` exits when it has no exit status to pass on.
+const NO_STATUS: u8 = 255;
+
 fn unavailable(message: &str) -> Failure {
     refused(Code::Unavailable, message.to_owned())
 }
@@ -138,6 +170,7 @@ mod tests {
             stop: Stop::Closed,
             said,
             close,
+            exit: None,
         }
     }
 
@@ -183,7 +216,27 @@ mod tests {
             stop: Stop::Lost,
             said: None,
             close: None,
+            exit: None,
         };
         assert_eq!(exit(verdict(Some(EndReason::Operator), lost, "d")), 7);
+    }
+
+    #[test]
+    fn ra_091_a_command_exits_with_its_own_status_and_never_with_success_when_it_gave_none() {
+        let with = |exit| Ending {
+            exit,
+            ..closed(Some(EndReason::RemoteClosed), Some(1000))
+        };
+        let code = |ending| exit(command_verdict(None, ending, "d"));
+        assert_eq!(code(with(Some(0))), 0);
+        assert_eq!(code(with(Some(3))), 3);
+        assert_eq!(code(with(Some(3_221_225_786))), 255, "a Windows status");
+        assert_eq!(code(with(None)), 255);
+        assert_eq!(code(closed(Some(EndReason::GatewayError), Some(1011))), 7);
+        let lost_after = Ending {
+            stop: Stop::Lost,
+            ..with(Some(0))
+        };
+        assert_eq!(code(lost_after), 0, "the command had ended");
     }
 }

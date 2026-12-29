@@ -62,8 +62,9 @@ impl RetentionTool {
                 Access::Login,
                 Effect::Sets,
                 "Sets how many days the hub keeps one kind of record. A shorter period deletes \
-                 older records at the next clean-up; ask the operator first. Returns the period.",
+                 older records at the next clean-up. Returns the period.",
             )
+            .destroys()
             .returns(&[(
                 "period",
                 "object",

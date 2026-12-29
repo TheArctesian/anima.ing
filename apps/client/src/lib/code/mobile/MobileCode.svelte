@@ -6,7 +6,8 @@
   import { resolve } from '$app/paths';
   import Modal from '$lib/forms/modal/Modal.svelte';
   import { untrack } from 'svelte';
-  import { page } from '$app/state';
+  import { usePage } from '$lib/page/workspace/context';
+  const page = usePage();
   import { devicesApi } from '$lib/devices/client';
   import { useHub } from '$lib/hub/context';
   import { mobileCodeApi, remoteCodeApi } from './api';
@@ -32,6 +33,7 @@
 
   let edge: Touch | undefined;
   function begin(event: TouchEvent): void {
+    if (!page.active) return;
     const touch = event.touches[0];
     edge = event.touches.length === 1 && touch && touch.clientX < 24 ? touch : undefined;
   }

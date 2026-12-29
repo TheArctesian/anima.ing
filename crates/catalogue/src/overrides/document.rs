@@ -1,7 +1,6 @@
 use std::collections::BTreeSet;
 
 use compose_rules::Node;
-use serde::{Serialize, Serializer, ser::SerializeMap as _};
 
 use super::{MAX_SLOTS, Port, Refusal, manifest::allowed_port};
 
@@ -92,26 +91,6 @@ pub(super) fn replace_port(
     Ok(())
 }
 
-// JSON is valid YAML. Preserve parsed keys, service order, and interpolation.
-struct Original<'a>(&'a Node);
-
-impl Serialize for Original<'_> {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        match self.0 {
-            Node::Null => serializer.serialize_none(),
-            Node::Text(value) => serializer.serialize_str(value),
-            Node::List(values) => serializer.collect_seq(values.iter().map(Original)),
-            Node::Map(values) => {
-                let mut map = serializer.serialize_map(Some(values.len()))?;
-                for (key, value) in values {
-                    map.serialize_entry(key, &Original(value))?;
-                }
-                map.end()
-            }
-        }
-    }
-}
-
 pub(super) fn render(document: &Node) -> Result<String, Refusal> {
-    serde_json::to_string_pretty(&Original(document)).map_err(|_| Refusal::InvalidFiles)
+    serde_json::to_string_pretty(document).map_err(|_| Refusal::InvalidFiles)
 }

@@ -66,7 +66,8 @@ fn require_root() -> Result<(), SetupError> {
 /// Create the first local settings file for the installed daemon and the system Docker engine.
 /// `accepted` names the account whose daemon may use the socket: the `anima-daemon` system
 /// account when it is `None` (`AnimaOS`), else the account with that user id (the daemon of a
-/// person, task H32).
+/// person, task H32). "Graphics processors" is on when `graphics` is a GPU that a container can
+/// use (OD-HOST-125, task H285).
 ///
 /// # Errors
 /// The caller lacks local authority, the account is root or unknown, existing configuration is
@@ -75,6 +76,7 @@ pub fn install_system_docker(
     root: &Path,
     (docker, compose): (&str, &str),
     accepted: Option<u32>,
+    graphics: Option<super::Found>,
 ) -> Result<(), SetupError> {
     require_root()?;
     let user = match accepted {
@@ -97,7 +99,7 @@ pub fn install_system_docker(
         accepted_user: user.uid.as_raw(),
         set_on_at,
     }
-    .settings_text();
+    .settings_text(graphics.is_some_and(super::Found::turns_on));
     read(&text)?;
     let target = root.join(SETTINGS);
     let pair = root.join(PAIR);

@@ -50,6 +50,14 @@ async fn k2_session_tables_have_the_contract_columns(pool: PgPool) {
             ("started_at", time, "NO"),
             ("ended_at", time, "YES"),
             ("end_reason", text, "YES"),
+            // 0680, the summary of CMD-043.
+            ("quality_reports", "integer", "YES"),
+            ("mean_hub_round_trip_ms", "double precision", "YES"),
+            ("mean_gateway_round_trip_ms", "double precision", "YES"),
+            ("mean_processing_lag_ms", "double precision", "YES"),
+            ("mean_frames_per_second", "double precision", "YES"),
+            ("mean_dropped_frames_per_second", "double precision", "YES"),
+            ("mean_bytes_per_second", "double precision", "YES"),
         ])
     );
     assert_eq!(

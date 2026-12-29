@@ -66,7 +66,7 @@ it('RA-031: a press asks the hub once for this device, and a second press while 
   expect(button.disabled).toBe(true);
   button.click();
   expect(calls).toEqual(['device-1']);
-  answer({ ok: true, value: { sentAt: '2026-11-06T10:00:00Z', relayName: 'Pi' } });
+  answer({ ok: true, value: { sentAt: '2026-11-06T10:00:00Z', relayName: 'Pi', route: 'SITE_RELAY' } });
   await settle();
   expect(button.disabled).toBe(false);
 });
@@ -75,9 +75,9 @@ it('RA-031: the status line names the relay after a success', async () => {
   const { api, answer } = pendingApi();
   const { button, status } = show(api);
   button.click();
-  answer({ ok: true, value: { sentAt: '2026-11-06T10:00:00Z', relayName: 'Pi at home' } });
+  answer({ ok: true, value: { sentAt: '2026-11-06T10:00:00Z', relayName: 'Pi at home', route: 'SITE_RELAY' } });
   await settle();
-  expect(status()).toBe('Wake sent via Pi at home.');
+  expect(status()).toBe('Wake sent via Pi at home, the wake relay.');
 });
 
 it('RA-031: the status line shows the fixed text of a refusal', async () => {

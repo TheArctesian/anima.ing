@@ -9,6 +9,7 @@ function surface() {
   const getDisplay = () => ({
     getWidth: () => 1000,
     getHeight: () => 500,
+    getDefaultLayer: () => ({ getCanvas: () => document.createElement('canvas') }),
     getScale: () => 0.5,
     getElement: () => document.createElement('div'),
     scale: vi.fn(),

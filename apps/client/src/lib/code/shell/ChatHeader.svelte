@@ -78,6 +78,21 @@
     padding-inline-start: calc(var(--space-3) * 2 + var(--control-sm) + var(--code-mode-space, 0px));
   }
 
+  /* Give the path and tools a row below the mode switch and window controls. */
+  @media (width < 30rem) {
+    /* The empty state already names the next action below this drag region. */
+    :global([data-frameless-modes]) .inset.empty :global([data-code-band]) { padding-inline: 0; }
+    :global([data-frameless-modes]) .inset.empty .none { display: none; }
+
+    .inset:not(.empty) :global([data-code-band]) {
+      box-sizing: border-box;
+      block-size: auto;
+      min-block-size: calc(var(--space-12) * 2 + var(--space-1));
+      padding-block-start: calc(var(--space-12) + var(--space-1));
+      padding-inline: var(--space-3);
+    }
+  }
+
   .head :global([data-code-band]) {
     transition: padding-inline-start var(--spring-default);
   }

@@ -6,15 +6,16 @@
   import type { MenuEntry, MenuSide } from '../kit/menu';
   import MenuPanel from '../kit/MenuPanel.svelte';
   import ScrollArea from '../kit/ScrollArea.svelte';
-  import { intentOf, manyMenu, pinnedTargets, rowMenu, toggled } from './actions';
+  import { intentOf, pinnedTargets, rowMenu, toggled } from './actions';
   import { changeListings, changeMarks, endProgram, localSnoozes, refocus, renameListing, snoozeSpot } from './changes';
   import CustomSnoozeDialog from './CustomSnoozeDialog.svelte';
   import InboxFoot from './foot/InboxFoot.svelte';
   import RemoveDialog from './RemoveDialog.svelte';
   import type { InboxChange } from './engine';
-  import { emptyWords, type InboxRow } from './inbox';
+  import type { InboxRow } from './inbox';
   import InboxList from './InboxList.svelte';
-  import { readOnly, READ_ONLY_WHY, remoteMenu, touchesRemote } from './nodes/remote';
+  import { isRemote, readOnlyWhy, remoteMenu, selectionMenu } from './nodes/remote';
+  import EmptyInbox from './rows/EmptyInbox.svelte';
   import SearchResults from './SearchResults.svelte';
   import { clicked, togglesOn } from './selection';
   import Toolbar from './toolbar/Toolbar.svelte';
@@ -32,6 +33,7 @@
     field?: HTMLInputElement | undefined;
   }
 
+  let filter = $state<HTMLButtonElement>();
   let { view, store, onOpen, newOff, onNew, onShow, field = $bindable() }: Props = $props();
   const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
   const live = $derived(store.live);
@@ -51,8 +53,6 @@
   let problem = $state<string | null>(null);
   const searching = $derived(view.search.trim() !== '');
   const hits = $derived(searching ? view.order : []);
-  /** Nothing in Pinned, Active, Working or Snoozed: the words of the empty list show, and Settled stays below them. */
-  const quiet = $derived(view.branches.pinned.length + view.branches.active.length + view.branches.working.length + view.branches.snoozed.length === 0);
   /** Where focus goes back when a menu closes: the row it opened on. */
   let returnTo: HTMLElement | null = null;
   // A new query starts at its first result (09 finding 11).
@@ -60,7 +60,6 @@
     void view.search;
     hit = 0;
   });
-  const filteredNames = $derived(view.allProjects.filter((project) => view.projects.has(project.folder)).map((project) => project.name));
 
   async function listing(items: readonly InboxRow[], change: ListingChange): Promise<void> {
     if (live === null) return;
@@ -70,7 +69,7 @@
   }
 
   async function marks(items: readonly InboxRow[], change: InboxChange): Promise<void> {
-    problem = await changeMarks(view.engine, items, change);
+    problem = await changeMarks(view.marking, items, change);
   }
 
   function startRename(id: string): void {
@@ -84,7 +83,8 @@
     const intent = intentOf(action, items, new Date());
     const [first] = items;
     if (intent === null || first === undefined) return;
-    if (readOnly(items, intent.kind)) { problem = READ_ONLY_WHY; return; }
+    const refused = readOnlyWhy(items, intent.kind);
+    if (refused !== null) { problem = refused; return; }
     const place = view.order.findIndex((item) => item.row.id === first.row.id);
     const back = (): Promise<void> => refocus(first.row.id, place);
     if (intent.kind === 'listing') void listing(pinnedTargets(intent, items), intent.change).then(back);
@@ -110,13 +110,13 @@
     headRename = null;
     returnTo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const chosen = view.selection.ids;
-    if (touchesRemote(item, chosen, view.order)) { menu = { entries: remoteMenu(), anchor, on: [item] }; return; }
     const able = { listing: live !== null, marks: view.engine.ready, why: view.engine.why };
     if (chosen.size > 1 && chosen.has(item.row.id)) {
       const many = view.order.filter((each) => chosen.has(each.row.id));
-      menu = { entries: manyMenu(many, able, localSnoozes()), anchor, on: many };
+      menu = { entries: selectionMenu(many, able, localSnoozes()), anchor, on: many };
       return;
     }
+    if (isRemote(item)) { menu = { entries: remoteMenu(item, view.menuFacts(item), localSnoozes()), anchor, on: [item] }; return; }
     menu = { entries: rowMenu(item, { ...able, ...view.menuFacts(item) }, localSnoozes()), anchor, on: [item] };
   }
 
@@ -131,7 +131,7 @@
   /** Settles or pins the thread `id` (⇧⌘S, ⇧⌘P): the same action as its menu's, for the open thread. */
   export function toggleMark(id: string, mark: 'settle' | 'pin'): void {
     const item = view.itemOf(id);
-    if (item !== undefined && (mark === 'pin' || view.engine.ready)) act([item], toggled(item, mark, view.shelfOf(id) === 'settled'), null);
+    if (item !== undefined && (mark === 'pin' || view.engine.ready || isRemote(item))) act([item], toggled(item, mark, view.shelfOf(id) === 'settled'), null);
   }
 
   /** Renames the thread `id`; the words of a refusal, or `null`. */
@@ -169,6 +169,7 @@
   <Toolbar
     bind:search={view.search}
     bind:field
+    bind:filter
     projects={view.allProjects}
     chosen={view.projects}
     onProjects={(next) => (view.projects = next)}
@@ -187,13 +188,10 @@
       {#if searching}
         <SearchResults {hits} now={view.moment} chosen={store.chosen} at={hit} onOpen={openHit} settled={(id) => view.shelfOf(id) === 'settled'} />
       {:else}
-        <!-- With threads in Settled and no filter, the shelves alone show, as in T3 Code (08 inbox 2). -->
-        {#if quiet && (view.branches.settled.length === 0 || filteredNames.length > 0)}
-          <div class="empty">
-            <p>{emptyWords(filteredNames, view.branches.settled.length > 0)}</p>
-            {#if filteredNames.length > 0}<button type="button" onclick={() => (view.projects = new Set())}>Show all projects</button>{/if}
-          </div>
-        {/if}
+        <EmptyInbox {view} onShowAll={() => {
+          view.projects = new Set();
+          filter?.focus();
+        }} />
         <InboxList
           parts={view.branches}
           onToggleBranch={(id) => view.toggleBranch(id)}
@@ -268,7 +266,10 @@
   onRemove={() => {
     const items = removing ?? [];
     removing = null;
-    void listing(items, { change: 'remove' });
+    const first = items[0];
+    if (first === undefined) return;
+    const place = view.order.findIndex(item => item.row.id === first.row.id);
+    void listing(items, { change: 'remove' }).then(() => refocus(first.row.id, place, field));
   }}
 />
 
@@ -297,46 +298,8 @@
     white-space: nowrap;
   }
 
-  .empty {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    align-items: center;
-    padding: var(--space-6) var(--space-2);
-    color: var(--code-quiet-text);
-    font-size: var(--code-text-meta);
-  }
-
-  .empty p,
   .problem {
     margin: 0;
-  }
-
-  button {
-    display: inline-flex;
-    gap: calc(var(--space-1) * 1.5);
-    align-items: center;
-    padding: var(--space-1) var(--code-row-pad-inline);
-    border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-md);
-    background: none;
-    color: var(--code-quiet-text);
-    font: inherit;
-    font-size: var(--code-text-meta);
-    font-weight: var(--weight-medium);
-    cursor: pointer;
-  }
-
-  button:hover {
-    background: var(--surface-hover);
-    color: var(--text);
-  }
-
-  button:focus-visible {
-    outline: var(--border-focus) solid var(--focus-ring);
-  }
-
-  .problem {
     padding: var(--space-1) var(--space-3) var(--space-2);
     color: var(--status-down-text);
     font-size: var(--code-text-meta);

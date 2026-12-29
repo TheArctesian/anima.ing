@@ -15,6 +15,9 @@ export interface PageWatch {
   readonly pageErrors: readonly string[];
 }
 
+/** Not an exception: the browser says that it gives a size to a `ResizeObserver` in the next frame, as the standard asks. */
+const LATE_SIZE = 'ResizeObserver loop completed with undelivered notifications.';
+
 const BINDING = 'animaReportViolation';
 
 /** `url` without its query and fragment: a blocked tunnel URL carries a ticket (LOG-007). */
@@ -51,6 +54,8 @@ export async function watchPage(page: Page): Promise<PageWatch> {
   page.on('console', (message) => {
     if (message.type() === 'error') consoleErrors.push(message.text());
   });
-  page.on('pageerror', (error) => pageErrors.push(error.message));
+  page.on('pageerror', (error) => {
+    if (error.message !== LATE_SIZE) pageErrors.push(error.message);
+  });
   return { cspViolations, consoleErrors, pageErrors };
 }

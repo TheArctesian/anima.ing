@@ -10,36 +10,42 @@
   "documentation_url": "https://www.librechat.ai/docs/local/docker",
   "icon_url": null,
   "anima": {
+    "revision": 1,
     "images": [
       {
         "service": "api",
         "image": "ghcr.io/librechat-ai/librechat@sha256:4a3967a47031c1fdba8302a6a341be7671101e40b617f7934ba25aac69fcea2b",
         "tag": "v0.8.9",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64"]
       },
       {
         "service": "mongodb",
         "image": "mongo@sha256:098862b1339f031900ca66cf8fef799e616d6324fa41b9a263f2ec899552c1ef",
         "tag": "8.0.20",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64/v8", "windows/amd64"]
       },
       {
         "service": "meilisearch",
         "image": "getmeili/meilisearch@sha256:8b57fc3c7f46535ddef3828df1538465ac19d892eb57c9a10da6df0880bd5856",
         "tag": "v1.35.1",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64"]
       },
       {
         "service": "vectordb",
         "image": "pgvector/pgvector@sha256:8809cfffff0082cf260c9ac752f1dd1afc77f6f0a55c4e6411321e78efc3d9a5",
         "tag": "0.8.0-pg15-trixie",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64"]
       },
       {
         "service": "rag_api",
         "image": "ghcr.io/librechat-ai/librechat-rag-api-dev-lite@sha256:d26428698ca3cf06e51b9d35fabe3742def3d01fb1a7b0f101589053cf31b141",
         "tag": "v0.9.2",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64"]
       }
     ],
     "marks": [],
@@ -51,7 +57,7 @@
       { "volume": "uploads", "copy": "files" },
       { "volume": "logs", "copy": "cache" },
       { "volume": "skill", "copy": "files" },
-      { "volume": "data-node", "copy": "files" },
+      { "volume": "data-node", "copy": "stopped" },
       { "volume": "meili-data", "copy": "cache" },
       { "volume": "pgdata2", "copy": "postgresql" }
     ],
@@ -59,6 +65,8 @@
     "generated_bytes": {"CREDS_IV": 16},
     "needs": {"memory_mib": 2048, "gpu": "none"},
     "paid_hosting": {"license": "MIT", "allowed": true, "read": "2026-12-19"},
+    "addresses": { "DOMAIN_CLIENT": "origin", "DOMAIN_SERVER": "origin" },
+    "sign_in": { "kind": "first-visit", "note": "The first account that signs up is the administrator." },
     "test": {
       "service": "api",
       "port": 3080,

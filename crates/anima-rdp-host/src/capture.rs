@@ -63,6 +63,8 @@ pub fn request_permissions() -> Permissions {
 pub struct Desktop {
     pub id: u32,
     pub size: DesktopSize,
+    /// The size of the display in points, as Quartz places the pointer on it.
+    pub points: (f64, f64),
 }
 
 impl Desktop {
@@ -87,21 +89,26 @@ impl Desktop {
         if width == 0 || height == 0 {
             bail!("no main display");
         }
-        let width = u64::from(width);
-        let height = u64::from(height);
-        let bounds = if width * 720 > height * 1280 {
-            (width.min(1280), height * width.min(1280) / width)
-        } else {
-            (width * height.min(720) / height, height.min(720))
-        };
-        let to_even = |pixels: u64| u16::try_from(pixels.max(4)).unwrap_or(4) & !1;
         Ok(Self {
             id,
-            size: DesktopSize {
-                width: to_even(bounds.0),
-                height: to_even(bounds.1),
-            },
+            size: shared_size(width.into(), height.into()),
+            points: (f64::from(width), f64::from(height)),
         })
+    }
+}
+
+/// The shared picture of a display: its shape within 1280 x 720. The bitmap encoder of RDP refuses a
+/// width that is not a multiple of 4.
+fn shared_size(width: u64, height: u64) -> DesktopSize {
+    let (width, height) = if width * 720 > height * 1280 {
+        (width.min(1280), height * width.min(1280) / width)
+    } else {
+        (width * height.min(720) / height, height.min(720))
+    };
+    let whole = |pixels: u64, step: u64| u16::try_from((pixels / step * step).max(4)).unwrap_or(4);
+    DesktopSize {
+        width: whole(width, 4),
+        height: whole(height, 2),
     }
 }
 
@@ -200,4 +207,29 @@ extern "C" fn receive(
 extern "C" fn release(context: *mut c_void) {
     // The native capture object calls this exactly once, in dealloc.
     drop(unsafe { Box::from_raw(context.cast::<Frames>()) });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::shared_size;
+
+    #[test]
+    fn the_encoder_takes_the_width_of_each_mac_display() {
+        for (width, height) in [
+            (1280, 832),
+            (1470, 956),
+            (1512, 982),
+            (1710, 1112),
+            (1728, 1117),
+            (1920, 1080),
+            (2560, 1664),
+            (3440, 1440),
+            (1080, 1920),
+        ] {
+            let size = shared_size(width, height);
+            assert_eq!(size.width % 4, 0, "{width} x {height} gives {size:?}");
+            assert!(size.width <= 1280 && size.height <= 720, "{size:?}");
+        }
+        assert_eq!(shared_size(1470, 956).width, 1104);
+    }
 }

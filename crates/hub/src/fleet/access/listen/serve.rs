@@ -167,6 +167,11 @@ impl Serving {
     }
 
     async fn connection(&self, stream: TcpStream, peer: SocketAddr, slot: Slot) {
+        // A display frame ends with a small `sync`; Nagle would hold it for one round trip.
+        // The option fails only on a connection that is already broken, which is closed.
+        if stream.set_nodelay(true).is_err() {
+            return;
+        }
         let stream = if from_here(&stream, peer) {
             stream
         } else if let Some(stream) = self.permitted(stream, peer).await {

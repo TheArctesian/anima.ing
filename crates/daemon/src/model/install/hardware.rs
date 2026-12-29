@@ -11,10 +11,15 @@ pub(in crate::model) async fn check(backend: Backend, bundle: Option<Bundle>) ->
 }
 
 async fn compatible(backend: Backend) -> bool {
-    // Minimum OS from the arm64 Mach-O LC_BUILD_VERSION in the Metal build.
-    if backend == Backend::Metal {
+    // Minimum OS from the arm64 Mach-O LC_BUILD_VERSION: the Metal build, and the speech runtime on the processor.
+    let mac = match backend {
+        Backend::Metal => Some((13, 3)),
+        Backend::Cpu if cfg!(target_os = "macos") => Some((11, 0)),
+        _ => None,
+    };
+    if let Some(minimum) = mac {
         return cfg!(all(target_os = "macos", target_arch = "aarch64"))
-            && version("/usr/bin/sw_vers", "-productVersion", "", (13, 3)).await;
+            && version("/usr/bin/sw_vers", "-productVersion", "", minimum).await;
     }
     // Highest glibc symbol versions in the Linux builds, including plugins.
     let minimum = if backend == Backend::Cuda {
@@ -105,6 +110,14 @@ mod tests {
         assert!(!meets("glibc 2.35", "glibc ", (2, 38)));
         assert!(!meets("musl 2.40", "glibc ", (2, 34)));
         assert!(!meets("glibc unknown", "glibc ", (2, 34)));
+    }
+
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    #[tokio::test]
+    async fn voc_044_a_mac_takes_the_speech_runtime_and_no_cuda_build() {
+        use daemon_core::model_work::names::Backend;
+        assert!(super::compatible(Backend::Cpu).await);
+        assert!(!super::compatible(Backend::Cuda).await);
     }
 
     #[test]

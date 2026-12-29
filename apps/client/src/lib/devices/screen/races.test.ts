@@ -36,6 +36,7 @@ async function show(query: ListQuery = CARDS): Promise<void> {
   app = mount(DeviceScreen, {
     target: document.body,
     props: {
+      get listVersion() { return url.version ?? 0; },
       get query() {
         return url.query;
       },
@@ -53,6 +54,7 @@ const requests = () => held.held.length;
 
 beforeEach(() => {
   url.writes = [];
+  url.version = 0;
 });
 
 afterEach(async () => {
@@ -191,4 +193,22 @@ it('DEV-003: a refresh answer that arrives after the filter changed does not sho
   held.held[1]?.release([device('late', { status: 'DOWN' })]);
   await settle();
   expect(names()).toEqual(['Device b']);
+});
+
+it('keeps the layer and existing cards while enrollment refreshes the inventory', async () => {
+  await show();
+  const layer = document.querySelector('.layer');
+  held.held[0]?.release([device('a')]);
+  await settle();
+  expect(document.querySelector('.layer')).toBe(layer);
+  const first = document.querySelector('article');
+  expect(first).not.toBeNull();
+  url.version = 1;
+  await settle();
+  expect(requests()).toBe(2);
+  expect(document.querySelector('article')).toBe(first);
+  held.held[1]?.release([device('a'), device('b')]);
+  await settle();
+  expect(names()).toEqual(['Device a', 'Device b']);
+  expect(document.querySelector('article')).toBe(first);
 });

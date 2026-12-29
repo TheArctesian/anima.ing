@@ -30,6 +30,8 @@ describe('the screen after the restart (UPD-003)', () => {
   });
 
   it.each([
+    '/welcome/hosted', '/sign-in', '/hub-sign-in', '/%77elcome/address',
+    '/devices/..//another-host',
     '//evil.example/x',
     '/\\evil.example/x',
     'https://evil.example/',

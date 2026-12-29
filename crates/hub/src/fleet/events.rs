@@ -12,6 +12,7 @@ mod retention;
 mod store;
 #[cfg(test)]
 mod tests;
+mod tool_call;
 mod trail;
 mod upkeep;
 
@@ -25,6 +26,7 @@ pub use model::{
     AuditAction, AuditTarget, ClientAddr, EventSummary, HeartbeatSummary, NewAudit, NewEvent,
     Operator, Severity, Source,
 };
+pub use tool_call::{TOOL_CALL_HEADER, ToolCall};
 pub use trail::{Trail, TrailEntry};
 pub use upkeep::run_daily;
 
@@ -235,6 +237,7 @@ pub fn redact_text(text: &str) -> String {
 }
 
 /// Secret values in `change` are redacted first as a backstop; callers pass no secrets (LOG-007).
+/// The MCP call that the actor's request described is kept beside the change (MCP-026).
 /// The chain lock stays until the caller's transaction ends (LOG-021, LOG-022, LOG-024).
 ///
 /// # Errors
@@ -244,8 +247,12 @@ pub async fn audit(
     at: DateTime<Utc>,
     entry: NewAudit,
 ) -> Result<(), Error> {
+    let change = match entry.operator.actor.tool_call() {
+        Some(call) => call.beside(entry.change),
+        None => entry.change,
+    };
     let entry = NewAudit {
-        change: redaction::redact(entry.change),
+        change: redaction::redact(change),
         ..entry
     };
     let stored = store::insert_audit(conn, at, &entry).await?;

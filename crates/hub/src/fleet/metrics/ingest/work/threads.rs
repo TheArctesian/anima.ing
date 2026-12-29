@@ -61,6 +61,7 @@ pub(super) struct ClaimDispatch {
     pub(super) private_output: bool,
     pub(super) policy: Option<jobs::ModelPolicy>,
     pub(super) negotiation: Negotiation,
+    pub(super) graphics: Option<jobs::GraphicsClaims>,
 }
 
 pub(super) struct Negotiation {
@@ -89,6 +90,7 @@ async fn issue(
         private_output,
         policy,
         negotiation,
+        graphics,
     }: ClaimDispatch,
 ) -> Result<Response, Error> {
     let mut base: Claim = parse(body.clone())?;
@@ -100,6 +102,7 @@ async fn issue(
         return Err(Error::Refused("MALFORMED"));
     }
     let (mut tx, at) = holder.locked(state).await?;
+    let publish = graphics.map(|claims| claims.pending(holder.device, &base, state.clock.now()));
     let (configuration_v1, follow) = negotiation.confirm(&mut tx, holder.device).await?;
     let enabled = offer.enabled();
     if !restrict_source_image(&mut base, private_output) {
@@ -143,6 +146,10 @@ async fn issue(
     };
     let answer = review(&mut tx, &holder, (&base, &offer), answer).await?;
     tx.commit().await?;
+    // Only a committed claim sets the setting that the catalogue reads (K10 Section 4).
+    if let Some(publish) = publish {
+        publish();
+    }
     Ok(answer)
 }
 

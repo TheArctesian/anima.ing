@@ -2,6 +2,12 @@ use super::{Command, Duration, LinkError, Stdio};
 use sha2::{Digest, Sha256};
 use tokio::net::UnixStream as Channel;
 const SOCKET: &str = "/var/run/anima-exit/control";
+// The program folder can be closed to the operator on macOS, so its service file stands for it.
+const INSTALLED: &str = if cfg!(target_os = "macos") {
+    "/Library/LaunchDaemons/ing.anima.exit.plist"
+} else {
+    "/usr/lib/anima-exit"
+};
 const ROUTER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/router"));
 const ARCHIVE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/archive"));
 const BUNDLE: &str = include_str!(concat!(env!("OUT_DIR"), "/bundle"));
@@ -11,13 +17,27 @@ pub(super) fn installed() -> bool {
     std::path::Path::new(SOCKET).exists()
 }
 
+// Anima OS and builds without the embedded service keep the service that they have.
+pub(super) fn replaceable() -> bool {
+    !ROUTER.is_empty() && std::path::Path::new(INSTALLED).exists()
+}
+
+// The files go away also when the caller stops waiting for the prompt.
+struct Staged(String);
+
+impl Drop for Staged {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
 pub(super) async fn install() -> Result<(), LinkError> {
     if ROUTER.is_empty() {
         return Err(LinkError::NotCarried);
     }
-    let dir = format!("/tmp/anima-exit-{}", uuid::Uuid::now_v7());
+    let dir = Staged(format!("/tmp/anima-exit-{}", uuid::Uuid::now_v7()));
     let script = tokio::task::spawn_blocking({
-        let path = dir.clone();
+        let path = dir.0.clone();
         move || stage(&path)
     })
     .await
@@ -26,10 +46,10 @@ pub(super) async fn install() -> Result<(), LinkError> {
         Ok(text) => authorize(text).await,
         Err(_) => Err(LinkError::Failed),
     };
-    let _ = std::fs::remove_dir_all(dir);
+    drop(dir);
     result?;
     for _ in 0..50 {
-        if installed() {
+        if super::adapter::current().await {
             return Ok(());
         }
         tokio::time::sleep(Duration::from_millis(100)).await;
@@ -77,6 +97,7 @@ async fn authorize(script: String) -> Result<(), LinkError> {
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
+        .kill_on_drop(true)
         .status()
         .await
         .map_err(|_| LinkError::Failed)?;

@@ -94,7 +94,7 @@ async fn upload(
     {
         return Err(refused(RefusalCode::TokenRefused));
     }
-    let receipt = agent_threads::append(&mut tx, device, &request)
+    let receipt = agent_threads::append(&mut tx, device, &request, now)
         .await
         .map_err(failed)?
         .ok_or_else(|| refused(RefusalCode::Malformed))?;

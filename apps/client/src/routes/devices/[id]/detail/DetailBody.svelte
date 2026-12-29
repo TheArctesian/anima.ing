@@ -5,7 +5,8 @@
   import { untrack } from 'svelte';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
-  import { page } from '$app/state';
+  import { usePage } from '$lib/page/workspace/context';
+  const page = usePage();
   import type { DeviceDetail } from '$lib/devices/api';
   import LiveNotice from '$lib/hub/notice/LiveNotice.svelte';
   import LogList from '$lib/events/panel/LogList.svelte';
@@ -19,7 +20,6 @@
   import { screenSharingCalls } from '$lib/devices/screen-sharing/calls';
   import { readiness } from '$lib/code/mobile/setup/readiness';
   import { osUpdatesApi } from '$lib/os-updates/api';
-  import { machineWorkApi } from '$lib/devices/work/api';
   import { WORK_CARD } from '$lib/devices/work/place';
   import { readKept } from '$lib/hosted/kept/api';
   import { metricsApi } from '$lib/metrics/api';
@@ -51,7 +51,7 @@
   import PhoneHead from '../phone/PhoneHead.svelte';
   import PhoneHeadWaiting from '../phone/PhoneHeadWaiting.svelte';
   import '../phone/device.css';
-  import { detailCalls } from './calls';
+  import { detailCalls, leaveDeleted } from './calls';
   import ErrorState from '$lib/states/ErrorState.svelte';
   import DeviceMissing from './DeviceMissing.svelte';
 
@@ -61,19 +61,17 @@
   // The panels take data and callbacks; `Detail` and `detailCalls` reach the hub (D-1).
   const hub = useHub();
   const osUpdates = osUpdatesApi(hub);
-  const work = machineWorkApi(hub);
   const sessions = useSessions();
   const screenSharing = { calls: screenSharingCalls(hub), onEnabled: (next: DeviceDetail) => { detail.setDevice(next); } };
   const now = () => new Date();
   const daemonCalls = metricsApi(hub);
   const daemonShell = thisComputerShell(hub);
   const daemon = $derived({ calls: daemonCalls, origin: hub.address.origin, reveal: page.url.hash === '#daemon', shell: daemonShell });
-  // The layout mounts a new page for each path, so the ID never changes under this one.
   // svelte-ignore state_referenced_locally
   const detail = new Detail(hub, id, now);
   const { metrics, sessionPages, feed } = detail;
 
-  const calls = detailCalls(hub, detail, () => void goto(resolve('/devices')));
+  const calls = detailCalls(hub, detail, () => { leaveDeleted(page); });
   const place = $derived(readPlace(page.url.searchParams));
   const device = $derived(detail.device);
   const loading = $derived(device === null && detail.error === null && !detail.missing);
@@ -225,6 +223,7 @@
             checksNotice={detail.checksError === null ? undefined : overviewChecksNotice}
             onStorage={() => selectDeviceTab('storage')}
             onReviewChecks={() => selectDeviceTab('checks')}
+            readDownSince={calls.downSince}
             {metrics}
             range={place.range}
             {vpn}
@@ -236,7 +235,8 @@
             onOpenWeb={openWeb}
             onSection={settings}
             readKept={() => readKept(hub)}
-            {work}
+            work={calls.work}
+            agentTerms={calls.agentTerms}
             revealWork={page.url.hash === `#${WORK_CARD}`}
             readCode={['MACOS', 'LINUX', 'WINDOWS'].includes(device.os ?? '') ? () => readiness(hub, id, device.os === 'LINUX') : undefined}
             osUpdates={device.os === 'LINUX' && device.host.toLowerCase().startsWith('fd41:4e49:4d41:') ? osUpdates : undefined}

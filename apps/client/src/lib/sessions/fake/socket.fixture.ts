@@ -8,6 +8,7 @@ interface CloseEvent {
 }
 
 type CloseListener = (event: CloseEvent) => void;
+type MessageListener<Incoming> = (event: { data: Incoming }) => void;
 
 export class FakeSocket<Frame = string, Incoming = string> {
   static readonly CONNECTING = 0;
@@ -35,6 +36,7 @@ export class FakeSocket<Frame = string, Incoming = string> {
   onerror: ((event: unknown) => void) | null = null;
   onmessage: ((event: { data: Incoming }) => void) | null = null;
   private readonly closeListeners: CloseListener[] = [];
+  private readonly messageListeners: MessageListener<Incoming>[] = [];
 
   /** Each protocol fake declares its own `static made`, so the fakes never see each other's sockets. */
   constructor(
@@ -44,8 +46,17 @@ export class FakeSocket<Frame = string, Incoming = string> {
     (new.target as unknown as { made: unknown[] }).made.push(this);
   }
 
-  addEventListener(type: string, listener: CloseListener): void {
-    if (type === 'close') this.closeListeners.push(listener);
+  addEventListener(type: 'close', listener: CloseListener): void;
+  addEventListener(type: 'message', listener: MessageListener<Incoming>): void;
+  addEventListener(type: string, listener: CloseListener | MessageListener<Incoming>): void {
+    if (type === 'close') this.closeListeners.push(listener as CloseListener);
+    if (type === 'message') this.messageListeners.push(listener as MessageListener<Incoming>);
+  }
+
+  /** Each message from the hub reaches `onmessage`, then the listeners, as a browser's socket does. */
+  protected deliver(data: Incoming): void {
+    this.onmessage?.({ data });
+    for (const listener of this.messageListeners) listener({ data });
   }
 
   send(frame: Frame): void {

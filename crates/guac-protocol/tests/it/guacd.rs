@@ -77,6 +77,7 @@ pub fn params(display: Display, timezone: &str, values: ArgValues) -> ConnectPar
         timezone: timezone.to_owned(),
         name: "operator".to_owned(),
         audio: &[],
+        video: &[],
         values,
     }
 }

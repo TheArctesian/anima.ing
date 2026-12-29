@@ -1,8 +1,9 @@
 //! K1 `Session`; it never exposes the operator id.
 
-use async_graphql::{ID, Object};
+use async_graphql::{Context, ID, Object, Result};
 use chrono::{DateTime, Utc};
 
+use super::quality::{self, SessionQuality};
 use crate::{
     fleet::sessions::{EndReason, Protocol, Session},
     scalars::IpAddr,
@@ -46,5 +47,11 @@ impl Session {
     /// The address of the computer that started the session (RA-034).
     async fn client_addr(&self) -> IpAddr {
         IpAddr(self.client)
+    }
+
+    /// Live: the newest numbers and the path now. Ended: the mean of each number (RA-067,
+    /// CMD-043). Null before the first number, and for a session with no number.
+    async fn quality(&self, ctx: &Context<'_>) -> Result<Option<SessionQuality>> {
+        quality::of(ctx, self).await
     }
 }

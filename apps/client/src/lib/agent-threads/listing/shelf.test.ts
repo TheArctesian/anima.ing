@@ -11,10 +11,12 @@ const plain = { pinned: false, archived: false, marks: NO_MARKS };
 const marked = (marks: Partial<Marks>, pinned = false) => ({ pinned, archived: false, marks: { ...NO_MARKS, ...marks } });
 
 describe('TH61: where the list shows a thread', () => {
-  it('keeps a settled thread settled until the person prompts it', () => {
+  it('keeps a settled thread settled until a prompt or a newer request', () => {
     const settled = marked({ settledAt: at(2) });
     expect(shelfOf(settled, quiet(1), at(3))).toEqual({ shelf: 'settled', since: at(2), auto: false });
     expect(shelfOf(settled, quiet(4), at(5))).toEqual({ shelf: 'active' });
+    expect(shelfOf(settled, { ...quiet(1), asked: at(3) }, at(4))).toEqual({ shelf: 'active' });
+    expect(shelfOf(settled, { ...quiet(1), asked: at(1) }, at(4))).toEqual({ shelf: 'settled', since: at(2), auto: false });
     expect(shelfOf(marked({ unsettledAt: at(3) }), quiet(1), at(4))).toEqual({ shelf: 'active' });
   });
 

@@ -119,7 +119,7 @@ impl Credential {
 
     /// The buffer has room for the record from the start, so it never moves and its wipe on
     /// drop covers the token.
-    fn render(self) -> Zeroizing<Vec<u8>> {
+    pub(crate) fn render(self) -> Zeroizing<Vec<u8>> {
         let hub = self.hub.as_text();
         let record = Record {
             renewed: Renewed {

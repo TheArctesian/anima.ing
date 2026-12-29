@@ -9,7 +9,7 @@ import scenario from '../../../../../../crates/anima-cli/tests/it/hosting/readin
 import { hostingApi, type Machine } from '../api';
 import { fakeHosting, popWithWork } from '../hosting.fixture';
 import { MachinePageStore } from '../machines/page.svelte';
-import { LINUX_ONLY, advertisementGuidance, listedIn, reportedOs, type AdvertisementEvidence } from './advertisement';
+import { HOSTING_LIMIT, advertisementGuidance, listedIn, reportedOs, type AdvertisementEvidence } from './advertisement';
 import type { ToolProbe } from './api';
 import MachineReadiness from './MachineReadiness.svelte';
 import { nextSteps, rowLines } from './readiness.fixture';
@@ -33,11 +33,12 @@ afterEach(async () => {
 
 it('H227 without an inventory lets the record decide, and its default Other keeps the step with the limit as a note', () => {
   expect(advertisementGuidance(unlisted)).toEqual([{ role: 'machine-owner', text: OWNER }]);
-  for (const recordOs of ['MACOS', 'WINDOWS', 'ANDROID'] as const) expect(roles({ recordOs })).toEqual(['limit']);
+  expect(roles({ recordOs: 'MACOS' })).toEqual(['machine-owner']);
+  for (const recordOs of ['WINDOWS', 'ANDROID'] as const) expect(roles({ recordOs })).toEqual(['limit']);
   for (const recordOs of ['OTHER', undefined] as const) {
-    expect(advertisementGuidance({ ...unlisted, recordOs })).toEqual([{ role: 'machine-owner', text: OWNER }, { role: 'note', text: LINUX_ONLY }]);
+    expect(advertisementGuidance({ ...unlisted, recordOs })).toEqual([{ role: 'machine-owner', text: OWNER }, { role: 'note', text: HOSTING_LIMIT }]);
   }
-  expect(advertisementGuidance({ ...unlisted, recordOs: 'MACOS' })).toEqual([{ role: 'limit', text: LINUX_ONLY }]);
+  expect(advertisementGuidance({ ...unlisted, recordOs: 'WINDOWS' })).toEqual([{ role: 'limit', text: HOSTING_LIMIT }]);
 });
 
 it('H227 leaves a system that this build does not know unknown, as the command line does', () => {
@@ -50,17 +51,18 @@ it('H227 leaves a system that this build does not know unknown, as the command l
 
 it('H227 lets the inventory of the daemon outrank the record, since one build sends both it and the claims', () => {
   expect(roles({ recordOs: 'OTHER', capabilityOs: 'linux' })).toEqual(['machine-owner']);
-  expect(roles({ recordOs: 'LINUX', capabilityOs: 'macos' })).toEqual(['limit']);
+  expect(roles({ recordOs: 'LINUX', capabilityOs: 'windows' })).toEqual(['limit']);
+  expect(roles({ recordOs: 'WINDOWS', capabilityOs: 'macos' })).toEqual(['machine-owner']);
   expect(reportedOs(inventory('macos'))).toBe('macos');
   for (const unread of [null, REFUSED, { ok: true, value: null } as const]) expect(reportedOs(unread)).toBeNull();
 });
 
 it('H227 gives a listed machine no line, waits for the list, and keeps the Hub switch first', () => {
-  expect(roles({ capabilityOs: 'macos', listed: true })).toEqual([]);
-  expect(roles({ recordOs: 'MACOS', listed: null })).toEqual([]);
-  expect(roles({ recordOs: 'MACOS', listed: 'refused' })).toEqual(['limit']);
+  expect(roles({ capabilityOs: 'windows', listed: true })).toEqual([]);
+  expect(roles({ recordOs: 'WINDOWS', listed: null })).toEqual([]);
+  expect(roles({ recordOs: 'WINDOWS', listed: 'refused' })).toEqual(['limit']);
   expect(roles({ recordOs: 'OTHER', listed: 'refused' })).toEqual([]);
-  expect(roles({ recordOs: 'MACOS', hubWorkOff: true })).toEqual(['hub-switch', 'limit']);
+  expect(roles({ recordOs: 'WINDOWS', hubWorkOff: true })).toEqual(['hub-switch', 'limit']);
   expect(roles({ recordOs: 'OTHER', hubWorkOff: true })).toEqual(['hub-switch']);
   expect([null, REFUSED, { ok: true, value: [{ id: 'm-pop', name: 'pop-os' }] } as const].map((targets) => listedIn(targets, 'm-pop'))).toEqual([null, 'refused', true]);
 });
@@ -80,13 +82,17 @@ async function composeLines(machine: Machine, tools: HubResult<ToolProbe | null>
   return [...(compose?.querySelectorAll('dd') ?? [])].map((line) => line.textContent.trim());
 }
 
-it('H227: the panel of a Mac recorded as Linux gives its owner no Compose step and says that Hosting takes Linux machines only', async () => {
-  expect(await composeLines(recorded('LINUX'), inventory('macos'))).toEqual(['No recent advertisement', LINUX_ONLY]);
+it('H227: the panel of a Windows machine recorded as Linux gives its owner no Compose step and says which machines host', async () => {
+  expect(await composeLines(recorded('LINUX'), inventory('windows'))).toEqual(['No recent advertisement', HOSTING_LIMIT]);
   expect(nextSteps()).toEqual([]);
 });
 
+it('H62: the panel of a Mac with no recent advertisement gives its owner the Compose step', async () => {
+  expect(await composeLines(recorded('MACOS'), inventory('macos'))).toEqual(['No recent advertisement', OWNER]);
+});
+
 it('H227: the panel of a machine recorded as Other with no inventory keeps the owner step, with the limit as a note', async () => {
-  expect(await composeLines(recorded('OTHER'), { ok: true, value: null })).toEqual(['No recent advertisement', OWNER, LINUX_ONLY]);
+  expect(await composeLines(recorded('OTHER'), { ok: true, value: null })).toEqual(['No recent advertisement', OWNER, HOSTING_LIMIT]);
   expect(nextSteps()).toEqual([OWNER]);
 });
 

@@ -2,6 +2,7 @@
 //! RA-021, RA-033, SEC-007).
 
 mod drive;
+mod preset;
 mod switches;
 
 use std::{
@@ -66,6 +67,7 @@ fn params(desktop: Desktop, device: &Device, zone: Option<&str>) -> ConnectParam
         timezone: time_zone(zone),
         name: "alice".to_owned(),
         audio: audio(desktop, device),
+        video: &[],
         values: values_for(desktop, device),
     }
 }
@@ -168,6 +170,7 @@ fn connect_by_name_of(
         timezone: time_zone(None),
         name: "alice".to_owned(),
         audio: audio(desktop, device),
+        video: &[],
         values,
     };
     let (names, sent) = reply(desktop, asked);

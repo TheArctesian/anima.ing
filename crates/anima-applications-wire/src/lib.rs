@@ -51,6 +51,9 @@ pub enum Command {
     /// The ports that the administrator made public, as the program reports them (K10
     /// Section 6.4.2, "Public ports").
     PublicPorts,
+    /// The setting "Graphics processors" (K10 Section 6.4.2, version 0.11), for the claim member
+    /// `graphicsProcessors` (Section 4, version 0.12). An older program refuses it.
+    GraphicsProcessors,
     /// The list of adopted projects, from the settings at the machine.
     Adopted,
     Item {
@@ -79,6 +82,9 @@ pub enum Reply {
     FollowAvailable,
     PublicPorts {
         ports: Vec<PublicPort>,
+    },
+    GraphicsProcessors {
+        on: bool,
     },
     Adopted {
         list: AdoptedList,

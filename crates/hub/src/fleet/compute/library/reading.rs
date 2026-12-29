@@ -8,8 +8,9 @@ use sha2::{Digest, Sha256};
 
 use super::{
     Error,
+    capability::Capability,
     fetch::{Fetch, FetchError, LONGEST_FILE},
-    model::{Facts, Refusal, Variant, VariantFile},
+    model::{Facts, Format, Refusal, Variant, VariantFile},
     naming::{self, Repository},
     repository::{self, Listing, ModelConfig},
     variants::{self, Planned},
@@ -163,10 +164,18 @@ pub async fn read(
         .base_organisation()
         .filter(|_| trusted)
         .filter(|organisation| naming::organisation("publisher", organisation).is_ok());
+    let mut facts = listing.facts(config.as_ref(), publisher);
+    let hears = variants
+        .iter()
+        .any(|variant| variant.format == Format::OnnxTransducer);
+    if hears && !facts.capabilities.contains(&Capability::Transcription) {
+        facts.capabilities.push(Capability::Transcription);
+        facts.capabilities.sort();
+    }
     Ok(Read {
         name,
         trusted,
-        facts: listing.facts(config.as_ref(), publisher),
+        facts,
         variants,
     })
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import type { CardDevice } from '../api';
   import type { Attachment } from 'svelte/attachments';
   import { healthCounts } from './health';
@@ -35,7 +36,7 @@
     aria-pressed={selected} title={announced} onclick={() => { choose(pin); }}>
     <span class="atlas-counts">
       {#each counts as part (part.health)}
-        <span class={['atlas-count', part.health]}>{part.count}</span>
+        <span class={['atlas-count', part.health]}><Odometer value={part.count} /></span>
       {/each}
     </span>
     {#if hub}<span class="hub">Hub</span>{:else if single}

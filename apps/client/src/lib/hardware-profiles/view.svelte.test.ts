@@ -55,14 +55,14 @@ it('AOS-051: the section lists each profile with its facts and says that the pro
   expect(document.querySelector('button')).toBeNull();
 });
 
-it('AOS-051: a failed read says why and reads again on Retry', async () => {
+it('AOS-051: a failed read says why and reads again on Try again', async () => {
   const fake = calls([
     { ok: false, error: { code: 'UNAVAILABLE', message: 'The hub did not answer.' } },
     { ok: true, value: PROFILES },
   ]);
   await open(fake);
   expect(document.querySelector('[role="alert"]')?.textContent).toContain('The hub did not answer.');
-  const retry = [...document.querySelectorAll('button')].find((each) => each.textContent.trim() === 'Retry');
+  const retry = [...document.querySelectorAll('button')].find((each) => each.textContent.trim() === 'Try again');
   retry?.click();
   await Promise.resolve();
   await Promise.resolve();

@@ -23,9 +23,10 @@ pub fn session(reason: Option<&str>) -> Value {
 }
 
 pub fn started(wake_sent: bool) -> Value {
+    let wake = wake_sent.then(|| json!({ "relayName": "pi-home", "route": "SITE_RELAY" }));
     data(json!({ "startSession": {
         "sessionId": SESSION, "token": TERMINAL_TICKET, "tunnelPath": "/terminal",
-        "wakeSent": wake_sent,
+        "wakeSent": wake_sent, "wake": wake, "wakeNotSent": null,
     }}))
 }
 

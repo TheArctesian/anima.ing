@@ -78,6 +78,8 @@ fn fixture(server_id: Uuid, copy: Uuid) -> OnNode {
         model: input("ANIMA_TRIAL_GGUF"),
         projector: None,
         fit: None,
+        draft_head: false,
+        voice: false,
         decodes: 0,
         settings: ServerSettings {
             context_tokens: Some(4096),

@@ -5,6 +5,7 @@
 mod endpoint;
 mod model_evidence;
 mod serving;
+mod speech;
 
 use axum::http::StatusCode;
 use serde_json::{Value, json};

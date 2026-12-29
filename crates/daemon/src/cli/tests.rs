@@ -1,5 +1,7 @@
 use super::*;
 
+mod setup;
+
 const CODE: &str = "anima_enrol_AAAAAAAAAAAAAAAAAAAAAA";
 
 fn args(text: &str) -> Vec<String> {
@@ -97,25 +99,6 @@ fn met_019_the_enrol_hint_never_puts_the_code_on_a_command_line() {
     assert!(
         ARGV_WARNING.contains("`anima-daemon enrol -` and paste the code at the hidden prompt")
     );
-}
-
-#[test]
-fn met_019_install_is_for_the_user_unless_system_is_given() {
-    assert!(matches!(
-        parse(args("install")),
-        Ok(Command::Install {
-            target: Target::User
-        })
-    ));
-    assert!(matches!(
-        parse(args("install --system")),
-        Ok(Command::Install {
-            target: Target::System
-        })
-    ));
-    for line in ["install --user", "install --system now", "install system"] {
-        assert!(matches!(parse(args(line)), Err(CliError::Usage)), "{line}");
-    }
 }
 
 #[test]
@@ -261,56 +244,6 @@ fn use_004_work_takes_on_or_off() {
         Ok(Command::Work { on: false })
     ));
     for line in ["work", "work On", "work on now", "work toggle"] {
-        assert!(matches!(parse(args(line)), Err(CliError::Usage)), "{line}");
-    }
-}
-
-#[test]
-fn h32_applications_takes_on_or_off_with_the_dialog_or_the_state() {
-    for (line, expected) in [
-        (
-            "applications on",
-            Applications::Turn {
-                on: true,
-                dialog: false,
-            },
-        ),
-        (
-            "applications off",
-            Applications::Turn {
-                on: false,
-                dialog: false,
-            },
-        ),
-        (
-            "applications on --dialog",
-            Applications::Turn {
-                on: true,
-                dialog: true,
-            },
-        ),
-        (
-            "applications off --dialog",
-            Applications::Turn {
-                on: false,
-                dialog: true,
-            },
-        ),
-        ("applications state", Applications::State),
-    ] {
-        assert!(
-            matches!(parse(args(line)), Ok(Command::Applications(found)) if found == expected),
-            "{line}"
-        );
-    }
-    for line in [
-        "applications",
-        "applications yes",
-        "applications on --user 1",
-        "applications on --dialog --dialog",
-        "applications state --dialog",
-        "applications --dialog on",
-    ] {
         assert!(matches!(parse(args(line)), Err(CliError::Usage)), "{line}");
     }
 }

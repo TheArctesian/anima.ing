@@ -36,7 +36,8 @@ export type RemoteStartResult = ViewStartResult<SessionTunnel>;
 /** Each call asks for a new single-use ticket (D-5); the view never sees the ticket or its token (SEC-002). */
 export type SessionStart = (display: SessionDisplay, events: TunnelEvents) => Promise<TerminalStartResult>;
 
-export type RemoteStart = (display: SessionDisplay, events: RemoteEvents) => Promise<RemoteStartResult>;
+/** `mac` says that the device is a Mac, whose own picture the iPhone app can show (RA-084). */
+export type RemoteStart = (display: SessionDisplay, events: RemoteEvents, mac?: boolean) => Promise<RemoteStartResult>;
 
 export interface DeviceStarts {
   readonly terminal: SessionStart;

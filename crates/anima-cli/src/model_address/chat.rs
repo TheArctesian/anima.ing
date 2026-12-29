@@ -115,6 +115,23 @@ pub struct ChatOptions {
     images: Vec<String>,
 }
 
+impl ChatOptions {
+    /// The attached images, for a model that this crate does not call.
+    ///
+    /// # Errors
+    /// An image is not an inline picture, or they are too many or too large.
+    pub fn into_images(self) -> Result<Vec<String>, ChatError> {
+        let size = self.images.iter().map(String::len).sum::<usize>();
+        if self.images.len() > 20
+            || size > INPUT_LIMIT
+            || !self.images.iter().all(|url| inline_image(url))
+        {
+            return Err(Refusal::BODY_INVALID.into());
+        }
+        Ok(self.images)
+    }
+}
+
 fn inline_image(url: &str) -> bool {
     let Some((mime, data)) = url.split_once(";base64,") else {
         return false;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import { untrack } from 'svelte';
   import { useHub } from '$lib/hub/context';
   import Icon from '$lib/icons/Icon.svelte';
@@ -67,10 +68,16 @@
     };
   });
 
-  /** The header has a fixed block size from tokens, so it is measured when the page changes size, not watched. */
+  /** The header token depends on text size, which can change without a window resize. */
   $effect(() => {
-    void pageHeight;
-    headerHeight = header?.offsetHeight ?? 0;
+    const node = header;
+    if (!node) return;
+    const measure = () => { headerHeight = node.offsetHeight; };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(node, { box: 'border-box' });
+    return () => observer.disconnect();
   });
 
   /** The panel sits at its stop on first paint and when the page changes size. */
@@ -120,6 +127,11 @@
       aria-valuemax={snaps[2]}
       aria-valuenow={Math.round(placement.height)}
       bind:this={edge}
+      onpointerdown={(event) => {
+        // Keep a resize from selecting map labels and log text in WebKit.
+        if (event.button !== 0) return;
+        event.preventDefault();
+      }}
       onkeydown={(event) => {
         if (placement.press(event.key)) event.preventDefault();
       }}
@@ -145,12 +157,14 @@
         }}
       />
     </header>
-    <div class="content" bind:this={content} inert={!placement.open}>
+    <!-- Only the visible height is scrollable. Reserve the translated portion once per stop, never per drag frame. -->
+    <div class="content" bind:this={content} inert={!placement.open}
+      style:margin-block-end="{placement.scrollInset}px">
       <LogFilters filter={feed.filter} {devices} shown={feed.log === null ? null : rows.length} onChange={(next) => { feed.setFilter(next); }} />
       <div class="list">
         {#if feed.waiting.length > 0}
           <button type="button" class="new" tabindex="0" onclick={toNewest} {@attach press()}>
-            <Icon name="carbon:arrow-up" size="sm" />{feed.waiting.length} new
+            <Icon name="carbon:arrow-up" size="sm" /><Odometer value={feed.waiting.length} /> new
           </button>
         {/if}
         <!-- A scrollable region must take focus so the keyboard can scroll it. -->
@@ -190,6 +204,11 @@
     box-shadow: var(--elevation-2);
   }
 
+  /* On the map, the open drawer must clear the floating inventory. */
+  :global(.logs-beside) > .panel {
+    z-index: var(--layer-popover);
+  }
+
   .edge {
     position: absolute;
     inset-block-start: calc(var(--space-1) * -1);
@@ -205,6 +224,7 @@
   }
 
   header {
+    container: logs-header / inline-size;
     flex: none;
   }
 
@@ -213,7 +233,7 @@
     display: flex;
     flex: 1;
     flex-direction: column;
-    min-block-size: 0;
+    min-block-size: min(100%, calc(var(--space-16) * 2));
   }
 
   /* Over the top of the list, so it moves nothing when it comes (MOT-007). */
@@ -255,6 +275,8 @@
     gap: 0;
     min-block-size: 0;
     min-inline-size: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
     padding: 0 var(--space-4);
   }
 
@@ -262,7 +284,6 @@
     flex: 1;
     min-block-size: 0;
     overflow-y: auto;
-    overscroll-behavior: contain;
   }
 
   .scroll:focus-visible {

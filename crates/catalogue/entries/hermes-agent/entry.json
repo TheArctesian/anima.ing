@@ -1,0 +1,47 @@
+{
+  "id": "hermes-agent",
+  "name": "Hermes Agent",
+  "description": "An agent from Nous Research that works for you in its web app and in chat apps such as Telegram, Discord, Slack and WhatsApp, with memory, skills and scheduled jobs. It runs on the language model provider you add after the install, or on a model server of your own.",
+  "version": "1.0.8",
+  "author": "Nous Research",
+  "tags": ["assistant", "chat", "machine-learning"],
+  "compose_url": "compose.yaml",
+  "env_url": "environment.example",
+  "documentation_url": "https://hermes-agent.nousresearch.com/docs/user-guide/docker",
+  "icon_url": null,
+  "anima": {
+    "revision": 1,
+    "images": [
+      {
+        "service": "gateway",
+        "image": "nousresearch/hermes-agent@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0",
+        "tag": "v1.0.8",
+        "resolved": "2026-12-20",
+        "platforms": ["linux/amd64", "linux/arm64"]
+      }
+    ],
+    "marks": [],
+    "exceptions": [
+      { "exception": "init-capabilities", "services": ["gateway"] }
+    ],
+    "volumes": [
+      { "volume": "data", "copy": "sqlite" }
+    ],
+    "generated": ["HERMES_DASHBOARD_BASIC_AUTH_PASSWORD", "HERMES_DASHBOARD_BASIC_AUTH_SECRET"],
+    "generated_bytes": { "HERMES_DASHBOARD_BASIC_AUTH_PASSWORD": 16 },
+    "shown_once": { "HERMES_DASHBOARD_BASIC_AUTH_PASSWORD": "Password of the user admin" },
+    "needs": { "memory_mib": 2048, "disk_gib": 2, "gpu": "none" },
+    "paid_hosting": { "license": "MIT", "allowed": true, "note": "Forks and redistributions use their own Google Cloud OAuth client, not the one of Nous Research (notice in LICENSE).", "read": "2026-12-20" },
+    "sign_in": { "kind": "shown-once", "variable": "HERMES_DASHBOARD_BASIC_AUTH_PASSWORD", "note": "Sign in as admin with this password." },
+    "test": {
+      "service": "gateway",
+      "port": 9120,
+      "reach": "http",
+      "path": "/api/status",
+      "statuses": [200],
+      "limit_seconds": 900
+    },
+    "pinned": "2026-12-20",
+    "last_test": { "result": "not-tested" }
+  }
+}

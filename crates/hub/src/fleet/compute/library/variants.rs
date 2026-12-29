@@ -1,6 +1,9 @@
-//! The variants of one repository (LIBM-002): one per GGUF quantisation, one for top-level safetensors.
+//! The variants of one repository (LIBM-002): one per GGUF quantisation, one for top-level safetensors, one for a
+//! speech model.
 
 use std::collections::BTreeMap;
+
+use daemon_core::model_work::files::SPEECH_FILES;
 
 use super::{
     model::Format,
@@ -162,10 +165,30 @@ fn safetensors_variant(listing: &Listing, config: Option<&ModelConfig>) -> Optio
     })
 }
 
+/// Only the whole set of a speech model is a variant; the repository also has recordings to test with.
+fn speech_variant(listing: &Listing) -> Option<Planned> {
+    let files = SPEECH_FILES
+        .iter()
+        .map(|name| {
+            let file = listing
+                .siblings
+                .iter()
+                .find(|file| file.rfilename == *name)?;
+            Some(planned(file))
+        })
+        .collect::<Option<Vec<_>>>()?;
+    Some(Planned {
+        format: Format::OnnxTransducer,
+        quantisation: "int8".to_owned(),
+        files,
+    })
+}
+
 #[must_use]
 pub fn plan(listing: &Listing, config: Option<&ModelConfig>) -> Vec<Planned> {
     let mut found = gguf_variants(listing);
     found.extend(safetensors_variant(listing, config));
+    found.extend(speech_variant(listing));
     for variant in &mut found {
         variant.files.sort_by(|a, b| a.path.cmp(&b.path));
     }

@@ -7,6 +7,7 @@ mod browser;
 mod builds;
 mod catalogue;
 mod checks;
+mod cloud_servers;
 mod compute;
 mod containers;
 mod contract;

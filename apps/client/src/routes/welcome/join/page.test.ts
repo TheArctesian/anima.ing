@@ -120,3 +120,19 @@ it('FRN-005, S3: joined but the old token stays: the step fails, Retry finishes 
   expect(localStorage.getItem('anima.hubAddress')).toBe('http://127.0.0.1:41000');
   expect(buttons(target)).toEqual(['Sign in']);
 });
+
+it('FRN-005: the invite and scan controls wait for a pending join before accepting corrections', async () => {
+  const refusal = Promise.withResolvers<{ ok: false; problem: 'busy'; message: string }>();
+  mocks.join.mockReturnValueOnce(refusal.promise);
+  const target = open();
+  await paste(target, INVITE);
+  const field = target.querySelector('textarea');
+  expect(field?.parentElement?.inert).toBe(true);
+  expect(target.querySelector<HTMLElement>('.scan')?.inert).toBe(true);
+  refusal.resolve({ ok: false, problem: 'busy', message: 'Wait for the other change.' });
+  await settle();
+  expect(field?.parentElement?.inert).toBe(false);
+  expect(target.querySelector<HTMLElement>('.scan')?.inert).toBe(false);
+  expect(field?.value).toBe(INVITE);
+  expect(document.activeElement).toBe(field);
+});

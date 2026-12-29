@@ -11,6 +11,7 @@ mod egress;
 mod encode;
 mod expiry;
 pub mod graphql;
+pub mod mobile;
 mod model;
 mod observe;
 mod reminder;

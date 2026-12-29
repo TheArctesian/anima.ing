@@ -64,6 +64,16 @@ pub(super) struct ListedDevice {
     /// not say so since the link started, and for a link older than this field.
     #[serde(default)]
     pub seen: Option<DateTime<Utc>>,
+    /// The bytes from the hub to the device since the hub link started (LNK-019). `None` for a
+    /// link older than this field.
+    #[serde(default)]
+    pub sent: Option<u64>,
+    /// The bytes from the device to the hub since the hub link started (LNK-019).
+    #[serde(default)]
+    pub received: Option<u64>,
+    /// The last handshake of the tunnel with the device; `None` when there was none.
+    #[serde(default)]
+    pub handshake: Option<DateTime<Utc>>,
 }
 
 /// An invite: a secret until it is used or expires. It has no `Display`, its `Debug` prints no

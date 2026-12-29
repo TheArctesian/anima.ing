@@ -1,18 +1,28 @@
-//! One frame for the client, ending with `sync` (guacamole-server `src/libguac/protocol.c`).
+//! One frame for the client, as Guacamole instructions (guacamole-server `src/libguac/protocol.c`). The session ends it
+//! with a `sync`.
 //!
 //! A JPEG is not exact: the client keeps its slightly different pixels until that part changes, as guacd does.
 
 mod joining;
+pub(crate) mod mixed;
 mod pacing;
 mod palette;
 mod picture;
+mod preset;
+mod rate;
+mod soft;
+mod video;
 
 use base64::Engine as _;
 use guac_protocol::Instruction;
 
 use crate::screen::{Area, Changes, Moved, OutsideScreen, Screen};
-pub use pacing::{Next, Pace, Pacing};
+pub use pacing::{Lag, Next, Pace, Pacing};
 use picture::Picture;
+pub use preset::Preset;
+pub use rate::Rate;
+pub use soft::Soft;
+pub(crate) use video::MIMETYPE as VIDEO;
 
 /// `GUAC_COMP_OVER`: draw over what the layer holds.
 const OVER: &str = "14";
@@ -25,9 +35,13 @@ const IMAGE_STREAM: &str = "0";
 const BLOB_BYTES: usize = 6048;
 
 /// Which image formats the client draws, from its `image` instruction; every client draws PNG.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+/// The session's [`Preset`] sets the JPEG quality and may take JPEG and video away.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Formats {
     pub jpeg: bool,
+    pub jpeg_quality: u8,
+    /// H.264, from the client's `video` instruction (DRS-004).
+    pub video: bool,
 }
 
 /// Why a frame was not made.
@@ -40,11 +54,12 @@ pub enum FrameError {
     Png(#[from] png::EncodingError),
     #[error("the JPEG encoder failed")]
     Jpeg(#[from] jpeg_encoder::EncodingError),
+    #[error(transparent)]
+    Video(#[from] session_video::Error),
 }
 
 /// The instructions that bring a client from the screen it has to `screen`, given the
-/// `changes` taken from that screen. The last instruction is `sync` with `timestamp`,
-/// which the client sends back when it has drawn the frame.
+/// `changes` taken from that screen, as pictures only.
 ///
 /// # Errors
 /// [`FrameError`] when `changes` are not from `screen` or an image encoder fails.
@@ -52,28 +67,58 @@ pub fn frame(
     screen: &Screen,
     changes: &Changes,
     formats: Formats,
-    timestamp: u64,
 ) -> Result<Vec<Instruction>, FrameError> {
-    let mut frame = Vec::new();
+    let mut frame = told(screen, changes);
+    let areas = joining::joined(&changes.areas);
+    for &area in &areas {
+        frame.extend(picture(screen, area, formats)?);
+    }
+    Ok(frame)
+}
+
+/// The new size and the moves: what goes before the new pixels of a frame.
+fn told(screen: &Screen, changes: &Changes) -> Vec<Instruction> {
+    let mut told = Vec::new();
     if changes.resized {
         let size = [screen.width(), screen.height()].map(|side| side.to_string());
-        frame.push(instruction("size", [SCREEN_LAYER], &size));
+        told.push(instruction("size", [SCREEN_LAYER], &size));
     }
-    frame.extend(changes.moved.iter().map(copy));
-    for area in joining::joined(&changes.areas) {
-        let mut rgb = Vec::with_capacity(joining::pixels(area) * crate::screen::BYTES_PER_PIXEL);
-        for row in screen.rows(area)? {
-            rgb.extend_from_slice(row);
-        }
-        draw(area, &Picture::of(&rgb, area, formats)?, &mut frame);
+    told.extend(changes.moved.iter().map(copy));
+    told
+}
+
+fn picture(screen: &Screen, area: Area, formats: Formats) -> Result<Vec<Instruction>, FrameError> {
+    let mut rgb = Vec::with_capacity(joining::pixels(area) * crate::screen::BYTES_PER_PIXEL);
+    for row in screen.rows(area)? {
+        rgb.extend_from_slice(row);
     }
-    frame.push(Instruction::new("sync", [timestamp.to_string()]));
-    Ok(frame)
+    Ok(draw(area, &Picture::of(&rgb, area, formats)?))
+}
+
+/// Ends a frame: the client sends the same `timestamp` back when it has drawn the frame.
+pub(crate) fn sync(timestamp: u64) -> Instruction {
+    Instruction::new("sync", [timestamp.to_string()])
+}
+
+/// About how many bytes the instructions take on the wire.
+pub(crate) fn bytes(instructions: &[Instruction]) -> usize {
+    let args = instructions
+        .iter()
+        .flat_map(|instruction| &instruction.args);
+    args.map(|arg| arg.len() + 2).sum()
+}
+
+/// `lag` (K4 Section 4, RA-067): the round trip and the processing lag of [`Pacing::lag`], in whole
+/// milliseconds. guacd sends no such instruction, and guacamole-common-js ignores it.
+#[must_use]
+pub fn lag(lag: Lag) -> Instruction {
+    let ms = |time: std::time::Duration| time.as_millis().to_string();
+    Instruction::new("lag", [ms(lag.round_trip), ms(lag.processing)])
 }
 
 /// `copy`: the client moves pixels it already shows.
 fn copy(moved: &Moved) -> Instruction {
-    let Moved { from, x, y } = *moved;
+    let Moved { from, x, y, .. } = *moved;
     let source = [from.x, from.y, from.width, from.height].map(|value| value.to_string());
     let target = [
         OVER.to_owned(),
@@ -88,37 +133,37 @@ fn copy(moved: &Moved) -> Instruction {
     Instruction::new("copy", args)
 }
 
-fn draw(area: Area, picture: &Picture, frame: &mut Vec<Instruction>) {
-    let corner = [area.x, area.y].map(|at| at.to_string());
+fn draw(area: Area, picture: &Picture) -> Vec<Instruction> {
+    let [x, y] = [area.x, area.y].map(|at| at.to_string());
     match picture {
         Picture::OneColour(colour) => {
-            let size = [area.width, area.height].map(|side| side.to_string());
-            let [x, y] = corner;
-            let [width, height] = size;
-            frame.push(instruction("rect", [SCREEN_LAYER], &[x, y, width, height]));
+            let [width, height] = [area.width, area.height].map(|side| side.to_string());
             let [red, green, blue] = colour.map(|part| part.to_string());
             let opaque = "255".to_owned();
-            frame.push(instruction(
-                "cfill",
-                [OVER, SCREEN_LAYER],
-                &[red, green, blue, opaque],
-            ));
+            vec![
+                instruction("rect", [SCREEN_LAYER], &[x, y, width, height]),
+                instruction("cfill", [OVER, SCREEN_LAYER], &[red, green, blue, opaque]),
+            ]
         }
         Picture::Image { mimetype, bytes } => {
-            let [x, y] = corner;
             let placed = [(*mimetype).to_owned(), x, y];
-            frame.push(instruction(
+            let mut image = vec![instruction(
                 "img",
                 [IMAGE_STREAM, OVER, SCREEN_LAYER],
                 &placed,
-            ));
-            for chunk in bytes.chunks(BLOB_BYTES) {
-                let text = base64::engine::general_purpose::STANDARD.encode(chunk);
-                frame.push(instruction("blob", [IMAGE_STREAM], &[text]));
-            }
-            frame.push(instruction("end", [IMAGE_STREAM], &[]));
+            )];
+            image.extend(blobs(IMAGE_STREAM, bytes));
+            image.push(instruction("end", [IMAGE_STREAM], &[]));
+            image
         }
     }
+}
+
+fn blobs(stream: &'static str, bytes: &[u8]) -> impl Iterator<Item = Instruction> {
+    bytes.chunks(BLOB_BYTES).map(move |chunk| {
+        let text = base64::engine::general_purpose::STANDARD.encode(chunk);
+        instruction("blob", [stream], &[text])
+    })
 }
 
 fn instruction<const N: usize>(opcode: &str, fixed: [&str; N], values: &[String]) -> Instruction {

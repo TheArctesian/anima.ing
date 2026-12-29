@@ -49,7 +49,9 @@ pub(super) fn claim(device: uuid::Uuid, free: bool) -> Claim {
         holds: Vec::new(),
         unclean: false,
         public_ports: None,
+        graphics_processors: None,
         adopted: None,
+        model_formats: Vec::new(),
     }
 }
 

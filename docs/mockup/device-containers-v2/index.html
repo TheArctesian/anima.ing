@@ -173,6 +173,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .num { font-variant-numeric: tabular-nums; }
 .v2 .sec { color: var(--text-secondary); }
 .v2 .ter { color: var(--text-tertiary); }
+.v2 .project-chevron { width: var(--icon-sm); height: var(--icon-sm); vertical-align: middle; fill: currentColor; margin-right: var(--space-1); }
 .v2 .ic { width: var(--icon-sm); height: var(--icon-sm); flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .v2 .link { color: var(--accent); }
 .v2 .grow { flex: 1; min-width: 0; }
@@ -393,7 +394,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     </div>
     <ul class="table">
       <li class="tr th" style="grid-template-columns: minmax(0, 1.1fr) 190px minmax(0, 1.4fr) 132px 132px"><span>Container</span><span>State</span><span>Image</span><span>Ports</span><span></span></li>
-      <li class="tr group"><span style="color: var(--text)">tracks</span><span class="st warn">Partly running</span><span>2 of 3 running</span></li>
+      <li class="tr group"><span style="color: var(--text)"><svg class="project-chevron" aria-hidden="true" viewBox="0 0 32 32"><path d="M16 22L6 12l1.4-1.4l8.6 8.6l8.6-8.6L26 12z"/></svg>tracks</span><span class="st warn">Partly running</span><span>2 of 3 running</span></li>
       <li class="tr dense sel" style="grid-template-columns: minmax(0, 1.1fr) 190px minmax(0, 1.4fr) 132px 132px">
   <span class="name"><a class="link" href="../hosting/index.html#container-inventory-summary">tracks-app-1</a><span class="mono sec">4f5c1d2e3a4b</span></span>
   <span class="why"><span class="st up">Running</span><span class="sec">3 h, healthy</span></span>
@@ -498,7 +499,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     </div>
     <ul class="table">
       <li class="tr th" style="grid-template-columns: minmax(0, 1.1fr) 190px minmax(0, 1.4fr) 132px 132px"><span>Container</span><span>State</span><span>Image</span><span>Ports</span><span></span></li>
-      <li class="tr group"><span style="color: var(--text)">tracks</span><span class="st warn">Partly running</span><span>2 of 3 running</span></li>
+      <li class="tr group"><span style="color: var(--text)"><svg class="project-chevron" aria-hidden="true" viewBox="0 0 32 32"><path d="M16 22L6 12l1.4-1.4l8.6 8.6l8.6-8.6L26 12z"/></svg>tracks</span><span class="st warn">Partly running</span><span>2 of 3 running</span></li>
       <li class="tr dense sel" style="grid-template-columns: minmax(0, 1.1fr) 190px minmax(0, 1.4fr) 132px 132px">
   <span class="name"><b style="font-weight: 500">tracks-app-1</b><span class="mono sec">4f5c1d2e3a4b</span></span>
   <span class="why"><span class="st up">Running</span><span class="sec">3 h, healthy</span></span>
@@ -679,7 +680,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
         </div>
         <div class="pane-tools"><p class="reason" id="install-reason" role="note"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 7.5v3.5M8 5h.01"/></svg><span>Anima did not test this entry: it is generated from the data of its publisher. To install it, a person confirms the digest of its image.</span></p></div>
         <div class="pane-tools"><p class="reason" role="note"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6.5 11.5h-13z"/><path d="M8 6.5v3M8 11.5h.01"/></svg><span>No person has read the settings of this entry. Read them before you install it.</span></p></div>
-        <div class="pane-tools"><span>jellyfin is a Free Software Media System that puts you in control of managing and streaming your media.</span></div>
+        <div class="pane-tools"><span>A media server for your films, series and music: it sorts them with artwork and streams them to its web page and its apps for phones and TVs. It converts a format on the fly when a player cannot play it.</span></div>
         <dl class="kv" style="padding: 0 var(--space-4) var(--space-3)">
           <dt>Tier</dt><dd>From LinuxServer.io, data of 2026-11-17. Anima did not test it.</dd>
           <dt>Reviewed</dt><dd>Not reviewed</dd>
@@ -832,7 +833,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
         </div>
         <div class="pane-tools"><p class="reason" id="install-reason" role="note"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 7.5v3.5M8 5h.01"/></svg><span>Anima did not test this entry: it is generated from the data of its publisher. To install it, a person confirms the digest of its image.</span></p></div>
         <div class="pane-tools"><p class="reason" role="note"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6.5 11.5h-13z"/><path d="M8 6.5v3M8 11.5h.01"/></svg><span>No person has read the settings of this entry. Read them before you install it.</span></p></div>
-        <div class="pane-tools"><span>The qbittorrent is a bittorrent client programmed in C++ / Qt that uses libtorrent.</span></div>
+        <div class="pane-tools"><span>A BitTorrent client that you use from a web page: add torrents and magnet links, limit the speeds and follow each download.</span></div>
         <dl class="kv" style="padding: 0 var(--space-4) var(--space-3)">
           <dt>Tier</dt><dd>From LinuxServer.io, data of 2026-11-17. Anima did not test it.</dd>
           <dt>Reviewed</dt><dd>Not reviewed</dd>
@@ -985,7 +986,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
         </div>
         <div class="pane-tools"><p class="reason" id="install-reason" role="note"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 7.5v3.5M8 5h.01"/></svg><span>A person who reaches this entry is root in its container. Only a person who is signed in to the client can install it, not an API key or an agent.</span></p></div>
         <div class="pane-tools"><p class="reason" role="note"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6.5 11.5h-13z"/><path d="M8 6.5v3M8 11.5h.01"/></svg><span>No person has read the settings of this entry. Read them before you install it.</span></p></div>
-        <div class="pane-tools"><span>code-server is VS Code running on a remote server, accessible through the browser.</span></div>
+        <div class="pane-tools"><span>The VS Code editor in your browser, with its terminal and extensions, running on this machine. Anyone who signs in can run commands in its container.</span></div>
         <dl class="kv" style="padding: 0 var(--space-4) var(--space-3)">
           <dt>Tier</dt><dd>From LinuxServer.io, data of 2026-11-17. Anima did not test it.</dd>
           <dt>Reviewed</dt><dd>Not reviewed</dd>
@@ -1119,5 +1120,14 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 
 <figcaption>Frame 6, light, 1280 px: the choice of the tier Tested by Anima, with PostgreSQL selected: a tested entry gives the reason that the install is not built.</figcaption>
 </figure>
+<section id="inventory-recovery">
+<h2>Images and networks</h2>
+<figure>
+<img src="inventory-image-320.png" width="320" alt="A long image name and its consumer wrap above and below the two sizes.">
+<img src="inventory-refresh-390.png" width="390" alt="A refresh failed, so the previous images remain visible with an explanation.">
+<img src="inventory-networks-390.png" width="390" alt="The internal network lists its containers. The second network has no members.">
+<figcaption>WebKit with synthetic inventory. At 320 px with 200% OpenDyslexic, fields stack under the image name. At 390 px, each row pairs short values and reserves the full width for container names. A failed refresh keeps the last successful read until a new one arrives.</figcaption>
+</figure>
+</section>
 </body>
 </html>

@@ -59,7 +59,15 @@
       },
       "lg": {
         "$value": "4px",
-        "$description": "Panels, dialogs: the same 4 px, no larger rounding (UR-7 D8)"
+        "$description": "Compact panels and dialogs (UR-7 D8)"
+      },
+      "control": {
+        "$value": "8px",
+        "$description": "Inset controls and navigation selections"
+      },
+      "panel": {
+        "$value": "12px",
+        "$description": "Grouped preferences, notices and raised surfaces"
       },
       "pill": {
         "$value": "999px",

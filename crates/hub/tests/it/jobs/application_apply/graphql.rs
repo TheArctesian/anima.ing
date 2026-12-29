@@ -156,9 +156,8 @@ async fn h176_the_advertisement_follows_the_hub_switch_and_not_the_build_switch(
 }
 
 /// H228: a fresh claim that names `application_apply` is not advertised when it fails a hosting
-/// condition: `applications` off or no kind `host` (K10 Section 4), or an `os` that is not
-/// Linux. The Hub takes container work only from Linux claims until H62, and it reads the OS of
-/// the claim, not `device.os`.
+/// condition: `applications` off or no kind `host` (K10 Section 4), or an `os` that is
+/// neither Linux nor macOS (H62). The Hub reads the OS of the claim, not `device.os`.
 #[sqlx::test(
     migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
@@ -172,9 +171,8 @@ async fn h228_a_claim_that_fails_a_hosting_condition_is_not_advertised(pool: PgP
     off["applications"] = json!("off");
     let mut no_host = on.clone();
     no_host["kinds"] = json!([]);
-    let mut from_mac = hosting(MAC_OFFICE_1, &json!([]));
-    from_mac["os"] = json!("macos");
-    from_mac["architecture"] = json!("aarch64");
+    let mut other = hosting(MAC_OFFICE_1, &json!([]));
+    other["os"] = json!("windows");
     let only_linux = json!([{ "id": PVE_01 }]);
 
     assert_eq!(work.claim(&linux, &on).await.0, StatusCode::NO_CONTENT);
@@ -195,11 +193,11 @@ async fn h228_a_claim_that_fails_a_hosting_condition_is_not_advertised(pool: PgP
     );
 
     assert_eq!(work.claim(&linux, &on).await.0, StatusCode::NO_CONTENT);
-    assert_eq!(work.claim(&mac, &from_mac).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(work.claim(&mac, &other).await.0, StatusCode::NO_CONTENT);
     assert_eq!(
         targets(&work).await,
         only_linux,
-        "a fresh claim whose os is macos is not advertised"
+        "a fresh claim whose os is windows is not advertised"
     );
 }
 
@@ -209,4 +207,54 @@ async fn targets(work: &Work) -> serde_json::Value {
         .operate("{ applicationApplyTargets { id } }", json!({}))
         .await;
     answer["data"]["applicationApplyTargets"].clone()
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn h349_only_linked_cli_sessions_can_apply_and_remove(pool: PgPool) {
+    let work = Work::new(&pool).await;
+    let issued = work
+        .daemons
+        .operate(
+            "mutation { issueCommandLineToken(computer: \"compose-fixture\") { token } }",
+            json!({}),
+        )
+        .await;
+    let token = issued["data"]["issueCommandLineToken"]["token"]
+        .as_str()
+        .unwrap();
+    let apply = "mutation($input: ApplicationApplyInput!) { queueApplicationApply(input:$input) { applicationId } }";
+    let remove =
+        "mutation($input: ApplicationRemoveInput!) { queueApplicationRemove(input:$input) { id } }";
+    let daemon = work.daemons.token_for(PVE_01).await;
+    assert_eq!(
+        work.claim(&daemon, &hosting(PVE_01, &json!([]))).await.0,
+        StatusCode::NO_CONTENT
+    );
+    let files =
+        json!({"input":{"deviceId":PVE_01,"composeFile":COMPOSE,"environmentFile":ENVIRONMENT}});
+    let answer = work
+        .daemons
+        .graphql(Some(token), apply, files.clone())
+        .await;
+    let app = answer["data"]["queueApplicationApply"]["applicationId"]
+        .as_str()
+        .unwrap_or_else(|| panic!("apply failed: {answer}"));
+    let removal = json!({"input":{"applicationId":app}});
+    let result = work
+        .daemons
+        .graphql(Some(token), remove, removal.clone())
+        .await;
+    assert!(
+        result["data"]["queueApplicationRemove"]["id"].is_string(),
+        "{result}"
+    );
+    sqlx::query("UPDATE access.api_tokens SET parent_id = NULL, expires_at = NULL WHERE kind = 'command_line' AND computer = 'compose-fixture'")
+        .execute(&pool).await.unwrap();
+    for (query, input) in [(apply, files), (remove, removal)] {
+        let denied = work.daemons.graphql(Some(token), query, input).await;
+        assert_eq!(denied["errors"][0]["extensions"]["code"], "FORBIDDEN");
+    }
 }

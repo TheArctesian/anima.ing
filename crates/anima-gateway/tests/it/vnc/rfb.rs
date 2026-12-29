@@ -21,6 +21,23 @@ pub(crate) fn header(area: Area, encoding: i32) -> Vec<u8> {
     bytes
 }
 
+/// `EndOfContinuousUpdates`: the device can send each change without a request (rfbproto).
+pub(crate) fn end_of_continuous_updates() -> Vec<u8> {
+    vec![150]
+}
+
+/// A `ServerFence` with `flags` and `payload` (rfbproto, "Fence").
+pub(crate) fn fence(flags: u32, payload: &[u8]) -> Vec<u8> {
+    let length = u8::try_from(payload.len()).expect("a short payload");
+    [
+        vec![248, 0, 0, 0],
+        flags.to_be_bytes().to_vec(),
+        vec![length],
+        payload.to_vec(),
+    ]
+    .concat()
+}
+
 pub(crate) fn update(rects: &[Vec<u8>]) -> Vec<u8> {
     let mut bytes = vec![0, 0];
     bytes.extend_from_slice(&two(rects.len()));

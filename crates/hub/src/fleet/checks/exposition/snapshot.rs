@@ -6,7 +6,10 @@ use std::collections::HashMap;
 use chrono::{DateTime, Utc};
 use sqlx::PgPool;
 
-use super::model::{CheckSample, DeviceLabels, DeviceSample, Snapshot, WINDOWS};
+use super::{
+    link,
+    model::{CheckSample, DeviceLabels, DeviceSample, LinkCounts, Snapshot, WINDOWS},
+};
 use crate::{
     fleet::{
         checks::{Check, Error, from_devices, status, store, uptime},
@@ -28,11 +31,16 @@ struct Reads {
 }
 
 /// Uptime comes from the aggregate tables only (CHK-011). The reads share no transaction, so a
-/// write between two of them can show in one and not the other until the next build.
+/// write between two of them can show in one and not the other until the next build. A link
+/// that cannot be read gives no link samples and fails nothing else (LNK-019).
 ///
 /// # Errors
 /// `Database`, `Devices`, `Maintenance` or `Unreadable` when a read fails.
-pub(super) async fn take(db: &PgPool, now: DateTime<Utc>) -> Result<Snapshot, Error> {
+pub(super) async fn take(
+    db: &PgPool,
+    now: DateTime<Utc>,
+    link: Option<&LinkCounts>,
+) -> Result<Snapshot, Error> {
     let devices = devices::list(db).await.map_err(from_devices)?;
     let ids: Vec<DeviceId> = devices.iter().map(|device| device.id).collect();
     let active = maintenance::active_targets(db, now)
@@ -67,10 +75,14 @@ pub(super) async fn take(db: &PgPool, now: DateTime<Utc>) -> Result<Snapshot, Er
     };
     let shown =
         status::with_reporters(db, (&ids, &reads.devices), &reads.standings, &reads.active).await?;
-    Ok(assemble(&reads, &shown))
+    let mut snapshot = assemble(&reads, &shown);
+    if let Some(counts) = link {
+        snapshot.links = link::read(counts, &reads.devices).await;
+    }
+    Ok(snapshot)
 }
 
-fn labels(device: &Device) -> DeviceLabels {
+pub(super) fn labels(device: &Device) -> DeviceLabels {
     DeviceLabels {
         id: device.id,
         name: device.name.clone(),
@@ -116,6 +128,7 @@ fn assemble(reads: &Reads, shown: &HashMap<DeviceId, Status>) -> Snapshot {
     Snapshot {
         checks: checks.into_iter().map(|(_, sample)| sample).collect(),
         devices,
+        links: Vec::new(),
     }
 }
 

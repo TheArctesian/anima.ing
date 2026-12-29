@@ -57,6 +57,16 @@ export function snoozeItems(now: Date, time: (at: Date) => string, weekday: (at:
   return [...presets, { kind: 'line' }, choice('snooze-custom', 'Custom…', false)];
 }
 
+/** Settle and Snooze of one row, or their way back. */
+export function markChoices(item: InboxRow, able: Pick<Able, 'marks' | 'settled' | 'snoozed'>, snooze: readonly MenuEntry[]): readonly MenuEntry[] {
+  return [
+    able.settled ? choice('unsettle', 'Un-settle thread', !able.marks, { icon: 'undo-2' }) : choice('settle', 'Settle thread', !able.marks, { icon: 'circle-check' }),
+    able.snoozed
+      ? choice('wake', 'Wake thread', !able.marks, { icon: 'clock' })
+      : choice('snooze', 'Snooze', !able.marks || item.state === 'asks', { icon: 'clock', items: snooze }),
+  ];
+}
+
 /** The menu of one row, with the snooze submenu built from `snooze`. */
 export function rowMenu(item: InboxRow, able: Able, snooze: readonly MenuEntry[]): readonly MenuEntry[] {
   const { row } = item;
@@ -64,10 +74,7 @@ export function rowMenu(item: InboxRow, able: Able, snooze: readonly MenuEntry[]
   const entries: MenuEntry[] = [
 
     row.pinned ? choice('unpin', 'Unpin thread', off, { icon: 'pin-off' }) : choice('pin', 'Pin thread', off, { icon: 'pin' }),
-    able.settled ? choice('unsettle', 'Un-settle thread', !able.marks, { icon: 'undo-2' }) : choice('settle', 'Settle thread', !able.marks, { icon: 'circle-check' }),
-    able.snoozed
-      ? choice('wake', 'Wake thread', !able.marks, { icon: 'clock' })
-      : choice('snooze', 'Snooze', !able.marks || item.state === 'asks', { icon: 'clock', items: snooze }),
+    ...markChoices(item, able, snooze),
   ];
   if (!able.marks) entries.push({ kind: 'group', label: able.why, reason: true });
   entries.push({ kind: 'line' }, choice('rename', 'Rename thread', off, { icon: 'pencil', shortcut: 'F2' }));

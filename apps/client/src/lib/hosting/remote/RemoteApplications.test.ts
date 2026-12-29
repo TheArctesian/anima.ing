@@ -83,3 +83,34 @@ it('starts and stops the bundled Alpine worker without installing an application
     target.remove();
   }
 });
+
+it('refreshes a populated list, clears stale targets and recovers from a rejected read', async () => {
+  const device = { key: 'phone', name: 'Galaxy', fingerprint: 'abcd', address: 'fd00::1', path: 'DIRECT', relay: null, expiresAt: null, streams: 0 };
+  const devices = vi.fn().mockResolvedValue({ ok: true, value: [device] });
+  const command = vi.fn();
+  const target = document.createElement('div');
+  document.body.append(target);
+  const app = mount(RemoteApplications, { target, props: { api: { devices, command }, catalogue: true } });
+  const refresh = () => [...target.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Refresh devices')?.click();
+  try {
+    target.querySelector('summary')?.click();
+    await vi.waitFor(() => expect(target.querySelector('select')).toBeTruthy());
+    const select = target.querySelector('select');
+    if (!select) throw new Error('Missing device list');
+    select.value = 'phone';
+    select.dispatchEvent(new Event('change'));
+    flushSync();
+    devices.mockRejectedValueOnce(new Error('private transport error'));
+    refresh();
+    await vi.waitFor(() => expect(target.textContent).toContain('Check Link in Settings'));
+    expect(target.textContent).not.toContain('private transport error');
+    expect(target.querySelector('select')).toBeNull();
+    refresh();
+    await vi.waitFor(() => expect(target.querySelector('select')?.value).toBe(''));
+    expect(target.textContent).not.toContain('Check Link in Settings');
+    expect(command).not.toHaveBeenCalled();
+  } finally {
+    await unmount(app);
+    target.remove();
+  }
+});

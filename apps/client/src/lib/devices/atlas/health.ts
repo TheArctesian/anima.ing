@@ -1,3 +1,4 @@
+import { raisedWarnings } from '../actions/actions';
 import type { CardDevice } from '../api';
 
 type DeviceHealth = Pick<CardDevice, 'status' | 'accessWarnings'>;
@@ -8,7 +9,7 @@ function healthOf(device: DeviceHealth): Health {
   if (device.status === 'DOWN') return 'down';
   if (device.status === 'MAINTENANCE') return 'maintenance';
   if (device.status === 'UNKNOWN') return 'unknown';
-  return device.status === 'DEGRADED' || device.accessWarnings.length > 0 ? 'warning' : 'up';
+  return device.status === 'DEGRADED' || raisedWarnings(device.accessWarnings).length > 0 ? 'warning' : 'up';
 }
 
 export function healthCounts(devices: readonly (DeviceHealth | undefined)[]) {

@@ -1,3 +1,5 @@
+use std::sync::atomic::Ordering;
+
 mod sharing;
 use sharing::permitted_now;
 pub(crate) use sharing::{enabled, workspace};
@@ -58,6 +60,7 @@ pub(super) async fn publish(
     for row in rows
         .iter()
         .filter(|row| permitted.binary_search(&row.runner_id).is_ok())
+        .filter(|row| row.program != super::GROK || target.keeps_grok.load(Ordering::Relaxed))
     {
         if let Some(folder) = root.as_ref()
             && !scan.in_scope(row.runner_id, folder)

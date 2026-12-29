@@ -17,7 +17,7 @@ use super::{
 use crate::fleet::{
     credentials,
     devices::{self, Device},
-    sessions::{self, PendingTicket, Protocol, end::Cause},
+    sessions::{self, Command, PendingTicket, Protocol, end::Cause},
     ssh::{self, Observer, SshError, Target},
     trust,
 };
@@ -30,6 +30,7 @@ const CHANNEL_BUFFER: usize = 4;
 pub(super) struct SignedIn {
     pub(super) handle: Handle<Observer>,
     pub(super) channel: Channel<Msg>,
+    pub(super) command: Option<Command>,
 }
 
 pub(super) enum Opening {
@@ -155,7 +156,11 @@ async fn opened(terminal: &Terminal, ticket: &PendingTicket) -> Result<Opening, 
         .channel_open_session()
         .await
         .map_err(|_| NotOpened::Lost)?;
-    Ok(Opening::SignedIn(SignedIn { handle, channel }))
+    Ok(Opening::SignedIn(SignedIn {
+        handle,
+        channel,
+        command: ticket.command.clone(),
+    }))
 }
 
 /// The credential opens only for the host the connection went to (SEC-011).

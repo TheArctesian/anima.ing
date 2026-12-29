@@ -51,10 +51,12 @@ const rowCount = () => document.querySelectorAll('tbody tr:not(.group):not(.adop
 it('HSE-008 HOST-019: the tab shows the one list narrowed to the device, a row for each Compose project with its state, and its containers below it', async () => {
   await open();
   expect(text('tr.group th')).toEqual(['nas · 3 items Up 3 of 4 running']);
+  expect(button('ai')?.getAttribute('aria-expanded')).toBe('true');
+  expect(button('tracks')?.getAttribute('aria-expanded')).toBe('true');
   expect(text('tbody th[scope="row"]')).toEqual([
-    '▾ ai Not managed Compose project · 1 container',
+    'ai Not managed Compose project · 1 container',
     'ollama Container of ai',
-    'T ▾ tracks Not managed Compose project · 2 containers',
+    'T tracks Not managed Compose project · 2 containers',
     'tracks-app-1 Container of tracks',
     'tracks-worker-1 Container of tracks',
     'R recorder Not managed example/recorder:1.0',

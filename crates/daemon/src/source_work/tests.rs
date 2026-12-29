@@ -67,11 +67,11 @@ fn a_reopened_private_link_journal_keeps_the_first_hub_and_attempt() {
     let changed = format!("link:sha256:{}", "b".repeat(64));
     let job = job();
     let mut owner =
-        Coordinator::open_link(&home, device, LinkIdentity::parse(first.clone()).unwrap()).unwrap();
+        Coordinator::open_link(&home, device, LinkIdentity::parse(&first).unwrap()).unwrap();
     let entry = owner.journal.reserve(device, &first, &job).unwrap();
     drop(owner);
     let recovered =
-        Coordinator::open_link(&home, device, LinkIdentity::parse(changed).unwrap()).unwrap();
+        Coordinator::open_link(&home, device, LinkIdentity::parse(&changed).unwrap()).unwrap();
     assert_eq!(recovered.owned(entry.execution).unwrap().origin, first);
     assert_eq!(
         recovered.holds().unwrap(),

@@ -1,7 +1,7 @@
 //! Text output for Catalogue plans. JSON retains the individual observation states.
 
 use super::{
-    Observation, Plan, PortOverlap, catalogue_plan_recipe::CatalogueInstallRefusal,
+    InstallForm, Observation, Plan, PortOverlap, catalogue_plan_recipe::CatalogueInstallRefusal,
     setup_has_a_step,
 };
 use crate::output::Table;
@@ -83,6 +83,7 @@ pub(super) fn table(report: &Plan) -> Table {
             }
         }),
     );
+    table.pair("Compose file", report.install_form.show(form_summary));
     declared_requirements(&mut table, report);
     table.pair(
         "Docker published-port overlap",
@@ -105,6 +106,15 @@ pub(super) fn table(report: &Plan) -> Table {
     table.pair("Default request", default_request(report));
     table.pair("Scope", report.scope);
     table
+}
+
+/// The reason of `compose.yaml` starts with its name; a GPU form gets its file in front.
+fn form_summary(form: &InstallForm) -> String {
+    if form.backend.is_some() {
+        format!("{} · {}", form.file, form.reason)
+    } else {
+        form.reason.clone()
+    }
 }
 
 fn default_request(report: &Plan) -> &str {

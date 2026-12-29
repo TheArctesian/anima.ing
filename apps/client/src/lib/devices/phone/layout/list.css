@@ -1,0 +1,330 @@
+@import './search.css';
+
+.phone-devices-head h1 {
+  position: absolute;
+  inline-size: var(--border-thin);
+  block-size: var(--border-thin);
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.phone-devices-head .tally {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+  margin-block-start: var(--border-focus);
+}
+
+.phone-devices-head .tally button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--target-min-touch);
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  text-align: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-tertiary);
+  font: inherit;
+  font-size: var(--text-lg);
+  cursor: pointer;
+}
+
+/* Let long status names wrap inside their own target as the text grows. */
+@container (width < 16rem) {
+  .phone-devices-head .phone-search {
+    padding-inline: var(--space-2);
+    gap: var(--space-1);
+  }
+
+  .phone-devices-head .tally button {
+    gap: var(--space-1);
+    line-height: var(--leading-tight);
+  }
+}
+
+@container (width < 12rem) {
+  /* At large text sizes borrow the outer gutter before clipping the search field. */
+  .phone-devices-head .device-actions:has(.requests) {
+    margin-inline: min(0px, calc(4vw - var(--space-5)));
+    gap: var(--space-1);
+  }
+
+  .phone-devices-head .search-icon { display: none; }
+
+  .phone-devices-head .phone-search {
+    padding-inline: var(--space-1);
+  }
+
+  .phone-devices-head .tally button {
+    inline-size: 100%;
+    line-height: var(--leading-relaxed);
+    padding-block: var(--border-focus);
+    font-size: var(--text-md);
+  }
+}
+
+.phone-devices-head .tally button[aria-pressed="true"] {
+  color: var(--text);
+}
+
+.phone-devices-head .tally b {
+  color: var(--text);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.phone-devices-head .dot,
+.phone-devices .dot {
+  flex: none;
+  inline-size: var(--space-2);
+  block-size: var(--space-2);
+  border-radius: 50%;
+  background: var(--status-unknown);
+}
+
+.phone-devices-head .dot.up,
+.phone-devices .dot.up {
+  background: var(--status-up);
+}
+
+.phone-devices-head .dot.down {
+  background: var(--status-down);
+}
+
+.phone-devices-head .dot.degraded {
+  background: var(--status-degraded);
+}
+
+.phone-devices-head .dot.maintenance {
+  background: var(--status-maintenance);
+}
+
+.phone-devices .group {
+  display: flex;
+  align-items: flex-end;
+  box-sizing: border-box;
+  block-size: var(--space-10);
+  margin: 0;
+  padding-block-end: var(--space-2);
+  border-block-end: var(--border-thin) solid var(--border-subtle);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-small);
+}
+
+/* Let the group label set the height so the filtered shortcuts stay above the keyboard. */
+:root[data-keyboard] .phone-devices .group {
+  block-size: auto;
+  padding-block-end: var(--space-1);
+}
+
+.phone-devices .group .count {
+  margin-inline-start: var(--space-2);
+  color: var(--text-quiet);
+  letter-spacing: 0;
+}
+
+/* A row runs to the edges of the screen, over the page's gutter. */
+.phone-devices .dev {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  min-block-size: calc(var(--space-16) + var(--space-1));
+  margin-inline: calc(var(--page-gutter) * -1);
+  padding: var(--space-2) var(--page-gutter);
+  border-block-end: var(--border-thin) solid var(--border-subtle);
+}
+
+/* A row that needs a look has an edge of its status colour and a wash of it that fades out by 60 % of the row. */
+.phone-devices .dev[data-edge] {
+  background: linear-gradient(90deg, var(--status-down-wash), transparent 60%);
+  box-shadow: inset var(--border-focus) 0 0 var(--status-down);
+}
+
+.phone-devices .dev[data-edge="degraded"] {
+  background: linear-gradient(90deg, var(--status-degraded-wash), transparent 60%);
+  box-shadow: inset var(--border-focus) 0 0 var(--status-degraded);
+}
+
+.phone-devices .dev[data-edge="unknown"],
+.phone-devices .dev[data-edge="maintenance"] {
+  background: none;
+  box-shadow: inset var(--border-focus) 0 0 var(--status-unknown);
+}
+
+.phone-devices .what {
+  display: grid;
+  flex: 1 1 11rem;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.phone-devices .identity,
+.phone-devices .condition {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.phone-devices .name {
+  overflow: hidden;
+  font-size: var(--text-lg);
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.phone-devices .line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.phone-devices .line:has(.dot) {
+  flex-wrap: nowrap;
+}
+
+.phone-devices .uptime {
+  font-variant-numeric: tabular-nums;
+}
+
+.phone-devices .period {
+  color: var(--text-tertiary);
+}
+
+.phone-devices .why {
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.phone-devices .badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  block-size: calc(var(--space-5) + var(--border-focus));
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+
+.phone-devices .badge.down {
+  background: var(--status-down-tint);
+  color: var(--status-down-text);
+}
+
+.phone-devices .badge.degraded {
+  background: var(--status-degraded-tint);
+  color: var(--status-degraded-text);
+}
+
+.phone-devices .actions.row {
+  margin-inline-start: auto;
+  flex-wrap: wrap;
+  max-inline-size: 100%;
+  justify-content: end;
+}
+
+.phone-devices .actions:empty {
+  display: none;
+}
+
+.phone-devices .device-action.icon-only {
+  inline-size: max(var(--target-min-touch), var(--control-md));
+  min-block-size: max(var(--target-min-touch), var(--control-md));
+}
+
+.phone-devices .device-action.icon-only .icon {
+  inline-size: var(--icon-lg);
+  block-size: var(--icon-lg);
+}
+
+.phone-devices .device-action.icon-only:active {
+  background: var(--accent-tint);
+}
+
+.phone-devices .what:focus-visible,
+.phone-devices-head button:focus-visible {
+  outline: var(--border-focus) solid var(--focus-ring);
+  outline-offset: var(--border-focus);
+}
+
+.phone-devices {
+  container-type: inline-size;
+}
+
+/* Keep the device, readings and connection action separate when text is enlarged. */
+@container (width < 16rem) {
+  .phone-devices .dev {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .phone-devices .identity {
+    display: contents;
+  }
+
+  .phone-devices .identity > :not(.name) {
+    grid-column: 1 / -1;
+  }
+
+  .phone-devices .identity > .name,
+  .phone-devices .condition > .why {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  /* At large text sizes, put the shortcuts after the device status, before the meter rows. */
+  .phone-devices .dev:has(.meters):has(.actions:not(:empty)) {
+    row-gap: var(--space-1);
+  }
+
+  .phone-devices .dev:has(.meters):has(.actions:not(:empty)) .what {
+    grid-column: 1;
+    grid-row: 1 / span 4;
+    grid-template-rows: subgrid;
+    row-gap: inherit;
+  }
+
+  .phone-devices .dev:has(.actions:not(:empty)) .identity > .meters {
+    grid-row: 4;
+  }
+
+  .phone-devices .dev:has(.meters) .actions.row {
+    grid-column: 1;
+    grid-row: 3;
+    justify-content: space-evenly;
+    margin-inline-start: 0;
+  }
+}
+
+/* In short landscape views a stacked shortcut can scroll its computer name offscreen. */
+@media (orientation: landscape) {
+  @container (12rem <= width < 16rem) {
+    .phone-devices .dev:has(.device-action:only-child):not(:has(.meters)) {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
+    }
+  }
+}

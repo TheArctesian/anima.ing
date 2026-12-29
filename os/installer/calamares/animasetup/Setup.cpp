@@ -31,7 +31,9 @@ Setup::Setup(QObject* parent) : Calamares::ViewStep(parent) {
 QString Setup::prettyName() const { return mode; }
 bool Setup::isNextEnabled() const {
     if (mode == "Ready") return false;
-    if (mode == "Storage") return systemDisk && systemDisk->currentIndex() > 0;
+    if (mode == "Storage") {
+        return systemDisk && systemDisk->currentIndex() > 0 && selectionWarning && selectionWarning->text().isEmpty();
+    }
     if (mode == "Review") {
         const auto selected = Calamares::JobQueue::instance()->globalStorage()->value("animaSelectedDisks").toList();
         return confirmation && confirmation->isEnabled() && confirmation->isChecked() && selected == reviewSelection;
@@ -80,7 +82,7 @@ void Setup::onActivate() {
     if (mode == "Review") { refreshReview(); markErase(page, true); }
     if (mode == "Ready" && failed) {
         for (auto* label : page->findChildren<QLabel*>())
-            label->setText(label->objectName() == "animaHeading" ? "Installation failed" : "Open recovery, or press Ctrl+Alt+F2 for diagnostics. The selected disks may be partly written, so do not use this computer as installed.");
+            label->setText(label->objectName() == "animaHeading" ? "Installation failed" : "Keep the USB connected. Restart and choose the USB in the UEFI boot menu. Review all drives before retrying. For diagnostics, press Ctrl+Alt+F2 and run journalctl -b -t anima-install.");
     }
     emit nextStatusChanged(isNextEnabled());
 }

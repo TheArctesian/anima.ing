@@ -38,10 +38,12 @@ async fn set_limit(pool: &PgPool, device: &str, limit: Option<i32>) {
         .unwrap();
 }
 
-/// Asserts the response is the limit's refusal: CONFLICT with K4's text, nothing else.
+/// Asserts the response is the limit's refusal: CONFLICT with K4's text and the reason that lets a client try again
+/// after a drop (RA-054), nothing else.
 fn assert_limit_reached(response: &Response) {
     let error = error_json(response);
     assert_eq!(error["extensions"]["code"], "CONFLICT", "{error}");
+    assert_eq!(error["extensions"]["reason"], "SESSION_LIMIT", "{error}");
     assert_eq!(error["message"], LIMIT_REACHED, "{error}");
 }
 

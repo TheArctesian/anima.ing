@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import { untrack } from 'svelte';
   import { nextFocus } from '$lib/sessions/strip/tablist';
   import Icon from '$lib/icons/Icon.svelte';
@@ -139,7 +140,7 @@
       }}
       {@attach press(preference)}
       >{#if tab.icon !== undefined}<Icon name={tab.icon} size="sm" />{/if}<span class="word" data-word={tab.label}>{tab.label}</span
-      >{#if tab.count !== undefined}<span class="count">{tab.count}</span>{/if}</button
+      >{#if tab.count !== undefined}<span class="count"><Odometer value={tab.count} /></span>{/if}</button
     >
   {/each}
   <span class="indicator" bind:this={indicator} aria-hidden="true"></span>

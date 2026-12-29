@@ -7,8 +7,12 @@ set -eu
 
 APP=${1:?give the path of the application}
 TEAM=${2:?give the Team ID}
-# No program has an entitlement; the two of Manage applications run as root or as the user (H33).
+# No program here has an entitlement; the two of Manage applications run as root or as the user (H33).
 PROGRAMS="anima anima-applications anima-daemon anima-database anima-desktop anima-gateway anima-hosting-settings anima-hub anima-link anima-local-hub"
+
+# The one program with a right: the microphone, and nothing else (VOC-041).
+MICROPHONE="$APP/Contents/Resources/microphone/AnimaMicrophone.app"
+MICROPHONE_RIGHTS='<plistversion="1.0"><dict><key>com.apple.security.device.audio-input</key><true/></dict></plist>'
 
 fail() { echo "check-mach-o: $1" >&2; exit 1; }
 
@@ -33,6 +37,15 @@ check_arch() {
     stamp=$(echo "$shown" | sed -n 's/^Timestamp=//p' | tr -d ' ')
     [ -n "$stamp" ] && [ "$stamp" != none ] || fail "$1 ($2) has no secure timestamp"
     rights=$(codesign -d --entitlements - --xml --arch "$2" "$1" 2>/dev/null | tr -d ' \t\r\n')
+    if [ "$1" = "$MICROPHONE/Contents/MacOS/anima-microphone" ]; then
+        echo "$shown" | grep -qx 'Identifier=ing.anima.microphone' || fail "$1 ($2) has a different identifier"
+        case "$rights" in
+        '<?xml'*"$MICROPHONE_RIGHTS") ;;
+        *) fail "$1 ($2) has not exactly the microphone entitlement" ;;
+        esac
+        [ "$(echo "$rights" | grep -o '<key>' | wc -l | tr -d ' ')" = 1 ] || fail "$1 ($2) has a second entitlement"
+        return 0
+    fi
     case "$rights" in
     '' | '<?xml'*'<plistversion="1.0"><dict></dict></plist>' | '<?xml'*'<plistversion="1.0"><dict/></plist>') ;;
     *) fail "$1 ($2) has an entitlement" ;;
@@ -52,6 +65,9 @@ found=$(ls -A "$APP/Contents/MacOS" | sort | tr '\n' ' ')
 [ "$found" = "$PROGRAMS " ] || fail "Contents/MacOS holds '$found', not exactly '$PROGRAMS'"
 codesign --verify --deep --strict "$APP" || fail "codesign does not accept $APP"
 
+[ -f "$MICROPHONE/Contents/MacOS/anima-microphone" ] || fail "the microphone program is missing"
+codesign --verify --strict "-R=$REQUIREMENT" "$MICROPHONE" || fail "$MICROPHONE has no Developer ID signature of $TEAM"
+
 count=0
 list=$(mktemp)
 trap 'rm -f "$list"' EXIT
@@ -62,5 +78,5 @@ while IFS= read -r file; do
         count=$((count + 1))
     fi
 done <"$list"
-[ "$count" -ge 10 ] || fail "only $count Mach-O files were found"
+[ "$count" -ge 11 ] || fail "only $count Mach-O files were found"
 echo "check-mach-o: $count Mach-O files of $APP pass"

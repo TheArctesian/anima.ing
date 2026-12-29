@@ -42,7 +42,7 @@ async function openThread(page: Page): Promise<void> {
   await page.goto(`${HUB_ORIGIN}/code`);
   const menu = page.getByRole('button', { name: /Toggle the thread list/u });
   if (await menu.getAttribute('aria-pressed') !== 'true') await menu.click();
-  await page.getByRole('button', { name: /^Pinned.*Markdown acceptance Codex/u }).click();
+  await page.getByRole('button', { name: /^Codex Pinned\. Markdown acceptance/u }).click();
   await expect(page.getByText(PROMPT, { exact: true })).toBeVisible();
 }
 

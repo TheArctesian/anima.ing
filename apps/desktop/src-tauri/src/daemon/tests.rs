@@ -160,6 +160,24 @@ fn met_019_one_install_runs_at_a_time() {
     assert!(installing.claim().is_ok());
 }
 
+#[cfg(unix)]
+#[test]
+fn h32_the_setup_of_hosting_blocks_no_install_and_starts_during_none() {
+    let installing = Installing::default();
+    let hosting = installing.claim_hosting().expect("free");
+    assert_eq!(installing.claim_hosting().err(), Some(DaemonError::Busy));
+    let install = installing
+        .claim()
+        .expect("free during the setup of hosting");
+    drop(hosting);
+    assert!(installing.busy());
+    assert_eq!(installing.claim_hosting().err(), Some(DaemonError::Busy));
+    drop(install);
+    assert!(!installing.busy());
+    let _hosting = installing.claim_hosting().expect("free again");
+    assert!(installing.busy(), "the exit waits for it");
+}
+
 #[test]
 fn met_019_the_untrusted_message_names_the_group_the_acl_and_the_fix() {
     let text = DaemonError::Untrusted.to_string();

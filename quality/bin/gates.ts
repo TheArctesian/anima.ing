@@ -13,7 +13,7 @@ import { REPO_ROOT } from "../src/repository.ts";
 import { changed } from "../src/merge/carry.ts";
 import { LEFT_OUT, windowsLintArgv } from "../src/gates/windows-lint.ts";
 
-const USAGE = "usage: bun quality/bin/gates.ts [--fast [--whole] | --changed] [--group rust,go,bun,quality] [--gate name,name] [--keep-going]";
+const USAGE = "usage: bun quality/bin/gates.ts [--fast [--whole] | --changed] [--group rust,go,bun,browsers,quality] [--gate name,name] [--keep-going]";
 let leftOut: string | undefined;
 
 function option(name: string): string | undefined {

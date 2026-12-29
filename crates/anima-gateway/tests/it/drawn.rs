@@ -1,4 +1,6 @@
-//! A test client that draws Guacamole instructions as guacamole-common-js does.
+//! A test client that draws Guacamole instructions as guacamole-common-js does, and video as Anima's client does.
+
+mod video;
 
 use base64::Engine as _;
 use guac_protocol::{Decoder, Instruction, encode};
@@ -8,6 +10,8 @@ const BYTES_PER_PIXEL: usize = 3;
 const SCREEN: &str = "0";
 /// The channel mask guacd sends with opaque drawing (`GUAC_COMP_OVER`).
 const OVER: &str = "14";
+/// The stream of the access units (K4 Section 4).
+const VIDEO_STREAM: &str = "2";
 
 #[derive(Default)]
 pub(crate) struct Drawn {
@@ -19,8 +23,11 @@ pub(crate) struct Drawn {
     pub(crate) images: Vec<String>,
     /// The timestamps of the `sync` instructions.
     pub(crate) synced: Vec<String>,
+    /// The round trip and the processing lag of each `lag` report, in ms (RA-067).
+    pub(crate) lags: Vec<[usize; 2]>,
     rect: Option<[usize; 4]>,
     stream: Option<(String, [usize; 2], Vec<u8>)>,
+    video: Option<video::Decoding>,
 }
 
 fn numbers<const N: usize>(args: &[String]) -> [usize; N] {
@@ -40,6 +47,7 @@ impl Drawn {
         Self {
             width: self.width,
             rgb: self.rgb,
+            video: self.video,
             ..Self::default()
         }
     }
@@ -90,6 +98,8 @@ impl Drawn {
                 self.images.push(args[3].clone());
                 self.stream = Some((args[3].clone(), numbers(&args[4..6]), Vec::new()));
             }
+            "video" | "areas" => self.draw_video(opcode, args),
+            "blob" if args[0] == VIDEO_STREAM => self.draw_video(opcode, args),
             "blob" => {
                 let bytes = base64::engine::general_purpose::STANDARD.decode(&args[1]);
                 let stream = self.stream.as_mut().expect("a blob inside an image");
@@ -101,7 +111,27 @@ impl Drawn {
                 self.paint([x, y, width, height], &pixels);
             }
             "sync" => self.synced.push(args[0].clone()),
+            "lag" => self.lags.push(numbers(args)),
             other => panic!("the client does not draw `{other}`"),
+        }
+    }
+
+    fn draw_video(&mut self, opcode: &str, args: &[String]) {
+        if opcode == "video" {
+            assert_eq!(args, [VIDEO_STREAM, SCREEN, "video/h264"]);
+            self.video = Some(video::Decoding::new());
+            return;
+        }
+        let video = self.video.as_mut().expect("`video` comes first");
+        if opcode == "blob" {
+            let bytes = base64::engine::general_purpose::STANDARD.decode(&args[1]);
+            video.receive(&bytes.expect("base64"));
+            return;
+        }
+        let areas: Vec<_> = args[1..].chunks(4).map(numbers).collect();
+        let shown = video.shown(args[0] == "1", &areas);
+        for (area, pixels) in areas.into_iter().zip(shown) {
+            self.paint(area, &pixels);
         }
     }
 

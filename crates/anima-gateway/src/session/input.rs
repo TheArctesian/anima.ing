@@ -4,6 +4,8 @@
 use base64::Engine as _;
 use guac_protocol::Instruction;
 
+use crate::frames::Preset;
+
 const LONGEST_PASTE: usize = 1 << 18;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -23,6 +25,10 @@ pub(super) enum Input {
     Drawn(String),
     Display(Option<u32>),
     View(usize, usize),
+    /// The client switched the quality preset (RA-069).
+    Preset(Preset),
+    /// The client cannot decode the video that it asked for (DRS-004).
+    NoVideo,
     Disconnect,
     Nothing,
 }
@@ -57,6 +63,13 @@ impl Clipboard {
                 (Some(width), Some(height)) => Input::View(width as usize, height as usize),
                 _ => Input::Nothing,
             },
+            "preset" => match args.as_slice() {
+                [name] if !name.is_empty() => {
+                    Preset::named(name).map_or(Input::Nothing, Input::Preset)
+                }
+                _ => Input::Nothing,
+            },
+            "video" if args.len() == 1 && args[0] == "off" => Input::NoVideo,
             "disconnect" => Input::Disconnect,
             "clipboard" => {
                 let text = args.get(1).is_some_and(|mimetype| mimetype == "text/plain");

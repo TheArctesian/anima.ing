@@ -106,6 +106,17 @@ fn read_at_most(path: &Path, limit: usize) -> Result<Vec<u8>, ReleaseError> {
     Ok(bytes)
 }
 
+/// The program that the record of `folder` must name: the daemon, or the applications program for
+/// a folder of the programs that host applications.
+fn expected_program(folder: &Path) -> Program {
+    let daemon = !folder.join(Program::Applications.name()).exists();
+    if daemon {
+        Program::Daemon
+    } else {
+        Program::Applications
+    }
+}
+
 /// The size and the SHA-256 of one file of the folder, as its bytes arrive (ROL-010).
 fn check_file(folder: &Path, file: &File) -> Result<(), ReleaseError> {
     let mut reader = std::fs::File::open(folder.join(&file.name))
@@ -146,7 +157,7 @@ pub(super) fn check_record(
     let expected = Expected {
         version: version_of(&version.to_string(), "the version")?,
         target: record_target,
-        program: Program::Daemon,
+        program: expected_program(folder),
     };
     let checked =
         release_record::check(&bytes, &signature, &public, expected).map_err(RecordError::from)?;

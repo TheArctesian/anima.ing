@@ -1,0 +1,6 @@
+# Frigate. The install makes each secret; this file holds none.
+# The key that signs the login tokens of the web interface.
+# generated at install
+FRIGATE_JWT_SECRET=
+# The time zone, for example Europe/Berlin.
+TZ=Etc/UTC

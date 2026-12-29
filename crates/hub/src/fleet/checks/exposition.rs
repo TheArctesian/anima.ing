@@ -3,6 +3,7 @@
 
 mod cache;
 mod labels;
+mod link;
 mod model;
 mod render;
 mod snapshot;
@@ -22,6 +23,7 @@ use sqlx::PgPool;
 
 use crate::clock::Clock;
 use cache::Cache;
+pub use model::{CountedPath, LinkCount, LinkCounts};
 
 const CONTENT_TYPE: &str = "text/plain; version=0.0.4; charset=utf-8";
 const FAILED: &str = "The metrics cannot be read now.";
@@ -31,24 +33,28 @@ struct ExpositionState {
     db: PgPool,
     clock: Arc<dyn Clock>,
     cache: Arc<Cache>,
+    /// The counts of the hub link, for the link families (LNK-019); `None` without a link.
+    link: Option<LinkCounts>,
 }
 
-/// `GET /metrics`, cached for ten seconds with one detached build at a time (D-24).
-pub fn exposition_router(db: PgPool, clock: Arc<dyn Clock>) -> Router {
+/// `GET /metrics`, cached for ten seconds with one detached build at a time (D-24). `link` reads
+/// the counts of the hub link, `None` when the hub has none.
+pub fn exposition_router(db: PgPool, clock: Arc<dyn Clock>, link: Option<LinkCounts>) -> Router {
     Router::new()
         .route("/metrics", get(scrape))
         .with_state(ExpositionState {
             db,
             clock,
             cache: Arc::default(),
+            link,
         })
 }
 
 async fn scrape(State(state): State<ExpositionState>) -> Response {
     let now = state.clock.now();
-    let db = state.db.clone();
+    let (db, link) = (state.db.clone(), state.link.clone());
     let build = move || async move {
-        match snapshot::take(&db, now).await {
+        match snapshot::take(&db, now, link.as_ref()).await {
             Ok(snapshot) => Some(render::render(&snapshot)),
             Err(error) => {
                 // checks::Error's text is fixed and holds no value (LOG-007).

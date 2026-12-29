@@ -27,6 +27,10 @@ impl Place {
         Some(Self { root, directory })
     }
 
+    pub(super) fn path(&self) -> PathBuf {
+        self.root.join(&self.directory).join(address::FILE)
+    }
+
     pub(super) fn write(&self, bytes: &[u8]) -> io::Result<()> {
         self.publish(address::FILE, bytes)
     }

@@ -4,10 +4,12 @@
 //! the place of a sign-in (THR-264, MCP-004): the hub refuses those roots to a declared agent
 //! as well. `run` waits for the hub (TH193). `import_preview` reads a repository or a link of
 //! GitHub, never a local file or file text (MCP-006, TH222); `botExport` has no tool, as
-//! `anima_bot_get` already returns the same definition.
+//! `anima_bot_get` already returns the same definition. `draft` makes nothing and calls no root:
+//! the card of the thread opens the form New bot with it (THR-295, TH233).
 
 mod definition;
 mod descriptions;
+mod draft;
 
 use rmcp::model::JsonObject;
 use serde_json::{Value, json};
@@ -34,6 +36,7 @@ pub enum BotTool {
     Get,
     Triggers,
     ImportPreview,
+    Draft,
     Make,
     Change,
     Confirm,
@@ -57,11 +60,12 @@ const SUMMARY: [&str; 9] = [
 ];
 
 impl BotTool {
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 12] = [
         Self::List,
         Self::Get,
         Self::Triggers,
         Self::ImportPreview,
+        Self::Draft,
         Self::Make,
         Self::Change,
         Self::Confirm,
@@ -81,6 +85,7 @@ impl BotTool {
             Self::Get => get(hub, arguments).await,
             Self::Triggers => triggers(hub, arguments).await,
             Self::ImportPreview => import_preview(hub, arguments).await,
+            Self::Draft => draft::draft(&parse(arguments)?),
             Self::Make => make(hub, arguments).await,
             Self::Change => change(hub, arguments).await,
             Self::Confirm => confirm(hub, arguments).await,

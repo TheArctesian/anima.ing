@@ -1,6 +1,7 @@
 mod drawn;
 mod frames;
 mod handshake;
+mod lab;
 mod rdp;
 mod screen;
 mod session;

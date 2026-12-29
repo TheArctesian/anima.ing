@@ -12,7 +12,8 @@ const API_KEY_PREFIX: &str = "anima_";
 const MAX_LENGTH: usize = 4096;
 
 /// A hub token. Only [`Token::expose`] reads it, for the `Authorization` header and the key
-/// store.
+/// store. A copy is wiped as the first is.
+#[derive(Clone)]
 pub struct Token(Zeroizing<String>);
 
 /// Which kind of token the hub gave (INT-003).

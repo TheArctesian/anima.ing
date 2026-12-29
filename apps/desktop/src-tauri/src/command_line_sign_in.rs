@@ -182,14 +182,13 @@ fn from_main(label: &str) -> Result<(), SignInError> {
 }
 
 /// The name of this computer, for `issueCommandLineToken(computer)`; empty when the OS gives none.
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "Tauri hands a command its web view by value"
-)]
+/// Off the main thread: macOS starts `scutil` and can wait 2 seconds for it.
 #[tauri::command]
-pub fn command_line_computer<R: Runtime>(webview: Webview<R>) -> Result<String, SignInError> {
+pub async fn command_line_computer<R: Runtime>(webview: Webview<R>) -> Result<String, SignInError> {
     from_main(webview.label())?;
-    Ok(crate::this_machine::computer_name())
+    tauri::async_runtime::spawn_blocking(crate::this_machine::computer_name)
+        .await
+        .map_err(|_| SignInError::Failed)
 }
 
 /// Gives the carried `anima` the command-line token for `hub` (`issueCommandLineToken`).

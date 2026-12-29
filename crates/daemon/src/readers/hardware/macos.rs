@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use daemon_core::hardware::parse::{ioreg_active, pmset_thermal, sysctl_number, usable_memory};
-use daemon_core::hardware::power::from_pmset;
+use daemon_core::hardware::power::{Power, from_pmset};
 use daemon_core::hardware::{Facts, Hardware, KfdAccess, PowerSource, backends};
 use daemon_core::inventory::Os;
 use daemon_core::readings::GpuVendor;
@@ -29,11 +29,16 @@ const IDLE: FixedCommand = fixed(
     &["-c", "IOHIDSystem", "-d", "4", "-r", "-k", "HIDIdleTime"],
 );
 
+pub(super) async fn power() -> Option<Power> {
+    let report = output(&BATTERY).await?;
+    Some(from_pmset(&String::from_utf8_lossy(&report)))
+}
+
 pub(super) async fn read() -> Option<Hardware> {
     let (memsize, wired, battery, thermal, idle) = tokio::join!(
         output(&MEMSIZE),
         output(&WIRED_LIMIT),
-        output(&BATTERY),
+        power(),
         output(&THERMAL),
         output(&IDLE),
     );
@@ -61,8 +66,7 @@ pub(super) async fn read() -> Option<Hardware> {
         free_disk_bytes: free_disk_bytes(),
         cpu_features: cpu_features(),
         backends: backends(&facts),
-        power_source: battery
-            .map(|bytes| PowerSource::from(from_pmset(&String::from_utf8_lossy(&bytes)))),
+        power_source: battery.map(PowerSource::from),
         thermal_state: thermal.and_then(|bytes| pmset_thermal(&bytes)),
         operator_active: idle.and_then(|bytes| ioreg_active(&bytes)),
     })

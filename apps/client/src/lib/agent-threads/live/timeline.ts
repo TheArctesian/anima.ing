@@ -88,6 +88,14 @@ export function begun(row: RunRow, at: Date): LiveThread {
   return { row, entries: [], streaming: '', asks: [], seq: 0, last: at, dropped: 0 };
 }
 
+/** The newest prompt of a thread: one that the app watched, or a newer one that the runner knows; `null` with neither. */
+export function promptedAt(thread: LiveThread): Date | null {
+  const watched = thread.entries.findLast(({ kind }) => kind === 'prompt')?.at ?? null;
+  const known = thread.row.prompted ?? null;
+  if (watched === null || known === null) return watched ?? known;
+  return watched > known ? watched : known;
+}
+
 function withEntry(thread: LiveThread, entry: LiveEntry): LiveThread {
   const entries = [...thread.entries, { ...entry, seq: thread.seq }];
   const over = Math.max(0, entries.length - ENTRY_LIMIT);
@@ -141,7 +149,8 @@ export function applied(thread: LiveThread, update: Update, at: Date): LiveThrea
     case 'prompt':
       return withEntry(next, { kind: 'prompt', at, text: held(change.text), images: 0 });
     case 'state':
-      return { ...next, row: change.row, asks: next.asks.filter((each) => change.row.open.includes(each.request)) };
+      // A row said again in the same state, after a settle for example, is no work.
+      return { ...next, last: change.state === thread.row.state ? thread.last : at, row: change.row, asks: next.asks.filter((each) => change.row.open.includes(each.request)) };
   }
 }
 

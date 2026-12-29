@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import IconButton from '../../kit/IconButton.svelte';
   import Tooltip from '../../kit/Tooltip.svelte';
   import { bars, clock, phaseWords, type VoicePhase } from './voice';
@@ -25,7 +26,7 @@
   <Tooltip text="Cancel voice input"><IconButton label="Cancel voice input" icon="x" onclick={onCancel} /></Tooltip>
   {#if live}
     <span class="dot" class:on={phase === 'recording'} aria-hidden="true"></span>
-    <span class="time">{clock(seconds)}</span>
+    <span class="time"><Odometer value={clock(seconds)} /></span>
     <span class="wave" aria-hidden="true">
       {#each bars(phase === 'recording' ? levels : []) as level, index (index)}<span style:scale="1 {String(level)}"></span>{/each}
     </span>

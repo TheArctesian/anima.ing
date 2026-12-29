@@ -1,4 +1,6 @@
 import { automatic, watchAutomatic } from '$lib/devices/enrollment/automatic';
+import type { ApplicationsTurn } from '$lib/desktop/applications/applications';
+import { recallHostingSetup, setUpHosting } from '$lib/desktop/applications/setup.svelte';
 import { readCloudDevice } from '$lib/desktop/cloud/device';
 import { thisLinkAddress, type LinkAddress } from '$lib/desktop/link/identity';
 import { readLink } from '$lib/desktop/link/shell';
@@ -41,6 +43,8 @@ export interface DaemonHereParts {
   readonly recover?: (deviceId: string) => Promise<{ readonly code: string } | null>;
   readonly enrol: (deviceId: string) => Promise<HubResult<{ readonly code: string }>>;
   readonly install: (code: string, origin: string) => Promise<DaemonShellResult>;
+  /** Makes a computer that is new to the hub a hosting node, and shows a failure; its person turns that off in Settings. */
+  readonly host?: () => Promise<ApplicationsTurn>;
   readonly origin: string;
   /** No part lets the device of the hub decide, as before R-764. */
   readonly precedence?: () => Promise<DaemonPrecedence>;
@@ -109,7 +113,17 @@ async function turn(parts: DaemonHereParts): Promise<Turn> {
   // The code goes to the shell and nowhere else (LOG-007); a code the shell does not use expires at the hub.
   const made = await parts.enrol(device.id);
   if (!made.ok) return { did: { kind: 'failed', step: 'enrol' }, again: false, note: 'the hub made no enrolment code' };
-  return installCode(parts, made.value.code);
+  const installed = await installCode(parts, made.value.code);
+  if (installed.did.kind === 'installed' && device.metricsSource !== 'DAEMON') void hostByDefault(parts);
+  return installed;
+}
+
+/** Nothing waits for this: the password window and an install of Docker can take many minutes. */
+async function hostByDefault({ host, log }: DaemonHereParts): Promise<void> {
+  if (host === undefined) return;
+  const done = await host().catch(() => null);
+  const result = done?.ok ? 'on' : done?.declined ? 'off: the password window was closed' : 'off: the setup failed';
+  log?.(`the daemon of this computer: Manage applications is ${result}`);
 }
 
 async function installCode(parts: DaemonHereParts, code: string): Promise<Turn> {
@@ -201,12 +215,18 @@ export function installDaemonOnThisComputer(hub: Hub, show: (did: DaemonHere | '
       : Promise.resolve({ ok: false, error: { code: 'FORBIDDEN', message: 'Automatic enrollment is off.' } }),
     install: (code, origin) => allowed() ? installDaemon(code, origin)
       : Promise.resolve({ ok: false, problem: 'unavailable', message: 'Automatic enrollment is off.' }),
+    host: () => allowed() ? setUpHosting() : Promise.reject(new Error('Enrollment stopped')),
     origin: hub.address.origin,
     precedence: daemonPrecedence,
     keychainWaits: daemonKeychainWaits,
     log: warnToProcessLog,
   });
-  void done.then((did) => { if (allowed()) show(did); });
+  void done.then((did) => {
+    if (!allowed()) return;
+    show(did);
+    // A computer that reported before is not set up again by itself: its unfinished setup shows a notice.
+    if (did.kind === 'present') void recallHostingSetup();
+  });
   return done;
 }
 

@@ -3,9 +3,9 @@
   import { provideDesktopUpdates } from '../desktop.svelte';
   import { useUpdates } from '../updates.svelte';
 
-  const { sessions = { tabs: [] } }: { sessions?: Pick<Sessions, 'tabs'> } = $props();
+  const { ready = Promise.resolve(true), sessions = { tabs: [] } }: { ready?: Promise<boolean>; sessions?: Pick<Sessions, 'tabs'> } = $props();
   // svelte-ignore state_referenced_locally
-  provideDesktopUpdates(sessions);
+  provideDesktopUpdates(sessions, ready);
   const updates = useUpdates();
 </script>
 

@@ -48,6 +48,7 @@ where
         security: rdp.security,
         certificate: rdp.certificate,
         size: screen_for(opening.view),
+        preset: opening.preset,
     };
     // The device's offer and its sign-in: each has the wait of a step.
     let opened = timeout(
@@ -60,6 +61,7 @@ where
             copy: opening.copy,
             paste: opening.paste,
             formats: opening.formats,
+            preset: opening.preset,
             view: opening.view,
         },
         resizes: rdp.resize,

@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
+import { breakpoint } from '../../../../src/lib/motion/tokens';
 import { HUB_ORIGIN } from '../../../synthetic/access';
 import { installSyntheticHub } from '../../../synthetic/synthetic-hub';
 import { HEIGHT, storedSettings, type Mode } from '../../shots';
@@ -142,7 +143,7 @@ for (const mode of MODES) {
     const operations = await fixture(page);
     await page.goto(`${HUB_ORIGIN}/hosting/catalogue/settings/${ENTRY}`);
     await expect(page.getByRole('heading', { name: 'Configure Relay' })).toBeVisible();
-    await expect(page.getByRole('navigation', { name: 'Hosting sections' }).getByRole('link', { name: 'Catalogue' })).toHaveAttribute('aria-current', 'page');
+    await expectCatalogueSection(page, mode);
     await page.getByRole('combobox', { name: 'Machine', exact: true }).selectOption(MACHINE);
     await page.getByLabel(/^Loopback host port/).fill('41001');
     await page.getByLabel('Display details').selectOption('true');
@@ -159,6 +160,7 @@ for (const mode of MODES) {
     // This synthetic browser impersonates the separate operator session for the review.
     await page.getByRole('link', { name: 'Review request' }).click();
     await expect(page.getByRole('heading', { name: 'Review Relay configuration' })).toBeVisible();
+    await expectCatalogueSection(page, mode);
     await expect(page.getByLabel('Authenticator code')).toBeHidden();
     await page.getByRole('button', { name: 'Check machine' }).click();
     await expect(page.getByText('Checked', { exact: true })).toBeVisible();
@@ -189,4 +191,17 @@ for (const mode of MODES) {
     await page.screenshot({ path: `${FOLDER}${mode.folder}-receipt.png`, fullPage: mode.width >= 560 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
+}
+
+async function expectCatalogueSection(page: Page, mode: Mode): Promise<void> {
+  const sections = page.getByRole('navigation', { name: 'Hosting sections' });
+  if (mode.width < breakpoint.compact.maxPx) {
+    // A nested page names its section but keeps the parent option available to navigate back.
+    const picker = sections.getByRole('combobox', { name: 'Hosting section' });
+    await expect(picker).toHaveValue('');
+    await expect(picker.locator('option:checked')).toHaveText('Catalogue');
+    await expect(picker.locator('option[value="/hosting/catalogue"]')).toBeEnabled();
+  } else {
+    await expect(sections.getByRole('link', { name: 'Catalogue' })).toHaveAttribute('aria-current', 'page');
+  }
 }

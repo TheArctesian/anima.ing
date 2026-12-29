@@ -27,6 +27,16 @@ pub(super) fn usable(output: &CommandOutput) -> Option<&[u8]> {
     finished.then_some(output.stdout.as_slice())
 }
 
+/// The bytes that count for `source`. `df` ends with a status other than 0 when it cannot read one
+/// mount, such as the FUSE folder of a different user, and still prints each mount that it can read.
+fn answer(source: Source, output: &CommandOutput) -> Option<&[u8]> {
+    let disks = matches!(source, Source::DiskBytes | Source::DiskKilobytes);
+    if disks && !output.cut && output.exit_status.is_some() {
+        return Some(&output.stdout);
+    }
+    usable(output)
+}
+
 /// Built one output at a time, so each output's bytes drop before the next command runs (D-11).
 #[derive(Debug, Default)]
 pub(super) struct Parts {
@@ -41,7 +51,7 @@ pub(super) struct Parts {
 impl Parts {
     /// `vm_stat` may need the page size from `sysctl`, which the command table runs first.
     pub(super) fn add(&mut self, source: Source, output: &CommandOutput) {
-        let Some(bytes) = usable(output) else {
+        let Some(bytes) = answer(source, output) else {
             return;
         };
         let reading = &mut self.reading;

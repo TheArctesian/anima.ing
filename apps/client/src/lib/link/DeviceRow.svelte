@@ -1,9 +1,10 @@
 <script lang="ts">
   import FormButton from '$lib/forms/FormButton.svelte';
   import type { LinkDevice } from './api';
-  import { expiryText, pathText } from './devices';
+  import { expiryText, pathText, trafficText } from './devices';
 
   const { device, onrevoke }: { device: LinkDevice; onrevoke: () => void } = $props();
+  const traffic = $derived(trafficText(device));
 </script>
 
 <li aria-label={device.name}>
@@ -15,6 +16,7 @@
   <dl>
     <div><dt>Device key</dt><dd class="mono">{device.fingerprint}</dd></div>
     <div><dt>Path</dt><dd>{pathText(device)}</dd></div>
+    {#if traffic !== null}<div><dt>Traffic</dt><dd>{traffic}</dd></div>{/if}
     <div><dt>Key expires</dt><dd>{#if device.expiresAt === null}No expiry{:else}<time datetime={device.expiresAt}>{expiryText(device.expiresAt)}</time>{/if}</dd></div>
   </dl>
   </details>

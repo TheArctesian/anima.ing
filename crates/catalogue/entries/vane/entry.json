@@ -10,18 +10,21 @@
   "documentation_url": "https://github.com/ItzCrazyKns/Vane#getting-started-with-docker-recommended",
   "icon_url": null,
   "anima": {
+    "revision": 1,
     "images": [
       {
         "service": "vane",
         "image": "itzcrazykns1337/vane@sha256:d2878cf9c91962aa3fc053b59bc9b89adcbdcaeb7ee36b54906e853464b2c190",
         "tag": "slim-v1.12.2",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64"]
       },
       {
         "service": "searxng",
         "image": "searxng/searxng@sha256:bade17a7edf206091d44fa6230705e3710a99c72c8a050bfa6d9e9c3abbb14a5",
         "tag": "2026.12.18-d370bd309",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm/v7", "linux/arm64"]
       }
     ],
     "marks": [],
@@ -38,6 +41,7 @@
       "note": "Its search, SearXNG, is AGPL-3.0: a changed SearXNG offers its source to its users.",
       "read": "2026-12-19"
     },
+    "sign_in": { "kind": "none", "note": "No sign-in: whoever reaches the page uses it." },
     "test": {
       "service": "vane",
       "port": 3000,

@@ -4,7 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"slices"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -108,5 +112,64 @@ func TestHMD083ANodeThatCarriesNoTrafficIsNotANodeOfTheRelay(t *testing.T) {
 	}
 	if nodes := relay.Nodes(); !slices.Equal(nodes, []string{"derp.example"}) || relay.Kind() != tunnel.SharedKind {
 		t.Errorf("nodes %q of kind %q; want derp.example of a shared relay", nodes, relay.Kind())
+	}
+}
+
+// relayMap serves a relay map with one region of one node, and counts the reads.
+func relayMap(t *testing.T, host, name string) (url string, reads *atomic.Int32) {
+	t.Helper()
+	reads = &atomic.Int32{}
+	body := `{"Regions":{"7":{"RegionID":7,"RegionCode":"ams","RegionName":"` + name + `","Nodes":[{"Name":"7a","RegionID":7,"HostName":"` + host + `"}]}}}`
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		reads.Add(1)
+		_, _ = io.WriteString(w, body)
+	}))
+	t.Cleanup(server.Close)
+	return server.URL, reads
+}
+
+func sharedRelay(t *testing.T, host string) tunnel.Relay {
+	t.Helper()
+	var relay tunnel.Relay
+	region := `{"RegionID":1,"RegionCode":"1","Nodes":[{"Name":"` + host + `","RegionID":1,"HostName":"` + host + `"}]}`
+	if err := json.Unmarshal([]byte(region), &relay); err != nil {
+		t.Fatal(err)
+	}
+	return relay
+}
+
+func TestTRL002ASharedRelayTakesTheNameOfItsRegionFromTheRelayMap(t *testing.T) {
+	url, _ := relayMap(t, "derp7.example.org", "Amsterdam")
+	relay := sharedRelay(t, "derp7.example.org")
+	if relay.RegionName() != "1" {
+		t.Fatalf("a relay with no name is named %q, want its code", relay.RegionName())
+	}
+	named := relay.NamedFrom(context.Background(), url)
+	if named.RegionName() != "Amsterdam" || named.Name() != "1" || !named.SameAs(relay) {
+		t.Fatalf("the named relay is %q (code %q), want Amsterdam and the same relay", named.RegionName(), named.Name())
+	}
+	if relay.RegionName() != "1" {
+		t.Error("the lookup changed the relay that it was given")
+	}
+}
+
+func TestTRL002ARelayThatTheMapDoesNotNameKeepsItsCode(t *testing.T) {
+	url, reads := relayMap(t, "derp7.example.org", "Amsterdam")
+	if got := sharedRelay(t, "derp9.example.org").NamedFrom(context.Background(), url).RegionName(); got != "1" {
+		t.Errorf("a relay that is not in the map is named %q, want its code", got)
+	}
+	if got := sharedRelay(t, "derp7.example.org").NamedFrom(context.Background(), "http://127.0.0.1:1/none").RegionName(); got != "1" {
+		t.Errorf("with a map that cannot be read the relay is named %q, want its code", got)
+	}
+	own, err := tunnel.OwnRelay("relay.example.org")
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := reads.Load()
+	if got := own.NamedFrom(context.Background(), url).RegionName(); got != "relay.example.org" || reads.Load() != before {
+		t.Errorf("an own relay is named %q after %d reads of the map; want its host and no read", got, reads.Load()-before)
+	}
+	if got := sharedRelay(t, "192.0.2.7").NamedFrom(context.Background(), url).RegionName(); got != "1" || reads.Load() != before {
+		t.Errorf("a relay named by an address is named %q after a read of the map", got)
 	}
 }

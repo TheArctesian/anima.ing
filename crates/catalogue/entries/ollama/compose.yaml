@@ -1,0 +1,21 @@
+# Ollama 0.40.25: the CPU-only docker run of docs/docker.mdx of the release v0.40.25 of
+# ollama/ollama, read on 2026-12-20, changed only where the rules of a catalogue Compose file require it.
+services:
+  ollama:
+    image: ollama/ollama@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    ports:
+      - target: 11434
+        published: 11434
+        host_ip: 127.0.0.1
+        protocol: tcp
+    volumes:
+      - type: volume
+        source: ollama
+        target: /root/.ollama
+volumes:
+  ollama:

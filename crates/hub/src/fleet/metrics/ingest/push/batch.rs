@@ -1,5 +1,5 @@
 //! One accepted batch written in one transaction (K8 Section 4; MET-006, MET-015, MET-018,
-//! MET-032, CAP-029; R-098 a, b, e; R-122; R-135; R-897; R-905).
+//! MET-032, CAP-029; R-098 a, b, e; R-122; R-135; R-897; RA-075; R-905).
 //! The device row is taken first, the order a device delete and a revoke use, so none deadlock.
 
 use chrono::{DateTime, TimeDelta, Utc};
@@ -9,7 +9,10 @@ use daemon_core::{
     hardware::Hardware,
     inventory::Inventory,
     readings::Drive,
-    wire::{BatchOsUpdate, BatchUpdate, ContainerUsageBatch, DaemonBuild, Updater},
+    wire::{
+        BatchOsUpdate, BatchUpdate, ContainerUsageBatch, DaemonBuild, KeepAwakeMode,
+        KeepAwakeState, Updater,
+    },
     wire::{
         RefusalCode, SessionReferences, SessionReferencesReceipt, SignIns, SignInsReceipt,
         ThreadSummaries, ThreadSummariesReceipt, TokenHash,
@@ -26,7 +29,7 @@ use crate::{
     clock::Clock,
     fleet::{
         agent_threads, agent_usage,
-        devices::{self, Distribution, MetricsSource},
+        devices::{self, Distribution, MetricsSource, network::NetworkInterface},
         events::{self, ActorKind, Bus, NewEvent, Severity, Source},
         metrics::{
             Battery, Gpu,
@@ -54,6 +57,9 @@ pub(super) struct Push<'a> {
     pub(super) drives: Option<&'a [Drive]>,
     /// `None`: the batteries are unchanged; `Some(&[])`: the device has no battery now (MET-032).
     pub(super) batteries: Option<&'a [Battery]>,
+    /// `None`: the network interfaces are unchanged; `Some`: they replace the stored ones
+    /// (RA-075, TRL-004).
+    pub(super) network_interfaces: Option<&'a [NetworkInterface]>,
     /// `None`: the tool inventory is unchanged; `Some`: it replaces the stored one (CAP-029).
     pub(super) inventory: Option<&'a Inventory>,
     pub(super) distribution: Option<&'a Distribution>,
@@ -69,6 +75,8 @@ pub(super) struct Push<'a> {
     pub(super) update: Option<&'a BatchUpdate>,
     /// The `osUpdate` member; `None`: the daemon has no report of Anima OS (R-905).
     pub(super) os_update: Option<&'a BatchOsUpdate>,
+    /// The `keepAwake` member; `None` from a daemon that does not take the setting (K8 Section 15).
+    pub(super) keep_awake: Option<KeepAwakeState>,
     /// `None`: nothing new; `Some`: its state and session days are stored (R-135, AIS-020).
     pub(super) agent_usage: Option<&'a AgentUsage>,
     pub(super) agent_threads: Option<&'a ThreadSummaries>,
@@ -88,6 +96,8 @@ pub(super) struct Receipts {
     pub(super) threads: Option<ThreadSummariesReceipt>,
     pub(super) sessions: Option<SessionReferencesReceipt>,
     pub(super) sign_ins: Option<SignInsReceipt>,
+    /// When the daemon is to keep its computer awake (K8 Section 15).
+    pub(super) keep_awake: Option<KeepAwakeMode>,
     /// Stops the runs of each copy of a sign-in that a sign-out on the node deleted, after the
     /// commit (`forgetSignIn`).
     pub(super) after: Option<AfterCommit>,
@@ -124,7 +134,7 @@ pub(super) async fn write(
     if created > MAX_NEW_SERIES {
         return Ok(Written::Refused(RefusalCode::Malformed));
     }
-    if write_announcements(&mut tx, &push, now).await? {
+    if write_announcements(&mut tx, bus, &push, now).await? {
         events::record(
             &mut tx,
             bus,
@@ -146,7 +156,7 @@ pub(super) async fn write(
     if taken.needed {
         events::record(&mut tx, bus, now, need_gone(push.device, push.name)).await?;
     }
-    let receipts = record_agents(&mut tx, bus, &push, now).await?;
+    let receipts = record_receipts(&mut tx, bus, &push, now).await?;
     tx.commit().await?;
     follow_update_check((db, bus), note, now).await;
     Ok(Written::Kept(kept, receipts))
@@ -183,6 +193,7 @@ async fn write_points(
 
 async fn write_announcements(
     tx: &mut PgConnection,
+    bus: &Bus,
     push: &Push<'_>,
     now: DateTime<Utc>,
 ) -> Result<bool, Error> {
@@ -201,7 +212,7 @@ async fn write_announcements(
     if let Some(batteries) = push.batteries {
         metrics_store::write_batteries(&mut *tx, push.device, batteries, now).await?;
     }
-    let changed = write_machine(tx, push, now).await?;
+    let changed = write_machine(tx, bus, push, now).await?;
     if let Some(sample) = push.containers {
         metrics_store::container_usage::write(tx, push.device, sample, now).await?;
     }
@@ -213,6 +224,7 @@ async fn write_announcements(
 
 async fn write_machine(
     tx: &mut PgConnection,
+    bus: &Bus,
     push: &Push<'_>,
     now: DateTime<Utc>,
 ) -> Result<bool, Error> {
@@ -240,6 +252,9 @@ async fn write_machine(
     }
     if let Some(hardware) = push.hardware {
         metrics_store::write_hardware(&mut *tx, push.device, hardware, now).await?;
+    }
+    if let Some(found) = push.network_interfaces {
+        devices::record_network(&mut *tx, (bus, now), (push.device, push.name), found).await?;
     }
     Ok(changed)
 }
@@ -276,6 +291,17 @@ async fn record_daemon(
     Ok(note)
 }
 
+/// Keeps what the daemon does about the sleep of its computer; returns the mode that it is to
+/// follow (K8 Section 15).
+async fn record_keep_awake(
+    tx: &mut PgConnection,
+    push: &Push<'_>,
+    now: DateTime<Utc>,
+) -> Result<Option<KeepAwakeMode>, Error> {
+    let hosts = crate::work::jobs::hosts_applications(tx, push.device, now).await?;
+    Ok(devices::keep_awake::record(tx, push.device, (push.keep_awake, hosts)).await?)
+}
+
 /// What the batch says that the rules of a rollout read (K8 Section 8.1).
 fn arrival<'a>(push: &Push<'a>) -> rollout::Arrival<'a> {
     rollout::Arrival {
@@ -299,14 +325,15 @@ fn fresh_again(device: DeviceId, name: &str) -> NewEvent {
 }
 
 /// Stores the thread summaries, the session references and the sign-in states the batch carries
-/// (K8 Sections 4.1, 13.1 and 14.2), each only when its revision is greater than the stored one.
-async fn record_agents(
+/// (K8 Sections 4.1, 13.1 and 14.2), each only when its revision is greater than the stored one, and
+/// the state of "Keep awake" (K8 Section 15).
+async fn record_receipts(
     tx: &mut PgConnection,
     bus: &Bus,
     push: &Push<'_>,
     now: DateTime<Utc>,
 ) -> Result<Receipts, Error> {
-    let threads = agent_threads::record_announced(tx, push.device, push.agent_threads).await?;
+    let threads = agent_threads::record_announced(tx, push.device, push.agent_threads, now).await?;
     let sessions =
         agent_threads::sessions::record_listed(tx, push.device, push.session_references).await?;
     let (sign_ins, after) = match (push.sign_ins, push.copies) {
@@ -323,6 +350,7 @@ async fn record_agents(
         threads,
         sessions,
         sign_ins,
+        keep_awake: record_keep_awake(tx, push, now).await?,
         after,
     })
 }

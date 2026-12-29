@@ -120,6 +120,19 @@ it('H39: the description gives the stream with its protocols and the optional pa
   expect(about?.querySelector('[role="switch"]')?.getAttribute('aria-disabled')).toBe('true');
 });
 
+it('H324: the description says in one line how a person first signs in, and nothing when the entry does not say', async () => {
+  await openCatalogue();
+  const about = (name: string) => {
+    row(name)?.click();
+    flushSync();
+    return document.querySelector(`section[aria-label="About ${name}"]`)?.textContent ?? '';
+  };
+  expect(about('code-server')).toContain('Sign in with this password. It is shown once after the install.');
+  expect(about('jellyfin')).toContain('The first visit makes the administrator account.');
+  expect(about('jellyfin')).not.toContain('shown once');
+  expect(about('PostgreSQL')).not.toMatch(/sign in|first visit/i);
+});
+
 it('H39: the arrow keys move the selection from row to row', async () => {
   await openCatalogue();
   row('PostgreSQL')?.click();

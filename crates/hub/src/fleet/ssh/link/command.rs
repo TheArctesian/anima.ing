@@ -1,6 +1,8 @@
 //! A command made only from static text and values the hub renders itself (CHK-012, MET-002,
 //! D-3, HOST-001).
 
+use std::net::Ipv4Addr;
+
 use crate::fleet::devices::MacAddress;
 
 const HEX: &[u8; 16] = b"0123456789abcdef";
@@ -14,6 +16,7 @@ enum Rendered {
     Mac(MacAddress),
     Hex(HexDigits),
     Number(u32),
+    Ipv4(Ipv4Addr),
 }
 
 /// Kept as values, so the word they render to is only `0-9a-f` (HOST-001).
@@ -77,6 +80,13 @@ impl FixedCommand {
         self
     }
 
+    /// An address the hub parsed itself; it renders as digits and dots only.
+    #[must_use]
+    pub fn ipv4(mut self, address: Ipv4Addr) -> Self {
+        self.args.push(Rendered::Ipv4(address));
+        self
+    }
+
     pub(super) fn line(&self) -> String {
         let mut line = self.program.to_owned();
         for arg in &self.args {
@@ -86,6 +96,7 @@ impl FixedCommand {
                 Rendered::Mac(mac) => push_mac(&mut line, *mac),
                 Rendered::Hex(digits) => push_hex(&mut line, digits),
                 Rendered::Number(number) => line.push_str(&number.to_string()),
+                Rendered::Ipv4(address) => line.push_str(&address.to_string()),
             }
         }
         line

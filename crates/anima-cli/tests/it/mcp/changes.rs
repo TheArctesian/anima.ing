@@ -37,6 +37,33 @@ fn check_get() -> Value {
 }
 
 #[tokio::test]
+async fn ra_069_device_update_sets_the_quality_preset() {
+    let hub = hub().await;
+    hub.answer(
+        "DeviceUpdate",
+        data(json!({ "updateDevice": {
+            "id": DEVICE, "name": "web-1", "host": "10.0.0.9", "kind": "server", "os": "LINUX",
+            "tags": [], "status": "UP",
+            "site": { "id": "0190a000-0000-7000-8001-000000000001", "name": "home" } } })),
+    );
+    let desk = Desk::new();
+    let mut session = writing(&hub, &desk).await;
+    let answer = session
+        .call(
+            "anima_device_update",
+            json!({ "device": DEVICE, "qualityPreset": "LOW" }),
+        )
+        .await;
+    assert_eq!(structured(&answer)["device"]["name"], "web-1");
+    assert_eq!(
+        sent(&hub, "DeviceUpdate")["input"],
+        json!({ "qualityPreset": "LOW" })
+    );
+    let (printed, stderr) = session.finish().await;
+    assert_protocol_only(&printed, &stderr, LOGIN_TOKEN);
+}
+
+#[tokio::test]
 async fn mcp_009_check_update_sends_only_the_fields_given() {
     let hub = hub().await;
     hub.answer(
@@ -215,5 +242,34 @@ async fn r_new_daemonneed_daemon_set_need_sets_or_clears_the_need() {
         .call("anima_daemon_set_need", json!({ "device": DEVICE }))
         .await;
     assert_eq!(structured(&cleared)["device"]["daemonNeed"], Value::Null);
+    session.finish().await;
+}
+
+#[tokio::test]
+async fn keep_awake_set_sends_the_mode_and_the_default_as_null() {
+    let hub = hub().await;
+    let setting = json!({ "chosen": "ON_MAINS", "effective": "ON_MAINS", "state": "OFF" });
+    hub.answer(
+        "KeepAwakeSet",
+        data(json!({ "setDeviceKeepAwake": setting })),
+    )
+    .answer(
+        "KeepAwakeSet",
+        data(json!({ "setDeviceKeepAwake": setting })),
+    );
+    let desk = Desk::new();
+    let mut session = writing(&hub, &desk).await;
+    for (mode, sent_mode) in [("ON_MAINS", json!("ON_MAINS")), ("DEFAULT", Value::Null)] {
+        let answer = session
+            .call(
+                "anima_device_keep_awake_set",
+                json!({ "device": DEVICE, "mode": mode }),
+            )
+            .await;
+        assert_eq!(structured(&answer)["keepAwake"], setting);
+        let sent = hub.seen().pop().expect("a request");
+        assert_eq!(sent.operation, "KeepAwakeSet");
+        assert_eq!(sent.variables["mode"], sent_mode);
+    }
     session.finish().await;
 }

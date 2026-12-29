@@ -22,6 +22,8 @@
 - Compared: `da35a26eb` (2026-12-16, TH232). Compared the review list for projects that reserved storage but never started. The confirmation names the project. A changed request cancels the confirmation. Reconnect requires a tap and keeps the draft.
 
 - Compared: `e2a71661e` (2026-12-16, TH232). Reviewed the project inventory after expiry. Never-delivered reservations leave the active count after a day. Projects that reached the node stay visible for owner review.
+
+- Compared: `d85188059` (2026-12-16, MA-8), by source. The workspace list and preview keep their controls. Polling pauses when Code is hidden.
 - Compared: `dbaf217bd` (2026-12-16, CH23). Reviewed managed project launch by source. Workspace model selection lives in the mobile project form. The node list layout stays unchanged.
 - Compared: `a6c5f01de` (2026-12-16, CH23). Checked the managed workspace handoff by source. Selecting an installed workspace model skips vendor sign-in and preserves the model on an empty first draft.
 
@@ -29,3 +31,13 @@
 - Compared: `28b8dfcc1` (2026-12-16, CH23). Reviewed phone launch by source after the enrollment merge. Local starts skip account selection and check the fresh workspace before delivery.
 - Compared: `38f73ac76` (2026-12-17, TH232). The existing workspace controls stay in place. The phone setup adds a renewal reminder and checks the selected source again before sending.
 - Compared: `d583ee82c` (2026-12-17, TH232). The workspace keeps its existing provider selector. Opening Model reads installed identifiers for the running project. Recovery preserves the first prompt for review.
+
+- Compared: `93230d444` (2026-12-23, TH61), by source and component tests. The list Node has the Anima OS computers first and the other computers in a group of their own. A computer that cannot hold a workspace says why and what to do. The memory limits start at 256 MiB. The mockup shows the three.
+- Compared: `bba2f0dbd` (2026-12-24, MA-8), the merge of `dev` and of `bots/th233-draft-card` into `ux/odometer`, by source and component tests. The node view stops its timers when a different page is in view. The layout did not change.
+- Compared: `f8013acf8ffb0fdb47e86213c000ea30808e5a62` (2026-12-27, TH157), by source and component tests: the first start of an agent on a device now waits for the terms dialog, which [frame 3 of the terms warnings](../provider-terms-warnings/index.html) draws. The layout of this screen did not change.
+
+- Compared: `daf829887bc7865c3d78e38b56f767b9cca314cf` (2026-12-28, DS-14). The Nodes mockup includes the entry for creating a project on this computer. The model preference appears inside the phone project form beyond that frame. Reviewed the dark 390 px WebKit form with test-model selected beside Project name. The disclosure uses a trailing chevron and retains the selected value after closing.
+
+- Compared: `006bdaca252e0d541785e908c7cb73b636946bfa` (2026-12-28, DS-14). Compared the managed project entry with the Nodes workspace flow after moving disclosure styles. The 390 px dark phone gallery shows build-box, studio-mac sign-in and the model chevron beside Project name.
+
+- Compared: `5452a3332a4bace71b71f069ae3109b137416351` (2026-12-28, DS-14). The managed project picker retains the Nodes entry above Computers. Checked expanded package information in WebKit at 360 px following the modal Tab order change.

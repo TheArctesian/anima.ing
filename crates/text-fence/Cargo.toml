@@ -1,0 +1,10 @@
+[package]
+name = "text-fence"
+description = "The fence that keeps text of others apart from instructions, for each prompt that the hub makes (MCP-008, THR-269, PRB-010)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

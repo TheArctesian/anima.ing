@@ -10,7 +10,7 @@
   import { filesApi, type FilesApi } from './api';
   import type { EntryKind } from './link/codec';
   import { FilesPanelState } from './panel.svelte';
-  import { fraction, sizeText, timeText } from './paths';
+  import { fraction, shownName, sizeText, timeText } from './paths';
   import type { BlobSaver } from './save';
 
   interface Props {
@@ -91,7 +91,7 @@
     <button type="button" class="control" aria-label="Up one folder" aria-disabled={!idle || files.listing === undefined} onclick={() => files.up()} {@attach press()}>
       <Icon name="carbon:arrow-up" size="sm" />
     </button>
-    <span class="where" title={files.listing?.path ?? ''}>{files.listing?.path ?? ''}</span>
+    <span class="where" title={shownName(files.listing?.path ?? '')}>{shownName(files.listing?.path ?? '')}</span>
     <button type="button" class="control" aria-label="Refresh list" aria-disabled={!idle || files.listing === undefined} onclick={() => files.refresh()} {@attach press()}>
       <Icon name="carbon:renew" size="sm" />
     </button>
@@ -110,16 +110,16 @@
         <li class="entry">
           <Icon name={ICONS[entry.kind]} size="sm" />
           {#if entry.kind === 'dir'}
-            <button type="button" class="name open" title={entry.name} aria-disabled={!idle} onclick={() => files.into(entry)}>{entry.name}</button>
+            <button type="button" class="name open" title={shownName(entry.name)} aria-disabled={!idle} onclick={() => files.into(entry)}>{shownName(entry.name)}</button>
           {:else}
-            <span class="name" title={entry.name}>{entry.name}</span>
+            <span class="name" title={shownName(entry.name)}>{shownName(entry.name)}</span>
           {/if}
           <span class="meta">{sizeText(entry.size)}</span>
           <span class="meta">{timeText(entry.modifiedAt)}</span>
           {#if entry.kind === 'dir'}
             <span class="slot"></span>
           {:else}
-            <button type="button" class="control slot" aria-label="Download {entry.name}" aria-disabled={!idle} onclick={() => void files.download(entry)} {@attach press()}>
+            <button type="button" class="control slot" aria-label="Download {shownName(entry.name)}" aria-disabled={!idle} onclick={() => void files.download(entry)} {@attach press()}>
               <Icon name="carbon:download" size="sm" />
             </button>
           {/if}
@@ -261,9 +261,11 @@
     min-inline-size: 0;
   }
 
+  /* Isolated, so that a name in a right-to-left script cannot move the text beside it. */
   .name {
     overflow: hidden;
     font-family: var(--font-mono);
+    unicode-bidi: isolate;
     text-align: start;
     text-overflow: ellipsis;
     white-space: nowrap;

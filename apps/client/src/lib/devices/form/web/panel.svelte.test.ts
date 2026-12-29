@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { keepAwakeCalls } from '$lib/devices/keep-awake/api';
 import { fakeHub } from '$lib/devices/hub.fixture';
 import { metricsApi } from '$lib/metrics/api';
 import { installAnimations } from '../../../forms/animations.fixture';
@@ -39,6 +40,7 @@ function show(): void {
         onClearRdpCredential: done,
         onClearVncCredential: done,
         onNewVncPassword: () => Promise.resolve({ kind: 'dropped' as const }),
+        keepAwake: keepAwakeCalls(fakeHub().hub, 'd1'),
         webInterfaces: { onCreate: done, onUpdate: done, onDelete: done, onAcceptSuggestion: done, onDismissSuggestion: done },
       },
       daemon: { calls: metricsApi(fakeHub().hub), origin: 'https://hub.test', reveal: false, shell: null },

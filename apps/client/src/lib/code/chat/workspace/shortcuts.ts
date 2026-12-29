@@ -1,3 +1,4 @@
+import { composes } from '../../composer/picker/keys';
 import { parseChord, pressedIs } from '../../palette/keys/keymap';
 import { keyRules, thisKeySet, type KeySet } from '../../palette/keys/web';
 
@@ -9,7 +10,7 @@ function workspaceCommand(command: string): command is WorkspaceKey {
 
 /** The workspace uses the platform variants listed beside these actions in Settings. */
 export function workspaceKey(event: KeyboardEvent, doc: Document, set: KeySet = thisKeySet()): WorkspaceKey | undefined {
-  if (event.defaultPrevented || event.isComposing || event.repeat || doc.querySelector('dialog[open], [aria-modal="true"]') !== null) return undefined;
+  if (event.defaultPrevented || composes(event) || event.repeat || doc.querySelector('dialog[open], [aria-modal="true"]') !== null) return undefined;
   if (event.target instanceof Element && event.target.closest('[data-code-terminal-keys], [role="menu"], [role="listbox"]') !== null) return undefined;
   for (const rule of keyRules(set)) {
     if (!workspaceCommand(rule.command)) continue;

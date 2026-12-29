@@ -23,7 +23,7 @@ const PICTURES = [
   {
     key: 'integrations',
     shoot: async (page: import('@playwright/test').Page, path: string) => {
-      await openSettings(page);
+      await openSettings(page, 'Integrations');
       await section(page, 'Integrations').scrollIntoViewIfNeeded();
       const box = await section(page, 'Integrations').boundingBox();
       if (box === null) throw new Error('The section Integrations is not on the page.');

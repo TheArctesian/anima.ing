@@ -97,8 +97,8 @@ pub(super) async fn clear(ctx: &Context<'_>, device: &ID) -> Result<DeviceSsh> {
 /// Ends the grants of operational keys of a device that is to be deleted, in `tx`, and writes
 /// one audit entry and one event for each key that its server had: the hub cannot take a
 /// fetched value back, so it says which keys to revoke at their provider (K-E5 Section 2.1).
-pub(super) async fn end_key_grants(
-    ctx: &Context<'_>,
+async fn end_key_grants(
+    trail: &Trail<'_>,
     tx: &mut sqlx::PgConnection,
     device: DeviceId,
 ) -> Result<()> {
@@ -106,16 +106,12 @@ pub(super) async fn end_key_grants(
         .await
         .map_err(internal)?;
     for entry in had {
-        Trail::from_context(ctx)?
-            .write(tx, entry)
-            .await
-            .map_err(internal)?;
+        trail.clone().write(tx, entry).await.map_err(internal)?;
     }
     Ok(())
 }
 
 pub(crate) async fn stage_removal(
-    ctx: &Context<'_>,
     conn: &mut sqlx::PgConnection,
     id: DeviceId,
     trail: Trail<'_>,
@@ -125,7 +121,7 @@ pub(crate) async fn stage_removal(
         .await
         .map_err(|error| credential_error(error, id))?;
     // The grants of operational keys end with the device (K-E5 Section 2.1).
-    end_key_grants(ctx, conn, id).await?;
+    end_key_grants(&trail, conn, id).await?;
     let device = store::delete_device(conn, id).await.map_err(to_graphql)?;
     trail
         .write(conn, trail::device_deleted(&device))

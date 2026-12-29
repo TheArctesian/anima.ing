@@ -2,7 +2,7 @@ use std::path::Path;
 
 use compose_rules::{Refusal, Rule};
 
-use crate::{Code, check, read, shipped};
+use crate::{Code, check, read, replacements, shipped};
 
 #[test]
 fn host_047_each_shipped_recipe_passes_or_has_its_known_refusal() {
@@ -27,6 +27,11 @@ fn host_047_each_shipped_recipe_passes_or_has_its_known_refusal() {
         };
         assert_eq!(codes, expected, "{}", recipe.folder);
     }
+    assert_eq!(
+        replacements(&recipes),
+        [],
+        "each replacement is a sound entry"
+    );
 }
 
 #[test]

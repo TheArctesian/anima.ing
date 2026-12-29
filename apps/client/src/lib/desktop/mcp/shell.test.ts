@@ -9,7 +9,7 @@ beforeEach(() => {
   shell.invoke.mockReset();
 });
 
-const answer = { hub: HUB, summary: 'Tool sets on: devices.', tools: FIXTURE_TOOLS };
+const answer = { hub: HUB, summary: 'Tool sets on: devices.', askDestructive: false, tools: FIXTURE_TOOLS };
 
 describe('desktopMcpShell', () => {
   it('MCP-018: reads and writes through the two shell commands, naming the hub origin and nothing else', async () => {
@@ -32,7 +32,8 @@ describe('desktopMcpShell', () => {
   });
 
   it.each([
-    ['a malformed tools row', { hub: HUB, summary: '', tools: [{ tool: 'x' }] }],
+    ['a malformed tools row', { hub: HUB, summary: '', askDestructive: false, tools: [{ tool: 'x' }] }],
+    ['no switch', { hub: HUB, summary: '', tools: FIXTURE_TOOLS }],
     ['no answer', null],
   ])('MCP-018: an answer that is not permissions (%s) is a failure, not a blank panel', async (_name, bad) => {
     shell.invoke.mockResolvedValue(bad);

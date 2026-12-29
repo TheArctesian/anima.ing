@@ -3,7 +3,7 @@
 mod bench;
 mod causes;
 mod channels;
-mod client_stalls;
+mod command;
 mod deny_list;
 mod fake_ssh;
 mod interruptions;

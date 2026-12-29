@@ -2,7 +2,7 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { expect, it, vi } from 'vitest';
 import ConnectionCheck from './ConnectionCheck.svelte';
-import type { ConnectionReport } from './connection';
+import { connectionWords, type ConnectionReport } from './connection';
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }));
 
@@ -27,4 +27,9 @@ it('MI7: a failed check stays separate from configuration and can be checked aga
     await unmount(app);
     document.body.replaceChildren();
   }
+});
+
+it('MI7: the tool count agrees with the number returned', () => {
+  expect(connectionWords({ state: 'ready', tools: 1 })).toBe('MCP connected. 1 tool available.');
+  expect(connectionWords({ state: 'ready', tools: 0 })).toBe('MCP connected. 0 tools available.');
 });

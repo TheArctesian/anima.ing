@@ -8,7 +8,7 @@ use daemon_core::model_work::{
 };
 
 impl Node {
-    fn candidates(&self) -> Vec<Release> {
+    pub(super) fn candidates(&self) -> Vec<Release> {
         let backends = [
             Backend::Cuda,
             Backend::Metal,
@@ -107,7 +107,7 @@ impl Node {
         })
     }
 
-    async fn current_router(
+    pub(super) async fn current_router(
         &self,
         server: &uuid::Uuid,
     ) -> Result<(Option<Release>, Vec<Release>), Cause> {

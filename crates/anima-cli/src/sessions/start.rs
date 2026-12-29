@@ -21,6 +21,8 @@ pub struct Started {
     pub ticket: Ticket,
     /// A Wake-on-LAN packet went first, so the opening may take up to 120 seconds (K4 Section 1).
     pub wake_sent: bool,
+    /// For the operator: through which device the packet went, or why none did (TRL-004).
+    pub wake_note: Option<String>,
 }
 
 impl Started {
@@ -41,11 +43,14 @@ pub async fn start_ssh(
     hub: &Hub,
     device_id: String,
     pixels: (i64, i64),
+    command: Option<String>,
 ) -> Result<Started, Failure> {
+    let runs_command = command.is_some();
     let input = session_start::StartSessionInput {
         device_id,
         protocol: session_start::Protocol::SSH,
         view_only: None,
+        command,
         display: session_start::DisplayInput {
             width_px: pixels.0,
             height_px: pixels.1,
@@ -56,15 +61,44 @@ pub async fn start_ssh(
     let answer = hub
         .run::<SessionStart>(session_start::Variables { input })
         .await
+        .map_err(|error| {
+            if runs_command {
+                hub_too_old(error)
+            } else {
+                error
+            }
+        })
         .map_err(login_needed)?
         .start_session;
     let ticket =
         Ticket::new(answer.token, &answer.tunnel_path, Tunnel::Terminal).map_err(HubError::from)?;
+    let note = wake_note(answer.wake.as_ref(), answer.wake_not_sent);
     Ok(Started {
         session: answer.session_id,
         ticket,
         wake_sent: answer.wake_sent,
+        wake_note: note,
     })
+}
+
+/// The note of the wake that `startSession` sent, or of the reason that it sent none.
+fn wake_note(
+    wake: Option<&session_start::SessionStartStartSessionWake>,
+    not_sent: Option<String>,
+) -> Option<String> {
+    let Some(wake) = wake else {
+        return not_sent.map(|why| format!("The device is asleep. {why}"));
+    };
+    let way = match &wake.route {
+        session_start::WakeRoute::LINK_DEVICE => "a device of the link on its network",
+        session_start::WakeRoute::SITE_RELAY | session_start::WakeRoute::Other(_) => {
+            "the wake relay of its site"
+        }
+    };
+    Some(format!(
+        "The device was asleep; {}, {way}, sent a wake packet. Opening can take up to two minutes.",
+        wake.relay_name
+    ))
 }
 
 /// A files ticket for the live SSH session `session`, whose terminal tunnel is open.
@@ -92,6 +126,29 @@ pub async fn end(hub: &Hub, session: &str) -> Option<EndReason> {
     ended
         .end_reason
         .and_then(|reason| EndReason::parse(&enum_name(&reason)))
+}
+
+/// A hub from before RA-091 does not know `StartSessionInput.command` and refuses the whole `input`;
+/// a hub that knows it names `command` when it refuses the text.
+fn hub_too_old(error: HubError) -> HubError {
+    let HubError::Refused {
+        code: Code::Validation,
+        fields,
+        ..
+    } = &error
+    else {
+        return error;
+    };
+    if !fields.iter().any(|refused| refused.field == "input") {
+        return error;
+    }
+    HubError::Refused {
+        code: Code::Validation,
+        message: "This hub is too old to run one command on a device. Update the hub, or open a \
+                  terminal with `anima ssh DEVICE`."
+            .to_owned(),
+        fields: Vec::new(),
+    }
 }
 
 /// FORBIDDEN here means an API key: sessions and files need the login token (INT-003).

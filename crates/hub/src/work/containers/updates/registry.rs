@@ -20,6 +20,16 @@ impl Registry {
         }
     }
 
+    /// The host of the registry as an image name gives it.
+    const fn name(self) -> &'static str {
+        match self {
+            Self::DockerHub => "docker.io",
+            Self::GitHub => "ghcr.io",
+            Self::Quay => "quay.io",
+            Self::Microsoft => "mcr.microsoft.com",
+        }
+    }
+
     pub(super) const fn host(self) -> &'static str {
         match self {
             Self::DockerHub => "registry-1.docker.io",
@@ -44,6 +54,14 @@ pub(in crate::work::containers) struct Reference {
     /// With `library/` for an official image of Docker Hub.
     pub(in crate::work::containers) repository: String,
     pub(in crate::work::containers) tag: String,
+}
+
+impl Reference {
+    /// The one form of the name of the tag, `registry/repository:tag`, which [`named`] reads
+    /// as the same reference (HOST-056).
+    pub(in crate::work::containers) fn shown(&self) -> String {
+        format!("{}/{}:{}", self.registry.name(), self.repository, self.tag)
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

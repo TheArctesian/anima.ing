@@ -1,0 +1,6 @@
+mutation CloudServerImport($input: ImportCloudServerInput!) {
+  importCloudServer(input: $input) {
+    server { id name state device { id name } }
+    install { line code expiresAt }
+  }
+}

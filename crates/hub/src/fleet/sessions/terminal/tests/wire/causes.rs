@@ -17,7 +17,7 @@ use tokio::{
 
 use super::{
     bench::{Setup, bench},
-    fake_ssh::{FakeSsh, Heard, Script},
+    fake_ssh::{FakeSsh, Heard, Request, Script},
     session,
     socket::{self, Received},
 };
@@ -105,7 +105,7 @@ async fn refused(pool: &PgPool, script: Script, message: &str) {
 )]
 async fn k4_8_6_a_refused_pty_is_gateway_error_1011(pool: PgPool) {
     let script = Script {
-        refuse_pty: true,
+        refuses: Some(Request::Pty),
         ..Script::default()
     };
     let message =
@@ -119,7 +119,7 @@ async fn k4_8_6_a_refused_pty_is_gateway_error_1011(pool: PgPool) {
 )]
 async fn k4_8_6_a_refused_shell_is_gateway_error_1011(pool: PgPool) {
     let script = Script {
-        refuse_shell: true,
+        refuses: Some(Request::Shell),
         ..Script::default()
     };
     let message = "The device refused to start a shell, so the hub closed the SSH session.";

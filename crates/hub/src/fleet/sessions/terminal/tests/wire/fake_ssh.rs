@@ -38,6 +38,9 @@ pub(super) enum Heard {
         modes: usize,
     },
     Shell,
+    Exec(String),
+    /// The hub ended the input of the channel.
+    Eof,
     WindowChange {
         cols: u32,
         rows: u32,
@@ -67,6 +70,12 @@ pub(super) enum Hold {
     Input,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Request {
+    Pty,
+    Shell,
+}
+
 #[derive(Debug, Default)]
 pub(super) struct Ledger {
     pub(super) opened: Vec<(&'static str, ChannelId)>,
@@ -79,8 +88,9 @@ pub(super) struct Script {
     pub(super) password: &'static str,
     /// It offers `keyboard-interactive` only, and takes the password as the prompt's answer.
     pub(super) prompts_only: bool,
-    pub(super) refuse_pty: bool,
-    pub(super) refuse_shell: bool,
+    pub(super) refuses: Option<Request>,
+    /// It accepts `exec`, which only a command session may send (K4 Section 8.8).
+    pub(super) runs_commands: bool,
     pub(super) prompts: Prompts,
     pub(super) hold: Hold,
 }
@@ -90,8 +100,8 @@ impl Default for Script {
         Self {
             password: PASSWORD,
             prompts_only: false,
-            refuse_pty: false,
-            refuse_shell: false,
+            refuses: None,
+            runs_commands: false,
             prompts: Prompts::Round(1),
             hold: Hold::Nothing,
         }
@@ -198,8 +208,12 @@ impl FakeSsh {
     }
 
     pub(super) async fn exit(&self) {
+        self.exit_with(0).await;
+    }
+
+    pub(super) async fn exit_with(&self, status: u32) {
         let (handle, channel) = self.shell();
-        handle.exit_status_request(channel, 0).await.unwrap();
+        handle.exit_status_request(channel, status).await.unwrap();
         handle.eof(channel).await.unwrap();
         handle.close(channel).await.unwrap();
     }

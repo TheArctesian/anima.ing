@@ -1,0 +1,16 @@
+[package]
+name = "problem-brief"
+description = "What is known about the problems of one device, from the records of the hub, for a person or an agent (PRB-009, PRB-010)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+chrono.workspace = true
+redaction = { path = "../redaction" }
+serde.workspace = true
+text-fence = { path = "../text-fence" }

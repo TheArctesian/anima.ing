@@ -1,8 +1,9 @@
+use chrono::{DateTime, Utc};
 use daemon_core::wire::{ThreadEntry, ThreadSummary, ThreadUpload, ThreadUploadReceipt};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-use super::store;
+use super::store::{self, publication};
 use crate::ids::DeviceId;
 
 /// The caller holds the device's lock; a gap returns `None` and a retry acknowledges the held sequence.
@@ -10,11 +11,12 @@ pub(in crate::fleet) async fn append(
     tx: &mut PgConnection,
     device: DeviceId,
     upload: &ThreadUpload,
+    now: DateTime<Utc>,
 ) -> Result<Option<ThreadUploadReceipt>, sqlx::Error> {
     if upload.entries.is_empty() {
         return Ok(None);
     }
-    let receipt = store::record_summary(tx, device, &upload.summary).await?;
+    let receipt = publication::record_summary(tx, device, &upload.summary, now).await?;
     entries(tx, receipt.id, &upload.entries).await
 }
 
@@ -30,7 +32,7 @@ pub(in crate::fleet) async fn append_on_hub(
     if batch.is_empty() || summary.runner_id != run {
         return Ok(None);
     }
-    store::record_hub_summary(tx, summary).await?;
+    publication::record_hub_summary(tx, summary).await?;
     entries(tx, run, batch).await
 }
 

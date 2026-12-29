@@ -128,3 +128,56 @@ async fn ra_032_the_device_refuses_a_replace_the_hub_did_not_see(pool: PgPool) {
     assert_eq!(client.text().await, refused("DENIED"));
     assert_eq!(bench.server.read("kept.txt").unwrap(), b"original");
 }
+
+#[sqlx::test(
+    migrator = "crate::MIGRATIONS",
+    fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
+)]
+async fn trl_028_a_windows_device_gets_no_upload_whose_name_windows_changes(pool: PgPool) {
+    let bench = bench(&pool).await;
+    let mut client = bench.open().await;
+    client
+        .send(r#"{"type":"upload","path":"/nul.txt","size":0}"#)
+        .await;
+    assert_eq!(
+        client.text().await,
+        json!({ "type": "done" }),
+        "not Windows"
+    );
+    bench.os("windows").await;
+    client
+        .send(r#"{"type":"upload","path":"/con.txt","size":2}"#)
+        .await;
+    client.send_binary(b"hi").await;
+    assert_eq!(client.text().await, refused("NAME_NOT_ALLOWED"));
+    assert_eq!(bench.server.read("con.txt"), None);
+    client
+        .send(r#"{"type":"upload","path":"/notes.","size":0}"#)
+        .await;
+    assert_eq!(client.text().await, refused("NAME_NOT_ALLOWED"));
+    client
+        .send(r#"{"type":"upload","path":"/notes.txt","size":0}"#)
+        .await;
+    assert_eq!(client.text().await, json!({ "type": "done" }));
+    bench.flags(false, true).await;
+    client
+        .send(r#"{"type":"upload","path":"/aux","size":0}"#)
+        .await;
+    assert_eq!(client.text().await, refused("UPLOAD_OFF"), "the flag first");
+    let reasons: Vec<serde_json::Value> = bench
+        .audits()
+        .await
+        .into_iter()
+        .map(|(_, _, _, change)| change["reason"].clone())
+        .collect();
+    assert_eq!(
+        reasons,
+        [
+            json!(null),
+            json!("NAME_NOT_ALLOWED"),
+            json!("NAME_NOT_ALLOWED"),
+            json!(null),
+            json!("UPLOAD_OFF"),
+        ]
+    );
+}

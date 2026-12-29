@@ -98,11 +98,13 @@ fn system(arguments: &[std::ffi::OsString]) -> ExitCode {
         && confirmation == "--enable"
         && let (Some(docker), Some(compose)) = (docker.to_str(), compose.to_str())
     {
-        return finish(settings::install_system_docker(
-            Path::new(root),
-            (docker, compose),
-            accepted,
-        ));
+        let graphics = settings::found(Path::new("/"));
+        let result =
+            settings::install_system_docker(Path::new(root), (docker, compose), accepted, graphics);
+        if let (Ok(()), Some(graphics)) = (&result, graphics) {
+            println!("{}", graphics.line());
+        }
+        return finish(result);
     }
     usage()
 }

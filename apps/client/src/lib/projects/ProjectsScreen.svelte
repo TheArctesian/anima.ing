@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import { tick } from 'svelte';
   import { resolve } from '$app/paths';
   import EmptyState from '$lib/states/EmptyState.svelte';
@@ -162,8 +163,8 @@
   {:else if projects.length === 0 && showing === 'main'}
     <EmptyState title="No projects yet" line={keyFileOnly ? 'Connect GitHub with the key file of a GitHub App.' : 'Connect GitHub.'}>
       {#snippet action()}
-        <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the path comes from resolve(); only the section anchor is added -->
-        <a tabindex="0" href={`${resolve('/settings')}#settings-integrations`}>Settings > Integrations</a>
+        <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the path comes from resolve(); only the integration and the section anchor are added -->
+        <a tabindex="0" href={`${resolve('/settings')}?integration=source-github#settings-integrations`}>Settings > Integrations</a>
       {/snippet}
     </EmptyState>
   {:else if projects.length === 0}
@@ -180,7 +181,7 @@
         {#if byOwnGroup}
           <GroupHead groups={projectGroups} section={{ id: group.id, title: group.title ?? '', projects: group.projects }} open={open(group.key)} onToggle={() => toggleHead(group.key)} controls={`group-${group.key || 'none'}`} />
         {:else if group.title !== null}
-          <h2>{group.title}<span class="count">{group.projects.length}</span></h2>
+          <h2>{group.title}<span class="count"><Odometer value={group.projects.length} /></span></h2>
         {/if}
         {#if open(group.key)}
           <ul class="tiles" class:compact={layout === 'list'} id={`group-${group.key || 'none'}`}>

@@ -1,0 +1,16 @@
+# Onyx. The install makes each secret; this file holds none.
+# The password of the PostgreSQL user of Onyx.
+# generated at install
+POSTGRES_PASSWORD=
+# The key that signs sign-in, password reset and email links.
+# generated at install
+USER_AUTH_SECRET=
+# The key that encrypts stored credentials.
+# generated at install
+ENCRYPTION_KEY_SECRET=
+# The address that people open Onyx at.
+WEB_DOMAIN=http://localhost:3050
+# The memory of the search index (OpenSearch).
+OPENSEARCH_JAVA_OPTS=-Xms2g -Xmx2g
+# How much the services log: debug, info, warning or error.
+LOG_LEVEL=info

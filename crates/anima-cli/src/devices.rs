@@ -7,6 +7,7 @@ pub mod documents;
 #[path = "devices/metrics/folders.rs"]
 pub mod folders;
 pub mod get;
+pub mod keep_awake;
 pub mod list;
 #[path = "devices/map/commands.rs"]
 pub mod map;
@@ -67,6 +68,8 @@ pub enum DeviceCommand {
     /// Set up VNC on a Linux device with a password that nobody types, or show the setup.
     #[command(subcommand)]
     ScreenSharing(screen_sharing::ScreenSharingCommand),
+    /// Set when the device's daemon keeps the computer awake.
+    KeepAwake(keep_awake::KeepAwakeArgs),
     /// Read disposable device thresholds and prepare exact operator handoffs.
     #[command(subcommand)]
     Threshold(threshold::ThresholdCommand),
@@ -105,6 +108,7 @@ impl DeviceCommand {
             Self::Metrics(args) => args.run(invocation).await,
             Self::Watch(args) => args.run(invocation).await,
             Self::Uptime(args) => args.run(invocation).await,
+            Self::KeepAwake(args) => args.run(invocation).await,
             Self::Map
             | Self::StorageFolders(_)
             | Self::Group(_)

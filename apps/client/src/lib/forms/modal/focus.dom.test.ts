@@ -241,3 +241,42 @@ it('Modal: every dialog shares one click listener, and it is removed when the la
   byId('later').click();
   expect(takeOpener(document.body)).toBe(document.body);
 });
+
+it('Modal: Tab resumes next to a focused message without making it a permanent stop', () => {
+  const root = dialog(`
+    <button id="first">First</button>
+    <input type="radio" name="source" id="paste">
+    <input type="radio" name="source" id="project" checked>
+    <p tabindex="-1" id="notice">No repositories</p>
+    <button disabled>Unavailable</button>
+    <button id="next">Next</button>
+    <button id="last">Close</button>
+  `);
+  const notice = root.querySelector<HTMLElement>('#notice');
+  notice?.focus();
+  tab(root, true);
+  expect(document.activeElement?.id).toBe('project');
+  tab(root);
+  expect(document.activeElement?.id).toBe('next');
+  notice?.focus();
+  tab(root);
+  expect(document.activeElement?.id).toBe('next');
+  tab(root, true);
+  expect(document.activeElement?.id).toBe('project');
+});
+
+it('Modal: Tab reaches nested summaries and skips controls inside closed disclosures', () => {
+  const root = dialog('<button id="before"></button><details><summary id="tools">Tools</summary>' +
+    '<details><summary id="package">Package</summary><a id="source" href="/">Source</a></details>' +
+    '<button id="install"></button></details><button id="after"></button>');
+  expect(ids(focusableIn(root))).toEqual(['before', 'tools', 'after']);
+  root.querySelector('details')?.setAttribute('open', '');
+  expect(ids(focusableIn(root))).toEqual(['before', 'tools', 'package', 'install', 'after']);
+  root.querySelector<HTMLElement>('#tools')?.focus();
+  tab(root);
+  expect(document.activeElement?.id).toBe('package');
+  tab(root, true);
+  expect(document.activeElement?.id).toBe('tools');
+  root.querySelector('details details')?.setAttribute('open', '');
+  expect(ids(focusableIn(root))).toEqual(['before', 'tools', 'package', 'source', 'install', 'after']);
+});

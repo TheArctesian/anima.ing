@@ -123,16 +123,30 @@ impl Server {
             #[cfg(target_os = "linux")]
             Tree::Linux(tree) => RuntimeTree::Cgroup(std::mem::take(&mut tree.cgroup)),
             #[cfg(target_os = "macos")]
-            Tree::Mac(tree) => RuntimeTree::Processes(
-                std::mem::take(&mut tree.processes)
-                    .into_iter()
-                    .map(|process| RuntimeProcess {
-                        pid: process.pid,
-                        started: process.started,
-                    })
-                    .collect(),
-            ),
+            Tree::Mac(tree) => processes(std::mem::take(&mut tree.processes)),
         }
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn processes(listed: Vec<Process>) -> RuntimeTree {
+    RuntimeTree::Processes(
+        listed
+            .into_iter()
+            .map(|process| RuntimeProcess {
+                pid: process.pid,
+                started: process.started,
+            })
+            .collect(),
+    )
+}
+
+fn runtime_tree(tree: Tree) -> RuntimeTree {
+    match tree {
+        #[cfg(target_os = "linux")]
+        Tree::Linux(tree) => RuntimeTree::Cgroup(tree.cgroup),
+        #[cfg(target_os = "macos")]
+        Tree::Mac(tree) => processes(tree.processes),
     }
 }
 
@@ -159,6 +173,7 @@ pub(super) fn private(file: &File, mode: u32, directory: bool) -> Result<(), Ref
 }
 
 pub(super) mod placement;
+pub(super) mod speech;
 
 pub(super) fn private_bytes(folder: &Path, name: &str) -> Result<Zeroizing<Vec<u8>>, Refusal> {
     let flags = OFlags::NOFOLLOW | OFlags::CLOEXEC | OFlags::RDONLY | OFlags::NONBLOCK;

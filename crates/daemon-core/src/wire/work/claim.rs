@@ -112,7 +112,24 @@ pub struct Claim {
         skip_serializing_if = "Option::is_none"
     )]
     pub public_ports: Option<Vec<PublicPort>>,
+    /// `graphicsProcessors` (version 0.12): the setting "Graphics processors" as the
+    /// applications program answered it. `None` (no member, as from an older program) is read
+    /// as off; the hub uses it only to choose the form of a catalogue recipe.
+    #[serde(
+        default,
+        rename = "graphicsProcessors",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub graphics_processors: Option<Switch>,
     /// The adopted projects of the machine (K10 version 0.9, Section 7, "The adopted list").
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub adopted: Option<anima_applications_wire::AdoptedList>,
+    /// The formats of a `model_pull` that this machine takes (K11 Section 3). Without the member, the machine takes
+    /// the formats of the first version only. Text, so that a word of a newer daemon does not refuse the claim.
+    #[serde(
+        default,
+        rename = "modelFormats",
+        skip_serializing_if = "Vec::is_empty"
+    )]
+    pub model_formats: Vec<String>,
 }

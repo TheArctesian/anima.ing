@@ -102,6 +102,14 @@ impl Backoff {
     }
 }
 
+impl super::Pusher {
+    /// The same pusher with its retry waits spread by `spread` instead of the OS random source.
+    #[must_use]
+    pub fn with_spread(self, spread: fn() -> f64) -> Self {
+        Self { spread, ..self }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

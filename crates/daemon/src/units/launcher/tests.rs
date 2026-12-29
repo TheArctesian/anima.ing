@@ -1,15 +1,27 @@
 use std::path::Path;
 
-use super::{Elevation, elevation, install_steps, is_yes, shown, uninstall_steps};
+use super::{Elevation, QUESTION, elevation, install_steps, shown, uninstall_steps};
+use crate::units::step::Question;
 
 #[test]
 fn only_y_or_yes_answers_the_question() {
+    let asked = Question::from(QUESTION);
     for yes in ["y", "Y\n", " yes ", "YES\r\n"] {
-        assert!(is_yes(yes), "{yes:?}");
+        assert!(asked.accepts(yes), "{yes:?}");
     }
     for no in ["", "\n", "n", "no", "yess", "y y", "ok"] {
-        assert!(!is_yes(no), "{no:?}");
+        assert!(!asked.accepts(no), "{no:?}");
     }
+}
+
+#[test]
+fn enter_is_yes_only_where_the_question_says_so_and_the_end_of_the_input_is_no() {
+    let asked = Question {
+        text: "Host applications? [Y/n] ",
+        enter: true,
+    };
+    assert!(asked.accepts("\n") && asked.accepts("yes\n"));
+    assert!(!asked.accepts("") && !asked.accepts("n\n") && !asked.accepts("ok\n"));
 }
 
 #[test]

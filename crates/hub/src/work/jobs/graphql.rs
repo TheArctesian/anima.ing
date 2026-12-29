@@ -1,4 +1,5 @@
 mod application_work;
+mod builders;
 mod change;
 mod configuration;
 mod follow;
@@ -32,6 +33,11 @@ pub struct Query;
 
 #[Object(name = "JobsQuery")]
 impl Query {
+    #[graphql(guard = "Authenticated")]
+    async fn mac_test_builders(&self, ctx: &Context<'_>) -> Result<builders::MacTestBuilders> {
+        builders::read(ctx).await
+    }
+
     #[graphql(guard = "Authenticated")]
     async fn container_follow_status(
         &self,

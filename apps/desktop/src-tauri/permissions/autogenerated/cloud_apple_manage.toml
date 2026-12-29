@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-cloud-apple-manage"
+description = "Enables the cloud_apple_manage command without any pre-configured scope."
+commands.allow = ["cloud_apple_manage"]
+
+[[permission]]
+identifier = "deny-cloud-apple-manage"
+description = "Denies the cloud_apple_manage command without any pre-configured scope."
+commands.deny = ["cloud_apple_manage"]

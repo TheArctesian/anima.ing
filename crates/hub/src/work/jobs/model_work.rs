@@ -27,6 +27,18 @@ pub type PoolPolicy = for<'a> fn(
     Box<dyn Future<Output = Result<Option<(crate::ids::SiteId, u8)>, Error>> + Send + 'a>,
 >;
 
+/// The limits that a daemon keeps for the models of voice control (VOC-044).
+pub type StandingPolicy = for<'a> fn(
+    &'a sqlx::PgPool,
+    DeviceId,
+) -> std::pin::Pin<
+    Box<
+        dyn Future<Output = Result<daemon_core::model_work::voice::standing::Standing, Error>>
+            + Send
+            + 'a,
+    >,
+>;
+
 pub type ModelPolicy = for<'a> fn(
     &'a mut PgConnection,
     (DeviceId, bool),

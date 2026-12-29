@@ -1,4 +1,7 @@
 //! One approximate observation for a requesting enrollment. No device credentials go to IP Guide.
+#[cfg(unix)]
+mod appliance;
+
 use chrono::{DateTime, TimeDelta, Utc};
 use daemon_core::wire::{LocationFix, LocationReport, LocationSource};
 use std::time::Duration;
@@ -60,10 +63,12 @@ async fn estimate() -> Option<LocationFix> {
     {
         return Some(fix);
     }
-    if std::env::var("ANIMA_LOCATION_NETWORK").as_deref() == Ok("0") {
-        return None;
+    match std::env::var("ANIMA_LOCATION_NETWORK").as_deref() {
+        Ok("0") => None,
+        #[cfg(unix)]
+        Ok("appliance") => appliance::estimate().await,
+        _ => lookup().await,
     }
-    lookup().await
 }
 
 fn region(name: &str) -> Option<(f64, f64)> {
@@ -124,14 +129,18 @@ fn cloud() -> Option<LocationFix> {
 fn decode(bytes: &[u8]) -> Option<LocationFix> {
     let response: serde_json::Value = serde_json::from_slice(bytes).ok()?;
     let point = &response["location"];
+    network_fix(
+        point["latitude"].as_f64()?,
+        point["longitude"].as_f64()?,
+        point["city"].is_string(),
+    )
+}
+
+fn network_fix(latitude: f64, longitude: f64, city: bool) -> Option<LocationFix> {
     let fix = LocationFix {
-        latitude: point["latitude"].as_f64()?,
-        longitude: point["longitude"].as_f64()?,
-        accuracy: if point["city"].is_string() {
-            100_000.
-        } else {
-            1_000_000.
-        },
+        latitude,
+        longitude,
+        accuracy: if city { 100_000. } else { 1_000_000. },
         source: LocationSource::Network,
     };
     (fix.latitude.abs() <= 85. && fix.longitude.abs() <= 180.).then_some(fix)

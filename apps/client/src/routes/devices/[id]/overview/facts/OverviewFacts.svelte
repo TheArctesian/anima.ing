@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import type { DeviceStatus } from '$lib/devices/card/card';
   import Icon from '$lib/icons/Icon.svelte';
   import { checkCounts, uptimeReadings, type OverviewDevice } from '../overview';
@@ -41,7 +42,7 @@
         {#each uptimeReadings(device) as reading (reading.label)}
           <div>
             <dt>{reading.label}</dt>
-            <dd><Reading value={reading.text}>{reading.text}</Reading></dd>
+            <dd><Odometer value={reading.text} /></dd>
           </div>
         {/each}
       </dl>
@@ -55,7 +56,7 @@
             {#each counts as entry (entry.status)}
               <div>
                 <dt><StatusDot status={entry.status} /></dt>
-                <dd><Reading value={entry.count}>{entry.count}</Reading></dd>
+                <dd><Odometer value={entry.count} /></dd>
               </div>
             {/each}
           </dl>

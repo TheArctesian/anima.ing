@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import { formatBytes, formatSpeed } from '$lib/metrics/units';
   import type { ModelCopy } from '../api';
   import { keptBy } from '../found';
@@ -26,7 +27,7 @@
     <div><dt>Source</dt><dd>{source}</dd></div>
     <div><dt>Files</dt><dd>{copy.fileCount} · {formatBytes(copy.sizeBytes)}</dd></div>
     {#if copy.speed}
-      <div><dt>Local decode</dt><dd>{formatSpeed(copy.speed)} · {copy.speed.basis}</dd></div>
+      <div><dt>Local decode</dt><dd><Odometer value={formatSpeed(copy.speed)} /> · {copy.speed.basis}</dd></div>
     {/if}
     {#if copy.pool}
       <div><dt>Experimental pool · GPU layers</dt><dd>{copy.pool.localLayers} here · {copy.pool.peerLayers} on {copy.pool.worker}</dd></div>
@@ -36,7 +37,7 @@
       {/if}
     {/if}
     {#if filesPresent}<div><dt>File stage</dt><dd>{fileStage}</dd></div>{/if}
-    {#if transferred !== null}<div><dt>Transferred</dt><dd>{transferred}</dd></div>{/if}
+    {#if transferred !== null}<div><dt>Transferred</dt><dd><Odometer value={transferred} /></dd></div>{/if}
     <div class="identity"><dt>Copy ID</dt><dd><code>{copy.id}</code></dd></div>
   </dl>
   {#if copy.origin === 'PULLED'}<p class="check">The pull checks file sizes and the library’s pinned SHA-256 values.</p>{/if}

@@ -73,7 +73,8 @@ export function compareDevices(sort: DeviceSort): (a: CardDevice, b: CardDevice)
 
 /** A push carries no device record, so a device cannot enter the list here; the page fetches again (DEV-003, DEV-004). */
 export function applyStatus(list: DeviceList, change: StatusChange, query: ListQuery): DeviceList {
-  if (!list.devices.some((device) => device.id === change.deviceId)) return list;
+  const previous = list.devices.find((device) => device.id === change.deviceId);
+  if (!previous || previous.status === change.status) return list;
   const leaves = query.statuses.length > 0 && !query.statuses.includes(change.status);
   const changed = list.devices.flatMap((device) => {
     if (device.id !== change.deviceId) return [device];
@@ -95,7 +96,8 @@ export function applyExpectedOffline(list: DeviceList, id: string, until: string
 
 /** Readings change no order or filter (MET-004). */
 export function applyReadings(list: DeviceList, change: ReadingsChange): DeviceList {
-  if (!list.devices.some((device) => device.id === change.deviceId)) return list;
+  const previous = list.devices.find((device) => device.id === change.deviceId);
+  if (!previous || JSON.stringify(previous.readings) === JSON.stringify(change.readings)) return list;
   return {
     ...list,
     devices: list.devices.map((device) => (device.id === change.deviceId ? { ...device, readings: change.readings } : device)),

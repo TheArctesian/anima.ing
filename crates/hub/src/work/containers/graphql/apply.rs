@@ -9,9 +9,9 @@ use crate::{
     api_errors::{ErrorCode, FieldError, coded, internal, invalid, pool, schema_dependency},
     clock::Clock,
     fleet::{
-        access::{operator_only, person_only},
+        access::{TokenKind, operator_only, person_only},
         credentials::{Secret, Vault},
-        events::{ActorKind, Bus, ClientAddr},
+        events::{ActorKind, Bus, ClientAddr, Operator},
     },
     ids::{DeviceId, JobId},
     work::jobs::{self, ApplicationFiles, Job, Queue},
@@ -124,6 +124,17 @@ pub(crate) async fn queue_new(
     queued(ctx, root, (Uuid::now_v7(), device, true, true), files).await
 }
 
+/// H349: the CLI must still be linked to a person. Keep its actual token kind for audit.
+pub(super) fn managed_operator<'a>(ctx: &Context<'a>, root: &str) -> Result<&'a Operator> {
+    let identity = operator_only(ctx, root)?;
+    let allowed = matches!(identity.kind(), TokenKind::Login | TokenKind::Browser)
+        || identity.linked_command_line();
+    identity
+        .operator()
+        .filter(|operator| allowed && operator.actor.kind() == ActorKind::User)
+        .ok_or_else(|| coded("An operator session is required.", ErrorCode::Forbidden))
+}
+
 /// Queues the apply of `files` for an operator session: (application, device, pull, keep).
 async fn queued(
     ctx: &Context<'_>,
@@ -131,11 +142,7 @@ async fn queued(
     (application, device, pull, keep): (Uuid, DeviceId, bool, bool),
     files: ApplicationFiles,
 ) -> Result<ApplicationApplyRequest> {
-    let identity = operator_only(ctx, root)?;
-    let operator = identity
-        .operator()
-        .filter(|operator| operator.actor.kind() == ActorKind::User)
-        .ok_or_else(|| coded("An operator session is required.", ErrorCode::Forbidden))?;
+    let operator = super::apply::managed_operator(ctx, root)?;
     let queue = Queue {
         db: pool(ctx)?,
         bus: schema_dependency::<Bus>(ctx)?,

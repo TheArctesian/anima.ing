@@ -3,7 +3,7 @@ import { continueWith, signInWith } from '../sign-in-steps';
 import { HUB_ORIGIN } from '../synthetic/access';
 import type { Fixtures } from '../synthetic/fixtures';
 import type { Screen } from './shots';
-import { DEVICE_IDS, failOperations, holdOperations, onOperations, openDevice } from './steps';
+import { DEVICE_IDS, failOperations, holdOperations, onOperations, openDevice, openSettings } from './steps';
 
 const noDevices = (loaded: Fixtures): Fixtures => ({ ...loaded, devices: [], checks: [], sessions: [], metrics: [] });
 const noChecks = (loaded: Fixtures): Fixtures => ({ ...loaded, checks: [] });
@@ -64,7 +64,7 @@ export const STATE_SCREENS: readonly Screen[] = [
     name: 'settings-no-channels',
     fixtures: noChannels,
     open: async (page) => {
-      await page.goto(`${HUB_ORIGIN}/settings`);
+      await openSettings(page, 'Notifications');
       await expect(page.getByRole('heading', { level: 3, name: 'Channels' })).toBeVisible();
     },
   },
@@ -72,7 +72,7 @@ export const STATE_SCREENS: readonly Screen[] = [
     name: 'settings-no-api-keys',
     fixtures: noKeys,
     open: async (page) => {
-      await page.goto(`${HUB_ORIGIN}/settings`);
+      await openSettings(page, 'API keys');
       await expect(page.getByRole('heading', { level: 2, name: 'API keys' })).toBeVisible();
     },
   },
@@ -112,7 +112,7 @@ export const STATE_SCREENS: readonly Screen[] = [
     loading: true,
     open: async (page) => {
       await holdOperations(page, ['ApiKeys', 'NotificationChannels', 'NotificationSettings']);
-      await page.goto(`${HUB_ORIGIN}/settings`);
+      await openSettings(page, 'Notifications');
       await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
       await page.waitForTimeout(1500);
     },
@@ -137,7 +137,7 @@ export const STATE_SCREENS: readonly Screen[] = [
     name: 'settings-hub-error',
     open: async (page) => {
       await failOperations(page, ['ApiKeys', 'NotificationChannels', 'NotificationSettings']);
-      await page.goto(`${HUB_ORIGIN}/settings`);
+      await openSettings(page, 'Notifications');
       await page.waitForTimeout(1500);
     },
   },

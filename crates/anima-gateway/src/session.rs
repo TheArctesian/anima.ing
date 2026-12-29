@@ -4,6 +4,7 @@
 mod hub;
 mod input;
 mod opening;
+mod passing;
 mod picture;
 mod rdp;
 mod running;
@@ -27,6 +28,7 @@ mod status {
     pub(super) const SERVER_ERROR: u16 = 0x0200;
     pub(super) const UPSTREAM_ERROR: u16 = 0x0203;
     pub(super) const UPSTREAM_NOT_FOUND: u16 = 0x0207;
+    pub(super) const CLIENT_BAD_REQUEST: u16 = 0x0300;
     pub(super) const CLIENT_UNAUTHORIZED: u16 = 0x0301;
     /// Only for a VNC device that offers no sign-in using the user name the hub sent; the hub
     /// maps it to `VNC_USER_NAME_NOT_USED` (K8 Section 11, LVS-008).
@@ -93,6 +95,10 @@ pub enum Ended {
     SignInRefused,
     #[error("the sign-in did not finish")]
     SignInFailed,
+    #[error("the device or its settings do not let a viewer decode its picture")]
+    NotPassed,
+    #[error("the viewer sent what it may not")]
+    ViewerFault,
     #[error("the device sent what its protocol does not allow")]
     DeviceFault,
     #[error("the system gave no random numbers")]
@@ -120,11 +126,21 @@ where
         Ok(Err(ended)) => return ended,
         Err(_) => return opening::refuse(&mut hub, status::CLIENT_TIMEOUT, Ended::Refused).await,
     };
-    if let Desktop::Rdp(rdp) = &opening.desktop {
-        let rdp = rdp.clone();
-        return rdp::serve(&mut hub, opening, &rdp, settings).await;
+    let pass_through = match &opening.desktop {
+        Desktop::Rdp(rdp) => {
+            let rdp = rdp.clone();
+            return rdp::serve(&mut hub, opening, &rdp, settings).await;
+        }
+        Desktop::Vnc { pass_through } => *pass_through,
+    };
+    let signed_in = match opening::sign_in(&mut hub, opening, settings).await {
+        Ok(signed_in) => signed_in,
+        Err(ended) => return ended,
+    };
+    if pass_through {
+        return passing::run(&mut hub, signed_in, settings).await;
     }
-    match opening::sign_in(&mut hub, opening, settings).await {
+    match opening::init(&mut hub, signed_in, settings).await {
         Ok(opened) => running::run(&mut hub, opened, settings).await,
         Err(ended) => ended,
     }

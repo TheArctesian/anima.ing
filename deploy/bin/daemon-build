@@ -1,15 +1,17 @@
 #!/bin/sh
 # Builds `anima-daemon` and `anima-link` of this checkout for linux-x86_64, with the release version in
-# the daemon, and checks the two programs as a machine runs them (task U2; ROL-002, ROL-051, R-897).
+# the daemon, and the two programs that host applications beside a daemon (task H33). It checks them as
+# a machine runs them (task U2; ROL-002, ROL-051, R-897).
 #
-#   daemon-build <version> <folder>
+#   daemon-build <version> <folder> <hosting folder>
 #
 # The release workflow and the nightly run it in a job of its own, so that the daemon of a release does
 # not wait for the build of a desktop application. They run it on the system of the AppImage
 # (ubuntu-22.04), so that each library that the programs need is also on an older machine. It needs
 # cargo and go on PATH, and the Ubuntu packages that deploy/test/release-daemon-jobs.test.ts names for
 # the system libraries of the daemon (libdbus-1-dev and pkg-config, for the key store of anima-cli).
-# It writes only `<folder>/anima-daemon`, `<folder>/anima-link` and the build folders.
+# It writes only `<folder>/anima-daemon`, `<folder>/anima-link`, `<hosting folder>/anima-applications`,
+# `<hosting folder>/anima-hosting-settings` and the build folders. Each folder gets a record of its own.
 set -eu
 
 refuse() {
@@ -17,9 +19,10 @@ refuse() {
     exit 1
 }
 
-[ "$#" -eq 2 ] || { echo "usage: daemon-build <version> <folder>" >&2; exit 2; }
+[ "$#" -eq 3 ] || { echo "usage: daemon-build <version> <folder> <hosting folder>" >&2; exit 2; }
 VERSION=$1
 FOLDER=$2
+HOSTING=$3
 echo "$VERSION" | grep -Eq '^(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})$' \
     || refuse "the version is not like 0.9.23"
 [ "$(uname -s)/$(uname -m)" = Linux/x86_64 ] || refuse "it builds only for linux-x86_64, on a Linux x86-64 machine"
@@ -28,11 +31,14 @@ TARGET_FOLDER=${CARGO_TARGET_DIR:-$ROOT/target}
 
 # ANIMA_VERSION is the version that the daemon reports (ROL-051); without it the daemon says 0.1.0.
 (cd "$ROOT" && ANIMA_VERSION=$VERSION cargo build --release --locked --package anima-daemon --bin anima-daemon)
+(cd "$ROOT" && ANIMA_VERSION=$VERSION cargo build --release --locked --package anima-applications --bin anima-applications --bin anima-hosting-settings)
 /bin/sh "$ROOT/link/build.sh" linux-amd64
 
-mkdir -p "$FOLDER"
+mkdir -p "$FOLDER" "$HOSTING"
 cp "$TARGET_FOLDER/release/anima-daemon" "$FOLDER/anima-daemon"
 cp "$ROOT/link/bin/anima-link-linux-amd64" "$FOLDER/anima-link"
+cp "$TARGET_FOLDER/release/anima-applications" "$HOSTING/anima-applications"
+cp "$TARGET_FOLDER/release/anima-hosting-settings" "$HOSTING/anima-hosting-settings"
 
 said=$("$FOLDER/anima-daemon" --version)
 [ "$said" = "anima-daemon $VERSION" ] || refuse "anima-daemon reports '$said', not the release version $VERSION (ROL-051)"
@@ -41,12 +47,12 @@ said=$("$FOLDER/anima-daemon" --version)
 if grep -qa 'anima-daemon-test-release-key' "$FOLDER/anima-daemon"; then
     refuse "anima-daemon holds the test release key; build it without the feature test-release-key"
 fi
-for program in anima-daemon anima-link; do
-    readelf -h "$FOLDER/$program" | grep -Eq 'Machine:[[:space:]]+Advanced Micro Devices X86-64' \
+for program in "$FOLDER/anima-daemon" "$FOLDER/anima-link" "$HOSTING/anima-applications" "$HOSTING/anima-hosting-settings"; do
+    readelf -h "$program" | grep -Eq 'Machine:[[:space:]]+Advanced Micro Devices X86-64' \
         || refuse "$program is not an x86-64 program"
     # A machine runs the program alone: each library that it needs must be on the machine.
-    if ldd "$FOLDER/$program" 2>/dev/null | grep 'not found'; then
+    if ldd "$program" 2>/dev/null | grep 'not found'; then
         refuse "$program needs a library that is not on the machine"
     fi
 done
-echo "daemon-build: $FOLDER/anima-daemon $VERSION and $FOLDER/anima-link"
+echo "daemon-build: $FOLDER/anima-daemon $VERSION, $FOLDER/anima-link and the hosting programs in $HOSTING"

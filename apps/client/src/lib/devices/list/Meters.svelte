@@ -6,7 +6,7 @@
   import type { BatteryBar } from '$lib/metrics/battery/battery';
   import { containerRow } from '$lib/metrics/container/container';
   import { motionPreference } from '$lib/motion/preference';
-  import { crossFade } from '$lib/motion/roles/transitions';
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
 
   interface Props {
     appCpu?: boolean;
@@ -79,11 +79,8 @@
         style:grid-column={slotOf(bar)}
       >
         <span class="word"><Icon name={iconOf(bar)} size="sm" /><span class="name">{bar.key === 'cpu' ? bar.label : WORDS[bar.key]}</span></span>
-        <!-- A new value cross-fades over the old one in one cell; it never counts (MET-008, MOT-008). -->
         <span class="slot">
-          {#key bar.text}<span class="value" transition:crossFade
-              >{bar.text}</span
-            >{/key}
+          <span class="value"><Odometer value={bar.text} /></span>
         </span>
         <span class="track" aria-hidden="true"><span class="fill" style:--fill={(bar.percent ?? 0) / 100}></span></span>
       </span>

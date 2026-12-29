@@ -22,7 +22,8 @@ macro_rules! select_device {
                     r.resize_method AS rdp_resize_method, r.audio_out AS rdp_audio_out, \
                     r.microphone AS rdp_microphone, r.shared_drive AS rdp_shared_drive, \
                     v.enabled AS vnc_enabled, v.port AS vnc_port, v.username AS vnc_username, \
-                    d.mac_address::text AS mac_address, d.metrics_source, d.session_limit, \
+                    d.mac_address::text AS mac_address, d.mac_address_reported, \
+                    d.metrics_source, d.session_limit, d.quality_preset, \
                     d.transfer_upload, d.transfer_download, d.transfer_copy, d.transfer_paste \
              FROM devices.devices d JOIN devices.ssh_settings s ON s.device_id = d.id \
                   JOIN devices.rdp_settings r ON r.device_id = d.id \
@@ -46,6 +47,8 @@ mod detected_os;
 mod distribution;
 mod holds;
 mod hub_device;
+mod install_claims;
+mod network;
 pub(super) mod remote;
 pub(super) mod screen_sharing;
 mod sites;
@@ -54,6 +57,8 @@ pub(super) use detected_os::set_detected_os;
 pub(super) use distribution::set_distribution;
 pub(super) use holds::{lock_device, lock_metrics_source, threshold_source_generation};
 pub(super) use hub_device::{device_at_host, lock_hub_device, names_in_use, site_for};
+pub(super) use install_claims::{device_of_claims, keep_install_claim};
+pub(super) use network::{at_addresses, fill_reported_mac, interfaces_of, replace_interfaces};
 pub(super) use remote::{
     devices_by_ids, lock_site, set_daemon_source, set_wake_relay, share_device, wake_relay,
 };

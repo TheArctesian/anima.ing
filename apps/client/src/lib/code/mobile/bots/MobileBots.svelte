@@ -1,6 +1,5 @@
 <script lang="ts">
   import './phone.css';
-  import BotForm from '../../bots/form/BotForm.svelte';
   import BotActions from './BotActions.svelte';
   import CodeIcon from '$lib/code/icons/CodeIcon.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
@@ -24,7 +23,6 @@
   <h2 class="section">Bots<span class="count">{rows.length}</span>
     <button type="button" class="add" aria-label="New bot" onclick={() => { bots.editing = 'new'; }}><CodeIcon name="plus" size="lg" /></button>
   </h2>
-  <BotForm {bots} solid />
   <ul aria-label="Bots">
     {#each rows as row (row.id)}
       <li>

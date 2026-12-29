@@ -114,6 +114,12 @@ export function reviewFact(entry: Pick<CatalogueEntry, 'origin' | 'reviewedBy' |
   return `Reviewed by ${entry.reviewedBy} on ${entry.reviewedOn ?? 'an unknown day'}`;
 }
 
+/** HOST-072: how a person first signs in, as the entry says it; a value that Hosting shows says when. */
+export function signInLine(entry: Pick<CatalogueEntry, 'signIn'>): string | null {
+  if (entry.signIn === null) return null;
+  return entry.signIn.kind === 'SHOWN_ONCE' ? `${entry.signIn.note} It is shown once after the install.` : entry.signIn.note;
+}
+
 export function protocolWords(protocols: readonly string[]): string {
   return protocols.map((protocol) => protocol.toUpperCase()).join(' and ');
 }

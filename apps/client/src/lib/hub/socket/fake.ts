@@ -10,6 +10,8 @@ export const STATUS_CHANGED = parse('subscription S($deviceId: ID) { deviceStatu
 export const NOW = new Date('2026-11-04T10:00:00Z');
 export const DEFAULT_TIMEOUT_MS = 10_000;
 export const FIRST_RETRY_MS = 1000;
+/** The middle of the jitter, so that each wait is its step (RA-054). */
+export const STEP = (): number => 0.5;
 
 export class FakeSocket {
   static readonly CONNECTING = 0;
@@ -77,7 +79,7 @@ export function recordingSink() {
 export const FAKE_WEBSOCKET = FakeSocket as unknown as typeof WebSocket;
 
 export function newHub(token: TokenProvider = () => Promise.resolve('s3cret-token')) {
-  return createHub({ address: NO_HUB_ADDRESS, token, WebSocket: FAKE_WEBSOCKET, now: () => NOW });
+  return createHub({ address: NO_HUB_ADDRESS, token, WebSocket: FAKE_WEBSOCKET, now: () => NOW, random: STEP });
 }
 
 export async function settle(ms = 0): Promise<void> {

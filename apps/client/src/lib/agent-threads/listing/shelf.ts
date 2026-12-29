@@ -17,6 +17,25 @@ export interface Marks {
 
 export const NO_MARKS: Marks = { settledAt: null, unsettledAt: null, snoozedAt: null, snoozedUntil: null, wokeAt: null };
 
+/** A change of the marks of one thread. */
+export type MarkChange =
+  | { readonly change: 'settle'; readonly on: boolean }
+  | { readonly change: 'snooze'; readonly until: Date }
+  | { readonly change: 'wake' };
+
+/** The marks as the runner will keep them after `change` (`control/shelf.rs`), so a row moves at once; the same object when nothing changes. */
+export function remarked(marks: Marks, change: MarkChange, now: Date): Marks {
+  switch (change.change) {
+    case 'settle':
+      if (change.on) return { ...marks, settledAt: now, snoozedAt: null, snoozedUntil: null, wokeAt: null };
+      return { ...marks, settledAt: null, unsettledAt: now };
+    case 'snooze':
+      return { ...marks, settledAt: null, wokeAt: null, snoozedAt: now, snoozedUntil: change.until };
+    case 'wake':
+      return marks.snoozedUntil === null ? marks : { ...marks, snoozedAt: null, snoozedUntil: null, wokeAt: now };
+  }
+}
+
 export interface Activity {
   /** The newest prompt of the person, or the start of the thread. */
   readonly prompted: Date;
@@ -47,11 +66,15 @@ export function marksFrom(fields: Readonly<Record<string, unknown>>): Marks {
   };
 }
 
+/** The person prompted the thread after `mark`, or a request from after it waits for them. */
+function callsSince(activity: Activity, mark: Date): boolean {
+  return activity.prompted > mark || (activity.asked !== null && activity.asked > mark);
+}
+
 function snoozedUntil(marks: Marks, activity: Activity, now: Date): Date | null {
   const { snoozedUntil: until, snoozedAt: from } = marks;
   if (until === null || from === null || until <= now) return null;
-  const woken = activity.prompted > from || (activity.asked !== null && activity.asked > from);
-  return woken ? null : until;
+  return callsSince(activity, from) ? null : until;
 }
 
 function quietSince(marks: Marks, activity: Activity, now: Date): Date {
@@ -62,7 +85,7 @@ function quietSince(marks: Marks, activity: Activity, now: Date): Date {
 
 export function shelfOf(listing: { readonly pinned: boolean; readonly archived: boolean; readonly marks: Marks }, activity: Activity, now: Date): Shelf {
   const { marks } = listing;
-  if (marks.settledAt !== null && activity.prompted <= marks.settledAt) return { shelf: 'settled', since: marks.settledAt, auto: false };
+  if (marks.settledAt !== null && !callsSince(activity, marks.settledAt)) return { shelf: 'settled', since: marks.settledAt, auto: false };
   const until = snoozedUntil(marks, activity, now);
   if (until !== null) return { shelf: 'snoozed', until };
   const holds = listing.pinned || listing.archived || activity.working || activity.asked !== null;

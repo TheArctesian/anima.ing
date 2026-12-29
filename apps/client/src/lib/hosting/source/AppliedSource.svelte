@@ -3,6 +3,7 @@
   import type { AppliedRepositorySource, ReadApplied } from './api';
 
   let { read, applicationId, deviceId }: { read: ReadApplied; applicationId: string; deviceId: string } = $props();
+  let panel: HTMLElement;
   let revision = 0;
   let refresh = $state(0);
   let loading = $state(true);
@@ -27,7 +28,7 @@
   });
 </script>
 
-<section class:verified={proof !== null} aria-label="Applied repository evidence">
+<section bind:this={panel} tabindex="-1" class:verified={proof !== null} aria-label="Applied repository evidence">
   <dl>
     <div>
       <dt>Applied repository commit</dt>
@@ -42,7 +43,10 @@
       <div><dt>Settled at</dt><dd><time datetime={proof.settledAt}>{new Date(proof.settledAt).toLocaleString()}</time></dd></div>
     {/if}
   </dl>
-  {#if failed}<FormButton size="sm" tone="ghost" onclick={() => { refresh += 1; }}>Read applied commit again</FormButton>{/if}
+  {#if failed}
+    <FormButton reflow size="sm" aria-label="Retry reading applied commit"
+      onclick={() => { panel.focus({ preventScroll: true }); refresh += 1; }}>Retry</FormButton>
+  {/if}
 </section>
 
 <style>
@@ -51,6 +55,11 @@
     padding: var(--space-3);
     border-radius: var(--radius-sm);
     overflow-wrap: anywhere;
+  }
+
+  section:focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: var(--border-thin);
   }
 
   .verified {

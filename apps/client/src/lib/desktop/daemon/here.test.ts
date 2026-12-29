@@ -1,38 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeHub } from '$lib/devices/hub.fixture';
-import type { HubError, HubResult } from '$lib/hub/hub';
-import { forgetDaemonHere, installDaemonHere, installDaemonOnThisComputer, type DaemonHereParts, type HubDevice } from './here';
+import { forgetDaemonHere, installDaemonHere, installDaemonOnThisComputer, type HubDevice } from './here';
+import { ADDRESS, CODE, denied, HUB_DEVICES, ok, ORIGIN, parts, reportingHere, type Answers } from './hosting/here.fixture';
 
 const tauri = vi.hoisted(() => ({ invoke: vi.fn(), isTauri: () => true }));
 vi.mock('@tauri-apps/api/core', () => tauri);
 vi.mock('@tauri-apps/plugin-log', () => ({ warn: () => Promise.resolve() }));
-
-const ADDRESS = 'fd41:4e49:4d41::7';
-const HUB_DEVICES: readonly HubDevice[] = [
-  { id: 'hub', host: 'localhost', metricsSource: 'DAEMON' },
-  { id: 'mac', host: 'FD41:4E49:4D41:0:0:0:0:7', metricsSource: 'NONE' },
-  { id: 'linux', host: 'fd41:4e49:4d41::2', metricsSource: 'NONE' },
-];
-const CODE = 'anima_enrol_AbCdEfGhIjKlMnOpQrStUv';
-const ORIGIN = 'http://127.0.0.1:41001';
-
-const ok = <T>(value: T): HubResult<T> => ({ ok: true, value });
-const denied: HubResult<never> = { ok: false, error: { code: 'FORBIDDEN', message: 'x' } satisfies HubError };
-
-type Answers = { readonly [Part in Exclude<keyof DaemonHereParts, 'origin' | 'wait' | 'log' | 'keychainWaits' | 'add' | 'precedence' | 'recover'>]?: Awaited<ReturnType<DaemonHereParts[Part]>> };
-
-function parts(answers: Answers = {}) {
-  return {
-    bundled: vi.fn(() => Promise.resolve(answers.bundled ?? true)),
-    address: vi.fn(() => Promise.resolve(answers.address ?? { address: ADDRESS })),
-    devices: vi.fn(() => Promise.resolve(answers.devices ?? ok(HUB_DEVICES))),
-    enrol: vi.fn<DaemonHereParts['enrol']>(() => Promise.resolve(answers.enrol ?? ok({ code: CODE }))),
-    install: vi.fn<DaemonHereParts['install']>(() => Promise.resolve(answers.install ?? { ok: true })),
-    origin: ORIGIN,
-    wait: vi.fn(() => Promise.resolve()),
-    log: vi.fn<(line: string) => void>(),
-  };
-}
 
 beforeEach(() => {
   forgetDaemonHere();
@@ -64,8 +37,6 @@ function linkHub(devices: readonly HubDevice[], shell: (command: string) => unkn
   });
   return { ...faked, hub: { ...faked.hub, address: { ...faked.hub.address, origin: ORIGIN } } };
 }
-
-const reportingHere = HUB_DEVICES.map((device) => (device.id === 'mac' ? { ...device, metricsSource: 'DAEMON' as const } : device));
 
 describe('daemon startup through Anima Link', () => {
   it('on startup, enrols the device with this desktop’s Link key even without a hosted-hub mark', async () => {

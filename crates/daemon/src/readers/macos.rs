@@ -10,7 +10,7 @@ use daemon_core::readings::{
     mounts::ReadOnly,
 };
 
-use super::command::FixedCommand;
+use super::command::{CommandError, FixedCommand};
 
 const fn fixed(program: &'static str, args: &'static [&'static str], seconds: u64) -> FixedCommand {
     FixedCommand {
@@ -45,7 +45,7 @@ pub async fn reading(now: DateTime<Utc>) -> Reading {
     let (sysctl, vm_stat, df_out, mount, netstat, top, pmset) = tokio::join!(
         output(&SYSCTL),
         output(&VM_STAT),
-        output(&DF),
+        reading_of(DF.run_in_part()),
         output(&MOUNT),
         output(&NETSTAT),
         output(&TOP),
@@ -78,7 +78,11 @@ pub async fn reading(now: DateTime<Utc>) -> Reading {
 }
 
 async fn output(command: &FixedCommand) -> Option<Vec<u8>> {
-    match command.run().await {
+    reading_of(command.run()).await
+}
+
+async fn reading_of(run: impl Future<Output = Result<Vec<u8>, CommandError>>) -> Option<Vec<u8>> {
+    match run.await {
         Ok(bytes) => Some(bytes),
         Err(error) => {
             tracing::debug!(%error, "a macOS reader gave no reading");

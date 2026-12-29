@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { composes } from '../composer/picker/keys';
   import type { Snippet } from 'svelte';
   import { popover } from '$lib/motion/roles/transitions';
   import CodeIcon from '../icons/CodeIcon.svelte';
@@ -67,6 +68,7 @@
   }
 
   function onkeydown(event: KeyboardEvent): void {
+    if (composes(event)) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();

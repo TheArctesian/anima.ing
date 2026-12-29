@@ -124,7 +124,7 @@
     {#if kind === 'card' && row.pinned}
       <RowPin onclick={() => onAct('unpin')} />
     {/if}
-    <RowActions {kind} {shelf} snoozes={item.state !== 'asks'} woke={item.status === 'woke'} {marksOff} {onAct} {onMenu} {onDismiss} bind:width={actionsWidth} />
+    <RowActions {kind} {shelf} marks={item.marked !== false} snoozes={item.state !== 'asks'} woke={item.status === 'woke'} {marksOff} {onAct} {onMenu} {onDismiss} bind:width={actionsWidth} />
   {/if}
 </li>
 

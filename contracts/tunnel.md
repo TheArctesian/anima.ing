@@ -1,6 +1,7 @@
 # K4 — Remote access tunnel
 
-Status: **frozen for Phase 3** (change only through a programme ruling, CON-001). R-062 split SSH onto the terminal tunnel and added Section 8. Phase 2 additions are marked (Phase 2); Section 9 is new. Phase 3 additions are marked (Phase 3); Sections 10 to 12 are new. R-432 approves a change of behaviour in Section 8.6 for holder-backed SSH sessions on enrolled machines; the exact sentences come with tasks TH128 and TH126. R-822 (operator, 2026-12-10, CON-001; R-795) adds Section 14, the container terminal tunnel (HOST-024, task H12); the text is Section 20 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md), with the corrections of the separate read of 2026-12-10 ("Read of the contract text (2026-12-10)" in [security-findings.md](../docs/security-findings.md); the addendum to R-822 and R-821) and of the re-read of those corrections ("Re-read of the corrections (2026-12-10)"; the second addendum to R-822: the approval is checked last, and on a hosted hub no automatic reconnect). Nothing of it is built yet.
+Status: **frozen for Phase 3** (change only through a programme ruling, CON-001). R-062 split SSH onto the terminal tunnel and added Section 8. Phase 2 additions are marked (Phase 2); Section 9 is new. Phase 3 additions are marked (Phase 3); Sections 10 to 12 are new. R-432 approves a change of behaviour in Section 8.6 for holder-backed SSH sessions on enrolled machines; the exact sentences come with tasks TH128 and TH126. R-822 (operator, 2026-12-10, CON-001; R-795) adds Section 14, the container terminal tunnel (HOST-024, task H12); the text is Section 20 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md), with the corrections of the separate read of 2026-12-10 ("Read of the contract text (2026-12-10)" in [security-findings.md](../docs/security-findings.md); the addendum to R-822 and R-821) and of the re-read of those corrections ("Re-read of the corrections (2026-12-10)"; the second addendum to R-822: the approval is checked last, and on a hosted hub no automatic reconnect). Nothing of it is built yet. R-911 (operator, 2026-12-18, CON-001) changes the sentence of Section 1 about the wake: the packet goes through a device of the link first (TRL-004, task TRL-T3 of [connectivity-lessons-plan.md](../docs/plans/connectivity-lessons-plan.md)).
+ R-936 (operator, 2026-12-24, CON-001) adds Section 8.8, a session that runs one command. R-973 adds the picture as video to Sections 2 to 4 (DRS-004).
 
 The remote access stream does not use GraphQL (API-009). The client gets a ticket from the `startSession` mutation (K1), then opens one WebSocket to the hub. Owners: hub side WP-10 (`sessions`), protocol codec WP-08 (`guac-protocol`), client side WP-14; the terminal tunnel WP-18.
 
@@ -26,15 +27,22 @@ Sections 1, 5 and 6 apply to both tunnels.
 
 `startSession` does these steps before it returns the ticket: checks that the device exists and SSH is enabled; checks that a host key is accepted (Section 6); inserts a `sessions.sessions` row with `started_at`; writes an audit entry `session.start`.
 
-(Phase 2) `startSession` checks, per protocol, that the protocol is on. RDP also needs an accepted server certificate unless `security` is `RDP` or `ignoreCertificate` is on (CONFLICT, as for SSH host keys). When the device is Down and has a MAC address and its site has a wake relay, `startSession` sends the packet first and sets `wakeSent`. The opening limit is then 120 seconds instead of 8.
+(Phase 2) `startSession` checks, per protocol, that the protocol is on. RDP also needs an accepted server certificate unless `security` is `RDP` or `ignoreCertificate` is on (CONFLICT, as for SSH host keys). When the device is Down and has a MAC address, `startSession` sends the packet first and sets `wakeSent`: through a device of the link on the network of the device, else through the wake relay of its site (TRL-004, R-911). Its `wake` says through which device and which way; its `wakeNotSent` says why no packet left. The opening limit is then 120 seconds instead of 8.
 
 (Phase 3) `startSession` adds: when `devices.session_limit` is set and the device has that many live sessions,
-it refuses with CONFLICT ("This device has reached its session limit."). It counts under a transaction advisory
-lock on the device, so two starts cannot both pass. File tunnels do not count (RA-036).
+it refuses with CONFLICT ("This device has reached its session limit.") and `extensions.reason` `SESSION_LIMIT`.
+It counts under a transaction advisory lock on the device, so two starts cannot both pass. File tunnels do not count
+(RA-036). The automatic reconnect of the client tries a refused start again only for this reason, because the session
+that dropped can still be live; each other CONFLICT of `startSession` has no reason and stops the tries (RA-054,
+R-917).
 
 `startSession` accepts `viewOnly: true` for RDP and VNC. The hub binds it to the
 ticket and records it in the start audit. SSH refuses this mode. Changing modes
 requires a new authorized start and ticket.
+
+`startSession` accepts `command` for SSH (R-936): the hub binds it to the ticket and writes it, redacted, in the
+start audit (Section 8.8). It refuses with VALIDATION a command for another protocol, a blank command, one with a NUL
+character, and one of more than 4096 bytes.
 
 ## 2. Tunnel request (Guacamole, RDP and VNC)
 
@@ -45,6 +53,7 @@ Sec-WebSocket-Protocol: guacamole
 ```
 
 - The client uses `guacamole-common-js` `Guacamole.WebSocketTunnel(wssBase + "/tunnel")` and calls `client.connect("token=" + token)`. The library appends the connect data as the query string.
+- (R-973) A client that decodes video adds `&video=h264` to the connect data (Section 4, "The picture as video"). The hub ignores another value, and the pair in a request with the subprotocol `anima-vnc`. A hub older than R-973 ignores the pair.
 - The route sits behind `access::permitted_networks_layer` (NET-002). It does not use the bearer token: the ticket is the authentication (SEC-002).
 - Refusals happen **before** the upgrade, with HTTP status and no body detail:
 
@@ -53,7 +62,7 @@ Sec-WebSocket-Protocol: guacamole
   | No token, unknown, used or expired token | 403 |
   | Ticket whose `tunnelPath` is not this path | 403 |
   | Client address differs from the ticket | 403 |
-  | Subprotocol `guacamole` missing | 400 |
+  | Neither the subprotocol `guacamole` nor `anima-vnc` (Section 4, "The passed picture of a Mac") | 400 |
   | Gateway unreachable | 503 (and the session ends with `GATEWAY_ERROR`) |
   | (Phase 2) Protocol off, no accepted certificate, or target refused by the rule or the deny list (P2-004) | 503 (and the session ends with `GATEWAY_ERROR`) |
 
@@ -65,7 +74,7 @@ The hub, not the client, does the handshake with the `guac-protocol` `Handshake`
 
 1. `select` with `ssh`.
 2. Read `args`. The first arg is the protocol version (`VERSION_1_5_0` or later). The hub answers with `VERSION_1_5_0`, the newest version it implements, not the version guacd sends (R-018).
-3. Send `size` (width, height, DPI from `DisplayInput`), `audio` (empty), `video` (empty), `image` (`image/png`, `image/jpeg`, `image/webp`), `timezone` (from `DisplayInput` when it is an IANA zone name, else UTC; sites have no zone in Phase 1, R-032), `name` (operator username).
+3. Send `size` (width, height, DPI from `DisplayInput`), `audio` (empty), `video` (empty; `video/h264` when the client asked for video, R-973), `image` (`image/png`, `image/jpeg`, `image/webp`), `timezone` (from `DisplayInput` when it is an IANA zone name, else UTC; sites have no zone in Phase 1, R-032), `name` (operator username).
 4. Send `connect` with one value per name in `args`, in the same order. Values come only from the database and the credential store (GW-012). Unknown names get an empty value. The client never supplies `hostname`, `port`, credentials or any path (GW-013).
 5. Read `ready`. Its argument is the gateway connection ID. The hub keeps it with the session and never sends it to the client (GW-014).
 
@@ -83,6 +92,10 @@ The hub, not the client, does the handshake with the `guac-protocol` `Handshake`
 | `enable-drive`, `drive-path`, `create-drive-path` | `sharedDrive`, `<ANIMA_GUACD_DRIVE_ROOT>/<device_id>`, `true` (RA-021) | — |
 | `disable-download`, `disable-upload` | not `download`, not `upload` | — |
 | `disable-copy`, `disable-paste` | not `copy`, not `paste` (RA-033) | same |
+| `quality-preset` | (R-911, RA-069) the device's preset in lower case: `low`, `balanced`, `sharp` or `lossless`. Only Anima's gateway lists it; it reads empty as `balanced` | same |
+| `force-lossless` | (R-911, RA-069) `true` for LOSSLESS | same |
+| `enable-wallpaper`, `enable-theming`, `enable-font-smoothing`, `enable-full-window-drag`, `enable-desktop-composition`, `enable-menu-animations` | (R-911, RA-069) SHARP: `enable-font-smoothing`, `enable-theming` and `enable-desktop-composition`; LOSSLESS: each; LOW and BALANCED: none. Anima's gateway takes the same effects from `quality-preset` | — |
+| `color-depth`, `dpi` | (R-911, RA-069) LOW: `16` and `96`, the HiDPI switch off: the device draws at 100 % and not at the DPI of `size`; else empty | — |
 
 Before the handshake, for RDP with TLS or NLA, the hub reads the server certificate itself (X.224 request, then TLS) and compares its SHA-256 with the accepted one. A difference ends the session with `error` `"Certificate changed"` `0x0303`, close 4003, `SERVER_CERTIFICATE_MISMATCH`, an Error event, and the warning modal. `testConnection` with `protocol: RDP` reads it the same way; only `acceptServerCertificate` records it.
 
@@ -120,6 +133,7 @@ From the client, the hub:
 
 - answers the internal instruction `0.,4.ping,<n>.<ts>;` with the same instruction, and does not forward it;
 - forwards only allow-listed instructions (R-035), each with at least the argument count guacd's handler reads: `key` (2), `mouse` (3), `touch` (7), `size` (2–3), `clipboard` (2), `blob` (2), `end` (1), `ack` (3), `sync` (1), `nop`, `disconnect`, `argv` (3);
+  - records, from each `key` and `mouse` that it forwards, the keys that are down (at most 64) and the buttons that are down with the last place of the pointer (RA-061, R-919); a value that is not a plain decimal number changes no record;
   - `size` is rebuilt from plain decimal numbers and forwarded only when width and height are 1..8192 and DPI, when present, is 48..480 (R-018);
   - `blob` and `end` only on streams the client opened;
   - `argv` only for `color-scheme`, or once per gateway `required` for `username`, `password`, `passphrase` or `domain` (GW-013 before GW-015); (Phase 2) for RDP `username`, `password`, `domain`; for VNC `username`, `password` (GW-015);
@@ -135,7 +149,102 @@ writes. Clipboard reads, microphone input and the shared drive are disabled
 for that session. The hub requests view-only mode in the gateway handshake
 where supported. The relay enforces the same limits for either gateway.
 
+(R-911) Quality numbers (RA-067). The numbers hold no session content (RA-008), and no log line
+gets them (LOG-007):
+
+- Anima's gateway sends `lag` (2) to the client: the round trip and the processing lag of the
+  client, each in whole milliseconds, from the client's answers to `sync` (the arithmetic of
+  guacd's `__guac_handle_sync`). It sends `lag` at most once each second, and only after a new
+  answer. guacd sends no `lag`, and guacamole-common-js ignores the instruction. The hub relays
+  `lag` unchanged and keeps the two numbers of a `lag` whose arguments are plain decimal numbers
+  of 1 to 9 digits.
+- The client sends the internal instruction `0.,7.quality,<round trip>,<frames>,<dropped>,<bytes>;`
+  once each second: the mean round trip of the `ping` answers of that second, in whole
+  milliseconds (empty when no answer came), the frames that it drew, the frames that it did not
+  show because a newer frame came first, and the bytes of the messages from the hub (counted as
+  their characters), each a plain decimal number of 1 to 9 digits.
+  The hub keeps the numbers and does not forward the instruction. A `quality` of another form, and
+  each other internal instruction, is dropped; it does not close the tunnel. A hub older than
+  R-911 drops the instruction.
+- `Session.quality` (K1) gives the newest numbers of a live session, and the mean of each number
+  over an ended session (CMD-043). The hub writes the mean in the transaction that ends the session
+  row.
+
+(R-911) The quality preset (RA-069). The client sends `preset` (1) with `low`, `balanced`, `sharp`
+or `lossless` to change the preset of the open session; the device's own preset
+(`Device.qualityPreset`, K1) does not change. The hub forwards a `preset` with one of the four
+names, and drops one of another form without closing the tunnel. A hub older than R-911 closes the
+tunnel with 1002, as for each opcode it does not know, so the client sends `preset` only to a hub
+that gives `Session.quality`. Anima's gateway takes the new JPEG quality and frame limit from the
+next frame; the effects of RDP stay as the device signed in with them. guacd ignores the opcode
+(`__guac_user_call_opcode_handler`), so on guacd a preset takes effect only at the next session.
+
 The hub sends a `nop` to the client when the gateway has sent nothing for 5 seconds. If the client sends nothing for 15 seconds (no ping, no input), the hub ends the session with `TIMEOUT`.
+
+### The picture as video (R-973, DRS-004 to DRS-007)
+
+The gateway of Anima can send large changes of the screen as H.264. Small changes and still parts stay pictures (`img`),
+and the client keeps one screen for both. guacd ignores the `video` of the handshake and sends pictures only.
+
+A client asks (Section 2) only after its decoder gave a known picture in the right colours. Else it does not ask, and gets
+the session of the sections above. The gateway sends no video when the client did not ask, when the preset is
+`lossless`, and when the screen has a size that the encoder refuses (a side of less than 16 pixels, or more than 3840 by 2160).
+
+The gateway sends:
+
+- `video` (3): the stream `2`, the layer `0` and the type `video/h264`. It opens a stream, and the client starts a new
+  decoder. The next access unit is a key frame. A second `video` replaces the stream before it.
+- For each frame, in this order: each `copy` of a part that moved; `blob` (2) on stream `2`, one or more, which together
+  hold one access unit in base64, at most 6,048 bytes each before the encoding; `areas`; each `img` of the frame; `sync`.
+- `areas` (1 + 4 for each area): `1` for a key frame, else `0`, then x, y, width and height of each area that is new, in
+  pixels of layer 0. There are at most 30 areas. It ends the access unit.
+
+The stream is Constrained Baseline in the Annex B form, with the matrix of BT.709 in limited range. No frame waits for a later
+one. Its picture has the size of layer 0.
+
+The client:
+
+- decodes each access unit, and draws only the areas of `areas`. The rest of the decoded picture can be older than the
+  screen.
+- draws in the order of the instructions. An instruction after a frame waits until the picture of that frame is drawn. So
+  the answer to `sync` tells the gateway that the frame is on the screen (DRS-005). `error` and `disconnect` do not wait.
+- sends `video` (1) with `off` when it cannot decode: when its decoder fails, when a picture does not come, or when the
+  type is not the one that it asked for. It then ignores each `areas` and each `blob` of stream `2`.
+
+The hub forwards `video` with `off`, and drops a `video` of another form without closing the tunnel. It does so in a view-only
+session too. The gateway then sends the whole screen as pictures, and no more video in that session.
+
+From the answers to `sync` the gateway sets the rate of the video. When the answers come later than the path needs, it
+lowers the rate and leaves out screens between; it does not queue them (DRS-005). It sends a part that did not
+change for 300 ms again as a picture (DRS-006).
+
+The rules of the session do not change (DRS-007). Video goes only from the gateway to the client, so view only, the clipboard rules,
+the end of the session and the audit log are as above. The hub and the gateway keep no video and write none in a log
+(RA-008, LOG-007).
+
+### The passed picture of a Mac (R-927, RA-084)
+
+A client that decodes the picture of a Mac itself asks for the tunnel with the subprotocol `anima-vnc` in place of
+`guacamole`. A client that does not ask gets the session of the sections above.
+
+- The hub sends the gateway the connect value `pass-through` (`true`), and only to a gateway that lists it in `args`.
+  Else it answers 503 before it sends the user name or the password. guacd does not list it. It also answers 503 for a
+  device that is not VNC, for a view-only session and for a session that may not copy from the device (RA-033).
+- The gateway signs in (GW-015, SEC-005). If the device is not a Mac, or the session may not copy, it sends `error` with status 0x0203, and the session ends with `GATEWAY_ERROR`. The client then starts a
+  new session with `guacamole`.
+- After the sign-in, the gateway and the hub carry the VNC stream in both directions in the instruction `vnc` (1): the
+  bytes in base64, at most 6,000 bytes before the encoding. The hub and the client carry the same bytes in binary
+  messages. A `vnc` from the gateway that does not decode ends the session with `GATEWAY_ERROR`. A binary message in a
+  `guacamole` session closes the tunnel with 1002.
+- Text messages stay Guacamole instructions, with the rules of this section: `ping`, `required`, `argv`, `error`,
+  `nop` and `disconnect`.
+- The stream starts with a greeting that the gateway makes: the version `RFB 003.889`, one sign-in method that asks for
+  nothing (1), and its success. The client answers with the version, the method and one byte (0x01 or 0x81). The bytes
+  after these are the device's own, from its init message on.
+- The gateway checks each message of the client. It drops input in a view-only session, and clipboard text when `paste`
+  is off. A message that it does not know, or that is longer than its limit, ends the session with `error` 0x0300. At
+  the end, it releases each key and button that is down (RA-061).
+- Neither the hub nor the gateway logs or keeps bytes of the stream (LOG-007, RA-008).
 
 ## 5. End of session
 
@@ -158,6 +267,8 @@ operator who removed the device. Historical sessions keep their device names and
 | Idle timeout | 4002 | `TIMEOUT` |
 | Hub shutdown | 1001 | `HUB_SHUTDOWN` |
 
+Before the hub closes its connection to the gateway, for any cause, it sends a release of each button that is down (`mouse` at the last place of the pointer with the mask 0) and then of each key that is down (`key` with 0), and then `disconnect`. When the client sends `disconnect`, the releases go before it. A view-only session forwards no input, so it sends no release (RA-061, R-919). Anima's gateway also releases its keys after a resize, as before.
+
 On every end the hub: closes both sockets; sets `ended_at` and `end_reason` on the session row; publishes an `events::Signal::Event` (`Source::Session`, severity Info; Error for `HOST_KEY_MISMATCH` and `SERVER_CERTIFICATE_MISMATCH`; Warning for `AUTH_FAILED`, `VNC_USER_NAME_NOT_USED`, `GATEWAY_ERROR` and `PROTOCOL_ERROR`; R-032, R-034); writes the audit entry `session.end`. The hub never records session content (RA-008).
 
 ## 6. Host keys (SEC-006, SEC-007)
@@ -179,6 +290,9 @@ On every end the hub: closes both sockets; sets `ended_at` and `end_reason` on t
 (Phase 3) Add:
 
 - `startSession` beyond the limit gives CONFLICT, and two parallel starts at the limit give one ticket.
+- (R-973) The handshake lists `video/h264` only for a client that asked; `video` with `off` reaches the gateway and `video`
+  with another value does not; the gateway sends pictures after `off`; the client answers `sync` only after the picture before it is drawn.
+- (RA-061, R-919) A fake guacd hears the release of a key and of a button that are down before `disconnect`, both when the client sends `disconnect` and when the client drops.
 
 ## 8. Terminal tunnel (SSH, R-062)
 
@@ -240,7 +354,7 @@ One WebSocket per session. Frames are of two kinds:
 | Hub → client | `{"type":"end","reason":"<SessionEndReason>"}` | The session ends with this K1 `SessionEndReason`; the close follows |
 
 - The client's **first message must be `resize`**. Any other first message is a protocol error.
-- The client sets no other PTY value: the terminal type, the command (the login shell) and the environment are the hub's (GW-013). On the one session channel the hub sends `pty-req` (`xterm-256color`, the size, pixel sizes 0, no terminal modes) and then `shell`; it sends no `exec`, `env`, `subsystem`, agent, X11 or port-forwarding request, opens no other channel, and refuses every channel the device opens. `DisplayInput` carries no terminal value for SSH.
+- The client sets no other PTY value: the terminal type, the command (the login shell) and the environment are the hub's (GW-013). On the one session channel the hub sends `pty-req` (`xterm-256color`, the size, pixel sizes 0, no terminal modes) and then `shell`; it sends no `exec` (except in Section 8.8), `env`, `subsystem`, agent, X11 or port-forwarding request, opens no other channel, and refuses every channel the device opens. `DisplayInput` carries no terminal value for SSH.
 - The client sends `ping` when it has sent nothing for 5 seconds. The hub sends `ping` when it has sent nothing for 5 seconds.
 - "Message" means a whole WebSocket message after reassembly. Any message from the client, WebSocket ping and pong included, counts as the client being alive; only text and binary messages are Section 8.4 messages (a ping or pong is not a first `resize`).
 - The hub sends its `ping` and watches client silence independently of any write in flight to the device or the client; a stalled write never stops them. (Handing a PTY, shell or window-change request to the SSH connection is not such a write: it waits only if the connection has stopped, and the 15-second limit in Section 8.5 ends it. While a client write waits on the device, the client-silence clock pauses.)
@@ -292,13 +406,30 @@ The remote host controls the bytes the client draws, so the client sets each of 
 - (Phase 2) With `copy` off the client copies nothing from the terminal; with `paste` off it sends no paste. The hub cannot enforce these for bytes (D-6).
 - Copy and paste go through the operator's own actions only (RA-003): selection and the copy shortcut, the paste event or the Keys menu. Paste uses bracketed paste when the shell asks for it.
 
+### 8.8 One command (R-936, RA-091)
+
+A ticket whose `startSession` had a `command` runs that command in place of the login shell. Sections 8.1 to 8.3, 8.5 and 8.6 apply. Section 8.4 applies with these changes:
+
+- The hub waits for no `resize`. After the upgrade it sends `exec` with the text of the command, and no `pty-req` and no `shell`. A device that refuses it ends the session `GATEWAY_ERROR`.
+- Each binary message from the hub starts with one byte that names the stream: 1 is standard output, 2 is standard error. The bytes of the device follow, unchanged. A client ignores a stream that it does not know. A binary message from the client is standard input and has no such byte.
+- Two more text messages:
+
+  | Direction | Message | Meaning |
+  | --- | --- | --- |
+  | Client → hub | `{"type":"eof"}` | The end of standard input. The hub sends SSH `eof` |
+  | Hub → client | `{"type":"exit","status":N}` | The exit status of the command, an unsigned 32-bit integer. The hub sends it when the device gives it; `end` follows when the device closes the channel. A command that a signal ended has no `exit` |
+
+- `resize` in a session with a command, and `eof` in a session with a shell, are protocol errors.
+- The client that leaves closes the channel. As with `ssh` and no terminal, a command that does not read or write can go on at the device.
+
 ## 9. Files tunnel (Phase 2, SFTP, RA-032)
 
 - Request `GET /files?token=<token>`, subprotocol `anima-files`, refusals as Section 8.1. The ticket comes from `openFiles(sessionId)`: the session must be a live SSH session of the same operator and client address. The files tunnel ends when that session ends.
 - The hub opens its own SSH connection through the link (pinned key, stored credential) and requests only the `sftp` subsystem. The terminal connection (Section 8) is unchanged.
 - Client text messages (JSON, closed set, at most 4 KiB): `list {path}`, `download {path}`, `upload {path, size}`, `cancel`, `ping`. Paths: UTF-8, at most 4096 bytes, no NUL. Binary frames from the client carry upload data only after `upload`, at most 64 KiB each, `size` bytes in all.
-- Hub text messages: `entries {path, entries: [{name, kind: file|dir|link, size, modifiedAt}]}` (at most 10 000), `download {size}` then binary frames, `done`, `refused {reason: DOWNLOAD_OFF | UPLOAD_OFF | NOT_FOUND | DENIED | EXISTS}`, `ping`.
+- Hub text messages: `entries {path, entries: [{name, kind: file|dir|link, size, modifiedAt}]}` (at most 10 000), `download {size}` then binary frames, `done`, `refused {reason: DOWNLOAD_OFF | UPLOAD_OFF | NOT_FOUND | DENIED | EXISTS | NAME_NOT_ALLOWED}`, `ping`.
 - One transfer at a time. Upload never overwrites (`EXISTS`). The flags are read at each request.
+- When the device runs Windows, the hub refuses an upload whose name Windows changes or refuses with `NAME_NOT_ALLOWED` (TRL-028), and audits it like the other refusals. The name is the part of the path after the last `/` or `\`.
 - Backpressure and silence limits as Sections 8.4 and 8.5. Each finished or refused transfer writes the audit entry `file.upload` or `file.download` with the path and size and no content, and an Info event (LOG-005, LOG-007).
 
 ## 10. Watch tunnel (withdrawn, R-111)

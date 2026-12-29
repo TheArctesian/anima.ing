@@ -27,6 +27,24 @@ pins for the official Linux compiler archives when changing the repository toolc
 source projection includes the toolchain manifest so ISO and standalone controller
 builds use the same version.
 
+## Run the installation matrix
+
+Dispatch `os-checks.yml` on the candidate revision with `install_matrix=true`.
+The workflow builds one unsigned ISO with test tools. The graphical installer and
+each storage case use a separate disposable VM. Every storage case checks the
+candidate receipt, boots the installed generation and compares the full SHA-256
+of a separate unselected disk before and after the run. Inspect the per-job
+`results.json` artifacts. A missing result is inconclusive.
+
+The matrix covers blank disks, a reinstall, power loss during installation,
+active swap, mounted media, LUKS, orphan LVM, degraded RAID and representative
+Windows, Ubuntu, Fedora, AlmaLinux, Proxmox and TrueNAS storage layouts.
+The three-drive AlmaLinux case must reject a partial selection before installing
+across the confirmed drives. Intel RST and Storage Spaces fixtures must stay
+excluded while installation proceeds on another drive. The OS names describe
+disk layouts. ZFS and Windows pool metadata are synthetic. See HT-328 for
+physical controller, firmware and drive checks.
+
 ## Freeze the cutover and console test candidate
 
 On an x86-64 Linux build host with the pinned Rust and Go toolchains and Nix,
@@ -124,7 +142,7 @@ Run [the graphical installer test](tests/vm/gui_test.py) on the rebuilt ISO to e
 
 1. Write the ISO to an explicitly selected USB with a suitable flasher. Boot the spare machine in UEFI mode with Secure Boot disabled.
 2. Fullscreen Calamares opens directly. Use its Network step to scan for Wi-Fi and connect. Installation also works offline.
-3. Choose the keyboard layout and local `admin` password. Explicitly select an internal installation disk of at least 32 GiB. Optional additional data disks become separate Btrfs volumes; USB/removable drives are excluded.
+3. Choose the keyboard layout and local `admin` password. Explicitly select an internal installation disk of at least 32 GiB. Optional additional data disks become separate Btrfs volumes; USB/removable drives are excluded. If a volume group or Linux RAID array spans multiple drives, **Select all linked drives** adds the whole set to Review. Installation erases every member and uses each additional drive as a separate data volume. Cancel to keep the previous selection. A missing or busy member can prevent installation on the entire set.
 4. Review each disk's identity and erase action. Check the erase authorization, then select **Erase selected disks & install**. Changing selections clears authorization. Unselected disks remain untouched; this preview does not support dual boot or repair that preserves the selected disk's data.
 5. After completion, shut down, remove the USB and start the machine. The installed server opens the Anima graphical console. Unlock it with the owner password chosen during installation. Network, storage, display, diagnostics, lock and power controls are available there. Root login remains locked; Ctrl+Alt+F2 provides authenticated text recovery.
 
@@ -132,11 +150,23 @@ Installer display settings follow screen geometry changes, recenter after rotati
 
 All installer steps and installed-console pages share resolution-aware Qt scaling, including dialogs and footer controls. At launch the primary active display determines a quarter-step scale that retains at least a 1280×800 logical canvas where the panel permits it; small displays remain at 1×. Form fields grow with the page up to 1100 logical pixels; welcome/completion artwork follows the available area. This is a resolution-based default, not a claim of measured physical DPI.
 
+### Reset storage during installation
+
+Use **Rescan drives** after a change. A scan clears the selection and erase approval. If discovery fails, check the connections and try again. The disk list describes signatures and possible previous systems without opening their files.
+
+**Reset storage** prepares a new selection. Choose the system disk. The preview includes its linked drives. The option to include every other eligible drive starts off. Check every model, serial and erase action. **Use this selection** returns to Storage, where you can adjust optional data drives. Only the final erase authorization on Review starts installation. If the layout changes after review, scan and review again.
+
+The installer can release verified local desktop mounts under `/media` or `/run/media`, simple LUKS mappings, unassigned LVM signatures and native Linux RAID members. It can erase locked LUKS or BitLocker volumes without decrypting them. This destroys data. It does not recover damaged arrays or preserve existing partitions. It groups visible ZFS and Btrfs members by identifier. A missing drive can still depend on the data being erased. Keep backups of any pool you need.
+
+System mounts, active swap, unsupported device mappings, ambiguous membership and USB drives remain protected. If another disk has Anima boot labels, select it only if it can be erased. To preserve it, shut down and disconnect it before installation. The installer supports up to 16 data drives in addition to the system disk.
+
+### Recovery and live settings
+
 The footer settings icon opens display orientation, reduced motion and recovery controls. Ctrl+Alt+F2 opens a text recovery console. For CLI installation, stop Calamares before running `anima-install`; both installers share an exclusive installation lock. The native CLI accepts one bounded JSON request on stdin with an explicit confirmation and the exact reviewed disk identities; `anima-os-install inventory` supplies those identities. The graphical installer constructs this request after the erase review. No interactive terminal UI is required.
 
 System NetworkManager profiles are copied privately to persistent storage. Secrets held only in a user's keyring are not copied; such connections can require setup again after installation. The console keyboard map is retained. The installed supplicant uses a read-only configuration while NetworkManager retains profiles in its designated writable directory. Firmware and `lspci`, `lsusb`, `iw` and `rfkill` diagnostics are available. A graphical menu cannot make an unsupported Wi-Fi adapter appear; unknown hardware still needs validation.
 
-The preview uses fixed filesystem labels and refuses installation while another disk carries those labels. Do not connect two Anima installations to the same machine. Disk encryption is not implemented in this installer. The live ISO intentionally has a local root console and no SSH; keep the USB under your control.
+This preview uses fixed filesystem labels and refuses installation if an unselected drive has Anima boot labels. The new installation does not support disk encryption. The live ISO intentionally has a local root console and no SSH; keep the USB under your control.
 
 ## Connect monitoring
 

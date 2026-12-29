@@ -20,6 +20,16 @@ pub struct Mutation;
 #[Object(name = "JobsMutation")]
 impl Mutation {
     #[graphql(guard = "Authenticated")]
+    async fn set_mac_test_builders(
+        &self,
+        ctx: &Context<'_>,
+        enabled: bool,
+        device_id: Option<ID>,
+    ) -> Result<bool> {
+        super::builders::set(ctx, enabled, device_id).await
+    }
+
+    #[graphql(guard = "Authenticated")]
     #[expect(
         clippy::too_many_arguments,
         reason = "the approved GraphQL operation has four separate inputs"
@@ -177,7 +187,7 @@ impl Mutation {
     }
 }
 
-fn device(id: &ID) -> Result<DeviceId> {
+pub(super) fn device(id: &ID) -> Result<DeviceId> {
     id.parse::<DeviceId>().map_err(|_| bad("deviceId"))
 }
 
@@ -198,7 +208,7 @@ fn permitted(ids: &[ID]) -> Result<Vec<DeviceId>> {
     Ok(devices)
 }
 
-async fn eligible_device(conn: &mut PgConnection, id: DeviceId) -> Result<()> {
+pub(super) async fn eligible_device(conn: &mut PgConnection, id: DeviceId) -> Result<()> {
     match devices::lock_metrics_source(conn, id).await {
         Ok(MetricsSource::Daemon) => Ok(()),
         Ok(_) | Err(devices::Error::NotFound(_)) => {
@@ -219,7 +229,7 @@ async fn lock_project(conn: &mut PgConnection, id: ProjectId) -> Result<()> {
     }
 }
 
-fn changed(target: AuditTarget, change: serde_json::Value) -> TrailEntry {
+pub(super) fn changed(target: AuditTarget, change: serde_json::Value) -> TrailEntry {
     TrailEntry {
         source: Source::Hub,
         severity: Severity::Info,

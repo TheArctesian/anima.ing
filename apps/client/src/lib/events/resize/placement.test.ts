@@ -140,3 +140,23 @@ it('MOT-030: a grab in the middle of a spring takes hold where the panel is draw
   expect(placement.height).toBe(300);
   expect(slid()).toBe('0px 294px');
 });
+
+it('MOT-030: only the resting third stop reserves the translated part of the list', () => {
+  expect(placement.scrollInset).toBe(297);
+  placement.grab();
+  expect(placement.scrollInset).toBe(0);
+  placement.move(-270);
+  expect(placement.scrollInset).toBe(0);
+  placement.release(0);
+  expect(placement.scrollInset).toBe(0);
+  placement.press('ArrowDown');
+  expect(placement.scrollInset).toBe(297);
+  placement.press('Home');
+  placement.settle();
+  placement.grab();
+  placement.move(-250);
+  expect(placement.open).toBe(true);
+  expect(placement.scrollInset).toBe(0);
+  placement.release(0);
+  expect(placement.scrollInset).toBe(297);
+});

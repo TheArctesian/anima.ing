@@ -1,0 +1,146 @@
+use std::{fs, os::unix::net::UnixStream, path::Path, thread};
+
+use anima_cli::model_address::{HearError, NotReady};
+use anima_microphone::message::{Order, Permission, Reply};
+use zeroize::Zeroizing;
+
+use super::{
+    error::VoiceError,
+    microphone::Microphone,
+    place::{APP, FILES, carried, copy, same},
+    saved::{self, Choice, TalkKey},
+    turn::no_words,
+};
+use crate::carried::DevFolders;
+
+/// A microphone program that answers each order with these replies.
+fn program(answers: fn(Order) -> Vec<Reply>) -> Microphone {
+    let (ours, mut theirs) = UnixStream::pair().unwrap();
+    thread::spawn(move || {
+        while let Ok(Some(order)) = Order::read(&mut theirs) {
+            for reply in answers(order) {
+                reply.write(&mut theirs).unwrap();
+            }
+        }
+    });
+    Microphone::over(ours).unwrap()
+}
+
+fn samples(byte: u8) -> Reply {
+    Reply::Samples(Zeroizing::new(vec![byte; 4]))
+}
+
+#[test]
+fn a_recording_is_all_the_samples_in_their_order() {
+    let mut microphone = program(|order| match order {
+        Order::Tell => vec![Reply::Permission(Permission::Allowed)],
+        Order::Start => vec![samples(1), samples(2)],
+        Order::Stop => vec![samples(3), Reply::Stopped],
+        Order::Ask => vec![],
+    });
+    for _ in 0..2 {
+        microphone.record().unwrap();
+        assert_eq!(
+            microphone.finish().unwrap().as_slice(),
+            [1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3]
+        );
+    }
+}
+
+#[test]
+fn without_the_permission_the_microphone_is_never_told_to_open() {
+    let mut microphone = program(|order| match order {
+        Order::Tell => vec![Reply::Permission(Permission::Denied)],
+        Order::Start => panic!("the microphone was told to open"),
+        _ => vec![Reply::Stopped],
+    });
+    assert_eq!(microphone.record(), Err(VoiceError::MicrophoneOff));
+}
+
+#[test]
+fn a_microphone_that_does_not_open_or_a_program_that_ends_is_a_failure() {
+    let mut closed = program(|order| match order {
+        Order::Tell => vec![Reply::Permission(Permission::Allowed)],
+        Order::Start => vec![Reply::NotOpened],
+        _ => vec![Reply::Stopped],
+    });
+    closed.record().unwrap();
+    assert_eq!(closed.finish().unwrap_err(), VoiceError::NoMicrophone);
+
+    let (ours, theirs) = UnixStream::pair().unwrap();
+    drop(theirs);
+    let mut gone = Microphone::over(ours).unwrap();
+    assert_eq!(gone.permission(), Err(VoiceError::MicrophoneProgram));
+}
+
+#[test]
+fn the_choice_is_kept_and_a_broken_file_means_off() {
+    let folder = tempfile::tempdir().unwrap();
+    assert_eq!(saved::load(folder.path()), Choice::default());
+    assert!(!Choice::default().talk);
+    let choice = Choice {
+        talk: true,
+        key: TalkKey::RightCommand,
+    };
+    saved::save(folder.path(), choice).unwrap();
+    assert_eq!(saved::load(folder.path()), choice);
+    fs::write(folder.path().join("voice-control.json"), "{").unwrap();
+    assert_eq!(saved::load(folder.path()), Choice::default());
+}
+
+fn bundle(at: &Path, text: &str) {
+    for file in FILES {
+        fs::create_dir_all(at.join(file).parent().unwrap()).unwrap();
+        fs::write(at.join(file), text).unwrap();
+    }
+}
+
+#[test]
+fn a_new_build_replaces_the_microphone_program_and_the_same_build_does_not() {
+    let room = tempfile::tempdir().unwrap();
+    // The checks of a folder that others can change need the real path.
+    let room = room.path().canonicalize().unwrap();
+    let (new, placed) = (room.join("new"), room.join("placed").join(APP));
+    bundle(&new, "two");
+    fs::create_dir_all(room.join("placed")).unwrap();
+    bundle(&placed, "one");
+    fs::write(placed.join("left-over"), "x").unwrap();
+    assert!(!same(&new, &placed));
+
+    // The system's folder for temporary files can be one that others may write; then the copy is refused as a whole.
+    if copy(&new, &placed).is_ok() {
+        assert!(same(&new, &placed));
+        assert!(!placed.join("left-over").exists());
+    } else {
+        assert_eq!(fs::read_to_string(placed.join(FILES[0])).unwrap(), "one");
+    }
+}
+
+#[test]
+fn a_release_takes_the_microphone_program_from_its_own_bundle_only() {
+    let room = tempfile::tempdir().unwrap();
+    let contents = room.path().join("Anima.ing.app/Contents");
+    let executable = contents.join("MacOS/anima-desktop");
+    let resources = contents.join("Resources/microphone").join(APP);
+    fs::create_dir_all(&resources).unwrap();
+    let dev = DevFolders {
+        programs: Some(room.path().to_path_buf()),
+        tree: None,
+    };
+    assert_eq!(carried(&executable, true, &dev), Some(resources));
+    assert_eq!(carried(&executable, false, &dev), None);
+    assert_eq!(carried(&executable, false, &DevFolders::default()), None);
+}
+
+#[test]
+fn each_reason_of_the_daemon_has_a_sentence() {
+    for reason in [
+        "memory_busy",
+        "quiet_hours",
+        "copy_changed",
+        "a_later_reason",
+    ] {
+        let text = no_words(&HearError::NotReady(NotReady::Stopped(reason.to_owned())));
+        assert!(text.ends_with('.') && !text.contains('_'));
+    }
+}

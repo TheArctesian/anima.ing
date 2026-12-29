@@ -102,7 +102,7 @@
   {#if store.keepRefusal !== ''}<p class="failure" role="alert">{store.keepRefusal}</p>{/if}
   {#if store.removalNotice !== ''}<p class="notice" role="status">{store.removalNotice}</p>{/if}
   {#if store.status === 'ready' && store.copies.length === 0}
-    <p class="empty">{machineDetail ? 'This machine has no model copies.' : 'No machine has a model. Pull one: the machine downloads it from its source and checks each file.'}</p>
+    <p class="empty">{machineDetail ? 'This machine has no model copies.' : 'No models installed through Anima. Pull a model or use a compatible file found on a machine.'}</p>
   {:else if store.status === 'ready' && groups.length === 0}
     <p class="empty">No model matches the search and the choice.</p>
   {:else}

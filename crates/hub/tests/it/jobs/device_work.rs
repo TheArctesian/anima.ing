@@ -69,3 +69,40 @@ async fn use_004_the_work_state_keeps_the_machine_and_the_hub_apart(pool: PgPool
         json!({ "onAtMachine": true, "onInHub": false, "heldOffUntil": null, "excluded": true })
     );
 }
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../fixtures", scripts("devices"))
+)]
+async fn mac_test_builders_preserve_exclusions_across_consent_changes(pool: PgPool) {
+    let work = Work::new(&pool).await;
+    let _token = work.daemons.token_for(PVE_01).await;
+    let query = "{ macTestBuilders { enabled excluded } }";
+    let initial = work.daemons.operate(query, json!({})).await;
+    assert_eq!(
+        initial["data"]["macTestBuilders"],
+        json!({"enabled":false,"excluded":[]}),
+        "{initial}"
+    );
+    for (enabled, device) in [
+        (true, None),
+        (false, Some(PVE_01)),
+        (false, None),
+        (true, None),
+    ] {
+        let result = work
+            .daemons
+            .operate(
+                "mutation($id:ID,$on:Boolean!){setMacTestBuilders(deviceId:$id,enabled:$on)}",
+                json!({"id":device,"on":enabled}),
+            )
+            .await;
+        assert_eq!(result["data"]["setMacTestBuilders"], true, "{result}");
+    }
+    let final_state = work.daemons.operate(query, json!({})).await;
+    assert_eq!(
+        final_state["data"]["macTestBuilders"],
+        json!({"enabled":true,"excluded":[PVE_01]})
+    );
+    assert_eq!(work_of(&work).await, Value::Null);
+}

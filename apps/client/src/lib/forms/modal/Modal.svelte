@@ -1,9 +1,12 @@
 <script lang="ts">
+  import { usePage } from '$lib/page/workspace/context';
+  const panelPage = usePage();
   import type { Snippet } from 'svelte';
   import type { IconName } from '$lib/icons/icons';
   import { coverWhile } from '$lib/overlay/overlay.svelte';
   import { fade, modal } from '$lib/motion/roles/transitions';
   import { edgeFade } from '$lib/scroll/edges';
+  import './reflow.css';
   import { offerFooter } from './footer';
   import { initialFocusIn, trapTab } from './focus';
   import { takeOpener, watchClicks } from './opener';
@@ -12,6 +15,7 @@
 
   interface Props {
     open: boolean;
+    reflow?: boolean;
     title: string;
     /** Called for Escape and for a click on the scrim; the owner sets `open` to false. */
     onClose: () => void;
@@ -37,7 +41,8 @@
     children: Snippet;
   }
 
-  const { open, title, onClose, size = 'content', warning = false, describedBy, closeOnScrim = true, returnTo, width = 8, preset, footer, headerActions, lowered = false, centered = false, icon, dismissible = false, solid = false, children }: Props = $props();
+  const { open: requested, reflow = false, title, onClose, size = 'content', warning = false, describedBy, closeOnScrim = true, returnTo, width = 8, preset, footer, headerActions, lowered = false, centered = false, icon, dismissible = false, solid = false, children }: Props = $props();
+  const open = $derived(requested && panelPage.active);
   const PRESET_WIDTH = { sm: 6, md: 8, lg: 12 } as const;
   const span = $derived(preset === undefined ? width : PRESET_WIDTH[preset]);
   const titleId = $props.id();
@@ -131,6 +136,7 @@
     <div
       class="frame"
       role="presentation"
+      data-form-reflow={reflow || undefined}
       class:lowered
       class:centered
       class:screened={size === 'screen'}
@@ -219,7 +225,7 @@
     inline-size: min(100%, calc(var(--space-16) * var(--modal-width)));
     max-block-size: 100%;
     padding: var(--space-5);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-panel);
     box-shadow: var(--elevation-3);
     color: var(--text);
     /* Keeps the glass layer's negative stacking inside the surface. */

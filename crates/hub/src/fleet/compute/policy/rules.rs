@@ -1,8 +1,10 @@
 //! The device policy of a compute node (CAP-010 to CAP-012). Pure.
 
-use chrono::{DateTime, NaiveTime, Timelike, Utc};
-use chrono_tz::Tz;
+use chrono::NaiveTime;
 use thiserror::Error;
+
+/// The daemon applies the same hours by itself for the models of voice control.
+pub use daemon_core::model_work::voice::standing::QuietHours;
 
 /// All of the usable memory (CAP-005): the fit estimate keeps its own overhead, so the share
 /// adds no second margin (R-335).
@@ -34,29 +36,6 @@ impl Default for DevicePolicy {
             mains_only: true,
             idle_only: false,
             local_only: false,
-        }
-    }
-}
-
-/// When `end` is not after `start`, the hours go past midnight.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct QuietHours {
-    pub start: NaiveTime,
-    pub end: NaiveTime,
-    pub zone: Tz,
-}
-
-impl QuietHours {
-    /// `start` is inside the quiet hours, `end` is not.
-    #[must_use]
-    pub fn contain(&self, now: DateTime<Utc>) -> bool {
-        let local = now.with_timezone(&self.zone).time();
-        let minute = |time: NaiveTime| time.hour() * 60 + time.minute();
-        let (start, end, at) = (minute(self.start), minute(self.end), minute(local));
-        if start < end {
-            start <= at && at < end
-        } else {
-            at >= start || at < end
         }
     }
 }

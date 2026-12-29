@@ -1,0 +1,222 @@
+services:
+  ragflow:
+    image: infiniflow/ragflow@sha256:98de5858713e8194747a555876b4eaceb66af961f21926fe510948bcb325e1fc
+    environment:
+      DOC_ENGINE: infinity
+      DB_TYPE: mysql
+      DEVICE: cpu
+      INFINITY_HOST: infinity
+      MYSQL_HOST: mysql
+      MYSQL_DBNAME: rag_flow
+      MYSQL_USER: root
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MINIO_HOST: minio
+      MINIO_USER: rag_flow
+      MINIO_PASSWORD: ${MINIO_PASSWORD}
+      KVROCKS_HOST: kvrocks
+      KVROCKS_PORT: "6379"
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      NATS_HOST: nats
+      TEI_HOST: tei
+      ADMIN_DEFAULT_PASSWORD: ${ADMIN_DEFAULT_PASSWORD}
+      REGISTER_ENABLED: ${REGISTER_ENABLED:-1}
+      ALLOW_ANY_HOST: ${ALLOW_ANY_HOST:-0}
+      TZ: ${TZ:-Etc/UTC}
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    depends_on:
+      mysql:
+        condition: service_healthy
+      infinity:
+        condition: service_healthy
+      minio:
+        condition: service_started
+      kvrocks:
+        condition: service_started
+      nats:
+        condition: service_started
+    tmpfs:
+      - /var/log/nginx
+    ports:
+      - target: 80
+        published: 8380
+        host_ip: 127.0.0.1
+        protocol: tcp
+    volumes:
+      - type: volume
+        source: logs
+        target: /ragflow/logs
+  infinity:
+    image: infiniflow/infinity@sha256:1ef4343acd44e99162d70a8ce45a73c235a5ec1cfa5e53a3a0a638b1cc17ece8
+    command: ["-f", "/infinity_conf.toml"]
+    mem_limit: 8073741824
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:23820/admin/node/current"]
+      interval: 10s
+      timeout: 10s
+      retries: 120
+    volumes:
+      - type: volume
+        source: infinity
+        target: /var/infinity
+    configs:
+      - source: infinity
+        target: /infinity_conf.toml
+  mysql:
+    image: mysql@sha256:d58ac93387f644e4e040c636b8f50494e78e5afc27ca0a87348b2f577da2b7ff
+    command:
+      - --max_connections=1000
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-authentication-plugin=mysql_native_password
+      - --tls_version=TLSv1.2,TLSv1.3
+      - --binlog_expire_logs_seconds=604800
+      - --innodb-flush-log-at-trx-commit=1
+      - --sync-binlog=1
+      - --innodb-buffer-pool-size=1G
+      - --innodb-io-capacity=2000
+      - --innodb-io-capacity-max=4000
+      - --innodb-redo-log-capacity=1G
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_DATABASE: rag_flow
+      TZ: ${TZ:-Etc/UTC}
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - AUDIT_WRITE
+      - FSETID
+      - KILL
+      - MKNOD
+      - NET_BIND_SERVICE
+      - NET_RAW
+      - SETFCAP
+      - SETPCAP
+      - SYS_CHROOT
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 2s
+      retries: 60
+      start_period: 30s
+    volumes:
+      - type: volume
+        source: mysql
+        target: /var/lib/mysql
+  minio:
+    image: pgsty/silo@sha256:29a498b24669cae1fed11c1a2fb2b3d73c68829a0a9c0b14e71b386671d38fac
+    command: ["server", "--console-address", ":9001", "/data"]
+    environment:
+      MINIO_ROOT_USER: rag_flow
+      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD}
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 10s
+      retries: 120
+    volumes:
+      - type: volume
+        source: minio
+        target: /data
+  kvrocks:
+    image: apache/kvrocks@sha256:9e632c317c83c80d92f1c9d22ac6aa9f64d149e1f04ff2af5f15a5768a01c4b7
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "6379", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 120
+    volumes:
+      - type: volume
+        source: kvrocks
+        target: /var/lib/kvrocks
+    configs:
+      - source: kvrocks
+        target: /var/lib/kvrocks/kvrocks.conf
+  nats:
+    image: nats@sha256:bbfbb6c4cdaeb8a2e3ca57d3de30463a66a6c5181f324f3b680bcf858833d377
+    command: ["-js", "-sd", "/data", "--http_port", "8222"]
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    volumes:
+      - type: volume
+        source: nats
+        target: /data
+configs:
+  kvrocks:
+    content: |
+      bind 0.0.0.0
+      port 6379
+      dir /var/lib/kvrocks
+      requirepass ${REDIS_PASSWORD}
+  infinity:
+    content: |
+      [general]
+      version                  = "0.7.5"
+      time_zone                = "utc-8"
+
+      [network]
+      server_address           = "0.0.0.0"
+      postgres_port            = 5432
+      http_port                = 23820
+      client_port              = 23817
+      connection_pool_size     = 128
+
+      [log]
+      log_filename             = "infinity.log"
+      log_dir                  = "/var/infinity/log"
+      log_to_stdout            = true
+      log_file_max_size        = "100MB"
+      log_file_rotate_count    = 10
+      log_level               = "info"
+
+      [storage]
+      persistence_dir         = "/var/infinity/persistence"
+      data_dir                = "/var/infinity/data"
+      optimize_interval        = "10s"
+      cleanup_interval         = "60s"
+      compact_interval         = "120s"
+      storage_type             = "local"
+      mem_index_capacity       = 65536
+
+      [buffer]
+      buffer_manager_size      = "8GB"
+      lru_num                  = 7
+      temp_dir                 = "/var/infinity/tmp"
+      result_cache             = "off"
+      memindex_memory_quota    = "1GB"
+
+      [wal]
+      wal_dir                       = "/var/infinity/wal"
+
+      [resource]
+volumes:
+  logs:
+  infinity:
+  mysql:
+  minio:
+  kvrocks:
+  nats:

@@ -54,8 +54,7 @@ impl Session {
                     .answer((&process, revision, &request), &answer)?;
                 let key = Uuid::parse_str(&request).map_err(|_| Cause::RequestUnknown)?;
                 let asked = self.open.get(&key).ok_or(Cause::RequestUnknown)?;
-                let reply =
-                    command::provider::selected(asked, &answer).ok_or(Cause::InvalidAnswer)?;
+                let reply = answer.for_program(asked).ok_or(Cause::InvalidAnswer)?;
                 self.process
                     .answer(asked, &reply)
                     .await
@@ -141,6 +140,8 @@ pub(super) async fn serve(
         revision: 1,
         state: "starting".into(),
         repository: None,
+        prompted_at: None,
+        marks: None,
     };
     tokio::time::timeout(Duration::from_secs(30), provider.ready())
         .await

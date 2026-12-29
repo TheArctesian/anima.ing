@@ -22,11 +22,12 @@ fn api_key() -> Option<zeroize::Zeroizing<String>> {
 }
 
 impl Node {
-    fn server_for(
+    /// The server `id` of an installed `release`, with the `arguments` of a port.
+    pub(super) fn server_for(
         &self,
         id: Uuid,
         release: &Release,
-        settings: &ServerSettings,
+        arguments: impl Fn(u16) -> Vec<String> + Send + 'static,
     ) -> Result<Server, Cause> {
         if self.settings.sandbox {
             // TODO(L1-6 follow-up): the sandbox profiles are not built, so with the setting on no server starts (Section 9).
@@ -36,9 +37,12 @@ impl Node {
         let entry = self
             .sources
             .find(release, self.os.as_str(), self.architecture.as_str())?;
-        if !install::installed(&self.folders, release, entry)
-            || release.runtime != Runtime::LlamaServer
-        {
+        let variable = match release.runtime {
+            Runtime::LlamaServer => command::LLAMA_KEY_VARIABLE,
+            Runtime::AnimaSpeech => command::SPEECH_KEY_VARIABLE,
+            Runtime::MlxLm | Runtime::Vllm => return Err(Cause::RuntimeNotInstalled),
+        };
+        if !install::installed(&self.folders, release, entry) {
             return Err(Cause::RuntimeNotInstalled);
         }
         let program = self.folders.release(release).join(&entry.program);
@@ -46,21 +50,20 @@ impl Node {
         let place = self.folders.server(id);
         let state = self.folders.state.clone();
         let launcher = self.launcher.clone();
-        let settings = settings.clone();
         let ports = self.ports.clone();
         let cuda = release.backend == Backend::Cuda;
         let launch = move || {
             let port = server::free_port(ports.clone())?;
             let key = api_key()?;
             let temporary = place.join(TEMPORARY);
-            let mut environment = command::environment(&temporary, &bin, &key);
+            let mut environment = command::environment(&temporary, &bin, (variable, &key));
             if cuda {
                 environment.push(("CUDA_DEVICE_ORDER".into(), "PCI_BUS_ID".into()));
             }
             Some((
                 Launch {
                     program: program.clone(),
-                    arguments: command::llama_arguments(&settings, port, &place.join(PRESET)),
+                    arguments: arguments(port),
                     environment,
                     state: state.clone(),
                     temporary,
@@ -94,7 +97,13 @@ impl Node {
         settings: &ServerSettings,
     ) -> Result<(), Cause> {
         crate::model::folders::make_all(&self.folders).map_err(|_| Cause::LimitDisk)?;
-        let started = self.server_for(server, release, settings)?;
+        if release.runtime != Runtime::LlamaServer {
+            return Err(Cause::RuntimeNotInstalled);
+        }
+        let (words, preset) = (settings.clone(), self.folders.server(server).join(PRESET));
+        let started = self.server_for(server, release, move |port| {
+            command::llama_arguments(&words, port, &preset)
+        })?;
         #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
         let vulkan = release.backend == Backend::Vulkan && started.bundle.is_some();
         install::check(release.backend, started.bundle).await?;

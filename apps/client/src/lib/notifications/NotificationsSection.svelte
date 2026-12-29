@@ -51,10 +51,17 @@
   {clock}
   onSettled={(settled) => (channelsSettled = settled)}
 />
+<!-- The number of channels is not known before the answer, so what is below the list waits for it out of sight (R-096, MOT-007). -->
+<div class:held={!channelsSettled}>
 <h3>Expiry and default template</h3>
 <SettingsForm {settings} loadFailed={settingsFailed} onRetry={loadSettings} {save} />
+</div>
 
 <style>
+  .held {
+    visibility: hidden;
+  }
+
   /* The heading's line is reserved from tokens, so a font load cannot move what is below it (MOT-007). */
   h3 {
     margin: 0;

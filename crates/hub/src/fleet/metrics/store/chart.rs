@@ -1,5 +1,6 @@
 //! The points of a device's series over a window, from one aggregate table (MET-003, D-7).
 
+use chrono::{DateTime, Utc};
 use sqlx::PgPool;
 
 use super::rows::{ChartRow, chart_of};
@@ -59,4 +60,23 @@ pub(in crate::fleet::metrics) async fn chart(
         .fetch_all(db)
         .await?;
     chart_of(rows)
+}
+
+/// How many minutes of the processor are known, and the average of the busiest one.
+pub(in crate::fleet::metrics) async fn processor_minutes(
+    db: &PgPool,
+    device: DeviceId,
+    (since, until): (DateTime<Utc>, DateTime<Utc>),
+) -> Result<(i64, Option<f64>), Error> {
+    Ok(sqlx::query_as(
+        "SELECT count(*), max(m.avg) FROM metrics.series s \
+         JOIN metrics.minute m ON m.series_id = s.id \
+         WHERE s.device_id = $1 AND s.kind = 'cpu_percent' AND s.label = '' \
+           AND m.bucket >= $2 AND m.bucket <= $3",
+    )
+    .bind(device)
+    .bind(since)
+    .bind(until)
+    .fetch_one(db)
+    .await?)
 }

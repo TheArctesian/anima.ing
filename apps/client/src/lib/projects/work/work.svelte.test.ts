@@ -72,7 +72,7 @@ it('PRJ-031: runs, pull requests and issues show, each with when it was read', a
   expect(lists).toEqual(['Workflow runs', 'Pull requests', 'Issues']);
   expect(document.querySelectorAll('ul[aria-label="Pull requests"] > li')).toHaveLength(3);
   expect(document.body.textContent).toContain('Read just now');
-  expect(hub.calls.map((call) => call.name)).toEqual(['ProjectAccess', 'ForgeWorkflowRuns', 'ForgePullRequests', 'ForgeIssues']);
+  expect(hub.calls.filter((call) => call.name !== 'AccountMacTestBuilders').map((call) => call.name)).toEqual(['ProjectAccess', 'ForgeWorkflowRuns', 'ForgePullRequests', 'ForgeIssues']);
 });
 
 it('PRJ-032: Refresh asks GitHub again, and a failed refresh keeps the rows and says so', async () => {
@@ -182,4 +182,29 @@ it('PRJ-031: an issue and its comments are plain text, a reply is sent, and clos
   await press('Close as done');
   expect(named('ForgeSetIssueOpen')[0]?.variables).toEqual({ repository: 'r1', number: 5, open: false, reason: 'COMPLETED' });
   expect([...document.querySelectorAll('ul[aria-label="Issues"] > li')].map((each) => each.textContent)).not.toContain('Issue 5');
+});
+
+it('one press opts in the account and preserves device exclusions without dispatching a workflow', async () => {
+  await open();
+  expect(named('ChangeMacTestBuilders')).toHaveLength(0);
+  await press('Enable local builders');
+  expect(named('ChangeMacTestBuilders').map((call) => call.variables)).toEqual([{ enabled: true, deviceId: null }]);
+  expect(document.body.textContent).toContain('1 of 2 Macs included');
+  expect(button('Enable local builders')).toBeUndefined();
+  expect(named('ForgeDispatchWorkflow')).toHaveLength(0);
+});
+
+it('keeps workflow runs accessible on an older hub', async () => {
+  hub.failing.add('AccountMacTestBuilders');
+  await open();
+  expect(button('Enable local builders')).toBeUndefined();
+  expect(named('ForgeWorkflowRuns')).toHaveLength(1);
+});
+
+it('shows a failed save and lets the operator retry', async () => {
+  hub.failing.add('ChangeMacTestBuilders');
+  await open();
+  await press('Enable local builders');
+  expect(document.body.textContent).toContain('Could not verify');
+  expect(button('Enable local builders')).toBeDefined();
 });

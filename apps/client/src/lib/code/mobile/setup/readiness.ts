@@ -2,6 +2,7 @@ import type { Hub } from '$lib/hub/hub';
 import { botsApi } from '../../bots/api';
 import { nodeCodeApi } from '../../nodes/api';
 import { workspaces, type Workspace } from '../../nodes/receipts';
+import { phoneStart } from '../../nodes/workspace/host/memory';
 import { fitsCapacity, inventory, type Inventory } from '../../nodes/workspace/records';
 import { codeConnection, remoteCodeApi } from '../api';
 
@@ -56,7 +57,7 @@ function runner(node: Inventory | null, active: Workspace[] | null, native: bool
 function canCreate(node: Inventory | null): boolean {
   if (!node?.capacity) return false;
   return fitsCapacity(node.capacity, { kind: 'prepare', storage_bytes: 2 ** 31 })
-    && fitsCapacity(node.capacity, { kind: 'start', generation: 1, memory_bytes: 2 ** 30, cpu_millis: 500, tasks: 256 });
+    && fitsCapacity(node.capacity, phoneStart(node.capacity, 1));
 }
 
 export function runnerStatus(state: Awaited<ReturnType<typeof readiness>>, flags: {

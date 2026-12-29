@@ -1,9 +1,11 @@
 //! The Compose file of a recipe against its entry (task H28).
 
 mod images;
+mod version;
 
 pub(crate) use images::each_image_used;
 use images::{images, used};
+pub(crate) use version::matched as version_matched;
 
 use compose_rules::{Node, Settings, forms::whole};
 

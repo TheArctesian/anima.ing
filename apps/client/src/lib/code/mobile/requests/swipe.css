@@ -1,8 +1,10 @@
-.thread-swipe { display: grid; grid-template-columns: 100% auto; align-items: center; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
-  .thread-swipe a, .thread-swipe .pin { scroll-snap-align: start; }
-  .thread-swipe .pin {
+/* The actions of a row stand past its end: a swipe brings them in. */
+.thread-swipe { display: grid; grid-template-columns: 100%; grid-auto-flow: column; grid-auto-columns: auto; align-items: center; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .thread-swipe a, .thread-swipe button { scroll-snap-align: start; }
+  .thread-swipe button {
     inline-size: var(--space-16);
     min-block-size: var(--target-min-touch);
+    margin-inline-start: var(--space-1);
     background: var(--accent-tint);
     border: 0;
     color: var(--accent);

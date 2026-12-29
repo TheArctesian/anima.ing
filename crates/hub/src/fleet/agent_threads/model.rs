@@ -1,4 +1,6 @@
 use chrono::{DateTime, Utc};
+use daemon_core::wire::ThreadMarks;
+use sqlx::types::Json;
 use uuid::Uuid;
 
 use crate::ids::DeviceId;
@@ -14,6 +16,9 @@ pub(super) struct Summary {
     pub started_at: DateTime<Utc>,
     pub activity_at: DateTime<Utc>,
     pub repository: Option<String>,
+    /// The newest prompt, or the start of the thread.
+    pub prompted_at: DateTime<Utc>,
+    pub marks: Json<ThreadMarks>,
     /// The newest `asked` entry that is still open while the thread needs the person (TH185).
     pub asked: Option<serde_json::Value>,
 }

@@ -3,7 +3,9 @@ mod disks;
 mod hold;
 mod install;
 mod persist;
+mod preflight;
 mod release;
+mod signatures;
 mod systems;
 mod volumes;
 mod wipe;
@@ -135,9 +137,14 @@ pub fn main() -> ExitCode {
                         release::Verdict::NeedsRelease(why) => (true, true, Some(why)),
                         release::Verdict::Excluded(why) => (false, false, Some(why)),
                     };
+                    disk.detected = signatures::describe(&disk);
+                    if let Some(warning) = disk.health.warning {
+                        disk.detected.push(warning.to_owned());
+                    }
                     disk.eligible = Some(eligible);
                     disk.release = Some(release);
                     disk.reason = reason.map(str::to_owned);
+                    disk.max_data_drives = Some(anima_os_storage::MAX_VOLUMES);
                     disk
                 })
                 .collect();
@@ -145,7 +152,10 @@ pub fn main() -> ExitCode {
             Ok(())
         }),
         Operation::Profiles { systems } => systems::choose(&systems).map(|choice| {
-            println!("{}", choice.json());
+            let mut report = choice.json();
+            report["firmware_problem"] = serde_json::json!(preflight::firmware::problem());
+            report["storage_advice"] = serde_json::json!(preflight::controllers::advice());
+            println!("{report}");
         }),
         Operation::Install { system, systems } => expected_system(system, systems.as_deref())
             .and_then(|system| Plan::read(&system))

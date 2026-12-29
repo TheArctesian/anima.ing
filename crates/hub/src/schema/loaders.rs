@@ -32,6 +32,7 @@ pub(super) fn with_devices_loaders(
             devices::graphql::screen_sharing::screen_sharing_setup_loader(pool.clone())
                 .delay(BATCH_WINDOW),
         )
+        .data(devices::graphql::keep_awake::keep_awake_loader(pool.clone()).delay(BATCH_WINDOW))
         .data(devices::graphql::device_loader(pool.clone()).delay(BATCH_WINDOW))
         .data(devices::graphql::web_interfaces_loader(pool.clone()).delay(BATCH_WINDOW))
         .data(devices::graphql::web_interface_suggestions_loader(pool.clone()).delay(BATCH_WINDOW))

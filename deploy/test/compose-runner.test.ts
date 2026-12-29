@@ -114,9 +114,10 @@ describe("runner image (K12 Section 2.1, BOT-031)", () => {
     ]);
   });
 
-  test("K12 Section 2.2 it makes the supervisor 10003, the install user 10004 and the run users 10100 to 10163, each with a group of its number, none with a shell", () => {
+  test("K12 Section 2.2 it makes the supervisor 10003, the install user 10004, the login user 10005 and the run users 10100 to 10163, each with a group of its number, none with a shell", () => {
     expect(dockerfile).toContain("useradd --uid 10003 --gid 10003 --no-create-home --shell /usr/sbin/nologin anima-runner");
     expect(dockerfile).toContain("useradd --uid 10004 --gid 10004 --no-create-home --shell /usr/sbin/nologin anima-install");
+    expect(dockerfile).toContain("useradd --uid 10005 --gid 10005 --no-create-home --shell /usr/sbin/nologin anima-login");
     expect(dockerfile).toContain("seq 10100 10163");
     expect(dockerfile).toContain('groupadd --gid "$slot" "run$slot"');
     expect(dockerfile).toContain('useradd --uid "$slot" --gid "$slot" --no-create-home --shell /usr/sbin/nologin "run$slot"');

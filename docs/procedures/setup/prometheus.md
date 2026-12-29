@@ -66,6 +66,9 @@ The content type is `text/plain; version=0.0.4; charset=utf-8`. The series come 
 | `anima_check_certificate_days_left` | gauge | Only for checks with a certificate |
 | `anima_check_domain_days_left` | gauge | Only for domain expiry checks |
 | `anima_device_status` | gauge | Same values as `anima_check_status`; labels `device_id`, `device_name`, `site` |
+| `anima_link_device_path` | gauge | 0 none, 1 direct, 2 relayed, for each device of the hub whose host is a link address (LNK-019); labels `device_id`, `device_name`, `site` |
+| `anima_link_device_sent_bytes_total` | counter | Bytes from the hub to that device since the hub link started; it starts again at 0 when the hub link starts again; absent for an older link (LNK-019) |
+| `anima_link_device_received_bytes_total` | counter | Bytes from that device to the hub, as `anima_link_device_sent_bytes_total` (LNK-019) |
 
 Labels of the check series: `check_id`, `check_name`, `check_type`, `device_id`, `device_name`, `site`.
 No label holds a status, a time, an address or a message, so a series does not change identity when

@@ -8,7 +8,7 @@ import type { ListingChange } from '$lib/agent-threads/listing/listing';
 import type { Anchor } from '$lib/overlay/helptip/placement';
 import type { MenuEntry } from '../kit/menu';
 import { snoozeItems } from './actions';
-import type { InboxChange, InboxEngine } from './engine';
+import type { InboxChange, MarkDoor } from './engine';
 import type { InboxRow } from './inbox';
 
 const VERBS: Readonly<Record<string, string>> = { pin: 'pin', archive: 'archive', rename: 'rename', remove: 'remove', settle: 'settle', snooze: 'snooze', wake: 'wake' };
@@ -19,9 +19,14 @@ function refused(change: string, words: string): string {
 
 /** Pins, archives, renames or removes each of `items`; `removed` hears each thread that left the list. */
 export async function changeListings(live: LiveThreads, items: readonly InboxRow[], change: ListingChange, removed: (id: string) => void): Promise<string | null> {
-  for (const item of items) {
+  for (const [index, item] of items.entries()) {
     const result = await live.changeListing(item.row.id, change);
-    if (!result.ok) return refused(change.change, result.words);
+    if (!result.ok) {
+      if (change.change === 'remove' && items.length > 1) {
+        return `Removed ${String(index)} of ${String(items.length)} threads from the list. ${result.words}`;
+      }
+      return refused(change.change, result.words);
+    }
     if (change.change === 'remove') removed(item.row.id);
   }
   return null;
@@ -31,8 +36,8 @@ export async function changeListings(live: LiveThreads, items: readonly InboxRow
  * Settles, snoozes or wakes each of `items`. Each row moves at once (`LiveThreads.changeListing`); the calls go out
  * together, so a row of many does not wait for the answer of the one before.
  */
-export async function changeMarks(engine: InboxEngine, items: readonly InboxRow[], change: InboxChange): Promise<string | null> {
-  const results = await Promise.all(items.map((item) => engine.change(item.row.id, change)));
+export async function changeMarks(door: MarkDoor, items: readonly InboxRow[], change: InboxChange): Promise<string | null> {
+  const results = await Promise.all(items.map((item) => door.change(item.row.id, change)));
   const first = results.find((result) => !result.ok);
   return first === undefined || first.ok ? null : refused(change.change, first.words);
 }
@@ -63,13 +68,13 @@ export function localSnoozes(): readonly MenuEntry[] {
  * After a row action, focus goes back to the row, or to the row now in its place when it left the list; a focus that
  * is still on the page is left alone (09 finding 12).
  */
-export async function refocus(id: string, place: number): Promise<void> {
+export async function refocus(id: string, place: number, fallback?: HTMLElement): Promise<void> {
   await tick();
   const now = document.activeElement;
   if (now !== null && now !== document.body && now.isConnected) return;
   const rows = [...document.querySelectorAll<HTMLElement>('.inbox [data-thread] > .main')];
   const own = rows.find((each) => each.parentElement?.dataset['thread'] === id);
-  (own ?? rows[Math.min(place, rows.length - 1)])?.focus();
+  (own ?? rows[Math.min(place, rows.length - 1)] ?? fallback)?.focus();
 }
 
 /** Where the snooze menu of the thread `id` opens, its clock button, and where focus goes back: its row (09 finding 12). */

@@ -29,7 +29,7 @@ vi.mock('$lib/notifications/NotificationsSection.svelte', () => ({ default: () =
 vi.mock('$lib/checks/defaults/DefaultsSection.svelte', () => ({ default: () => undefined }));
 vi.mock('$lib/retention/RetentionSection.svelte', () => ({ default: () => undefined }));
 vi.mock('$lib/extensions/ExtensionsSection.svelte', () => ({ default: () => undefined }));
-vi.mock('$lib/sources/SourcesSection.svelte', () => ({ default: () => undefined }));
+vi.mock('$lib/integrations/IntegrationsSection.svelte', () => ({ default: () => undefined }));
 vi.mock('$lib/mcp/McpSection.svelte', () => ({ default: () => undefined }));
 vi.mock('$lib/stay-awake/StayAwakeRows.svelte', () => ({ default: () => undefined }));
 vi.mock('$lib/link/LinkDevicesSection.svelte', () => ({ default: () => undefined }));
@@ -139,7 +139,7 @@ it('SET-004: search finds controls by their terms, opens only their category, an
 it('SET-001, UPD-006, BLD-020: the desktop app adds the Updates section after Appearance, holding the update, log folder and Builds rows', async () => {
   mocks.platform = DESKTOP_MAC;
   const target = await open({ Me: ok({ me: { username: 'ann' } }) });
-  expect(sectionHeadings(target)).toEqual(['Account', 'Hub', 'Notifications', 'Default check settings', 'Data retention', 'Machine updates', 'Remote access', 'Stay awake', 'Appearance', 'Local models', 'App and tools', 'MCP', 'Code appearance', 'Code shortcuts', 'Code notifications', 'Integrations', 'API keys', 'VPN']);
+  expect(sectionHeadings(target)).toEqual(['Account', 'Hub', 'Notifications', 'Default check settings', 'Data retention', 'Machine updates', 'Remote access', 'Voice control', 'Stay awake', 'Appearance', 'Local models', 'App and tools', 'MCP', 'Code appearance', 'Code shortcuts', 'Code notifications', 'Integrations', 'API keys', 'VPN', 'Outside connections']);
   const search = target.querySelector<HTMLInputElement>('input[type="search"]');
   if (search === null) throw new Error('Settings search missing');
   search.value = 'updates';

@@ -47,8 +47,10 @@
     gap: var(--space-3);
     box-sizing: border-box;
     block-size: var(--control-md);
-    margin: 0;
+    margin: calc(-1 * var(--border-focus)) 0 var(--space-3);
     padding: 0 var(--space-3);
+    background: var(--surface-raised);
+    border-radius: 0 0 var(--radius-panel) var(--radius-panel);
     overflow: hidden;
     color: var(--text-secondary);
     font-size: var(--text-sm);
@@ -94,6 +96,7 @@
   .dot.connected {
     border-color: transparent;
     background: var(--status-up);
+    box-shadow: 0 0 0 var(--space-1) var(--status-up-tint);
   }
 
   @media (forced-colors: active) {

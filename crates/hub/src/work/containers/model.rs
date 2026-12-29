@@ -311,6 +311,9 @@ pub enum UpdateState {
     UpToDate,
     /// The registry gives a different digest for the tag: a pull would get a newer image.
     NewerImage,
+    /// The registry gives a newer digest that the operator skipped for the tag (HOST-056): no
+    /// list of updates holds it.
+    Skipped,
     /// The hub cannot say; [`NotKnown`] gives the reason.
     NotKnown,
 }

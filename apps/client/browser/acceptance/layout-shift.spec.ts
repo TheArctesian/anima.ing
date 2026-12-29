@@ -14,14 +14,15 @@ const CLS_LIMIT = 0.01;
 const PAGES = [
   { name: 'the device list', path: '/devices', shown: { role: 'link', name: 'mac-studio' } },
   { name: 'a device detail page', path: `/devices/${DEVICE_IDS.gpuBox}`, shown: { role: 'heading', name: 'gpu-box' } },
-  { name: 'the settings page', path: '/settings', shown: { role: 'button', name: 'Revoke metrics-scrape' }, enabled: 'Interval (seconds)', tall: true },
+  { name: 'the API keys of Settings', path: '/settings#settings-api-keys', shown: { role: 'button', name: 'Revoke metrics-scrape' }, tall: true },
+  { name: 'the check defaults of Settings', path: '/settings#settings-check-defaults', shown: { role: 'heading', name: 'Default check settings' }, enabled: 'Check every', tall: true },
+  { name: 'the notifications of Settings', path: '/settings#settings-notifications', shown: { role: 'heading', name: 'Expiry and default template' }, tall: true },
 ] as const;
 
 type Shown = (typeof PAGES)[number]['shown'];
 
 const SHIFT = 'animaLayoutShift';
 
-test.skip(({ browserName }) => browserName !== 'chromium', 'only Chromium reports layout-shift entries');
 test.use({ signedIn: true });
 
 async function watchLayoutShift(page: Page): Promise<void> {
@@ -57,7 +58,15 @@ async function headingTops(page: Page): Promise<Record<string, number>> {
   return page.evaluate(() => Object.fromEntries([...document.querySelectorAll('h2')].map((h) => [h.textContent, Math.round(h.getBoundingClientRect().top + scrollY)])));
 }
 
-async function layoutShiftOf(page: Page, entry: { path: string; shown: Shown; enabled?: string; tall: boolean }): Promise<{ shift: number; moved: string[] }> {
+// Firefox and WebKit do not expose layout-shift entries. Check geometry in all three engines.
+async function frame(page: Page) {
+  return page.locator('main[data-shell-shift]').evaluate(main => {
+    const box = main.getBoundingClientRect();
+    return { x: Math.round(box.x + scrollX), y: Math.round(box.y + scrollY), width: Math.round(box.width) };
+  });
+}
+
+async function layoutShiftOf(page: Page, chromium: boolean, entry: { path: string; shown: Shown; enabled?: string; tall: boolean }): Promise<string[]> {
   if (entry.tall) {
     await page.setViewportSize({ width: WIDTH, height: FIRST_PASS_HEIGHT });
     await slowGraphql(page);
@@ -65,33 +74,42 @@ async function layoutShiftOf(page: Page, entry: { path: string; shown: Shown; en
     await settle(page, entry);
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
     await page.setViewportSize({ width: WIDTH, height });
+    // A second visit to an address with a fragment moves inside the page; only a new document loads the data again.
+    await page.goto('about:blank');
   } else {
     await slowGraphql(page);
   }
-  await watchLayoutShift(page);
+  if (chromium) await watchLayoutShift(page);
   await page.goto(entry.path);
   const first = await headingTops(page);
+  const initial = await frame(page);
+  expect(initial.width).toBeGreaterThan(0);
   await settle(page, entry);
   const last = await headingTops(page);
-  const moved = Object.keys(first).filter((heading) => first[heading] !== last[heading]);
-  return { shift: await page.evaluate((key) => Reflect.get(window, key) as number, SHIFT), moved };
+  expect(await frame(page)).toEqual(initial);
+  return Object.keys(first).filter((heading) => first[heading] !== last[heading]);
 }
 
 for (const entry of PAGES) {
   const { name, path, shown } = entry;
   const enabled = 'enabled' in entry ? entry.enabled : undefined;
   const tall = 'tall' in entry && entry.tall;
-  test(`R-096: ${name} shifts less than ${String(CLS_LIMIT)} while its data arrives late`, async ({ page }) => {
-    const { shift, moved } = await layoutShiftOf(page, { path, shown, enabled, tall });
-    expect(shift).toBeLessThanOrEqual(CLS_LIMIT);
+  test(`R-096: ${name} keeps its position while its data arrives late`, async ({ page, browserName }) => {
+    const moved = await layoutShiftOf(page, browserName === 'chromium', { path, shown, enabled, tall });
+    if (browserName === 'chromium') {
+      const shift = await page.evaluate((key) => Reflect.get(window, key) as number, SHIFT);
+      expect(shift).toBeLessThanOrEqual(CLS_LIMIT);
+    }
     expect(moved).toEqual([]);
   });
 }
 
-test('R-096: the check sees a block that arrives late and pushes content', async ({ page }) => {
-  await watchLayoutShift(page);
+test('R-096: the check sees a block that arrives late and pushes content', async ({ page, browserName }) => {
+  const chromium = browserName === 'chromium';
+  if (chromium) await watchLayoutShift(page);
   await page.goto('/devices');
   await expect(page.getByRole('link', { name: 'mac-studio', exact: true })).toBeVisible();
+  const initial = await frame(page);
   await page.evaluate(() => {
     const block = document.createElement('div');
     block.style.cssText = 'block-size: 200px';
@@ -99,5 +117,6 @@ test('R-096: the check sees a block that arrives late and pushes content', async
     document.body.prepend(block);
   });
   await page.waitForTimeout(SETTLE_MS);
-  expect(await page.evaluate((key) => Reflect.get(window, key) as number, SHIFT)).toBeGreaterThan(CLS_LIMIT);
+  expect((await frame(page)).y - initial.y).toBeGreaterThanOrEqual(200);
+  if (chromium) expect(await page.evaluate((key) => Reflect.get(window, key) as number, SHIFT)).toBeGreaterThan(CLS_LIMIT);
 });

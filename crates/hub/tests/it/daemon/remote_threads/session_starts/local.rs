@@ -49,7 +49,7 @@ async fn resume(daemons: &Daemons, reference: &Value, model: &str) {
     let wrong = daemons.operate(START, start(launch, &extra)).await;
     assert_eq!(code(&wrong), "VALIDATION", "{wrong}");
     extra["localModel"] = json!(model);
-    let unattended = as_agent(daemons, start(launch, &extra)).await;
+    let unattended = as_agent(daemons, START, start(launch, &extra)).await;
     assert_eq!(code(&unattended), "FORBIDDEN", "{unattended}");
     let continued = daemons.operate(START, start(launch, &extra)).await;
     assert_eq!(

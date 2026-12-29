@@ -1,5 +1,7 @@
 //! A device that stops taking what the hub sends it (K4 Section 8.5).
 
+mod client;
+
 use std::time::Duration;
 
 use chrono::TimeDelta;
@@ -145,7 +147,7 @@ async fn k4_8_5_a_pty_request_the_device_does_not_answer_is_gateway_error(pool: 
     ended_once(&ended, "gateway_error", "warning", LOOPBACK);
     assert_eq!(
         ended.events[0].3,
-        "The device did not answer the hub's request for a terminal or shell in time, so the \
+        "The device did not answer the hub's request for a terminal, shell or command in time, so the \
          hub closed the SSH session."
     );
     bench.ssh.release();

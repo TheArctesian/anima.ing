@@ -123,3 +123,79 @@ async fn log_007_no_error_of_a_failed_read_holds_text_of_the_device(pool: PgPool
         }
     }
 }
+
+#[sqlx::test(
+    migrator = "crate::MIGRATIONS",
+    fixtures(path = "../../../../tests/fixtures", scripts("devices"))
+)]
+async fn host_001_a_mac_keeps_its_path_before_the_desktop_cli(pool: PgPool) {
+    let mut bench = device(&pool, exiting(LISTED, 0)).await;
+    bench.device.os = crate::fleet::devices::OperatingSystem::Macos;
+    let policy = policy();
+    let (rows, _) = super::super::list_with_target(reach(&bench, &policy), &bench.device, now())
+        .await
+        .unwrap();
+    assert_eq!(rows.len(), 2);
+    let heard = execs(&bench);
+    assert_eq!(heard.len(), 1);
+    assert!(heard[0].starts_with(
+        r#"export PATH="$PATH:/Applications/Docker.app/Contents/Resources/bin:$HOME/.docker/bin"; docker ps "#
+    ));
+}
+
+#[sqlx::test(
+    migrator = "crate::MIGRATIONS",
+    fixtures(path = "../../../../tests/fixtures", scripts("devices"))
+)]
+async fn host_001_anima_os_checks_socket_access_only_after_a_failed_read(pool: PgPool) {
+    let mut bench = device(&pool, exiting("", 1)).await;
+    bench.device.distribution = crate::fleet::devices::Distribution::new("anima");
+    let policy = policy();
+    let result = super::super::list_with_target(reach(&bench, &policy), &bench.device, now()).await;
+    assert!(matches!(result, Err(Error::DockerFailed)));
+    let heard = execs(&bench);
+    assert_eq!(heard.len(), 2);
+    assert_eq!(
+        heard[1],
+        "test -S /var/run/docker.sock && test ! -w /var/run/docker.sock"
+    );
+}
+
+#[sqlx::test(
+    migrator = "crate::MIGRATIONS",
+    fixtures(path = "../../../../tests/fixtures", scripts("devices"))
+)]
+async fn h348_appliance_readers_match_the_fixed_ssh_queries(pool: PgPool) {
+    use super::super::{LIST_LIMIT, docker, run, storage, updates};
+    let mut bench = device(&pool, exiting(LISTED, 0)).await;
+    bench.device.distribution = crate::fleet::devices::Distribution::new("anima");
+    let policy = policy();
+    let read = |kind| docker::inventory(&bench.device, kind);
+    for (name, command) in [
+        ("containers", docker::list_command(read("containers"))),
+        ("storage", storage::storage_command(read("storage"))),
+        ("networks", storage::networks_command(read("networks"))),
+        ("updates", updates::command(read("updates"))),
+    ] {
+        run(
+            reach(&bench, &policy),
+            &bench.device,
+            &command,
+            (LIST_LIMIT, now()),
+        )
+        .await
+        .unwrap();
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../os/modules/inventory")
+            .join(format!("{name}.sh"));
+        let fixed = std::fs::read_to_string(path).unwrap();
+        let commands = execs(&bench);
+        let line = commands.last().unwrap();
+        assert!(line.contains("test ! -w /var/run/docker.sock"));
+        assert!(line.contains("docker context show"));
+        assert!(line.ends_with(&format!(
+            "exec /run/current-system/sw/bin/anima-inventory {name} ; fi; {}",
+            fixed.trim()
+        )));
+    }
+}

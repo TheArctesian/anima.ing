@@ -11,7 +11,7 @@
 //! The supervisor keeps only the SHA-256 of the last bytes, never the bytes; the bytes leave its
 //! memory when the frame is written. No log names the file or its content (LOG-007).
 
-use std::{future::Future, process::Stdio, time::Duration};
+use std::{future::Future, path::Path, process::Stdio, time::Duration};
 
 use anima_runner_channel::{
     message::{
@@ -31,7 +31,7 @@ use uuid::Uuid;
 use zeroize::Zeroizing;
 
 use super::Life;
-use crate::privilege::Identity;
+use crate::{children::Children, privilege::Identity};
 
 /// How often a living run's login file is read (OD-THR156).
 pub const REFRESH_EVERY: Duration = Duration::from_mins(5);
@@ -134,32 +134,43 @@ impl Life {
         status.success().then_some(())
     }
 
-    /// The bytes that the helper gave, checked again here: the helper runs as the run user, so
-    /// its answer is not trusted (1 byte to 64 KiB, one JSON object).
     async fn read_sign_in(&self, watch: &Watch) -> Option<Zeroizing<Vec<u8>>> {
-        let mut command = self.children.helper(watch.user, "read-sign-in");
-        command
-            .arg(watch.program.as_str())
-            .arg(&self.runs_folder)
-            .arg(&watch.home)
-            .stdout(Stdio::piped());
-        let mut child = command.spawn().ok()?;
-        let mut stdout = child.stdout.take()?;
-        // Room for one byte over the limit, so the read never grows the buffer into a copy.
-        let mut bytes = Zeroizing::new(Vec::with_capacity(SIGN_IN_LARGEST + 64));
-        let most = u64::try_from(SIGN_IN_LARGEST + 1).unwrap_or(u64::MAX);
-        let read = async {
-            (&mut stdout)
-                .take(most)
-                .read_to_end(&mut bytes)
-                .await
-                .ok()?;
-            child.wait().await.ok()
-        };
-        let status = timeout(READ_LIMIT, read).await.ok()??;
-        let holds = status.success()
-            && (1..=SIGN_IN_LARGEST).contains(&bytes.len())
-            && secret::one_object(&bytes);
-        holds.then_some(bytes)
+        let place = (watch.user, watch.home.as_str());
+        login_file(&self.children, &self.runs_folder, watch.program, place).await
     }
+}
+
+/// The login file of `program` in the home `home` of `user`. The bytes that the helper gave are
+/// checked again here: the helper runs as that user, so its answer is not trusted (1 byte to
+/// 64 KiB, one JSON object).
+pub(in crate::supervisor) async fn login_file(
+    children: &Children,
+    runs: &Path,
+    program: Program,
+    (user, home): (Identity, &str),
+) -> Option<Zeroizing<Vec<u8>>> {
+    let mut command = children.helper(user, "read-sign-in");
+    command
+        .arg(program.as_str())
+        .arg(runs)
+        .arg(home)
+        .stdout(Stdio::piped());
+    let mut child = command.spawn().ok()?;
+    let mut stdout = child.stdout.take()?;
+    // Room for one byte over the limit, so the read never grows the buffer into a copy.
+    let mut bytes = Zeroizing::new(Vec::with_capacity(SIGN_IN_LARGEST + 64));
+    let most = u64::try_from(SIGN_IN_LARGEST + 1).unwrap_or(u64::MAX);
+    let read = async {
+        (&mut stdout)
+            .take(most)
+            .read_to_end(&mut bytes)
+            .await
+            .ok()?;
+        child.wait().await.ok()
+    };
+    let status = timeout(READ_LIMIT, read).await.ok()??;
+    let holds = status.success()
+        && (1..=SIGN_IN_LARGEST).contains(&bytes.len())
+        && secret::one_object(&bytes);
+    holds.then_some(bytes)
 }

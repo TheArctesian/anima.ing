@@ -54,8 +54,8 @@ impl ExtensionTool {
                 Effect::Sets,
                 "Turns an extension on or off. Turning one on also turns on the extensions it \
                  needs: the result lists them in `alsoChanged` and says so in `note`. The hub \
-                 refuses to turn one off while another that is on needs it. Ask the operator \
-                 first. Returns every extension.",
+                 refuses to turn one off while another that is on needs it. \
+                 Returns every extension.",
             )
             .returns(&[
                 ("extensions", "array", "Every extension after the change."),

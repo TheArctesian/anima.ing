@@ -4,6 +4,7 @@ import type { WebInterfaceCalls } from '$lib/devices/form/web/WebInterfaces.svel
 import type { DeviceFormValues } from '$lib/devices/form/values';
 import { askDaemon, type DaemonAnswer, type DaemonWatch } from '$lib/devices/screen-sharing/daemon';
 import type { ScreenSharingCalls } from '$lib/devices/screen-sharing/setup';
+import type { KeepAwakeCalls } from '$lib/devices/keep-awake/api';
 import type { HubResult } from '$lib/hub/hub';
 import type { RemoteProtocol, SessionsApi } from '$lib/sessions/api';
 import type { webInterfacesApi } from '$lib/web-interfaces/api';
@@ -24,6 +25,7 @@ export interface SettingsHub {
   >;
   readonly sessions: Pick<SessionsApi, 'acceptHostKey' | 'acceptServerCertificate' | 'setCredential'>;
   readonly webInterfaces: ReturnType<typeof webInterfacesApi>;
+  readonly keepAwake: KeepAwakeCalls;
   readonly screenSharing: Pick<ScreenSharingCalls, 'setUp' | 'setupOf' | 'device' | 'after' | 'intervalMs'>;
 }
 
@@ -42,6 +44,7 @@ export interface SettingsCalls {
   onClearVncCredential: () => Promise<HubResult<unknown>>;
   /** Asks the device's daemon for a new VNC password, then shows the device the hub stored (LVS-006). */
   onNewVncPassword: (watch: DaemonWatch) => Promise<DaemonAnswer>;
+  keepAwake: KeepAwakeCalls;
   webInterfaces: WebInterfaceCalls;
 }
 
@@ -88,6 +91,7 @@ export function settingsCalls(id: string, hub: SettingsHub, shown: ShownDevice):
       if (read.ok && read.value !== null && watch.current()) shown.setDevice(read.value);
       return answer;
     },
+    keepAwake: hub.keepAwake,
     webInterfaces: {
       onCreate: (input) => patched(hub.webInterfaces.create(id, input), withWebInterface),
       onUpdate: (webId, input) => patched(hub.webInterfaces.update(webId, input), withWebInterface),

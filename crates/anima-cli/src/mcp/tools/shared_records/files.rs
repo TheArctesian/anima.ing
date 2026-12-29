@@ -90,7 +90,7 @@ impl FileTool {
                 Access::Write,
                 Effect::Removes,
                 "Deletes an archive with each of its files and every record that came from it. \
-                 It cannot be undone: ask the operator first.",
+                 It cannot be undone.",
             )
             .returns(&[("removed", "string", "The id of the deleted archive.")]),
         }

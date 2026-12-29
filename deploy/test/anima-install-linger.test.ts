@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { installerFixtures, CLAIM, CODE, commands, ENROL, install, INVITE, lingerFixture } from "./anima-install.fixture";
+import { installerFixtures, CLAIM, CODE, commands, DAEMON_INSTALL, ENROL, install, INVITE, lingerFixture } from "./anima-install.fixture";
 
 installerFixtures();
 
@@ -22,7 +22,7 @@ describe.skipIf(process.platform === "win32")("Linux enrollment lingering consen
     expect(result.err).toContain("all user units");
     expect(result.err).toContain("not enabled");
     expect(commands()).not.toContain(enable);
-    expect(commands()).toContain("anima-daemon install");
+    expect(commands()).toContain(DAEMON_INSTALL);
   });
 
   test.each([false, true])("explicit opt-in configures and checks current UID (terminal=%s)", (terminal) => {

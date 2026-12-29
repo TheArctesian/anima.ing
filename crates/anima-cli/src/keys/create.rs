@@ -57,6 +57,8 @@ enum PermissionArg {
     ApplicationHistory,
     CatalogueOverrideRequest,
     ApplicationConfiguration,
+    /// It costs money: the key can create and delete servers in your cloud accounts.
+    CloudServers,
 }
 
 #[derive(Clone, Debug)]
@@ -196,6 +198,7 @@ impl PermissionArg {
             Self::ApplicationHistory => key_create::KeyPermission::APPLICATION_HISTORY,
             Self::CatalogueOverrideRequest => key_create::KeyPermission::CATALOGUE_OVERRIDE_REQUEST,
             Self::ApplicationConfiguration => key_create::KeyPermission::APPLICATION_CONFIGURATION,
+            Self::CloudServers => key_create::KeyPermission::CLOUD_SERVERS,
         }
     }
 }

@@ -5,13 +5,14 @@
  */
 import type { CallResult, LiveThreads } from '$lib/agent-threads/live/live.svelte';
 import { startedThreadIds } from '$lib/agent-threads/live/rows';
-import type { Marks } from '$lib/agent-threads/listing/shelf';
+import type { MarkChange, Marks } from '$lib/agent-threads/listing/shelf';
 
-/** A change of the marks of one thread. */
-export type InboxChange =
-  | { readonly change: 'settle'; readonly on: boolean }
-  | { readonly change: 'snooze'; readonly until: Date }
-  | { readonly change: 'wake' };
+export type InboxChange = MarkChange;
+
+/** Where a change of the marks of one thread goes: the runner of this computer, or the hub for a thread of another node. */
+export interface MarkDoor {
+  change(thread: string, change: InboxChange): Promise<{ readonly ok: true } | { readonly ok: false; readonly words: string }>;
+}
 
 export interface InboxEngine {
   /** Whether the runner answers, so the marks can change. */

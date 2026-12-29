@@ -3,6 +3,7 @@
   import Select from '$lib/forms/input/Select.svelte';
   import SetupStep from '$lib/hosting/readiness/SetupStep.svelte';
   import type { RecipeReview } from './review.svelte';
+  import { formSummary } from './api';
   import { portName } from './requirements';
   import { readStep } from '$lib/hosting/readiness/steps';
   import { composeGuide } from './setup';
@@ -52,7 +53,7 @@
     <div class="controls">
       {#if fixed === null}
         <label>Machine
-          <Select bind:value={review.choice}>
+          <Select wrap bind:value={review.choice}>
             <option value="">Choose a machine</option>
             {#each machines as machine (machine.id)}<option value={machine.id}>{machine.name}</option>{/each}
           </Select>
@@ -60,7 +61,7 @@
       {:else}
         <span class="machine">{fixed.name}</span>
       {/if}
-      <FormButton size="sm" tone="secondary" aria-disabled={target === ''} busy={current?.result === null} onclick={() => void review.refresh(target, load)}>
+      <FormButton reflow size="sm" tone="secondary" aria-disabled={target === ''} busy={current?.result === null} onclick={() => void review.refresh(target, load)}>
         {current?.result === null ? 'Reading…' : result === null ? 'Read plan' : 'Read again'}
       </FormButton>
     </div>
@@ -70,6 +71,7 @@
     {@const plan = result.value}
     {@const ports = plan.publishedPortOverlap}
     {@const advertised = plan.composeAdvertisement}
+    {@const form = plan.installForm}
     <div class="report">
       <div class="observations">
         <h5>{plan.machineName}</h5>
@@ -105,6 +107,14 @@
               <p class="next">{#if 'step' in line}<SetupStep step={line.step} />{:else}{line.text}{/if}</p>
             {/each}
             {#if advertised.readAt !== null}<p class="time">Hub targets read at <time datetime={advertised.readAt}>{timestamp(advertised.readAt)}</time></p>{/if}
+          </dd>
+          <dt>Compose file</dt>
+          <dd>
+            {#if form.state === 'observed'}
+              {formSummary(form.value)}
+            {:else}
+              {form.state === 'refused' ? 'Read refused' : 'Unknown'} · {explain(form.code)} <code>{form.code}</code>
+            {/if}
           </dd>
           <dt>Open to the network</dt>
           <dd>{plan.defaultInstall.needsOpenToNetwork ? 'Required · machine setting unchecked' : 'No requirement listed by the recipe'}</dd>

@@ -10,18 +10,21 @@
   "documentation_url": "https://docs.langflow.org/deployment-docker",
   "icon_url": null,
   "anima": {
+    "revision": 1,
     "images": [
       {
         "service": "langflow",
         "image": "langflowai/langflow@sha256:dc6cfd3439a5996644bfccc0a4ef6cc14c6a1006378a8ebb6a6b4d3353ae1f33",
         "tag": "1.14.1",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm64"]
       },
       {
         "service": "postgres",
         "image": "postgres@sha256:ecbbbb0453093dc78b6b392958709fe7a7c631c1e860f0123ef4938c2c5246ea",
         "tag": "16.16-trixie",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/386", "linux/amd64", "linux/arm/v5", "linux/arm/v7", "linux/arm64/v8", "linux/ppc64le", "linux/riscv64", "linux/s390x"]
       }
     ],
     "marks": [],
@@ -33,8 +36,10 @@
       { "volume": "langflow-postgres", "copy": "postgresql" }
     ],
     "generated": ["POSTGRES_PASSWORD", "LANGFLOW_SUPERUSER_PASSWORD"],
+    "shown_once": { "LANGFLOW_SUPERUSER_PASSWORD": "Password of the user langflow" },
     "needs": {"memory_mib": 2048, "gpu": "none"},
     "paid_hosting": {"license": "MIT", "allowed": true, "read": "2026-12-19"},
+    "sign_in": { "kind": "shown-once", "variable": "LANGFLOW_SUPERUSER_PASSWORD", "note": "Sign in as langflow with this password." },
     "test": {
       "service": "langflow",
       "port": 7860,

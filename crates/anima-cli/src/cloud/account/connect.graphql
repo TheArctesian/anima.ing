@@ -1,0 +1,3 @@
+mutation CloudConnect($input: ConnectCloudAccountInput!) {
+  connectCloudAccount(input: $input) { id label state provider { key name } }
+}

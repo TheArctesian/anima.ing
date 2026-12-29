@@ -1,0 +1,48 @@
+services:
+  openclaw-gateway:
+    image: ghcr.io/openclaw/openclaw@sha256:66683153cbaeca24ef0ffcacffd189b4a106747830ef6ee3bf5a7d7a53588dfa
+    command: ["node", "dist/index.js", "gateway", "--allow-unconfigured", "--bind", "lan", "--port", "18789"]
+    environment:
+      HOME: /home/node
+      OPENCLAW_HOME: /home/node
+      TERM: xterm-256color
+      OPENCLAW_STATE_DIR: /home/node/.openclaw
+      OPENCLAW_CONFIG_PATH: /home/node/.openclaw/openclaw.json
+      OPENCLAW_CONFIG_DIR: /home/node/.openclaw
+      OPENCLAW_WORKSPACE_DIR: /home/node/.openclaw/workspace
+      OPENCLAW_GATEWAY_PORT: "18789"
+      OPENCLAW_CONTAINER_PUBLISHED_GATEWAY_PORT: "18789"
+      OPENCLAW_GATEWAY_TOKEN: ${OPENCLAW_GATEWAY_TOKEN}
+      TZ: ${OPENCLAW_TZ:-UTC}
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 340s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "node", "dist/docker-healthcheck.js"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    ports:
+      - target: 18789
+        published: 18789
+        host_ip: 127.0.0.1
+        protocol: tcp
+    volumes:
+      - type: volume
+        source: state
+        target: /home/node/.openclaw
+      - type: volume
+        source: workspace
+        target: /home/node/.openclaw/workspace
+      - type: volume
+        source: auth-secrets
+        target: /home/node/.config/openclaw
+volumes:
+  state:
+  workspace:
+  auth-secrets:

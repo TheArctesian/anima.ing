@@ -1,4 +1,5 @@
 #include "Review.h"
+#include "Storage.h"
 #include <QFile>
 #include <QFormLayout>
 #include <QJsonArray>
@@ -54,6 +55,9 @@ static QWidget* diskCard(const QJsonObject& disk, const QString& role, QWidget* 
     auto* location = text(model.isEmpty() ? capacity : capacity + " · " + path, card);
     location->setObjectName("animaMuted"); box->addWidget(location);
     const auto serial = disk["serial"].toString().trimmed();
+    const auto hints = storageHints(disk);
+    if (!hints.isEmpty()) box->addWidget(text("Detected on this drive — " + hints, card));
+    if (disk["release"].toBool()) box->addWidget(text(disk["reason"].toString(), card));
     if (serial.isEmpty()) return card;
     auto* identity = text("Serial: " + serial, card);
     identity->setObjectName("animaMuted"); box->addWidget(identity);

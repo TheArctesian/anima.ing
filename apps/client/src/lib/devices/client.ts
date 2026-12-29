@@ -95,8 +95,9 @@ function liveCalls(hub: Hub) {
 }
 
 /** The newer members as a hub older than this client gives them: not given (R-790; the note on `Devices` in `./api`). */
-const NOT_GIVEN: Pick<DeviceDetail, 'expectedOfflineUntil' | 'daemonBuild' | 'update'> = {
+const NOT_GIVEN: Pick<DeviceDetail, 'expectedOfflineUntil' | 'macAddressSource' | 'daemonBuild' | 'update'> = {
   expectedOfflineUntil: null,
+  macAddressSource: null,
   daemonBuild: null,
   update: null,
 };

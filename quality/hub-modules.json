@@ -74,7 +74,8 @@
       "events",
       "ssh",
       "trust",
-      "locations"
+      "locations",
+      "link"
     ],
     "ssh": [
       "devices",
@@ -140,6 +141,13 @@
       "events"
     ],
     "link": [],
+    "cloud_servers": [
+      "credentials",
+      "devices",
+      "events",
+      "link",
+      "rollout"
+    ],
     "agent_threads": [
       "access",
       "devices",
@@ -329,13 +337,16 @@
     ],
     "containers": [
       "access",
+      "catalogue",
       "events",
       "jobs",
       "metrics"
     ],
     "catalogue": [
       "access",
-      "containers"
+      "containers",
+      "jobs",
+      "metrics"
     ],
     "hosting": [
       "access",
@@ -371,6 +382,9 @@
       "access",
       "maintenance",
       "metrics"
+    ],
+    "cloud_servers": [
+      "access"
     ]
   }
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../disclosure/summary.css';
   import { useHub } from '$lib/hub/context';
   import { botsApi, type HubRunner, type HubSignIn } from '../../bots/api';
   import { runnerWords } from '../../bots/runner/runner';
@@ -69,12 +70,12 @@
 {#if onnodes}
   <button type="button" class="managed" {disabled} onclick={onnodes}>
     <CodeIcon name="server" size="lg" />
-    <span>Managed workspace<small>Create or reopen a persistent checkout on an AnimaOS node.</small></span>
+    <span>Managed workspace<small>Create or reopen a persistent checkout on an Anima OS computer.</small></span>
     <CodeIcon name="chevron-right" />
   </button>
 {/if}
 <details ontoggle={(event) => { if (event.currentTarget.open) void load(); }}>
-  <summary><CodeIcon name="folder-tree" />Run on the hub</summary>
+  <summary class="code-phone-disclosure"><CodeIcon name="folder-tree" /><span>Run on the hub</span><CodeIcon name="chevron-down" /></summary>
   {#if loading}
     <p role="status">Checking the hub…</p>
   {:else if program}
@@ -133,8 +134,6 @@
   .managed { padding-block: var(--space-2); }
   span { flex: 1; }
   small, p { display: block; color: var(--text-secondary); line-height: var(--leading-normal); }
-  summary::after { content: '+'; margin-inline-start: auto; }
-  details[open] summary::after { content: '−'; }
   .fields { display: grid; gap: var(--space-3); grid-template-columns: minmax(0, 1fr); }
   .status { display: flex; align-items: center; }
   .status button { min-inline-size: var(--target-min-touch); justify-content: center; }

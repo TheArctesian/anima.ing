@@ -1,5 +1,6 @@
 import type { ThisComputerShell } from '$lib/desktop/daemon/shell';
 import { readManageApplications, turnManageApplications, type ApplicationsState, type ApplicationsTurn } from './applications';
+import { settleHostingSetup } from './setup.svelte';
 
 export interface ApplicationsCalls {
   readonly read: () => Promise<ApplicationsState | null>;
@@ -49,6 +50,7 @@ export class ManageApplications {
       this.message = done.message;
       return false;
     }
+    settleHostingSetup();
     this.state = done.on ? 'on' : 'off';
     return done.on === on;
   }

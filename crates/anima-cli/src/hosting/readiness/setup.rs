@@ -26,15 +26,15 @@ impl SetupArgs {
     }
 }
 
-/// The Hub keeps the container work of a claim only when the claim is from Linux (`can_take` in
-/// the Hub). H62 removes the limit for a Mac.
-const LINUX_ONLY: &str = "Hosting takes container work only from Linux machines now.";
+/// The Hub keeps the container work of a claim only when the claim is from Linux or macOS
+/// (`can_take` in the Hub; H62).
+const HOSTING_LIMIT: &str = "Hosting takes container work only from Linux machines and Macs now.";
 
 /// The operating system that decides the Compose step of the machine owner (H227).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum KnownOs {
-    Linux,
-    NotLinux,
+    Hosts,
+    NeverHosts,
     Unknown,
 }
 
@@ -70,8 +70,8 @@ struct Step {
 pub(crate) struct Guide {
     machine: Readiness,
     steps: Vec<Step>,
-    /// The Linux limit of Hosting: in place of the machine owner's Compose step when the known
-    /// operating system is not Linux, and beside it when the operating system is unknown.
+    /// The limit of Hosting: in place of the machine owner's Compose step when the known
+    /// operating system never hosts, and beside it when the operating system is unknown.
     hosting_limit: Option<&'static str>,
 }
 
@@ -95,7 +95,7 @@ pub(crate) async fn guide(hub: &Hub, device: &str) -> Result<Guide, Failure> {
 /// advertisement, so the machine owner has a step only while that switch is on. That switch,
 /// **Takes work**, is on the **Work** card of the device's Overview tab. It does not hold back
 /// `container_action` with `stop` (K10 Section 7; H225). The Hub keeps container
-/// work only from Linux, so the owner of a machine known not to be Linux has no Compose step (H227).
+/// work only from Linux and macOS, so the owner of another machine has no Compose step (H227, H62).
 fn steps(machine: &Readiness) -> Vec<Step> {
     let mut steps: Vec<_> = connection_step(machine).into_iter().collect();
     if machine.work.as_ref().is_some_and(|work| !work.on_in_hub) {
@@ -105,7 +105,7 @@ fn steps(machine: &Readiness) -> Vec<Step> {
             action: "Review the Hub's work setting for this device. While it is off, the Hub lists no Compose advertisement for this machine. The Hub's work setting does not hold back a stop of one container.",
             path: Some(format!("/devices/{}#overview-work", machine.device_id)),
         });
-    } else if known_os(machine) != KnownOs::NotLinux
+    } else if known_os(machine) != KnownOs::NeverHosts
         && matches!(
             machine.compose_advertisement,
             Observation::Observed { value: false }
@@ -129,35 +129,34 @@ fn steps(machine: &Readiness) -> Vec<Step> {
 fn known_os(machine: &Readiness) -> KnownOs {
     if let Observation::Observed { value } = &machine.daemon_tools {
         return match value.os() {
-            "linux" => KnownOs::Linux,
-            "macos" | "windows" | "android" => KnownOs::NotLinux,
+            "linux" | "macos" => KnownOs::Hosts,
+            "windows" | "android" => KnownOs::NeverHosts,
             _ => KnownOs::Unknown,
         };
     }
     match machine.os {
-        OperatingSystem::LINUX => KnownOs::Linux,
-        OperatingSystem::MACOS
-        | OperatingSystem::WINDOWS
-        | OperatingSystem::IPADOS
-        | OperatingSystem::ANDROID => KnownOs::NotLinux,
+        OperatingSystem::LINUX | OperatingSystem::MACOS => KnownOs::Hosts,
+        OperatingSystem::WINDOWS | OperatingSystem::IPADOS | OperatingSystem::ANDROID => {
+            KnownOs::NeverHosts
+        }
         OperatingSystem::OTHER | OperatingSystem::Other(_) => KnownOs::Unknown,
     }
 }
 
-/// A machine on the Compose list claimed from Linux in the last 30 s (`save_said` in the Hub),
+/// A machine on the Compose list claimed container work in the last 30 s (`save_said` in the Hub),
 /// so it has no limit. With an unknown operating system, the limit is a note beside the step.
 fn hosting_limit(machine: &Readiness, steps: &[Step]) -> Option<&'static str> {
     let shown = match known_os(machine) {
-        KnownOs::Linux => false,
+        KnownOs::Hosts => false,
         KnownOs::Unknown => steps
             .iter()
             .any(|step| step.issue == Issue::ComposeNotAdvertised),
-        KnownOs::NotLinux => !matches!(
+        KnownOs::NeverHosts => !matches!(
             machine.compose_advertisement,
             Observation::Observed { value: true }
         ),
     };
-    shown.then_some(LINUX_ONLY)
+    shown.then_some(HOSTING_LIMIT)
 }
 
 fn connection_step(machine: &Readiness) -> Option<Step> {

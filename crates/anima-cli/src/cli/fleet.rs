@@ -2,8 +2,8 @@ use crate::failure::Failure;
 use crate::invocation::Invocation;
 use crate::{
     agents, applications, capabilities, catalogue, checks, compute, containers, daemons, devices,
-    domains, hosting, jobs, link, maintenance, model_library, routes, sessions, sites, tags,
-    updates, web_interfaces,
+    domains, hosting, jobs, link, maintenance, model_library, problems, routes, sessions, sites,
+    tags, updates, voice, web_interfaces,
 };
 
 #[derive(Debug, clap::Subcommand)]
@@ -17,6 +17,11 @@ pub enum FleetCommand {
     Device {
         #[command(subcommand)]
         command: devices::DeviceCommand,
+    },
+    /// The problems of devices (brief).
+    Problem {
+        #[command(subcommand)]
+        command: problems::ProblemCommand,
     },
     /// Sites (list, create, set-wake-relay).
     Site {
@@ -110,6 +115,11 @@ pub enum FleetCommand {
         #[command(subcommand)]
         command: link::LinkCommand,
     },
+    /// Voice control on this computer (models).
+    Voice {
+        #[command(subcommand)]
+        command: voice::VoiceCommand,
+    },
     /// Remote sessions (list, end).
     Session {
         #[command(subcommand)]
@@ -133,6 +143,7 @@ impl FleetCommand {
         match self {
             Self::Job { command } => command.run(invocation).await,
             Self::Device { command } => command.run(invocation).await,
+            Self::Problem { command } => command.run(invocation).await,
             Self::Site { command } => command.run(invocation).await,
             Self::Tag { command } => command.run(invocation).await,
             Self::Web { command } => command.run(invocation).await,
@@ -151,6 +162,7 @@ impl FleetCommand {
             Self::Check { command } => command.run(invocation).await,
             Self::Maintenance { command } => command.run(invocation).await,
             Self::Link { command } => command.run(invocation).await,
+            Self::Voice { command } => command.run(invocation).await,
             Self::Session { command } => command.run(invocation).await,
             Self::Ssh(args) => args.run(invocation).await,
             Self::Files { command } => command.run(invocation).await,

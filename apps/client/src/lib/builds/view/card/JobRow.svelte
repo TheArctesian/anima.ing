@@ -28,7 +28,7 @@
 </script>
 
 <li class="job" class:selected>
-  <button class="pick" type="button" tabindex="0" aria-pressed={selected} aria-label="Show log of {target} job of {version}" onclick={onselect}>
+  <button data-job={job.id} class="pick" type="button" tabindex="0" aria-pressed={selected} aria-label="Show log of {target} job of {version}" onclick={onselect}>
     <span class="platform" aria-hidden="true"><Icon name={TARGET_ICONS[job.target]} /></span>
     <strong class="target">{target}</strong>
     <StatePill word={stateLabel(job.state)} tone={stateTone(job.state)} />

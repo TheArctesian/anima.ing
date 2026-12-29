@@ -139,7 +139,6 @@ impl EventTool {
             )
             .returns(&[
                 ("intact", "boolean", "True when the check found no fault."),
-                ("fault", "object", "The first fault; null when intact."),
                 ("links", "integer", "The links the check read."),
                 (
                     "dropped",
@@ -148,7 +147,8 @@ impl EventTool {
                 ),
                 ("headSeq", "integer", "The newest link."),
                 ("headHash", "string", "Its SHA-256 hash, in hexadecimal."),
-            ]),
+            ])
+            .returns_nullable("fault", "object", "The first fault; null when intact."),
         }
     }
 

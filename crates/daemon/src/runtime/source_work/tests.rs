@@ -55,6 +55,7 @@ async fn failed_delivery_replays_and_hub_stop_is_durable_before_root_contact() {
         device,
         origin: origin.clone(),
         tokens,
+        keeps_grok: Arc::default(),
     };
     let server = tokio::spawn(respond(listener, serde_json::to_value(&report).unwrap()));
     assert!(deliver(&mut owner, &target, execution).await.is_none());

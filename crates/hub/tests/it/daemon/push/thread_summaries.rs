@@ -123,4 +123,5 @@ async fn malformed_thread_summary_is_refused_with_the_whole_batch(pool: PgPool) 
 }
 
 mod entries;
+mod marks;
 mod question;

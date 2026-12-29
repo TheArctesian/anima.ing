@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import { press } from '$lib/motion/roles/press';
   import { reorderMotion } from '$lib/motion/roles/reorder.svelte';
   import { listRow } from '$lib/motion/roles/transitions';
@@ -24,7 +25,7 @@
   <tbody>
     {#each rows as row, index (row.id)}
       <!-- A new row fades in where it stands; under reduced motion it comes at once (5.7.3, Reorder). -->
-      <tr transition:listRow={{ index }} {@attach track(row.id)}><td>{row.start}</td><td>{row.end}</td><td class="duration">{row.duration}</td><td>{row.protocol}</td><td>{row.operator}</td><td>{row.reason}</td></tr>
+      <tr transition:listRow={{ index }} {@attach track(row.id)}><td>{row.start}</td><td>{row.end}</td><td class="duration"><Odometer value={row.duration} /></td><td>{row.protocol}</td><td>{row.operator}</td><td>{row.reason}</td></tr>
     {:else}
       <tr><td colspan="6" class="none">No sessions yet</td></tr>
     {/each}

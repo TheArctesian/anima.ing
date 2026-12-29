@@ -1,7 +1,8 @@
 //! The daemon's side of the trust cases it shares with the desktop shell (`tests/trust-cases.txt`).
 
 use super::plan::Target;
-use super::trust::{Installer, Stat, folder_trusted, private_group};
+use super::trust::{Installer, Stat, folder_trusted};
+use daemon_core::unix_accounts::private_group;
 
 include!("../../tests/trust-cases/parse.rs");
 

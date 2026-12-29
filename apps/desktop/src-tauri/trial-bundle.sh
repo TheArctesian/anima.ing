@@ -11,6 +11,7 @@
 #   SIGN_IDENTITY         macOS only. Unset or empty: an ad hoc signature; else the Developer ID identity (R-179).
 #
 # Needs what the gates need, the tools of database-tree/build.sh, Docker on Linux, and both Rust targets on macOS.
+# On x86-64 Linux, nasm makes the video of a remote display up to three times faster to encode; a release build needs it.
 set -eu
 
 MARKS_ONLY=false
@@ -27,7 +28,10 @@ STAGE=$HERE/binaries
 # The programs of Manage applications are in the Linux and the macOS bundle (H33, R-799).
 RUST_PROGRAMS="anima anima-local-hub anima-hub anima-database anima-gateway anima-daemon anima-applications anima-hosting-settings"
 EXTERNAL='"binaries/anima","binaries/anima-local-hub","binaries/anima-hub","binaries/anima-database","binaries/anima-gateway","binaries/anima-daemon","binaries/anima-applications","binaries/anima-hosting-settings","binaries/anima-link"'
-CARRIED="\"externalBin\":[$EXTERNAL],\"resources\":{\"database\":\"database\"}"
+MICROPHONE=
+# The one program that can use the microphone, as an application of its own (VOC-041).
+if [ "$(uname -s)" = Darwin ]; then MICROPHONE=',"microphone":"microphone"'; fi
+CARRIED="\"externalBin\":[$EXTERNAL],\"resources\":{\"database\":\"database\"$MICROPHONE}"
 export CI=true
 # A trial must not check the feed: the published version can be lower, and it would install it (DEF-001).
 # The shell checks only whether its mark is set, so the marks are unset, never emptied.
@@ -59,6 +63,15 @@ cargo_build() {
         --package anima-applications --bin anima-applications --bin anima-hosting-settings "$@" )
 }
 
+cargo_microphone() {
+    ( cd "$ROOT" && cargo build --release --locked --package anima-microphone \
+        --target aarch64-apple-darwin --target x86_64-apple-darwin )
+    lipo -create -output "$TARGET_FOLDER/anima-microphone" \
+        "$TARGET_FOLDER/aarch64-apple-darwin/release/anima-microphone" "$TARGET_FOLDER/x86_64-apple-darwin/release/anima-microphone"
+    rm -rf "$HERE/microphone"
+    /bin/sh "$HERE/microphone-app.sh" "$TARGET_FOLDER/anima-microphone" "$HERE/microphone" "$VERSION" "$IDENTITY"
+}
+
 tauri() {
     ( cd "$ROOT" && bun run --cwd apps/desktop tauri "$@" )
 }
@@ -84,6 +97,7 @@ Darwin)
         lipo -create -output "$STAGE/$name-universal-apple-darwin" \
             "$STAGE/$name-aarch64-apple-darwin" "$STAGE/$name-x86_64-apple-darwin"
     done
+    cargo_microphone
     MAC="\"macOS\":{\"signingIdentity\":\"${IDENTITY:--}\"}"
     tauri build --no-bundle --target universal-apple-darwin \
         --config "{\"version\":\"$VERSION\",\"bundle\":{$CARRIED}}"
@@ -97,6 +111,11 @@ Linux)
     WAYVNC='"linux":{"appimage":{"files":{"/usr/libexec/anima/wayvnc":"wayvnc"}}}'
     triple=$(rustc -vV | sed -n 's/^host: //p')
     case "$triple" in x86_64-*) go_arch=amd64 ;; aarch64-*) go_arch=arm64 ;; *) echo "trial-bundle: no build for $triple" >&2; exit 1 ;; esac
+    # With no nasm, the encoder of anima-gateway builds without its assembly and says nothing (DRS-004).
+    if [ "$go_arch" = amd64 ] && ! command -v nasm >/dev/null; then
+        echo "trial-bundle: nasm is missing, so the video of a remote display is slow to encode" >&2
+        if [ "${ANIMA_RELEASE_BUILD:-}" = 1 ]; then exit 1; fi
+    fi
     runtime="$TARGET_FOLDER/appimage-runtime/runtime-$go_arch"
     /bin/sh "$HERE/appimage-runtime/build.sh" "$go_arch" "$runtime"
     /bin/sh "$HERE/database-tree/build.sh" linux "$TARGET_FOLDER/database-tree" "$HERE/database"

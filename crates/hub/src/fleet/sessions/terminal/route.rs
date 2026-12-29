@@ -137,7 +137,7 @@ async fn open(
         Err(status) => return status.into_response(),
     };
     drop(query);
-    let upgrade = admission::offering(upgrade, SUBPROTOCOL);
+    let upgrade = admission::offering(upgrade, &[SUBPROTOCOL]);
     let (answer, answered) = oneshot::channel();
     // Not awaited here: dropping this handler must not drop the session (MV-003).
     let records = Records::new(&terminal.db, &terminal.bus, &terminal.clock);

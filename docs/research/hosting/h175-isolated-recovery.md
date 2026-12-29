@@ -47,7 +47,7 @@
     `data` true (test `k10_6_4_9_a_way_back_with_data_or_outside_its_limits_is_not_queued` in
     [going_back.rs](../../../crates/hub/src/work/jobs/tests/going_back.rs)). K1 has no `data` input.
   - Daemon: `Work::read` refuses an item with `data` true as `member_unknown`
-    ([back.rs](../../../crates/daemon/src/runtime/source_work/hosting/apply/back.rs)). No test that
+    ([back.rs](../../../crates/daemon/src/runtime/hosting/apply/back.rs)). No test that
     runs by default covers this refusal: the daemon harness tests of hosting are ignored.
   - Applications program: no copy step. The disk check of an apply compares the free disk with the
     limit only when `pull` is true, with no volume size

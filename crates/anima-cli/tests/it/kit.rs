@@ -4,6 +4,7 @@ pub mod file_access;
 pub mod forge;
 pub mod github;
 pub mod operator;
+pub mod output_shape;
 pub mod real_hub;
 pub mod subscription_hub;
 #[cfg_attr(windows, path = "kit/terminal/windows.rs")]

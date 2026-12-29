@@ -207,7 +207,9 @@ async fn reviewed_files(
     if let Some(refusal) = install.refusal {
         return Err(coded(refusal.reason(), ErrorCode::Conflict));
     }
-    let (compose, environment) = catalogue::files_of(entry).map_err(internal)?;
+    // The person reviewed this request with `compose.yaml`; the GPU form of task H281 is for
+    // `installCatalogueEntry` only.
+    let (compose, environment) = catalogue::files_of(entry, None).map_err(internal)?;
     Ok(jobs::ApplicationFiles {
         compose: Secret::from(compose),
         environment: Some(Secret::from(environment)),

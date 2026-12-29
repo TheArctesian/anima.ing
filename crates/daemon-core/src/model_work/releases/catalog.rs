@@ -4,6 +4,8 @@ use super::{SourceEntry, Sources};
 use crate::model_work::names::{Backend, Runtime, Word as _};
 
 pub const VERSION: &str = "b13146";
+/// The release of `anima_speech` that `deploy/speech/archive.ts` built, with the entries that it wrote.
+pub const SPEECH_VERSION: &str = "v1";
 const BASE: &str = "https://github.com/ggml-org/llama.cpp/releases/download";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -58,6 +60,29 @@ fn entry(backend: Backend, bytes: u64, sha: &str, bundle: Bundle) -> SourceEntry
     }
 }
 
+fn speech() -> SourceEntry {
+    const DIRECTORY: &str = "anima-speech-v1";
+    SourceEntry {
+        runtime: Runtime::AnimaSpeech.as_str().into(),
+        version: SPEECH_VERSION.into(),
+        backend: Backend::Cpu.as_str().into(),
+        os: "macos".into(),
+        architecture: "aarch64".into(),
+        address: format!(
+            "https://github.com/TheArctesian/anima.ing/releases/download/speech-{SPEECH_VERSION}/{DIRECTORY}-macos-arm64.tar.gz"
+        ),
+        sha256: "1b8a56c2d11bcb48ab9466dac43b1452478a2bcd73cf53c9f1e30681f298f7d0".into(),
+        size_bytes: 10_408_186,
+        program: format!("{DIRECTORY}/anima-speech"),
+        bundle: Some(Bundle {
+            directory: DIRECTORY,
+            bytes: 38_080_796,
+            digest: "2d00765e6125083b298d7c600c0d9724ea58c640fe80fe4a75f4e11dd2abc949",
+            dependency: None,
+        }),
+    }
+}
+
 /// Fallback for an absent sources file only. The node filters by platform and hardware.
 #[must_use]
 pub fn defaults() -> Sources {
@@ -107,6 +132,7 @@ pub fn defaults() -> Sources {
                     dependency: None,
                 },
             ),
+            speech(),
         ],
     }
 }
@@ -120,12 +146,13 @@ mod tests {
     fn every_default_has_an_allowed_host_and_platform() {
         let sources = defaults();
         assert_eq!(VERSION, crate::model_work::memory::pool::RELEASE);
-        let hosts = fetch::release_hosts(Runtime::LlamaServer);
         for source in &sources.sources {
+            let runtime = Runtime::parse(&source.runtime).unwrap();
+            let hosts = fetch::release_hosts(runtime);
             let release = Release {
-                runtime: Runtime::LlamaServer,
+                runtime,
                 backend: Backend::parse(&source.backend).unwrap(),
-                version: VERSION.into(),
+                version: source.version.clone(),
             };
             assert_eq!(accepted(&release), Ok(()));
             assert_eq!(
@@ -141,6 +168,7 @@ mod tests {
             );
             assert!(crate::model_work::names::is_lower_hex(bundle.digest, 64));
         }
+        let hosts = fetch::release_hosts(Runtime::LlamaServer);
         assert!(fetch::first_host_permitted(&CUDART.address(), hosts));
     }
 }

@@ -92,6 +92,7 @@ void graphql(`
 void graphql(`
   fragment NewerDeviceFields on Device {
     expectedOfflineUntil
+    macAddressSource
     daemonBuild {
       versionKnown
       commit

@@ -30,13 +30,19 @@
     align-items: center;
     gap: var(--space-2);
     min-inline-size: 0;
-    color: var(--text-tertiary);
+    color: var(--text-secondary);
     font-size: var(--text-sm);
     line-height: var(--leading-tight);
   }
 
   .mark {
-    display: inline-flex;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    inline-size: var(--space-6);
+    block-size: var(--space-6);
+    border-radius: var(--radius-pill);
+    background: var(--accent-tint);
     color: var(--accent);
   }
 

@@ -13,6 +13,11 @@ export function listChatModels(origin: string): Promise<unknown> {
   return invoke('model_chat_models', { origin });
 }
 
+/** The models that the person can use through a sign-in of their own on this computer. */
+export function listChatAccounts(): Promise<unknown> {
+  return invoke('model_chat_accounts');
+}
+
 export async function checkChatTools(origin: string, checkModel: string, codex = false): Promise<boolean> {
   const result: unknown = await invoke('model_chat_models', { origin, checkModel, codex });
   return typeof result === 'object' && result !== null && 'tools' in result && result.tools === true;

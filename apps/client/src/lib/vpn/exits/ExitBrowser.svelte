@@ -17,8 +17,9 @@
   import './browser.css';
   import './window.css';
 
-  let { onback, nodes, profiles, save, traffic, connect, active, activeName, held, enroll, created, locked, header, ordering = $bindable(false) }: {
+  let { onback, nodesReady, nodes, profiles, save, traffic, connect, active, activeName, held, enroll, created, locked, header, ordering = $bindable(false) }: {
     onback?: () => void;
+    nodesReady: boolean;
     nodes: readonly LinkDevice[];
     profiles: Record<string, string>;
     save: (profiles: Record<string, string>) => void;
@@ -200,7 +201,7 @@
                 {#if rest.length}<p>Other nodes</p>{/if}
               {/if}
               {#each rest as item (item.key)}{@render nodeRow(item)}{/each}
-              {#if !visible.length}<p>{query ? 'No matching nodes.' : 'No nodes available. Open Locations for connection options.'}</p>{/if}
+              {#if nodesReady && !visible.length}<p>{query ? 'No matching nodes.' : 'No nodes available. Open Locations for connection options.'}</p>{/if}
             {:else}
               {#each cities as city (city.id)}
                 <button class="exit-row" onclick={() => choose(city)}>

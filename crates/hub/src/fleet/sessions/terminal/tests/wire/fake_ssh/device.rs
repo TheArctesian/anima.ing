@@ -1,4 +1,4 @@
-//! A request the hub must never send (`exec`, `env`, X11, agent, port forwarding) is refused.
+//! A request the hub must never send (`exec` with no command session, `env`, X11, agent, port forwarding) is refused.
 
 use std::{
     future::ready,
@@ -11,7 +11,7 @@ use russh::{
 };
 use tokio::sync::{mpsc, watch};
 
-use super::{Heard, Hold, Ledger, Script, USER};
+use super::{Heard, Hold, Ledger, Request, Script, USER};
 
 pub(super) struct Device {
     pub(super) script: Script,
@@ -131,7 +131,7 @@ impl server::Handler for Device {
             modes: modes.len(),
         });
         let held = self.held(Hold::Pty);
-        let granted = !self.script.refuse_pty;
+        let granted = self.script.refuses != Some(Request::Pty);
         let handle = session.handle();
         async move {
             held.await;
@@ -151,10 +151,14 @@ impl server::Handler for Device {
     ) -> impl Future<Output = Result<(), Self::Error>> + Send {
         self.requested_on(channel);
         self.hear(Heard::Shell);
-        if !self.script.refuse_shell {
+        if self.script.refuses != Some(Request::Shell) {
             *self.shell.lock().unwrap() = Some((session.handle(), channel));
         }
-        ready(answer(session, channel, !self.script.refuse_shell))
+        ready(answer(
+            session,
+            channel,
+            self.script.refuses != Some(Request::Shell),
+        ))
     }
 
     fn window_change_request(
@@ -189,6 +193,15 @@ impl server::Handler for Device {
         }
     }
 
+    fn channel_eof(
+        &mut self,
+        _channel: ChannelId,
+        _session: &mut Session,
+    ) -> impl Future<Output = Result<(), Self::Error>> + Send {
+        self.hear(Heard::Eof);
+        ready(Ok(()))
+    }
+
     fn channel_close(
         &mut self,
         channel: ChannelId,
@@ -201,11 +214,18 @@ impl server::Handler for Device {
     fn exec_request(
         &mut self,
         channel: ChannelId,
-        _data: &[u8],
+        data: &[u8],
         session: &mut Session,
     ) -> impl Future<Output = Result<(), Self::Error>> + Send {
-        self.hear(Heard::Forbidden("exec"));
-        ready(answer(session, channel, false))
+        let runs = self.script.runs_commands;
+        if runs {
+            self.requested_on(channel);
+            *self.shell.lock().unwrap() = Some((session.handle(), channel));
+            self.hear(Heard::Exec(String::from_utf8_lossy(data).into_owned()));
+        } else {
+            self.hear(Heard::Forbidden("exec"));
+        }
+        ready(answer(session, channel, runs))
     }
 
     fn env_request(

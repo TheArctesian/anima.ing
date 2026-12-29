@@ -5,6 +5,16 @@ function failure(error: unknown): unknown {
   return { data: null, errors: [error] };
 }
 
+describe('parseResponse: the reason of a conflict', () => {
+  it('K4 Section 1: a CONFLICT keeps its reason, such as the session limit', () => {
+    const body = failure({ message: 'This device has reached its session limit.', extensions: { code: 'CONFLICT', reason: 'SESSION_LIMIT' } });
+    expect(parseResponse(body)).toEqual({
+      ok: false,
+      error: { code: 'CONFLICT', message: 'This device has reached its session limit.', reason: 'SESSION_LIMIT' },
+    });
+  });
+});
+
 describe('parseResponse', () => {
   it('returns the data of an answer without errors', () => {
     expect(parseResponse({ data: { devices: [] } })).toEqual({ ok: true, value: { devices: [] } });

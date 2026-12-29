@@ -47,6 +47,14 @@ fn gw_010_audio_lists_the_mimetypes_the_hub_gives() {
     assert_eq!(encode(&send[1]), "5.audio,8.audio/L8,9.audio/L16;");
 }
 
+#[test]
+fn drs_004_video_lists_the_mimetypes_the_hub_gives() {
+    let mut with_video = params(DISPLAY, "UTC", ArgValues::new());
+    with_video.video = &["video/h264"];
+    let send = reply(decode_args(ARGS_1_6_0), with_video);
+    assert_eq!(encode(&send[2]), "5.video,10.video/h264;");
+}
+
 const POSITIONS_1_5_5: [(usize, &str); 12] = [
     (1, "10.20.0.15"),
     (

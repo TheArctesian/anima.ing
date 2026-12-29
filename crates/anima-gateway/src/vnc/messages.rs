@@ -17,6 +17,16 @@ const DESKTOP_SIZE: i32 = -223;
 /// The pointer's shape (RFC 6143 Section 7.8.1). A device that may send it does not draw its pointer
 /// into the screen, where an old pointer stays until that part of the screen changes.
 const CURSOR: i32 = -239;
+/// The device may send each change without a request (rfbproto, `ContinuousUpdates`). A device that
+/// can answers with [`Start::EndOfContinuousUpdates`].
+const CONTINUOUS_UPDATES: i32 = -313;
+/// The device may send fences (rfbproto, "Fence"); a device that sends without requests uses their
+/// answers to send no faster than the gateway reads.
+const FENCE: i32 = -312;
+/// The encodings for the flow of updates. Apple's server is not asked for them.
+pub(super) const FLOW: [i32; 2] = [CONTINUOUS_UPDATES, FENCE];
+/// The longest payload of a fence (rfbproto, "Fence").
+const LONGEST_FENCE: usize = 64;
 /// The encodings the gateway asks for, most wanted first.
 pub(super) const ENCODINGS: [i32; 7] = [
     ZRLE,
@@ -64,6 +74,13 @@ pub(super) enum Start<'a> {
     /// A clipboard text over the limit: the caller drops this many bytes that follow.
     LongCutText {
         skip: usize,
+    },
+    /// The device can send each change without a request, and now sends only after one.
+    EndOfContinuousUpdates,
+    /// A fence: its flags, and the payload that its answer carries back.
+    Fence {
+        flags: u32,
+        payload: &'a [u8],
     },
 }
 
@@ -130,6 +147,19 @@ pub(super) fn start(buffer: &[u8]) -> Result<Option<(Start<'_>, usize)>, Malform
                 return Ok(Start::LongCutText { skip: length });
             }
             Ok(Start::CutText(unread.take(length)?))
+        }
+        150 => Ok(Start::EndOfContinuousUpdates),
+        248 => {
+            unread.take(3)?;
+            let flags = unread.u32()?;
+            let length = usize::from(unread.take(1)?[0]);
+            if length > LONGEST_FENCE {
+                return Err(Malformed::LongFence.into());
+            }
+            Ok(Start::Fence {
+                flags,
+                payload: unread.take(length)?,
+            })
         }
         _ => Err(Malformed::UnknownMessage.into()),
     })

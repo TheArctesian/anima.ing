@@ -10,18 +10,21 @@
   "documentation_url": "https://docs.searxng.org/admin/installation-docker.html",
   "icon_url": null,
   "anima": {
+    "revision": 1,
     "images": [
       {
         "service": "core",
         "image": "docker.io/searxng/searxng@sha256:fef6fc765bbf465797b1aa22373b0f034ed2b92943f39ded6d91ab6a7704b84d",
         "tag": "2026.12.19-d32e8c0b9",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm/v7", "linux/arm64"]
       },
       {
         "service": "valkey",
         "image": "docker.io/valkey/valkey@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a",
         "tag": "9.2.2-alpine",
-        "resolved": "2026-12-19"
+        "resolved": "2026-12-19",
+        "platforms": ["linux/amd64", "linux/arm/v7", "linux/arm64", "linux/ppc64le"]
       }
     ],
     "marks": [],
@@ -35,6 +38,8 @@
     ],
     "generated": ["SEARXNG_SECRET"],
     "paid_hosting": {"license": "AGPL-3.0", "allowed": true, "note": "A changed program offers its source to its users (section 13 of the licence).", "read": "2026-12-19"},
+    "addresses": { "SEARXNG_BASE_URL": "origin-slash" },
+    "sign_in": { "kind": "none", "note": "No sign-in: whoever reaches the page can search." },
     "test": {
       "service": "core",
       "port": 8080,

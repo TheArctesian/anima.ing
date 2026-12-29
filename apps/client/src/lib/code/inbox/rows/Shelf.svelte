@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import CodeIcon from '../../icons/CodeIcon.svelte';
 
   interface Props {
@@ -19,7 +20,7 @@
 <li class="shelf" class:first>
   <button type="button" aria-expanded={open} aria-controls={controls} onclick={onToggle}>
     <span>{title}</span>
-    <span class="count">{count}</span>
+    <span class="count"><Odometer value={count} /></span>
     <span class="chevron" class:folded={!open}><CodeIcon name="chevron-down" /></span>
   </button>
 </li>

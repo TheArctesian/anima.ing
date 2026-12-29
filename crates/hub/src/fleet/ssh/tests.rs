@@ -3,6 +3,8 @@ mod observer;
 mod probe;
 
 pub(crate) use super::link::tests::{
-    Bench, SEED, bench, reaching,
-    server::{Answer, Heard, Server, serve},
+    Bench, SEED,
+    answer::Answer,
+    bench, reaching,
+    server::{Heard, Server, serve},
 };

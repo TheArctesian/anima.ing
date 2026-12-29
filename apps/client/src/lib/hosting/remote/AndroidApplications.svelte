@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { usePage } from '$lib/page/workspace/context';
+  const panelPage = usePage();
   import { onMount } from 'svelte';
   import { resolve } from '$app/paths';
   import FormButton from '$lib/forms/FormButton.svelte';
@@ -44,7 +46,7 @@
   onMount(() => {
     void update();
     const timer = window.setInterval(() => {
-      if (!document.hidden && run && active) void update();
+      if (panelPage.active && !document.hidden && run && active) void update();
     }, 2000);
     return () => {
       revision++;

@@ -114,7 +114,7 @@ def check():
         impact = console('maintenance-impact')
         assert impact['ok'] and impact['value']['sourceInProgress'] is True, impact
         restart = console('restart', confirmed=True)
-        assert not restart['ok'] and 'source capture is still running' in restart['error'], restart
+        assert not restart['ok'] and 'Waiting on source capture' in restart['error'], restart
         assert not Path('/run/anima-capture-reboot').exists()
         (home / 'marker').write_text('new workspace edit')
     finally:

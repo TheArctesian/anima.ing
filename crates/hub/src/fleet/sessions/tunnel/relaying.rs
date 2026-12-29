@@ -5,6 +5,7 @@
 //! headers and leaves, so the opening carries on until the upgrade never comes.
 
 mod link;
+mod outbox;
 mod writes;
 
 use axum::extract::ws::WebSocket;
@@ -59,7 +60,8 @@ pub(super) async fn connected(
             link::relay(client, *opened, tunnel, timing).await
         }
         (Opening::Gateway(opened), Err(end)) => {
-            leave_gateway(opened.connected.stream).await;
+            // No input reached the gateway yet, so no key is down.
+            leave_gateway(opened.connected.stream, &[]).await;
             end
         }
         (Opening::CertificateChanged, Ok(client)) => {

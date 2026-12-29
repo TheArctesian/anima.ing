@@ -1,3 +1,4 @@
+import { inventoryChanged } from '$lib/devices/workspace/inventory';
 import { checksApi, type DeviceCheck, type HeartbeatPage, type NewHeartbeat } from '$lib/checks/api';
 import type { DeviceDetail, StatusChange } from '$lib/devices/api';
 import { devicesApi } from '$lib/devices/client';
@@ -155,12 +156,16 @@ export class Detail {
 
   setDevice(next: DeviceDetail): void {
     this.device = next;
+    inventoryChanged(this.#hub);
   }
 
   /** The hub deletes the rest of the device (DEV-014, DEV-015). */
   async deleteDevice(onDeleted: () => void): Promise<HubResult<unknown>> {
     const result = await this.#devices.delete(this.id);
-    if (result.ok) onDeleted();
+    if (result.ok) {
+      inventoryChanged(this.#hub);
+      onDeleted();
+    }
     return result;
   }
 
@@ -185,6 +190,7 @@ export class Detail {
   }
 
   putCheck(check: DeviceCheck): void {
+    inventoryChanged(this.#hub);
     const known = this.checks ?? [];
     this.checks = known.some((other) => other.id === check.id)
       ? known.map((other) => (other.id === check.id ? check : other))
@@ -192,6 +198,7 @@ export class Detail {
   }
 
   dropCheck(id: string): void {
+    inventoryChanged(this.#hub);
     this.checks = (this.checks ?? []).filter((check) => check.id !== id);
     if (this.history?.checkId === id) this.closeHistory();
   }

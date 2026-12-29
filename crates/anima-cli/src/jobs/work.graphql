@@ -40,3 +40,8 @@ fragment JobView on WorkJob {
   createdAt claimedAt changedAt endedAt placement reason
   build { recipe commit target version strategy trigger origin }
 }
+
+query MacTestPolicy { macTestBuilders { enabled excluded } }
+mutation SetMacTestPolicy($enabled: Boolean!, $deviceId: ID) {
+  setMacTestBuilders(enabled: $enabled, deviceId: $deviceId)
+}
