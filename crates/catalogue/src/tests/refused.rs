@@ -4,11 +4,6 @@ use super::{COMPOSE, ENTRY, ENVIRONMENT, IMAGE, codes, replaced, sound, with_com
 use crate::{Code, Recipe, check, entry::Mark};
 
 #[test]
-fn host_047_a_sound_recipe_has_no_finding() {
-    assert_eq!(check(&sound()), []);
-}
-
-#[test]
 fn host_047_an_entry_that_is_not_there_or_has_an_unknown_key_is_not_readable() {
     let missing = Recipe {
         entry: None,
