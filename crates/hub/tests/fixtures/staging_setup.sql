@@ -8,12 +8,11 @@ SELECT s.slot, change.action, NULL::uuid AS required_browser,
     jsonb_build_array(s.project,s.service,s.app,s.generation,e.actor,e.generation,
                       s.registration,(SELECT epoch FROM staging_lab.identity)) AS target
 FROM staging_lab.service s JOIN staging_lab.entitlement e USING(project,service)
-CROSS JOIN (VALUES ('register'),('enable'),('disable'),('retire')) AS change(action)
+CROSS JOIN (VALUES ('register'),('enable'),('disable')) AS change(action)
 WHERE e.actor=11 AND CASE change.action
     WHEN 'register' THEN NOT s.confirmed AND NOT e.eligible
     WHEN 'enable' THEN s.confirmed AND NOT e.eligible
     WHEN 'disable' THEN s.confirmed AND e.eligible
-    WHEN 'retire' THEN s.confirmed
     ELSE false END;
 
 -- The caller locks the same operator and browser for preview and confirmation.
@@ -47,11 +46,11 @@ BEGIN
     change:=pg_temp.setup_check(who,wanted,tick);
     IF change IS NULL THEN RETURN false; END IF;
     UPDATE staging_lab.setup SET used=true WHERE id=wanted AND NOT used RETURNING slot INTO STRICT which;
-    IF change IN ('register','retire') THEN
+    IF change='register' THEN
         UPDATE staging_lab.service SET registration=gen_random_uuid(),
-            generation=generation+1, confirmed=change='register' WHERE slot=which;
+            generation=generation+1, confirmed=true WHERE slot=which;
     END IF;
-    IF change IN ('enable','disable','retire') THEN
+    IF change IN ('enable','disable') THEN
         UPDATE staging_lab.entitlement e SET generation=e.generation+1, eligible=change='enable'
         FROM staging_lab.service s WHERE s.slot=which AND e.project=s.project AND e.service=s.service AND e.actor=11;
     END IF;

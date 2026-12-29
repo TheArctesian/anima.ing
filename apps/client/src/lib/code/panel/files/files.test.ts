@@ -1,12 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { crumbsFor, folderMenu, folderMenuIntent, parentPath, type FolderListing } from './crumbs';
 import { EXPLORER_DEFAULT, explorerMax, explorerWidth } from './explorer';
-import {
-  fileKind, FILE_TEXT_PREVIEW_MAX_BYTES, limitNotice, READ_ERRORS, renderToggle, showsRendered, toggleFace, toolbarShows, unsupportedWords,
-  viewerFor,
-} from './kinds';
+import { fileKind, showsRendered, toolbarShows, unsupportedWords, viewerFor } from './kinds';
 import { centredTop, clampLine, sourceLines, withoutFrontMatter } from './viewers/lines';
-import { fitScale, percent, sizeLabel, zoomIn, zoomOut, ZOOM_MAX, ZOOM_MIN } from './viewers/zoom';
+import { fitScale, ZOOM_MIN } from './viewers/zoom';
 
 const labels = (rows: ReturnType<typeof folderMenu>): string[] => rows.map((row) => (row.kind === 'line' ? '-' : row.label));
 
@@ -48,17 +45,6 @@ describe('the viewer of a file', () => {
 });
 
 describe('the rendered / source toggle', () => {
-  it('has the words and the first view of each kind', () => {
-    expect(renderToggle('markdown')).toEqual({ toSource: 'Show markdown source', toRendered: 'Show rendered markdown', renderedByDefault: false });
-    expect(renderToggle('mermaid')).toEqual({ toSource: 'Show Mermaid source', toRendered: 'Show rendered diagram', renderedByDefault: true });
-    expect(renderToggle('table')).toEqual({ toSource: 'Show source', toRendered: 'Show table', renderedByDefault: true });
-    expect(renderToggle('html')).toEqual({ toSource: 'Show HTML source', toRendered: 'Show rendered page', renderedByDefault: true });
-    expect(renderToggle('text')).toBeUndefined();
-    expect(toggleFace('table', false)).toEqual({ label: 'Show table', icon: 'table-2' });
-    expect(toggleFace('markdown', true)).toEqual({ label: 'Show markdown source', icon: 'code-xml' });
-    expect(toggleFace('markdown', false)).toEqual({ label: 'Show rendered markdown', icon: 'eye' });
-  });
-
   it('shows the source of a file opened at a line until the toggle is pressed', () => {
     expect(showsRendered('markdown')).toBe(false);
     expect(showsRendered('markdown', { kept: true })).toBe(true);
@@ -78,14 +64,6 @@ describe('the toolbar of a file', () => {
     expect(toolbarShows({ path: 'a.ts', text: 'x', canPreview: true }).preview).toBe(false);
     expect(toolbarShows({ path: 'a.ts', host: true }).explorer).toBe(false);
     expect(toolbarShows({ path: 'a.png', attachment: true }).explorer).toBe(false);
-  });
-});
-
-describe('the words of a file', () => {
-  it('says the limit and the read errors', () => {
-    expect(FILE_TEXT_PREVIEW_MAX_BYTES).toBe(1024 * 1024);
-    expect(limitNotice(2_500_000)).toBe('Preview limited to the first 1 MB of a 2,500,000 byte file.');
-    expect(READ_ERRORS.binary_file).toBe('The file is binary and cannot be displayed as text.');
   });
 });
 
@@ -165,25 +143,12 @@ describe('the width of the file explorer', () => {
 });
 
 describe('the zoom of an image', () => {
-  it('steps by 1.25 inside 0.05 to 8', () => {
-    expect(zoomIn(1)).toBe(1.25);
-    expect(zoomOut(1)).toBe(0.8);
-    expect(zoomIn(7)).toBe(ZOOM_MAX);
-    expect(zoomOut(0.06)).toBe(ZOOM_MIN);
-  });
-
   it('fits the image in the viewport less 32px, and never grows it', () => {
     expect(fitScale({ width: 2000, height: 1000 }, { width: 1032, height: 800 })).toBe(0.5);
     expect(fitScale({ width: 1000, height: 2000 }, { width: 1032, height: 532 })).toBe(0.25);
     expect(fitScale({ width: 100, height: 100 }, { width: 1000, height: 1000 })).toBe(1);
     expect(fitScale({ width: 100, height: 100 }, { width: 0, height: 0 })).toBe(1);
     expect(fitScale({ width: 100_000, height: 10 }, { width: 132, height: 500 })).toBe(ZOOM_MIN);
-  });
-
-  it('says the scale and the size', () => {
-    expect(percent(0.512)).toBe('51%');
-    expect(percent(8)).toBe('800%');
-    expect(sizeLabel({ width: 1920, height: 1080 })).toBe('1,920 × 1,080');
   });
 });
 

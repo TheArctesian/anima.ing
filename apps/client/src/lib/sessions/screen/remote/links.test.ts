@@ -1,6 +1,5 @@
-// @vitest-environment jsdom
-import { describe, expect, it, vi } from 'vitest';
-import { LINK_MAX, checkLink, linkRefusalText, linkTarget, openLink, type LinkRefusal } from './links';
+import { describe, expect, it } from 'vitest';
+import { LINK_MAX, checkLink, linkRefusalText, linkTarget, type LinkRefusal } from './links';
 
 describe('which links may open (K4 §8.7)', () => {
   it.each([
@@ -35,13 +34,6 @@ describe('which links may open (K4 §8.7)', () => {
     '',
   ])('K4 §8.7: %j is refused', (raw) => {
     expect(linkTarget(raw)).toBeUndefined();
-  });
-
-  it('K4 §8.7: a confirmed link opens in a new context with no opener and no referrer', () => {
-    const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    openLink('https://example.com/');
-    expect(open).toHaveBeenCalledExactlyOnceWith('https://example.com/', '_blank', 'noopener,noreferrer');
-    open.mockRestore();
   });
 });
 

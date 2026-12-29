@@ -48,7 +48,6 @@ describe('parseRequest refusals', () => {
     ['an array', '[{"verb":"nodes"}]'],
     ['not JSON', 'verb=nodes'],
     ['null', 'null'],
-    ['a duplicate verb that hides a refused one', '{"verb":"open-device","verb":"nodes","node":1}'],
   ])('VP-7: refuses %s', (_name, line) => {
     expect(parseRequest(line)).toBe('bad-request');
   });

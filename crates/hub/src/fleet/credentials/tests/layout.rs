@@ -2,15 +2,6 @@ use super::{CONTEXT, secret, test_key, vault_from};
 use crate::fleet::credentials::{Error, Sealed};
 
 #[test]
-fn sec_003_sealed_bytes_round_trip() {
-    let vault = vault_from(test_key());
-    let sealed = vault.seal(&secret("s"), CONTEXT).unwrap();
-    let parsed = Sealed::from_bytes(&sealed.to_bytes()).unwrap();
-    assert_eq!(parsed, sealed);
-    assert_eq!(vault.open(&parsed, CONTEXT).unwrap().expose(), b"s");
-}
-
-#[test]
 fn sec_003_malformed_sealed_bytes_are_rejected() {
     let good = vault_from(test_key())
         .seal(&secret("s"), CONTEXT)

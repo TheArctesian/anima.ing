@@ -1,9 +1,11 @@
 //! The store's writes (R-016, K2 "Roles", SEC-007, API-005).
 
+use std::collections::BTreeMap;
+
 use chrono::{DateTime, TimeDelta, Utc};
 use sqlx::{PgConnection, PgPool};
 
-use super::{ED25519, ED25519_FINGERPRINT};
+use super::{ECDSA, ECDSA_FINGERPRINT, ED25519, ED25519_FINGERPRINT};
 use crate::{
     fleet::trust::{
         Error, ServerCertificate,
@@ -36,16 +38,24 @@ async fn add_operator(pool: &PgPool) {
     .unwrap();
 }
 
-async fn put_host_key(conn: &mut PgConnection, device: &str) {
+const ED25519_KEY: (&str, &str, &str) = ("ssh-ed25519", ED25519, ED25519_FINGERPRINT);
+const ECDSA_KEY: (&str, &str, &str) = ("ecdsa-sha2-nistp256", ECDSA, ECDSA_FINGERPRINT);
+
+async fn put_host_key(
+    conn: &mut PgConnection,
+    device: &str,
+    (algorithm, key, fingerprint): (&str, &str, &str),
+) {
     sqlx::query(
         "insert into trust.host_keys (device_id, algorithm, fingerprint_sha256, public_key, \
                 first_seen_at, accepted_at, accepted_by) \
-         values ($1::text::uuid, 'ssh-ed25519', $2, $3, $4, $4, $5::text::uuid) \
+         values ($1::text::uuid, $2, $3, $4, $5, $5, $6::text::uuid) \
          on conflict (device_id) do update set accepted_at = excluded.accepted_at",
     )
     .bind(device)
-    .bind(ED25519_FINGERPRINT)
-    .bind(ED25519)
+    .bind(algorithm)
+    .bind(fingerprint)
+    .bind(key)
     .bind(now())
     .bind(OPERATOR)
     .execute(conn)
@@ -66,8 +76,8 @@ async fn log_006_r_016_runtime_role_reads_and_writes_host_keys(pool: PgPool) {
         .await
         .unwrap();
 
-    put_host_key(&mut conn, PVE_01).await;
-    put_host_key(&mut conn, PVE_01).await;
+    put_host_key(&mut conn, PVE_01, ED25519_KEY).await;
+    put_host_key(&mut conn, PVE_01, ED25519_KEY).await;
     let keys = store::host_keys(&mut conn, &[device(PVE_01)])
         .await
         .unwrap();
@@ -91,13 +101,23 @@ async fn host_key_scans(conn: &mut PgConnection) -> i64 {
 async fn api_005_host_keys_reads_many_devices_in_one_query(pool: PgPool) {
     add_operator(&pool).await;
     let mut conn = pool.acquire().await.unwrap();
-    put_host_key(&mut conn, PVE_01).await;
-    put_host_key(&mut conn, DOCKER_HOST).await;
+    put_host_key(&mut conn, PVE_01, ED25519_KEY).await;
+    put_host_key(&mut conn, DOCKER_HOST, ECDSA_KEY).await;
     let devices = [device(PVE_01), device(DOCKER_HOST), device(OLLAMA)];
 
     let mut tx = pool.begin().await.unwrap();
     let keys = store::host_keys(&mut *tx, &devices).await.unwrap();
-    assert_eq!(keys.len(), 2);
+    let algorithms: BTreeMap<String, &str> = keys
+        .iter()
+        .map(|(id, key)| (id.to_string(), key.public_key.algorithm()))
+        .collect();
+    assert_eq!(
+        algorithms,
+        BTreeMap::from([
+            (PVE_01.to_owned(), "ssh-ed25519"),
+            (DOCKER_HOST.to_owned(), "ecdsa-sha2-nistp256"),
+        ])
+    );
     assert_eq!(host_key_scans(&mut tx).await, 1);
     // The measure can tell: one lookup per device scans once per device.
     for one in devices {

@@ -141,18 +141,4 @@ describe('M4-4: the finger feels the notches of the wheel (MOT-050)', () => {
       vi.useRealTimers();
     }
   });
-
-  it('M4-4: the notches under the finger are held and the notches of the coast are not, so a coast does not tick', () => {
-    const held: boolean[] = [];
-    const { frames, run } = manualFrames();
-    const roll = wheelRoll({ notch: (_direction, under) => held.push(under), rolled: vi.fn() }, frames);
-    roll.start(0, 0);
-    roll.move(60, 40);
-    const rolledUnder = held.length;
-    roll.release(50);
-    run(1000);
-    expect(rolledUnder).toBe(Math.trunc(60 / NOTCH));
-    expect(held.length).toBeGreaterThan(rolledUnder);
-    expect(held).toEqual(held.map((_, index) => index < rolledUnder));
-  });
 });

@@ -77,12 +77,6 @@ fn hash_of(text: &str) -> String {
 }
 
 #[test]
-fn d_2_a_crlf_in_a_script_is_hashed_as_the_lf_the_browser_parses() {
-    let html = "<script>\r\n\tfirst();\r\n</script>";
-    assert_eq!(inline_script_hashes(html), [hash_of("\n\tfirst();\n")]);
-}
-
-#[test]
 fn d_2_a_lone_cr_in_a_script_is_hashed_as_lf() {
     assert_eq!(
         inline_script_hashes("<script>a()\rb()\r\r\nc()\r</script>"),

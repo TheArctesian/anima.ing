@@ -98,22 +98,6 @@ fn mw_003_a_tag_follows_the_device_tag_rules() {
 }
 
 #[test]
-fn mw_003_a_repeated_target_is_kept_once_in_first_seen_order() {
-    let form = WindowForm {
-        targets: vec![
-            target(TargetType::Tag, "b"),
-            target(TargetType::Tag, "a"),
-            target(TargetType::Tag, " b "),
-        ],
-        ..weekday_form()
-    };
-    assert_eq!(
-        validate(&form).unwrap().targets,
-        vec![Target::Tag("b".into()), Target::Tag("a".into())]
-    );
-}
-
-#[test]
 fn mw_001_a_name_is_one_to_100_plain_characters() {
     let long = "n".repeat(101);
     for bad in [

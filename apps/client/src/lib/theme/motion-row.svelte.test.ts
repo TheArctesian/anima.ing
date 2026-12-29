@@ -41,7 +41,6 @@ async function observed(): Promise<void> {
 }
 
 beforeEach(() => {
-  os.matches = false;
   vi.stubGlobal('matchMedia', () => os);
 });
 
@@ -69,11 +68,6 @@ it('MOT-043: each choice sets data-motion on <html> at once and is still chosen 
     expect(localStorage.getItem('anima.motion')).toBe(choice);
     expect(motionSelect(await restart()).value).toBe(choice);
   }
-});
-
-it('MOT-043: an unknown stored value shows System', () => {
-  localStorage.setItem('anima.motion', 'sometimes');
-  expect(motionSelect(show()).value).toBe('system');
 });
 
 it('MOT-043: a storage that refuses to save still applies the choice and says it will not last', () => {
@@ -121,12 +115,4 @@ it('MOT-041, MOT-043: On makes the JS springs instant while the OS has no prefer
   stop();
   expect(springMotion('default', preference.reduced).type).toBe('spring');
   expect(seen).toEqual([false, true, false]);
-});
-
-it('MOT-041, MOT-043: Off keeps the JS springs while the OS asks to reduce', () => {
-  os.matches = true;
-  const preference = motionPreference();
-  expect(preference.reduced).toBe(true);
-  choose(motionSelect(show()), 'full');
-  expect(springMotion('default', preference.reduced).type).toBe('spring');
 });

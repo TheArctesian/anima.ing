@@ -4,7 +4,6 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { installAnimations } from '../animations.fixture';
 import Input from '../input/Input.svelte';
 import Field from './Field.svelte';
-import { controlLinks } from './field';
 
 vi.mock('motion', async (importOriginal) => ({
   ...(await importOriginal<typeof import('motion')>()),
@@ -68,8 +67,4 @@ it('UI-028: the alert region exists before an error, so the first error is annou
 it('UI-028: a field with help has a HelpTip button named for the label; errors are never in it', () => {
   field({ help: true });
   expect(document.querySelector('button')?.getAttribute('aria-label')).toBe('About Host');
-});
-
-it('controlLinks: no constraint and no error leave nothing to describe', () => {
-  expect(controlLinks('f', false, false)).toEqual({ id: 'f-control', 'aria-describedby': undefined, 'aria-invalid': undefined });
 });

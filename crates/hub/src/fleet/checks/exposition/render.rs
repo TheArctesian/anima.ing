@@ -8,7 +8,7 @@ use super::{
 use crate::status::Status;
 
 /// The status series value (K7).
-pub(super) const fn status_value(status: Status) -> u8 {
+const fn status_value(status: Status) -> u8 {
     match status {
         Status::Down => 0,
         Status::Up => 1,

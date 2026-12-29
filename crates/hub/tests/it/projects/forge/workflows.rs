@@ -9,7 +9,7 @@ const RUNS: &str = "query($repository: ID!, $branch: String, $status: WorkflowRu
     $first: Int, $after: String) { workflowRuns(repository: $repository, branch: $branch, \
     status: $status, first: $first, after: $after) { edges { node { repository id workflowId \
     name runNumber attempt event status conclusion branch headSha commitTitle actorLogin \
-    fromFork url rerunnable failedJobsRerunnable cancellable } } \
+    fromFork startedAt url rerunnable failedJobsRerunnable cancellable } } \
     pageInfo { hasNextPage endCursor } read { stale } } }";
 
 const ONE: &str = "query($repository: ID!, $runId: ID!) { workflowRun(repository: \
@@ -59,7 +59,9 @@ async fn prj_034_runs_come_back_in_k1_shape(pool: PgPool) {
             "status": "COMPLETED", "conclusion": "FAILURE", "branch": "feature/widget",
             "headSha": "1".repeat(40), "commitTitle": "Add the widget",
             "actorLogin": "octo-writer", "fromFork": false,
-            "url": runs[0]["url"], "rerunnable": true, "failedJobsRerunnable": true,
+            "startedAt": "2026-11-02T09:00:05+00:00",
+            "url": "https://github.com/sample-org/sample-repo/actions/runs/7000000000001",
+            "rerunnable": true, "failedJobsRerunnable": true,
             "cancellable": false
         })
     );

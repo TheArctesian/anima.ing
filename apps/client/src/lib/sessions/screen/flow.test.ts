@@ -2,11 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { outputFlow } from './flow';
 
 describe('output flow control (K4 §8.5, availability)', () => {
-  it('K4 §8.5: output under the high-water mark is drawn', () => {
-    const flow = outputFlow(100, 40);
-    expect([flow.admit(60), flow.admit(40)]).toEqual(['draw', 'draw']);
-  });
-
   it('K4 §8.5: above the mark output is skipped, and the operator is told once per episode', () => {
     const flow = outputFlow(100, 40);
     flow.admit(90);

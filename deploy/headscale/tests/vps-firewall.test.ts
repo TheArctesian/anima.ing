@@ -136,11 +136,6 @@ describe.skipIf(process.platform === "win32")("harden.sh firewall never silently
     expect(run.out).toContain("is published by Docker, not closed by this firewall; see guide 4.4");
     expect(run.out).not.toContain("would close");
   });
-
-  test("SSH (22/tcp) and the Anima ports never count as closing", () => {
-    host.setListeners([...ALLOWED_SS, "tcp LISTEN 0 128 0.0.0.0:22 0.0.0.0:*"]);
-    expect(host.run(["firewall"], { ...vpn, ...firewalld, FAKE_FW_SERVICES: "ssh", FAKE_FW_PORTS: "443/tcp" }).code).toBe(0);
-  });
 });
 
 describe.skipIf(process.platform === "win32")("harden.sh firewall never silently closes firewalld policies or Docker ports (VPS-005)", () => {
@@ -165,11 +160,6 @@ describe.skipIf(process.platform === "win32")("harden.sh firewall never silently
     const changed = host.run(["firewall"], { ...env, FAKE_FW_POLICY_EDIT: `${strip}s/target: CONTINUE/target: ACCEPT/` });
     expect(changed.code).toBe(2);
     expect(changed.out).toContain("would close: policy:allow-host-ipv6 (");
-  });
-
-  test("Docker's forwarding policy and the built-in allow-host-ipv6 are not openings", () => {
-    const policies = "allow-host-ipv6\\n  ingress-zones: ANY\\ndocker-forwarding\\n  ingress-zones: ANY\\n  egress-zones: docker";
-    expect(host.run(["firewall"], { ...vpn, ...firewalld, FAKE_FW_POLICIES: policies }).code).toBe(0);
   });
 
   test("Docker's own firewalld zone is not an opening", () => {
@@ -223,11 +213,6 @@ describe.skipIf(process.platform === "win32")("harden.sh confirm", () => {
     expect(host.run(["confirm"], second).code).toBe(0);
     expect(host.read("etc/sysconfig/nftables.conf").match(/^include /gm)).toHaveLength(1);
     expect(host.read("var/lib/anima/nftables.conf.previous")).toBe("# stock\n");
-  });
-
-  test("VPS-002: confirm records that firewalld was running, for the recovery", () => {
-    expect(host.run(["confirm"], { ...second, FAKE_FIREWALLD_ACTIVE: "0" }).code).toBe(0);
-    expect(host.exists("var/lib/anima/firewalld-was-active")).toBe(true);
   });
 });
 

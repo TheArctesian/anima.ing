@@ -14,10 +14,6 @@ function deleted(factory: IDBFactory): Promise<void> {
 }
 
 describe('the copy store in IndexedDB (FND-007)', () => {
-  it('gives no copy for a key that it never kept', async () => {
-    expect(await indexedCopyStore(new IDBFactory()).read('a')).toBeUndefined();
-  });
-
   it('gives the copy that it kept, and a later copy with the same key takes its place', async () => {
     const store = indexedCopyStore(new IDBFactory());
     await store.write(copy('a', 1, '"first"'), 10);

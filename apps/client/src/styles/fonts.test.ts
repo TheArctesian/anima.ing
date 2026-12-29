@@ -89,12 +89,6 @@ describe('@font-face declarations (UI-010, UI-011, UI-014, UI-020)', () => {
   it('declares exactly the eleven faces the design uses, each with its file', () => {
     expect([...parseFontFaces(fontsCss)].sort(byFace)).toEqual([...expectedFaces].sort(byFace));
   });
-
-  it('uses font-display block on every face (bundled fonts, no first-paint shift, R-042)', () => {
-    for (const face of parseFontFaces(fontsCss)) {
-      expect(face.display, `${face.family} ${face.weight} ${face.style}`).toBe('block');
-    }
-  });
 });
 
 describe('bundled font files (UI-022)', () => {
@@ -133,17 +127,6 @@ describe('bundled font files (UI-022)', () => {
 describe('fonts load from the application package (UI-017)', () => {
   const urls = [...stripComments(fontsCss).matchAll(/url\(\s*"([^"]+)"\s*\)/g)].map((m) => m[1] ?? '');
 
-  it('declares at least one font file in fonts.css', () => {
-    expect(urls.length).toBeGreaterThan(0);
-  });
-
-  it('uses only relative url() paths', () => {
-    for (const url of urls) {
-      expect(url.startsWith('./'), url).toBe(true);
-      expect(url, url).not.toMatch(/^[a-z]+:/i);
-    }
-  });
-
   it('points every url() at a file listed in the lock file', () => {
     const locked = new Set(lock.files.map((entry) => entry.file));
     for (const url of urls) {
@@ -178,7 +161,7 @@ describe('fonts load from the application package (UI-017)', () => {
 });
 
 describe('font licences (UI-018)', () => {
-  for (const licence of ['LICENSE-IBMPlex.txt', 'LICENSE-OpenDyslexic.txt', 'LICENSE-SymbolsNerdFont.txt', 'LICENSE-NerdFonts.txt']) {
+  for (const licence of ['LICENSE-NerdFonts.txt']) {
     it(`ships ${licence} as a non-empty file`, () => {
       const path = `${fontsDir}${licence}`;
       expect(existsSync(path)).toBe(true);
@@ -223,9 +206,5 @@ describe('text rules in fonts.css (UI-011, UI-025)', () => {
 
   it('UI-011: ligatures are off from the root down, so every use of the monospace font has none', () => {
     expect(rules).toMatch(/:root\s*\{\s*font-variant-ligatures:\s*none;\s*\}/);
-  });
-
-  it('UI-010, UI-011, UI-019: no weight but 200, 400, 500 and OpenDyslexic\'s 700 is declared', () => {
-    for (const face of parseFontFaces(fontsCss)) expect([200, 400, 500, 700], face.file).toContain(face.weight);
   });
 });

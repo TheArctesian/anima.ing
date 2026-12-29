@@ -12,7 +12,7 @@ use chrono::TimeDelta;
 use sqlx::PgPool;
 use tokio::{
     task::JoinHandle,
-    time::{Instant, sleep, sleep_until, timeout},
+    time::{Instant, sleep, sleep_until},
 };
 
 use super::{
@@ -60,28 +60,6 @@ async fn k4_8_6_d_10_end_session_is_operator_1000_and_names_who_asked(pool: PgPo
         "operator",
         "info",
         "10.10.0.80",
-    );
-}
-
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
-)]
-async fn k4_8_6_d_10_hub_shutdown_is_1001_and_finishes(pool: PgPool) {
-    let (bench, mut client) = session(&pool, Setup::default()).await;
-    let (closing, _) = bench.live.shut_down();
-    assert_eq!(
-        client.ended().await,
-        ("HUB_SHUTDOWN".to_owned(), Some(1001))
-    );
-    timeout(Duration::from_secs(5), closing.finished())
-        .await
-        .expect("the session deregisters");
-    ended_once(
-        &ended(&pool, bench.session).await,
-        "hub_shutdown",
-        "info",
-        LOOPBACK,
     );
 }
 

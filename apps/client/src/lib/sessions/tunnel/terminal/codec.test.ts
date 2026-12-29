@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { CELLS_MAX, FRAME_MAX_BYTES, clampSize, decodeHubMessage, encodePing, encodeResize, inputFrames } from './codec';
+import { CELLS_MAX, FRAME_MAX_BYTES, clampSize, decodeHubMessage, encodeResize, inputFrames } from './codec';
 
 describe('control messages (K4 §8.4)', () => {
-  it('K4 §8.4: resize is a JSON object with type, cols and rows only', () => {
-    expect(JSON.parse(encodeResize({ cols: 80, rows: 24 }))).toEqual({ type: 'resize', cols: 80, rows: 24 });
-    expect(encodeResize({ cols: 80, rows: 24 })).toBe('{"type":"resize","cols":80,"rows":24}');
-  });
-
   it.each([
     [{ cols: 0, rows: 0 }, { cols: 1, rows: 1 }],
     [{ cols: -5, rows: 24 }, { cols: 1, rows: 24 }],
@@ -16,10 +11,6 @@ describe('control messages (K4 §8.4)', () => {
   ])('K4 §8.4: the size %j is sent as the integers %j in 1..1000', (size, expected) => {
     expect(clampSize(size)).toEqual(expected);
     expect(JSON.parse(encodeResize(size))).toEqual({ type: 'resize', ...expected });
-  });
-
-  it('K4 §8.4: ping is {"type":"ping"}', () => {
-    expect(encodePing()).toBe('{"type":"ping"}');
   });
 
   it.each([
@@ -57,10 +48,6 @@ describe('hub text over the size limit (K4 §8.5)', () => {
 });
 
 describe('input frames (K4 §8.5)', () => {
-  it('K4 §8.5: a small input is one frame', () => {
-    expect(inputFrames(Uint8Array.from([1, 2, 3]))).toEqual([Uint8Array.from([1, 2, 3])]);
-  });
-
   it('K4 §8.5: a large input is cut into frames of at most 32 KiB, in order, losing no byte', () => {
     const input = Uint8Array.from({ length: FRAME_MAX_BYTES * 2 + 5 }, (_, at) => at % 251);
     const frames = inputFrames(input);

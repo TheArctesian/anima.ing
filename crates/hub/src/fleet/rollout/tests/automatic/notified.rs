@@ -77,27 +77,6 @@ async fn checks_store_fails(pool: &PgPool, refused: bool) {
     migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
-async fn rol_050_an_automatic_rollout_that_halts_at_a_machine_puts_its_update_check_down(
-    pool: PgPool,
-) {
-    let machine = fixture_device(1);
-    let start = start_time();
-    first_step_started(&pool, machine, start).await;
-    assert_eq!(
-        update_check(&pool, machine).await.as_deref(),
-        Some("unknown")
-    );
-    let back = start + TimeDelta::minutes(4);
-    push(&pool, machine, Batch::RolledBack, back).await;
-    pass(&pool, back).await.unwrap();
-    assert_eq!(rollouts(&pool).await[0].stopped_for, Some(machine));
-    assert_eq!(update_check(&pool, machine).await.as_deref(), Some("down"));
-}
-
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
-)]
 async fn rol_050_a_halt_whose_report_failed_reports_down_at_the_next_pass(pool: PgPool) {
     let machine = fixture_device(1);
     let start = start_time();

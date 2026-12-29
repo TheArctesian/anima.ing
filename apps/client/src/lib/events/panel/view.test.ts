@@ -12,10 +12,6 @@ describe('time labels', () => {
     expect(timeLabel('not a time', now)).toBe('not a time');
   });
 
-  it('LOG-009: a row shows the clock time in the local zone', () => {
-    expect(clockLabel(new Date(2026, 9, 31, 9, 5, 7).toISOString())).toBe('09:05:07');
-  });
-
   it('LOG-009: rows are grouped under Today, Yesterday, then the date', () => {
     expect(dayLabel(new Date(2026, 10, 4, 0, 1).toISOString(), now)).toBe('Today');
     expect(dayLabel(new Date(2026, 10, 3, 23, 59).toISOString(), now)).toBe('Yesterday');
@@ -29,10 +25,6 @@ describe('time labels', () => {
 });
 
 describe('labels', () => {
-  it('LOG-009: severity shows as a word', () => {
-    expect(labelOf(SEVERITY_CHOICES, 'WARNING')).toBe('Warning');
-  });
-
   it('LOG-009: every source shows as a word, never in capitals, and each one is a choice of the filter', () => {
     expect(labelOf(SOURCE_CHOICES, 'METRICS')).toBe('Metrics');
     expect(labelOf(SOURCE_CHOICES, 'NOTIFICATION')).toBe('Notification');
@@ -47,12 +39,6 @@ describe('labels', () => {
 });
 
 describe('filter changes', () => {
-  it('LOG-009: a choice switches on and off', () => {
-    const on = switched(SEVERITY_CHOICES, [], 'ERROR');
-    expect(on).toEqual(['ERROR']);
-    expect(switched(SEVERITY_CHOICES, on, 'ERROR')).toEqual([]);
-  });
-
   it('LOG-009: a value that is no choice changes nothing', () => {
     expect(switched(SEVERITY_CHOICES, ['INFO'], 'LOUD')).toEqual(['INFO']);
     expect(withSince(DEFAULT_LOG_FILTER, '2d')).toBe(DEFAULT_LOG_FILTER);

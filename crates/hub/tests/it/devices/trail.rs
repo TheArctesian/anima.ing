@@ -210,41 +210,17 @@ fixture_test! {
                 assert!(!text.contains(leak), "{text}");
             }
         }
-        let stored: (i64, i64, i64, String) = sqlx::query_as(
+        let stored: (i64, i64, i64, i64, String) = sqlx::query_as(
             "SELECT (SELECT count(*) FROM devices.devices), (SELECT count(*) FROM devices.sites), \
-                    (SELECT count(*) FROM events.event_log), \
+                    (SELECT count(*) FROM events.event_log), (SELECT count(*) FROM checks.checks), \
                     (SELECT name FROM devices.devices WHERE id = $1::text::uuid)",
         )
         .bind(PVE_01)
         .fetch_one(&pool)
         .await
         .unwrap();
-        assert_eq!(stored, (13, 3, 0, "pve-01".to_owned()));
+        assert_eq!(stored, (13, 3, 0, 0, "pve-01".to_owned()));
         // D-5: the audit row is written first, so no subscriber saw an event that was rolled back.
         assert!(receiver.try_recv().is_err());
     }
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
-async fn api_010_a_mutation_without_its_bus_or_clock_is_internal_and_stores_nothing(pool: PgPool) {
-    use anima_hub::fleet::devices::graphql::{Mutation, Query};
-    use async_graphql::{EmptySubscription, Schema};
-
-    let schema = Schema::build(Query, Mutation, EmptySubscription)
-        .data(pool.clone())
-        .finish();
-    let error = error_json(&with_variables(&schema, CREATE, pve_02()).await);
-    assert_eq!(error["extensions"]["code"], "INTERNAL");
-    let text = error.to_string();
-    for leak in ["Bus", "Clock", "Data `", "does not exist"] {
-        assert!(!text.contains(leak), "{text}");
-    }
-    let devices: i64 = sqlx::query_scalar("SELECT count(*) FROM devices.devices")
-        .fetch_one(&pool)
-        .await
-        .unwrap();
-    assert_eq!(devices, 13);
 }

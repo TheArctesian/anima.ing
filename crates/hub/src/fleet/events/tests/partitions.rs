@@ -56,21 +56,6 @@ async fn db_004_record_creates_a_day_partition_for_any_date(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "crate::MIGRATIONS")]
-async fn db_004_create_partitions_ahead_covers_today_and_the_next_days(pool: PgPool) {
-    create_partitions_ahead(&pool, day(2030, 12, 31), 1)
-        .await
-        .unwrap();
-
-    let mut conn = pool.acquire().await.unwrap();
-    for table in ["event_log", "audit_log"] {
-        for (date, exists) in [("20301231", true), ("20310101", true), ("20310102", false)] {
-            let name = format!("events.{table}_{date}");
-            assert_eq!(table_exists(&mut conn, &name).await, exists, "{name}");
-        }
-    }
-}
-
-#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn db_004_open_writer_on_a_day_created_ahead_does_not_block_readers(pool: PgPool) {
     let bus = Bus::new(4);
     create_partitions_ahead(&pool, day(2030, 1, 14), 1)

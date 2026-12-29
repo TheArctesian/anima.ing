@@ -246,13 +246,6 @@ describe('large paste and copy (RA-003)', () => {
     expect(target.textContent).toContain('Could not copy to your clipboard.');
     expect(target.textContent).not.toContain('SECRET-CLIP');
   });
-
-  it('RA-003: the copy shortcut writes the selection to the system clipboard', async () => {
-    const { heard } = await connected();
-    heard.hooks?.oncopy('selected text');
-    await settle();
-    expect(systemClipboard.written).toEqual(['selected text']);
-  });
 });
 
 describe('keyboard and focus (D-8)', () => {

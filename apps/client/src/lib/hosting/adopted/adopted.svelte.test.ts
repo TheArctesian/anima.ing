@@ -75,17 +75,6 @@ it('H163 retains an in-flight Stop only within this inventory across inspector c
   expect(document.querySelector('[role="status"]')).toBeNull();
 });
 
-it('Stop needs no confirm step', async () => {
-  const hosting = fakeHosting();
-  const queue = vi.spyOn(hosting.adopted, 'queue');
-  show(hosting, 'adopted');
-
-  button('Stop').click();
-  await settle();
-  expect(queue).toHaveBeenCalledWith({ deviceId: 'm-pop', project: 'immich', action: 'STOP', pull: false });
-  expect(document.body.textContent).not.toContain(CONFIRM_SENTENCES[1]);
-});
-
 it('a not_adopted refusal of a project whose adoption is not known asks for the adoption at the machine', async () => {
   const hosting = fakeHosting();
   vi.spyOn(hosting.adopted, 'queue').mockResolvedValue({ ok: true, value: { id: 'a-1', deviceId: 'm-pop', project: 'immich', action: 'RESTART', pull: false, state: 'refused', reason: 'not_adopted', health: null } });

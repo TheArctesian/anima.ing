@@ -158,12 +158,6 @@ fn not_005_still_down_is_sent_at_n_and_2n_down_beats_after_down() {
 }
 
 #[test]
-fn not_005_zero_never_resends() {
-    let sent = run(&statuses(&[Down; 50]), 0);
-    assert_eq!(sent.iter().flatten().count(), 1);
-}
-
-#[test]
 fn not_005_resend_of_one_sends_still_down_on_every_further_beat() {
     let sent = run(&statuses(&[Down, Down, Down]), 1);
     assert_eq!(

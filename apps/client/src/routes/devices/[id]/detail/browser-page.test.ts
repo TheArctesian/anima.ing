@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BROWSER, DESKTOP_MAC } from '$lib/platform/answers.fixture';
+import { BROWSER } from '$lib/platform/answers.fixture';
 import { fakeHub } from '$lib/devices/hub.fixture';
 import { current, mountPage, settle, show } from '../harness/page.harness';
 import { ID, OTHER_ID, answers, device, event, route } from '../page.fixture.svelte';
@@ -56,18 +56,14 @@ describe('the device page with the browser answers (criterion 2, G-1)', () => {
     },
   );
 
-  it.each([
-    { name: 'the browser answers', opens: 'a browser tab', platform: BROWSER, browserTabs: 1, webViewTabs: 0 },
-    { name: 'the desktop answers', opens: 'a web view tab', platform: DESKTOP_MAC, browserTabs: 0, webViewTabs: 1 },
-  ] as const)('CLI-001, WEB-011: with $name the Web button opens $opens', async ({ platform, browserTabs, webViewTabs }) => {
-    hosting.answers = platform;
+  it('CLI-001, WEB-011: with the browser answers the Web button opens a browser tab', async () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     const web = { id: 'w1', deviceId: ID, label: 'Admin', url: 'http://nas.lan/', openIn: 'ANIMA_TAB' as const, pinnedFingerprintSha256: null, pinnedAt: null };
     await show(answers({ Device: { device: device({ webInterfaces: [web] }) } }));
     document.querySelector<HTMLButtonElement>('button[aria-label="Open Admin of nas"]')?.click();
     await settle();
-    expect(open).toHaveBeenCalledTimes(browserTabs);
-    expect(current.opened).toHaveLength(webViewTabs);
+    expect(open).toHaveBeenCalledOnce();
+    expect(current.opened).toEqual([]);
   });
 });
 

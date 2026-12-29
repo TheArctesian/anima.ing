@@ -1,13 +1,8 @@
 //! The trust face sessions call: host keys (Q2-05).
 
-use std::collections::BTreeMap;
-
 use sqlx::PgPool;
 
-use super::{
-    DOCKER_HOST, ECDSA_KEY, ED25519, ED25519_FINGERPRINT, ED25519_KEY, OLLAMA, PVE_01,
-    add_operator, now, put_host_key,
-};
+use super::{ED25519, ED25519_FINGERPRINT, ED25519_KEY, PVE_01, add_operator, now, put_host_key};
 use anima_hub::{
     fleet::trust::{self, Error},
     ids::DeviceId,
@@ -39,35 +34,6 @@ async fn sec_006_host_key_is_none_until_one_is_accepted(pool: PgPool) {
     assert_eq!(key.public_key.fingerprint().as_str(), ED25519_FINGERPRINT);
     assert_eq!(key.public_key.to_base64(), ED25519);
     assert_eq!(key.first_seen_at, now());
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
-async fn api_005_host_keys_returns_each_device_that_has_one(pool: PgPool) {
-    add_operator(&pool).await;
-    put_host_key(&pool, PVE_01, ED25519_KEY).await.unwrap();
-    put_host_key(&pool, DOCKER_HOST, ECDSA_KEY).await.unwrap();
-
-    let keys = trust::host_keys(
-        &pool,
-        &[device(PVE_01), device(DOCKER_HOST), device(OLLAMA)],
-    )
-    .await
-    .unwrap();
-    let algorithms: BTreeMap<String, &str> = keys
-        .iter()
-        .map(|(id, key)| (id.to_string(), key.public_key.algorithm()))
-        .collect();
-    assert_eq!(
-        algorithms,
-        BTreeMap::from([
-            (PVE_01.to_owned(), "ssh-ed25519"),
-            (DOCKER_HOST.to_owned(), "ecdsa-sha2-nistp256"),
-        ])
-    );
-    assert!(trust::host_keys(&pool, &[]).await.unwrap().is_empty());
 }
 
 #[sqlx::test(

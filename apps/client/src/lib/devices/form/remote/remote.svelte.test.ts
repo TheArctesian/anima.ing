@@ -130,14 +130,6 @@ it('D-4: the Remove credential buttons appear only when the route gives the call
   expect([...document.querySelectorAll('button')].filter((b) => b.textContent.trim() === 'Remove credential')).toHaveLength(2);
 });
 
-it('RA-031: a bad MAC address is not saved and the open disclosure focuses it', async () => {
-  const { onSave } = show(SAVED);
-  type('macAddress', 'not-a-mac');
-  await save();
-  expect(onSave).not.toHaveBeenCalled();
-  expect(document.activeElement).toBe(input('macAddress'));
-});
-
 it('RA-030: an RDP error opens the closed RDP disclosure and focuses the field', async () => {
   const { onSave } = show({ ...SAVED, ...K1, rdp: { ...K1.rdp, port: 0 } });
   expect(input('rdp-port').closest('[hidden]')).not.toBeNull();

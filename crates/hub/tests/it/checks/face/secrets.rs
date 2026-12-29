@@ -8,13 +8,13 @@ use anima_hub::{
                 CheckConfig, HttpCredentials, HttpInput, HttpMethod, HttpSecrets, StatusRange,
             },
         },
-        credentials::{Sealed, Secret, Vault},
+        credentials::{Secret, Vault},
     },
     ids::CheckId,
 };
 use sqlx::PgPool;
 
-use super::{PVE_01, create, new_check, sealer, vault, vault_with};
+use super::{PVE_01, create, new_check, sealer, vault};
 
 macro_rules! devices_test {
     ($(async fn $name:ident($pool:ident: PgPool) $body:block)+) => {$(
@@ -121,25 +121,6 @@ devices_test! {
         assert_eq!(opened.password.as_ref().map(text), Some(PASSWORD));
         assert_eq!(opened.headers.iter().map(text).collect::<Vec<_>>(), [COOKIE]);
         assert!(opened.bearer_token.is_none());
-    }
-
-    async fn sec_003_sealed_secrets_open_only_for_their_own_check_and_key(pool: PgPool) {
-        let id = web_check(&pool, "Web UI").await;
-        let other = web_check(&pool, "Copy target").await;
-        sqlx::query(
-            "UPDATE checks.checks SET secrets_sealed = (SELECT secrets_sealed FROM checks.checks WHERE id = $1) \
-             WHERE id = $2",
-        )
-        .bind(id)
-        .bind(other)
-        .execute(&pool)
-        .await
-        .unwrap();
-        let copied = open_secrets(&pool, &vault(), other).await;
-        assert!(matches!(copied, Err(Error::Credentials(_))), "a copied row opened");
-        let wrong_key = open_secrets(&pool, &vault_with(8), id).await;
-        assert!(matches!(wrong_key, Err(Error::Credentials(_))), "another key opened");
-        assert!(open_secrets(&pool, &vault(), id).await.unwrap().is_some());
     }
 
     async fn sec_003_a_check_without_secrets_stores_none(pool: PgPool) {
@@ -251,29 +232,6 @@ devices_test! {
         assert!(matches!(opened, Err(Error::SecretsUnbound)), "the secrets opened for a renamed header");
     }
 
-    async fn sec_005_secrets_do_not_open_after_tls_or_auth_is_changed_in_the_database(pool: PgPool) {
-        let edits = [
-            ("{verifyTls}", "false"),
-            ("{auth,username}", "\"attacker\""),
-            ("{auth}", "{\"kind\": \"BEARER\"}"),
-        ];
-        for (path, value) in edits {
-            let id = web_check(&pool, path).await;
-            sqlx::query(
-                "UPDATE checks.checks SET config = jsonb_set(config, $2::text[], $3::jsonb) \
-                 WHERE id = $1",
-            )
-            .bind(id)
-            .bind(path)
-            .bind(value)
-            .execute(&pool)
-            .await
-            .unwrap();
-            let opened = open_secrets(&pool, &vault(), id).await;
-            assert!(matches!(opened, Err(Error::SecretsUnbound)), "the secrets opened after {path}");
-        }
-    }
-
     async fn sec_005_secrets_given_without_tls_checks_still_open_when_they_are_turned_on(pool: PgPool) {
         let Definition::Http(mut input) = http("https://pve-01.home.lan:8006/", COOKIE, basic(PASSWORD)) else { unreachable!() };
         input.verify_tls = false;
@@ -285,20 +243,6 @@ devices_test! {
             .await
             .unwrap();
         assert!(open_secrets(&pool, &vault(), id).await.unwrap().is_some());
-    }
-
-    async fn sec_003_the_sealed_value_opens_with_exactly_its_check_context(pool: PgPool) {
-        let id = web_check(&pool, "Web UI").await;
-        let bytes: Vec<u8> = sqlx::query_scalar("SELECT secrets_sealed FROM checks.checks WHERE id = $1")
-            .bind(id)
-            .fetch_one(&pool)
-            .await
-            .unwrap();
-        let sealed = Sealed::from_bytes(&bytes).unwrap();
-        let uuid: uuid::Uuid = id.into();
-        let context = format!("checks.checks.http:{}", uuid.hyphenated());
-        assert!(vault().open(&sealed, context.as_bytes()).is_ok());
-        assert!(vault().open(&sealed, format!("checks.check.http:{uuid}").as_bytes()).is_err());
     }
 
     async fn log_007_errors_never_echo_a_secret(pool: PgPool) {

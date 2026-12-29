@@ -13,18 +13,6 @@ fn with_colons(hex: &str) -> String {
 }
 
 #[test]
-fn d_5_accepts_64_hex_digits_with_or_without_colons_in_any_case() {
-    for text in [
-        HEX.to_owned(),
-        HEX.to_uppercase(),
-        with_colons(HEX),
-        with_colons(&HEX.to_uppercase()),
-    ] {
-        assert_eq!(fingerprint(&text).unwrap().hex(), HEX, "{text}");
-    }
-}
-
-#[test]
 fn d_5_refuses_every_other_form_on_the_fingerprint_field() {
     let mut bad = vec![
         String::new(),

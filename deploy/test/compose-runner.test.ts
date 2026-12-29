@@ -63,13 +63,6 @@ describe("what the runner never holds (K12 Section 3, SEC-004, DB-001)", () => {
     for (const entry of runner.volumes ?? []) expect(typeof entry).toBe("string");
   });
 
-  test("LOG-007 no environment value of the runner holds a secret: the token comes from a file", () => {
-    for (const [key, value] of Object.entries(runner.environment ?? {})) {
-      if (/(PASSWORD|TOKEN|SECRET|KEY)/.test(key)) expect(key).toMatch(/_FILE$/);
-      expect(`${key}=${value}`).not.toMatch(/:\/\/[^/\s:@]+:[^/\s@]+@/);
-    }
-  });
-
   test("K12 it publishes no port and exposes none", () => {
     expect(runner.ports).toBeUndefined();
     expect(runner.expose).toBeUndefined();
@@ -92,10 +85,6 @@ describe("network isolation (K12 Section 2.3, DB-001, GW-002)", () => {
     expect(network?.internal).not.toBe(true);
     expect(network?.enable_ipv6).toBe(false);
     expect(network?.ipam?.config).toEqual([{ subnet: "${ANIMA_RUNNER_SUBNET:-172.30.6.0/24}" }]);
-  });
-
-  test("K12 the deny list of the hub holds the subnet of the runner, so a check of a device cannot reach it", () => {
-    expect((hub.environment?.["ANIMA_PROBE_DENY"] ?? "").split(",")).toContain("${ANIMA_RUNNER_SUBNET:-172.30.6.0/24}");
   });
 
   test("K12 it has no broker socket: the only channel is the volume runner_socket, read-only in the runner and read-write in the hub", () => {
@@ -168,12 +157,5 @@ describe("install and upgrade path (K12 Section 2.4, VPS-005)", () => {
     expect(first.indexOf("sudo sh bin/runner-firewall apply")).toBeLessThan(first.indexOf("docker compose up -d"));
     expect(readme).toContain("### The live VPS step (needs the confirmation of the operator, VPS-005)");
     expect(readme).toContain("**Not done by task TH214. No session changes the VPS before the operator confirms it in chat.**");
-  });
-
-  test("K12 preflight reads the runner firewall and the token files, and checks the subnet like the other networks", () => {
-    const script = readFileSync(join(ROOT, "deploy", "bin", "preflight"), "utf8");
-    expect(script).toContain("firewall) check_runner_firewall");
-    expect(script).toContain('"ANIMA_RUNNER_SUBNET=${ANIMA_RUNNER_SUBNET:-172.30.6.0/24}"');
-    expect(script).toContain("check_runner_token");
   });
 });

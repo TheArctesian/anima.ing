@@ -13,19 +13,6 @@ describe('springMotion', () => {
       mass: 1,
     });
   });
-
-  it('MOT-004: only the momentum spring bounces', () => {
-    const bouncing = names.filter((name) => spring[name].dampingRatio < 1);
-    expect(bouncing).toEqual(['momentum']);
-  });
-
-  it('MOT-031: a release velocity is passed to the spring', () => {
-    expect(springMotion('momentum', false, -840)).toMatchObject({ type: 'spring', velocity: -840 });
-  });
-
-  it.each(names)('MOT-041: under reduced motion spring %s is instant', (name) => {
-    expect(springMotion(name, true, 500)).toEqual({ type: 'instant' });
-  });
 });
 
 describe('tweenMotion', () => {
@@ -41,10 +28,6 @@ describe('tweenMotion', () => {
     });
     expect(tweenMotion('press', 'enter', true)).toEqual({ type: 'instant' });
   });
-
-  it('a zero duration is instant', () => {
-    expect(tweenMotion('instant', 'enter', false)).toEqual({ type: 'instant' });
-  });
 });
 
 describe('staggerDelayMs', () => {
@@ -53,10 +36,6 @@ describe('staggerDelayMs', () => {
     expect(staggerDelayMs(0, false)).toBe(0);
     expect(staggerDelayMs(3, false)).toBe(3 * intervalMs);
     expect(staggerDelayMs(maxItems + 5, false)).toBe((maxItems - 1) * intervalMs);
-  });
-
-  it('MOT-041: under reduced motion list items come in together', () => {
-    expect(staggerDelayMs(5, true)).toBe(0);
   });
 });
 

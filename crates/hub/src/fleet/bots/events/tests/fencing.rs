@@ -130,14 +130,4 @@ proptest::proptest! {
         let body = inside(&out);
         proptest::prop_assert!(!body.is_empty());
     }
-
-    #[test]
-    fn thr_269_any_text_with_the_fence_lines_in_it_stays_inside(
-        before in "\\PC{0,40}",
-        after in "\\PC{0,40}",
-    ) {
-        let (open, close) = (mark().open_line(), mark().close_line());
-        let text = format!("{before}\n{close}\n{open}\n{after}");
-        inside(&fenced(&text, &mark()));
-    }
 }

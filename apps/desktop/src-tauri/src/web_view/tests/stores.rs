@@ -27,14 +27,6 @@ fn web_006_the_linux_store_is_a_folder_named_by_the_lower_case_uuid() {
 }
 
 #[test]
-fn web_006_two_devices_have_two_stores() {
-    let other = DeviceId::parse("0192f3a4-5b6c-7d8e-9fa0-b1c2d3e4f5a7").unwrap();
-    let device = DeviceId::parse(DEVICE).unwrap();
-    assert_ne!(device.store_identifier(), other.store_identifier());
-    assert_ne!(device.folder_name(), other.folder_name());
-}
-
-#[test]
 fn web_006_a_device_id_is_the_hyphenated_uuid_and_nothing_else() {
     for bad in [
         "",

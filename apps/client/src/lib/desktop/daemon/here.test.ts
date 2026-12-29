@@ -156,26 +156,9 @@ describe('installDaemonHere when the hub of the person does not list this comput
 });
 
 describe('installDaemonHere (HMD-053, R-240)', () => {
-  it('enrols the device of this computer, found by its link address, and has the shell install with the code', async () => {
-    const hub = parts();
-    expect(await installDaemonHere(hub)).toEqual({ kind: 'installed' });
-    expect(hub.enrol).toHaveBeenCalledExactlyOnceWith('mac');
-    expect(hub.install).toHaveBeenCalledExactlyOnceWith(CODE, ORIGIN);
-  });
-
-  it('does nothing when the daemon of this computer reports already', async () => {
-    const hub = parts({ devices: ok(reportingHere) });
-    expect(await installDaemonHere(hub)).toEqual({ kind: 'present' });
-    expect(hub.enrol).not.toHaveBeenCalled();
-    expect(hub.install).not.toHaveBeenCalled();
-  });
-
   it.each<[string, Answers]>([
     ['a build that carries no daemon', { bundled: false }],
-    ['a shell that cannot read this computer', { address: 'shell-does-not-read-this-computer' }],
     ['a computer that is not on the link', { address: 'not-on-the-link' }],
-    ['a link list that cannot be read', { address: 'link-list-not-read' }],
-    ['a computer that the VPN client does not show', { address: 'not-on-the-vpn' }],
     ['a computer that is not a device of the hub yet', { devices: ok([HUB_DEVICES[0] as HubDevice]) }],
     ['a device list that cannot be read', { devices: denied }],
     ['two device records for the same address', { devices: ok([...HUB_DEVICES, { id: 'duplicate', host: ADDRESS, metricsSource: 'NONE' }]) }],

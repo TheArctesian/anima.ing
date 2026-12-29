@@ -250,6 +250,9 @@ func TestLNK003TheOperatorMakesAnInviteAndADeviceJoinsWithIt(t *testing.T) {
 	if again != 1 || !strings.Contains(errs.String(), "did not answer") {
 		t.Errorf("a second join with the same invite: exit %d, %q", again, errs.String())
 	}
+	if listed, _ := hub.ctl(t, "devices.list"); strings.Count(listed, `"key":`) != 1 {
+		t.Errorf("devices.list after two uses of one invite = %s, want one device", listed)
+	}
 
 	for _, shown := range []string{hub.log.String(), out.String(), errs.String()} {
 		if strings.Contains(shown, invite.Invite) || strings.Contains(shown, invite.Invite[15:40]) {
@@ -295,16 +298,5 @@ func TestLNK003TheOperatorCancelsAnInvite(t *testing.T) {
 	var errs output
 	if code := run(context.Background(), []string{"join", "-state", stateDir(t)}, stdio{strings.NewReader(invite.Invite), io.Discard, &errs}); code != 1 {
 		t.Errorf("join with a cancelled invite: exit %d", code)
-	}
-}
-
-func checkJoined(t *testing.T, state, printed string) {
-	t.Helper()
-	device := loadDevice(t, state)
-	if device.HubName != "hub.example.org" || device.Hub.IsZero() || device.Expires.IsZero() {
-		t.Error("join did not save the hub address, the key's expiry time and the hub name")
-	}
-	if !strings.Contains(printed, device.Key.Public().Fingerprint()) {
-		t.Error("join did not print the fingerprint of the device's key")
 	}
 }

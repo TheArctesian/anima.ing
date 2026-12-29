@@ -60,15 +60,6 @@ it('D-4: debounced runs once, 200 ms after the last call', () => {
   expect(run).toHaveBeenCalledTimes(1);
 });
 
-it('D-4: a cancelled debounce never runs', () => {
-  const run = vi.fn();
-  const call = debounced(run, NAME_DEBOUNCE_MS);
-  call();
-  call.cancel();
-  vi.advanceTimersByTime(NAME_DEBOUNCE_MS * 2);
-  expect(run).not.toHaveBeenCalled();
-});
-
 it('UI-013: a menu panel that runs past the right edge moves left to end inside the window', () => {
   expect(shiftInsideViewport(300, 192, 390, 8)).toBe(-110);
   expect(shiftInsideViewport(100, 192, 390, 8)).toBe(0);

@@ -30,7 +30,23 @@
   });
 
   onMount(() => {
-    if (reveal) heading?.focus();
+    if (reveal && heading) {
+      // Firefox can lose the keyboard indication across a route change.
+      const options = { focusVisible: true, preventScroll: false };
+      heading.focus(options);
+    }
+  });
+
+  // The metrics above the card can grow after the fragment receives focus.
+  let revealed = false;
+  $effect(() => {
+    if (!reveal || !ready || !heading || revealed) return;
+    const title = heading;
+    const frame = requestAnimationFrame(() => {
+      revealed = true;
+      if (document.activeElement === title) title.scrollIntoView({ block: 'center', behavior: 'instant' });
+    });
+    return () => cancelAnimationFrame(frame);
   });
 </script>
 

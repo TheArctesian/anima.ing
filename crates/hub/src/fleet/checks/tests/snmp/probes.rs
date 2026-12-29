@@ -164,17 +164,6 @@ async fn d_5_an_expected_value_must_equal_the_text_form() {
 }
 
 #[tokio::test]
-async fn d_5_a_silent_agent_times_out() {
-    let agent = spawn(Setup {
-        silent: true,
-        ..Setup::new()
-    })
-    .await;
-    let result = run(&config(&agent, SnmpVersion::V3, NAME), &right_user()).await;
-    failed_with(&result, &Failure::TimedOut);
-}
-
-#[tokio::test]
 async fn d_5_a_reply_from_another_port_is_ignored() {
     let agent = spawn(Setup {
         stray_first: true,

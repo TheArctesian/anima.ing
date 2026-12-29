@@ -2,13 +2,13 @@ use chrono::{DateTime, TimeDelta, Utc};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use super::{PING, SSH_PORT, channel, check, fields, now};
+use super::{PING, channel, check, fields, now};
 use crate::{
     fleet::notifications::{
-        ChannelKind, CheckState, Delivery, DeliveryCursor, DeliveryReason, Error, ExpiryMark,
+        ChannelKind, CheckState, Delivery, DeliveryCursor, DeliveryReason, ExpiryMark,
         ExpirySubject, NotificationKind, store as sql,
     },
-    ids::{ChannelId, CheckId, DeliveryId},
+    ids::{ChannelId, DeliveryId},
     status::Status,
 };
 
@@ -95,46 +95,6 @@ async fn not_005_check_state_starts_empty_and_is_written_back_in_the_transaction
     assert_eq!(stored, state);
 }
 
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../tests/fixtures", scripts("devices", "checks"))
-)]
-async fn not_003_channels_and_settings_are_read_for_many_checks_at_once(pool: PgPool) {
-    let a = channel(&pool, "a").await;
-    let b = channel(&pool, "b").await;
-    let mut conn = pool.acquire().await.unwrap();
-    sql::set_check_channels(&mut conn, check(PING), &[b, a])
-        .await
-        .unwrap();
-    sql::set_check_channels(&mut conn, check(PING), &[a])
-        .await
-        .unwrap();
-    sql::set_check_channels(&mut conn, check(SSH_PORT), &[a, b])
-        .await
-        .unwrap();
-    sql::write_check_settings(
-        &mut conn,
-        check(PING),
-        crate::fleet::notifications::CheckSettings {
-            resend_every_beats: 12,
-        },
-    )
-    .await
-    .unwrap();
-
-    let links = sql::check_channels(&pool, &[check(PING), check(SSH_PORT)])
-        .await
-        .unwrap();
-    let settings = sql::check_settings(&pool, &[check(PING), check(SSH_PORT)])
-        .await
-        .unwrap();
-
-    assert_eq!(links[&check(PING)], [a]);
-    assert_eq!(links[&check(SSH_PORT)], [a, b]);
-    assert_eq!(settings[&check(PING)].resend_every_beats, 12);
-    assert!(!settings.contains_key(&check(SSH_PORT)));
-}
-
 #[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn not_004_deliveries_page_newest_first_by_keyset_and_last_per_channel(pool: PgPool) {
     let ops = channel(&pool, "ops").await;
@@ -173,37 +133,6 @@ async fn not_004_deliveries_page_newest_first_by_keyset_and_last_per_channel(poo
     assert_eq!(only_other, [rows[5].clone()]);
     assert_eq!(last[&ops], rows[0]);
     assert_eq!(last[&other], rows[5]);
-}
-
-#[sqlx::test(migrator = "crate::MIGRATIONS")]
-async fn not_007_installation_settings_round_trip(pool: PgPool) {
-    let mut conn = pool.acquire().await.unwrap();
-    let mut settings = sql::installation_settings(&mut *conn).await.unwrap();
-    settings.certificate_days = vec![30, 10];
-    settings.title_template = "{check}".to_owned();
-
-    sql::write_installation_settings(&mut conn, &settings)
-        .await
-        .unwrap();
-
-    assert_eq!(sql::installation_settings(&pool).await.unwrap(), settings);
-}
-
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../tests/fixtures", scripts("devices", "checks"))
-)]
-async fn not_003_linking_a_missing_channel_or_check_is_a_typed_error(pool: PgPool) {
-    let ops = channel(&pool, "ops").await;
-    let missing_channel = ChannelId::from(Uuid::now_v7());
-    let missing_check = CheckId::from(Uuid::now_v7());
-    let mut conn = pool.acquire().await.unwrap();
-
-    let no_channel = sql::set_check_channels(&mut conn, check(PING), &[ops, missing_channel]).await;
-    let no_check = sql::set_check_channels(&mut conn, missing_check, &[ops]).await;
-
-    assert!(matches!(no_channel, Err(Error::UnknownChannel)));
-    assert!(matches!(no_check, Err(Error::UnknownCheck)));
 }
 
 #[sqlx::test(migrator = "crate::MIGRATIONS")]

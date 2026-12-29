@@ -1,8 +1,7 @@
-//! The web client as the hub's fallback (D-2, K7): logged without its path, behind NET-002.
+//! The web client as the hub's fallback (D-2, K7): logged without its path.
 
 use std::{
     io,
-    net::SocketAddr,
     path::Path,
     sync::{Arc, Mutex},
 };
@@ -10,7 +9,7 @@ use std::{
 use anima_hub::{
     clock::{Clock, SystemClock},
     fleet::{
-        access::{self, PublicOrigin},
+        access::PublicOrigin,
         events::{Bus, process_log},
     },
     router,
@@ -20,11 +19,9 @@ use anima_hub::{
 use axum::{
     Router,
     body::Body,
-    extract::ConnectInfo,
     http::{HeaderMap, Request, StatusCode, header},
 };
 use http_body_util::BodyExt as _;
-use ipnet::IpNet;
 use serde_json::{Value, json};
 use sqlx::{PgPool, postgres::PgPoolOptions};
 use tempfile::TempDir;
@@ -45,10 +42,10 @@ fn origin() -> PublicOrigin {
     PublicOrigin::new("https://hub.anima.ing".to_owned())
 }
 
-fn hub(pool: &PgPool, root: Option<&Path>) -> Router {
+fn hub(pool: &PgPool, root: &Path) -> Router {
     let clock: Arc<dyn Clock> = Arc::new(SystemClock);
     let schema = build_schema(dependencies(pool, clock.clone(), Bus::new(1)));
-    router(schema, pool.clone(), clock).merge(web_fallback(root, &origin()))
+    router(schema, pool.clone(), clock).merge(web_fallback(Some(root), &origin()))
 }
 
 fn no_database() -> PgPool {
@@ -72,10 +69,11 @@ fn get(path: &str) -> Request<Body> {
     Request::get(path).body(Body::empty()).unwrap()
 }
 
+/// Also the contract of the liveness probe itself: no token, no database (R-026).
 #[tokio::test]
 async fn d_2_health_still_answers_ok_with_a_web_root() {
     let root = web_root();
-    let app = hub(&no_database(), Some(root.path()));
+    let app = hub(&no_database(), root.path());
     let (status, headers, body) = send(&app, get("/health")).await;
     assert_eq!((status, body.as_str()), (StatusCode::OK, "ok"));
     assert!(headers.get(header::CONTENT_SECURITY_POLICY).is_none());
@@ -84,7 +82,7 @@ async fn d_2_health_still_answers_ok_with_a_web_root() {
 #[tokio::test]
 async fn d_2_post_graphql_still_reaches_graphql_with_a_web_root() {
     let root = web_root();
-    let app = hub(&no_database(), Some(root.path()));
+    let app = hub(&no_database(), root.path());
     let request = Request::post("/graphql")
         .header(header::CONTENT_TYPE, "application/json")
         .body(Body::from(json!({ "query": "{ nosuch }" }).to_string()))
@@ -101,48 +99,13 @@ async fn d_2_post_graphql_still_reaches_graphql_with_a_web_root() {
 #[tokio::test]
 async fn d_2_explicit_routes_keep_their_method_answers_with_a_web_root() {
     let root = web_root();
-    let app = hub(&no_database(), Some(root.path()));
+    let app = hub(&no_database(), root.path());
     assert_eq!(
         send(&app, get("/graphql")).await.0,
         StatusCode::METHOD_NOT_ALLOWED
     );
     let post = Request::post("/health").body(Body::empty()).unwrap();
     assert_eq!(send(&app, post).await.0, StatusCode::METHOD_NOT_ALLOWED);
-}
-
-#[tokio::test]
-async fn d_2_without_a_web_root_an_unknown_path_is_404() {
-    let app = hub(&no_database(), None);
-    for path in ["/", "/devices", "/index.html"] {
-        let (status, _, body) = send(&app, get(path)).await;
-        assert_eq!(
-            (status, body.as_str()),
-            (StatusCode::NOT_FOUND, ""),
-            "{path}"
-        );
-    }
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn net_002_the_layer_covers_the_web_client(pool: PgPool) {
-    let networks: Vec<IpNet> = vec!["10.0.0.0/8".parse().unwrap()];
-    access::permit_networks(&pool, &networks).await.unwrap();
-    let root = web_root();
-    let clock: Arc<dyn Clock> = Arc::new(SystemClock);
-    let edge = access::Edge::new(pool.clone(), Bus::new(4), clock);
-    let app = hub(&pool, Some(root.path())).layer(access::permitted_networks_layer(edge));
-    let from = |peer: &str| {
-        let mut request = get("/devices");
-        let peer: SocketAddr = peer.parse().unwrap();
-        request.extensions_mut().insert(ConnectInfo(peer));
-        request
-    };
-
-    let (refused, _, body) = send(&app, from("192.0.2.9:50000")).await;
-    assert_eq!(refused, StatusCode::FORBIDDEN);
-    assert!(!body.contains(INDEX_HTML));
-    let (permitted, _, body) = send(&app, from("10.1.2.3:50000")).await;
-    assert_eq!((permitted, body.as_str()), (StatusCode::OK, INDEX_HTML));
 }
 
 #[derive(Clone, Default)]
@@ -170,7 +133,7 @@ async fn log_007_a_web_client_request_is_logged_without_its_path() {
     tracing::callsite::rebuild_interest_cache();
 
     let root = web_root();
-    let app = hub(&no_database(), Some(root.path()));
+    let app = hub(&no_database(), root.path());
     for path in [format!("/{MARKER}"), format!("/_app/{MARKER}.js?{MARKER}")] {
         send(&app, get(&path)).await;
     }

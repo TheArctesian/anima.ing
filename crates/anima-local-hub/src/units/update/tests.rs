@@ -167,7 +167,7 @@ fn a_copy_that_is_the_same_runs_no_step_and_stays_as_it_is() {
 
 #[test]
 fn a_changed_set_is_put_in_place_with_a_stop_and_a_start() {
-    let changes: [Act; 5] = [
+    let changes: [Act; 7] = [
         ("a program", Rig::new_programs),
         ("a tree file", |rig| {
             fs::write(rig.source.tree().join("share/timezone/UTC"), "two").unwrap();
@@ -184,6 +184,14 @@ fn a_changed_set_is_put_in_place_with_a_stop_and_a_start() {
         }),
         ("an added file", |rig| {
             fs::write(rig.source.tree().join("share/new"), "").unwrap();
+        }),
+        ("an added empty folder", |rig| {
+            fs::create_dir(rig.source.tree().join("share/empty")).unwrap();
+        }),
+        ("a file that is now a link", |rig| {
+            let file = rig.source.tree().join("share/timezone/UTC");
+            fs::remove_file(&file).unwrap();
+            std::os::unix::fs::symlink("Zulu", file).unwrap();
         }),
     ];
     for (what, change) in changes {

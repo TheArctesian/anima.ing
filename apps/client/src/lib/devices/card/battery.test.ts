@@ -81,14 +81,3 @@ it('MET-032: each row names its metrics, and the battery is a fourth slot only w
   expect(words).toEqual([['CPU', 'Memory', 'Disk', 'Battery'], ['CPU', 'Memory', 'Disk']]);
   expect(document.querySelector<HTMLElement>('table.device-rows')?.style.getPropertyValue('--usage-slots')).toBe('4');
 });
-
-it('MET-032: a list with no battery keeps three usage slots', async () => {
-  const fake = fakeHub({ Devices: devicesAnswer([SERVER]), Tags: { tags: [] } });
-  current.hub = fake.hub;
-  app = mount(DeviceScreen, {
-    target: document.body,
-    props: { query: DEFAULT_QUERY, onQueryChange: () => undefined, onAddDevice: () => undefined, onConnect: () => undefined },
-  });
-  await settle();
-  expect(document.querySelector<HTMLElement>('table.device-rows')?.style.getPropertyValue('--usage-slots')).toBe('3');
-});

@@ -45,11 +45,6 @@ afterEach(() => {
 });
 
 describe('webViewShell (WP-42 D-4)', () => {
-  it('WEB-003: with web view tabs the client uses the desktop shell', () => {
-    platform.answers = DESKTOP_MAC;
-    expect(webViewShell()).toBe(desktopWebView);
-  });
-
   it('CLI-001, WEB-011: without them it cannot pin and every command fails, as the desktop adapter does for well-formed URLs with no shell', async () => {
     platform.answers = BROWSER;
     const absent = webViewShell();

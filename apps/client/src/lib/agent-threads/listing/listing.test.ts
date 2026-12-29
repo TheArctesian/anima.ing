@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { orderedThreads } from '../state';
 import type { ThreadRow } from '../thread';
 import { foreseen, listed, titleOf, type Listing } from './listing';
 import { NO_MARKS } from './shelf';
@@ -23,21 +22,11 @@ describe('TH46: how the person lists a thread', () => {
   ]);
 
   it('shows the title of the person, hides a removed thread, and shows an archived one only with the archived', () => {
-    expect(listed(rows, listings, false).map((each) => [each.id, each.title])).toEqual([
-      ['a', 'My title'],
-      ['d', 'Fourth'],
+    expect(listed(rows, listings, false).map((each) => [each.id, each.title, each.pinned])).toEqual([
+      ['a', 'My title', true],
+      ['d', 'Fourth', false],
     ]);
     expect(listed(rows, listings, true).map((each) => each.id)).toEqual(['b']);
-  });
-
-  it('puts a pinned thread in the group "Pinned" above "Earlier"', () => {
-    const now = new Date('2026-11-21T12:00:00Z');
-    const seen = new Map([
-      ['a', now],
-      ['d', now],
-    ]);
-    const entries = orderedThreads(listed(rows, listings, false), now, seen);
-    expect(entries.map((entry) => (entry.kind === 'group' ? entry.title : entry.key))).toEqual(['Pinned', 'a', 'Earlier', 'd']);
   });
 
   it('takes a title of one line with no hidden mark, as the runner does', () => {

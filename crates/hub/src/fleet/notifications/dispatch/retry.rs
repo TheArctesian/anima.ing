@@ -7,7 +7,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 
 use super::failure::Failure;
 
-pub(super) const WAITS: [TimeDelta; 4] = [
+const WAITS: [TimeDelta; 4] = [
     TimeDelta::minutes(1),
     TimeDelta::minutes(5),
     TimeDelta::minutes(15),

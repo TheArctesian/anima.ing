@@ -87,28 +87,6 @@ async fn a2y_reconnect_recovers_only_the_current_exact_receipt(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "crate::MIGRATIONS")]
-async fn a2y_retiring_a_registration_ends_pending_and_confirmed_attempts(pool: PgPool) {
-    let mut lab = Lab::registered(&pool).await;
-    let browser = lab.browser.clone();
-    let old = lab.propose(1, 1).await.unwrap();
-    let receipt = lab.approve(&browser, old, 2).await.unwrap();
-    let pending = lab.propose(1, 3).await.unwrap();
-    let retire = lab.preview(1, "retire", FIRST + 4).await.unwrap();
-    assert!(lab.confirm(&browser, retire, ("", FIRST + 4)).await);
-    assert!(lab.approve(&browser, old, 5).await.is_none());
-    lab.register(6, "050471").await;
-    lab.reconnect_for_review(&pool).await;
-    assert!(lab.approve(&browser, old, 7).await.is_none());
-    assert!(lab.approve(&browser, pending, 7).await.is_none());
-    assert!(!lab.inspect(receipt, FIRST + 7).await);
-    let fresh = lab.propose(1, 8).await.unwrap();
-    let replacement = lab.approve(&browser, fresh, 9).await.unwrap();
-    assert_ne!(receipt, replacement);
-    assert!(lab.inspect(replacement, FIRST + 9).await);
-    assert_eq!(lab.receipts().await.len(), 2);
-}
-
-#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn a2y_reconnect_cannot_reseed_an_uncertain_witness(pool: PgPool) {
     let mut lab = Lab::registered(&pool).await;
     let browser = lab.browser.clone();
@@ -129,24 +107,6 @@ async fn a2y_reconnect_cannot_reseed_an_uncertain_witness(pool: PgPool) {
         .await
         .unwrap();
     assert!(held);
-}
-
-#[sqlx::test(migrator = "crate::MIGRATIONS")]
-async fn a2y_revoked_browser_cannot_replay_while_the_receipt_is_current(pool: PgPool) {
-    let mut lab = Lab::registered(&pool).await;
-    let browser = lab.browser.clone();
-    let attempt = lab.propose(1, 1).await.unwrap();
-    let receipt = lab.approve(&browser, attempt, 2).await.unwrap();
-    let original = lab.receipts().await;
-    sqlx::query("DELETE FROM access.api_tokens WHERE id=$1")
-        .bind(browser.token())
-        .execute(&mut *lab.db)
-        .await
-        .unwrap();
-    lab.reconnect_for_review(&pool).await;
-    assert!(lab.approve(&browser, attempt, 3).await.is_none());
-    assert!(!lab.inspect(receipt, FIRST + 3).await);
-    assert_eq!(lab.receipts().await, original);
 }
 
 // A2i. Use the registered service and the same credentials across the

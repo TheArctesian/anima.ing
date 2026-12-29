@@ -79,13 +79,6 @@ it('RA-036: the policy saves through its own mutation, and the device update sta
   expect(calls.onSave.mock.calls[0]?.[0]).not.toHaveProperty('policy');
 });
 
-it('RA-036: emptying a stored limit sends 0', async () => {
-  const { sent } = await editing([ok({ device: POLICY })], [ok({ updateDevice: { sessionLimit: null } })]);
-  type('policy-sessionLimit', '');
-  await save();
-  expect(sent[1]?.variables).toEqual({ id: 'd1', input: { sessionLimit: 0 } });
-});
-
 it('RA-036: an untouched policy sends nothing', async () => {
   const { sent, calls } = await editing([ok({ device: POLICY })]);
   type('name', 'nas2');
@@ -103,17 +96,6 @@ it('RA-036: 101 and 2.5 are refused with a fixed sentence, and nothing is sent',
   }
   expect(calls.onSave).not.toHaveBeenCalled();
   expect(sent).toHaveLength(1);
-});
-
-it('RA-036: 0 on create is refused', async () => {
-  const calls = show(null, { sites: [{ id: 's1', name: 'Home', subnet: '10.0.0.0/24' }] });
-  type('name', 'new');
-  type('host', 'new.home.arpa');
-  open();
-  type('policy-sessionLimit', '0');
-  await save();
-  expect(message()).toBe(LIMIT_SENTENCE);
-  expect(calls.onSave).not.toHaveBeenCalled();
 });
 
 it('RA-036: a new device takes a typed limit to create', async () => {

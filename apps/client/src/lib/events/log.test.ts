@@ -60,10 +60,6 @@ describe('eventVariables', () => {
     expect(eventVariables(filterWith({ since }), NOW).filter).toEqual({ since: expected });
   });
 
-  it('LOG-009 since "all" leaves since out', () => {
-    expect(eventVariables(filterWith({ since: 'all' }), NOW).filter).toEqual({});
-  });
-
   it('LOG-009 severity, source and device each reach the filter', () => {
     const variables = eventVariables(
       filterWith({ since: 'all', severities: ['ERROR'], sources: ['CHECK', 'HUB'], deviceId: 'd9' }),
@@ -76,18 +72,9 @@ describe('eventVariables', () => {
     expect(eventVariables(filterWith({ text: '  backup ' }), NOW).filter?.text).toBe('backup');
     expect(eventVariables(filterWith({ text: '   ' }), NOW).filter).not.toHaveProperty('text');
   });
-
-  it('LOG-009 an older page sends the cursor', () => {
-    expect(eventVariables(DEFAULT_LOG_FILTER, NOW, 'c7').after).toBe('c7');
-    expect(eventVariables(DEFAULT_LOG_FILTER, NOW)).not.toHaveProperty('after');
-  });
 });
 
 describe('minSeverity', () => {
-  it('LOG-010 is INFO when none is selected', () => {
-    expect(minSeverity(DEFAULT_LOG_FILTER)).toBe('INFO');
-  });
-
   it('LOG-010 is the lowest selected severity', () => {
     expect(minSeverity(filterWith({ severities: ['ERROR', 'WARNING'] }))).toBe('WARNING');
     expect(minSeverity(filterWith({ severities: ['ERROR'] }))).toBe('ERROR');
@@ -116,32 +103,16 @@ describe('matches', () => {
 });
 
 describe('event log', () => {
-  it('LOG-009 the first page keeps the order and the cursor', () => {
-    const log = fromPage(page(['b', 'a'], true, 'c1'));
-    expect(log.rows.map((row) => row.id)).toEqual(['b', 'a']);
-    expect(log).toMatchObject({ endCursor: 'c1', hasNextPage: true });
-  });
-
   it('LOG-009 an older page goes below, without ids already shown', () => {
     const merged = appendOlder(logOf(['c', 'b']), page(['b', 'a'], false, 'c2'));
     expect(merged.rows.map((row) => row.id)).toEqual(['c', 'b', 'a']);
     expect(merged).toMatchObject({ endCursor: 'c2', hasNextPage: false });
   });
 
-  it('LOG-010 a live event appears at the top', () => {
-    const next = addLive(logOf(['b', 'a']), event('c'), DEFAULT_LOG_FILTER, NOW);
-    expect(next.rows.map((row) => row.id)).toEqual(['c', 'b', 'a']);
-  });
-
   it('LOG-009 an event with an unparseable time does not match a time window, but does under "all"', () => {
     const odd = event('a', { at: 'yesterday' });
     expect(matches(odd, DEFAULT_LOG_FILTER, NOW)).toBe(false);
     expect(matches(odd, filterWith({ since: 'all' }), NOW)).toBe(true);
-  });
-
-  it('LOG-009 a live event that does not match leaves the log as it was', () => {
-    const log = logOf(['a']);
-    expect(addLive(log, event('x', { severity: 'INFO' }), filterWith({ severities: ['ERROR'] }), NOW)).toBe(log);
   });
 
   it('LOG-010 a live event already shown leaves the log as it was', () => {

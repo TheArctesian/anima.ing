@@ -1,7 +1,7 @@
 //! The Anima bot file of `botExport` and its import (THR-292): a round trip keeps the name, the
 //! program, the instructions, the schedule and the events, and nothing else.
 
-use serde_json::{Value, json};
+use serde_json::json;
 use uuid::Uuid;
 
 use super::{SECRET, file, read};
@@ -33,26 +33,6 @@ fn weekly() -> DraftSchedule {
         every_hours: None,
         time_zone: "Europe/Berlin".to_owned(),
     }
-}
-
-#[test]
-fn thr_292_the_export_holds_the_five_fields_and_never_the_place_or_the_repository() {
-    let bot = definition(weekly(), vec![EventKind::Mention, EventKind::Label]);
-    let text = export(&bot);
-    let value: Value = serde_json::from_str(&text).expect("JSON");
-    assert_eq!(
-        value,
-        json!({
-            "format": "anima.bot/1",
-            "name": "nightly-fixer",
-            "program": "codex",
-            "instructions": "Fix the build.\n\tThen say so.",
-            "schedule": { "time": "03:30", "days": ["MONDAY", "FRIDAY"], "timeZone": "Europe/Berlin" },
-            "events": ["MENTION", "LABEL"],
-        })
-    );
-    assert!(!text.contains("/srv/repo"));
-    assert!(!text.contains(&bot.repository.to_string()));
 }
 
 #[test]

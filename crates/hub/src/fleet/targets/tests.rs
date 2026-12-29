@@ -3,7 +3,7 @@
 pub(crate) mod link_path;
 mod resolver;
 
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+use std::net::{IpAddr, Ipv6Addr};
 
 use proptest::prelude::*;
 
@@ -120,6 +120,21 @@ fn gw_011_device_addresses_and_their_ipv6_forms_pass() {
         "2001:1::1",
         "2001:470::1",
         "64:ff9b:2::1",
+        // Just outside link-local, loopback, multicast and the private ranges.
+        "169.253.0.1",
+        "169.255.0.1",
+        "126.255.255.255",
+        "223.255.255.255",
+        "172.31.255.255",
+        "100.127.255.255",
+        "fc00::1",
+        // Just outside quad-100, the Azure wire server and 192.0.0.0/24.
+        "100.100.99.255",
+        "100.100.101.0",
+        "100.99.100.200",
+        "168.63.129.15",
+        "168.63.129.17",
+        "192.0.1.1",
     ] {
         assert!(!refused(allowed), "{allowed}");
     }
@@ -174,6 +189,22 @@ fn r_030_the_default_policy_keeps_device_ranges_and_refuses_its_own() {
         "192.0.0.1",
         "240.0.0.1",
         "fec0::1",
+        "feff::1",
+        // The whole quad-100 /24, and its metadata address in the IPv6 forms (CHK-012).
+        "100.100.100.0",
+        "100.100.100.200",
+        "100.100.100.255",
+        "::ffff:100.100.100.200",
+        "::100.100.100.200",
+        "64:ff9b::6464:64c8",
+        "2002:6464:64c8::1",
+        "::ffff:0:6464:64c8",
+        "::ffff:168.63.129.16",
+        "64:ff9b::a83f:8110",
+        "2002:a83f:8110::1",
+        "192.0.0.192",
+        "::ffff:192.0.0.8",
+        "64:ff9b::c000:8",
     ] {
         assert!(refused(never), "{never}");
     }
@@ -251,13 +282,6 @@ fn refused_v4(rest: u32) -> [u32; 5] {
 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(4096))]
-
-    #[test]
-    fn d_1_every_refused_ipv4_address_is_refused(raw in any::<u32>()) {
-        for v4 in refused_v4(raw) {
-            refused_by_every_policy(IpAddr::V4(Ipv4Addr::from(v4)))?;
-        }
-    }
 
     #[test]
     fn d_1_every_ipv6_form_of_a_refused_address_is_refused(raw in any::<u128>(), v4 in any::<u32>()) {

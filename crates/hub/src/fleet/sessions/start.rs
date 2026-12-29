@@ -74,7 +74,7 @@ const MAX_TIMEZONE_BYTES: usize = 64;
 
 /// Never a refusal: anything else is dropped so the tunnel uses UTC, and a ticket never holds
 /// arbitrary client text (K4 §3, R-032 E-6).
-pub(super) fn held_timezone(requested: Option<String>) -> Option<String> {
+fn held_timezone(requested: Option<String>) -> Option<String> {
     requested.filter(|zone| zone.len() <= MAX_TIMEZONE_BYTES && guac_protocol::is_zone_name(zone))
 }
 

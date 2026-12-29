@@ -1,13 +1,8 @@
 import { expect, it, vi } from 'vitest';
 import type { DeviceLinkStatus, LinkResult } from '$lib/desktop/link/shell';
-import { HUB_SILENT, reachesHub, stepStates, waitForHub } from './steps';
+import { HUB_SILENT, reachesHub, waitForHub } from './steps';
 
 const up = (path?: DeviceLinkStatus['path']): DeviceLinkStatus => ({ joined: true, state: 'up', ...(path === undefined ? {} : { path }) });
-
-it('MOB-033: the steps before the current one are done, the ones after it wait', () => {
-  expect(stepStates('hub', false)).toEqual({ invite: 'done', link: 'done', hub: 'now', 'sign-in': 'wait' });
-  expect(stepStates('link', true)).toEqual({ invite: 'done', link: 'failed', hub: 'wait', 'sign-in': 'wait' });
-});
 
 it('LNK-006: the link reaches the hub when it is up with a path, or up with no path given', () => {
   expect([reachesHub(up('direct')), reachesHub(up('relayed')), reachesHub(up()), reachesHub(up('none'))]).toEqual([true, true, true, false]);

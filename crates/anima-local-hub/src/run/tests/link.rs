@@ -19,12 +19,22 @@ fn link_of(rig: &Rig) -> Option<LinkState> {
 async fn f_6_a_link_that_ends_is_started_again_alone_with_longer_pauses_and_the_hub_stays_ready() {
     let rig = rig();
     rig.set("link-ends", "");
+    let started = std::cell::Cell::new(None::<Instant>);
 
     let ended = rig
-        .run_until(|rig| rig.count(LINK_START) >= 4)
+        .run_until(|rig| {
+            let starts = rig.count(LINK_START);
+            if starts == 1 && started.get().is_none() {
+                started.set(Some(Instant::now()));
+            }
+            starts >= 4
+        })
         .await
         .unwrap();
 
+    // 100 ms, then 200 ms, then 400 ms (the longest) between the four starts.
+    let took = started.get().unwrap().elapsed();
+    assert!(took >= Duration::from_millis(600), "{took:?}");
     assert_eq!(ended, Ended::Asked);
     let events = rig.events();
     let link_starts = events.iter().position(|line| line == LINK_START).unwrap();
@@ -41,42 +51,6 @@ async fn f_6_a_link_that_ends_is_started_again_alone_with_longer_pauses_and_the_
     let log = fs::read_to_string(rig.plan.folders.logs().join("anima-link.log")).unwrap();
     assert!(log.contains("the relay cannot be reached"), "{log}");
     assert!(log.contains("anima-link is down; next start in"), "{log}");
-}
-
-#[tokio::test]
-async fn f_6_the_pauses_between_starts_of_the_link_grow() {
-    let rig = rig();
-    rig.set("link-ends", "");
-    let started = std::cell::Cell::new(None::<Instant>);
-
-    rig.run_until(|rig| {
-        let starts = rig.count(LINK_START);
-        if starts == 1 && started.get().is_none() {
-            started.set(Some(Instant::now()));
-        }
-        starts >= 4
-    })
-    .await
-    .unwrap();
-
-    // 100 ms, then 200 ms, then 400 ms (the longest) between the four starts.
-    let took = started.get().unwrap().elapsed();
-    assert!(took >= Duration::from_millis(600), "{took:?}");
-}
-
-#[tokio::test]
-async fn f_6_the_state_tells_that_the_link_is_down_while_the_hub_is_ready() {
-    let mut rig = rig();
-    rig.set("link-ends", "");
-    rig.plan.limits.link_backoff.first = Duration::from_secs(60);
-
-    let ended = rig
-        .run_until(|rig| link_of(rig) == Some(link_state(Link::Down)))
-        .await
-        .unwrap();
-
-    assert_eq!(ended, Ended::Asked);
-    assert_eq!(rig.count(LINK_START), 1);
 }
 
 #[tokio::test]

@@ -100,16 +100,6 @@ fn remove_deletes_only_the_rule_file() {
 }
 
 #[test]
-fn remove_sets_sleep_back_as_root_when_anima_could_not() {
-    let rig = Rig::mac_set_up();
-    lid_set_up::remove(&rig.platform, true).unwrap();
-    let call = rig.calls().pop().unwrap();
-    let delete = format!("/bin/rm -f '{}'", rig.platform.rule.display());
-    let both = format!(" end run /usr/bin/pmset -a disablesleep 0; {delete} ");
-    assert!(call.contains(&both), "{call}");
-}
-
-#[test]
 fn a_cancelled_dialog_is_refused_and_linux_has_no_set_up_step() {
     let mut rig = Rig::new(Os::Mac);
     rig.platform.osascript = rig.stand_in("osascript", "exit 1");

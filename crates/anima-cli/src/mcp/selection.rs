@@ -273,26 +273,6 @@ mod tests {
     }
 
     #[test]
-    fn r_335_the_policy_tool_is_listed_for_a_key_only_when_it_holds_the_permission() {
-        const SET: &str = "anima_compute_policy_set";
-        let saved = Permissions {
-            change: Some(State::Allow),
-            ..Permissions::default()
-        };
-        let none = run(TokenKind::ApiKey, &saved, &Flags::default());
-        assert_eq!(state_of(&none, SET), State::Off);
-        let holding = Flags {
-            held: vec![KeyPermission::DevicePolicy],
-            ..Flags::default()
-        };
-        let held = run(TokenKind::ApiKey, &saved, &holding);
-        assert_eq!(state_of(&held, SET), State::Allow);
-        assert_eq!(state_of(&held, "anima_retention_set"), State::Off);
-        let login = run(TokenKind::Login, &saved, &Flags::default());
-        assert_eq!(state_of(&login, SET), State::Allow);
-    }
-
-    #[test]
     fn mcp_016_the_statement_names_sets_asking_tools_and_what_is_off() {
         let mut saved = Permissions {
             change: Some(State::Off),

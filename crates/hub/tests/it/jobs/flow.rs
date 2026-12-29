@@ -152,7 +152,8 @@ async fn k10_7_a_runner_whose_machine_went_silent_fails_and_is_not_given_again(p
     jobs::end_lost(work.queue(), work.now()).await.unwrap();
 
     let (failed, _) = work.job(queued.id).await;
-    assert_eq!(failed.state, State::Failed);
+    assert_eq!((failed.state, failed.lost), (State::Failed, 0));
+    assert!(failed.reason.unwrap().contains("one attempt"));
     let (status, _) = work.claim(&token, &claim_of(PVE_01, &json!([]))).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
 }

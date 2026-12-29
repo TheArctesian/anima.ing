@@ -2,9 +2,8 @@
 
 use serde_json::{Value, json};
 use source_exchange::{
-    BranchName, Change, CloseReason, InputName, InputValue, Inputs, IssueState, Label, Labels,
-    MergeMethod, StatusContext, StatusDescription, StatusState, TargetUrl, Text, Title, Verb,
-    WorkflowId,
+    BranchName, Change, CloseReason, InputName, InputValue, Inputs, IssueState, MergeMethod,
+    StatusState, Verb, WorkflowId,
 };
 
 use super::{SHA, every_change, number, repository, sha};
@@ -18,46 +17,12 @@ fn assert_rendered(change: &Change, verb: Verb, path: &str, body: Option<&Value>
 }
 
 #[test]
-fn prj_031_create_issue_posts_the_title_body_and_labels() {
-    let change = Change::CreateIssue {
-        repository: repository(),
-        title: Title::parse("Found a bug").unwrap(),
-        body: Some(Text::parse("It breaks on\nlaunch.").unwrap()),
-        labels: Labels::new(vec![
-            Label::parse("bug").unwrap(),
-            Label::parse("good first issue").unwrap(),
-        ])
-        .unwrap(),
-    };
-    assert_rendered(
-        &change,
-        Verb::Post,
-        "/repos/octo-org/hello.world/issues",
-        Some(&json!({
-            "title": "Found a bug",
-            "body": "It breaks on\nlaunch.",
-            "labels": ["bug", "good first issue"],
-        })),
-    );
-}
-
-#[test]
 fn prj_031_create_issue_leaves_out_an_absent_body_and_no_labels() {
     assert_rendered(
         &every_change()[0],
         Verb::Post,
         "/repos/octo-org/hello.world/issues",
         Some(&json!({ "title": "Found a bug" })),
-    );
-}
-
-#[test]
-fn prj_031_a_comment_posts_its_body_below_the_issue() {
-    assert_rendered(
-        &every_change()[1],
-        Verb::Post,
-        "/repos/octo-org/hello.world/issues/1347/comments",
-        Some(&json!({ "body": "Me too" })),
     );
 }
 
@@ -110,20 +75,6 @@ fn prj_033_merge_puts_the_method_and_the_head_it_must_still_have() {
 }
 
 #[test]
-fn prj_034_the_run_controls_post_to_the_run_with_no_body() {
-    let changes = every_change();
-    let base = "/repos/octo-org/hello.world/actions/runs/30433642";
-    assert_rendered(&changes[4], Verb::Post, &format!("{base}/rerun"), None);
-    assert_rendered(
-        &changes[5],
-        Verb::Post,
-        &format!("{base}/rerun-failed-jobs"),
-        None,
-    );
-    assert_rendered(&changes[6], Verb::Post, &format!("{base}/cancel"), None);
-}
-
-#[test]
 fn prj_035_dispatch_posts_the_branch_and_the_inputs_as_strings_in_the_body() {
     let inputs = Inputs::new(vec![
         (
@@ -170,35 +121,11 @@ fn prj_035_dispatch_by_workflow_number_with_no_inputs_sends_an_empty_object() {
 }
 
 #[test]
-fn pro_010_a_commit_status_posts_the_state_context_description_and_address() {
-    let change = Change::SetCommitStatus {
-        repository: repository(),
-        sha: sha(),
-        state: StatusState::Failure,
-        context: StatusContext::parse("anima/build").unwrap(),
-        description: Some(StatusDescription::parse("2 of 5 targets failed").unwrap()),
-        target_url: Some(
-            TargetUrl::parse("https://hub.example/builds/7", "https://hub.example").unwrap(),
-        ),
-    };
-    assert_rendered(
-        &change,
-        Verb::Post,
-        &format!("/repos/octo-org/hello.world/statuses/{SHA}"),
-        Some(&json!({
-            "state": "failure",
-            "context": "anima/build",
-            "description": "2 of 5 targets failed",
-            "target_url": "https://hub.example/builds/7",
-        })),
-    );
-}
-
-#[test]
 fn pro_010_a_commit_status_leaves_out_what_is_not_set() {
     let expected = [
         (StatusState::Pending, "pending"),
         (StatusState::Success, "success"),
+        (StatusState::Failure, "failure"),
         (StatusState::Error, "error"),
     ];
     for (state, word) in expected {

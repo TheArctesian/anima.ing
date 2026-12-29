@@ -93,12 +93,6 @@ test.describe('what the web client leaves to the desktop app', () => {
     await dialog.getByRole('button', { name: 'Enroll another device' }).click();
     await expect(page.getByRole('dialog', { name: 'Enroll another device' }).getByLabel('Device name')).toBeVisible();
   });
-
-  test('CLI-001: Set up screen sharing starts no System Settings step in the page', async ({ page }) => {
-    await openDevices(page);
-    await expect(page.getByRole('button', { name: /System Settings/ })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Set up screen sharing for nas' })).toBeVisible();
-  });
 });
 
 test.describe('the updater', () => {

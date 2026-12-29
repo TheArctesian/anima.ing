@@ -81,29 +81,6 @@ async fn met_007_an_integrated_gpu_gives_no_vram_reading_not_zero(pool: PgPool) 
     migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
-async fn met_007_a_gpu_with_vram_but_no_sample_gives_no_vram_reading(pool: PgPool) {
-    let now = day_at(&pool, 1, "12:34:30").await;
-    store_gpus(&pool, [true, true]).await;
-    let at = now - TimeDelta::seconds(20);
-    write(
-        &pool,
-        device(PVE_01),
-        at,
-        &[(MetricKind::CpuPercent, "", 5.0)],
-    )
-    .await;
-    write_gpu(&pool, at, &[(MetricKind::GpuPercent, 0, 90.0)]).await;
-
-    let found = readings(&pool, &[device(PVE_01)], now).await.unwrap();
-
-    let card = &found[&device(PVE_01)];
-    assert_eq!((card.vram_percent, &card.vram_gpu), (None, &None));
-}
-
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../tests/fixtures", scripts("devices"))
-)]
 async fn d_8_a_vram_sample_older_than_the_window_gives_no_vram_reading(pool: PgPool) {
     let now = day_at(&pool, 1, "12:34:30").await;
     store_gpus(&pool, [true, true]).await;
@@ -114,6 +91,12 @@ async fn d_8_a_vram_sample_older_than_the_window_gives_no_vram_reading(pool: PgP
         pve,
         now - TimeDelta::seconds(10),
         &[(MetricKind::CpuPercent, "", 3.0)],
+    )
+    .await;
+    write_gpu(
+        &pool,
+        now - TimeDelta::seconds(10),
+        &[(MetricKind::GpuPercent, 0, 90.0)],
     )
     .await;
 

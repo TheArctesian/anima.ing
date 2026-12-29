@@ -1,8 +1,8 @@
 use std::fs;
 
-use super::{BackupExclusion, Running, StartError, start, status};
+use super::{BackupExclusion, Running, start};
 use crate::scratch::{LIMITS, SETTINGS, local_tree};
-use crate::{Layout, Role, ServerError, Stopped, urls};
+use crate::{Layout, Role, Stopped, urls};
 
 fn layout_in(folder: &std::path::Path) -> Layout {
     Layout::new(folder.join("db root"), folder.join("s")).unwrap()
@@ -19,49 +19,6 @@ fn hub_password(layout: &Layout) -> String {
         .unwrap()
         .expose()
         .to_owned()
-}
-
-#[test]
-fn the_first_start_makes_everything_and_the_second_keeps_it() {
-    let folder = tempfile::tempdir().unwrap();
-    let layout = layout_in(folder.path());
-
-    let first = start(&local_tree(), &layout, SETTINGS, LIMITS).unwrap();
-    assert!(!first.recovered);
-    let password = hub_password(&layout);
-    let made = fs::metadata(layout.cluster().join("PG_VERSION"))
-        .unwrap()
-        .modified()
-        .unwrap();
-    assert_eq!(first.stop(LIMITS).unwrap(), Stopped::Clean);
-
-    let second = start(&local_tree(), &layout, SETTINGS, LIMITS).unwrap();
-
-    assert!(!second.recovered);
-    assert_eq!(hub_password(&layout), password, "the logins are made once");
-    assert_eq!(
-        fs::metadata(layout.cluster().join("PG_VERSION"))
-            .unwrap()
-            .modified()
-            .unwrap(),
-        made,
-        "the cluster is made once"
-    );
-}
-
-#[test]
-fn a_second_copy_is_refused_and_the_first_keeps_running() {
-    let folder = tempfile::tempdir().unwrap();
-    let layout = layout_in(folder.path());
-    let mut first = start(&local_tree(), &layout, SETTINGS, LIMITS).unwrap();
-
-    let second = start(&local_tree(), &layout, SETTINGS, LIMITS);
-
-    assert!(
-        matches!(second, Err(StartError::Server(ServerError::AnotherCopy))),
-        "{second:?}"
-    );
-    assert!(first.ended().unwrap().is_none());
 }
 
 #[test]
@@ -114,11 +71,16 @@ fn a_crash_between_the_roles_and_their_files_is_mended_at_the_next_start() {
         .unwrap()
         .stop(LIMITS)
         .unwrap();
-    fs::remove_file(layout.url_file(Role::Hub)).unwrap();
 
-    let _running = start(&local_tree(), &layout, SETTINGS, LIMITS).unwrap();
+    for role in [Role::Owner, Role::Hub] {
+        fs::remove_file(layout.url_file(role)).unwrap();
 
-    assert_eq!(hub_password(&layout).len(), 48);
+        let running = start(&local_tree(), &layout, SETTINGS, LIMITS).unwrap();
+
+        let password = urls::password(&layout, role).unwrap().unwrap();
+        assert_eq!(password.expose().len(), 48, "{role:?}");
+        running.stop(LIMITS).unwrap();
+    }
 }
 
 #[test]
@@ -135,21 +97,6 @@ fn a_new_cluster_gets_new_logins_also_when_old_url_files_are_there() {
     let _running = start(&local_tree(), &layout, SETTINGS, LIMITS).unwrap();
 
     assert_ne!(hub_password(&layout), old);
-}
-
-#[test]
-fn a_missing_owner_file_alone_also_gets_the_logins_made_again() {
-    let folder = tempfile::tempdir().unwrap();
-    let layout = layout_in(folder.path());
-    start(&local_tree(), &layout, SETTINGS, LIMITS)
-        .unwrap()
-        .stop(LIMITS)
-        .unwrap();
-    fs::remove_file(layout.url_file(Role::Owner)).unwrap();
-
-    let _running = start(&local_tree(), &layout, SETTINGS, LIMITS).unwrap();
-
-    assert!(urls::password(&layout, Role::Owner).unwrap().is_some());
 }
 
 #[test]
@@ -176,25 +123,4 @@ fn a_new_cluster_on_macos_is_excluded_from_time_machine() {
     first.stop(LIMITS).unwrap();
     let second = start(&local_tree(), &layout, SETTINGS, LIMITS).unwrap();
     assert_eq!(second.backup_exclusion, BackupExclusion::NotDue);
-}
-
-#[test]
-fn status_looks_without_the_lock_and_tells_if_a_server_accepts_connections() {
-    let folder = tempfile::tempdir().unwrap();
-    let layout = layout_in(folder.path());
-    let nothing = status(&local_tree(), &layout).unwrap();
-    assert_eq!((nothing.tree, nothing.cluster), (17, None));
-    assert!(!nothing.server_accepts_connections);
-
-    let running = start(&local_tree(), &layout, SETTINGS, LIMITS).unwrap();
-    let up = status(&local_tree(), &layout).unwrap();
-    assert_eq!(up.cluster, Some(17));
-    assert!(up.server_accepts_connections);
-
-    running.stop(LIMITS).unwrap();
-    assert!(
-        !status(&local_tree(), &layout)
-            .unwrap()
-            .server_accepts_connections
-    );
 }

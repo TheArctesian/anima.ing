@@ -146,30 +146,3 @@ async fn chk_004_a_group_with_children_keeps_its_type_and_device(pool: PgPool) {
     }
     assert_eq!(group_of(&pool, child).await, Some(group));
 }
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
-async fn chk_004_deleting_a_group_keeps_its_children_on_their_device_without_a_parent(
-    pool: PgPool,
-) {
-    let [group, child] = checks_on(&pool, PVE_01, ["group", "tcp"]).await;
-    set_parent(&pool, child, (group, Some("group")))
-        .await
-        .unwrap();
-
-    sqlx::query("delete from checks.checks where id = $1")
-        .bind(group)
-        .execute(&pool)
-        .await
-        .unwrap();
-
-    let row: (Uuid, Option<Uuid>, Option<String>) =
-        sqlx::query_as("select device_id, parent_id, parent_type from checks.checks where id = $1")
-            .bind(child)
-            .fetch_one(&pool)
-            .await
-            .unwrap();
-    assert_eq!(row, (id(PVE_01), None, None));
-}

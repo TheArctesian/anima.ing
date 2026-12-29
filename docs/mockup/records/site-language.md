@@ -101,3 +101,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `c1c44664b72d3c6b8ff732ba4dad65e6ba5b9e45` (2026-12-28, IT-3), by source, after a merge of `dev`. The files that changed after the line above are those of this branch, compared in its own lines above. `dev` changed none of them, and the screens that it changed have their own lines.
 
 - Compared: `65305319bce8f4bef10c9ef6a3bc7382d5170584` (2026-12-29, HM-T70), by source. The change is in the dialog that opens after "Enroll another device": a choice between the app and the command line, drawn in [computer-install](../computer-install/index.html). This mockup does not draw that dialog, and the page around it is the same.
+
+- Compared: `803236e41512ae91d04ee955816a45801fc6d330` (2026-12-29, H229). Compared the pinned device identity and Overview tabs on desktop and the offset focus outline. The review link receives Tab focus and Enter moves the indication to the centered Work heading. The specimen lacks this fragment.

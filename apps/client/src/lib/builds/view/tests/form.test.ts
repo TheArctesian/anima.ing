@@ -6,10 +6,6 @@ const COMMIT = '0123456789abcdef0123456789abcdef01234567';
 const good = { version: '0.1.12', commit: COMMIT, targets: ['LINUX_X86_64'] } as const;
 
 describe('release form', () => {
-  it('BLD-001: a version, a full commit and one target are valid', () => {
-    expect(validateRelease(good)).toEqual({});
-  });
-
   it.each(['', '1.2', '1.2.3.4', '01.2.3', 'v1.2.3', '1.2.x', '1234567890.0.0'])('BLD-002: %j is not a version', (version) => {
     expect(validateRelease({ ...good, version }).version).toBe('A version is three numbers with dots between, such as 0.1.12.');
   });

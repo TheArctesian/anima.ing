@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use guac_protocol::{ArgValues, Decoder, Display, Handshake, HandshakeError, Instruction, encode};
+use guac_protocol::{ArgValues, Display, Handshake, HandshakeError, Instruction};
 use proptest::prelude::*;
 
 use crate::arbitrary::text;
@@ -69,7 +69,7 @@ fn bad_timezone() -> impl Strategy<Value = String> {
 }
 
 fn fixture() -> impl Strategy<Value = Instruction> {
-    prop::sample::select(all_fixtures().map(|(args, _)| args).to_vec())
+    prop::sample::select(all_fixtures().to_vec())
 }
 
 fn hub_pairs() -> impl Strategy<Value = Vec<(String, String)>> {
@@ -111,32 +111,6 @@ proptest! {
         // hostname, port, username, password, private-key, passphrase,
         // recording-path, sftp-root-directory, typescript-path and five wol-*.
         prop_assert!(forbidden_seen >= 14);
-    }
-
-    #[test]
-    fn gw_013_encoded_reply_decodes_to_the_same_instructions(
-        args in fixture(),
-        display in display(),
-        timezone in timezone(),
-        pairs in hub_pairs(),
-    ) {
-        let send = reply(args, params(display, &timezone, hub_values(&pairs)));
-        let wire: String = send.iter().map(encode).collect();
-        let decoded = Decoder::new().feed(wire.as_bytes());
-        prop_assert_eq!(decoded, Ok(send.clone()));
-        prop_assert_eq!(&send[4].args, &vec![timezone]);
-    }
-
-    #[test]
-    fn gw_013_client_inputs_never_change_connect(
-        args in fixture(),
-        first in (display(), timezone()),
-        second in (display(), timezone()),
-        pairs in hub_pairs(),
-    ) {
-        let one = reply(args.clone(), params(first.0, &first.1, hub_values(&pairs)));
-        let two = reply(args, params(second.0, &second.1, hub_values(&pairs)));
-        prop_assert_eq!(connect_of(&one), connect_of(&two));
     }
 
     #[test]

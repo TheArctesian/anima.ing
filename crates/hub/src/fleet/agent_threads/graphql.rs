@@ -15,11 +15,12 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use super::{
+    arrivals::{Arrivals, Follower},
     model::{Entry, Filter, Question, Summary},
     store,
 };
 use crate::{
-    api_errors::{FieldError, internal, invalid, pool},
+    api_errors::{FieldError, internal, invalid, pool, schema_dependency},
     fleet::access::{Authenticated, person_only},
     paging::PageEnd,
 };
@@ -171,24 +172,42 @@ impl Subscription {
         let id = id.parse().map_err(|_| bad("id"))?;
         let sequence = sequence(&after_sequence).ok_or_else(|| bad("afterSequence"))?;
         Ok(stream::unfold(
-            Some((pool(ctx)?.clone(), id, sequence, VecDeque::new())),
+            Some(Position {
+                pool: pool(ctx)?.clone(),
+                id,
+                sequence,
+                pending: VecDeque::new(),
+                // Followed before the first read, so an entry committed after that read wakes it.
+                follower: schema_dependency::<Arrivals>(ctx)?.follow(id),
+            }),
             next,
         ))
     }
 }
 
-type Position = (PgPool, Uuid, i64, VecDeque<Entry>);
+/// The longest time between two reads of a followed thread: a wake-up can be lost.
+const READ_AGAIN: Duration = Duration::from_millis(500);
+
+/// The place of one subscription in its thread.
+struct Position {
+    pool: PgPool,
+    id: Uuid,
+    sequence: i64,
+    pending: VecDeque<Entry>,
+    follower: Follower,
+}
 
 async fn next(position: Option<Position>) -> Option<(Result<AgentThreadEntry>, Option<Position>)> {
-    let (pool, id, mut sequence, mut pending) = position?;
+    let mut place = position?;
     loop {
-        if let Some(entry) = pending.pop_front() {
-            sequence = entry.sequence;
-            return Some((Ok(entry.into()), Some((pool, id, sequence, pending))));
+        if let Some(entry) = place.pending.pop_front() {
+            place.sequence = entry.sequence;
+            return Some((Ok(entry.into()), Some(place)));
         }
-        match store::entries(&pool, id, sequence).await {
-            Ok(rows) if rows.is_empty() => tokio::time::sleep(Duration::from_millis(500)).await,
-            Ok(rows) => pending = rows.into(),
+        place.follower.catch_up();
+        match store::entries(&place.pool, place.id, place.sequence).await {
+            Ok(rows) if rows.is_empty() => place.follower.wait(READ_AGAIN).await,
+            Ok(rows) => place.pending = rows.into(),
             Err(error) => return Some((Err(internal(error)), None)),
         }
     }

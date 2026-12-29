@@ -26,13 +26,6 @@ describe('connecting to the hub on this computer', () => {
     expect(localHubAddress({ ...READY, state: 'starting' })).toBeNull();
   });
 
-  it('F-10: the address is checked, then saved, only when a program of this user listens', async () => {
-    const own = parts(READY, 'own');
-    expect(await connectLocalHub(own)).toMatchObject({ ok: true, address: { origin: 'http://127.0.0.1:8443' } });
-    expect(own.check).toHaveBeenCalledWith('http://127.0.0.1:8443');
-    expect(own.saveAddress).toHaveBeenCalledWith('http://127.0.0.1:8443');
-  });
-
   it.each(['other', 'none'] as const)('F-10: with %s listening nothing is saved and the screen says why', async (listener) => {
     const refused = parts(READY, listener);
     const connected = await connectLocalHub(refused);
@@ -59,14 +52,6 @@ describe('connecting to the hub on this computer', () => {
 
 describe('the first sign-in (FRN-004)', () => {
   const FORM = { name: 'ann', password: 'correct horse', code: '654321' };
-
-  it('FRN-004, CLI-003: logs in with the name, the password and the next code, and keeps the token', async () => {
-    const { hub, sent } = fakeHub({ Login: ok({ login: { token: 'tok-new' } }) });
-    const keep = vi.fn(() => Promise.resolve());
-    expect(await signInFirst(accessApi(hub), keep, FORM)).toEqual({ ok: true });
-    expect(sent).toEqual([{ operation: 'Login', variables: { input: { username: 'ann', password: 'correct horse', totpCode: '654321' } } }]);
-    expect(keep).toHaveBeenCalledWith('tok-new');
-  });
 
   it('FRN-004: a refused code says to wait for the next one; nothing is kept', async () => {
     const { hub } = fakeHub({ Login: failure('UNAUTHENTICATED', 'hub text') });

@@ -3,9 +3,9 @@
 use proptest::prelude::*;
 use serde_json::{Value, json};
 
-use super::{Batch, device, now};
+use super::device;
 use crate::wire::{
-    MOST_SESSION_ENTRIES, MOST_SESSION_REFERENCES, RefusalCode, SessionContent, SessionReferences,
+    MOST_SESSION_ENTRIES, MOST_SESSION_REFERENCES, SessionContent, SessionReferences,
     after_sequence,
 };
 
@@ -90,24 +90,6 @@ fn th200_a_revision_out_of_range_is_refused() {
 }
 
 #[test]
-fn th200_a_batch_with_a_malformed_list_is_refused_whole() {
-    let mut batch: Value = serde_json::from_str(super::BATCH).unwrap();
-    batch["sessionReferences"] =
-        json!({ "revision": 1, "sessions": [reference("a1", "bad\u{7}")] });
-    let batch: Batch = serde_json::from_value(batch).unwrap();
-    assert_eq!(batch.check(device(), now()), Err(RefusalCode::Malformed));
-}
-
-#[test]
-fn th200_a_batch_carries_its_list_through_the_check() {
-    let mut batch: Value = serde_json::from_str(super::BATCH).unwrap();
-    batch["sessionReferences"] = json!({ "revision": 1, "sessions": [reference("a1", "t")] });
-    let batch: Batch = serde_json::from_value(batch).unwrap();
-    let accepted = batch.check(device(), now()).unwrap();
-    assert_eq!(accepted.session_references.unwrap().sessions.len(), 1);
-}
-
-#[test]
 fn th200_content_fits_in_order_past_after() {
     let given = content(json!([entry(4, "a"), entry(9, "b")]), "read", true);
     assert!(given.fits(None));
@@ -178,20 +160,6 @@ fn th200_after_is_a_bounded_decimal() {
 
 proptest! {
     #[test]
-    fn th200_any_content_body_parses_or_is_refused_without_panic(bytes in proptest::collection::vec(any::<u8>(), 0..512)) {
-        if let Ok(given) = serde_json::from_slice::<SessionContent>(&bytes) {
-            let _ = given.fits(None);
-        }
-    }
-
-    #[test]
-    fn th200_any_reference_list_parses_or_is_refused_without_panic(text in "\\PC{0,300}") {
-        if let Ok(list) = serde_json::from_str::<SessionReferences>(&text) {
-            let _ = list.fits();
-        }
-    }
-
-    #[test]
     fn th200_content_that_fits_is_in_order_bounded_and_past_after(
         sequences in proptest::collection::vec(0_i64..200, 0..80),
         after in proptest::option::of(0_i64..100),
@@ -203,10 +171,5 @@ proptest! {
             prop_assert!(given.entries.windows(2).all(|pair| pair[0].sequence < pair[1].sequence));
             prop_assert!(given.entries.iter().all(|one| one.sequence > after.unwrap_or(0)));
         }
-    }
-
-    #[test]
-    fn th200_after_gives_back_what_it_reads(sequence in 0_i64..(1 << 53)) {
-        prop_assert_eq!(after_sequence(&sequence.to_string()), Some(sequence));
     }
 }

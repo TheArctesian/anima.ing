@@ -5,11 +5,7 @@ import { APPLE, CPU_ONLY, INTEGRATED, NVIDIA, point, TWO_GPUS, series } from './
 const keys = (charts: ReturnType<typeof chartsOf>) => charts.map((chart) => chart.key);
 
 describe('chartsOf', () => {
-  it('MET-003: a CPU-only device has CPU and memory charts and nothing else', () => {
-    expect(keys(chartsOf(CPU_ONLY, []))).toEqual(['cpu', 'memory']);
-  });
-
-  it('D-4: lists CPU, memory, mounts, network, load, then GPUs, without uptime', () => {
+  it('D-4, MET-007: lists CPU, memory, mounts, network, load, then GPUs, without uptime and without VRAM for a GPU that has none of its own', () => {
     expect(keys(chartsOf(TWO_GPUS, [NVIDIA, INTEGRATED]))).toEqual([
       'cpu',
       'memory',
@@ -40,12 +36,6 @@ describe('chartsOf', () => {
     expect(network?.format(1024)).toBe('1.0 KiB/s');
     expect(load?.series.map((line) => line.label)).toEqual(['1 min', '5 min', '15 min']);
     expect(load?.series.map((line) => line.colour)).toEqual([1, 2, 3]);
-  });
-
-  it('MET-007: no VRAM chart for a GPU without its own memory, even when a series arrives', () => {
-    const charts = chartsOf(TWO_GPUS, [NVIDIA, INTEGRATED]);
-    expect(keys(charts)).not.toContain('gpu:1:vram');
-    expect(keys(charts)).toContain('gpu:0:vram');
   });
 
   it('MET-009: GPU charts are titled with index, name and what they show', () => {

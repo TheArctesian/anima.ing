@@ -99,11 +99,15 @@ describe.skipIf(process.platform === "win32")("restore-check.sh arguments (DB-00
 });
 
 describe.skipIf(process.platform === "win32")("restore-check.sh privileges (LOG-006)", () => {
-  const cases = ["event_log", "audit_log"].flatMap((table) =>
-    ["select", "insert", "update", "delete", "truncate"].map((privilege) => [table, privilege] as const),
-  );
-
-  test.each(cases)("LOG-006: a dump where %s has the wrong %s privilege fails", async (table, privilege) => {
+  // One query checks both logs, so one event_log row is enough to show that it reads that table.
+  test.each([
+    ["event_log", "select"],
+    ["audit_log", "select"],
+    ["audit_log", "insert"],
+    ["audit_log", "update"],
+    ["audit_log", "delete"],
+    ["audit_log", "truncate"],
+  ])("LOG-006: a dump where %s has the wrong %s privilege fails", async (table, privilege) => {
     const kept = privilege === "select" || privilege === "insert";
     await owner(kept ? `revoke ${privilege} on events.${table} from anima_runtime` : `grant ${privilege} on events.${table} to anima_runtime`);
     const result = await run(RESTORE_CHECK, [await backUp()]);

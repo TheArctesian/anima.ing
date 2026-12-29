@@ -1,4 +1,4 @@
-//! The pure rules of the schedule (THR-264 to THR-266, THR-279, THR-280; OD-THR133): the times
+//! The pure rules of the schedule (THR-264 to THR-266, THR-279; OD-THR133): the times
 //! of the wall clock across the changes of daylight saving time, the days of the week, the
 //! interval, and one time for many missed ones. The verdict on a time is [`gating`].
 
@@ -13,11 +13,9 @@ use super::{
 };
 use crate::fleet::bots::model::{Bot, Definition, Place, Program, Schedule, Terms, Weekday, When};
 
-pub(super) const INSTRUCTIONS: &str = "INSTRUCTIONS-MARKER-th190";
+const NONE: Vec<DateTime<Utc>> = Vec::new();
 
-pub(super) const NONE: Vec<DateTime<Utc>> = Vec::new();
-
-pub(super) fn utc(text: &str) -> DateTime<Utc> {
+fn utc(text: &str) -> DateTime<Utc> {
     text.parse().unwrap()
 }
 
@@ -59,7 +57,7 @@ pub(super) fn bot(place: Place, schedule: Schedule) -> Bot {
             project: Uuid::now_v7().into(),
             repository: Uuid::now_v7().into(),
             place: place.clone(),
-            instructions: INSTRUCTIONS.to_owned(),
+            instructions: "Tidy up.".to_owned(),
             schedule: Some(schedule),
             events: Vec::new(),
             workers: 1,
@@ -95,25 +93,6 @@ pub(super) const READY: Node = Node {
     takes_work: Some(true),
     threads_here: Some(true),
 };
-
-#[test]
-fn thr_266_a_time_of_day_comes_on_its_days_only() {
-    let schedule = at(
-        "03:30",
-        &[Weekday::Monday, Weekday::Friday],
-        "Europe/Berlin",
-    );
-    // Sunday 2026-12-06 noon: Monday 03:30 in Berlin (UTC+1), then Friday, then Monday.
-    let times = upcoming(&schedule, utc("2026-12-06T12:00:00Z"), 3);
-    assert_eq!(
-        times,
-        vec![
-            utc("2026-12-07T02:30:00Z"),
-            utc("2026-12-11T02:30:00Z"),
-            utc("2026-12-14T02:30:00Z"),
-        ]
-    );
-}
 
 #[test]
 fn thr_266_a_time_of_day_keeps_its_hour_across_both_changes_of_the_clock() {

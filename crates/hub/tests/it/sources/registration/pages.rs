@@ -143,6 +143,7 @@ async fn prj_041_the_confirm_page_is_the_same_with_or_without_an_attempt(pool: P
     assert_eq!(with.status, StatusCode::OK);
     assert_eq!(without.body, with.body);
     assert!(with.body.contains("action=\"/connect/github/open\""));
+    assert!(!with.body.contains("<script"));
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]

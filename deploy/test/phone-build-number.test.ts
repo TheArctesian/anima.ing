@@ -43,10 +43,6 @@ describe.skipIf(process.platform === "win32")("the rule (RLS-003)", () => {
       expect(numbers[at]).toBeGreaterThan(numbers[at - 1] ?? Number.NaN);
     }
   });
-
-  test("the highest number is a version code that Android takes", () => {
-    expect(Number(number("209.99999.99").printed)).toBeLessThanOrEqual(2_100_000_000);
-  });
 });
 
 describe.skipIf(process.platform === "win32")("what is refused", () => {

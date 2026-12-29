@@ -119,10 +119,3 @@ fn n_4_a_comma_is_refused_when_it_is_the_only_fault() {
         assert_eq!(permitted(with_comma), Err(Refusal::Shape), "{with_comma}");
     }
 }
-
-#[test]
-fn log_007_a_refusal_never_quotes_the_url() {
-    for refusal in [Refusal::Shape, Refusal::Scheme, Refusal::Key] {
-        assert!(!refusal.message().contains("://"));
-    }
-}

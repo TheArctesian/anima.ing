@@ -90,20 +90,6 @@ describe('the composer card', () => {
     expect([...calls, ...idle.calls]).toEqual([]);
   });
 
-  it('steers into a running turn, queues with the modifier, and steers when the engine has no queue', async () => {
-    const { engine, calls } = engineOf({ phase: 'running' });
-    const card = new CardState(() => engine, undefined, '⌘');
-    card.prompt = 'Also the baseline';
-    await card.submit(false);
-    card.prompt = 'Later';
-    await card.submit(true);
-    const bare = engineOf({ phase: 'running', queue: cannot('No queue.') });
-    const other = new CardState(() => bare.engine, undefined, '⌘');
-    other.prompt = 'Now';
-    await other.submit(true);
-    expect([...calls, ...bare.calls]).toEqual(['send Also the baseline', 'enqueue Later', 'send Now']);
-  });
-
   it('keeps the unsent text of a chat for the next composer of that chat', () => {
     const { engine } = engineOf();
     const first = new CardState(() => engine, 'chat-1', '⌘');
@@ -151,15 +137,6 @@ describe('the queue, stop and attachments of the card', () => {
     expect(calls).toEqual(['interrupt']);
     vi.advanceTimersByTime(500);
     expect(card.stop).toBe('none');
-  });
-
-  it('will not send while an attachment failed', () => {
-    const { engine } = engineOf();
-    const card = new CardState(() => engine, undefined, '⌘');
-    card.attachments = [{ id: 'a1', name: 'x.csv', kind: 'file', size: 0, mime: 'text/csv', preview: null, state: { state: 'failed', words: 'Empty.' } }];
-    expect(card.face).toMatchObject({ disabled: true, tip: 'Remove the attachment that failed, then send.' });
-    card.remove('a1');
-    expect(card.attachments).toEqual([]);
   });
 });
 

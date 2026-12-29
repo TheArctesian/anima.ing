@@ -35,14 +35,17 @@ describe("the gates workflow on the operator's Mac (R-805)", () => {
   });
 
   test("R-805 neither the gates nor a workflow that calls them has a pull request trigger", () => {
-    const callers = readdirSync(WORKFLOWS)
+    const files = readdirSync(WORKFLOWS)
       .filter((file) => /\.ya?ml$/.test(file))
-      .map((file) => [file, readFileSync(join(WORKFLOWS, file), "utf8")] as const)
-      .filter(([file, text]) => file === "gates.yml" || text.includes("uses: ./.github/workflows/gates.yml"));
-    expect(callers.length).toBeGreaterThan(1);
-    for (const [file, text] of callers) {
-      const triggers = Object.keys((Bun.YAML.parse(text) as Workflow).on);
-      expect(triggers.filter((trigger) => trigger.startsWith("pull_request")), file).toEqual([]);
+      .map((file) => [file, readFileSync(join(WORKFLOWS, file), "utf8")] as const);
+    // The nightly runs on the same Mac, so the rule holds for it and its callers too.
+    for (const called of ["gates.yml", "nightly.yml"]) {
+      const callers = files.filter(([file, text]) => file === called || text.includes(`uses: ./.github/workflows/${called}`));
+      expect(callers.length, called).toBeGreaterThan(1);
+      for (const [file, text] of callers) {
+        const triggers = Object.keys((Bun.YAML.parse(text) as Workflow).on);
+        expect(triggers.filter((trigger) => trigger.startsWith("pull_request")), file).toEqual([]);
+      }
     }
   });
 });
@@ -80,17 +83,5 @@ describe("disposable desktop builders (R-805, B8z)", () => {
     expect(release.jobs["linux"]?.["runs-on"]).toBe(guard + "LINUX_RELEASE_RUNNER == 'on' && " + linux + " || 'ubuntu-22.04' }}");
     expect(raw.match(/self-hosted/g)).toHaveLength(2);
     expect(NIGHTLY_RAW.match(/self-hosted/g)).toHaveLength(2);
-  });
-
-  test("R-805 no workflow that calls the nightly has a pull request trigger", () => {
-    const callers = readdirSync(WORKFLOWS)
-      .filter((file) => /\.ya?ml$/.test(file))
-      .map((file) => [file, readFileSync(join(WORKFLOWS, file), "utf8")] as const)
-      .filter(([, text]) => text.includes("uses: ./.github/workflows/nightly.yml"));
-    expect(callers.length).toBeGreaterThan(0);
-    for (const [file, text] of [["nightly.yml", NIGHTLY_RAW] as const, ...callers]) {
-      const triggers = Object.keys((Bun.YAML.parse(text) as Workflow).on);
-      expect(triggers.filter((trigger) => trigger.startsWith("pull_request")), file).toEqual([]);
-    }
   });
 });

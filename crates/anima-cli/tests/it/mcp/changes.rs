@@ -95,13 +95,15 @@ async fn mcp_007_check_delete_runs_only_with_the_exact_name_as_confirm() {
     hub.answer("CheckDelete", data(json!({ "deleteCheck": CHECK })));
     let desk = Desk::new();
     let mut session = writing(&hub, &desk).await;
-    let wrong = session
-        .call(
-            "anima_check_delete",
-            json!({ "check": CHECK, "confirm": "ssh port" }),
-        )
-        .await;
-    assert_eq!(wrong["isError"], true, "{wrong}");
+    for confirm in ["ssh port", "SSH"] {
+        let wrong = session
+            .call(
+                "anima_check_delete",
+                json!({ "check": CHECK, "confirm": confirm }),
+            )
+            .await;
+        assert_eq!(wrong["isError"], true, "{confirm}: {wrong}");
+    }
     assert!(
         hub.seen()
             .iter()

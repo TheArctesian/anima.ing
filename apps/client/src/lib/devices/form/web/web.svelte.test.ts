@@ -112,6 +112,8 @@ it('WEB-001: Add opens an empty row; saving it calls onCreate with the input', a
   const calls = show([]);
   button('Add web interface').click();
   flushSync();
+  expect(field(document, 'Label').value).toBe('');
+  expect(field(document, 'URL').value).toBe('');
   expect(field(document, 'Open in').value).toBe('ANIMA_TAB');
 
   type(field(document, 'URL'), 'http://ha.lan:8123');

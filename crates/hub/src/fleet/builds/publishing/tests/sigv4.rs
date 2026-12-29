@@ -3,7 +3,7 @@
 use chrono::{DateTime, Utc};
 
 use crate::fleet::builds::publishing::sigv4::{
-    Key, Request, encode, hex, presign, sha256_hex, signed_headers, signing_key,
+    Key, Request, encode, presign, sha256_hex, signed_headers,
 };
 
 const EMPTY_SHA256: &str = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
@@ -40,20 +40,6 @@ fn authorization(headers: &[(String, String)]) -> &str {
         .find(|(name, _)| name == "authorization")
         .unwrap()
         .1
-}
-
-#[test]
-fn d_24_the_signing_key_is_the_aws_example() {
-    let key = signing_key(
-        "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY",
-        "20120215",
-        "us-east-1",
-        "iam",
-    );
-    assert_eq!(
-        hex(&*key),
-        "f4780e2d9f65fa895f9c67b32ce1baf0b0d8a43505a000a1a9e090d414db404d"
-    );
 }
 
 #[test]

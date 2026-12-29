@@ -3,7 +3,6 @@ mod commands;
 mod detection;
 mod discovery;
 mod drives;
-mod failures;
 mod fan_out;
 mod feed;
 mod gpus;

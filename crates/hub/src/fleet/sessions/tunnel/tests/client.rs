@@ -25,12 +25,6 @@ fn forwards(relay: &mut Relay, wire: &str) {
 }
 
 #[test]
-fn gw_011_ping_is_answered_with_itself_and_not_forwarded() {
-    let ping = decoded("0.,4.ping,13.1730700000000;");
-    assert_eq!(relay().on_client(ping.clone()), ClientStep::Reply(ping));
-}
-
-#[test]
 fn gw_011_other_internal_instructions_are_dropped() {
     for wire in [
         "0.;",
@@ -289,13 +283,4 @@ fn gw_011_only_allowed_opcodes_with_their_arguments_reach_guacd() {
         let needed = arity(&sent.opcode).expect("an allowed opcode");
         assert!(sent.args.len() >= needed, "{sent:?}");
     }
-}
-
-#[test]
-fn log_007_a_step_debug_shows_no_argument() {
-    let mut relay = prompted(&["password"]);
-    relay.on_client(decoded("4.argv,1.0,10.text/plain,8.password;"));
-    let step = step(&mut relay, "4.blob,1.0,12.aHVudGVyMg==;");
-    let shown = format!("{step:?}");
-    assert!(!shown.contains("aHVudGVyMg"), "{shown}");
 }

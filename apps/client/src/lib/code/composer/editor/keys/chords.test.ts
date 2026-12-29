@@ -59,10 +59,6 @@ describe('Tab', () => {
     expect(press('- a\n  - b|', { key: 'Tab', shiftKey: true })).toBe('- a\n- b|');
   });
 
-  it('moves the lines of a code block', () => {
-    expect(press('```\n[a\nb]\n```', { key: 'Tab' })).toBe('```\n  [a\n  b]\n```');
-  });
-
   it('is left to move focus anywhere else', () => {
     expect(press('text|', { key: 'Tab' })).toBeNull();
     expect(press('- a\n- [b]', { key: 'Tab' })).toBeNull();

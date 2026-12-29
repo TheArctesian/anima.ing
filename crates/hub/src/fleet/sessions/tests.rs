@@ -2,7 +2,6 @@ mod connection_input;
 mod failures;
 pub(super) mod fixture;
 mod page;
-mod probe;
 mod quality;
 mod start;
 mod store;

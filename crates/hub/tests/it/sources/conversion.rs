@@ -73,6 +73,9 @@ async fn prj_039_a_201_gives_the_app_from_a_post_with_no_credential_and_no_body(
     );
     assert!(!app.owner.organisation);
     assert!(app.private_key_pem.contains("PEM-MARKER-2222"));
+    for text in [&app.slug, &app.owner.login, &*app.private_key_pem] {
+        assert!(!text.contains("SECRET-MARKER"), "another secret is read");
+    }
     let heard = stub.with(|s| s.heard.clone());
     assert_eq!(heard.len(), 1, "one request");
     let post = &heard[0];

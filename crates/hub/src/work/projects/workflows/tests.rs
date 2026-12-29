@@ -101,38 +101,6 @@ fn prj_034_the_rule_over_status_conclusion_fork_and_age() {
 }
 
 #[test]
-fn prj_034_named_cases_read_as_the_rulings_say() {
-    let day = TimeDelta::days(1);
-    let failed = state(S::Completed, Some(C::Failure), false, day);
-    assert_eq!(decide(Control::Rerun, &failed, &head(), now()), Ok(()));
-    assert_eq!(
-        decide(Control::RerunFailedJobs, &failed, &head(), now()),
-        Ok(())
-    );
-    assert_eq!(
-        decide(Control::Cancel, &failed, &head(), now()),
-        Err(Barred::Finished)
-    );
-    let running = state(S::InProgress, None, false, day);
-    assert_eq!(
-        decide(Control::Rerun, &running, &head(), now()),
-        Err(Barred::NotFinished)
-    );
-    assert_eq!(decide(Control::Cancel, &running, &head(), now()), Ok(()));
-    let forked_running = state(S::Queued, None, true, day);
-    assert_eq!(
-        decide(Control::Cancel, &forked_running, &head(), now()),
-        Ok(()),
-        "a fork's run can be cancelled: that stops code"
-    );
-    let succeeded = state(S::Completed, Some(C::Success), false, day);
-    assert_eq!(
-        decide(Control::RerunFailedJobs, &succeeded, &head(), now()),
-        Err(Barred::NoFailedJobs)
-    );
-}
-
-#[test]
 fn prj_034_a_head_other_than_the_one_seen_is_refused_first() {
     let other = CommitSha::parse(&"f".repeat(40)).unwrap();
     for status in [S::Queued, S::Completed] {

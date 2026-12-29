@@ -223,6 +223,7 @@ it('NOT-002, NOT-003: a new ntfy channel, on by default, goes out with its own s
   pick(choice('ntfy'));
   pick(choice('On by default'));
   typeInto(field('Topic') as HTMLInputElement, 'FAKE_SECRET_topic');
+  expect(field('Priority').value).toBe('3');
   pick(field('Priority') as HTMLSelectElement, '5');
   inDialog('Save').click();
   await settled();

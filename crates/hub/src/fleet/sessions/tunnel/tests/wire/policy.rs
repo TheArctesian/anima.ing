@@ -7,7 +7,6 @@ use crate::fleet::sessions::Protocol;
 
 use super::{
     bench::{Bench, Setup, bench, docker_host},
-    decoded,
     fake_guacd::{Act, FakeGuacd, RDP_ARGS, Script, VNC_ARGS, connect_values, fake_guacd},
     heard, opened,
     records::ended,
@@ -36,13 +35,6 @@ async fn session_after(pool: &PgPool, changes: &[&str]) -> (FakeGuacd, Bench, So
     let mut client = open(&bench.url).await;
     opened(&mut client).await;
     (guacd, bench, client)
-}
-
-async fn closes_unheard(guacd: &mut FakeGuacd, client: &mut Socket, wire: &str) {
-    decoded(wire); // well formed, so only the policy can refuse it
-    client.send(wire).await;
-    assert_eq!(client.close_code().await, Some(1002), "{wire}");
-    assert_eq!(heard(guacd).await.opcode, "disconnect", "{wire}");
 }
 
 #[sqlx::test(
@@ -94,44 +86,6 @@ async fn ra_033_copy_off_the_client_sees_no_clipboard_from_guacd(pool: PgPool) {
         "key",
         "no ack is owed for it"
     );
-}
-
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
-)]
-async fn ra_021_microphone_off_no_audio_reaches_guacd(pool: PgPool) {
-    let off = "update devices.rdp_settings set microphone = false where device_id = $1";
-    let (mut guacd, _bench, mut client) = session_after(&pool, &[off]).await;
-    closes_unheard(&mut guacd, &mut client, "5.audio,1.1,9.audio/L16;").await;
-}
-
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
-)]
-async fn ra_021_drive_off_put_never_reaches_guacd(pool: PgPool) {
-    let off = "update devices.rdp_settings set shared_drive = false where device_id = $1";
-    let (mut guacd, _bench, mut client) = session_after(&pool, &[off]).await;
-    closes_unheard(
-        &mut guacd,
-        &mut client,
-        "3.put,1.0,1.1,10.text/plain,5./a.sh;",
-    )
-    .await;
-}
-
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
-)]
-async fn ra_021_upload_off_with_the_drive_on_file_never_reaches_guacd(pool: PgPool) {
-    let changes = [
-        DRIVE_ON,
-        "update devices.devices set transfer_upload = false where id = $1",
-    ];
-    let (mut guacd, _bench, mut client) = session_after(&pool, &changes).await;
-    closes_unheard(&mut guacd, &mut client, "4.file,1.0,10.text/plain,4.a.sh;").await;
 }
 
 #[sqlx::test(

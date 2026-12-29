@@ -143,37 +143,29 @@ async fn cmd_023_without_a_terminal_a_secret_must_come_from_a_file() {
 
 #[tokio::test]
 async fn cmd_024_clearing_a_credential_needs_yes() {
-    let hub = FakeHub::start().await;
-    hub.answer(
-        "VncCredentialClear",
-        data(json!({ "clearVncCredential": { "enabled": true, "port": 5900, "credentialStored": false } })),
-    );
-    let run = hub
-        .operator(TOKEN)
-        .run(&format!("device credential clear vnc {DEVICE}"))
-        .await;
-    run.exits(2);
-    run.says("--yes");
+    let protocols = [
+        ("ssh", "SshCredentialClear", "clearSshCredential", 2222),
+        ("rdp", "RdpCredentialClear", "clearRdpCredential", 3390),
+        ("vnc", "VncCredentialClear", "clearVncCredential", 5901),
+    ];
+    for (protocol, operation, field, port) in protocols {
+        let hub = FakeHub::start().await;
+        hub.answer(
+            operation,
+            data(json!({ field: {
+                "enabled": true, "port": port, "username": "operator", "credentialStored": false,
+            }})),
+        );
+        let clear = format!("device credential clear {protocol} {DEVICE}");
+        let run = hub.operator(TOKEN).run(&clear).await;
+        run.exits(2);
+        run.says("--yes");
+        assert_eq!(hub.operations(), Vec::<String>::new(), "{protocol}");
 
-    let run = hub
-        .operator(TOKEN)
-        .run(&format!("device credential clear vnc {DEVICE} --yes"))
-        .await;
-    run.succeeds();
-    run.prints(&["none"]);
-    assert_eq!(hub.sent("VncCredentialClear")["deviceId"], DEVICE);
-}
-
-#[tokio::test]
-async fn cmd_021_a_forbidden_credential_change_is_exit_5() {
-    let hub = FakeHub::start().await;
-    hub.answer(
-        "SshCredentialClear",
-        refusal("FORBIDDEN", "Only a login token may do this."),
-    );
-    let run = hub
-        .operator(TOKEN)
-        .run(&format!("device credential clear ssh {DEVICE} --yes"))
-        .await;
-    run.exits(5);
+        let run = hub.operator(TOKEN).run(&format!("{clear} --yes")).await;
+        run.succeeds();
+        run.prints(&[&protocol.to_uppercase(), &port.to_string(), "none"]);
+        assert_eq!(hub.operations(), [operation]);
+        assert_eq!(hub.sent(operation), json!({ "deviceId": DEVICE }));
+    }
 }

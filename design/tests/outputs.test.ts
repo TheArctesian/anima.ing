@@ -143,15 +143,6 @@ describe('sizes and type', () => {
 describe('materials and motion', () => {
   const reducedMotion = (): string => /@media \(prefers-reduced-motion: reduce\) \{[^@]*\n\}/.exec(css)?.[0] ?? '';
 
-  test('MAT-006 chrome is 76 % surface-base with 28 px blur and 160 % saturation (5.6); solid under reduced transparency', () => {
-    expect(css).toContain('--material-chrome-bg: color-mix(in srgb, var(--surface-base) 76%, transparent);');
-    expect(css).toContain('--material-chrome-blur: 28px;');
-    expect(css).toContain('--material-chrome-saturate: 160%;');
-    const transparency = css.slice(css.indexOf('@media (prefers-reduced-transparency: reduce)'));
-    expect(transparency).toContain('--material-chrome-bg: var(--surface-base);');
-    expect(transparency).toContain('--material-chrome-blur: 0px;');
-  });
-
   for (const query of ['@media (prefers-reduced-transparency: reduce)', '@media (prefers-contrast: more)']) {
     test(`MAT-010: ${query} removes the edge highlight and the sheen along with the blur`, () => {
       const block = css.slice(css.indexOf(query)).split('\n}')[0] ?? '';

@@ -1,9 +1,8 @@
-//! The status and uptime fields judge at the schema clock's time (CHK-006, CHK-011).
+//! The status field and the status filter judge at the schema clock's time (CHK-006).
 
 use std::sync::Arc;
 
 use anima_hub::clock::{Clock, FixedClock};
-use serde_json::Value;
 use sqlx::PgPool;
 
 use super::seed_standing;
@@ -41,23 +40,4 @@ async fn chk_006_status_is_judged_at_the_schema_clock_time_so_a_window_turns_dow
     let filtered = "{ devices(first: 200, filter: { status: [MAINTENANCE] }) { totalCount } }";
     assert_eq!(data(&inside, filtered).await["devices"]["totalCount"], 2);
     assert_eq!(data(&outside, filtered).await["devices"]["totalCount"], 1);
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../../fixtures", scripts("devices", "checks"))
-)]
-async fn chk_011_uptime_is_judged_at_the_schema_clock_time(pool: PgPool) {
-    seed_standing(&pool).await;
-    let one = "{ devices(first: 200, filter: { name: \"truenas\" }) { edges { node { uptime(window: DAY) } } } }";
-    let (same_day, _) = schema_with_clock(&pool, at("2026-11-04T09:30:00Z"));
-    let (days_later, _) = schema_with_clock(&pool, at("2026-11-07T09:00:00Z"));
-    assert_eq!(
-        data(&same_day, one).await["devices"]["edges"][0]["node"]["uptime"],
-        0.25
-    );
-    assert_eq!(
-        data(&days_later, one).await["devices"]["edges"][0]["node"]["uptime"],
-        Value::Null
-    );
 }

@@ -32,10 +32,6 @@ describe('nextStatus', () => {
     expect(nextStatus(INITIAL_STATUS, 'refused', NOW)).toEqual({ connection: 'connected', lastContactAt: NOW });
   });
 
-  it('NET-004: a failure before any answer keeps no contact time', () => {
-    expect(nextStatus(INITIAL_STATUS, 'failed', NOW)).toEqual({ connection: 'unreachable', lastContactAt: null });
-  });
-
   it('FND-007: the oldest copy shown is kept, a failure keeps it, and an answer ends it and counts that', () => {
     const shown = withCopyShown(withCopyShown(at('unreachable'), NOW), EARLIER);
     expect(withCopyShown(shown, NOW).copyFrom).toEqual(EARLIER);

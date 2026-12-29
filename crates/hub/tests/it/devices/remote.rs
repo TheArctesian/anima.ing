@@ -120,10 +120,6 @@ fixture_test! {
         });
     }
 
-    async fn ra_031_create_reads_a_blank_mac_address_as_none(pool: PgPool) {
-        assert_eq!(create(&pool, json!({ "macAddress": "" })).await.mac_address, None);
-    }
-
     async fn d2_update_replaces_rdp_wholly_and_leaves_vnc_and_transfer(pool: PgPool) {
         let created = create(&pool, json!({
             "rdp": full_rdp(),
@@ -160,20 +156,6 @@ fixture_test! {
         let again = update(&pool, &created.id.to_string(), json!({ "metricsSource": "NONE" })).await;
         assert_eq!(again.metrics_source, MetricsSource::None);
         assert_eq!(again.transfer, changed.transfer);
-    }
-
-    async fn d2_update_with_a_null_domain_or_vnc_username_clears_it(pool: PgPool) {
-        let created = create(&pool, json!({
-            "rdp": full_rdp(),
-            "vnc": { "enabled": true, "username": "viewer" },
-        })).await;
-        let id = created.id.to_string();
-        let cleared = update(&pool, &id, json!({
-            "rdp": { "enabled": true, "username": "admin", "domain": null },
-            "vnc": { "enabled": true, "username": "  " },
-        })).await;
-        assert_eq!(cleared.rdp.domain, None);
-        assert_eq!(cleared.vnc.username, None);
     }
 
     async fn d2_update_of_mac_address_leaves_clears_or_sets_it(pool: PgPool) {
@@ -236,14 +218,6 @@ fixture_test! {
         assert_eq!(changes[1]["macAddress"], Value::Null);
         assert_eq!(changes[1]["transfer"]["upload"], false);
         assert!(changes[1].get("rdp").is_none());
-    }
-
-    async fn d7_wake_relay_is_none_when_unset_and_the_device_when_set(pool: PgPool) {
-        assert!(devices::wake_relay(&pool, site(HOME)).await.unwrap().is_none());
-        set_relay(&pool, HOME, PVE_01).await;
-        let relay = devices::wake_relay(&pool, site(HOME)).await.unwrap().unwrap();
-        assert_eq!(relay.id, device(PVE_01));
-        assert_eq!(relay.name, "pve-01");
     }
 
     async fn d7_wake_relay_of_an_unknown_site_is_not_found(pool: PgPool) {

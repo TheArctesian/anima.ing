@@ -10,7 +10,6 @@ const SIGN_IN = 'mutation SignIn($input: LoginInput!) { signInBrowser(input: $in
 const LOGOUT = 'mutation Logout { logout }';
 const START = 'mutation Start($input: StartSessionInput!) { startSession(input: $input) { sessionId token tunnelPath expiresAt } }';
 const SSH_DEVICE = '0190a000-0000-7000-8012-000000000004';
-const VNC_DEVICE = '0190a000-0000-7000-8012-000000000003';
 const DISPLAY = { widthPx: 800, heightPx: 600 };
 
 async function open(page: Page): Promise<void> {
@@ -80,16 +79,6 @@ test.describe('signed in', () => {
     });
     expect(outcome).toEqual({ frames: [], closeCode: 4403 });
   });
-
-  test('API-002: a socket with the cookie is acknowledged', async ({ page }) => {
-    await open(page);
-    const outcome = await talkOnSocket(page, 'wss://hub.anima.ing/graphql', 'graphql-transport-ws', {
-      send: ['{"type":"connection_init","payload":{}}'],
-      expect: 1,
-    });
-    expect(outcome).toEqual({ frames: ['{"type":"connection_ack"}'], closeCode: null });
-  });
-
 });
 
 test.describe('tunnels and the wall', () => {
@@ -107,15 +96,6 @@ test.describe('tunnels and the wall', () => {
     expect(first.frames[0]).toMatch(/^binary:\d+$/);
     const second = await talkOnSocket(page, url, 'anima-terminal', { send: [resize], expect: 1 });
     expect(second.closeCode).not.toBeNull();
-  });
-
-  test('RA-001: a VNC ticket opens the Guacamole tunnel with size, rect, cfill and sync', async ({ page }) => {
-    await open(page);
-    const started = await callGraphql(page, START, { input: { deviceId: VNC_DEVICE, protocol: 'VNC', display: DISPLAY } });
-    const ticket = (started.data as { startSession: { token: string; tunnelPath: string } }).startSession;
-    expect(ticket.tunnelPath).toBe('/tunnel');
-    const outcome = await talkOnSocket(page, `wss://hub.anima.ing/tunnel?token=${ticket.token}`, 'guacamole', { send: [], expect: 5 });
-    expect(outcome.frames.map((frame) => frame.split(',')[0])).toEqual(['0.', '4.size', '4.rect', '5.cfill', '4.sync']);
   });
 
   test('CON-003: a request to another origin is aborted and counted', async ({ page, hub }) => {

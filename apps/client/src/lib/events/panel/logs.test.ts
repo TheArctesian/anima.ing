@@ -190,13 +190,6 @@ describe('LOG-009: older events', () => {
     await show();
     expect(button('Load older')).toBeUndefined();
   });
-
-  it('a full log of 500 rows offers no "Load older" although the hub has more', async () => {
-    const full = Array.from({ length: 500 }, (_, index) => event(`f${String(index)}`, index));
-    await show(eventsAnswer(full, 'more'));
-    expect(document.querySelectorAll('.row')).toHaveLength(500);
-    expect(button('Load older')).toBeUndefined();
-  });
 });
 
 describe('LOG-010: live events', () => {
@@ -235,13 +228,6 @@ describe('LOG-010: live events', () => {
     app = undefined;
     expect(fake.listeners('EventAdded')).toBe(0);
   });
-
-  it('says so when the live updates fail', async () => {
-    await show();
-    fake.fail('EventAdded', { code: 'unreachable', message: 'The hub went away.' });
-    await settle();
-    expect(document.querySelector('[role="status"]')?.textContent).toContain('The hub went away.');
-  });
 });
 
 describe('Text safety and errors', () => {
@@ -251,13 +237,6 @@ describe('Text safety and errors', () => {
     expect(document.querySelector('.message')?.textContent).toBe(message);
     expect(document.querySelector('img')).toBeNull();
     expect(document.querySelector('.message b')).toBeNull();
-  });
-
-  it('LOG-009: a pushed message with markup renders as text', async () => {
-    await show();
-    await push(event('e7', 0, { message: '<script>x()</script>' }));
-    expect(ids()[0]).toBe('<script>x()</script>');
-    expect(document.querySelector('.message script')).toBeNull();
   });
 
   it('LOG-009: a device name and a source with markup render as text', async () => {

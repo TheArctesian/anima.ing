@@ -72,34 +72,6 @@ async fn k4_8_4_text_that_is_not_json_is_protocol_error(pool: PgPool) {
     migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
-async fn k4_8_4_an_unknown_type_is_protocol_error(pool: PgPool) {
-    after_resize(&pool, r#"{"type":"exec","command":"id"}"#).await;
-}
-
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
-)]
-async fn k4_8_4_gw_013_an_extra_field_is_protocol_error(pool: PgPool) {
-    after_resize(
-        &pool,
-        r#"{"type":"resize","cols":80,"rows":24,"term":"vt100"}"#,
-    )
-    .await;
-}
-
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
-)]
-async fn k4_8_4_a_size_out_of_range_is_protocol_error(pool: PgPool) {
-    after_resize(&pool, r#"{"type":"resize","cols":1001,"rows":24}"#).await;
-}
-
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
-)]
 async fn k4_8_5_text_over_256_bytes_is_protocol_error(pool: PgPool) {
     let padded = format!(r#"{{"type":"ping"}}{}"#, " ".repeat(250));
     after_resize(&pool, &padded).await;

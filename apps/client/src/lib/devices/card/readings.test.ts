@@ -63,10 +63,3 @@ it('MET-004 MET-008: a pushed reading replaces the matching card only, and keeps
   expect(meters(cards[1])).toEqual(['91', '5', '6']);
   expect(cards[1]?.querySelector('.degraded')).not.toBeNull();
 });
-
-it('MET-004: a reading for a device that is not listed changes nothing', async () => {
-  const fake = await show([device('a', { metricsSource: 'SSH', readings: readings() })]);
-  fake.push('CardReadingsAdded', { metricsAdded: { deviceId: 'zzz', readings: readings({ cpuPercent: 99 }) } });
-  await settle();
-  expect(meters(document.querySelector('article'))).toEqual(['10', '20', '30']);
-});

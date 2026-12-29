@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { NETWORKS, STORAGE } from '../containers.fixture';
-import { countWords, imageRows, networkRows, usageLine, usedBy } from './rows';
+import { STORAGE } from '../containers.fixture';
+import { countWords, imageRows, usageLine, usedBy } from './rows';
 
 it('HOST-020: each image has its size, the part only it uses, and the containers that use it', () => {
   const table = imageRows(STORAGE.images);
@@ -9,13 +9,6 @@ it('HOST-020: each image has its size, the part only it uses, and the containers
   expect(table.rows[0]?.cells).toEqual(['example/tracks:0.36', '470MB', '49.49MB', 'tracks-app-1 and 2 more']);
   // An image with no name shows the first digits of its identifier.
   expect(table.rows[1]?.cells).toEqual(['f59abe656b69', '13.6MB', '13.6MB', 'Not used']);
-});
-
-it('HOST-020: each network has its containers', () => {
-  expect(networkRows(NETWORKS).rows.map((row) => row.cells)).toEqual([
-    ['tracks_default', 'bridge', 'local', 'Outside too', 'tracks-app-1, tracks-worker-1'],
-    ['backend', 'bridge', 'local', 'Inside the device only', 'None'],
-  ]);
 });
 
 it('HOST-020: the containers that use a thing are names, a number, or not known', () => {

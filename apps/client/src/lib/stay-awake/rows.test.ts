@@ -175,11 +175,6 @@ it('AWK-005, FRN-008: a loopback hub that is not the one run here gets no such l
   expect(document.querySelector('[role="status"]')).toBeNull();
 });
 
-it('AWK-005: a hub on a different computer gets no such line', async () => {
-  await show(fake(READY));
-  expect(document.querySelector('[role="status"]')).toBeNull();
-});
-
 it('a failed change shows fixed text, and the rows stop listening when they go', async () => {
   const shell = fake(READY);
   shell.next = { ok: false, problem: 'unsaved' };

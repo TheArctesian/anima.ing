@@ -187,8 +187,15 @@
 @container phone-thread (block-size < 21rem) {
   .conversation-history:has(+ .conversation-actions .composer) { min-block-size: var(--target-min-touch); }
   .conversation-actions .composer textarea { max-block-size: 18dvh; }
+  /* On keyboard close both notices remain. Keep Send below the scrollable draft. */
+  .recovery ~ .reconnect ~ .conversation-actions .composer.stacked textarea {
+    max-block-size: calc(1lh + var(--space-1));
+    padding-block: calc(var(--space-1) / 2);
+  }
 }
 
 @container phone-thread (block-size < 14rem) {
+  /* The draft warning already provides the space before a connection error. */
+  .conversation > .recovery ~ .reconnect { padding-block: 0 var(--space-1); row-gap: var(--space-1); }
   .conversation-actions .composer.stacked textarea { max-block-size: calc(1lh + var(--space-1)); padding-block: calc(var(--space-1) / 2); }
 }

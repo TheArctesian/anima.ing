@@ -208,3 +208,14 @@ pub(super) async fn at_work(db: &PgPool, device: DeviceId) -> Result<bool, sqlx:
     .fetch_one(db)
     .await
 }
+
+/// The state of each of `threads` that has a summary.
+pub(super) async fn states(
+    db: impl sqlx::PgExecutor<'_>,
+    threads: &[Uuid],
+) -> Result<Vec<(Uuid, String)>, sqlx::Error> {
+    sqlx::query_as("SELECT id, state FROM agent_threads.summaries WHERE id = ANY($1)")
+        .bind(threads)
+        .fetch_all(db)
+        .await
+}

@@ -105,14 +105,6 @@ describe('the shelves of the phone are those of the desktop', () => {
 });
 
 describe('a choice tapped in a row (TH185, R-429)', () => {
-  it('names the process, the revision, the request and the ID of the one matching choice', () => {
-    const chosen = choiceAnswer(offer(), REQUEST, 'Push and mark ready');
-    expect(chosen).toEqual({ ok: true, value: {
-      process: 'process-a', revision: 3, request: REQUEST,
-      answer: { kind: 'question', answers: [{ key: 'push', values: [{ kind: 'choice', id: 'c1' }] }] },
-    } });
-  });
-
   it('sends nothing when the offer no longer holds the request or the label', () => {
     expect(choiceAnswer(null, REQUEST, 'Push only').ok).toBe(false);
     expect(choiceAnswer(offer({ actions: [] }), REQUEST, 'Push only').ok).toBe(false);

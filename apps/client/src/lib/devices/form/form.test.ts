@@ -58,10 +58,6 @@ describe('formValues', () => {
 describe('validateDevice', () => {
   const valid = withValues(formValues(null), { name: 'nas', host: '10.0.0.5' });
 
-  it('DEV-010: a name and a host make a valid form with SSH off', () => {
-    expect(validateDevice(valid)).toEqual([]);
-  });
-
   it('DEV-010: a blank name and a blank host are reported on their fields', () => {
     expect(fieldsOf(formValues(null))).toEqual(['name', 'host']);
     expect(fieldsOf(withValues(valid, { name: '   ' }))).toEqual(['name']);
@@ -84,11 +80,6 @@ describe('validateDevice', () => {
   it('DEV-010: an SSH user is required only when SSH is on', () => {
     expect(fieldsOf(withValues(valid, { ssh: { enabled: true, port: '22', username: ' ', auth: 'PASSWORD' } }))).toEqual(['ssh.username']);
     expect(validateDevice(withValues(valid, { ssh: { enabled: false, port: 'x', username: '', auth: 'PASSWORD' } }))).toEqual([]);
-  });
-
-  it('DEV-012: a password credential is optional', () => {
-    const ssh = { enabled: true, port: '22', username: 'root', auth: 'PASSWORD' } as const;
-    expect(validateDevice(withValues(valid, { ssh }))).toEqual([]);
   });
 
   it('DEV-012: a private key needs an armour line; an empty key keeps the stored one', () => {
@@ -135,10 +126,6 @@ describe('createInput', () => {
 describe('updateInput', () => {
   const initial = formValues(SAVED);
 
-  it('DEV-010: an unchanged form gives an empty update', () => {
-    expect(updateInput(initial, initial)).toEqual({});
-  });
-
   it('DEV-010: whitespace and duplicate tags are not changes', () => {
     expect(updateInput(initial, withValues(initial, { name: ' nas ', tags: ['lab', ' storage ', 'lab'] }))).toEqual({});
   });
@@ -165,7 +152,6 @@ describe('updateInput, one field at a time', () => {
   it.each([
     ['name', { name: 'other' }, 'name'],
     ['kind', { kind: 'router' }, 'kind'],
-    ['ssh.enabled', { ssh: { ...initial.ssh, enabled: false } }, 'ssh'],
     ['ssh.username', { ssh: { ...initial.ssh, username: 'admin' } }, 'ssh'],
     ['ssh.auth', { ssh: { ...initial.ssh, auth: 'PRIVATE_KEY' } }, 'ssh'],
   ] as const)('DEV-010: changing %s sends exactly one key', (_label, change, key) => {

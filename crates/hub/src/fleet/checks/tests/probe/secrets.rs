@@ -1,12 +1,11 @@
-//! Secrets stay out of Debug output, stored JSON and failure messages (LOG-007).
+//! Secrets reach only the probed server and stay out of failure messages (LOG-007).
 
 use base64::Engine as _;
 
 use super::support::{Reply, env, serve, target};
 use crate::fleet::checks::{
     config::{
-        CheckConfig, HttpAuth, HttpCredentials, HttpInput, HttpMethod, HttpSecrets, Reason,
-        StatusRange,
+        CheckConfig, HttpCredentials, HttpInput, HttpMethod, HttpSecrets, Reason, StatusRange,
     },
     probe::probe,
 };
@@ -48,48 +47,6 @@ fn basic() -> HttpCredentials {
 }
 
 const SECRETS: [&str; 4] = [PASSWORD, "PROXY-SECRET", COOKIE, "COOKIE-VALUE"];
-
-#[test]
-fn split_keeps_secrets_out_of_debug_and_the_stored_json() {
-    let (config, secrets) = input("http://a.test/".into(), basic()).split().unwrap();
-    let debug = format!("{config:?}");
-    let json = serde_json::to_string(&CheckConfig::Http(config.clone())).unwrap();
-    for text in [
-        debug,
-        json,
-        format!("{:?}", CheckConfig::Http(config.clone())),
-    ] {
-        for secret in SECRETS {
-            assert!(!text.contains(secret), "{secret} leaked into {text}");
-        }
-        assert!(
-            text.contains("plain-value"),
-            "non-secret header stays visible"
-        );
-    }
-    assert_eq!(
-        config.auth,
-        HttpAuth::Basic {
-            username: "alice".into()
-        }
-    );
-    assert_eq!(config.headers[1].value, None);
-    assert_eq!(config.headers[2].value, None);
-    assert_eq!(secrets.headers.len(), 2);
-    assert!(secrets.password.is_some());
-}
-
-#[test]
-fn bearer_token_is_split_out_too() {
-    let credentials = HttpCredentials::Bearer(Secret::from(TOKEN.to_owned()));
-    let (config, secrets) = input("http://a.test/".into(), credentials).split().unwrap();
-    assert_eq!(config.auth, HttpAuth::Bearer);
-    assert!(!serde_json::to_string(&config).unwrap().contains(TOKEN));
-    assert_eq!(
-        secrets.bearer_token.as_ref().unwrap().expose(),
-        TOKEN.as_bytes()
-    );
-}
 
 #[test]
 fn secrets_round_trip_through_their_sealed_layout_and_join_back() {

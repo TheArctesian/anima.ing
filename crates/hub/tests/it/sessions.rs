@@ -126,7 +126,6 @@ async fn put_host_key(
 }
 
 const ED25519_KEY: (&str, &str, &str) = ("ssh-ed25519", ED25519, ED25519_FINGERPRINT);
-const ECDSA_KEY: (&str, &str, &str) = ("ecdsa-sha2-nistp256", ECDSA, ECDSA_FINGERPRINT);
 
 fn constraint_of(error: &sqlx::Error) -> Option<&str> {
     error.as_database_error().and_then(|e| e.constraint())

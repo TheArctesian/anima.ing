@@ -105,11 +105,15 @@ it('MOT-005 / MV-002: the last tab closes with the strip still shown and out of 
   document.querySelector<HTMLButtonElement>('button[aria-label="Close web-1 SSH session"]')?.click();
   expect(strip?.hasAttribute('hidden')).toBe(false);
   expect(strip?.classList.contains('leaving')).toBe(true);
+  const pages = document.querySelector<HTMLElement>('.pages');
+  expect(pages?.inert).toBe(false);
   expect(strip?.querySelector('[data-slot]')).not.toBeNull();
   await settle();
   expect(strip?.querySelector('[data-slot]')).toBeNull();
   expect(strip?.hasAttribute('hidden')).toBe(true);
   expect(strip?.classList.contains('leaving')).toBe(false);
+  // The strip carries the exit, never the page (MOT-007).
+  for (let node = pages; node !== null; node = node.parentElement) expect(node.style.translate).toBe('');
 });
 
 it('MOT-005: with two tabs closed in quick succession the strip stays shown until the second exit ends', async () => {

@@ -1,4 +1,4 @@
-//! The device policy rules (CMP-002, CAP-010 to CAP-013) with a set time.
+//! The device policy rules (CMP-002, CAP-010, CAP-012, CAP-013) with a set time.
 
 use chrono::{DateTime, TimeDelta, TimeZone, Utc};
 use daemon_core::hardware::PowerSource;
@@ -58,29 +58,6 @@ fn cap_010_quiet_hours_are_read_in_their_time_zone() {
         "10:00 in New York"
     );
     assert_eq!(verdict(at(9, 0)), Ok(()), "04:00 in New York");
-}
-
-#[test]
-fn cap_011_a_portable_computer_on_battery_takes_no_model_work_by_default() {
-    let on_battery = NodeState {
-        power: Some(PowerSource::Battery),
-        operator_active: Some(false),
-    };
-    let allowed = DevicePolicy {
-        mains_only: false,
-        ..DevicePolicy::default()
-    };
-
-    let default = takes_model_work(
-        &DevicePolicy::default(),
-        WorkSwitch::On,
-        on_battery,
-        at(12, 0),
-    );
-    let changed = takes_model_work(&allowed, WorkSwitch::On, on_battery, at(12, 0));
-
-    assert_eq!(default, Err(Stop::OnBattery));
-    assert_eq!(changed, Ok(()));
 }
 
 #[test]

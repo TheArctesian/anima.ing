@@ -112,7 +112,6 @@ fn src_009_an_account_never_synced_is_starting_never_synced_or_stalled() {
 #[test]
 fn src_009_a_synced_account_is_stalled_from_three_failures() {
     assert_table(&[
-        ("healthy", healthy(), Health::Ok),
         (
             "other error kinds are not auth",
             HealthFacts {

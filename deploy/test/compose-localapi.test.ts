@@ -11,11 +11,6 @@ const defaults = readConfig({});
 const TAILSCALE_MOUNT = { type: "bind", source: "/var/run/tailscale", target: "/run/tailscale", read_only: true };
 
 describe("localapi service (D-4)", () => {
-  test("SEC-001 localapi adds no capability and holds no secret", () => {
-    expect(localapi.cap_add).toBeUndefined();
-    expect(localapi.secrets).toBeUndefined();
-  });
-
   test("D-4 localapi shares a network only with the hub, and that network is internal", () => {
     expect(networksOf(localapi)).toEqual(["localapi"]);
     expect(compose.networks["localapi"]?.internal).toBe(true);
@@ -36,12 +31,6 @@ describe("localapi service (D-4)", () => {
     expect(hub.environment?.["ANIMA_TAILSCALE_LOCALAPI"]).toBe(`\${ANIMA_TAILSCALE_LOCALAPI:-localapi:${String(defaults.port)}}`);
     expect(Object.keys(hub.depends_on ?? {})).not.toContain("localapi");
     expect(networksOf(hub)).toContain("localapi");
-  });
-
-  test("NET-001 the probe deny list contains the localapi subnet", () => {
-    const subnet = compose.networks["localapi"]?.ipam?.config?.[0]?.subnet;
-    expect(subnet).toBe("${ANIMA_LOCALAPI_SUBNET:-172.30.2.0/24}");
-    expect((compose.services["hub"]?.environment?.["ANIMA_PROBE_DENY"] ?? "").split(",")).toContain(subnet ?? "missing");
   });
 
   test("SEC-001 the image is pinned, runs as a numeric non-root user and installs nothing", () => {

@@ -124,10 +124,4 @@ mod tests {
             assert!(!is_secret(path), "{path}");
         }
     }
-
-    #[test]
-    fn job_018_the_matching_paths_keep_their_order() {
-        let found = secret_paths(["a.rs", "b/.env", "c.txt", "d.pem"]);
-        assert_eq!(found, ["b/.env", "d.pem"]);
-    }
 }

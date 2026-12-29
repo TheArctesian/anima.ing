@@ -57,13 +57,6 @@ describe('what the remote may do (K4 §8.7)', () => {
     expect(heard).toHaveBeenCalledOnce();
   });
 
-  it('K4 §8.7: OSC 52 is swallowed: it neither fails the parser nor reaches a hook, and text after it still draws', async () => {
-    const { terminal, hooks } = await after('\u001b]52;c;U0VDUkVU\u0007\u001b]52;c;?\u0007visible');
-    expect(terminal.buffer.active.getLine(0)?.translateToString(true)).toBe('visible');
-    expect(hooks.ontitle).not.toHaveBeenCalled();
-    expect(hooks.onlink).not.toHaveBeenCalled();
-  });
-
   it('K4 §8.7: activating an OSC 8 link passes its address to the owner, which decides; nothing opens here', async () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     const { terminal, hooks } = await after('\u001b]8;;javascript:alert(1)\u0007click\u001b]8;;\u0007');

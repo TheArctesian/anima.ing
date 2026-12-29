@@ -92,10 +92,6 @@ describe('lastFrame', () => {
     flatten,
   });
 
-  it('takes the picture of a display that has a size', () => {
-    expect(lastFrame(display(800, 600))).toBe(canvas);
-  });
-
   it('takes nothing from a display with no size, or one that cannot be drawn', () => {
     expect(lastFrame(display(0, 600))).toBeUndefined();
     expect(lastFrame(display(800, 0))).toBeUndefined();

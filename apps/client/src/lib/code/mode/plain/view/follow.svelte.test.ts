@@ -2,6 +2,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Follow } from './follow.svelte';
 
+const cancelGlide = vi.hoisted(() => vi.fn<() => void>());
+vi.mock('./glide', () => ({ glideToEnd: () => cancelGlide }));
+
 let resized: () => void;
 let lane: HTMLElement;
 let size: { scrollHeight: number; clientHeight: number };
@@ -44,4 +47,19 @@ it('keeps the place of the reader while the thread is hidden', () => {
   resized();
   expect(follow.following).toBe(false);
   expect(lane.scrollTop).toBe(0);
+});
+
+it('settles a failed follow-up at the new end without pulling back a reader who left it', () => {
+  const follow = new Follow(() => false);
+  follow.attach(lane);
+  lane.scrollTop = 1430;
+  follow.glide();
+  size.scrollHeight = 1931;
+  follow.settle();
+  expect(cancelGlide).toHaveBeenCalledTimes(1);
+  expect(lane.scrollTop).toBe(size.scrollHeight);
+  lane.scrollTop = 240;
+  follow.scrolled();
+  follow.settle();
+  expect(lane.scrollTop).toBe(240);
 });

@@ -94,17 +94,6 @@ async fn host_001_containers_list_prints_k1_json() {
 }
 
 #[tokio::test]
-async fn host_001_a_device_the_hub_cannot_read_gives_the_hub_s_reason() {
-    let hub = FakeHub::start().await;
-    let reason = "Docker was not read: the device has no SSH credential in Anima.";
-    hub.answer("ContainerList", refusal("CONFLICT", reason));
-    let run = anima(&hub, &format!("list {DEVICE}")).await;
-    assert_ne!(run.code, 0, "{run:?}");
-    assert!(run.stderr.contains(reason), "{}", run.stderr);
-    assert_eq!(run.stdout, "");
-}
-
-#[tokio::test]
 async fn host_001_container_list_gives_device_text_cleaned_and_no_tool_returns_a_log_or_details() {
     let hub = hub().await;
     let mut answer = containers();

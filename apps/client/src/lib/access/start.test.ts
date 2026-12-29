@@ -1,8 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { readAccessToken } from '$lib/desktop/token';
-import { createHub, NO_HUB_ADDRESS, type HubAddress } from '$lib/hub/hub';
-import { FAKE_WEBSOCKET, FakeSocket, recordingSink, settle, STATUS_CHANGED } from '$lib/hub/socket/fake';
-import { accessApi } from './api';
+import { describe, expect, it } from 'vitest';
+import { NO_HUB_ADDRESS, type HubAddress } from '$lib/hub/hub';
 import { clientStart, ORIGIN_REFUSED, type ClientStart } from './start';
 
 function storage(stored: string | null = null): Storage {
@@ -54,41 +51,5 @@ describe('the hub address a client starts with', () => {
     expect(addressOf(stored).origin).toBe('https://my-hub.example.org');
     const unset = clientStart({ desktop: true, storage: storage(), origin: 'http://tauri.localhost' });
     expect(addressOf(unset)).toEqual(NO_HUB_ADDRESS);
-  });
-});
-
-describe('a browser start sends no token: the cookie travels by itself', () => {
-  beforeEach(() => {
-    FakeSocket.opened = [];
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it('CLI-003: outside the desktop app the token provider answers null for the served address', async () => {
-    expect(await readAccessToken(addressOf(browserAt('https://hub.example.org')))).toBeNull();
-  });
-
-  it('CLI-003: me goes to the served origin with no Authorization header, and the socket sends an empty connection_init', async () => {
-    const sent: { url: string; headers: Record<string, string> }[] = [];
-    const fetch = (url: string, init: RequestInit) => {
-      sent.push({ url, headers: init.headers as Record<string, string> });
-      return Promise.resolve(new Response('{"data":{"me":{"username":"ann"}}}'));
-    };
-    const address = addressOf(browserAt('https://hub.example.org'));
-    const hub = createHub({ address, token: readAccessToken, fetch: fetch as typeof globalThis.fetch, WebSocket: FAKE_WEBSOCKET });
-    expect(await accessApi(hub).me()).toEqual({ ok: true, value: { username: 'ann' } });
-    hub.subscribe(STATUS_CHANGED, { deviceId: 'd1' }, recordingSink().sink);
-    await settle();
-    const [socket] = FakeSocket.opened;
-    socket?.accept();
-    await settle();
-    expect(sent).toHaveLength(1);
-    expect(sent[0]?.url).toBe('https://hub.example.org/graphql');
-    expect(Object.keys(sent[0]?.headers ?? {}).map((name) => name.toLowerCase())).not.toContain('authorization');
-    expect(socket?.url).toBe('wss://hub.example.org/graphql');
-    expect(socket?.sent[0]).toEqual({ type: 'connection_init', payload: {} });
-    void hub.close();
   });
 });

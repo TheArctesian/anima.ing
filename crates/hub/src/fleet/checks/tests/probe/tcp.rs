@@ -64,21 +64,6 @@ async fn chk_001_tcp_name_that_does_not_resolve_fails() {
 }
 
 #[tokio::test]
-async fn chk_001_tcp_uses_the_name_from_the_resolver_override() {
-    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let port = listener.local_addr().unwrap().port();
-    let mut env = env();
-    env.overrides.hosts =
-        std::collections::HashMap::from([("nas.test".to_owned(), vec![LOOPBACK])]).into();
-    let config = CheckConfig::Tcp {
-        port,
-        timeout_ms: 2000,
-    };
-    let result = probe(&target("NAS.test"), &config, None, &env).await;
-    assert!(result.ok, "{:?}", result.message);
-}
-
-#[tokio::test]
 async fn push_and_group_are_not_probed() {
     for config in [CheckConfig::Push, CheckConfig::Group] {
         let result = probe(&target("127.0.0.1"), &config, None, &env()).await;

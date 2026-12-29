@@ -11,6 +11,9 @@ const CANCEL: &str = "mutation($id: ID!) { cancelBuildJob(id: $id) { state } }";
 const FAIL: &str = "mutation($id: ID!) { reportBuildJob(id: $id, state: FAILED, logLines: [], \
                     failureReason: \"gates failed\") { state } }";
 
+const REPORT_STATE: &str = "mutation($id: ID!, $state: BuildJobState!) { \
+                            reportBuildJob(id: $id, state: $state, logLines: []) { state } }";
+
 const PUBLISHING: &str = "{ releasePublishing }";
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
@@ -57,9 +60,19 @@ async fn d_7_a_cancelled_or_failed_version_can_be_released_again(pool: PgPool) {
     );
     assert_eq!(report["reportBuildJob"]["state"], "FAILED");
 
-    data(create(&hub, &operator, "0.1.12").await);
+    let third = create_job(&hub, &operator, "0.1.12").await;
     let under_way = create(&hub, &operator, "0.1.12").await;
     assert_eq!(error(&under_way).1, "VALIDATION", "{under_way}");
+    data(claim(&hub, &builder.token).await);
+    for state in ["BUILDING", "UPLOADING"] {
+        let variables = json!({ "id": third, "state": state });
+        data(
+            hub.post(Some(&builder.token), REPORT_STATE, variables)
+                .await,
+        );
+        let under_way = create(&hub, &operator, "0.1.12").await;
+        assert_eq!(error(&under_way).1, "VALIDATION", "{state}: {under_way}");
+    }
     let releases: i64 = sqlx::query_scalar("SELECT count(*) FROM builds.releases")
         .fetch_one(&pool)
         .await

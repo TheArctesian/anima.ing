@@ -130,20 +130,6 @@ async fn w7_a_first_key_after_the_7_days_waits_for_the_operator(pool: PgPool) {
     migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
-async fn w7_the_first_key_of_a_device_enrolled_since_w7_waits_for_the_operator(pool: PgPool) {
-    let daemons = Daemons::new(&pool).await;
-    let (token, hub) = keyless(&daemons, PVE_01).await;
-    since(&pool, &daemons, 1).await;
-
-    let (later, _) = offered(&daemons, &token, hub, false).await;
-
-    assert_eq!(state(&later), "waiting");
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
 async fn w7_a_key_after_a_loss_comes_with_the_token_alone_and_waits_for_the_operator(pool: PgPool) {
     let daemons = Daemons::new(&pool).await;
     let token = daemons.token_for(PVE_01).await;

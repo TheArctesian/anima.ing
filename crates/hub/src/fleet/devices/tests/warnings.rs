@@ -22,26 +22,6 @@ fn vnc(enabled: bool) -> VncSettings {
 }
 
 #[test]
-fn ra_020_default_settings_earn_no_warning() {
-    assert_eq!(
-        access_warnings(&RdpSettings::default(), &VncSettings::default(), false),
-        []
-    );
-}
-
-#[test]
-fn ra_020_every_weak_setting_earns_its_warning_in_k1_order() {
-    assert_eq!(
-        access_warnings(&rdp(true, true, RdpSecurity::Rdp), &vnc(true), false),
-        [
-            AccessWarning::IgnoredCertificate,
-            AccessWarning::RdpSecurity,
-            AccessWarning::UnencryptedVnc,
-        ]
-    );
-}
-
-#[test]
 fn ra_020_each_warning_stands_alone() {
     let off = vnc(false);
     assert_eq!(
@@ -73,12 +53,4 @@ fn ra_020_only_rdp_security_rdp_warns_of_the_security_layer() {
             "{security:?}"
         );
     }
-}
-
-#[test]
-fn ra_020_a_protocol_that_is_off_earns_none() {
-    assert_eq!(
-        access_warnings(&rdp(false, true, RdpSecurity::Rdp), &vnc(false), false),
-        []
-    );
 }

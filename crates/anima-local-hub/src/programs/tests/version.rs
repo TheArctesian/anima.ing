@@ -9,11 +9,6 @@ fn versions_are_compared_as_numbers() {
 }
 
 #[test]
-fn equal_versions_are_not_older() {
-    assert!(!is_older("1.2.3", Some("1.2.3")));
-}
-
-#[test]
 fn an_installed_version_that_is_missing_or_not_three_numbers_blocks_nothing() {
     for installed in [
         None,

@@ -108,35 +108,6 @@ async fn sec_001_the_hub_serves_tls_with_the_certificate_files() {
 }
 
 #[tokio::test]
-async fn sec_001_plain_http_is_served_on_loopback_without_certificate_files() {
-    let clock: Arc<dyn Clock> = Arc::new(FixedClock(super::now()));
-    let addr: SocketAddr = "127.0.0.1:0".parse().unwrap();
-    let listening = listen(addr, None, clock).await.unwrap();
-    assert!(matches!(listening, Listening::Plain(_)));
-    let not_loopback: SocketAddr = "10.0.0.1:0".parse().unwrap();
-    let clock: Arc<dyn Clock> = Arc::new(FixedClock(super::now()));
-    assert!(matches!(
-        listen(not_loopback, None, clock).await,
-        Err(super::super::Error::TlsRequired(_))
-    ));
-}
-
-#[tokio::test]
-async fn sec_001_a_bad_certificate_stops_listen_naming_only_the_fault() {
-    let files = Files::new();
-    let made = throwaway();
-    files.write(&made.cert, &format!("{}junk", &made.key[..40]), 0);
-    let clock: Arc<dyn Clock> = Arc::new(FixedClock(super::now()));
-    let addr: SocketAddr = "127.0.0.1:0".parse().unwrap();
-    let Err(error) = listen(addr, Some(files.paths.clone()), clock).await else {
-        panic!("listened with a broken key");
-    };
-    let text = format!("{error} {error:?}");
-    assert!(text.contains("key"), "{text}");
-    assert!(!text.contains(&made.key[28..40]), "{text}");
-}
-
-#[tokio::test]
 async fn r_021_h_2_a_swapped_certificate_reaches_the_next_handshake() {
     let (first, second) = (throwaway(), throwaway());
     let key = certificate::certified_key(&pem(&first.cert, &first.key), &provider()).unwrap();

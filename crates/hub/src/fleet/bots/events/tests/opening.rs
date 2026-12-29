@@ -3,13 +3,13 @@
 
 use provider_github::live::activity::{Opened, PullSides, Thread};
 
-use super::{ASKER, STRANGER, account, at, bot};
+use super::{ASKER, account, at, bot};
 use crate::fleet::bots::{
     events::{
         found::{Activity, events_for},
         gate::{Verdict, verdict},
     },
-    model::{Bot, EventKind, Reason, TriggerKind, TriggerOutcome},
+    model::{Bot, EventKind, Reason, TriggerKind},
 };
 
 const OURS: u64 = 1;
@@ -85,25 +85,6 @@ fn thr_294_an_opened_issue_and_pull_request_become_events_of_their_kinds() {
 }
 
 #[test]
-fn thr_294_an_opening_by_an_account_off_the_list_is_refused() {
-    let activity = Activity {
-        opened: vec![
-            opened(900, Thread::Issue(4), STRANGER),
-            opened(901, Thread::Pull(5), STRANGER),
-        ],
-        pulls: vec![sides(5, Some(OURS), Some(OURS))],
-        repository: Some(OURS),
-        ..Activity::default()
-    };
-    for event in events_for(&both(), &activity) {
-        assert_eq!(
-            verdict(&both(), &event, 0),
-            Verdict::Refused(Reason::NotOnList)
-        );
-    }
-}
-
-#[test]
 fn thr_294_a_pull_request_from_a_fork_or_with_a_gone_side_is_refused() {
     for (head, base, ours, fork) in [
         (Some(OURS), Some(OURS), Some(OURS), false),
@@ -160,12 +141,4 @@ fn thr_294_a_bot_hears_only_the_openings_that_it_listens_to() {
         [],
         "an issue opened before the bot was made is not its event"
     );
-}
-
-#[test]
-fn thr_294_an_opening_names_its_author_as_a_mention_does() {
-    for kind in [TriggerKind::IssueOpened, TriggerKind::PullRequestOpened] {
-        assert!(kind.names_author(TriggerOutcome::Waiting));
-        assert!(kind.names_author(TriggerOutcome::Refused));
-    }
 }

@@ -83,6 +83,15 @@ pub(in crate::fleet::bots) async fn add_by_hand(
     Ok(id.into())
 }
 
+/// The triggers with these IDs that still exist, in no order.
+pub(super) async fn by_ids(db: &PgPool, ids: &[BotTriggerId]) -> Result<Vec<Trigger>, Error> {
+    let rows: Vec<TriggerRow> = sqlx::query_as(&format!("{COLUMNS} WHERE id = ANY($1)"))
+        .bind(ids)
+        .fetch_all(db)
+        .await?;
+    rows.into_iter().map(TriggerRow::into_trigger).collect()
+}
+
 /// One page of the triggers of a bot, newest first, with one row more than `first` when a page
 /// follows.
 pub(in crate::fleet::bots) async fn triggers(

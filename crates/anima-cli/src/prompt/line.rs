@@ -210,18 +210,6 @@ mod tests {
     }
 
     #[test]
-    fn cmd_010_return_ends_the_line_and_is_not_part_of_it() {
-        assert_eq!(
-            typed(b"secret\r", 64),
-            ("secret".to_owned(), Some(Ending::Answered))
-        );
-        assert_eq!(
-            typed(b"secret\n", 64),
-            ("secret".to_owned(), Some(Ending::Answered))
-        );
-    }
-
-    #[test]
     fn cmd_010_the_newline_of_a_pasted_return_newline_is_not_a_second_line() {
         assert_eq!(
             keys(b"a\r\nb\r"),

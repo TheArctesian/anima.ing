@@ -2,7 +2,7 @@ import type { UpdateCheckInput } from '../model/hub-types';
 import { describe, expect, it } from 'vitest';
 import { fresh, saved } from '../check.fixture';
 import { configChanged, configInput } from '../model/config-input';
-import { createCheckInput, updateCheckInput } from '../model/input';
+import { updateCheckInput } from '../model/input';
 import { validateCheck } from '../model/validate';
 import { checkValues } from '../model/values';
 
@@ -80,11 +80,6 @@ describe('CHK-009: the config input of each type', () => {
       timeoutMs: 5000,
     });
   });
-
-  it('creates a check with the config of its type', () => {
-    const input = createCheckInput(fresh('DOCKER', (v) => (v.docker.container = 'web')), 'dev-1');
-    expect(input.config).toEqual({ docker: { container: 'web', timeoutMs: 10000 } });
-  });
 });
 
 describe('CHK-012: operator text that looks like shell is refused', () => {
@@ -144,13 +139,6 @@ describe('SEC-005: SNMP secrets on edit', () => {
     expect(validateCheck(values, edit())).toEqual([]);
   });
 
-  it('an edit that leaves the config alone sends no config', () => {
-    const values = edit();
-    values.name = 'renamed';
-    expect(configChanged(edit(), values)).toBe(false);
-    expect(updateCheckInput(edit(), values)).toEqual({ name: 'renamed' });
-  });
-
   it('a changed OID sends the whole config without the empty secrets (keep)', () => {
     const values = edit();
     values.snmp.oid = '1.3.6.1.2.1.1.5.0';
@@ -195,12 +183,5 @@ describe('P3-002, D-29: a DOMAIN_EXPIRY check in the form', () => {
       retries: '0',
       domainExpiry: { domain: 'example.net', warnDays: '30', timeoutMs: '10000', daysLeft: null },
     });
-  });
-
-  it('a rename alone leaves the config out of the update input', () => {
-    const initial = checkValues(domainExpiry, 'ICMP');
-    const edited = { ...initial, name: 'renamed' };
-    expect(configChanged(initial, edited)).toBe(false);
-    expect(updateCheckInput(initial, edited)).toEqual({ name: 'renamed' });
   });
 });

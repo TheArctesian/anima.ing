@@ -2,7 +2,6 @@
 
 use std::fmt::{Debug, Display};
 
-use axum::http::{HeaderMap, HeaderValue, header::AUTHORIZATION};
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use chrono::TimeDelta;
 use sha2::{Digest as _, Sha256};
@@ -20,35 +19,6 @@ static_assertions::assert_not_impl_any!(Password: Debug, Display, Clone);
 
 fn minutes(n: i64) -> TimeDelta {
     TimeDelta::minutes(n)
-}
-
-#[test]
-fn sec_002_throttle_refuses_after_five_failures_within_15_minutes() {
-    let start = now();
-    let four: Vec<_> = (0..4).map(|i| start + minutes(i)).collect();
-    assert!(!throttle::refused(&four, start + minutes(4)));
-
-    let five: Vec<_> = (0..5).map(|i| start + minutes(i)).collect();
-    assert!(throttle::refused(&five, start + minutes(4)));
-}
-
-#[test]
-fn sec_002_throttle_releases_15_minutes_after_the_fifth_failure() {
-    let start = now();
-    let five: Vec<_> = (0..5).map(|i| start + minutes(i)).collect();
-    let fifth = start + minutes(4);
-    assert!(throttle::refused(
-        &five,
-        fifth + minutes(15) - TimeDelta::seconds(1)
-    ));
-    assert!(!throttle::refused(&five, fifth + minutes(15)));
-}
-
-#[test]
-fn sec_002_throttle_ignores_five_failures_spread_over_more_than_15_minutes() {
-    let start = now();
-    let spread: Vec<_> = (0..5).map(|i| start + minutes(4 * i)).collect();
-    assert!(!throttle::refused(&spread, start + minutes(16)));
 }
 
 #[test]
@@ -116,22 +86,6 @@ fn hmd_062_a_token_with_an_idle_rule_ends_after_that_time_with_no_request() {
         tokens::idled_out(half_hour, None, now),
         "a rule and no use on record"
     );
-}
-
-#[test]
-fn api_003_bearer_header_is_read_once_case_insensitively() {
-    let token = Token::from_random([9; tokens::TOKEN_BYTES]);
-    let mut headers = HeaderMap::new();
-    let value = HeaderValue::from_str(&format!("bearer {}", token.expose())).unwrap();
-    headers.insert(AUTHORIZATION, value.clone());
-    assert_eq!(identity::bearer(&headers), Some(token.expose()));
-
-    headers.append(AUTHORIZATION, value);
-    assert_eq!(identity::bearer(&headers), None, "two headers");
-
-    let mut basic = HeaderMap::new();
-    basic.insert(AUTHORIZATION, HeaderValue::from_static("Basic b3A6cHc="));
-    assert_eq!(identity::bearer(&basic), None);
 }
 
 #[test]

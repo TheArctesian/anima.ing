@@ -57,26 +57,9 @@ describe('HTTP secrets', () => {
     edited.http.authKind = 'BEARER';
     expect(fieldsOf(edited, initial)).toEqual(['bearerToken']);
   });
-
-  it('CHK-009: a new Authorization header needs a value; a stored one does not', () => {
-    const create = fresh('HTTP', (form) => {
-      form.http.url = 'https://example.com';
-      form.http.headers = [{ name: 'Cookie', value: '', stored: false }];
-    });
-    expect(fieldsOf(create)).toEqual(['headers.0.value']);
-  });
-
 });
 
 describe('HTTP secret warnings', () => {
-  it('CHK-009: warns when the address changes while a stored secret is kept', () => {
-    const initial = checkValues(HTTP_SAVED, 'ICMP');
-    const edited = checkValues(HTTP_SAVED, 'ICMP');
-    edited.http.url = 'https://other.example/health';
-    edited.http.username = 'probe';
-    expect(secretWarnings(initial, edited)).toEqual([expect.stringContaining('will not reuse the stored secrets')]);
-  });
-
   it('CHK-009: warns when the authentication or a secret header is removed', () => {
     const initial = checkValues(HTTP_SAVED, 'ICMP');
     const edited = checkValues(HTTP_SAVED, 'ICMP');

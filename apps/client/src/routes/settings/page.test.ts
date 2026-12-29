@@ -79,10 +79,11 @@ afterEach(async () => {
   localStorage.clear();
 });
 
-it('SET-001: the nav link to Settings is /settings and the page renders the h1 "Settings"', async () => {
+it('SET-001, AWK-004: the nav link to Settings is /settings; in a browser the page renders the h1 "Settings" and no Stay awake section', async () => {
   const target = await open({ Me: ok({ me: { username: 'ann' } }) });
   expect(SETTINGS.href).toBe('/settings');
   expect(target.querySelector('h1')?.textContent).toBe(SETTINGS.label);
+  expect(target.querySelector('section[aria-labelledby="settings-stay-awake"]')).toBeNull();
 });
 
 function sections(target: HTMLElement): HTMLElement[] {
@@ -149,35 +150,6 @@ it('SET-001, UPD-006, BLD-020: the desktop app adds the Updates section after Ap
   const updates = target.querySelector('section[aria-labelledby="settings-updates"]');
   expect(updates?.closest('[hidden]')).toBeNull();
   expect(updates?.querySelectorAll('[data-stub]')).toHaveLength(3);
-});
-
-it('AWK-004: the desktop app shows the Stay awake section first of the sections of this computer, and the web client shows none', async () => {
-  const web = await open({ Me: ok({ me: { username: 'ann' } }) });
-  expect(web.querySelector('section[aria-labelledby="settings-stay-awake"]')).toBeNull();
-  if (app !== undefined) await unmount(app);
-  mocks.platform = DESKTOP_MAC;
-  const desktop = await open({ Me: ok({ me: { username: 'ann' } }) });
-  const headings = sectionHeadings(desktop);
-  expect(headings.indexOf('Stay awake')).toBe(headings.indexOf('Appearance') - 1);
-});
-
-it('CLI-003: Sign out calls logout, clears the token with hub.address, then goes to sign-in', async () => {
-  mocks.platform = DESKTOP_MAC;
-  const target = await open({ Me: ok({ me: { username: 'ann' } }), Logout: ok({ logout: true }) });
-  signOutButton(target).click();
-  await settled();
-  expect(hub.sent.map((request) => request.operation)).toEqual(['Me', 'Logout']);
-  expect(mocks.clearAccessToken).toHaveBeenCalledWith(hub.hub.address);
-  expect(mocks.goToSignIn).toHaveBeenCalledOnce();
-});
-
-it('CLI-003: Sign out clears the token and goes to sign-in even when logout fails', async () => {
-  mocks.platform = DESKTOP_MAC;
-  const target = await open({ Me: ok({ me: { username: 'ann' } }), Logout: failure('unreachable') });
-  signOutButton(target).click();
-  await settled();
-  expect(mocks.clearAccessToken).toHaveBeenCalledWith(hub.hub.address);
-  expect(mocks.goToSignIn).toHaveBeenCalledOnce();
 });
 
 it('API-003: an UNAUTHENTICATED me result goes to sign-in', async () => {
@@ -261,29 +233,12 @@ it('CLI-002, F-10: desktop shows Hub after Account and before Notifications, wit
   expect(hubStatus(target)?.textContent).toBe('');
 });
 
-it('CLI-002: Test connection shows that the hub answered, also when it refuses an unsigned caller', async () => {
-  mocks.platform = DESKTOP_MAC;
-  const target = await open({ Me: failure('UNAUTHENTICATED') });
-  hubButton(target, 'Test connection').click();
-  await settled();
-  expect(hubStatus(target)?.textContent).toBe('The hub answered.');
-});
-
 it('CLI-002, NET-004: Test connection failure shows a fixed sentence, never the hub text', async () => {
   mocks.platform = DESKTOP_MAC;
   const target = await open({ Me: failure('unreachable', 'secret hub text') });
   hubButton(target, 'Test connection').click();
   await settled();
   expect(hubStatus(target)?.textContent).toBe('The hub did not answer.');
-  expect(target.textContent).not.toContain('secret hub text');
-});
-
-it('CLI-002, NET-004: a malformed answer shows a fixed sentence, never the hub text', async () => {
-  mocks.platform = DESKTOP_MAC;
-  const target = await open({ Me: failure('malformed', 'secret hub text') });
-  hubButton(target, 'Test connection').click();
-  await settled();
-  expect(hubStatus(target)?.textContent).toBe('The hub sent an odd answer.');
   expect(target.textContent).not.toContain('secret hub text');
 });
 

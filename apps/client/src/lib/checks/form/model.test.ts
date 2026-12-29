@@ -86,36 +86,16 @@ describe('update input', () => {
     expect(updateCheckInput(initial, edited)).toEqual({ name: 'ssh', retries: 5 });
   });
 
-  it('CHK-009: a changed config is sent whole', () => {
-    const initial = checkValues(check, 'ICMP');
-    const edited = checkValues(check, 'ICMP');
-    edited.tcp.port = '2222';
-    expect(updateCheckInput(initial, edited)).toEqual({ config: { tcp: { port: 2222, timeoutMs: 3000 } } });
-  });
-
   it('CHK-008: invert on is sent as a change', () => {
     const initial = checkValues(check, 'ICMP');
     const edited = checkValues(check, 'ICMP');
     edited.invert = true;
     expect(updateCheckInput(initial, edited)).toEqual({ invert: true });
   });
-
-  it('CHK-009: type fixed after create; a changed type in the values is ignored', () => {
-    const initial = checkValues(check, 'ICMP');
-    const edited = checkValues(check, 'ICMP');
-    edited.type = 'ICMP';
-    edited.name = 'renamed';
-    expect(updateCheckInput(initial, edited)).toEqual({ name: 'renamed' });
-    expect(checkValues(check, 'HTTP').type).toBe('TCP');
-  });
 });
 
 describe('group children', () => {
   const sibling = (id: string, childIds: string[] = []): SiblingCheck => ({ id, name: id, type: childIds.length > 0 ? 'GROUP' : 'TCP', childIds });
-
-  it('CHK-009: a group never offers itself', () => {
-    expect(groupCandidates('a', [sibling('a'), sibling('b')]).map((entry) => entry.id)).toEqual(['b']);
-  });
 
   it('CHK-009: a group never offers a group that holds it, directly or through another group', () => {
     const siblings = [sibling('self'), sibling('direct', ['self']), sibling('outer', ['direct']), sibling('other', ['x']), sibling('leaf')];

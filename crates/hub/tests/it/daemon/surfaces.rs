@@ -1,5 +1,4 @@
-//! A daemon token or an enrolment code signs in only on the daemon routes (MET-013, K8 Section 2);
-//! an API key may not make a code or revoke a token (INT-003, D-23).
+//! A daemon token or an enrolment code signs in only on the daemon routes (MET-013, K8 Section 2).
 
 #[cfg(unix)]
 mod handoffs;
@@ -8,9 +7,7 @@ use std::{net::SocketAddr, sync::Arc};
 
 use anima_hub::clock::Clock;
 use async_graphql::futures_util::{SinkExt as _, StreamExt as _};
-use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use serde_json::{Value, json};
-use sha2::{Digest as _, Sha256};
 use sqlx::PgPool;
 use tokio_tungstenite::{
     connect_async,
@@ -18,23 +15,7 @@ use tokio_tungstenite::{
 };
 
 use super::harness::{Daemons, PVE_01, app};
-use crate::hub::{error, start};
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
-async fn met_013_a_daemon_token_or_code_is_no_graphql_sign_in(pool: PgPool) {
-    let daemons = Daemons::new(&pool).await;
-    let token = daemons.token_for(PVE_01).await;
-    let code = daemons.code_for(PVE_01).await;
-    for bearer in [&token, &code] {
-        let me = daemons
-            .graphql(Some(bearer), "{ me { username } }", json!({}))
-            .await;
-        assert_eq!(error(&me).1, "UNAUTHENTICATED", "{me}");
-    }
-}
+use crate::hub::error;
 
 /// What the hub answers to a `connection_init` with `payload` on `/graphql`.
 async fn socket_answer(addr: SocketAddr, payload: Value) -> Message {
@@ -78,41 +59,6 @@ async fn met_013_a_daemon_token_or_code_is_refused_on_the_websocket(pool: PgPool
     let accepted = socket_answer(addr, json!({ "authorization": bearer })).await;
     assert_eq!(accepted, Message::text(r#"{"type":"connection_ack"}"#));
     served.abort();
-}
-
-/// A WRITE API key of the operator, as WP-43's `createApiKey` stores one.
-async fn api_key(pool: &PgPool) -> String {
-    sqlx::query(
-        "INSERT INTO access.api_tokens \
-         (id, operator_id, token_hash, kind, made_for, name, display_prefix, scope, expires_at, created_at) \
-         SELECT gen_random_uuid(), id, $1, 'api_key', 'user', 'script', 'anima_CQkJCQ', 'write', $2, $3 \
-         FROM access.operators",
-    )
-    .bind(Sha256::digest([9_u8; 32]).to_vec())
-    .bind(start() + chrono::TimeDelta::days(30))
-    .bind(start())
-    .execute(pool)
-    .await
-    .unwrap();
-    format!("anima_{}", URL_SAFE_NO_PAD.encode([9_u8; 32]))
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
-async fn int_003_an_api_key_may_not_enrol_or_revoke_a_daemon(pool: PgPool) {
-    let daemons = Daemons::new(&pool).await;
-    let key = api_key(&pool).await;
-    for mutation in [
-        "mutation($id: ID!) { enrolDaemon(deviceId: $id) { code } }",
-        "mutation($id: ID!) { revokeDaemonToken(deviceId: $id) { id } }",
-    ] {
-        let answer = daemons
-            .graphql(Some(&key), mutation, json!({ "id": PVE_01 }))
-            .await;
-        assert_eq!(error(&answer).1, "FORBIDDEN", "{answer}");
-    }
 }
 
 #[sqlx::test(

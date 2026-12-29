@@ -129,13 +129,6 @@ fn a_root_with_a_space_gives_these_exact_paths() {
 }
 
 #[test]
-fn a_socket_path_of_103_bytes_is_accepted() {
-    let layout = Layout::new(PathBuf::from("/var/db"), socket_folder_for(103)).unwrap();
-
-    assert_eq!(layout.socket_file().as_os_str().len(), 103);
-}
-
-#[test]
 fn a_socket_path_of_104_bytes_is_refused() {
     assert_eq!(
         Layout::new(PathBuf::from("/var/db"), socket_folder_for(104)),

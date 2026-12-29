@@ -12,6 +12,10 @@ async fn d_2_a_missing_app_file_is_404_never_html() {
         "/_app/missing.json",
         "/%5fapp/immutable/missing.js",
         "/_app/immutable/entry/",
+        "/_app/immutable/entry",
+        "//_app/immutable/missing.js",
+        "/%2F_app/immutable/missing.js",
+        "/_app//immutable/missing.js",
     ] {
         let answer = get(&web.router(), path).await;
         assert_eq!(answer.status, StatusCode::NOT_FOUND, "{path}");
@@ -80,23 +84,6 @@ async fn sec_001_dotfiles_and_dot_folders_are_404() {
         let answer = get(&web.router(), path).await;
         assert_eq!(answer.status, StatusCode::NOT_FOUND, "{path}");
         assert!(!answer.body.contains(DOTFILE), "{path}");
-    }
-}
-
-#[tokio::test]
-async fn d_2_a_missing_app_file_behind_extra_slashes_is_404_never_html() {
-    let web = WebRoot::new();
-    for path in [
-        "//_app/immutable/missing.js",
-        "/%2F_app/immutable/missing.js",
-        "/_app//immutable/missing.js",
-    ] {
-        let answer = get(&web.router(), path).await;
-        assert_eq!(
-            (answer.status, answer.body.as_str()),
-            (StatusCode::NOT_FOUND, ""),
-            "{path}"
-        );
     }
 }
 

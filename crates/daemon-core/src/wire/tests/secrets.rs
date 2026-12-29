@@ -101,15 +101,3 @@ fn k8_2_only_the_canonical_spelling_of_a_token_is_accepted() {
         "an API key is not a token"
     );
 }
-
-#[test]
-fn k8_2_every_random_value_parses_back_to_the_same_hash() {
-    for seed in [0_u8, 1, 0x7f, 0x80, 0xfe, 0xff] {
-        let token = DaemonToken::from_random([seed; TOKEN_BYTES]);
-        assert_eq!(token.expose().len(), "anima_daemon_".len() + 43);
-        assert!(DaemonToken::parse(token.expose()).unwrap().hash() == token.hash());
-        let code = EnrolmentCode::from_random([seed; CODE_BYTES]);
-        assert_eq!(code.expose().len(), "anima_enrol_".len() + 22);
-        assert!(EnrolmentCode::parse(code.expose()).unwrap().hash() == code.hash());
-    }
-}

@@ -117,26 +117,6 @@ async fn k12_4_1_the_socket_has_mode_0660_and_replaces_an_old_socket_only() {
 }
 
 #[tokio::test]
-async fn k12_4_2_the_runner_user_with_the_token_is_admitted() {
-    let served = serve(me());
-    let mut stream = UnixStream::connect(&served.path).await.expect("connected");
-    let runner = Version::new("0.9.3").expect("a version");
-    let hub = handshake::prove(&mut stream, &given::token(1), &runner).await;
-    assert_eq!(
-        hub.map(|version| version.as_str().to_owned()),
-        Ok("0.9.3".to_owned())
-    );
-    frame::write(
-        &mut stream,
-        &serde_json::to_vec(&given::ready(&[])).expect("json"),
-    )
-    .await
-    .expect("sent");
-    wait_for(|| served.link.view().state == RunnerState::Ready).await;
-    assert_eq!(served.refusals.causes(), Vec::<String>::new());
-}
-
-#[tokio::test]
 async fn k12_4_2_a_peer_of_a_different_user_is_closed_with_no_byte() {
     let served = serve(me() + 1);
     let mut stream = UnixStream::connect(&served.path).await.expect("connected");

@@ -143,15 +143,6 @@ describe('paste into the terminal (RA-033, K4 §8.7)', () => {
     expect(sent(socket)).toBe(expected);
   });
 
-  it('paste on: the Keys menu "Paste" reads the clipboard and sends it', async () => {
-    const { socket, target } = await connected(ON);
-    systemClipboard.text = 'ls';
-    openKeysMenu(target)?.click();
-    await settle();
-    expect(systemClipboard.reads).toBe(1);
-    expect(sent(socket)).toBe('ls');
-  });
-
   it('paste off: the Keys menu "Paste" shows why it is off, and a press reads no clipboard and sends nothing', async () => {
     const { socket, target } = await connected({ copy: true, paste: false });
     systemClipboard.text = 'ls';

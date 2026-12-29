@@ -41,6 +41,7 @@ mod accounts;
 mod any_device;
 mod by_hand;
 mod nodes;
+mod records;
 mod refusals;
 mod replies;
 mod secrecy;
@@ -101,6 +102,7 @@ impl Scene {
             pool: pool.clone(),
             bus: bots.hub.bus.clone(),
             link: link.clone(),
+            arrivals: anima_hub::fleet::agent_threads::Arrivals::default(),
             vault: test_vault(),
             forge: Arc::clone(&github) as Arc<dyn Forge>,
             nodes,

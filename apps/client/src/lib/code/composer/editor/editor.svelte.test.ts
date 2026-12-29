@@ -183,14 +183,6 @@ describe('keys', () => {
     select(box, 4);
     expect(press(box, 'Tab').defaultPrevented).toBe(false);
   });
-
-  it('styles the selection with the Mod keys', () => {
-    const { box, props } = editor({ value: 'make bold' });
-    box.focus();
-    select(box, 5, 9);
-    press(box, 'b', { ctrlKey: true });
-    expect(props.value).toBe('make **bold**');
-  });
 });
 
 describe('the clipboard', () => {

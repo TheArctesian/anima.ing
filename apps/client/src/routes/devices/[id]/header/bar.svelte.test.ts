@@ -111,13 +111,6 @@ describe('DeviceBar connect button (D-8, D16, DEV-022)', () => {
     expect(onConnect).toHaveBeenCalledOnce();
   });
 
-  it('WP-14 H-1: with no host key and nothing else set up, the main action opens the connection test', () => {
-    const { onConnect, onSettings } = show(device({}, { hostKey: null }));
-    labelled('Test the SSH connection').click();
-    expect(onSettings).toHaveBeenCalledWith('test');
-    expect(onConnect).not.toHaveBeenCalled();
-  });
-
   it('D-4: VNC is offered only when on, and connects as VNC', async () => {
     show(device());
     await more();

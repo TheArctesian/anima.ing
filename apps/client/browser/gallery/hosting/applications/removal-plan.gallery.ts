@@ -15,7 +15,6 @@ const DEVICE = inventory.readable.id;
 const RECEIPT = '0190a000-0000-7000-8500-000000000088';
 const ROUTE = '0190a000-0000-7000-8500-000000000089';
 const CANARY = '/srv/private-impact-canary';
-const phone: Mode = { width: 430, theme: 'light', dyslexic: false, folder: 'phone-light' };
 const modes: readonly { mode: Mode; volumes: boolean; count: number | null; receipt: string }[] = [
   {
     mode: { width: 1280, theme: 'dark', dyslexic: false, folder: 'desktop-dark' },
@@ -29,10 +28,9 @@ const modes: readonly { mode: Mode; volumes: boolean; count: number | null; rece
     mode: { width: 390, theme: 'dark', dyslexic: false, folder: 'phone-dark' },
     volumes: true, count: null, receipt: 'The machine returned no volume count.',
   },
-  { mode: phone, volumes: true, count: 1, receipt: 'reported a volume count of 1' },
   {
-    mode: { ...phone, folder: 'phone-light-unavailable' },
-    volumes: true, count: null, receipt: 'The machine returned no volume count.',
+    mode: { width: 430, theme: 'light', dyslexic: false, folder: 'phone-light' },
+    volumes: true, count: 1, receipt: 'reported a volume count of 1',
   },
 ];
 

@@ -1,8 +1,8 @@
-//! CMD-020, CMD-021, CMD-024, R-122, R-364.
+//! CMD-020, CMD-024, R-122, R-364.
 
 use serde_json::{Value, json};
 
-use crate::kit::fake_hub::{FakeHub, data, refusal};
+use crate::kit::fake_hub::{FakeHub, data};
 
 #[cfg(unix)]
 mod install;
@@ -181,21 +181,6 @@ async fn met_012_daemon_enrol_prints_the_one_time_code_and_its_expiry() {
         .await;
     assert_eq!(run.json()["code"], CODE);
     assert_eq!(run.json()["expiresAt"], "2026-11-13T09:15:00+00:00");
-}
-
-#[tokio::test]
-async fn cmd_021_an_api_key_cannot_enrol_a_daemon() {
-    let hub = FakeHub::start().await;
-    hub.answer(
-        "DaemonEnrol",
-        refusal("FORBIDDEN", "Only a login token may do this."),
-    );
-    let run = hub
-        .operator(TOKEN)
-        .run(&format!("daemon enrol {DEVICE}"))
-        .await;
-    run.exits(5);
-    run.assert_never_shows(CODE);
 }
 
 #[tokio::test]

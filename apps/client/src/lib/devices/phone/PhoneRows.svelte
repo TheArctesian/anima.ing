@@ -37,12 +37,25 @@
   const items: readonly ListEntry<CardDevice>[] = $derived(listItems(devices, query));
   const track = reorderMotion(() => items.map((item) => item.key).join('\n'));
 
-  // Firefox can leave a partially visible connection button behind the fixed phone bar.
+  // Keep keyboard focus above the wrapped phone bar, including the visible outline.
   function revealAction(event: FocusEvent): void {
-    const button = event.target;
-    if (!(button instanceof HTMLButtonElement)) return;
+    const target = event.target;
+    if (!(target instanceof HTMLButtonElement || target instanceof HTMLAnchorElement)) return;
     requestAnimationFrame(() => {
-      if (button.matches(':focus-visible')) button.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      if (!target.matches(':focus-visible')) return;
+      target.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      const bar = document.getElementById('main-nav')?.getBoundingClientRect();
+      if (!bar?.height) return;
+      const style = getComputedStyle(target);
+      const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+      const rect = target.getBoundingClientRect();
+      if (rect.height + 2 * ring > bar.top) return;
+      const bottom = rect.bottom + ring;
+      // Some browsers center a shortcut and scroll its device name off the top.
+      const name = target.closest('.dev')?.querySelector('.name')?.getBoundingClientRect();
+      const top = Math.min(rect.top, name?.top ?? rect.top) - ring;
+      if (bottom > bar.top) window.scrollBy({ top: Math.ceil(bottom - bar.top), behavior: 'instant' });
+      else if (top < 0 && bottom - Math.floor(top) <= bar.top) window.scrollBy({ top: Math.floor(top), behavior: 'instant' });
     });
   }
 </script>

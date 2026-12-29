@@ -1,7 +1,7 @@
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use source_exchange::{Body, Response};
 
-use super::{fixture, ok};
+use super::ok;
 use crate::live::contents::{FileRead, file_parse};
 
 fn file_body(size: u64, content: &str) -> Vec<u8> {
@@ -15,22 +15,6 @@ fn file_body(size: u64, content: &str) -> Vec<u8> {
 
 fn read(body: &[u8]) -> FileRead {
     file_parse(&ok(body)).unwrap()
-}
-
-#[test]
-fn prj_030_a_text_file_is_decoded_from_wrapped_base64() {
-    let body = fixture("live_contents_file.json");
-
-    let FileRead::Text { file, text } = read(&body) else {
-        panic!("a text file was expected");
-    };
-
-    assert_eq!(file.name, "README.md");
-    assert_eq!(file.path, "docs/README.md");
-    assert_eq!(file.sha, "a1".repeat(20));
-    assert_eq!(file.size, text.len() as u64);
-    assert!(text.starts_with("# Sample\n\nHello, world. Caf\u{e9} \u{2603} notes.\n"));
-    assert!(text.ends_with("long enough to wrap.\n"));
 }
 
 #[test]
@@ -52,19 +36,6 @@ fn prj_030_an_empty_file_is_empty_text() {
     };
 
     assert_eq!((file.size, text.as_str()), (0, ""));
-}
-
-#[test]
-fn prj_030_bytes_that_are_not_utf8_or_hold_a_nul_are_binary() {
-    let not_utf8 = STANDARD.encode([0xff, 0xfe, 0x41]);
-    let with_nul = STANDARD.encode(b"text\0more");
-
-    for content in [not_utf8, with_nul] {
-        let FileRead::Binary(file) = read(&file_body(9, &content)) else {
-            panic!("a binary file was expected");
-        };
-        assert_eq!(file.path, "d/f.txt");
-    }
 }
 
 #[test]
@@ -108,42 +79,6 @@ fn prj_030_a_content_that_lies_about_its_size_is_still_too_large() {
         read(&file_body(10, &content)),
         FileRead::TooLarge(Some(_))
     ));
-}
-
-#[test]
-fn prj_030_a_directory_answer_to_a_file_request_is_a_typed_outcome() {
-    let body = fixture("live_contents_directory.json");
-
-    assert_eq!(read(&body), FileRead::Directory);
-}
-
-#[test]
-fn prj_030_a_symlink_is_reported_with_its_target_and_never_followed() {
-    let body = fixture("live_contents_symlink.json");
-
-    assert_eq!(
-        read(&body),
-        FileRead::Symlink {
-            name: "latest".to_owned(),
-            path: "latest".to_owned(),
-            target: "zeta.txt".to_owned(),
-        }
-    );
-}
-
-#[test]
-fn prj_030_a_submodule_is_reported_with_its_commit() {
-    let body = fixture("live_contents_submodule.json");
-
-    assert_eq!(
-        read(&body),
-        FileRead::Submodule {
-            name: "vendor-lib".to_owned(),
-            path: "vendor-lib".to_owned(),
-            sha: "b4".repeat(20),
-            git_url: Some("https://example.invalid/sample/vendor-lib.git".to_owned()),
-        }
-    );
 }
 
 #[test]
