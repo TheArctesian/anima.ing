@@ -123,7 +123,7 @@ for (const [width, height, userAgent, theme] of [[320, 568, ANDROID, 'dark'], [3
       if (width === 320) {
         const readings = page.getByRole('group', { name: 'Latest resource readings' });
         const cpu = readings.getByRole('button', { name: /^CPU:/ });
-        await readings.getByRole('button', { name: /^Memory:/ }).press('Shift+Tab');
+        await page.getByRole('button', { name: '7 days', exact: true }).press('Tab');
         await expectFocusRing(cpu);
         await expect.poll(() => displayTarget(cpu)).toBe(true);
         await page.screenshot({ path: info.outputPath('hub-cpu.png'), scale: 'css' });
