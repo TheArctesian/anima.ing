@@ -204,7 +204,7 @@ async function editDraftEnd(page: Page, engine: string) {
     const end = Array.from(range.getClientRects()).filter(rect => rect.width > 0).at(-1);
     const box = node.getBoundingClientRect();
     return end && end.top >= box.top - 1 && end.bottom <= box.bottom + 1 &&
-      node.contains(document.elementFromPoint(end.right - 1, end.top + end.height / 2));
+      [end.left + 1, end.right - 1].every(x => node.contains(document.elementFromPoint(x, end.top + end.height / 2)));
   });
   await expect.poll(visibleEnd).toBe(true);
   await page.keyboard.insertText('.');
@@ -213,6 +213,7 @@ async function editDraftEnd(page: Page, engine: string) {
   await expect(page.getByRole('button', { name: 'Attach files' })).toBeFocused();
   await page.keyboard.press('Shift+' + tab);
   await expect(message).toBeFocused();
+  await expect(page.getByRole('tooltip')).toHaveCount(0);
   await expect.poll(visibleEnd).toBe(true);
   await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole('article')).toHaveCount(0);
