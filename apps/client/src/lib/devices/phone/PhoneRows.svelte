@@ -42,7 +42,15 @@
     const button = event.target;
     if (!(button instanceof HTMLButtonElement)) return;
     requestAnimationFrame(() => {
-      if (button.matches(':focus-visible')) button.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      if (!button.matches(':focus-visible')) return;
+      button.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      // The wrapped phone bar can extend above the scroll padding in WebKit.
+      const bar = document.getElementById('main-nav')?.getBoundingClientRect();
+      if (!bar?.height) return;
+      const style = getComputedStyle(button);
+      const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+      const overlap = button.getBoundingClientRect().bottom + ring - bar.top;
+      if (overlap > 0) window.scrollBy({ top: Math.ceil(overlap), behavior: 'instant' });
     });
   }
 </script>
