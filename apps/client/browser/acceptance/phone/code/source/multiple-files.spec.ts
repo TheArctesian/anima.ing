@@ -22,6 +22,22 @@ const thread = {
   lastSequence: '2',
 };
 
+async function expectKeyboardRing(block: Locator) {
+  await expect(block).toBeFocused();
+  await expect(block).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => block.evaluate(node => {
+    const swatch = document.createElement('span');
+    swatch.hidden = true;
+    swatch.style.color = 'var(--focus-ring)';
+    node.append(swatch);
+    const expected = getComputedStyle(swatch).color;
+    swatch.remove();
+    const style = getComputedStyle(node);
+    return node.matches(':focus-visible') && style.outlineStyle === 'solid'
+      && parseFloat(style.outlineWidth) > 0 && style.outlineColor === expected;
+  })).toBe(true);
+}
+
 async function checkMarkers(block: Locator) {
   const signs = block.locator('.sign');
   await expect(signs).toHaveText(['-', '+', '+']);
@@ -40,7 +56,7 @@ async function checkMarkers(block: Locator) {
 for (const [width, theme, userAgent] of [[320, 'dark', IPHONE], [390, 'light', ANDROID]] as const) {
   test.describe('Multi-file diff at ' + String(width) + 'px', () => {
     test.use({ viewport: { width, height: 844 }, colorScheme: theme, signedIn: true, hasTouch: true, reducedMotion: 'reduce', userAgent });
-    test('DS-10: distinguish signed source from file headings after panning', async ({ page, context, watch }, info) => {
+    test('DS-10: distinguish signed source from file headings after panning', async ({ page, context, watch, browserName }, info) => {
       await page.addInitScript(value => localStorage.setItem('anima.theme', value), theme);
       await installDesktopShell(context, EVERY_STATE);
       await installCodeAnswers(context);
@@ -58,13 +74,20 @@ for (const [width, theme, userAgent] of [[320, 'dark', IPHONE], [390, 'light', A
       await expect(block.locator('.added')).toHaveText([next, '+Saved locally']);
       await expect(block.locator('.hunk')).toHaveCount(2);
       await page.evaluate(() => document.fonts.ready);
-      await block.scrollIntoViewIfNeeded();
-      await expect(block).toBeInViewport({ ratio: 0.99 });
+      // Enter the patch from the adjacent composer so the browser uses keyboard focus styling.
+      await expect(draft).toBeFocused();
+      const option = browserName === 'webkit' && process.platform === 'darwin';
+      await page.keyboard.press(option ? 'Alt+Shift+Tab' : 'Shift+Tab');
+      await expectKeyboardRing(block);
+      expect(await block.evaluate(node => node.scrollLeft)).toBe(0);
       await checkMarkers(block);
       await page.screenshot({ path: info.outputPath('files.png'), scale: 'css' });
-      await block.press('ArrowRight');
+      await page.keyboard.press('ArrowRight');
       await expect.poll(() => block.evaluate(node => node.scrollLeft)).toBeGreaterThan(0);
-      await block.evaluate(node => { node.scrollLeft = node.scrollWidth; });
+      const remaining = () => block.evaluate(node => node.scrollWidth - node.clientWidth - node.scrollLeft);
+      for (let step = 0; step < 20 && await remaining() > 1; step++) await page.keyboard.press('ArrowRight');
+      expect(await remaining()).toBeLessThanOrEqual(1);
+      await expectKeyboardRing(block);
       await checkMarkers(block);
       await page.screenshot({ path: info.outputPath('panned.png'), scale: 'css' });
       const selection = await block.evaluate(node => {
