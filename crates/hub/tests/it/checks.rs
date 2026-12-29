@@ -1,7 +1,6 @@
 //! CHK-009, DB-004, DB-005, DB-008, DB-009, DB-011, D-29, INT-001.
 
 mod api;
-mod cascade;
 mod columns;
 mod defaults;
 mod domain_expiry;
@@ -131,12 +130,4 @@ async fn insert_check(
     .execute(pool)
     .await
     .map(|_| ())
-}
-
-async fn count(pool: &PgPool, sql: &str, check: Uuid) -> i64 {
-    sqlx::query_scalar(sql)
-        .bind(check)
-        .fetch_one(pool)
-        .await
-        .unwrap()
 }

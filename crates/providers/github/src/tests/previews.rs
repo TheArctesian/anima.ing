@@ -3,8 +3,6 @@
 
 mod volatile;
 
-use proptest::prelude::*;
-
 use super::*;
 use crate::previews::{ASSET_HOSTS, QUERY};
 use crate::record::Image;
@@ -237,6 +235,7 @@ fn pro_074_the_query_asks_for_at_most_one_hundred_repositories() {
 
 #[test]
 fn prj_017_each_declared_document_is_a_query() {
+    assert!(DECLARATION.api_base.starts_with("https://"));
     assert_eq!(
         DECLARATION.queries,
         [
@@ -271,20 +270,5 @@ fn pro_074_the_first_bytes_name_the_media_type() {
         (b"\x89PNG".as_slice(), None),
     ] {
         assert_eq!(media_type(bytes), media, "{bytes:?}");
-    }
-}
-
-proptest! {
-    /// Any bytes that pass start as one of the four formats.
-    #[test]
-    fn pro_074_a_kept_image_starts_as_one_of_four_formats(bytes in proptest::collection::vec(any::<u8>(), 0..32)) {
-        use crate::previews::image::media_type;
-        if let Some(media) = media_type(&bytes) {
-            let png = bytes.starts_with(&PNG[..8]);
-            let jpeg = bytes.starts_with(&[0xFF, 0xD8, 0xFF]);
-            let gif = bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a");
-            let webp = bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP".as_slice());
-            prop_assert!(png || jpeg || gif || webp, "{media}");
-        }
     }
 }

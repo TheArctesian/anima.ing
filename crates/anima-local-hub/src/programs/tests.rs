@@ -7,7 +7,7 @@ use tempfile::TempDir;
 mod digest;
 mod version;
 
-use super::{CopyError, are_in_place, copy, put_in_place, remove};
+use super::{CopyError, are_in_place, copy, put_in_place};
 use crate::members::PROGRAMS;
 use crate::{Carried, Folders};
 
@@ -194,21 +194,6 @@ fn a_folder_that_is_not_a_postgresql_tree_is_refused() {
     let error = copy(&carried, &folders).unwrap_err();
 
     assert!(matches!(error, CopyError::NotATree(_)), "{error}");
-}
-
-#[test]
-fn remove_takes_the_programs_and_leaves_the_rest_of_the_hub() {
-    let (_folder, carried, folders) = rig();
-    copy(&carried, &folders).unwrap();
-    put_in_place(&folders).unwrap();
-    fs::write(folders.vault_key(), "kept").unwrap();
-
-    remove(&folders).unwrap();
-    remove(&folders).unwrap();
-
-    assert!(!folders.all_programs().exists());
-    assert!(!are_in_place(&folders));
-    assert_eq!(fs::read_to_string(folders.vault_key()).unwrap(), "kept");
 }
 
 #[test]

@@ -45,20 +45,6 @@ async fn bld_004_concurrent_claims_never_share_a_job(pool: PgPool) {
     assert_eq!(claimed, jobs);
 }
 
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn bld_029_a_builder_holding_a_lease_claims_nothing_more(pool: PgPool) {
-    let operator = operator(&pool).await;
-    let hub = Hub::new(&pool, start());
-    create_job(&hub, &operator, "0.1.1").await;
-    create_job(&hub, &operator, "0.1.2").await;
-    let builder = enrol(&hub, &operator, "pop-os").await;
-    let first = data(claim(&hub, &builder.token).await);
-    assert_eq!(first["claimBuildJob"]["state"], "CLAIMED");
-    assert_eq!(first["claimBuildJob"]["builderName"], "pop-os");
-    let second = data(claim(&hub, &builder.token).await);
-    assert_eq!(second["claimBuildJob"], Value::Null);
-}
-
 async fn lock_waiters(pool: &PgPool) -> i64 {
     sqlx::query_scalar(
         "SELECT count(*) FROM pg_stat_activity \

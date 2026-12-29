@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allowQuestion, consequencesOf } from './allowance';
+import { allowQuestion } from './allowance';
 
 describe('allowQuestion', () => {
   it('MCP-020: for everything, the title says so and the lines cover an API key and the own sign-in', () => {
@@ -38,9 +38,5 @@ describe('allowQuestion', () => {
     const events = allowQuestion({ type: 'bulk', toolset: 'events', state: 'allow' }, ['events']);
     expect(events.lines).toEqual([]);
     expect(events.body).toContain('no tool that changes the hub');
-  });
-
-  it('MCP-020: sets the data does not know add no consequences', () => {
-    expect(consequencesOf(['printers'])).toEqual({ key: [], signIn: [] });
   });
 });

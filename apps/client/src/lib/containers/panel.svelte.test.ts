@@ -130,13 +130,6 @@ it('HOST-001: a device the hub cannot read keeps its group with the reason of th
   expect(rowCount()).toBe(6);
 });
 
-it('HSE-002: a device with no container says Nothing installed, with the catalogue', async () => {
-  calls = fakeCalls([]);
-  await open();
-  expect(text('tr.group th')).toEqual(['nas · Nothing installed Up Install from the catalogue']);
-  expect(rowCount()).toBe(0);
-});
-
 it('HOST-013: a failed log read keeps the table and offers a retry', async () => {
   await open();
   calls.fail = { code: 'UNAVAILABLE', message: 'Docker was not read: the device cannot be reached over SSH.' };

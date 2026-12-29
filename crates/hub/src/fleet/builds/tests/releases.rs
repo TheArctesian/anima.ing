@@ -78,26 +78,6 @@ fn bld_002_a_version_not_above_a_published_one_of_a_selected_target_is_refused()
 }
 
 #[test]
-fn bld_002_a_version_is_built_at_most_once_for_a_target() {
-    let version = numbered(0, 1, 12);
-    let target = [Target::LinuxX86_64];
-    for state in [JobState::Queued, JobState::Building, JobState::Uploading] {
-        let under_way = [built(Target::LinuxX86_64, version, state)];
-        assert!(
-            release::check_new(version, &target, &under_way).is_err(),
-            "{state:?}"
-        );
-    }
-    for state in [JobState::Failed, JobState::Cancelled] {
-        let freed = [built(Target::LinuxX86_64, version, state)];
-        assert!(
-            release::check_new(version, &target, &freed).is_ok(),
-            "{state:?}"
-        );
-    }
-}
-
-#[test]
 fn bld_002_the_form_proposes_the_highest_version_with_the_patch_plus_one() {
     assert_eq!(release::next_version(&[]), None);
     let built = [

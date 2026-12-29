@@ -91,6 +91,9 @@ test('SET-004: keyboard focus stays visible beside the selected section at doubl
   const nav = page.getByRole('navigation', { name: 'Settings sections' });
   const current = nav.getByRole('link', { name: 'Hub', exact: true });
   await expect(current).toHaveAttribute('aria-current', 'page');
+  // LinkDevices inserts the next link asynchronously. Until it arrives, Tab goes to Notifications.
+  const focused = nav.getByRole('link', { name: 'Devices on the link', exact: true });
+  await expect(focused).toBeVisible();
   await page.evaluate(async () => {
     document.documentElement.style.fontSize = '200%';
     await document.fonts.ready;
@@ -98,7 +101,6 @@ test('SET-004: keyboard focus stays visible beside the selected section at doubl
   await current.focus();
   const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
   await page.keyboard.press(tab);
-  const focused = nav.getByRole('link', { name: 'Devices on the link', exact: true });
   await expect(focused).toBeFocused();
   await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
   await expect(focused).toBeInViewport({ ratio: 0.99, timeout: 2500 });

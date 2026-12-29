@@ -85,6 +85,7 @@ it('DEV-014: while busy the focus stays on the button inside the dialog, and Esc
   flushSync();
 
   expect(confirmButton.getAttribute('aria-disabled')).toBe('true');
+  expect(confirmButton.getAttribute('aria-busy')).toBe('true');
   expect(document.activeElement).toBe(confirmButton);
   press('Tab');
   expect(document.activeElement).toBe(button('Cancel'));

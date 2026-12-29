@@ -220,6 +220,19 @@
     if (!focusThreadRow(page, id, from)) said = `Opened ${open === undefined ? UNTITLED : shownTitle(open)}`;
   }
 
+  function showInbox(): void {
+    if (narrow) sheetOpen = true;
+    else inboxOpen = true;
+  }
+
+  async function searchInbox(): Promise<void> {
+    if (!shown) {
+      showInbox();
+      await tick();
+    }
+    field?.focus();
+  }
+
   /** Shows or hides the list; focus moves to the toggle in its new place (09 finding 14). */
   async function toggleInbox(): Promise<void> {
     if (narrow) sheetOpen = !sheetOpen;
@@ -234,7 +247,7 @@
   /** Does what `action` names over the order of the inbox; false when it is not the page's to do. */
   function run(action: KeyAction, target: EventTarget | null): boolean {
     const open = lineageId === null ? undefined : (from: EventTarget | null) => void find.open(lineageId, from);
-    return listKey(action, target, { order: view.order.map((item) => item.row.id), chosen: store.chosen, follow: (id, from) => void follow(id, from), search: () => field?.focus(), find: open });
+    return listKey(action, target, { order: view.order.map((item) => item.row.id), chosen: store.chosen, follow: (id, from) => void follow(id, from), search: () => void searchInbox(), find: open });
   }
 
   function onkeydown(event: KeyboardEvent): void {
@@ -273,7 +286,7 @@
   <!-- Hidden, not unmounted: the band's title opens a thread's menu through it, and the list keeps its place. -->
   <aside class="inbox" inert={!shown} aria-label="Threads of this computer">
     <InboxHeader {narrow} {mac} {visits} {step} {onnodes} {view}>{#if onModeSwitch === undefined}<span class="name">Code</span>{/if}</InboxHeader>
-    <InboxColumn bind:this={inbox} {view} {store} onOpen={(id) => void choose(id)} {newOff} onNew={newThread} onShow={() => (narrow ? (sheetOpen = true) : (inboxOpen = true))} bind:field />
+    <InboxColumn bind:this={inbox} {view} {store} onOpen={(id) => void choose(id)} {newOff} onNew={newThread} onShow={showInbox} bind:field />
     {#if !narrow && inboxOpen}
       <InboxRail
         width={sizes.held}

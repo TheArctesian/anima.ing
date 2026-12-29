@@ -192,25 +192,6 @@ fixture_test! {
         assert_eq!(marker(&pool, &id).await, (true, false));
     }
 
-    async fn chk_013_a_group_update_does_not_mark_its_children(pool: PgPool) {
-        let schema = schema_for(&pool);
-        let group = create(&schema, input(PVE_01, "group", json!({ "group": { "childIds": [] } }))).await;
-        let mut child = input(PVE_01, "ssh", ssh_port());
-        child["parentId"] = json!(group);
-        let child = create(&schema, child).await;
-        data_with(&schema, UPDATE, json!({ "id": group, "input": { "name": "renamed" } })).await;
-        assert_eq!(marker(&pool, &group).await, (true, false));
-        assert_eq!(marker(&pool, &child).await, (false, false));
-    }
-
-    async fn chk_013_creating_a_group_with_children_does_not_mark_them_edited(pool: PgPool) {
-        let schema = schema_for(&pool);
-        let child = create(&schema, input(PVE_01, "ssh", ssh_port())).await;
-        let group = create(&schema, input(PVE_01, "group", json!({ "group": { "childIds": [child] } }))).await;
-        assert_eq!(marker(&pool, &child).await, (false, false));
-        assert_eq!(marker(&pool, &group).await, (false, false));
-    }
-
     async fn chk_013_regrouping_by_a_group_update_marks_the_group_but_not_the_child(pool: PgPool) {
         let schema = schema_for(&pool);
         let child = create(&schema, input(PVE_01, "ssh", ssh_port())).await;

@@ -1,4 +1,4 @@
-//! WEB-001 and D-4, D-6: the URL and label rules and the origin comparison.
+//! WEB-001, Q2-11 and D-4, D-6: the URL and label rules and the origin comparison.
 
 use crate::fleet::web_interfaces::{
     OpenIn, WebInterfaceInput,
@@ -94,6 +94,8 @@ fn web_001_refuses_a_long_label_and_control_or_direction_characters() {
         "x".repeat(101),
         "a\nb".to_owned(),
         "a\u{202e}b".to_owned(),
+        "a\u{2028}b".to_owned(),
+        "a\u{2029}b".to_owned(),
         "a\u{0}b".to_owned(),
     ] {
         let errors = validate(&input(Some(&bad), "http://ha.lan/"))
@@ -103,18 +105,6 @@ fn web_001_refuses_a_long_label_and_control_or_direction_characters() {
         assert_eq!(errors[0].field, "label");
     }
     assert!(validate(&input(Some(&"x".repeat(100)), "http://ha.lan/")).is_ok());
-}
-
-#[test]
-fn q2_11_a_label_with_a_line_or_paragraph_separator_is_refused() {
-    for c in ['\u{2028}', '\u{2029}'] {
-        let label = format!("a{c}b");
-        let errors = validate(&input(Some(&label), "http://ha.lan/"))
-            .err()
-            .unwrap();
-        assert_eq!(errors.len(), 1, "{c:?}");
-        assert_eq!(errors[0].field, "label");
-    }
 }
 
 #[test]

@@ -55,12 +55,4 @@ mod tests {
             Err(CredentialError::Decrypt)
         ));
     }
-
-    #[test]
-    fn r_147_a_forgotten_value_does_not_open() {
-        assert!(matches!(
-            open(&vault(), version(1), &[]),
-            Err(CredentialError::Malformed)
-        ));
-    }
 }

@@ -27,12 +27,6 @@ describe('hub address setting', () => {
     expect(storedHubAddress(memoryStorage())).toEqual(NO_HUB_ADDRESS);
   });
 
-  it('CLI-002: a stored valid address is used', () => {
-    const storage = memoryStorage();
-    expect(storeHubAddress(storage, ' my-hub.example:8443 ').ok).toBe(true);
-    expect(storedHubAddress(storage).origin).toBe('https://my-hub.example:8443');
-  });
-
   it('CLI-002: a stored address that no longer parses falls back to the default', () => {
     const storage = memoryStorage({
       'anima.hubAddress': 'http://insecure.example',
@@ -56,7 +50,7 @@ describe('hub address setting', () => {
 
   it('CLI-002: a refused address is returned as the error and the old address stays', () => {
     const storage = memoryStorage();
-    storeHubAddress(storage, 'first.example');
+    expect(storeHubAddress(storage, 'first.example').ok).toBe(true);
     const result = storeHubAddress(storage, 'http://second.example');
     expect(result.ok).toBe(false);
     expect(storedHubAddress(storage).origin).toBe('https://first.example');

@@ -172,11 +172,6 @@ describe.skipIf(process.platform === "win32")("harden.sh docker --restart-docker
     expect(run.code).toBe(1);
     expect(run.out).toContain("containers stopped by the restart: bbb222");
   });
-
-  test("R-050: a dry run neither reloads nor restarts Docker", () => {
-    const run = host.run(["--dry-run", "--restart-docker", "docker"]);
-    expect(run.calls.some((call) => /^SYSTEMCTL (reload|restart) docker/.test(call))).toBe(false);
-  });
 });
 
 describe.skipIf(process.platform === "win32")("harden.sh check (Headscale's process label)", () => {

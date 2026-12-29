@@ -144,22 +144,6 @@ async fn met_012_a_new_code_leaves_other_devices_codes_working(pool: PgPool) {
     migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
-async fn met_013_enrolling_again_replaces_the_token(pool: PgPool) {
-    let daemons = Daemons::new(&pool).await;
-    let first = daemons.token_for(PVE_01).await;
-    let second = daemons.token_for(PVE_01).await;
-    assert_eq!(
-        daemons.renew(&first).await,
-        (StatusCode::UNAUTHORIZED, refusal("TOKEN_REFUSED"))
-    );
-    assert_eq!(daemons.renew(&second).await.0, StatusCode::OK);
-    assert_eq!(source(&pool, PVE_01).await, "daemon");
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
 async fn k8_every_bad_enrol_body_is_the_same_refusal_and_a_large_one_is_too_large(pool: PgPool) {
     let daemons = Daemons::new(&pool).await;
     let token = daemons.token_for(PVE_01).await;

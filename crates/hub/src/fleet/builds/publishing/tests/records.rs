@@ -12,7 +12,7 @@ const DAEMON: &[u8] = b"anima-daemon for linux";
 const COMMIT: &str = "0123456789abcdef0123456789abcdef01234567";
 
 fn settings(keys: &Path) -> (BTreeMap<String, String>, PublicKey) {
-    let (file, public, _) = tauri_key(None);
+    let (file, public) = tauri_key(None);
     std::fs::write(keys.join("key"), file).unwrap();
     std::fs::write(keys.join("password"), "").unwrap();
     let path = |name: &str| keys.join(name).to_string_lossy().into_owned();
@@ -192,7 +192,7 @@ async fn u2_rol_010_a_different_key_a_changed_record_or_a_different_version_is_r
     let (keys, folder) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
     let env = public_only(&recorded(keys.path(), folder.path()).await);
     let refused = Err("the signature of the release record is not good".to_owned());
-    let (_, other, _) = tauri_key(None);
+    let (_, other) = tauri_key(None);
     let wrong = BTreeMap::from([("ANIMA_UPDATER_PUBLIC_KEY".to_owned(), other)]);
     assert_eq!(check_record(&wrong, "0.9.3", folder.path()).await, refused);
     assert_eq!(check_record(&env, "0.9.4", folder.path()).await, refused);

@@ -34,6 +34,10 @@
 # and setDeviceKeepAwake.
 # R-976 (operator, 2026-12-27; CON-001; task IT-3) adds the subscription hubAgentSignIn, the mutation
 # replyHubAgentSignIn, HubAgentSignInStep and HubAgentSignInState, and makes HubAgentSignIn.deviceId nullable.
+# R-984 (operator, 2026-12-28; CON-001; task TH234) adds botRuns, BotRun, BotRunPage, BotRunResult and
+# BotRunReason (THR-296). There is no mutation.
+# R-981 (task WK3) adds the workstreams: the types of the section `workstreams`, 2 queries and 9 mutations.
+# stopWorkstream (WK9) and takeWorkstreamPieceBack (WK10) stay in contracts/proposed/workstreams-k1.graphql.
 # Conventions: contracts/conventions.md.
 # A token of the kind command_line (R-383) may do what a login token may do, except issueCommandLineToken.
 # Every operation needs a valid token, except `login`, `signInBrowser`, `hostedDeviceInvite`, `hostedLinkAddress`, `claimDeviceToken`, `hostedBrowserTicket`, `hostedBrowserSignIn` and `claimComputerEnrolment` (API-003, D-4, R-111, R-129, HMD-061, HM-T33).
@@ -6607,6 +6611,89 @@ type BotTriggerPage {
   pageInfo: PageInfo!
 }
 
+"One run of a bot (THR-296). It holds no text of a prompt, a reply, GitHub or an error."
+type BotRun {
+  id: ID!
+  bot: ID!
+  "What started it."
+  trigger: BotTrigger
+  "The thread of the run. Null while the node has not named it."
+  thread: ID
+  "Null: the hub."
+  deviceId: ID
+  startedAt: DateTime!
+  "Null while the run is active."
+  endedAt: DateTime
+  "Null while the run is active."
+  result: BotRunResult
+  "Null while the run is active."
+  reason: BotRunReason
+}
+
+enum BotRunResult {
+  SUCCEEDED
+  FAILED
+  "A stop command ended it, and the facts show it."
+  STOPPED
+  "The hub, its runner or the machine was gone before the end."
+  LOST
+  "The machine did not take the start. The trigger can wait and start a later run, which has its own record."
+  REFUSED
+  "It ended, and the hub cannot see how."
+  NOT_KNOWN
+}
+
+type BotRunPage {
+  nodes: [BotRun!]!
+  pageInfo: PageInfo!
+}
+
+"Why a run ended. Fixed words of the hub; never text of the runner, the node, a program or GitHub. Each one belongs to one result."
+enum BotRunReason {
+  # SUCCEEDED
+  COMPLETED
+  # FAILED
+  STEP_FAILED
+  ISOLATION_FAILED
+  SECRET_FAILED
+  WORKSPACE_FAILED
+  PROGRAM_MISMATCH
+  TIMED_OUT
+  LIMIT_DISK
+  BUFFER_FULL
+  SIGN_IN_REMOVED
+  TURN_FAILED
+  START_FAILED
+  OTHER_FAILURE
+  # STOPPED
+  BOT_STOPPED
+  OPERATOR
+  THREAD_ENDED
+  STOPPED_WITHOUT_RUNNER
+  # LOST
+  NOT_FOLLOWED
+  RUNNER_LOST
+  ORPHAN
+  UPDATE
+  LAUNCH_UNKNOWN
+  NODE_UNAVAILABLE
+  # REFUSED
+  SLOTS_FULL
+  EGRESS_OPEN
+  TOO_SMALL
+  RUNNER_REFUSED
+  NODE_REFUSED
+  NOT_STARTED
+  # NOT_KNOWN
+  INTERRUPTED
+  NOT_SHARED
+  NO_TURN
+  TURN_NOT_ENDED
+  NOT_RECORDED
+  UNKNOWN_OUTCOME
+  UNKNOWN_STOP
+}
+
 "The whole definition of a bot. makeBot and changeBot take the same input."
 input BotInput {
   name: String!
@@ -6964,6 +7051,181 @@ type HostingRouteCheckRequest {
   receipt: HostingRouteCheckReceipt
 }
 
+# ---------------------------------------------------------------- workstreams (WKS-001 to WKS-043; R-981; task WK3)
+
+enum WorkstreamState { ACTIVE PAUSED FINISHED }
+
+"How much is done with no person (WKS-018)."
+enum WorkstreamLevel {
+  "The person starts each piece and merges."
+  PROPOSE
+  "The lead starts the pieces that the person accepted. The person merges."
+  WORK
+  "The lead starts its own pieces, and the hub merges into the branches of merges."
+  FULL_AUTO
+}
+
+type Workstream {
+  id: ID!
+  revision: Int!
+  "1 to 80 characters."
+  name: String!
+  state: WorkstreamState!
+  level: WorkstreamLevel!
+  brief: WorkstreamBrief!
+  projectIds: [ID!]!
+  "Null: no lead (WKS-001)."
+  leadBotId: ID
+  merges: [WorkstreamMerge!]!
+  "Pieces that run at one time (WKS-009, WKS-042)."
+  atOnce: Int!
+  "The review of a second agent before a merge (WKS-035)."
+  review: Boolean!
+  "The hub may merge a change of the files that define its checks (WKS-040)."
+  mergesOwnChecks: Boolean!
+  "Agents also get the text of accounts that are not in 'Who may ask' (WKS-043)."
+  readsEveryone: Boolean!
+  "In the order of the work. At most 500."
+  pieces: [WorkstreamPiece!]!
+  "The open questions first, then the newest."
+  decisions: [WorkstreamDecision!]!
+  createdAt: DateTime!
+  changedAt: DateTime!
+}
+
+"Text of the person. It goes to the vendor of the agent program. A secret in it is VALIDATION (RED-001). Each part has at most 8,000 characters."
+type WorkstreamBrief {
+  purpose: String!
+  notPartOfIt: String!
+  finishedWhen: String!
+  openQuestions: String!
+}
+
+"One branch that the hub may merge into (WKS-034)."
+type WorkstreamMerge {
+  repositoryId: ID!
+  branch: String!
+  method: MergeMethod!
+  "The project has a merge procedure of its own: the hub does not merge, and the piece is DONE when the branch has its commits (WKS-037)."
+  ownProcedure: Boolean!
+  "The checks of the branch failed after a merge of this workstream. Only a repair goes in (WKS-038)."
+  broken: Boolean!
+}
+
+enum WorkstreamPieceState { PROPOSED ACCEPTED WORKING IN_REVIEW WAITS_FOR_YOU DONE DROPPED }
+
+"Why a piece waits for the person. Fixed values, never the words of an agent."
+enum WorkstreamWait { QUESTION ACCESS DECISION OWN_CHECKS REVIEW_BLOCKS NO_RESULT MERGE NOTHING_CHECKED REPOSITORY_RULE }
+
+"What does not agree in a piece."
+enum WorkstreamNote {
+  "An agent says that it is done, and the pull request is not merged (WKS-007)."
+  SAYS_DONE_NOT_MERGED
+  "An agent says that it is done, and there is no result."
+  SAYS_DONE_NO_RESULT
+  "Its agent stopped with nothing to show (WKS-031)."
+  NOTHING_TO_SHOW
+  "The person changed a decision that it uses (WKS-024)."
+  DECISION_CHANGED
+  "The person changed the brief (WKS-032)."
+  BRIEF_CHANGED
+}
+
+type WorkstreamPiece {
+  id: ID!
+  "1 to 120 characters."
+  title: String!
+  "At most 8,000 characters."
+  description: String!
+  "How we know that it is finished. At most 2,000 characters."
+  finishLine: String!
+  "The hub sets it from facts, never from the words of an agent (WKS-006). A merge makes it DONE only when it went into a branch of merges, or into the default branch of a repository that has no entry there. A merge into a different branch finishes nothing."
+  state: WorkstreamPieceState!
+  "Not null when state is WAITS_FOR_YOU, and only then."
+  wait: WorkstreamWait
+  notes: [WorkstreamNote!]!
+  "The sentence of the lead that says which part of the brief it serves (WKS-033). Null for a piece of the person."
+  serves: String
+  waitsFor: [ID!]!
+  repositoryId: ID
+  "At most 100."
+  threadIds: [ID!]!
+  "A pull request belongs to at most one piece."
+  pullRequestNumber: Int
+  issueNumber: Int
+  "The merge commit on GitHub of the merge that finished the piece, by the hub or by a person. Null while no merge finished it, and when GitHub gave no commit."
+  mergedSha: String
+  createdByLead: Boolean!
+  changedAt: DateTime!
+}
+
+type WorkstreamDecision {
+  id: ID!
+  revision: Int!
+  question: String!
+  "2 to 4 answers."
+  options: [String!]!
+  recommendation: String
+  "Null while it is open."
+  answer: String
+  reason: String
+  "True: the lead decided it in FULL_AUTO (WKS-039)."
+  byLead: Boolean!
+  pieceIds: [ID!]!
+  askedAt: DateTime!
+  decidedAt: DateTime
+}
+
+input WorkstreamInput {
+  name: String!
+  level: WorkstreamLevel! = FULL_AUTO
+  brief: WorkstreamBriefInput!
+  "1 to 20 projects."
+  projectIds: [ID!]!
+  leadBotId: ID
+  "At most 50."
+  merges: [WorkstreamMergeInput!]! = []
+  "1 or more. Null: 4 in FULL_AUTO, else 2. No upper limit (R-766)."
+  atOnce: Int
+  review: Boolean! = true
+  mergesOwnChecks: Boolean! = false
+  readsEveryone: Boolean! = false
+  "The person saw the projects, the branches and what a merge starts there (WKS-020)."
+  confirmed: Boolean! = false
+}
+
+input WorkstreamBriefInput {
+  purpose: String!
+  notPartOfIt: String! = ""
+  finishedWhen: String! = ""
+  openQuestions: String! = ""
+}
+
+input WorkstreamMergeInput {
+  repositoryId: ID!
+  branch: String!
+  method: MergeMethod!
+  ownProcedure: Boolean! = false
+}
+
+input WorkstreamPieceInput {
+  title: String!
+  description: String! = ""
+  finishLine: String! = ""
+  repositoryId: ID
+  "At most 50 pieces of the same workstream."
+  waitsFor: [ID!]! = []
+}
+
+enum WorkstreamPieceDecision { ACCEPT DROP DONE }
+
+"Exactly one field, or VALIDATION. The pull request and the issue are of the repository of the piece."
+input WorkstreamLinkInput {
+  threadId: ID
+  pullRequestNumber: Int
+  issueNumber: Int
+}
+
 type Query {
   "List links from provider records to saved copies for one source account. Login or browser token only."
   libraryImportLinks(provider: String!, account: String!): [LibraryImportLink!]!
@@ -7034,10 +7296,16 @@ type Query {
   bot(id: ID!): Bot
   "What each trigger of one bot did, newest first (THR-277, THR-280). first is 1 to 100. NOT_FOUND for an unknown bot. Any token."
   botTriggers(bot: ID!, outcome: BotTriggerOutcome, first: Int! = 20, after: String): BotTriggerPage!
+  "How each run of one bot ended, newest first (THR-296). first is 1 to 100. NOT_FOUND for an unknown bot. Any token. Command: `anima code bot runs`. MCP: `anima_bot_runs`."
+  botRuns(bot: ID!, result: BotRunResult, first: Int! = 20, after: String): BotRunPage!
   "NEW (R-800). Reads the bot definitions of another app and gives drafts; it makes no bot and stores nothing (THR-292). Only an allowed field comes across; each other field is named in leftOut, never its value. Any token of read scope; with repositoryId or link, an API key reads only the folder or the fixed files of the source, else FORBIDDEN before anything is read (R-842). Command: `anima code bot import`. MCP: `anima_bot_import_preview`, only with repository or link, never with files (MCP-006)."
   botImportPreview(input: BotImportInput!): BotImportPreview!
   "NEW (R-800). One bot as an Anima bot file (format anima.bot/1, JSON): name, program, instructions, schedule and events. Never a sign-in, the askers, the place or the repository (THR-292). NOT_FOUND for an unknown bot. Any token. Command: `anima code bot export`."
   botExport(id: ID!): String!
+  "Each workstream, the ones that wait for the person first. Any token."
+  workstreams: [Workstream!]!
+  "Null when no workstream has this ID. Any token."
+  workstream(id: ID!): Workstream
   "The sign-ins of which the hub holds a copy, one for each program, with no value (THR-264). Person only, in the app or a browser: a login or browser token, never an API key, never a command-line token (R-771), and FORBIDDEN for a request that declares an AI agent. No MCP tool: it names the place of a sign-in (THR-281)."
   hubAgentSignIns: [HubAgentSignIn!]!
   "For each node, and each program that the node reports: its sign-in state and whether the hub can copy its sign-in (K8 Section 14.2, R-770). Person only: a login, browser or command-line token; never an API key, and FORBIDDEN for a request that declares an AI agent. No MCP tool: it names the place of a sign-in (THR-281). Command: `anima code bot sign-in-sources`."
@@ -7445,6 +7713,24 @@ type Mutation {
   stopBot(id: ID!): Bot!
   "Delete the record of a bot (THR-279). confirm must be the name of the bot, or VALIDATION (UI-033 tier name, MCP-007). CONFLICT while a run is active: stop it first. The threads of its runs stay. Returns the deleted ID. Write."
   deleteBot(id: ID!, confirm: String!): ID!
+  "Makes a workstream (WKS-001). FULL_AUTO needs merges with one or more entries and confirmed true, or VALIDATION (WKS-020, WKS-034). Person only: a login, browser or command-line token, never an API key, and FORBIDDEN for a request that declares an AI agent."
+  makeWorkstream(input: WorkstreamInput!): Workstream!
+  "Replaces the name, the brief, the projects, the lead, the level, the merges and the limits (WKS-002, WKS-018). The same rules as makeWorkstream. Person only: a login, browser or command-line token, never an API key, and FORBIDDEN for a request that declares an AI agent."
+  changeWorkstream(id: ID!, revision: Int!, input: WorkstreamInput!): Workstream!
+  "PAUSED starts nothing new and merges nothing. Agents that work continue. Person only: a login, browser or command-line token, never an API key, and FORBIDDEN for a request that declares an AI agent."
+  setWorkstreamState(id: ID!, revision: Int!, state: WorkstreamState!): Workstream!
+  "Deletes the record. confirm is its name, or VALIDATION. CONFLICT while a thread of it works. Threads, branches and pull requests stay. Person only: a login, browser or command-line token, never an API key, and FORBIDDEN for a request that declares an AI agent."
+  deleteWorkstream(id: ID!, confirm: String!): ID!
+  "Adds a piece, which is accepted because the person wrote it (WKS-005). A repeat with the same request returns the same piece. VALIDATION for more than 500 pieces in the workstream. Person only: a login, browser or command-line token, never an API key, and FORBIDDEN for a request that declares an AI agent."
+  addWorkstreamPiece(workstream: ID!, request: ID!, input: WorkstreamPieceInput!): WorkstreamPiece!
+  "Accepts, drops or finishes a piece (WKS-006). DONE is the word of the person. ACCEPT also takes the notes DECISION_CHANGED and BRIEF_CHANGED away. DROP also drops a piece whose pull request a person merged. Person only: a login, browser or command-line token, never an API key, and FORBIDDEN for a request that declares an AI agent."
+  decideWorkstreamPiece(id: ID!, decision: WorkstreamPieceDecision!): WorkstreamPiece!
+  "Gives the pieces a new order: each piece of the workstream one time, or VALIDATION (WKS-008). Person only: a login, browser or command-line token, never an API key, and FORBIDDEN for a request that declares an AI agent."
+  orderWorkstreamPieces(workstream: ID!, revision: Int!, pieces: [ID!]!): Workstream!
+  "Links a thread, an issue or a pull request that exists to a piece (WKS-004). A new issue or pull request replaces the one before, with its facts. CONFLICT when the pull request belongs to a different piece. VALIDATION for more than 100 threads. Person only: a login, browser or command-line token, never an API key, and FORBIDDEN for a request that declares an AI agent."
+  linkWorkstreamPiece(id: ID!, link: WorkstreamLinkInput!): WorkstreamPiece!
+  "Answers an open question, or changes a decision, also one of the lead (WKS-023, WKS-024, WKS-039). An answer is used one time. Person only: a login, browser or command-line token, never an API key, and FORBIDDEN for a request that declares an AI agent."
+  decideWorkstreamQuestion(id: ID!, revision: Int!, answer: String!, reason: String): WorkstreamDecision!
   "Replace the list 'Who may ask' of a bot (THR-268): at most 100 numeric GitHub account IDs, as digits (K7). revision must equal Bot.revision, or CONFLICT. Person only, in the app or a browser: a login or browser token, never an API key, never a command-line token (R-771), and FORBIDDEN for a request that declares an AI agent (THR-262, R-767)."
   setBotAskers(id: ID!, revision: Int!, accounts: [ID!]!): Bot!
   "The confirmation of the person before the first run (THR-273): it names the bot, the program and the place of this revision. hubLoad must be true when Bot.hubLoadWarning is true (THR-290), or VALIDATION. Write: also an API key and an MCP tool (OD-THR141 B, R-768)."

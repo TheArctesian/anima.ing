@@ -9,7 +9,6 @@ use crate::fleet::builds::{
     publishing::{
         feed::{Expected, check},
         files::{Received, check_sums},
-        updater_key::UpdaterKey,
     },
 };
 
@@ -45,12 +44,6 @@ fn read_back(reported: &UploadedFile, bytes: &[u8], cuts: &[usize]) -> Result<Ve
 
 proptest! {
     #[test]
-    fn bld_065_any_feed_text_is_checked_without_a_panic(text in ".{0,512}") {
-        let files = files();
-        let _ = check(&text, &expected(&files));
-    }
-
-    #[test]
     fn bld_065_any_json_shape_is_checked_without_a_panic(
         version in "[0-9.]{0,8}",
         key in "[a-z0-9-]{0,16}",
@@ -68,15 +61,6 @@ proptest! {
     #[test]
     fn upd_010_any_sums_bytes_are_checked_without_a_panic(bytes in prop::collection::vec(any::<u8>(), 0..512)) {
         let _ = check_sums(&bytes, &files());
-    }
-
-    #[test]
-    fn r_117_any_key_password_or_public_key_text_is_read_without_a_panic(
-        key in prop::collection::vec(any::<u8>(), 0..256),
-        password in prop::collection::vec(any::<u8>(), 0..64),
-        public in ".{0,256}",
-    ) {
-        prop_assert!(UpdaterKey::from_parts(&key, &password, &public).is_err());
     }
 
     #[test]

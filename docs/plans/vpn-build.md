@@ -294,7 +294,6 @@ first comment line: `bun deploy/headscale/bin/reach.ts > /tmp/before.md`.
 | `VPN-012: no LAN reaches a client` | For each row from `lan` to `client`: not allowed. |
 | `VPN-012: a daemon reaches only the hub on tcp 443` | Each allowed row from `daemon` has `to.kind === 'hub'`, tcp, 443. |
 | `VPN-012: a device /32 is reached only from the hub on tcp` | Each allowed row to `device` has `from.kind === 'hub'` and tcp. |
-| `VPN-012: a client reaches the hub` | Row client → hub tcp 443 is allowed. |
 | `VPN-012: a widened grant fails the table` | `withGrants([...(raw.grants as unknown[]), {src: ['tag:site-home'], dst: ['site-office2'], ip: ['tcp:22']}])` (`withGrants` replaces the list, so spread the old one; the fixture has `router-office2`, not `router-office1`); `crossSiteRows(table)` is not empty. Write each property as an exported function (`crossSiteRows`, …) so the tests call the same code. |
 
 **Commit.** `VPN A3a: the policy reachability table and its VPN-004 properties (VPN-012, VP-5)`.
@@ -372,11 +371,7 @@ is a finding. It reads the policy from `config/policy.hujson` beside it.
 | Test | Checks |
 | --- | --- |
 | `VPN-013: each finding kind is reported from the fixture` | `findings(...)` equals the exact list, in order. |
-| `VPN-013: a tagged node under tagged-devices is not a foreign user` | `hub`, `router-home` give no `foreign-user`. |
-| `VPN-013: a daemon node with an expiry is reported (R-105)` | `daemon-nas` gives `tagged-with-expiry`. |
-| `VPN-013: no key text survives parsing` | `JSON.stringify(parseNodes(raw))` does not contain `REDACTED-PREAUTH-KEY`, `nodekey:`, `mkey:`, `discokey:` (the fixture uses these prefixes, rule 0.6). |
 | `VPN-013: an unknown shape is refused` | a node without `ip_addresses` → `InventoryError`. |
-| `VPN-013: a clean tailnet prints ok` | fixture without the bad nodes → `[]`. |
 
 **vpn.md changes (same commit).** Section 8 step 1: run `bin/reach.ts` before and after a policy
 edit and read the diff. Section 11 detection and Sections 5, 6, 7 (after each enrolment and
@@ -679,27 +674,25 @@ to it.
 | `vpn_008_host_name_is_cut_to_63_printable_characters` (200 chars, BEL, RLO) | VPN-008 |
 | `vpn_008_a_name_of_only_control_characters_becomes_a_question_mark` | VPN-008 |
 | `vpn_008_null_tailscale_ips_parse_as_empty` | VPN-008 |
-| `vpn_008_the_name_is_the_first_label_of_the_dns_name` | VPN-008, BD-14 |
 | `vpn_009_offline_is_unknown_even_with_peer_relay_set` | VPN-009 |
-| `vpn_009_a_router_with_its_site_tag_is_a_router` | VPN-009, BD-5 |
 | `vpn_009_a_known_path_is_kept_for_three_unknown_reads_then_dropped` (`carry`) | VPN-009, BD-13 |
 | `vpn_009_a_paused_ping_check_does_not_count_and_an_active_one_does` (`reader/ping_checks.rs`) | VPN-009 |
-| `vpn_009_active_with_cur_addr_is_direct` | VPN-009 |
-| `vpn_009_active_without_cur_addr_is_relayed_with_region` | VPN-009 |
+| `vpn_009_vpn_returns_each_site_with_router_state_and_path` (`tests/it/vpn/graphql.rs`: active with `CurAddr` is direct) | VPN-009 |
+| `vpn_009_a_relayed_path_keeps_its_region_for_three_unknown_reads` (relayed with its region, then idle is unknown: spike fact 3) | VPN-009 |
 | `vpn_009_peer_relay_wins` | VPN-009 |
-| `vpn_009_idle_is_unknown_even_with_relay_set` (spike fact 3) | VPN-009 |
-| `vpn_009_router_without_primary_routes_serves_no_site` | VPN-009, BD-6 |
+| `vpn_009_router_without_primary_routes_serves_no_site` | VPN-009, BD-5, BD-6 |
 | `vpn_009_offline_router_gives_offline` | VPN-009 |
-| `vpn_009_ping_check_on_the_router_device_is_reported` | VPN-009 |
-| `vpn_010_tagged_without_expiry_is_never` | VPN-010 |
-| `vpn_010_tagged_with_expiry_is_flagged` | VPN-010 |
+| `vpn_009_only_routers_that_serve_a_site_have_their_checks_read` | VPN-009 |
+| `vpn_009_roles_follow_the_first_matching_tag` (hub before router) | VPN-009 |
+| `vp_7_nodes_reply_is_merged_as_waiting_routes` (`tests/it/vpn/broker.rs`: a tagged key without expiry is never) | VPN-010 |
+| `vpn_010_a_tagged_key_with_an_expiry_is_warned_once_for_the_node` (`warnings.rs`) | VPN-010 |
 | `vpn_010_expiry_in_20_days_is_expiring` | VPN-010 |
 | `vpn_010_kind_is_the_smallest_threshold_not_below_the_days_left` (31→none, 30→30, 15→30, 14→14, 8→14, 7→7, 2→7, 1→1, 0→1, −3→1) | VPN-010 |
-| `vpn_011_a_peer_matched_by_ip_is_in_anima` | VPN-011 |
+| `vpn_011_a_peer_with_a_device_resolves_device` (`tests/it/vpn/graphql.rs`: matched by address) | VPN-011 |
 | `vpn_011_a_device_whose_host_is_the_magicdns_name_is_matched` (host `NAS.net.anima.ing`, DNSName `nas.net.anima.ing.`) | VPN-011, BD-14 |
 | `vpn_011_a_device_whose_host_is_the_first_label_is_matched` (host `nas`) | VPN-011, BD-14 |
-| `vpn_011_a_device_with_the_same_label_in_another_domain_is_not_matched` (host `nas.home.arpa` → `in_anima` false) | VPN-011, BD-14 |
-| `vpn_011_a_peer_whose_host_name_copies_a_device_is_not_matched` (HostName `nas`, DNSName `evil.net.anima.ing.`) | VPN-011, BD-14 |
+| `vpn_011_a_device_host_in_another_domain_is_not_the_label` (`matching.rs`: host `mac.other`) | VPN-011, BD-14 |
+| `vpn_011_a_peer_whose_host_name_copies_a_device_is_not_matched` (HostName `nas`, DNSName `evil.net.anima.ing.`) | VPN-008, VPN-011, BD-14 |
 | `vpn_011_an_unmatched_client_is_not_in_anima` | VPN-011 |
 | `vpn_011_an_daemon_node_matched_by_ip_is_in_anima` (R-105) | VPN-011 |
 
@@ -765,10 +758,9 @@ pub(super) async fn mark(conn: &mut PgConnection, warning: &Warning, at: DateTim
 `crates/hub/src/fleet/vpn/tests/store.rs`, calling `store::mark` directly; precedent:
 `crates/hub/src/fleet/metrics/ingest/tests/*.rs`):
 
-- `vpn_010_a_warning_is_marked_once` — `mark` twice → true, false.
 - `vpn_010_a_renewed_key_is_marked_again` — same key and kind, new expiry → true.
-- `vpn_011_not_in_anima_with_no_expiry_is_marked_once` — `key_expiry` none twice → true, false
-  (BD-4).
+- `vpn_010_a_warning_is_written_once_across_a_restart` (`reader.rs`, A1-T4) covers a second `mark`
+  → false, with an expiry and with `key_expiry` none (BD-4).
 - `events_source_vpn_is_stored_and_read_back` — `events::record` with `Source::Vpn`, then the
   events query returns `VPN` (in `crates/hub/src/fleet/events/tests`, beside the other source tests).
 
@@ -882,23 +874,15 @@ fires the reqwest and pool timeouts early. No test-only seam either.
 Crate tests, `crates/hub/src/fleet/vpn/tests/` (`#[sqlx::test(migrations = "./migrations")]`):
 
 - `proxy.rs`: a fake LocalAPI proxy, the same shape as `checks/tests/tailscale/proxy.rs`
-  (`start(answer) -> Proxy`, `Reply::json`, `Hang`, `seen()`), reduced to GET. About 50 lines.
+  (`start(answer) -> Proxy`, `Reply::json`, `Hang`, `seen`), reduced to GET. About 50 lines.
   The answer closure may count calls (for "ok, then 500").
 - `reader.rs` — each test calls `read_once(&proxy.address(), &reading, &mut failed)` directly;
   `reading.clock` is a `FixedClock`:
-  - `vpn_008_without_a_proxy_no_reader_starts` — `spawn_reader(None, …)` is `None`;
-    `feed.latest()` is `None`.
-  - `vpn_008_a_read_publishes_a_picture` — `status-active.json` → router `Direct`.
   - `vpn_008_a_failed_read_keeps_the_picture_and_marks_it_not_fresh` — ok, then 500.
-  - `vpn_008_the_reader_asks_only_for_status` — every `proxy.seen()` head starts with
-    `GET /localapi/v0/status?peers=true `.
   - `vpn_010_a_warning_is_written_once_across_a_restart` — two `Reading`s (two `Feed`s) on one
     pool → one event row with source `vpn` for the expiring client.
   - `vpn_010_a_29_day_key_then_a_6_day_key_gives_two_events` — two `Reading`s with two
     `FixedClock`s.
-  - `vpn_008_the_loop_publishes_without_a_tick_wait` — `spawn_reader(Some(addr), reading)`, then
-    `tokio::time::timeout(5 s, receiver.wait_for(Option::is_some))`. The first `interval` tick
-    is at once, so no time must pass.
 
 Integration tests: `crates/hub/tests/it/main.rs` gets `mod vpn;` before `mod web_client;`.
 `tests/it/vpn.rs` (face: `mod proxy; mod graphql;`) and `tests/it/vpn/`:
@@ -909,7 +893,9 @@ Integration tests: `crates/hub/tests/it/main.rs` gets `mod vpn;` before `mod web
   `struct Capture` in `tests/it/logs.rs:22` `pub`; use `process_log::subscriber("info", …)` with
   `tracing::subscriber::set_default` on the current-thread test runtime; drive `spawn_reader`
   with a proxy that answers once ok and then 500; wait as above; then no captured line contains
-  the fixture's names, `nodekey:` or `100.64.`.
+  the fixture's names, `nodekey:` or `100.64.`. Every request in `proxy.seen` starts with
+  `GET /localapi/v0/status?peers=true `. The first `interval` tick is at once, so the first picture
+  comes within the 5 s wait.
 
 **Commit.** `VPN A1-T4: the hub reads its VPN status each minute (VPN-008, VPN-010, VPN-011, BD-2, BD-3)`.
 
@@ -1013,7 +999,7 @@ router (`path: UNKNOWN`).
 feed.clone(), ..dependencies(..) }`, starts `spawn_reader` with the fake proxy, waits with
 `timeout(5 s, receiver.wait_for(Option::is_some))`, then queries:
 
-- `vpn_005_vpn_is_null_without_a_proxy`.
+- `vpn_005_vpn_is_null_without_a_proxy` (`spawn_reader(None, …)` is `None`).
 - `vpn_009_vpn_returns_each_site_with_router_state_and_path` — create two sites (`home`
   10.10.0.0/24, `office1` 10.20.0.0/24) and a device for the router IP with a Tailscale ping
   check; fixture `status-active.json` → `home`: `SERVING`, `DIRECT`, `hasPingCheck: true`;
@@ -1317,7 +1303,7 @@ Rules:
 | File | Tests |
 | --- | --- |
 | `broker-protocol.test.ts` | `VP-7: only the five verbs parse`; a table of 15 bad-request rows (long site, upper case, `../`, negative node, float node, 2^31, authId with a space, authId starting with `-`, extra key, `__proto__` key, 1 KiB + 1 line, …). |
-| `broker-verbs.test.ts` | One argv test for each verb, against the A4 shapes; `BD-9: a site with no tag in the policy is refused before Headscale`; `R-055: approve-route refuses a node of another site / with two routes / with no route`; `no step holds --reusable or --ephemeral`; `every value is in the same argv element as its flag`. |
+| `broker-verbs.test.ts` | One argv test for each verb, against the A4 shapes; `BD-9: a site with no tag in the policy is refused before Headscale`; `R-055: approve-route refuses a node of another site / with two routes / with no route`; `no step holds --reusable or --ephemeral`. |
 | `broker-limits.test.ts` | `5.1: the 4th key in 24 h is refused, also mixing personal and router keys`; `5.1: a key 24 h + 1 s old no longer counts`; `5.1: node-limit refuses at the limit`; `nodes and approve-route are never limited`. |
 | `broker-outcome.test.ts` | `VPN-003: a personal node with a tag is deleted`; `a personal node with no expiry gets one 180 days out`; `a second Mac gets 150 days, a third 120 (stagger)`; `a router node with an extra tag is deleted`; `a router node with an expiry is deleted`; `a node that passed once is not checked again`; `an issued key with no node is dropped after 2 hours`; `nodes from keys the broker did not issue are left alone`; `the expiry value is never empty`. |
 
@@ -1568,7 +1554,7 @@ node: number }`; `plan` refuses a node that is absent, tagged, or not of user `o
 steps `['nodes','expire','--identifier=<node>','--expiry=<staggered(now, others)>']` (others =
 the operator nodes except this one); not rate limited; the reply is the node
 `{ name, address, keyExpiry }`. Tests: `VP-10: renew refuses a tagged node`, `VP-10: renew
-staggers against the other Macs`, `VP-10: the expiry value is never empty`. The hub maps
+sets a staggered expiry on an untagged operator node`. The hub maps
 `name` to the broker node id from the latest `BrokerView`.
 
 **`steps`** never hold the key. Router (copied from vpn.md Section 5, lines 916–919, with

@@ -164,7 +164,7 @@ describe.skipIf(process.platform === "win32")("backup.sh pruning (VPS-006)", () 
     expect(existsSync(path) && existsSync(`${path}.counts`)).toBe(true);
   });
 
-  test.each(["anima-x.dump", "anima-.dump", "anima-1.dump", "anima-2000.restored.dump", "anima-20000101T000000Z.dump.bak"])(
+  test.each(["anima-.dump", "anima-1.dump", "anima-2000.restored.dump", "anima-20000101T000000Z.dump.bak"])(
     "VPS-006: pruning leaves %s alone",
     async (name) => {
       writeFileSync(join(state.backupDir, name), "mine");

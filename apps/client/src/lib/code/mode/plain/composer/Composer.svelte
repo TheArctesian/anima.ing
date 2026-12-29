@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import '../../../composer/composer.css';
   import './phone-picker.css';
   import { dropZone } from '../../../composer/attachments/drop';
@@ -26,6 +27,14 @@
   export function focus(): void {
     editor?.focus();
   }
+
+  // When Stop disappears, keep its keyboard user in the composer.
+  $effect.pre(() => {
+    if (held || !actions?.querySelector('button.stop:focus')) return;
+    void tick().then(() => {
+      if (actions?.isConnected && document.activeElement === document.body) focus();
+    });
+  });
 
   function send(): void {
     // Send preserves the editor caret. After closing the picker, Enter must not reopen it.

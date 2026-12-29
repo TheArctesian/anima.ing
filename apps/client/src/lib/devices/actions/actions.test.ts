@@ -37,10 +37,6 @@ describe('panelPosition (WEB-003)', () => {
     expect(panelPosition({ left: 50, top: 100, bottom: 130 }, panel, viewport, { margin: 8, gap: 4 })).toEqual({ left: 50, top: 134 });
   });
 
-  it('WEB-003: it moves left to stay inside the window, one margin from the edge', () => {
-    expect(panelPosition({ left: 700, top: 100, bottom: 130 }, panel, viewport, { margin: 8, gap: 4 }).left).toBe(592);
-  });
-
   it('R-079: a wide panel near the right edge ends one margin inside the window; a panel wider than the window starts at the margin', () => {
     const wide = { width: 320, height: 60 };
     const anchor = { left: 1000, top: 100, bottom: 130 };

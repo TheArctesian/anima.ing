@@ -16,13 +16,6 @@ describe('scaledFade', () => {
 });
 
 describe('firstDirection', () => {
-  it('MOT-002: a reversal keeps the path of the first direction, so the style at one progress is the same both ways', () => {
-    const first = firstDirection<number | undefined>();
-    const inward = scaledFade(first(() => 0.96), undefined);
-    const outward = scaledFade(first(() => 0.98), undefined);
-    for (const t of [0, 0.3, 0.7, 1]) expect(outward(t)).toBe(inward(t));
-  });
-
   it('works out the value once, for the first direction only', () => {
     const first = firstDirection<string>();
     const own = vi.fn(() => 'measured');

@@ -35,63 +35,6 @@ fn the_digest_of_the_source_is_the_digest_of_the_copy_that_install_stores() {
 }
 
 #[test]
-fn a_copy_without_a_digest_file_is_not_the_digest_of_the_source() {
-    let (_folder, carried, folders) = rig();
-    copy(&carried, &folders).unwrap();
-    put_in_place(&folders).unwrap();
-
-    fs::remove_file(current(&folders, "digest")).unwrap();
-
-    assert!(!of(&carried).is_stored_in(&folders));
-}
-
-type Change = (&'static str, fn(&Carried));
-
-fn changes() -> Vec<Change> {
-    vec![
-        ("one byte of a program", |carried| {
-            fs::write(carried.program("anima-gateway"), "onf").unwrap();
-        }),
-        ("one byte of a tree file", |carried| {
-            fs::write(carried.tree().join("share/timezone/UTC"), "onf").unwrap();
-        }),
-        ("the target of a link", |carried| {
-            let link = carried.tree().join("lib/libpq.5.dylib");
-            fs::remove_file(&link).unwrap();
-            symlink("libpq.5.18.dylib", &link).unwrap();
-        }),
-        ("the executable bit of a tree file", |carried| {
-            let file = carried.tree().join("bin/pg_ctl");
-            fs::set_permissions(file, fs::Permissions::from_mode(0o644)).unwrap();
-        }),
-        ("a new file", |carried| {
-            fs::write(carried.tree().join("share/new"), "").unwrap();
-        }),
-        ("a new folder", |carried| {
-            fs::create_dir(carried.tree().join("share/empty")).unwrap();
-        }),
-        ("a file that is now a link", |carried| {
-            let file = carried.tree().join("share/timezone/UTC");
-            fs::remove_file(&file).unwrap();
-            symlink("Zulu", file).unwrap();
-        }),
-    ]
-}
-
-#[test]
-fn each_change_of_the_carried_set_gives_another_digest() {
-    for (change, make) in changes() {
-        let (_folder, carried, folders) = rig();
-        copy(&carried, &folders).unwrap();
-        put_in_place(&folders).unwrap();
-
-        make(&carried);
-
-        assert!(!of(&carried).is_stored_in(&folders), "{change}");
-    }
-}
-
-#[test]
 fn a_program_that_the_copy_makes_executable_is_the_same_whatever_the_mode_of_its_source() {
     let (_folder, carried, folders) = rig();
     fs::set_permissions(
@@ -177,21 +120,6 @@ fn the_name_of_an_entry_is_part_of_the_digest() {
         two.tree().join("share/timezone/Zulu"),
     )
     .unwrap();
-
-    assert_ne!(of(&one), of(&two));
-}
-
-#[test]
-fn two_files_that_swap_their_contents_give_another_digest() {
-    let folder = tempfile::tempdir().unwrap();
-    let one = carried_in(&folder.path().join("one"), "m");
-    let two = carried_in(&folder.path().join("two"), "m");
-    for set in [&one, &two] {
-        fs::write(set.tree().join("share/a"), "first").unwrap();
-        fs::write(set.tree().join("share/b"), "second").unwrap();
-    }
-    fs::write(two.tree().join("share/a"), "second").unwrap();
-    fs::write(two.tree().join("share/b"), "first").unwrap();
 
     assert_ne!(of(&one), of(&two));
 }

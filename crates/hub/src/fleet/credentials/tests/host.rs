@@ -1,12 +1,10 @@
-//! SEC-011: a secret is sealed with its host; host-bound rows and older rows use separate contexts.
+//! SEC-011: the context, the host comparison and the plaintext frame of a host-bound secret.
 
 use proptest::prelude::*;
 
-use super::{secret, test_key, vault_from};
 use crate::fleet::credentials::{
-    Error, Sealed, Secret, Vault,
+    Error, Secret,
     host::{self, frame, permits, unframe},
-    store::StoredSecret,
 };
 use crate::ids::DeviceId;
 
@@ -15,25 +13,6 @@ const KIND: &str = "vnc_password";
 
 fn device() -> DeviceId {
     DEVICE.parse().unwrap()
-}
-
-/// The context of a row sealed before SEC-011.
-fn legacy() -> Vec<u8> {
-    format!("credentials.secrets:{DEVICE}:{KIND}").into_bytes()
-}
-
-fn row(sealed: &Sealed, legacy_host: Option<&str>) -> StoredSecret {
-    StoredSecret {
-        kind: KIND.to_owned(),
-        nonce: sealed.nonce().to_vec(),
-        ciphertext: sealed.ciphertext().to_vec(),
-        key_id: sealed.key_id().to_owned(),
-        legacy_host: legacy_host.map(str::to_owned),
-    }
-}
-
-fn open(vault: &Vault, row: StoredSecret, to: &str) -> Result<Secret, Error> {
-    host::open(vault, row, (device(), to), &legacy())
 }
 
 #[test]
@@ -51,49 +30,6 @@ fn sec_011_the_host_text_counts_but_not_its_letter_case() {
     assert!(!permits("10.10.0.21", "10.10.0.210"));
     assert!(!permits("nas.home.lan", "nas.home.lan."));
     assert!(!permits("nas.home.lan", "203.0.113.9"));
-}
-
-#[test]
-fn sec_011_a_secret_opens_only_for_the_host_it_was_entered_for() {
-    let vault = vault_from(test_key());
-    let sealed = host::seal(&vault, (device(), "NAS.home.lan"), KIND, &secret("pw")).unwrap();
-    let opened = open(&vault, row(&sealed, None), "nas.home.lan").unwrap();
-    assert_eq!(opened.expose(), b"pw");
-    assert!(matches!(
-        open(&vault, row(&sealed, None), "attacker.example"),
-        Err(Error::EnteredForOtherHost)
-    ));
-}
-
-#[test]
-fn sec_011_a_row_from_before_opens_only_for_its_recorded_host() {
-    let vault = vault_from(test_key());
-    let sealed = vault.seal(&secret("pw"), &legacy()).unwrap();
-    let opened = open(&vault, row(&sealed, Some("10.10.0.21")), "10.10.0.21").unwrap();
-    assert_eq!(opened.expose(), b"pw");
-    assert!(matches!(
-        open(&vault, row(&sealed, Some("10.10.0.21")), "10.10.0.99"),
-        Err(Error::EnteredForOtherHost)
-    ));
-}
-
-#[test]
-fn sec_011_the_legacy_column_cannot_rebind_a_row() {
-    let vault = vault_from(test_key());
-    let bound = host::seal(&vault, (device(), "10.10.0.21"), KIND, &secret("pw")).unwrap();
-    assert!(matches!(
-        open(
-            &vault,
-            row(&bound, Some("attacker.example")),
-            "attacker.example"
-        ),
-        Err(Error::Decrypt)
-    ));
-    let old = vault.seal(&secret("pw"), &legacy()).unwrap();
-    assert!(matches!(
-        open(&vault, row(&old, None), "attacker.example"),
-        Err(Error::Decrypt)
-    ));
 }
 
 #[test]

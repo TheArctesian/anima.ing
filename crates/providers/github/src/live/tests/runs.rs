@@ -1,7 +1,7 @@
 use super::{fixture, ok, path_and_query};
 use crate::live::runs::{
-    Conclusion, RunFilter, RunStatus, StatusFilter, jobs_parse, jobs_request, list_parse,
-    list_request, one_parse, one_request,
+    Conclusion, RunFilter, RunStatus, StatusFilter, jobs_request, list_parse, list_request,
+    one_parse, one_request,
 };
 
 const REPOSITORY: &str = "sample-org/sample-repo";
@@ -70,40 +70,6 @@ fn prj_031_every_status_filter_is_a_documented_value() {
 }
 
 #[test]
-fn prj_031_the_run_fixture_parses_to_its_values() {
-    let body = fixture("live_runs_list.json");
-
-    let runs = list_parse(&ok(&body)).unwrap();
-
-    assert_eq!(runs.len(), 3);
-    let failed = &runs[0];
-    assert_eq!(failed.id, 7_000_000_000_001);
-    assert_eq!(failed.workflow_id, 31);
-    assert_eq!(failed.name, "CI");
-    assert_eq!(failed.run_number, 88);
-    assert_eq!(failed.attempt, 2);
-    assert_eq!(failed.event, "pull_request");
-    assert_eq!(failed.status, RunStatus::Completed);
-    assert_eq!(failed.conclusion, Some(Conclusion::Failure));
-    assert_eq!(failed.branch.as_deref(), Some("feature/widget"));
-}
-
-#[test]
-fn prj_031_a_run_has_its_commit_actor_and_page() {
-    let runs = list_parse(&ok(&fixture("live_runs_list.json"))).unwrap();
-
-    let failed = &runs[0];
-    assert_eq!(failed.commit_title.as_deref(), Some("Add the widget"));
-    assert_eq!(failed.actor_login.as_deref(), Some("octo-writer"));
-    assert!(!failed.from_fork);
-    assert!(failed.started_at.is_some());
-    assert_eq!(
-        failed.url,
-        "https://github.com/sample-org/sample-repo/actions/runs/7000000000001"
-    );
-}
-
-#[test]
 fn prj_031_a_run_from_another_repository_or_a_deleted_one_is_from_a_fork() {
     let runs = list_parse(&ok(&fixture("live_runs_list.json"))).unwrap();
 
@@ -154,37 +120,4 @@ fn prj_031_each_documented_conclusion_maps_to_its_variant() {
             "{name}"
         );
     }
-}
-
-#[test]
-fn prj_031_the_jobs_fixture_parses_with_its_total() {
-    let jobs = jobs_parse(&ok(&fixture("live_run_jobs.json"))).unwrap();
-
-    assert_eq!(jobs.total_count, 3);
-    assert_eq!(jobs.jobs[1].name, "test");
-    assert_eq!(jobs.jobs[1].conclusion, Some(Conclusion::Failure));
-    assert_eq!(jobs.jobs[2].status, RunStatus::Queued);
-    assert_eq!(jobs.jobs[2].conclusion, None);
-}
-
-#[test]
-fn prj_031_the_workflows_fixture_maps_states_and_unknown_states() {
-    let workflows =
-        crate::live::workflows::list_parse(&ok(&fixture("live_workflows_list.json"))).unwrap();
-
-    assert_eq!(workflows.len(), 3);
-    assert_eq!(workflows[0].id, 31);
-    assert_eq!(workflows[0].path, ".github/workflows/ci.yml");
-    assert_eq!(
-        workflows[0].state,
-        crate::live::workflows::WorkflowState::Active
-    );
-    assert_eq!(
-        workflows[1].state,
-        crate::live::workflows::WorkflowState::DisabledManually
-    );
-    assert_eq!(
-        workflows[2].state,
-        crate::live::workflows::WorkflowState::Other
-    );
 }

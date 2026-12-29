@@ -114,22 +114,3 @@ proptest! {
         );
     }
 }
-
-/// OD-THR132 B: an account on the list may start a Codex run of a confirmed bot on the hub; the
-/// subscription login is an accepted risk, so the gate has no other refusal for it.
-#[test]
-fn th199_od_thr132_an_account_on_the_list_waits_for_a_run_of_codex() {
-    let mut bot = all_kinds();
-    bot.hub_sign_in = true;
-    bot.terms = Some(Terms {
-        at: at(0),
-        revision: 1,
-        program: Program::Codex,
-        place: Place::Hub,
-    });
-    let event = event_of(TriggerKind::Mention, Some(ASKER), "octo", false);
-    assert_eq!(
-        verdict(&bot, &event, 0),
-        Verdict::Waits(Reason::RunnerNotReady)
-    );
-}

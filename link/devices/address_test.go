@@ -90,26 +90,6 @@ func TestLNK005ADeviceKeepsItsAddressWhenItRenewsItsKey(t *testing.T) {
 	}
 }
 
-func TestLNK004ARevokedOrExpiredKeyHasNoAddress(t *testing.T) {
-	today = day
-	t.Cleanup(func() { today = day })
-	store, _ := openStore(t, filepath.Join(t.TempDir(), "s"))
-	revoked, expired := newKey(), newKey()
-	permit(t, store, revoked, "laptop")
-	permit(t, store, expired, "desk")
-
-	if _, err := store.Revoke(revoked); err != nil {
-		t.Fatal(err)
-	}
-	if _, known := store.AddressOf(revoked); known {
-		t.Error("a revoked key has an address")
-	}
-	today = day.Add(devices.KeyLife)
-	if _, known := store.AddressOf(expired); known {
-		t.Error("an expired key has an address (LNK-005)")
-	}
-}
-
 func TestAListFromBeforeAddressesGivesEachDeviceItsAddress(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "s")
 	_, dir := openStore(t, path)

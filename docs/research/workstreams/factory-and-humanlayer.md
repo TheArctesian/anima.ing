@@ -73,10 +73,10 @@ Faults that this record found in their code or documents, so that Anima.ing does
 | A finish line that a computer can run, written before the work | Take. It is the best supported result of this study | goals-with-proof.md GOA-004 to GOA-006, GOA-029 |
 | A repeated correction becomes a rule | Take, as a proposal to the person | layered-instructions.md AIN-023 to AIN-025 |
 | A standing goal with a lead, a board, decisions and levels | Take, changed | workstreams.md |
-| A merge with no person | Skip. A merge needs the login or browser token of a person (D-23, R-100), and no MCP tool merges | workstreams.md OD-WKS1 |
+| A merge with no person | Take, changed (R-980). The hub merges from facts, and no agent gets the right | workstreams.md WKS-034 to WKS-038 |
 | A model that decides on which machine work runs | Skip (R-753, USE-003) | jobs.md |
 | Shared memory of agents | Not now (R-766) | agent-memory.md OD-MEM1 |
-| A lead that starts work that the person did not accept | Skip. The hub cannot know if the idea came from the text of a stranger | workstreams.md OD-WKS3 |
+| A lead that starts work that the person did not accept | Take (R-980), in Full auto | workstreams.md WKS-033 |
 | A shared folder of a workstream | Not in the first version | workstreams.md OD-WKS5 |
 | Pooled accounts, a cloud that holds the work, a graph of tasks | Skip | |
 | The template that corrects known faults in packages (CVE) | Skip. The watch is owned; the correction has no plan | cve-watch-and-network-awareness.md |

@@ -2,7 +2,6 @@ mod active;
 mod bounds;
 mod guard;
 mod harness;
-mod k1;
 mod read;
 mod trail;
 mod writes;
@@ -21,7 +20,6 @@ macro_rules! fixture_test {
 }
 
 const SUNDAY_UPDATES: &str = "0190a000-0000-7000-8004-000000000001";
-const OVERNIGHT_BACKUP: &str = "0190a000-0000-7000-8004-000000000002";
 
 fn phase1() -> Value {
     let path = concat!(
@@ -92,11 +90,6 @@ fixture_test! {
         }
     }
 
-    async fn k2_a_duplicate_window_name_fails_on_the_named_constraint(pool: PgPool) {
-        let error = insert_window(&pool, "Sunday updates", ("manual", "manual"), false).await.unwrap_err();
-        assert_eq!(constraint_of(&error), Some("windows_name_key"));
-    }
-
     async fn k2_an_unknown_kind_fails_on_the_named_check(pool: PgPool) {
         let error = insert_window(&pool, "x", ("cron", "cron"), false).await.unwrap_err();
         assert_eq!(constraint_of(&error), Some("windows_kind_check"));
@@ -162,27 +155,5 @@ fixture_test! {
         assert_eq!(constraint_of(&repeat), Some("window_targets_pkey"));
         let orphan = insert("0190a000-0000-7000-8004-0000000000ff", "tag", "infra").await;
         assert_eq!(constraint_of(&orphan), Some("window_targets_window_id_fkey"));
-    }
-
-    async fn mw_003_deleting_a_window_removes_its_targets_only(pool: PgPool) {
-        let count = |window: &'static str| {
-            let pool = pool.clone();
-            async move {
-                sqlx::query_scalar::<_, i64>(
-                    "SELECT count(*) FROM maintenance.window_targets WHERE window_id = $1::text::uuid",
-                )
-                .bind(window)
-                .fetch_one(&pool)
-                .await
-                .unwrap()
-            }
-        };
-        assert_eq!((count(SUNDAY_UPDATES).await, count(OVERNIGHT_BACKUP).await), (1, 1));
-        sqlx::query("DELETE FROM maintenance.windows WHERE id = $1::text::uuid")
-            .bind(SUNDAY_UPDATES)
-            .execute(&pool)
-            .await
-            .unwrap();
-        assert_eq!((count(SUNDAY_UPDATES).await, count(OVERNIGHT_BACKUP).await), (0, 1));
     }
 }

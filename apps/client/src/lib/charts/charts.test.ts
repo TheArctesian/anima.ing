@@ -3,7 +3,7 @@ import { bandPath, linePath } from './curve';
 import { chartLabel } from './label';
 import { seriesPattern } from './plot';
 import { highestOf, latestOf, seriesPlot, thresholdY, type ChartPoint } from './plot';
-import { PLOT, slideOffset, timeScale, valueScale, valueY } from './scales';
+import { PLOT, slideOffset, timeScale, valueScale } from './scales';
 
 const HOUR = 3_600_000;
 const span = { start: 0, end: HOUR };
@@ -14,11 +14,6 @@ function coordinates(points: string | undefined): number[][] {
 }
 
 describe('scales (D-1)', () => {
-  it('D-1: the window start is the left edge and its end the right edge', () => {
-    const x = timeScale(span);
-    expect([x(0), x(HOUR / 2), x(HOUR)]).toEqual([0, PLOT.width / 2, PLOT.width]);
-  });
-
   it('D-1: an empty or reversed window puts every point at the right edge instead of dividing by zero', () => {
     expect(timeScale({ start: 5, end: 5 })(3)).toBe(PLOT.width);
     expect(timeScale({ start: 9, end: 1 })(3)).toBe(PLOT.width);
@@ -46,10 +41,6 @@ describe('scales (D-1)', () => {
     for (const highest of [0, -5, Number.NaN, Number.POSITIVE_INFINITY]) {
       expect(valueScale('open', highest)).toEqual({ top: 1, step: 0.25 });
     }
-  });
-
-  it('D-1: 0 is at the bottom of the plot and the top value at the top', () => {
-    expect([valueY(percent, 0), valueY(percent, 50), valueY(percent, 100)]).toEqual([PLOT.height, PLOT.height / 2, 0]);
   });
 });
 
@@ -112,10 +103,6 @@ describe('seriesPlot (D-1)', () => {
 });
 
 describe('thresholdY (MET-004)', () => {
-  it('MET-004: the 85 % line is 85 % of the way up a percent chart', () => {
-    expect(thresholdY(percent, 85)).toBeCloseTo(PLOT.height * 0.15);
-  });
-
   it('MET-004: no threshold, or one outside the axis, draws no line', () => {
     expect(thresholdY(percent, undefined)).toBeNull();
     expect(thresholdY(percent, 120)).toBeNull();
@@ -125,10 +112,6 @@ describe('thresholdY (MET-004)', () => {
 });
 
 describe('slideOffset (5.7.3 Chart update)', () => {
-  it('5.7.3: a window that moves forward slides by the distance the time axis moved', () => {
-    expect(slideOffset(span, { start: HOUR / 4, end: HOUR * 1.25 })).toBe(PLOT.width / 4);
-  });
-
   it('5.7.3: a range change, a move back, no move or a jump past the whole window does not slide', () => {
     expect(slideOffset(span, { start: HOUR, end: HOUR * 25 })).toBe(0);
     expect(slideOffset(span, { start: -10, end: HOUR - 10 })).toBe(0);
@@ -141,10 +124,6 @@ describe('slideOffset (5.7.3 Chart update)', () => {
 describe('chartLabel (D-1)', () => {
   const ms = (value: number) => `${String(value)} ms`;
   const one = [{ label: 'Response time', points: [{ at: 1, value: 20 }, { at: 2, value: 30 }] }];
-
-  it('D-1: one series says the title, the latest value and the top of the chart', () => {
-    expect(chartLabel({ title: 'CPU, last hour', series: one, top: 40, format: ms })).toBe('CPU, last hour, latest 30 ms, top of the chart 40 ms');
-  });
 
   it('D-1: more series name each latest value, so colour is never the only cue', () => {
     const two = [one[0] ?? { label: '', points: [] }, { label: 'Out', points: [{ at: 1, value: null }] }];

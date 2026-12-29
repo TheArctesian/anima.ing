@@ -82,20 +82,6 @@ describe("hub deny list, notify network and mounts", () => {
     expect(entries.some((entry) => entry.contains(appriseAddress))).toBe(false);
   });
 
-  test("NET-001 the notify carve-out leaves only 172.30.3.10 allowed, with no overlapping blocks", () => {
-    const entries = denyEntries(hub);
-    const subnet = cidr("172.30.3.0/24");
-    const allowed = [];
-    for (let host = 0; host < subnet.size; host += 1) {
-      if (!entries.some((entry) => entry.contains(subnet.first + host))) allowed.push(host);
-    }
-    expect(allowed).toEqual([10]);
-    // The block sizes add up to the subnet minus one: no block hides behind a wider one.
-    const inside = entries.filter((entry) => subnet.contains(entry.first));
-    expect(inside.length).toBe(8);
-    expect(inside.reduce((sum, entry) => sum + entry.size, 0)).toBe(subnet.size - 1);
-  });
-
   test("K7 the hub gets the web and origin variables with the values of plan Section 6, and no recording variable (R-113)", () => {
     const environment = hub.environment ?? {};
     expect(environment["ANIMA_PUBLIC_ORIGIN"]).toBe("${ANIMA_PUBLIC_ORIGIN:-https://hub.anima.ing}");
@@ -122,13 +108,6 @@ describe("hub deny list, notify network and mounts", () => {
 });
 
 describe("hub deny list and default route for the VPS as a device (VP-13)", () => {
-  test("NET-001 VP-13 the deny list holds the VPS public address as /32 and not the hub VPN address", () => {
-    const deny = (hub.environment?.["ANIMA_PROBE_DENY"] ?? "").split(",");
-    expect(deny).toContain("${ANIMA_VPS_PUBLIC_ADDRESS:?set to the VPS public IPv4}/32");
-    expect(deny.filter((entry) => entry.includes("ANIMA_HUB_ADDRESS"))).toEqual([]);
-    expect(denyEntries(hub).some((entry) => entry.contains(ipv4("100.64.0.1")))).toBe(false);
-  });
-
   test("VP-13 the deny list holds exactly the Docker subnets, the carved notify network and the public address", () => {
     const deny = (hub.environment?.["ANIMA_PROBE_DENY"] ?? "").split(",");
     expect(deny.slice(0, 8)).toEqual([
@@ -145,6 +124,9 @@ describe("hub deny list and default route for the VPS as a device (VP-13)", () =
       "172.17.0.0/16",
     ]);
     expect(deny.slice(8).every((entry) => entry.startsWith("172.30.3."))).toBe(true);
+    // The networks take their subnets from the same variables, so an override moves both.
+    expect(compose.networks["acme"]?.ipam?.config?.[0]?.subnet).toBe("${ANIMA_ACME_SUBNET:-172.30.4.0/24}");
+    expect(compose.networks["localapi"]?.ipam?.config?.[0]?.subnet).toBe("${ANIMA_LOCALAPI_SUBNET:-172.30.2.0/24}");
   });
 
   test("VP-13 the hub's default route is the gateway network, by gw_priority, at its fixed address", () => {

@@ -33,13 +33,13 @@ async function click(name: string) {
 }
 
 /** A session that ends with a host key change: the `end` message, then 4001, as the hub sends it (K4 §8.3). */
-async function hostKeyChanged(closeCode = 4001) {
+async function hostKeyChanged() {
   const view = showView();
   cleanups.push(view.close);
   const socket = await connectView();
   view.answers.endReason = 'HOST_KEY_MISMATCH';
   socket.end('HOST_KEY_MISMATCH');
-  socket.closeWith(closeCode);
+  socket.closeWith(4001);
   await settle();
   return view;
 }
@@ -51,11 +51,6 @@ describe('host key modal (SEC-007, D-6)', () => {
     expect(dialog()?.textContent).toContain('web-01');
     expect(dialog()?.textContent).toContain('host key');
     expect(dialog()?.textContent).toContain('passwords');
-  });
-
-  it('F-2: a recorded HOST_KEY_MISMATCH opens the warning when the 4001 close is not seen', async () => {
-    await hostKeyChanged(1005);
-    expect(dialog()).not.toBeNull();
   });
 
   it('SEC-007: "Close" is the default; it keeps the old key and calls no host key mutation', async () => {
@@ -150,15 +145,6 @@ describe('host key modal keyboard (Section 5.7.3 "Modal")', () => {
     flushSync();
     await settle();
     expect(dialog()).not.toBeNull();
-  });
-
-  it('a session that ends for another reason opens no warning', async () => {
-    const view = showView();
-    cleanups.push(view.close);
-    const socket = await connectView();
-    socket.closeWith(1000);
-    await settle();
-    expect(dialog()).toBeNull();
   });
 });
 

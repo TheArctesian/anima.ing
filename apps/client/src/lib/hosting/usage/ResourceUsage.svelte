@@ -40,7 +40,12 @@
     {/if}
   {/if}
   {#if ports.length > 0}
-    <span class="ports"><span>Published ports</span> <code>{ports.join(', ')}</code></span>
+    <span class="ports"><span>Published ports</span>
+      <code>{#each ports as port, index (index)}
+        {@const arrow = port.indexOf('->')}
+        {@const source = port.lastIndexOf(':', arrow) + 1}
+        {index ? ', ' : ''}{port.slice(0, source)}<wbr /><span class="source">{port.slice(source, arrow)}</span><wbr /><span class="target">{port.slice(arrow)}</span>{/each}</code>
+    </span>
   {/if}
 </div>
 
@@ -94,6 +99,11 @@
     inline-size: calc(var(--portion) * 100%);
     block-size: 100%;
     background: var(--accent);
+  }
+
+  .source, .target {
+    display: inline-block;
+    max-inline-size: 100%;
   }
 
   .ports code {

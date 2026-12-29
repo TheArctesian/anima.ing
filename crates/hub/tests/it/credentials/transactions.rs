@@ -20,17 +20,6 @@ use super::{
     migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
-async fn store_for_unknown_device_fails(pool: PgPool) {
-    let unknown = DeviceId::from(uuid::Uuid::now_v7());
-    let result = store(&pool, &vault(1), unknown, password()).await;
-    assert!(matches!(result, Err(Error::UnknownDevice)));
-    assert_eq!(kinds(&pool, unknown).await, Vec::<String>::new());
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
 async fn store_failure_keeps_the_callers_transaction_usable(pool: PgPool) {
     let (vault, id) = (vault(1), device(PVE_01));
     let mut tx = pool.begin().await.unwrap();

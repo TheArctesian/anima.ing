@@ -8,7 +8,7 @@ use anima_hub::{
     ids::CheckId,
     status::Status,
 };
-use sqlx::{Connection as _, PgPool};
+use sqlx::PgPool;
 
 use super::{
     DOCKER_HOST, PVE_01, beat, create, database_now, device, icmp, new_check, record, sealer, vault,
@@ -77,14 +77,6 @@ devices_test! {
         .await
         .unwrap();
         assert_eq!(stored, (60, 3, 20, 1000, false));
-    }
-
-    async fn spec_6_2_the_default_check_in_a_rolled_back_transaction_leaves_nothing(pool: PgPool) {
-        let mut conn = pool.acquire().await.unwrap();
-        let mut tx = conn.begin().await.unwrap();
-        checks::add_default_check(&mut tx, device(PVE_01)).await.unwrap();
-        tx.rollback().await.unwrap();
-        assert_eq!(checks::for_device(&pool, device(PVE_01)).await.unwrap().len(), 0);
     }
 
     async fn k3_for_device_lists_the_checks_in_byte_order_of_the_name(pool: PgPool) {

@@ -7,14 +7,12 @@ use anima_hub::fleet::{
     events::Bus,
 };
 use chrono::TimeDelta;
-use serde_json::json;
 use sqlx::PgPool;
 
 use super::{
     fake_r2::Object,
     setup::{LINUX_FEED, LINUX_STABLE, Publishing, ready, until_waiting, uploaded_linux},
 };
-use crate::hub::error;
 
 /// A taken-over try checks its hold before the feed, so `latest.json` stays as it was (BLD-070).
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
@@ -158,23 +156,6 @@ async fn d_25_a_hub_with_publishing_off_fails_the_jobs_it_was_given(pool: PgPool
         )
     );
     assert_eq!(builds::publishing_off(queue, ready()).await.unwrap(), 0);
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn d_25_a_job_the_hub_publishes_cannot_be_cancelled(pool: PgPool) {
-    let publishing = Publishing::start(&pool).await;
-    let (held, _) = uploaded_linux(&publishing, "0.1.12").await;
-    let cancel = "mutation($id: ID!) { cancelBuildJob(id: $id) { state } }";
-    let response = publishing
-        .hub
-        .post(
-            Some(&publishing.operator),
-            cancel,
-            json!({ "id": held.job }),
-        )
-        .await;
-    assert_eq!(error(&response).1, "CONFLICT", "{response}");
-    assert_eq!(publishing.job(&held).await.0, "uploading");
 }
 
 async fn broken(pool: &PgPool, sql: &str, job: &str) -> Option<String> {

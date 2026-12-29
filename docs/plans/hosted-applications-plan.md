@@ -836,7 +836,7 @@ Six Hub fixtures ran against throwaway PostgreSQL 17.
 
 - `catalogue::r_234_a_write_key_asks_for_an_install_and_gets_the_fixed_refusal` covers Hub catalogue preflight and the eligible-write denial. `browser::catalogue::sf_revlsform_a_person_in_the_browser_passes_the_shell_gate_and_names_the_digest` covers the browser shell gate and digest requirement.
 - `containers::d_23_an_api_key_reads_the_list_and_never_a_log_or_the_details` establishes the list/log boundary.
-- `browser::routes::sf_revroutestepup_an_api_key_adds_no_route` and `browser::routes::sf_revroutestepup_each_signed_in_caller_passes_to_the_second_factor` cover key denial and the self-hosted second-factor gate.
+- `browser::routes::sf_revroutestepup_an_api_key_adds_no_route` and `browser::routes::sf_revroutestepup_each_signed_in_caller_passes_to_the_second_factor` cover key denial and the self-hosted second-factor gate. The first was removed later: `browser::routes_guards::sf_newhostedroutes_a_builder_token_and_an_api_key_change_no_route` keeps key denial.
 - `browser::routes_guards::sf_newhostedroutes_an_agent_adds_a_public_route_on_a_hosted_hub_that_waits_for_the_machine` covers the pending hosted route. The fixture sets database flags to check successive waits for proof, machine consent and certificate. It does not exercise real proof or consent and does not demonstrate live serving.
 
 Five CLI integration fixtures used the local `FakeHub` rather than PostgreSQL-backed authorization.

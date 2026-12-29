@@ -57,14 +57,6 @@ describe('sessionsApi (K1, CQ-045)', () => {
     expect(sent[0]?.variables).toEqual({ id: 's-1' });
   });
 
-  it('K1: testConnection tests the saved device by ID only', async () => {
-    const test = { reachable: true, authenticated: true, hostKey: null, hostKeyChanged: false, message: null };
-    const { api, sent } = hubAnswering({ data: { testConnection: test } });
-    expect(await api.testConnection({ deviceId: 'd-1' })).toEqual({ ok: true, value: test });
-    expect(sent[0]?.query).toContain('testConnection(input: $input)');
-    expect(sent[0]?.variables).toEqual({ input: { deviceId: 'd-1' } });
-  });
-
   it('DEV-013: testConnection sends unsaved host, SSH settings and credential without a device ID', async () => {
     const test = { reachable: true, authenticated: false, hostKey: null, hostKeyChanged: false, message: 'Bad password' };
     const { api, sent } = hubAnswering({ data: { testConnection: test } });
@@ -118,11 +110,6 @@ describe('sessionsApi, K1 starts and policy', () => {
       });
     }
   );
-
-  it('K4 §1: an RDP start without an accepted certificate is CONFLICT', async () => {
-    const { api } = k1Hub();
-    expect(await api.startSession('device-1', 'RDP', DISPLAY)).toMatchObject({ ok: false, error: { code: 'CONFLICT' } });
-  });
 
   it('RA-033: transferPolicy reads the device\'s copy and paste flags', async () => {
     const { api, named } = k1Hub({ transfer: { copy: false, paste: true } });

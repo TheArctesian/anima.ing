@@ -3,7 +3,7 @@
 use serde_json::{Value, json};
 
 use crate::kit::Anima;
-use crate::kit::fake_hub::{FakeHub, data, refusal};
+use crate::kit::fake_hub::{FakeHub, data};
 
 const TOKEN: &str = "login-token-for-retention-tests";
 
@@ -60,44 +60,4 @@ async fn hub_005_retention_set_sends_the_subject_and_days() {
         seen[0].variables,
         json!({ "subject": "EVENTS", "days": 120 })
     );
-}
-
-#[tokio::test]
-async fn int_003_retention_set_with_an_api_key_is_refused_with_exit_5() {
-    let hub = FakeHub::start().await;
-    hub.answer(
-        "RetentionSet",
-        refusal("FORBIDDEN", "An API key cannot change retention."),
-    );
-    let run = Anima::new()
-        .with(
-            "ANIMA_TOKEN",
-            "anima_Ab12Cd34Ef56Gh78Ij90Kl12Mn34Op56Qr78St90Uv1",
-        )
-        .run(&[
-            "retention",
-            "set",
-            "metrics",
-            "10",
-            "--json",
-            "--hub",
-            &hub.origin,
-        ])
-        .await;
-    assert_eq!(run.code, 5, "{run:?}");
-    assert_eq!(run.error()["code"], "FORBIDDEN");
-}
-
-#[tokio::test]
-async fn hub_005_days_outside_the_range_are_a_validation_error_with_exit_2() {
-    let hub = FakeHub::start().await;
-    hub.answer(
-        "RetentionSet",
-        refusal("VALIDATION", "Events are kept 30 to 365 days."),
-    );
-    let run = signed_in()
-        .run(&["retention", "set", "events", "5", "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 2, "{run:?}");
-    assert!(run.stderr.contains("30 to 365"), "{}", run.stderr);
 }

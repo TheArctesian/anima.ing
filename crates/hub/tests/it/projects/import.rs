@@ -94,6 +94,15 @@ async fn prj_016_a_rename_upstream_is_the_same_project_and_not_imported_again(po
     assert_eq!(after["name"], "website");
     let (_, _, inserted, changed, _, _, _) = last_run(&pool, id).await;
     assert_eq!((inserted, changed), (0, 1));
+
+    let mut archived = Repo::new(7, "me/website");
+    archived.archived = true;
+    list(&kit.stub, &[archived]);
+    kit.run(id).await;
+    let site = kit.project("site").await;
+    assert_eq!(site["repositories"][0]["archived"], true, "{site}");
+    let (_, _, inserted, changed, _, _, _) = last_run(&pool, id).await;
+    assert_eq!((inserted, changed), (0, 1), "archived upstream");
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]

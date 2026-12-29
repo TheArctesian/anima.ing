@@ -1,10 +1,10 @@
-//! Signed out, validation errors are not shown: they would map the schema (T3 security
-//! SHOULD 1). Signed in, they are. A guard without a clock writes its fault to the log.
+//! Signed in, an error with neither a path nor a code is kept. `tests/it/graphql.rs` checks the
+//! validation errors, signed in and signed out. A guard without a clock writes its fault to the log.
 
 use async_graphql::{EmptySubscription, Object, Request, Schema};
 use chrono::TimeDelta;
 
-use super::{Mutation, Query, assert_unauthenticated, backstopped, clock, identity, now};
+use super::{Mutation, Query, backstopped, clock, identity, now};
 use crate::{
     fleet::{access::SignInRequired, events::process_log::tests::capture::capture_log},
     schema::harden,
@@ -40,23 +40,6 @@ async fn api_010_signed_out_a_resolver_fault_is_internal_and_logged_not_a_refusa
     assert!(capture.text().contains("the disk is full"));
 }
 
-/// Documents the root check allows whose validation fails, each naming a schema part.
-const MAPPING: [&str; 4] = [
-    "{ __typename } fragment F on Query { nosuch }",
-    "{ __typename } fragment F on NoSuchType { id }",
-    "query($x: NoSuchType) { __typename }",
-    "query @nosuch { __typename }",
-];
-
-#[tokio::test]
-async fn api_003_signed_out_a_failed_validation_is_one_unauthenticated() {
-    for document in MAPPING {
-        assert_unauthenticated(&backstopped().execute(document).await);
-    }
-    let login_with_fragment = "mutation { login } fragment F on Query { nosuch }";
-    assert_unauthenticated(&backstopped().execute(login_with_fragment).await);
-}
-
 /// A request whose error has neither a path nor a code: a syntax error, or an
 /// `operationName` the document lacks, named like a secret.
 fn unexplained() -> [Request; 2] {
@@ -67,31 +50,12 @@ fn unexplained() -> [Request; 2] {
 }
 
 #[tokio::test]
-async fn log_007_signed_out_an_error_without_a_path_or_code_is_one_unauthenticated() {
-    for request in unexplained() {
-        assert_unauthenticated(&backstopped().execute(request).await);
-    }
-}
-
-#[tokio::test]
 async fn log_007_signed_in_an_error_without_a_path_or_code_is_kept() {
     for request in unexplained() {
         let request = identity(now() + TimeDelta::days(1)).attach(request);
         let response = backstopped().execute(request).await;
         assert_eq!(response.errors.len(), 1, "{:?}", response.errors);
         assert_ne!(response.errors[0].message, "Sign in to continue.");
-    }
-}
-
-#[tokio::test]
-async fn api_003_signed_in_validation_errors_are_shown() {
-    for document in MAPPING {
-        let request = identity(now() + TimeDelta::days(1)).attach(Request::new(document));
-        let response = backstopped().execute(request).await;
-        assert!(!response.errors.is_empty(), "{document}");
-        for error in &response.errors {
-            assert_ne!(error.message, "Sign in to continue.", "{document}");
-        }
     }
 }
 

@@ -225,7 +225,19 @@ async fn not_004_a_test_through_no_such_channel_is_not_found(pool: PgPool) {
     let malformed = run(&schema, SEND_TEST, json!({ "id": "x" })).await;
 
     assert_eq!(error_json(&missing)["extensions"]["code"], "NOT_FOUND");
+    assert_eq!(error_json(&missing)["message"], "No such channel.");
     assert_eq!(validation_fields(&malformed), ["id"]);
+    for table in [
+        "notifications.deliveries",
+        "events.audit_log",
+        "events.event_log",
+    ] {
+        let rows: i64 = sqlx::query_scalar(&format!("SELECT count(*) FROM {table}"))
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert_eq!(rows, 0, "{table}");
+    }
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]

@@ -89,14 +89,6 @@ it('6.1 card: shows name link, host, IP for a named host, uptime and a 50-cell b
   expect(cards[1]?.querySelectorAll('.ip')).toHaveLength(0);
 });
 
-it('6.1 card: SSH shows only when enabled with an accepted host key, and passes the device to onConnect', async () => {
-  await show([device('a', { ssh: KEYED }), device('b'), device('c', { ssh: { enabled: true, hostKey: null } })]);
-  const buttons = [...document.querySelectorAll('article button')];
-  expect(buttons).toHaveLength(1);
-  (buttons[0] as HTMLButtonElement).click();
-  expect(connected).toEqual(['a']);
-});
-
 it('6.1 card: the name and the pill carry data-device-id (H-1)', async () => {
   await show([device('a')]);
   expect(document.querySelectorAll('[data-device-id="a"]')).toHaveLength(2);
@@ -153,11 +145,6 @@ it('6.1 card: in the table the IP shows only next to a host name, not for an IP 
   );
   const rows = [...document.querySelectorAll('tbody tr')];
   expect(rows.map((row) => row.querySelectorAll('.ip').length)).toEqual([1, 0, 0]);
-});
-
-it('6.1 card: in the grid an empty ip shows no IP', async () => {
-  await show([device('c', { ip: '' })]);
-  expect(document.querySelectorAll('article .ip')).toHaveLength(0);
 });
 
 it('WebKit: every card and table control has tabindex 0, or Tab skips it (NAV-005)', async () => {

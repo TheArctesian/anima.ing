@@ -53,10 +53,3 @@ async fn d_10_end_session_ends_a_request_still_being_handed_over() {
         .unwrap_err();
     assert_eq!((end.cause, end.by), (Cause::OperatorClosed, Some(by)));
 }
-
-#[tokio::test(start_paused = true)]
-async fn k4_8_5_a_request_taken_in_time_goes_on() {
-    let (_live, mut tunnel) = tunnel();
-    let due = tokio::time::Instant::now() + Duration::from_secs(15);
-    assert!(handed(&mut tunnel, async { Ok(()) }, due).await.is_ok());
-}

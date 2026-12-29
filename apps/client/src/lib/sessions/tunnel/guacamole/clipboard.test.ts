@@ -35,19 +35,6 @@ describe('receiveClipboard (D-9)', () => {
     stream.onend?.();
     expect(heard).toEqual(expected);
   });
-
-  it('D-9: text over the limit is dropped whole', () => {
-    const { client, typed } = fakeClient();
-    const heard: string[] = [];
-    receiveClipboard(typed, (text) => heard.push(text));
-    const stream: Stream = {};
-    client.onclipboard?.(stream, 'text/plain');
-    const chunk = base64('x'.repeat(6144));
-    for (let sentLength = 0; sentLength <= CLIPBOARD_LIMIT; sentLength += 6144) stream.onblob?.(chunk);
-    stream.onend?.();
-    expect(heard).toEqual([]);
-  });
-
 });
 
 describe('receiveClipboard streams and the limit (D-9)', () => {

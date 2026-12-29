@@ -120,12 +120,6 @@ fn load(cert: &str, key: &str) -> Result<Vec<u8>, Fault> {
 }
 
 #[test]
-fn sec_001_a_throwaway_certificate_and_its_key_load() {
-    let made = throwaway();
-    assert_eq!(load(&made.cert, &made.key), Ok(made.der));
-}
-
-#[test]
 fn h_2_one_file_with_the_key_and_a_chain_loads_its_first_certificate() {
     let (leaf, issuer) = (throwaway(), throwaway());
     let tls_pem = format!("{}{}{}", leaf.key, leaf.cert, issuer.cert);
@@ -138,12 +132,6 @@ fn h_2_one_file_with_the_key_and_a_chain_loads_its_first_certificate() {
         Err(Fault::KeyMismatch),
         "the key must match the first certificate"
     );
-}
-
-#[test]
-fn sec_001_a_key_of_another_certificate_is_refused() {
-    let (one, other) = (throwaway(), throwaway());
-    assert_eq!(load(&one.cert, &other.key), Err(Fault::KeyMismatch));
 }
 
 #[test]

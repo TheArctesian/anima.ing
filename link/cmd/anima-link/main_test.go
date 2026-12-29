@@ -251,6 +251,9 @@ func TestLNK003TheOperatorMakesAnInviteAndADeviceJoinsWithIt(t *testing.T) {
 	if again != 1 || !strings.Contains(errs.String(), "did not answer") {
 		t.Errorf("a second join with the same invite: exit %d, %q", again, errs.String())
 	}
+	if listed, _ := hub.ctl(t, "devices.list"); strings.Count(listed, `"key":`) != 1 {
+		t.Errorf("devices.list after two uses of one invite = %s, want one device", listed)
+	}
 
 	for _, shown := range []string{hub.log.String(), out.String(), errs.String()} {
 		if strings.Contains(shown, invite.Invite) || strings.Contains(shown, invite.Invite[15:40]) {
@@ -307,17 +310,6 @@ func TestLNK006TheOperatorSeesThePathOfEachDevice(t *testing.T) {
 			t.Fatalf("devices.list = %s, want a direct path, bytes and a handshake for the connected device", listed)
 		}
 		time.Sleep(200 * time.Millisecond)
-	}
-}
-
-func checkJoined(t *testing.T, state, printed string) {
-	t.Helper()
-	device := loadDevice(t, state)
-	if device.HubName != "hub.example.org" || device.Hub.IsZero() || device.Expires.IsZero() {
-		t.Error("join did not save the hub address, the key's expiry time and the hub name")
-	}
-	if !strings.Contains(printed, device.Key.Public().Fingerprint()) {
-		t.Error("join did not print the fingerprint of the device's key")
 	}
 }
 

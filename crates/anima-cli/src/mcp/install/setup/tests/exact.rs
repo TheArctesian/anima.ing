@@ -67,7 +67,8 @@ fn r_exactgroup_a_group_with_a_different_member_names_it_and_the_command_to_run(
     let listed = problem(&rows, "codex");
     let bin = here.path[0].display().to_string();
     assert!(
-        listed.contains(&format!("{bin} can be changed by the group "))
+        listed.contains("a different user can change its program")
+            && listed.contains(&format!("{bin} can be changed by the group "))
             && listed.contains(", which also has the member alice")
             && listed.ends_with(&format!(
                 "To set it up yourself, run: {bin}/codex mcp add anima -- {} mcp",

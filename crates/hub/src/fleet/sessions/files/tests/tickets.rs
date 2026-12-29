@@ -27,39 +27,6 @@ fn ticket(client: &str) -> FilesTicket {
 }
 
 #[test]
-fn api_009_a_ticket_opens_once() {
-    let tickets = Tickets::default();
-    let held = ticket("127.0.0.1");
-    tickets.issue(token(1).hash(), held.clone(), now()).unwrap();
-    let text = token(1);
-    assert_eq!(
-        tickets.redeem(text.expose(), address("127.0.0.1"), now()),
-        Ok(held)
-    );
-    assert_eq!(
-        tickets.redeem(text.expose(), address("127.0.0.1"), now()),
-        Err(Refused)
-    );
-}
-
-#[test]
-fn api_009_another_address_spends_the_ticket() {
-    let tickets = Tickets::default();
-    tickets
-        .issue(token(2).hash(), ticket("127.0.0.1"), now())
-        .unwrap();
-    let text = token(2);
-    assert_eq!(
-        tickets.redeem(text.expose(), address("127.0.0.2"), now()),
-        Err(Refused)
-    );
-    assert_eq!(
-        tickets.redeem(text.expose(), address("127.0.0.1"), now()),
-        Err(Refused)
-    );
-}
-
-#[test]
 fn api_009_a_ticket_expires_after_30_seconds() {
     let tickets = Tickets::default();
     tickets

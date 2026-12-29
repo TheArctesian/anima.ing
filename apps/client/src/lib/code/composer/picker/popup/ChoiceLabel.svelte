@@ -4,9 +4,9 @@
   import EffortGlyph from '../EffortGlyph.svelte';
   import { shortName, type Provider, type EffortSummary } from '../catalogue';
 
-  const { chatOnly, provider, name, summary, size, unavailable }: {
+  const { chatOnly, icon, name, summary, size, unavailable }: {
     chatOnly: boolean;
-    provider: Provider | undefined;
+    icon: Provider['icon'] | undefined;
     name: string;
     summary: EffortSummary;
     size: 'sm' | 'xs';
@@ -17,7 +17,7 @@
 {#if chatOnly}
   <span class="compact"><CodeIcon name="sparkles" /><CodeIcon name="chevron-down" /></span>
 {/if}
-{#if provider !== undefined}<CodeIcon name={provider.icon} />{/if}
+{#if icon !== undefined}<CodeIcon name={icon} />{/if}
 <span class="name">{shortName(name)}</span>
 {#if summary.word !== null || summary.bars !== null || summary.bolt !== null}
   <span class="suffix" class:sm={size === 'sm'}>

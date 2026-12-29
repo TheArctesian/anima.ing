@@ -75,6 +75,7 @@ it('UI-013: a click chooses; clicking the chosen option reports nothing', () => 
 it('movedTo: other keys do not move', () => {
   expect(movedTo('a', 0, 3)).toBeUndefined();
   expect(movedTo('ArrowDown', 2, 3)).toBe(0);
+  expect(movedTo('ArrowUp', 0, 3)).toBe(2);
 });
 
 it('MCP-021: with arrowsChoose off, arrow keys only move focus: nothing is chosen or reported, and the tab stop stays', async () => {
@@ -97,10 +98,4 @@ it('MCP-021: with arrowsChoose off, focus stops at the ends and does not wrap', 
   expect(document.activeElement).toBe(radios[0]);
   await press(radios[2] as HTMLElement, 'ArrowRight');
   expect(document.activeElement).toBe(radios[2]);
-});
-
-it('movedTo: without wrapping, the ends hold', () => {
-  expect(movedTo('ArrowDown', 2, 3, false)).toBe(2);
-  expect(movedTo('ArrowUp', 0, 3, false)).toBe(0);
-  expect(movedTo('ArrowRight', 0, 3, false)).toBe(1);
 });

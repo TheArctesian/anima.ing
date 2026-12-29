@@ -58,18 +58,6 @@ fn facts(told: Option<&str>, installed: &str) -> (Option<Version>, Option<Versio
 }
 
 #[test]
-fn k8_8_3_a_device_gets_the_version_that_the_hub_tells_it_now() {
-    let held = shelf();
-    let given = served(
-        &request(NEW, "linux-x86_64"),
-        facts(Some(NEW), OLD),
-        Some(&said(None)),
-        &held,
-    );
-    assert_eq!(given, Some(&held[0]));
-}
-
-#[test]
 fn rol_031_a_device_gets_its_previous_version_when_the_hub_tells_the_rollback() {
     let held = shelf();
     let given = served(

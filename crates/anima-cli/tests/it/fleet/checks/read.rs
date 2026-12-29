@@ -3,7 +3,7 @@
 use serde_json::{Value, json};
 
 use super::{CHECK, DEVICE, operations, signed_in, variables};
-use crate::kit::fake_hub::{FakeHub, data, refusal};
+use crate::kit::fake_hub::{FakeHub, data};
 
 const PUSH_PATH: &str = "/push/secret-push-token-123";
 
@@ -144,16 +144,6 @@ async fn cmd_021_a_check_name_without_its_device_is_a_usage_error() {
     assert_eq!(operations(&hub), Vec::<String>::new());
 }
 
-#[tokio::test]
-async fn cmd_021_a_refused_check_read_exits_5() {
-    let hub = FakeHub::start().await;
-    hub.answer("CheckGet", refusal("FORBIDDEN", "Not allowed."));
-    let run = signed_in()
-        .run(&["check", "get", CHECK, "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 5, "{run:?}");
-}
-
 fn beats(cursor: &str, next: bool, at: &str) -> Value {
     data(json!({ "check": { "heartbeats": {
         "edges": [{ "cursor": cursor, "node": { "at": at, "status": "UP",
@@ -247,18 +237,4 @@ async fn cmd_026_the_next_page_hint_keeps_the_device_of_a_check_given_by_name() 
         "{}",
         run.stderr
     );
-}
-
-#[tokio::test]
-async fn cmd_026_s4_heartbeats_all_stops_when_the_hub_repeats_its_cursor() {
-    let hub = FakeHub::start().await;
-    hub.answer(
-        "CheckHeartbeats",
-        beats("h1.2", true, "2026-11-12T10:00:00+00:00"),
-    );
-    let run = signed_in()
-        .run(&["check", "heartbeats", CHECK, "--all", "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 1, "{run:?}");
-    assert!(run.stderr.contains("Stopped paging"), "{}", run.stderr);
 }

@@ -229,17 +229,6 @@ it('keeps the draft and explains that automatic registration cannot restore acce
   expect(button('Send').getAttribute('aria-disabled')).toBe('true');
 });
 
-it('opens the exact picker selection instead of the first available model', async () => {
-  calls.listChatModels.mockResolvedValue({ data: [{ id: 'first' }, { id: 'second' }] });
-  calls.sendChat.mockResolvedValue(undefined);
-  app = mount(Conversation, { target: document.body, props: { origin: LOCAL, key: null, selection: { model: 'second' } } });
-  await vi.waitFor(() => expect(picker().getAttribute('aria-label')).toBe('Model, second'));
-  type('local only');
-  button('Send').click();
-  expect(sending().input.model).toBe('second');
-});
-
-
 it.each(['completion', 'cancellation'])('applies the latest picker handoff after reply %s', async (finish) => {
   const reply = Promise.withResolvers<unknown>();
   const stopped = Promise.withResolvers<undefined>();

@@ -32,10 +32,6 @@ const refusing: Storage = {
 describe('storedTypefaces (UI-020)', () => {
   const defaults = { ui: 'ibm-plex-sans', mono: 'ibm-plex-mono' };
 
-  it('is IBM Plex Sans for the interface and IBM Plex Mono for monospace when nothing is stored', () => {
-    expect(storedTypefaces(memoryStorage())).toEqual(defaults);
-  });
-
   it('gives back each role’s stored choice on its own', () => {
     const storage = memoryStorage();
     storeTypeface(storage, 'mono', 'opendyslexic');

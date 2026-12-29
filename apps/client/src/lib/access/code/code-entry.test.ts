@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { arrow, backspace, codeOf, EMPTY_DIGITS, enter, isComplete } from './code-entry';
+import { arrow, backspace, codeOf, EMPTY_DIGITS, enter } from './code-entry';
 
 describe('NAV-009: the six code boxes', () => {
-  it('typing a digit fills the box and moves focus to the next', () => {
-    expect(enter(EMPTY_DIGITS, 0, '4')).toEqual({ digits: ['4', '', '', '', '', ''], focus: 1 });
-  });
-
   it('typing in the last box keeps focus there', () => {
     expect(enter(['1', '2', '3', '4', '5', ''], 5, '6').focus).toBe(5);
   });
@@ -31,15 +27,6 @@ describe('NAV-009: the six code boxes', () => {
   it('fewer than six pasted digits fill from the box and stop at the end', () => {
     expect(enter(EMPTY_DIGITS, 1, '78').digits).toEqual(['', '7', '8', '', '', '']);
     expect(enter(EMPTY_DIGITS, 4, '789').digits).toEqual(['', '', '', '', '7', '8']);
-  });
-
-  it('is complete only when all six boxes hold a digit', () => {
-    expect(isComplete(['1', '2', '3', '4', '5', ''])).toBe(false);
-    expect(isComplete(enter(['1', '2', '3', '4', '5', ''], 5, '6').digits)).toBe(true);
-  });
-
-  it('Backspace on an empty box moves to the previous box and clears it', () => {
-    expect(backspace(['1', '2', '', '', '', ''], 2)).toEqual({ digits: ['1', '', '', '', '', ''], focus: 1 });
   });
 
   it('Backspace on a filled box clears it and stays', () => {

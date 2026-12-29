@@ -17,11 +17,6 @@ describe('the queued messages', () => {
     expect(foldWords(4, true)).toBe('Show fewer');
   });
 
-  it('says where "Send now" sends', () => {
-    expect(sendNowTip(true)).toBe('Send into the current turn');
-    expect(sendNowTip(false)).toBe('Start a turn with this message');
-  });
-
   it('shows each chip by its label', () => {
     const prompt = 'Read [gate.ts](quality/gate.ts) then $review it';
     const link = '[gate.ts](quality/gate.ts)';

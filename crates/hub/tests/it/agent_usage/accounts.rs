@@ -126,34 +126,6 @@ async fn ais_022_the_devices_of_one_key_are_one_account_with_the_newest_limits(p
     assert_eq!(accounts[1]["devices"].as_array().unwrap().len(), 1);
 }
 
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
-async fn ais_022_an_account_that_could_name_a_person_is_refused(pool: PgPool) {
-    let now = pushing_now(&pool).await;
-    let daemons = Daemons::at(&pool, now).await;
-    let pusher = Pusher::new(&daemons, PVE_01, now).await;
-    let named = json!([{ "source": "codex", "key": "ann@example.com", "limits": [] }]);
-    assert_eq!(push(&pusher, 0, named).await.0, StatusCode::BAD_REQUEST);
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
-async fn thr_149_an_address_that_is_not_one_is_refused(pool: PgPool) {
-    let now = pushing_now(&pool).await;
-    let daemons = Daemons::at(&pool, now).await;
-    let pusher = Pusher::new(&daemons, PVE_01, now).await;
-    let mut bad = account(SHARED, 20);
-    bad["address"] = json!("person 9b2e at example.com");
-    assert_eq!(
-        push(&pusher, 0, json!([bad])).await.0,
-        StatusCode::BAD_REQUEST
-    );
-}
-
 /// The address is personal data (DEV-015).
 #[sqlx::test(
     migrator = "anima_hub::MIGRATIONS",

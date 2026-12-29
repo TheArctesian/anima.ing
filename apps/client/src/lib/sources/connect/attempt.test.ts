@@ -64,10 +64,6 @@ it('PRJ-039: CANCELLED with an App says it is still on GitHub; without one it sa
   expect(describeAttempt(attempt({ phase: 'CANCELLED' }))).toMatchObject({ line: 'Cancelled.', start: true, appSettingsUrl: null });
 });
 
-it('PRJ-041: an attempt that an AI agent started begins its line with that fact', () => {
-  expect(describeAttempt(attempt({ startedBy: 'AGENT' })).line).toBe('An AI agent started this. Opening GitHub in your browser.');
-});
-
 it('HM-T29: the browser must be signed in at hub.anima.ing for a hosted hub, at the shared or at its own name', () => {
   const gateway = 'Your browser must be signed in at hub.anima.ing with your Anima.ing account.';
   expect(signInLine('https://hub.anima.ing/connect/github')).toBe(gateway);

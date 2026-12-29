@@ -28,7 +28,7 @@
   {#if bots === undefined}
     <p class="quiet end">Sign in to a hub to make this bot.</p>
   {:else}
-    <span class="end"><FormButton size="sm" tone="primary" onclick={() => { bots.review(seed); }}>Review in New bot</FormButton></span>
+    <span class="end"><FormButton size="sm" tone="primary" reflow onclick={() => { bots.review(seed); }}>Review in New bot</FormButton></span>
   {/if}
 </div>
 
@@ -89,8 +89,17 @@
     font-size: var(--code-text-small);
   }
 
+  @container phone-thread (inline-size < 40rem) {
+    .does { white-space: normal; overflow-wrap: anywhere; }
+  }
+
+  @container phone-thread (inline-size < 14rem) {
+    .draft { padding-inline: var(--space-2); }
+  }
+
   .end {
     flex: none;
+    max-inline-size: 100%;
     align-self: center;
     margin-inline-start: auto;
   }

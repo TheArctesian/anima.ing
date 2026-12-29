@@ -82,7 +82,7 @@
   <section class="pane" aria-label="Models on Hugging Face">
     {#if store.status === 'ready'}
       <div class="totals">
-        <span><b>{store.results.length}</b> repositories</span>
+        <span><b>{store.results.length}</b> {store.results.length === 1 ? 'repository' : 'repositories'}</span>
         <span><b>{store.results.length - approved}</b> from unapproved publishers</span>
       </div>
     {/if}

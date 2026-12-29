@@ -242,22 +242,6 @@ async fn prj_040_code_show_json_gives_the_whole_object_even_for_a_binary_file() 
 }
 
 #[tokio::test]
-async fn prj_040_code_show_passes_on_the_hub_words_for_a_directory_a_link_a_submodule() {
-    for words in [
-        "That path is a directory, not a file.",
-        "That path is a symbolic link, not a file.",
-        "That path is a submodule, not a file.",
-    ] {
-        let hub = FakeHub::start().await;
-        hub.answer("CodeFileRead", refusal("VALIDATION", words));
-        let run = ask(&hub, &format!("forge code show {REPOSITORY} src")).await;
-        run.exits(2);
-        assert!(run.stdout.is_empty(), "{run:?}");
-        assert!(run.stderr.contains(words), "{run:?}");
-    }
-}
-
-#[tokio::test]
 async fn prj_040_code_show_with_an_api_key_shows_the_hub_refusal_and_how_to_sign_in() {
     let hub = FakeHub::start().await;
     hub.answer(

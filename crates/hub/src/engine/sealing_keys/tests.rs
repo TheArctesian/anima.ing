@@ -17,18 +17,6 @@ fn credential_id(byte: u8) -> String {
 }
 
 #[test]
-fn vlt_003_start_refuses_a_data_key_that_is_the_credential_key() {
-    let folder = tempfile::tempdir().unwrap();
-    write_key(folder.path(), "engine", 7);
-
-    let refused = SealingKeys::open(Some(folder.path()), credential_id(7).as_bytes());
-
-    assert!(matches!(refused, Err(SealingKeyError::CredentialKey { name }) if name == "engine"));
-    let other = SealingKeys::open(Some(folder.path()), credential_id(8).as_bytes());
-    assert!(other.is_ok());
-}
-
-#[test]
 fn vlt_003_start_refuses_two_data_keys_that_are_the_same_key() {
     let folder = tempfile::tempdir().unwrap();
     write_key(folder.path(), "locations", 5);

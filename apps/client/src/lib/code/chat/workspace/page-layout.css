@@ -86,6 +86,8 @@
 
 [data-code-page].sheet > .inbox {
   visibility: visible;
+  /* Search can take focus on the opening tick. Keep visibility animated only on exit. */
+  transition-property: transform;
   transform: none;
 }
 

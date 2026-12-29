@@ -7,8 +7,10 @@ use super::Error;
 use super::model::{Asker, Bot, Definition, Schedule, Terms, When};
 use crate::ids::BotId;
 
+pub(in crate::fleet::bots) mod active_run;
 pub(in crate::fleet::bots) mod events;
 mod row;
+pub(in crate::fleet::bots) mod run_history;
 pub(in crate::fleet::bots) mod runs;
 pub(in crate::fleet::bots) mod schedule;
 pub(super) mod sign_in_sources;

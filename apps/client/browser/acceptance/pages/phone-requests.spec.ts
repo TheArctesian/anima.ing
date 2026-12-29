@@ -199,3 +199,34 @@ test('M2-18: distinguish incomplete reads from confirmed empty after late hub re
   await expect(add).toBeFocused();
   expect(watch.pageErrors).toEqual([]);
 });
+
+test('M2-18: keep keyboard focus inside Requests when the focused item clears before the last alert', async ({ page, watch }, info) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => localStorage.setItem('anima.theme', 'dark'));
+  const state = await delayedInbox(page);
+  const refresh = () => page.evaluate(() => window.dispatchEvent(new Event('online')));
+  const { bell } = await openLateRequest(page, state);
+  const dialog = page.getByRole('dialog', { name: 'Requests' });
+  const request = dialog.getByRole('link', { name: /Hub.*Review changes/ });
+  const alert = dialog.getByRole('link', { name: /gpu-box.*Ping failed/ });
+  await expect(request).toBeFocused();
+  state.alert = true;
+  await refresh();
+  await expect(alert).toBeVisible();
+  await expect(request).toBeFocused();
+  state.answered = true;
+  await refresh();
+  await expect(request).toHaveCount(0);
+  await expect(alert).toHaveAttribute('href', '/devices/' + DEVICE_IDS.gpuBox);
+  await expect(dialog).toBeFocused({ timeout: 2500 });
+  await page.keyboard.press('Tab');
+  await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(alert).toBeFocused();
+  await expect(alert).toBeInViewport({ ratio: 0.99 });
+  await page.screenshot({ path: info.outputPath('remaining-alert.png'), scale: 'css', animations: 'disabled' });
+  await page.keyboard.press('Escape');
+  await expect(bell).toBeFocused();
+  await expect(page.getByRole('searchbox', { name: 'Search by name' })).toHaveValue('mac-mini');
+  expect(watch.pageErrors).toEqual([]);
+});

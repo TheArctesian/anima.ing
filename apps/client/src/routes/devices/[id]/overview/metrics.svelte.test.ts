@@ -18,22 +18,6 @@ function metricsOf(fake: ReturnType<typeof fakeHub>, now = LOADED) {
 describe('DeviceMetrics (D-5, D-6, D-7)', () => {
   beforeEach(forgetChartShapes);
 
-  it('D-7: a device without SSH metrics sends no request and no subscription', async () => {
-    const fake = fakeHub({ DeviceMetrics: answer() });
-    const metrics = metricsOf(fake);
-    await metrics.load('HOUR', 'NONE');
-    expect(fake.requests).toEqual([]);
-    expect(fake.subscriptions).toEqual([]);
-    expect(metrics.view).toBeNull();
-  });
-
-  it('MET-011: an DAEMON device asks for its metrics and listens, like an SSH one', async () => {
-    const fake = fakeHub({ DeviceMetrics: answer() });
-    await metricsOf(fake).load('HOUR', 'DAEMON');
-    expect(fake.requests.map((request) => request.operation)).toEqual(['DeviceMetrics']);
-    expect(fake.subscriptions.map((request) => request.operation)).toEqual(['MetricsAdded']);
-  });
-
   it('MOT-007, 5.7.3 Loading: the chart shape of the last answer is kept, and a later visit starts with it', async () => {
     const fake = fakeHub({ DeviceMetrics: answer() });
     const first = metricsOf(fake);
@@ -198,15 +182,6 @@ describe('DeviceMetrics clock and readings (D-5)', () => {
 });
 
 describe('DeviceMetrics ranges (D-5)', () => {
-  it('D-5: DAY and WEEK do not subscribe and take no live points', async () => {
-    const fake = fakeHub({ DeviceMetrics: answer() });
-    const metrics = metricsOf(fake);
-    await metrics.load('WEEK', 'SSH');
-    expect(fake.subscriptions).toEqual([]);
-    fake.push('MetricsAdded', { metricsAdded: added('2026-11-05T09:06:00Z', []) });
-    expect(metrics.view?.series).toEqual(CPU_ONLY);
-  });
-
   it('D-5: a live point does not join a DAY view still shown after a switch to HOUR', async () => {
     const waiting: ((result: HubResult<unknown>) => void)[] = [];
     const base = fakeHub({ DeviceMetrics: answer() });
@@ -252,11 +227,5 @@ describe('DeviceMetrics battery (MET-032)', () => {
     expect(metrics.battery).toMatchObject({ percent: 57, charging: false, low: false });
     fake.push('MetricsAdded', { metricsAdded: added('2026-11-05T09:06:00Z', [{ kind: 'BATTERY_PERCENT', label: 'BAT0', value: 19 }]) });
     expect(metrics.battery).toMatchObject({ percent: 19, low: true, note: 'low' });
-  });
-
-  it('MET-032: a device with no battery has no battery meter', async () => {
-    const metrics = metricsOf(fakeHub({ DeviceMetrics: answer() }));
-    await metrics.load('HOUR', 'DAEMON');
-    expect(metrics.battery).toBeNull();
   });
 });

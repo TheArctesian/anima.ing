@@ -143,10 +143,59 @@
   .access-label { overflow-wrap: anywhere; display: inline-block; padding-inline-start: var(--space-2); font-size: var(--text-sm); }
 }
 
+.new-conversation:has(> .chat-header > .computer) { container: phone-launch / inline-size; }
+
+/* Leave the heading room to wrap by word when the saved project picker is present. */
+@container phone-launch (inline-size < 18rem) {
+  .new-conversation .chat-header:has(> .computer) {
+    flex-wrap: wrap;
+    gap: min(var(--space-3), 4vw);
+    > .icon-button { padding: 0; }
+    h1 { flex: 1; min-inline-size: 0; font-size: var(--text-lg); }
+    > .computer {
+      flex-basis: 100%;
+      justify-content: space-between;
+      padding-inline: var(--space-2);
+      background: var(--surface-raised);
+      border-radius: var(--radius-md);
+    }
+  }
+}
+
 /* On a short phone at enlarged type, scroll a long draft before Send reaches the bottom bar. */
 @media (height <= 44rem) {
   @container phone-thread (inline-size < 14rem) {
     .conversation-history:has(+ .conversation-actions .composer) { min-block-size: var(--target-min-touch); }
     .conversation-actions .composer textarea { max-block-size: 18dvh; }
   }
+}
+
+/* The recovery message shares the thread's height with the scrollable transcript. */
+.mobile-code > .conversation:not(.embedded):has(.recovery):has(.conversation-actions .composer) {
+  container-type: size;
+  overflow-y: auto;
+}
+
+/* In WKWebView the keyboard pan is already in the visual viewport offset. */
+:root[data-keyboard] .mobile-code > .conversation:not(.embedded):has(.conversation-actions .composer) {
+  container-type: size;
+  overflow-y: auto;
+  margin-block-start: calc(var(--visual-block-start, 0px) - var(--phone-page-top, var(--space-8)));
+  block-size: calc(var(--visual-block-size, 100dvh) - var(--safe-block-start, 0px) - max(var(--space-2), var(--safe-block-end, 0px)));
+}
+
+@container phone-thread (block-size < 21rem) {
+  .conversation-history:has(+ .conversation-actions .composer) { min-block-size: var(--target-min-touch); }
+  .conversation-actions .composer textarea { max-block-size: 18dvh; }
+  /* On keyboard close both notices remain. Keep Send below the scrollable draft. */
+  .recovery ~ .reconnect ~ .conversation-actions .composer.stacked textarea {
+    max-block-size: calc(1lh + var(--space-1));
+    padding-block: calc(var(--space-1) / 2);
+  }
+}
+
+@container phone-thread (block-size < 14rem) {
+  /* The draft warning already provides the space before a connection error. */
+  .conversation > .recovery ~ .reconnect { padding-block: 0 var(--space-1); row-gap: var(--space-1); }
+  .conversation-actions .composer.stacked textarea { max-block-size: calc(1lh + var(--space-1)); padding-block: calc(var(--space-1) / 2); }
 }

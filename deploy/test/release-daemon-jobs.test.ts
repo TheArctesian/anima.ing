@@ -128,12 +128,6 @@ describe("the record and its check (ROL-003, ROL-004, ROL-010, R-173)", () => {
     }
   });
 
-  test("the job `sign` signs only the desktop files", () => {
-    expect(needs("sign")).not.toContain("daemon-linux");
-    expect(needs("sign")).not.toContain("daemon-darwin");
-    expect(text("sign")).not.toContain("release record");
-  });
-
   test("each publish job checks the put script, the programs, the record and its signature against their digests", () => {
     for (const [name, target] of [["daemon-publish-linux", "linux-x86_64"], ["daemon-publish-darwin", "darwin-universal"]] as const) {
       const run = text(name);

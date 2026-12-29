@@ -116,9 +116,10 @@
 
   @media (max-width: 767.98px) {
     .hosting {
+      container: hosting-phone / inline-size;
       /* HSE-012: every control of Hosting is large enough for a finger. */
-      --control-sm: var(--target-min-touch);
-      --control-md: var(--target-min-touch);
+      --control-sm: max(var(--target-min-touch), var(--space-8));
+      --control-md: max(var(--target-min-touch), var(--space-8));
 
       grid-template-columns: minmax(0, 1fr);
       gap: var(--space-3);
@@ -129,6 +130,26 @@
     /* The frame of a choice is as high as a finger; its options take the whole of it. */
     .hosting :global(.segmented button) { position: relative; }
     .hosting :global(.segmented button::after) { content: ''; position: absolute; inset: calc(-1 * var(--space-1)) 0; }
+
+    @container hosting-phone (width < 17rem) {
+      .hosting :global(.select select) {
+        padding-inline: var(--space-1) calc(var(--icon-sm) + var(--space-2));
+      }
+      .hosting :global(.select .chevron) { inset-inline-end: var(--space-1); }
+      /* The expanded touch area of a single row would cover an adjacent choice
+         after wrapping. Give each button its own full-height target instead. */
+      .hosting .page :global(.segmented) {
+        max-inline-size: 100%;
+        flex-wrap: wrap;
+        block-size: auto;
+      }
+      .hosting .page :global(.segmented button) {
+        min-block-size: var(--control-sm);
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+      .hosting .page :global(.segmented button::after) { inset-block: 0; }
+    }
 
     header { gap: var(--space-2); margin-block-end: var(--space-3); }
     header > :global(*) { flex: 1 1 auto; }

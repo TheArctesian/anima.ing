@@ -266,6 +266,9 @@ describe('the states of the File surface', () => {
     expect(alert?.textContent).toContain("Workspace folder: /work/anima. Check the link's path or locate the file in Files.");
     [...document.querySelectorAll('button')].find((button) => button.textContent === 'Try again')?.click();
     expect(onretry).toHaveBeenCalledOnce();
+    void unmount(app as ReturnType<typeof mount>);
+    surface({ state: 'failed', failure: 'binary_file' });
+    expect(document.querySelector('[role="alert"] .message')?.textContent).toBe('The file is binary and cannot be displayed as text.');
   });
 
   it('says that it loads, and names a kind that it cannot show yet', () => {

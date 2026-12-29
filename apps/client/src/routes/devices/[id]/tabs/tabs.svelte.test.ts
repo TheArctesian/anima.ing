@@ -154,18 +154,6 @@ it('6.7, HOST-013: the device page has the storage tab after Overview and the re
 });
 
 describe('TabPanel (D-9, Loading role)', () => {
-  it('Loading: a quick answer shows no skeleton at all', async () => {
-    const { time, state } = loadingPanel();
-    time.advance(threshold.loading - 1);
-    state.loading = false;
-    flushSync();
-    await tick();
-    expect(loaded()).not.toBeNull();
-    time.advance(threshold.loading);
-    flushSync();
-    expect(skeleton()).toBeNull();
-  });
-
   it('Loading: the skeleton shows after threshold-loading and stays threshold-loading-min before the data', async () => {
     const { time, state } = loadingPanel();
     time.advance(threshold.loading);

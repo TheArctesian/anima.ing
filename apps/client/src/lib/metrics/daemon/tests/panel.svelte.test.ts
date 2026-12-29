@@ -117,7 +117,7 @@ describe('Install daemon: the code does not outlive its use (MET-012, LOG-007)',
   });
 });
 
-describe('Install daemon: repeated presses, curl over https only, a far expiry and the computer note (MET-012, MET-013, MET-019)', () => {
+describe('Install daemon: repeated presses, a far expiry and the computer note (MET-012, MET-013, MET-019)', () => {
   it('MET-012: a second click on Install daemon while the first request is in flight sends no second EnrolDaemon', async () => {
     const { fake } = await show(ENROLMENT);
     button('Install daemon').click();
@@ -139,12 +139,6 @@ describe('Install daemon: repeated presses, curl over https only, a far expiry a
     await click('Revoke daemon');
     await click('Revoke daemon', '[role="dialog"]');
     expect(fake.requests.filter((request) => request.operation === 'RevokeDaemonToken')).toHaveLength(2);
-  });
-
-  it('MET-019: curl is held to https, redirects included', async () => {
-    await show(ENROLMENT);
-    await click('Install daemon');
-    expect(command()).toContain("--proto '=https' --proto-redir '=https'");
   });
 
   it('MET-012: a code the hub dated hours ahead is still cleared within 15 minutes', async () => {

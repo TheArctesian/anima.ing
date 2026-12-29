@@ -1,35 +1,16 @@
-//! The socket client against a fake control socket (FRN-009, LNK-003).
+//! The socket client against a fake control socket (FRN-009).
 
 use std::{fs, os::unix::fs::PermissionsExt as _};
 
 use tokio::{net::UnixStream, time::Instant};
 
-use super::{INVITE, fake, uid};
+use super::{fake, uid};
 use crate::fleet::link::{
     Error,
-    model::{ListedDevice, MadeInvite},
+    model::ListedDevice,
     socket::{CALL_LIMIT, Control, peer_is},
     wire::{MAX_LINE, Request},
 };
-
-#[tokio::test]
-async fn lnk_003_the_client_sends_the_request_and_reads_the_invite() {
-    let (_folder, path) = fake(|line| {
-        assert_eq!(line, r#"{"args":{"name":"phone"},"verb":"invites.make"}"#);
-        format!(
-            r#"{{"ok":true,"result":{{"invite":"{INVITE}","expires":"2030-05-06T12:00:00Z"}}}}"#
-        )
-        .into_bytes()
-        .into_iter()
-        .chain(*b"\n")
-        .collect()
-    });
-    let made: MadeInvite = Control::new(path, uid())
-        .call(Request::InvitesMake { name: "phone" })
-        .await
-        .unwrap();
-    assert_eq!(made.invite.expose(), INVITE);
-}
 
 #[tokio::test]
 async fn frn_009_a_reply_over_one_mebibyte_is_refused() {

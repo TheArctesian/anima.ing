@@ -19,18 +19,12 @@ describe("apprise service (D-19)", () => {
     expect(apprise.user).toMatch(/^(?!0(?::|$))\d+:\d+$/);
   });
 
-  test("NOT-002 apprise adds no capability, holds no secret, no volume and publishes no port", () => {
-    expect(apprise.cap_add).toBeUndefined();
-    expect(apprise.secrets).toBeUndefined();
-    expect(apprise.volumes).toBeUndefined();
-    expect(apprise.ports).toBeUndefined();
-  });
-
   test("NOT-002 apprise is stateless: stateful mode is disabled and every image volume path is a tmpfs", () => {
     expect(apprise.environment?.["APPRISE_STATEFUL_MODE"]).toBe("disabled");
     // The image declares these as volumes; a tmpfs on each stops Docker making anonymous ones.
     const mounted = (apprise.tmpfs ?? []).map((entry) => entry.split(":")[0]);
     for (const path of ["/config", "/attach", "/plugin", "/tmp"]) expect(mounted).toContain(path);
+    expect(apprise.volumes).toBeUndefined();
   });
 });
 
@@ -70,10 +64,6 @@ describe("apprise allow list and networks (D-19, NOT-002)", () => {
     expect(compose.networks["notify"]?.internal).not.toBe(true);
     const members = Object.entries(compose.services).filter(([, service]) => networksOf(service).includes("notify")).map(([name]) => name);
     expect(members.sort()).toEqual(["apprise", "hub"]);
-  });
-
-  test("D-19 the hub does not depend on apprise", () => {
-    expect(Object.keys(compose.services["hub"]?.depends_on ?? {})).not.toContain("apprise");
   });
 
   test("D-19 the healthcheck asks /status on the port the image listens on", () => {

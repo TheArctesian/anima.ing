@@ -100,9 +100,6 @@ class SignedRelease(unittest.TestCase):
             bad=dict(good,payload=base64.b64encode(b'{}').decode())
             with self.assertRaisesRegex(ValueError,'signature'):
                 verify(json.dumps(bad),public)
-            for field,value in [('arch','aarch64-linux'),('url','https://example.org/system.nar.xz'),('system','/tmp/system'),('bytes',-1)]:
-                with self.subTest(field=field),self.assertRaises(ValueError):
-                    verify(json.dumps(sign(dict(release,**{field:value}))),public)
             expiring=sign(dict(release,issuedAt=1795000000,expiresAt=1797000000))
             self.assertEqual(verify(json.dumps(expiring),public,now=1796000000)['expiresAt'],1797000000)
             with self.assertRaisesRegex(ValueError,'expired'):

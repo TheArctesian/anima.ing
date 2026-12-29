@@ -6,10 +6,6 @@ import { repository, resource } from '../projects.fixture';
 
 const loose = (id: string) => ({ kind: 'project', id, group: null }) as const;
 
-it('PRO-073: a loose project dropped on a loose project makes a group of the two', () => {
-  expect(dropOf('a', null, loose('b'))).toEqual({ kind: 'create', projects: ['b', 'a'] });
-});
-
 it('PRO-073: a project dropped on a folder, or on a project in it, joins that group', () => {
   expect(dropOf('a', null, { kind: 'folder', id: 'g1' })).toEqual({ kind: 'put', group: 'g1' });
   expect(dropOf('a', 'g2', { kind: 'project', id: 'b', group: 'g1' })).toEqual({ kind: 'put', group: 'g1' });

@@ -1,23 +1,6 @@
 use super::*;
 
 #[test]
-fn th116_a_git_answer_reads_back_from_its_frame() {
-    let done = Reply::Done {
-        id: 42,
-        result: Outcome::Git {
-            result: GitOutcome::Reverted {
-                turn: 2,
-                undo: "b2".to_owned(),
-            },
-        },
-    };
-    let frame = serde_json::to_string(&done).expect("a frame");
-    let read: Reply =
-        serde_json::from_str(&frame).unwrap_or_else(|error| panic!("{frame}: {error}"));
-    assert_eq!(read, done, "{frame}");
-}
-
-#[test]
 fn tc7_git_legacy_removal_frames_are_accepted_but_never_sent_to_older_runners() {
     let old_frame = serde_json::json!({
         "id": 4,

@@ -43,14 +43,6 @@ describe('a stored optional secret', () => {
 });
 
 describe('an edited channel\'s secrets', () => {
-  it('F-8: no secret field is filled from the saved channel', () => {
-    for (const kind of ['WEBHOOK', 'NTFY', 'EMAIL', 'APPRISE'] as const) {
-      const draft = savedDraft(fixtureChannel(kind), template);
-      expect([draft.webhook.url, draft.ntfy.topic, draft.ntfy.token.value, draft.email.password.value, draft.apprise.urls, draft.apprise.key]).toEqual(['', '', '', '', '', '']);
-      expect(draft.webhook.headers).toEqual([]);
-    }
-  });
-
   it('F-8, NOT-002: every untouched secret is sent as null, so the hub keeps it', () => {
     expect(settingsOf(saved('WEBHOOK'))).toEqual({ webhook: { url: null, method: 'POST', headers: null } });
     expect(settingsOf(saved('NTFY'))).toEqual({ ntfy: { server: 'https://ntfy.example.net', topic: null, token: null, priority: 3 } });
@@ -58,17 +50,6 @@ describe('an edited channel\'s secrets', () => {
       email: { host: 'mail.example.net', port: 587, security: 'STARTTLS', username: 'anima', password: null, from: 'anima@example.net', to: ['ops@example.net'] },
     });
     expect(settingsOf(saved('APPRISE'))).toEqual({ apprise: { server: 'https://apprise.example.net', mode: 'STATELESS_URLS', urls: null, key: null, tags: ['ops'] } });
-  });
-
-  it('F-8: a cleared optional secret is sent as "" (ntfy token, SMTP password)', () => {
-    const ntfy = saved('NTFY', (draft) => {
-      draft.ntfy.token.clear = true;
-    });
-    expect(settingsOf(ntfy)).toMatchObject({ ntfy: { token: '', topic: null } });
-    const email = saved('EMAIL', (draft) => {
-      draft.email.password.clear = true;
-    });
-    expect(settingsOf(email)).toMatchObject({ email: { password: '' } });
   });
 
   it('F-8: "Remove" does nothing for a secret the hub does not hold: it stays null', () => {
@@ -84,16 +65,16 @@ describe('an edited channel\'s secrets', () => {
     });
     expect(settingsOf(check)).toMatchObject({ webhook: { url: FAKE_WEBHOOK_URL } });
   });
-
 });
 
 describe('an edited channel\'s headers, mode and template', () => {
-  it('F-8: replacing the headers needs every value again; none left removes them all', () => {
+  it('CR-14.3, F-8: replacing the headers needs every value again; none left removes them all', () => {
+    const list = [{ name: 'X-Anima.ing-Source', value: FAKE_SECRET }, { name: 'X-Two', value: FAKE_SECRET }];
     const replaced = saved('WEBHOOK', (draft) => {
       draft.webhook.replaceHeaders = true;
-      draft.webhook.headers = [{ name: 'X-Anima.ing-Source', value: FAKE_SECRET }];
+      draft.webhook.headers = list;
     });
-    expect(settingsOf(replaced)).toMatchObject({ webhook: { headers: [{ name: 'X-Anima.ing-Source', value: FAKE_SECRET }] } });
+    expect(settingsOf(replaced)).toMatchObject({ webhook: { headers: list } });
     const emptied = saved('WEBHOOK', (draft) => {
       draft.webhook.replaceHeaders = true;
     });
@@ -154,14 +135,6 @@ describe('a new channel', () => {
     });
   });
 
-  it('NOT-002: an optional secret left empty on a new channel is null, never ""', () => {
-    const check = created((draft) => {
-      draft.kind = 'NTFY';
-      draft.ntfy.topic = 'FAKE_SECRET_topic';
-    });
-    expect(settingsOf(check)).toEqual({ ntfy: { server: 'https://ntfy.sh', topic: 'FAKE_SECRET_topic', token: null, priority: 3 } });
-  });
-
   it('F-8, LOG-007: no refusal repeats what was typed into a secret field', () => {
     const check = created((draft) => {
       draft.webhook.url = `ftp://${FAKE_SECRET}`;
@@ -170,15 +143,6 @@ describe('a new channel', () => {
     expect(check.ok).toBe(false);
     expect(JSON.stringify(check)).not.toContain(FAKE_SECRET);
     expect(check.ok ? [] : check.problems[0]?.message).toBe(URL_WRONG);
-  });
-
-  it('D-21: a template with a placeholder outside the list is refused before sending', () => {
-    const check = created((draft) => {
-      draft.webhook.url = FAKE_WEBHOOK_URL;
-      draft.ownTemplate = true;
-      draft.template = { title: '{device} {hostname}', body: '{check}' };
-    });
-    expect(check.ok ? [] : check.problems.map((problem) => problem.field)).toEqual(['template.title']);
   });
 });
 

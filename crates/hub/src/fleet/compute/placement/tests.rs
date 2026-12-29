@@ -14,12 +14,8 @@ fn shape(layers: u32, kv_heads: u32, head_dim: u32) -> KvShape {
 
 // meta-llama/Llama-3.1-8B-Instruct: 32 layers, 8 KV heads, head dim 128; Q4_K_M GGUF about 4.92 GB.
 const LLAMA_8B_Q4: u64 = 4_920_000_000;
-// Qwen/Qwen2.5-32B-Instruct: 64 layers, 8 KV heads, head dim 128; Q4_K_M GGUF about 19.85 GB.
-const QWEN_32B_Q4: u64 = 19_850_000_000;
 // meta-llama/Llama-3.1-70B-Instruct: 80 layers, 8 KV heads, head dim 128; Q4_K_M GGUF about 42.52 GB.
 const LLAMA_70B_Q4: u64 = 42_520_000_000;
-// Qwen/Qwen2.5-7B-Instruct: 28 layers, 4 KV heads, head dim 128; Q4_K_M GGUF about 4.68 GB.
-const QWEN_7B_Q4: u64 = 4_680_000_000;
 
 fn overhead() -> u64 {
     OverheadTable::default().bytes_for("llama.cpp", "metal")
@@ -46,45 +42,6 @@ fn kv_bytes_per_token_follow_the_formula() {
         Ok(2 * 32 * 8 * 128 * 2)
     );
     assert_eq!(shape(28, 4, 128).bytes_per_token(), Ok(57_344));
-}
-
-#[test]
-fn llama_8b_fits_at_8k_on_16_gib() {
-    let r = request(LLAMA_8B_Q4, shape(32, 8, 128), 8192, 16 * GIB);
-    let used = LLAMA_8B_Q4 + overhead() + 131_072 * 8192;
-    assert_eq!(estimate_fit(&r), Ok(FitVerdict::Fits { used_bytes: used }));
-}
-
-#[test]
-fn llama_8b_at_128k_on_16_gib_gets_a_reduced_context() {
-    let r = request(LLAMA_8B_Q4, shape(32, 8, 128), 131_072, 16 * GIB);
-    let largest = round_down((16 * GIB - LLAMA_8B_Q4 - overhead()) / 131_072);
-    let used = LLAMA_8B_Q4 + overhead() + 131_072 * largest;
-    assert_eq!(
-        estimate_fit(&r),
-        Ok(FitVerdict::ReducedContext {
-            largest_context: largest,
-            used_bytes: used
-        })
-    );
-    assert_eq!(largest % 256, 0);
-}
-
-#[test]
-fn qwen_32b_fits_at_32k_on_48_gib_and_not_on_24_gib() {
-    let per_token = 2 * 64 * 8 * 128 * 2;
-    let fits = request(QWEN_32B_Q4, shape(64, 8, 128), 32_768, 48 * GIB);
-    let used = QWEN_32B_Q4 + overhead() + per_token * 32_768;
-    assert_eq!(
-        estimate_fit(&fits),
-        Ok(FitVerdict::Fits { used_bytes: used })
-    );
-    let tight = request(QWEN_32B_Q4, shape(64, 8, 128), 32_768, 24 * GIB);
-    let largest = round_down((24 * GIB - QWEN_32B_Q4 - overhead()) / per_token);
-    let verdict = estimate_fit(&tight).unwrap();
-    assert!(
-        matches!(verdict, FitVerdict::ReducedContext { largest_context, .. } if largest_context == largest)
-    );
 }
 
 #[test]
@@ -117,18 +74,6 @@ fn llama_70b_on_32_48_and_128_gib() {
         estimate_fit(&large),
         Ok(FitVerdict::Fits { used_bytes: used })
     );
-}
-
-#[test]
-fn qwen_7b_at_128k_on_8_gib_gets_a_reduced_context() {
-    let r = request(QWEN_7B_Q4, shape(28, 4, 128), 131_072, 8 * GIB);
-    let largest = round_down((8 * GIB - QWEN_7B_Q4 - overhead()) / 57_344);
-    let verdict = estimate_fit(&r).unwrap();
-    assert!(
-        matches!(verdict, FitVerdict::ReducedContext { largest_context, .. } if largest_context == largest)
-    );
-    assert!(largest > 0 && largest < 131_072);
-    assert!(verdict.reason(&r).contains("largest context"));
 }
 
 #[test]

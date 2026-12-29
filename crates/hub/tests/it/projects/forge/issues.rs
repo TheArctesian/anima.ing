@@ -44,6 +44,9 @@ async fn prj_031_the_issue_list_has_no_pull_requests(pool: PgPool) {
         })
     );
     assert_eq!(issues[1]["closeReason"], "NOT_PLANNED");
+    assert_eq!(issues[1]["open"], false);
+    assert_eq!(issues[1]["closedAt"], "2026-09-02T09:00:00+00:00");
+    assert_eq!(issues[1]["assignees"], json!([]), "null assignees are none");
     assert_eq!(
         issues[2]["closeReason"],
         Value::Null,

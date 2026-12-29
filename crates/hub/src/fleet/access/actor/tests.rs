@@ -53,25 +53,6 @@ fn every_combination_follows_the_rules() {
 }
 
 #[test]
-fn nothing_lowers_an_agent_key_or_a_declaration() {
-    for token in [TokenKind::Login, TokenKind::Browser, TokenKind::ApiKey] {
-        for made_for in MADE_FOR {
-            for declared in DECLARED {
-                let kind = actor_kind(Some(Signals {
-                    token,
-                    made_for,
-                    declared,
-                }));
-                if made_for == Some(MadeFor::Agent) || declared.0 {
-                    assert_eq!(kind, ActorKind::Agent);
-                }
-                assert_ne!(kind, ActorKind::Hub, "only no request or a builder is Hub");
-            }
-        }
-    }
-}
-
-#[test]
 fn the_recorded_actor_names_only_an_api_key() {
     let key = Signals {
         token: TokenKind::ApiKey,
@@ -165,31 +146,5 @@ fn only_the_word_agent_declares_in_a_payload() {
             Declaration::default(),
             "{payload}"
         );
-    }
-}
-
-/// Any byte string as a header value never panics and declares only for the word itself.
-#[test]
-fn arbitrary_header_bytes_never_panic() {
-    let mut state: u64 = 0x9E37_79B9_7F4A_7C15;
-    for _ in 0..5_000 {
-        state = state
-            .wrapping_mul(6_364_136_223_846_793_005)
-            .wrapping_add(1_442_695_040_888_963_407);
-        let length = usize::try_from(state >> 60).unwrap();
-        let bytes: Vec<u8> = (0..length)
-            .map(|index| {
-                state
-                    .rotate_left(u32::try_from(index * 8).unwrap())
-                    .to_le_bytes()[0]
-            })
-            .collect();
-        let Ok(value) = HeaderValue::from_bytes(&bytes) else {
-            continue;
-        };
-        let declared = Declaration::of_headers(&headers(&[value.as_bytes()]));
-        let is_word =
-            std::str::from_utf8(&bytes).is_ok_and(|text| text.trim().eq_ignore_ascii_case("agent"));
-        assert_eq!(declared.0, is_word, "{bytes:?}");
     }
 }

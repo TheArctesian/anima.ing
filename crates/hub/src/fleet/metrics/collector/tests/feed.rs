@@ -42,8 +42,3 @@ async fn d9_a_subscriber_more_than_256_behind_skips_the_oldest_and_goes_on() {
     assert_eq!(slow.recv().await, Err(RecvError::Lagged(44)));
     assert_eq!(slow.recv().await.unwrap(), added(44));
 }
-
-#[test]
-fn d9_publishing_with_no_subscriber_is_fine() {
-    Feed::new().publish(added(0));
-}

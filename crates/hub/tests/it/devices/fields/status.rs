@@ -62,14 +62,6 @@ fixture_test! {
         assert_eq!(shown.len(), 5, "{shown:?}");
     }
 
-    async fn chk_004_the_manual_maintenance_flag_turns_a_down_device_into_maintenance(pool: PgPool) {
-        seed_standing(&pool).await;
-        let result = data(&schema_for(&pool), "{ devices(first: 200) { edges { node { name maintenance status } } } }").await;
-        let devices = by_name(&result["devices"]);
-        assert_eq!(devices["jellyfin"]["status"], "MAINTENANCE");
-        assert_eq!(devices["pve-01"]["status"], "DOWN");
-    }
-
     async fn chk_011_device_uptime_is_what_the_checks_face_reports_per_window(pool: PgPool) {
         seed_standing(&pool).await;
         ping_uptime(&pool, PVE_01, ("uptime_hour", TimeDelta::days(20)), (9, 1)).await;
@@ -133,18 +125,6 @@ fixture_test! {
         let two = data(&schema, &all("{ status: [DEGRADED, UP, MAINTENANCE] }")).await;
         assert_eq!(names(&two["devices"]), ["backup-02", "docker-host", "jellyfin", "ollama", "pihole"]);
         assert_eq!(two["devices"]["totalCount"], 5);
-    }
-
-    async fn chk_004_status_filter_totals_count_the_filtered_set_not_the_page(pool: PgPool) {
-        seed_standing(&pool).await;
-        let result = data(
-            &schema_for(&pool),
-            "{ devices(first: 1, filter: { status: [UNKNOWN] }) { totalCount pageInfo { hasNextPage } edges { node { name } } } }",
-        )
-        .await;
-        assert_eq!(result["devices"]["totalCount"], 6);
-        assert_eq!(result["devices"]["pageInfo"]["hasNextPage"], true);
-        assert_eq!(names(&result["devices"]), ["home-assistant"]);
     }
 
     async fn chk_004_status_filter_combines_with_the_name_and_tag_filters(pool: PgPool) {

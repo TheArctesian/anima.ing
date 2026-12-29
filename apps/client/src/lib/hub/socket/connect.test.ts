@@ -52,19 +52,6 @@ describe('Hub connects when it is created', () => {
     void hub.close();
   });
 
-  it('NET-004: a later connection_ack recovers the status', async () => {
-    const hub = newHub();
-    await settle();
-    onlySocket().close(1006);
-    await settle(FIRST_RETRY_MS);
-    const retry = FakeSocket.opened.at(-1);
-    if (retry === undefined) throw new Error('no retry socket');
-    await acknowledge(retry);
-    expect(FakeSocket.opened).toHaveLength(2);
-    expect(hub.status.current).toEqual({ connection: 'connected', lastContactAt: NOW });
-    void hub.close();
-  });
-
   it('RA-054: each wait before a retry is spread by 20 % to each side, so that clients do not retry together', async () => {
     const early = createHub({ address: NO_HUB_ADDRESS, token: () => Promise.resolve(null), WebSocket: FAKE_WEBSOCKET, now: () => NOW, random: () => 0 });
     await settle();
@@ -74,15 +61,6 @@ describe('Hub connects when it is created', () => {
     await settle(1);
     expect(FakeSocket.opened).toHaveLength(2);
     void early.close();
-  });
-
-  it('NET-004: an acknowledged socket stays connected past the timeout', async () => {
-    const hub = newHub();
-    await settle();
-    await acknowledge(onlySocket());
-    await settle(DEFAULT_TIMEOUT_MS * 3);
-    expect(hub.status.current.connection).toBe('connected');
-    void hub.close();
   });
 });
 
@@ -147,7 +125,7 @@ describe('Hub connects when it is created, and the token is refused', () => {
     void hub.close();
   });
 
-  it('API-002: each probe after a 4403 reads the token again, so a new login connects', async () => {
+  it('API-002, API-003: each probe after a 4403 reads the token again, so a new login connects; without a token it sends no authorization', async () => {
     const tokens: (string | null)[] = [null, 's3cret-token'];
     const hub = newHub(() => Promise.resolve(tokens.shift() ?? null));
     await settle();

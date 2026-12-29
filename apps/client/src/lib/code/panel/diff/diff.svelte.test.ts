@@ -162,6 +162,8 @@ describe('the diff surface, what it shows and leaves out', () => {
     surface({ view: { ...DEFAULT_VIEW, testsHidden: true } });
     expect(document.querySelectorAll('section')).toHaveLength(1);
     expect(document.querySelector('[data-surface-subheader] [role="img"]')?.getAttribute('aria-label')).toBe('2 additions, 1 deletions');
+    const described = named('Hide test files')?.getAttribute('aria-describedby')?.split(' ') ?? [];
+    expect(described.map((id) => document.getElementById(id)?.textContent)).toEqual(['Show 1 hidden test file']);
   });
 
   it('draws the changed files as a tree at the right; a pick in it opens the file', async () => {

@@ -2,9 +2,11 @@ import { admit, draftAttachmentOf, releasePreviews, REFUSAL, type Attachment, ty
 import { PENDING_FULL, roomFor } from './run/pending';
 import type { ComposerEngine, Message, Outcome } from './engine';
 import { boundedExcerpt, contextFits, contextSendBlock, promptWithContext, type ContextCard, type DraftContext } from './context/context';
-import type { Choice } from './picker/catalogue';
+import { sameChoice, type Choice } from './picker/catalogue';
 import type { ReplyImageProvenance } from './context/reply-context';
 import { sendFace, stopAfter, STOP_LANDED_MS, STOP_PENDING_MS, type FollowUp, type SendFace, type StopPhase, type Turn } from './primary/send';
+
+const CONTEXT_FULL = 'This excerpt does not fit in the draft.';
 
 /** The unsent text of each chat, by the key its page gives: it outlives the composer while the window is open. */
 // eslint-disable-next-line svelte/prefer-svelte-reactivity -- read once when a composer is made, never by an effect
@@ -16,12 +18,6 @@ let serial = 0;
 const HELD_FOR_MS = 60 * 60 * 1000;
 const STILL_READING = 'An attachment is still being read.';
 const FAILED_FILE = 'Remove the attachment that failed, then send.';
-
-/** Two choices that say the same model, effort and mode. */
-function same(a: Choice, b: Choice | null): boolean {
-  return b !== null && a.provider === b.provider && a.runningLocal === b.runningLocal && a.localRunner === b.localRunner
-    && a.model === b.model && a.effort === b.effort && a.mode === b.mode;
-}
 
 /**
  * What one composer holds and does (03 B.7): the prompt, what is attached, the send that is on its way, the stop
@@ -248,9 +244,10 @@ export class CardState {
     if (!this.canAddContext(target)) return false;
     const next = [...this.context, { id: ++serial, source }];
     if (!boundedExcerpt(source.text) || !contextFits(this.prompt, next)) {
-      this.problem = 'This excerpt does not fit in the draft.';
+      this.problem = CONTEXT_FULL;
       return false;
     }
+    if (this.problem === CONTEXT_FULL) this.problem = this.#deliveryProblem;
     this.context = next;
     this.keep();
     return true;
@@ -335,12 +332,12 @@ export class CardState {
    * until then: what the person asked for is shown until the chat's own choice moves.
    */
   shownChoice(now: Choice): Choice {
-    return this.asked !== null && same(now, this.#before) ? this.asked : now;
+    return this.asked !== null && sameChoice(now, this.#before) ? this.asked : now;
   }
 
   /** The chat's own choice moved: the program has the change, or took a different one. */
   settled(now: Choice): void {
-    if (this.asked !== null && !same(now, this.#before)) this.asked = null;
+    if (this.asked !== null && !sameChoice(now, this.#before)) this.asked = null;
   }
 
   /** "Send now" and "Remove" of a queued message. */

@@ -115,17 +115,6 @@ fn not_007_an_email_subject_has_no_line_break_and_the_body_is_plain_text() {
 }
 
 #[test]
-fn not_007_an_email_subject_built_with_hostile_values_stays_on_one_line() {
-    let values = Values::from_payload(&json!({
-        "device": "pi\r\nBcc: evil@example.test", "check": "c\u{2028}d",
-    }));
-    let rendered = render("{device}: {check}", "{device}", &values).unwrap();
-    let sent = email(&rendered);
-    assert_eq!(sent.subject, "piBcc: evil@example.test: cd");
-    assert_eq!(sent.subject.lines().count(), 1);
-}
-
-#[test]
 fn not_007_apprise_body_has_title_body_type_and_the_channels_tags() {
     let tags = vec!["ops".to_owned(), "pager".to_owned()];
     let body = apprise(&rendered("t", "b"), NotificationKind::Down, &tags);

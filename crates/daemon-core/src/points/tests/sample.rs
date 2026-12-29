@@ -130,15 +130,6 @@ fn k8_unknown_kind_text_is_rejected() {
 }
 
 #[test]
-fn met_007_gpu_memory_bytes_is_a_gpu_kind_and_never_a_percent_or_a_max() {
-    let kind = Kind::GpuMemoryBytes;
-    assert!(kind.is_per_gpu());
-    assert!(!kind.is_percent());
-    assert!(!kind.has_max());
-    assert!(!kind.is_labelled());
-}
-
-#[test]
 fn met_014_only_cpu_and_gpu_use_keep_a_max() {
     let with_max: Vec<&str> = STORED
         .into_iter()

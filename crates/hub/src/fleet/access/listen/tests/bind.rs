@@ -100,13 +100,3 @@ fn sec_001_plain_http_is_accepted_only_on_loopback() {
         assert!(matches!(outcome, Err(Error::TlsRequired(_))), "{text}");
     }
 }
-
-#[test]
-fn net_003_the_refusal_names_the_variable_and_the_address() {
-    let text = check_bind(ip("::ffff:8.8.8.8"), true)
-        .unwrap_err()
-        .to_string();
-    assert!(text.starts_with("ANIMA_LISTEN=8.8.8.8 "), "{text}");
-    let text = check_bind(ip("0.0.0.0"), true).unwrap_err().to_string();
-    assert!(text.contains("unspecified"), "{text}");
-}

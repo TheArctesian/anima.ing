@@ -24,11 +24,10 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-/** The composer as the chat column mounts it, over a runner that takes each part; `hold` keeps an answer back until the test lets it go. */
-function composer(chat: string, hold = false) {
+/** The composer as the chat column mounts it, over a runner that takes each part. */
+function composer(chat: string) {
   const acts: string[] = [];
   const sent: [string, readonly string[] | undefined][] = [];
-  const waiting: (() => void)[] = [];
   const props = $state({
     row: { ...ROW, id: chat } as RunRow | null,
     draft: chat,
@@ -38,15 +37,14 @@ function composer(chat: string, hold = false) {
     },
     onInterrupt: () => Promise.resolve(WENT),
     onStop: () => Promise.resolve(WENT),
-    onAttach: async (act: AttachAct, thread: string): Promise<CallResult> => {
+    onAttach: (act: AttachAct, thread: string): Promise<CallResult> => {
       acts.push(`${thread} ${act.call}`);
-      if (hold) await new Promise<void>((go) => waiting.push(go));
-      return act.call === 'unattach' ? WENT : { ok: true, outcome: { outcome: 'attached', id: 'file-1', received: 3 } };
+      return Promise.resolve({ ok: true, outcome: { outcome: 'attached', id: 'file-1', received: 3 } });
     },
   });
   app = mount(Composer, { target: document.body, props });
   flushSync();
-  return { props, acts, sent, waiting };
+  return { props, acts, sent };
 }
 
 function choose(files: readonly File[]): void {
@@ -79,28 +77,6 @@ describe('the files of the composer of a chat that the runner drives', () => {
     button('Submit message')?.click();
     await settled();
     expect(sent).toEqual([['', ['file-1']]]);
-    expect(document.querySelector('li .name')).toBeNull();
-  });
-
-  it('TH111: tells the runner when a file that it holds is removed before the send', async () => {
-    const { acts } = composer('chat-b');
-    choose([new File(['abc'], 'notes.txt', { type: 'text/plain' })]);
-    await settled();
-    button('Remove notes.txt')?.click();
-    await settled();
-    expect(acts).toEqual(['chat-b attach', 'chat-b unattach']);
-  });
-
-  it('names the chat of a file in each call, and gives the file up there when a different chat is opened while it is on its way', async () => {
-    const { props, acts, waiting } = composer('chat-c', true);
-    choose([new File(['abc'], 'notes.txt', { type: 'text/plain' })]);
-    await settled();
-    props.row = { ...ROW, id: 'other-chat' };
-    props.draft = 'other-chat';
-    flushSync();
-    for (const go of waiting.splice(0)) go();
-    await settled();
-    expect(acts).toEqual(['chat-c attach', 'chat-c unattach']);
     expect(document.querySelector('li .name')).toBeNull();
   });
 

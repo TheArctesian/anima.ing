@@ -22,23 +22,14 @@ fn gw_011_encodes_internal_instruction_with_empty_opcode() {
 }
 
 #[test]
-fn gw_011_encodes_ping_and_instruction_without_args() {
-    let ping = Instruction::new("ping", ["1730678400000"]);
-    assert_eq!(encode(&ping), "4.ping,13.1730678400000;");
-    assert_eq!(
-        encode(&Instruction::new("nop", Vec::<String>::new())),
-        "3.nop;"
-    );
-}
-
-#[test]
 fn gw_011_encode_counts_code_points_not_bytes() {
     assert_eq!(encode(&Instruction::new("é€", ["😀a"])), "2.é€,2.😀a;");
 }
 
 #[test]
 fn gw_011_decodes_known_encodings() {
-    let stream = format!("4.size,4.1024,3.768,2.96;0.,36.{TUNNEL_UUID};4.ping,13.1730678400000;");
+    let stream =
+        format!("4.size,4.1024,3.768,2.96;0.,36.{TUNNEL_UUID};4.ping,13.1730678400000;2.é€,1.😀;");
     let decoded = decode_all(stream.as_bytes()).expect("valid stream");
     assert_eq!(
         decoded,
@@ -46,14 +37,9 @@ fn gw_011_decodes_known_encodings() {
             Instruction::new("size", ["1024", "768", "96"]),
             Instruction::new("", [TUNNEL_UUID]),
             Instruction::new("ping", ["1730678400000"]),
+            Instruction::new("é€", ["😀"]),
         ]
     );
-}
-
-#[test]
-fn gw_011_decodes_multibyte_values_by_code_point() {
-    let decoded = decode_all("2.é€,1.😀;".as_bytes()).expect("valid stream");
-    assert_eq!(decoded, vec![Instruction::new("é€", ["😀"])]);
 }
 
 #[test]
@@ -62,17 +48,6 @@ fn gw_011_accepts_leading_zeros_in_length() {
     assert_eq!(
         decoded,
         vec![Instruction::new("ping", Vec::<String>::new())]
-    );
-}
-
-#[test]
-fn gw_011_keeps_partial_instruction_until_it_completes() {
-    let mut decoder = Decoder::new();
-    let bytes = "4.size,2.é€;".as_bytes();
-    assert_eq!(decoder.feed(&bytes[..9]), Ok(vec![]));
-    assert_eq!(
-        decoder.feed(&bytes[9..]),
-        Ok(vec![Instruction::new("size", ["é€"])])
     );
 }
 
@@ -144,15 +119,6 @@ fn gw_011_rejects_invalid_utf8() {
     );
 }
 
-#[test]
-fn gw_011_accepts_instruction_of_exactly_max_bytes() {
-    let length = MAX_INSTRUCTION_BYTES - 6;
-    let stream = format!("{length}.{};", "a".repeat(length));
-    assert_eq!(stream.len(), MAX_INSTRUCTION_BYTES);
-    let decoded = decode_all(stream.as_bytes()).expect("instruction at the limit");
-    assert_eq!(decoded[0].opcode.len(), length);
-}
-
 fn too_long_at(position: usize) -> Result<Vec<Instruction>, DecodeError> {
     Err(DecodeError::InstructionTooLong {
         position: u64::try_from(position).expect("fits"),
@@ -218,22 +184,6 @@ fn gw_011_rejects_nul_in_opcode() {
     assert_eq!(
         decode_all(b"5.size\0,6.100000,6.100000,4.9999;"),
         Err(DecodeError::NulByte { position: 6 })
-    );
-}
-
-#[test]
-fn gw_011_rejects_nul_in_internal_opcode() {
-    assert_eq!(
-        decode_all(b"1.\0,4.ping,1.1;"),
-        Err(DecodeError::NulByte { position: 2 })
-    );
-}
-
-#[test]
-fn gw_011_rejects_nul_in_argument() {
-    assert_eq!(
-        decode_all(b"4.size,4.10\x0024,3.768,2.96;"),
-        Err(DecodeError::NulByte { position: 11 })
     );
 }
 

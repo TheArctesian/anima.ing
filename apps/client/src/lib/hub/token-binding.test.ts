@@ -38,24 +38,7 @@ afterEach(() => {
 });
 
 describe('a hub reads the token for its own address only', () => {
-  it('CLI-003: a request and the socket each hear the hub address, so another hub gets no token', async () => {
-    const evil = addressOf('evil.example');
-    const { read, reads } = keyStore();
-    const { fetch, sent } = answering();
-    const hub = createHub({ address: evil, token: read, fetch, WebSocket: FAKE_WEBSOCKET });
-    await hub.request(ME, {});
-    hub.subscribe(STATUS_CHANGED, { deviceId: 'd1' }, recordingSink().sink);
-    await settle();
-    FakeSocket.opened[0]?.accept();
-    await settle();
-    expect(reads).toHaveLength(2);
-    expect(reads).toEqual([evil, evil]);
-    expect(sent).toEqual([{ url: 'https://evil.example/graphql', authorization: undefined }]);
-    expect(FakeSocket.opened[0]?.url).toBe('wss://evil.example/graphql');
-    void hub.close();
-  });
-
-  it('CLI-002: changing the caller object after createHub changes neither the endpoints (HTTP and socket) nor the address the provider hears', async () => {
+  it('CLI-002, CLI-003: changing the caller object after createHub changes neither the endpoints (HTTP and socket) nor the address the provider hears, so another hub gets no token', async () => {
     const mine = { ...addressOf('evil.example') };
     const { read, reads } = keyStore();
     const { fetch, sent } = answering();

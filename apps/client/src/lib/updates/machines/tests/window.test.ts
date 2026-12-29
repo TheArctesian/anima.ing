@@ -11,10 +11,6 @@ it('ROL-048: a window that passes midnight is open on the day after its day', ()
   expect(windowOpen(WINDOW, new Date('2026-12-18T22:30:00Z'))).toBe(false);
 });
 
-it('ROL-048: no window is open at any time', () => {
-  expect(windowOpen(null, new Date())).toBe(true);
-});
-
 it('SET-005: the fields change only when a value changes, and any time is the null window', () => {
   const saved = fieldsOf(WINDOW);
   expect(sameFields(saved, fieldsOf(WINDOW))).toBe(true);

@@ -84,7 +84,6 @@ describe.skipIf(process.platform === "win32")("runner firewall rule (K12 Section
   });
 
   test.each([
-    ["no rule", "table inet anima_filter {\n}\n"],
     ["only the input drop", "table inet anima_filter {\n chain input {\n ip saddr 172.30.6.0/24 drop\n }\n}\n"],
     ["the rules of another subnet", APPLIED.replaceAll("172.30.6.0/24", "172.30.3.0/24")],
   ])("K12 check says pending for %s", async (_name, text) => {

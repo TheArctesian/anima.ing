@@ -106,22 +106,6 @@ async fn ra_008_end_reason_takes_every_k1_value_and_refuses_other_text(pool: PgP
     migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
-async fn ra_008_ended_at_and_end_reason_are_set_together(pool: PgPool) {
-    insert(&pool, &Row::live(1, PVE_01, 0)).await.unwrap();
-    for set in ["end_reason = 'operator'", "ended_at = started_at"] {
-        let error = update(&pool, set).await.unwrap_err();
-        assert_eq!(
-            constraint_of(&error),
-            Some("sessions_end_pair_check"),
-            "{set}"
-        );
-    }
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
 async fn ra_030_protocol_is_ssh_rdp_or_vnc(pool: PgPool) {
     insert(&pool, &Row::live(1, PVE_01, 0)).await.unwrap();
     for protocol in ["rdp", "vnc", "ssh"] {

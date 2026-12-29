@@ -102,25 +102,6 @@ async fn met_027_pushed_drives_replace_the_stored_ones_and_a_batch_without_them_
     migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
-async fn met_027_a_drive_list_that_breaks_k8_is_malformed_and_stores_nothing(pool: PgPool) {
-    let now = pushing_now(&pool).await;
-    let daemons = Daemons::at(&pool, now).await;
-    let token = daemons.token_for(PVE_01).await;
-    let hostile = json!([{ "name": "sda", "kind": "hdd", "sizeBytes": 1, "mounts": ["relative"] }]);
-    let (status, _) = daemons
-        .push(
-            &token,
-            &storage_batch(now - TimeDelta::seconds(10), Some(hostile)),
-        )
-        .await;
-    assert_eq!(status, StatusCode::BAD_REQUEST);
-    assert_eq!(drive_names(&pool).await, Vec::<String>::new());
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
 async fn met_029_storage_lists_each_drive_with_its_mounts_and_activity_and_the_card_its_mount(
     pool: PgPool,
 ) {

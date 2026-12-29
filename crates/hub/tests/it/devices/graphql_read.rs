@@ -176,11 +176,6 @@ fixture_test! {
         assert_eq!(data(&schema, &home).await["devices"]["totalCount"], 9);
     }
 
-    async fn vpn_002_a_malformed_site_id_is_a_validation_error_on_site_id(pool: PgPool) {
-        let error = only_error(&schema_for(&pool), r#"{ devices(filter: { siteId: "nope" }) { totalCount } }"#).await;
-        assert_eq!(validation_fields(&error), ["siteId"]);
-    }
-
     async fn dev_010_a_filter_over_its_limits_is_validation_on_each_field(pool: PgPool) {
         let schema = schema_for(&pool);
         let name = "n".repeat(65);
@@ -293,35 +288,15 @@ fixture_test! {
 
 #[tokio::test]
 async fn k7_missing_schema_data_is_internal_without_rust_type_names() {
-    let schema = Schema::build(Query, Mutation, EmptySubscription).finish();
+    // The guard needs the clock: without it the request never reaches the missing pool.
+    let clock: Arc<dyn Clock> = Arc::new(FixedClock(now()));
+    let schema = Schema::build(Query, Mutation, EmptySubscription)
+        .data(clock)
+        .finish();
     let error = only_error(&schema, "{ tags }").await;
     assert_eq!(error["extensions"]["code"], "INTERNAL");
     let text = error.to_string();
     for leak in ["PgPool", "sqlx", "Data `", "does not exist"] {
         assert!(!text.contains(leak), "{text}");
-    }
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
-async fn api_010_a_missing_site_devices_loader_is_internal_without_rust_type_names(pool: PgPool) {
-    let clock: Arc<dyn Clock> = Arc::new(FixedClock(now()));
-    let schema = Schema::build(Query, Mutation, EmptySubscription)
-        .data(pool)
-        .data(clock)
-        .finish();
-    let response = schema
-        .execute(signed_in("{ sites { devices { totalCount } } }"))
-        .await;
-    assert_eq!(response.errors.len(), 3);
-    for error in &response.errors {
-        let error = serde_json::to_value(error).unwrap();
-        assert_eq!(error["extensions"]["code"], "INTERNAL", "{error}");
-        let text = error.to_string();
-        for leak in ["DataLoader", "DevicesBySite", "Data `", "does not exist"] {
-            assert!(!text.contains(leak), "{text}");
-        }
     }
 }

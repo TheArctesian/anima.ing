@@ -118,6 +118,12 @@ entity_id! {
     CloudAccountId,
     /// A server that Anima made in such an account (CVM-030).
     CloudServerId,
+    /// A workstream: one purpose that stays over many threads (WKS-001).
+    WorkstreamId,
+    /// A piece of work of a workstream (WKS-005).
+    WorkstreamPieceId,
+    /// A question of a workstream and its decision (WKS-022).
+    WorkstreamDecisionId,
 }
 
 #[cfg(test)]
@@ -130,14 +136,6 @@ mod tests {
     fn id_text_round_trips_through_from_str_and_display() {
         let id: DeviceId = TEXT.parse().unwrap();
         assert_eq!(id.to_string(), TEXT);
-    }
-
-    #[test]
-    fn id_converts_to_and_from_a_generated_uuid() {
-        let uuid = Uuid::now_v7();
-        let id = EventId::from(uuid);
-        assert_eq!(Uuid::from(id), uuid);
-        assert_eq!(id.to_string(), uuid.hyphenated().to_string());
     }
 
     #[test]

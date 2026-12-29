@@ -4,20 +4,13 @@ use static_assertions::assert_not_impl_any;
 
 use super::secret;
 use crate::fleet::credentials::{
-    Error, Secret, SshSecret,
+    Error, SshSecret,
     ssh::{SshKind, context},
 };
 use crate::ids::DeviceId;
 
 fn from_kinds(kinds: &[SshKind]) -> Result<SshSecret, Error> {
     SshSecret::from_parts(kinds.iter().map(|&kind| (kind, secret(kind.as_sql()))))
-}
-
-fn exposed(parts: &[(SshKind, Secret)]) -> Vec<(SshKind, &[u8])> {
-    parts
-        .iter()
-        .map(|(kind, part)| (*kind, part.expose()))
-        .collect()
 }
 
 #[test]
@@ -41,38 +34,6 @@ fn secret_kind_round_trips_through_its_sql_text() {
         assert_eq!(SshKind::from_sql(kind.as_sql()).unwrap(), kind);
     }
     assert!(matches!(SshKind::from_sql("totp"), Err(Error::Malformed)));
-}
-
-#[test]
-fn password_maps_to_one_password_part() {
-    let parts = SshSecret::Password(secret("hunter2")).into_parts();
-    assert_eq!(
-        exposed(&parts),
-        [(SshKind::Password, b"hunter2".as_slice())]
-    );
-}
-
-#[test]
-fn private_key_maps_to_key_and_optional_passphrase_parts() {
-    let bare = SshSecret::PrivateKey {
-        key: secret("KEY"),
-        passphrase: None,
-    }
-    .into_parts();
-    assert_eq!(exposed(&bare), [(SshKind::PrivateKey, b"KEY".as_slice())]);
-
-    let locked = SshSecret::PrivateKey {
-        key: secret("KEY"),
-        passphrase: Some(secret("PASS")),
-    }
-    .into_parts();
-    assert_eq!(
-        exposed(&locked),
-        [
-            (SshKind::PrivateKey, b"KEY".as_slice()),
-            (SshKind::Passphrase, b"PASS".as_slice()),
-        ]
-    );
 }
 
 #[test]

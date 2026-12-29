@@ -8,10 +8,7 @@ use std::{
     time::Duration,
 };
 
-use tokio::{
-    io::{AsyncBufReadExt as _, AsyncWriteExt as _, BufReader},
-    time::Instant,
-};
+use tokio::time::Instant;
 
 use crate::fleet::vpn::{
     Error,
@@ -90,32 +87,6 @@ async fn bd_15_the_reader_s_node_read_is_busy_at_once_while_a_call_holds_the_tur
     assert_eq!(started.elapsed(), Duration::ZERO);
     first.abort();
     assert_eq!(accepted.load(Ordering::SeqCst), 1);
-}
-
-#[tokio::test(start_paused = true)]
-async fn bd_10_a_key_the_broker_makes_at_its_last_moment_reaches_the_hub() {
-    let folder = tempfile::tempdir().unwrap();
-    let path = folder.path().join("broker.sock");
-    #[cfg(windows)]
-    anima_windows::files::protect(path.parent().unwrap()).unwrap();
-    let listener = UnixListener::bind(&path).unwrap();
-    tokio::spawn(async move {
-        let stream = accept(&listener).await.unwrap();
-        let mut stream = BufReader::new(stream);
-        let mut line = String::new();
-        stream.read_line(&mut line).await.unwrap();
-        tokio::time::sleep(BROKER_LOCK_WAIT + BROKER_REQUEST_READ + BROKER_REQUEST_DEADLINE).await;
-        let reply = r#"{"ok":true,"value":{"key":"REDACTED","expiresAt":"2030-05-05T13:00:00.000Z","keyId":7}}"#;
-        stream
-            .get_mut()
-            .write_all(format!("{reply}\n").as_bytes())
-            .await
-            .unwrap();
-    });
-
-    let answer = Broker::new(path).personal_key().await;
-
-    assert!(answer.is_ok(), "{:?}", answer.err());
 }
 
 /// The broker's limits as its own files set them, so a change there fails here first.

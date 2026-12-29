@@ -136,7 +136,3 @@ impl Desk {
             .unwrap()
     }
 }
-
-fn text_of(fetched: &FetchedKey) -> &str {
-    std::str::from_utf8(fetched.value.expose()).unwrap()
-}

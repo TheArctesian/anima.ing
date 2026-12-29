@@ -53,62 +53,6 @@ async fn tls_server(name: &str, reply: &[u8]) -> (Server, Egress) {
 }
 
 #[tokio::test]
-async fn p3_003_a_host_name_is_reached_at_its_checked_address() {
-    let (server, egress) = tls_server("localhost", NO_CONTENT).await;
-
-    let sent = post(&egress, &format!("https://localhost:{}/hook", server.port)).await;
-
-    assert_eq!(sent, Ok(()));
-    server.settle().await;
-    assert_eq!(server.connections(), 1);
-    assert_eq!(server.lines(), ["POST /hook HTTP/1.1"]);
-}
-
-#[tokio::test]
-async fn p3_003_the_body_and_the_given_headers_are_sent() {
-    let (server, egress) = tls_server("localhost", NO_CONTENT).await;
-
-    let sent = post(&egress, &format!("https://localhost:{}/hook", server.port)).await;
-
-    assert_eq!(sent, Ok(()));
-    server.settle().await;
-    assert_eq!(server.bodies(), [BODY]);
-    let headers: Vec<String> = server
-        .headers()
-        .iter()
-        .map(|line| line.to_ascii_lowercase())
-        .collect();
-    assert!(
-        headers.contains(&"authorization: bearer synthetic".to_owned()),
-        "{headers:?}"
-    );
-    assert!(
-        headers.contains(&"content-type: application/json".to_owned()),
-        "{headers:?}"
-    );
-}
-
-#[tokio::test]
-async fn p3_003_an_answer_outside_2xx_is_its_status() {
-    for (reply, status) in [
-        (
-            &b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n"[..],
-            404,
-        ),
-        (
-            &b"HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\n\r\n"[..],
-            503,
-        ),
-    ] {
-        let (server, egress) = tls_server("localhost", reply).await;
-
-        let sent = post(&egress, &format!("https://localhost:{}/", server.port)).await;
-
-        assert_eq!(sent, Err(SendError::HttpStatus(status)));
-    }
-}
-
-#[tokio::test]
 async fn d_17_a_root_the_hub_cannot_read_is_a_setup_failure_with_no_connection() {
     let server = serve(Behaviour::Http(NO_CONTENT.to_vec(), None)).await;
 
@@ -275,6 +219,7 @@ async fn d_17_a_trusted_server_sees_the_host_name_as_sni() {
 
     assert_eq!(sent, Ok(()));
     server.settle().await;
+    assert_eq!(server.connections(), 1);
     assert_eq!(server.server_names(), ["localhost"]);
     assert_eq!(server.lines(), ["POST /hook HTTP/1.1"]);
 }

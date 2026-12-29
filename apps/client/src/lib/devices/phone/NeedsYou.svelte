@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import { resolve } from '$app/paths';
   import { ago, isProgram, programName } from '$lib/agent-threads/thread';
   import { press } from '$lib/motion/roles/press';
@@ -17,12 +18,16 @@
   let open = $state(false);
   let trigger = $state<HTMLButtonElement>();
 
-  // A refresh can remove the focused request while the dialog stays open.
-  let feedback = $state<HTMLParagraphElement>();
-  $effect(() => {
-    if (open && feedback && !items.total && document.activeElement === document.body) {
-      feedback.closest<HTMLElement>('[role="dialog"]')?.focus();
-    }
+  let requests = $state<HTMLDivElement>();
+  // If the focused request disappears, let the person choose the next one.
+  $effect.pre(() => {
+    void items;
+    const focused = document.activeElement;
+    if (!open || !focused || !requests?.contains(focused)) return;
+    const dialog = requests.closest<HTMLElement>('[role="dialog"]');
+    void tick().then(() => {
+      if (open && !focused.isConnected && document.activeElement === document.body) dialog?.focus();
+    });
   });
 
   function dismiss(): void {
@@ -41,31 +46,33 @@
 {/if}
 
 <Modal {open} title="Requests" dismissible reflow solid onClose={dismiss} returnTo={() => trigger ?? fallback?.()}>
-  {#if items.incomplete || items.total === 0}
-    <p role="status" bind:this={feedback}>{items.incomplete ? 'Some requests could not be checked.' : 'No pending requests.'}</p>
-  {/if}
-  {#if items.total > 0}
-    {#each items.threads as thread (thread.id)}
-      <a tabindex="0" onclick={dismiss} data-autofocus={first === thread || undefined} href={resolve(`/code?thread=${encodeURIComponent(thread.id)}`)} {@attach press()}>
-        <span>{thread.name} · {isProgram(thread.program) ? programName(thread.program) : thread.program}</span>
-        <small>{ago(new Date(thread.activityAt), time)}</small>
-        <span class="reason">{thread.title || 'Open request'}</span>
-      </a>
-    {/each}
-    {#each items.alerts as alert (alert.id)}
-      <a tabindex="0" onclick={dismiss} data-autofocus={first === alert || undefined} href="{resolve('/devices')}/{encodeURIComponent(alert.deviceId)}" {@attach press()}>
-        <span>{alert.name} · {alert.label}</span>
-        {#if alert.at}<small>Checked {ago(new Date(alert.at), time)}</small>{/if}
-        <span class="reason">{alert.check}</span>
-      </a>
-    {/each}
-    {#each items.holds as hold (hold.deviceId)}
-      <a tabindex="0" onclick={dismiss} data-autofocus={first === hold || undefined} href="{resolve('/devices')}/{encodeURIComponent(hold.deviceId)}" {@attach press()}>
-        <span>{hold.name} · Work paused</span>
-        <span class="reason">Jobs refused or lost · Paused until {new Date(hold.until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-      </a>
-    {/each}
-  {/if}
+  <div bind:this={requests}>
+    {#if items.incomplete || items.total === 0}
+      <p role="status">{items.incomplete ? 'Some requests could not be checked.' : 'No pending requests.'}</p>
+    {/if}
+    {#if items.total > 0}
+      {#each items.threads as thread (thread.id)}
+        <a tabindex="0" onclick={dismiss} data-autofocus={first === thread || undefined} href={resolve(`/code?thread=${encodeURIComponent(thread.id)}`)} {@attach press()}>
+          <span>{thread.name} · {isProgram(thread.program) ? programName(thread.program) : thread.program}</span>
+          <small>{ago(new Date(thread.activityAt), time)}</small>
+          <span class="reason">{thread.title || 'Open request'}</span>
+        </a>
+      {/each}
+      {#each items.alerts as alert (alert.id)}
+        <a tabindex="0" onclick={dismiss} data-autofocus={first === alert || undefined} href="{resolve('/devices')}/{encodeURIComponent(alert.deviceId)}" {@attach press()}>
+          <span>{alert.name} · {alert.label}</span>
+          {#if alert.at}<small>Checked {ago(new Date(alert.at), time)}</small>{/if}
+          <span class="reason">{alert.check}</span>
+        </a>
+      {/each}
+      {#each items.holds as hold (hold.deviceId)}
+        <a tabindex="0" onclick={dismiss} data-autofocus={first === hold || undefined} href="{resolve('/devices')}/{encodeURIComponent(hold.deviceId)}" {@attach press()}>
+          <span>{hold.name} · Work paused</span>
+          <span class="reason">Jobs refused or lost · Paused until {new Date(hold.until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+        </a>
+      {/each}
+    {/if}
+  </div>
 </Modal>
 
 <style>

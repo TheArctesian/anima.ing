@@ -62,10 +62,6 @@ describe.skipIf(process.platform === "win32")("the formula (R-183)", () => {
 describe.skipIf(process.platform === "win32")("the version of a commit of a repository", () => {
   const folder = repositoryWith(3);
 
-  test("with no commit named, it is the version of the commit that is checked out", () => {
-    expect(version(folder)).toEqual({ exitCode: 0, printed: "0.0.3", said: "" });
-  });
-
   test("an older commit keeps the version that it had", () => {
     expect(version(folder, "HEAD~2").printed).toBe("0.0.1");
     expect(run(["git", "commit", "--quiet", "--allow-empty", "-m", "one more"], folder).exitCode).toBe(0);

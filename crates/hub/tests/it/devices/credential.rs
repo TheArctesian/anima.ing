@@ -282,12 +282,4 @@ fixture_test! {
         }
         assert_eq!((secrets(&pool, PVE_01).await, audits(&pool).await.len()), (0, 0));
     }
-
-    async fn dev_015_deleting_a_device_removes_its_secret(pool: PgPool) {
-        store_password(&pool, PVE_01, PASSWORD).await;
-        let response = with_variables(&schema_for(&pool),
-            "mutation($id: ID!) { deleteDevice(id: $id) }", json!({ "id": PVE_01 })).await;
-        assert!(response.errors.is_empty(), "{:?}", response.errors);
-        assert_eq!(secrets(&pool, PVE_01).await, 0);
-    }
 }

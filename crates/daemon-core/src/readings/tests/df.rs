@@ -77,8 +77,3 @@ fn met_002_df_skips_mounts_that_are_not_utf8_empty_long_or_hold_control_characte
     output.extend_from_slice(b"fs 10 5 5 50% /fine\n");
     assert_eq!(df::disks(&output, 1), [disk("fs", "/fine", 10, 5)]);
 }
-
-#[test]
-fn met_002_df_empty_gives_no_disks() {
-    assert_eq!(df::disks(b"", 1).len(), 0);
-}

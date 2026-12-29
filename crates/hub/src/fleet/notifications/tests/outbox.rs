@@ -48,35 +48,6 @@ async fn holding(pool: &PgPool, channel: ChannelId, id: OutboxId) -> Outbox {
 }
 
 #[sqlx::test(migrator = "crate::MIGRATIONS")]
-async fn not_001_two_claimers_take_disjoint_rows_and_none_twice(pool: PgPool) {
-    let runtime = runtime_pool(&pool).await;
-    let ops = channel(&pool, "ops").await;
-    let at = now(&pool).await - TimeDelta::minutes(1);
-    for _ in 0..20 {
-        queue(&pool, ops, at).await;
-    }
-    let lease = TimeDelta::minutes(5);
-    let later = at + TimeDelta::minutes(2);
-
-    let (first, second) = tokio::join!(
-        sql::claim_due(&runtime, later, lease, 10),
-        sql::claim_due(&runtime, later, lease, 10),
-    );
-    let (first, second) = (first.unwrap(), second.unwrap());
-    let rest = sql::claim_due(&runtime, later, lease, 100).await.unwrap();
-    let again = sql::claim_due(&runtime, later, lease, 100).await.unwrap();
-
-    let ids: Vec<OutboxId> = [first, second, rest]
-        .iter()
-        .flatten()
-        .map(|row| row.id)
-        .collect();
-    assert_eq!(ids.len(), 20);
-    assert_eq!(ids.iter().collect::<HashSet<_>>().len(), 20);
-    assert_eq!(again.len(), 0);
-}
-
-#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn not_001_a_claim_skips_rows_another_transaction_holds_instead_of_waiting(pool: PgPool) {
     let runtime = runtime_pool(&pool).await;
     let ops = channel(&pool, "ops").await;

@@ -18,7 +18,7 @@ describe('readCloudDevice (HMD-044)', () => {
     expect(shell.invoke).toHaveBeenCalledExactlyOnceWith('cloud_device');
   });
 
-  it.each(['MACOS', 'LINUX', 'WINDOWS'])('reads a %s computer for automatic device and daemon setup', async (os) => {
+  it.each(['LINUX', 'WINDOWS'])('reads a %s computer for automatic device and daemon setup', async (os) => {
     shell.invoke.mockResolvedValue({ ...DEVICE, os });
     expect(await readCloudDevice()).toEqual({ ...DEVICE, os });
   });

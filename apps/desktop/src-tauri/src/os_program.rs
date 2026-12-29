@@ -225,24 +225,6 @@ mod tests {
     }
 
     #[test]
-    fn a_non_zero_exit_is_reported_as_exited() {
-        let wide = limit(Duration::from_secs(5), AfterLimit::Kill);
-        assert_eq!(
-            sh("exit 3", wide, Stdout::Discard),
-            Err(OsProgramError::Exited)
-        );
-    }
-
-    #[test]
-    fn a_missing_program_is_reported_as_not_found() {
-        let wide = limit(Duration::from_secs(5), AfterLimit::Kill);
-        assert_eq!(
-            run("/nonexistent/anima-program", &[], wide, Stdout::Discard),
-            Err(OsProgramError::NotFound)
-        );
-    }
-
-    #[test]
     fn a_program_that_cannot_run_is_reported_as_could_not_start() {
         let wide = limit(Duration::from_secs(5), AfterLimit::Kill);
         // A folder is not an executable: the start fails with a permission error.

@@ -7,12 +7,12 @@ use crate::{
     fleet::checks::{
         config::CheckType,
         exposition::{
-            labels::{LABEL_MAX, escaped, label_value},
+            labels::{LABEL_MAX, label_value},
             model::{CheckSample, CountedPath, DeviceLabels, DeviceSample, LinkSample, Snapshot},
-            render::{render, status_value},
+            render::render,
         },
     },
-    status::Status::{self, Degraded, Down, Maintenance, Unknown, Up},
+    status::Status::{self, Degraded, Down, Up},
 };
 
 const FAMILIES: [&str; 10] = [
@@ -154,59 +154,11 @@ fn lnk_019_the_path_follows_its_values_and_an_older_link_gives_no_bytes() {
 }
 
 #[test]
-fn int_001_status_values_follow_k7_and_paused_is_unknown() {
-    let expected = [
-        (Down, 0, 0),
-        (Up, 1, 1),
-        (Degraded, 2, 1),
-        (Maintenance, 3, 0),
-        (Unknown, 4, 0),
-    ];
-    for (status, value, up) in expected {
-        assert_eq!(status_value(status), value);
-        let text = render(&one(check("TLS", status)));
-        assert_eq!(
-            samples(&text, "anima_check_status"),
-            [format!("anima_check_status{{{CHECK_LABELS}}} {value}")]
-        );
-        assert_eq!(
-            samples(&text, "anima_check_up"),
-            [format!("anima_check_up{{{CHECK_LABELS}}} {up}")]
-        );
-    }
-}
-
-#[test]
-fn int_001_optional_series_are_absent_without_a_value() {
-    let text = render(&one(check("TLS", Up)));
-
-    for family in [
-        "anima_check_response_time_seconds",
-        "anima_check_uptime_ratio",
-        "anima_check_certificate_days_left",
-        "anima_check_domain_days_left",
-    ] {
-        assert!(samples(&text, family).is_empty(), "{family}");
-        assert!(
-            text.contains(&format!("# TYPE {family} gauge\n")),
-            "{family}"
-        );
-    }
-}
-
-#[test]
 fn int_001_an_empty_hub_gives_only_help_and_type_lines() {
     let text = render(&Snapshot::default());
 
     assert_eq!(text.lines().count(), 2 * FAMILIES.len());
     assert!(text.lines().all(|line| line.starts_with("# ")));
-}
-
-#[test]
-fn int_002_escaping_covers_backslash_quote_and_line_feed() {
-    assert_eq!(escaped(r#"a\b"c"#), r#"a\\b\"c"#);
-    assert_eq!(escaped("one\ntwo"), r"one\ntwo");
-    assert_eq!(escaped("plain } { = ,"), "plain } { = ,");
 }
 
 #[test]

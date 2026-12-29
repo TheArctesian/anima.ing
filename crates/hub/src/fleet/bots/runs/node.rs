@@ -1,8 +1,8 @@
 //! A run on a node (THR-264; K10 Section 6.5): the hub queues an unattended start in the folder
 //! that the node offered, through the remote start of `agent_threads`, as the hub (OD-THR150 B).
 //! The node clones nothing and gets no token: the run works in the folder of the node with the
-//! sign-in of the node. Each round reads the receipt of the launch: it names the thread when the
-//! node bound one, and the active run ends when the launch ended.
+//! sign-in of the node. Each round reads the launch: it names the thread when the node bound one,
+//! and the active run ends when the launch ended or the last turn of the thread did (THR-265).
 
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
@@ -12,17 +12,26 @@ use crate::ids::{BotTriggerId, DeviceId};
 use super::super::{
     Error,
     events::Mark,
-    model::{Bot, Program},
+    model::{Bot, Program, RunReason, RunResult},
     schedule::Start as NodeStart,
-    store::{self, runs as stored},
+    store::{
+        self,
+        active_run::{self, Claim},
+        runs as stored,
+    },
     trail::{self, HUB_CLIENT},
 };
 use super::{
-    Starter, audit, choice, given,
+    Starter, audit, choice,
+    ending::{self, Facts},
+    given,
     reply::{self, Ended},
 };
 use crate::fleet::{
-    agent_threads::remote::{self, Owner, Pair},
+    agent_threads::{
+        self,
+        remote::{self, Owner, Pair},
+    },
     events::Operator,
 };
 
@@ -127,12 +136,17 @@ async fn launch(
         Some(locked) if choice::may_start(&locked) && locked.definition == bot.definition => {}
         _ => return Ok(false),
     }
-    if !stored::claim(&mut tx, (bot.id, launch), Some(device), now).await?
+    let claim = Claim {
+        bot: bot.id,
+        run: launch,
+        trigger,
+        device: Some(device),
+    };
+    if !active_run::claim(&mut tx, claim, now).await?
         || !stored::started(&mut tx, trigger, Some(launch)).await?
     {
         return Ok(false);
     }
-    audit(running, &mut tx, trail::ran(bot, launch, trigger), now).await?;
     let Ok(account) = remote::operator(&mut tx).await else {
         return Ok(false);
     };
@@ -148,21 +162,26 @@ async fn launch(
     {
         return Ok(false);
     }
+    // After the start: it has a transaction of its own, and an audit entry holds the lock of the
+    // audit chain until its transaction ends.
+    audit(running, &mut tx, trail::ran(bot, launch, trigger), now).await?;
     tx.commit().await?;
     Ok(true)
 }
 
-/// Reads the receipt of the launch `run` of `bot` on `device`: names its thread on the trigger when
-/// the node bound one, and clears the active run when the launch ended; the call that cleared it
-/// posts the reply of a bound thread (THR-270). Returns whether it ended.
+/// Reads the launch `run` of `bot` on `device`: names its thread on the trigger when the node bound
+/// one, and clears the active run when the launch ended or the work of its thread is over
+/// (THR-265), with the result of the last turn (THR-296). The call that cleared it posts the reply
+/// of a last turn that succeeded (THR-270).
+/// Returns whether it ended.
 ///
 /// # Errors
 /// `Database`.
 pub(super) async fn settle(
     starter: &Starter,
     bot: &Bot,
-    run: Uuid,
-    device: DeviceId,
+    (run, device): (Uuid, DeviceId),
+    now: DateTime<Utc>,
 ) -> Result<bool, Error> {
     let pool = &starter.running.pool;
     let Ok(account) = remote::operator(&mut *pool.acquire().await?).await else {
@@ -171,18 +190,32 @@ pub(super) async fn settle(
     let receipt = match remote::launch_receipt(pool, account, run).await {
         Ok(receipt) => receipt,
         Err(remote::Error::Refused("LAUNCH_UNKNOWN")) => {
-            return stored::release(pool, bot.id, run).await;
+            return active_run::release(pool, (bot.id, run), RunReason::LaunchUnknown, now).await;
         }
         Err(_) => return Ok(false),
     };
-    if let Some(thread) = receipt.thread {
-        stored::bind_thread(pool, run, thread).await?;
-    }
-    if !choice::ended_on_node(receipt.state, receipt.binding) {
+    // The receipt of a thread that ended names no thread: the launch still holds it.
+    let thread = remote::launch_thread(pool, account, run).await?;
+    let turn = match thread {
+        Some(thread) => {
+            active_run::bind_thread(pool, run, thread).await?;
+            agent_threads::last_turn(pool, thread, device).await?
+        }
+        None => None,
+    };
+    if !choice::ended_on_node(receipt.state, receipt.binding)
+        && !turn.as_ref().is_some_and(choice::over)
+    {
         return Ok(false);
     }
-    let released = stored::release(pool, bot.id, run).await?;
-    if let (true, Some(thread)) = (released, receipt.thread) {
+    let reason = ending::reason(Facts::NodeEnded {
+        state: receipt.state,
+        cause: receipt.cause,
+        turn: turn.as_ref(),
+    });
+    let released = active_run::release(pool, (bot.id, run), reason, now).await?;
+    let succeeded = reason.result() == RunResult::Succeeded;
+    if let (true, true, Some(thread)) = (released, succeeded, thread) {
         let ended = Ended {
             bot: bot.id,
             run,

@@ -15,6 +15,7 @@
   import ApplicationHistory from '../history/ApplicationHistory.svelte';
   import FleetDetail from './FleetDetail.svelte';
   import Reading from './Reading.svelte';
+  import CompactReadings from './CompactReadings.svelte';
 
   let { store, phones, routes, groups, groupHeader, inventoryRow, toolbar, controls, update, inventoryTable = $bindable() }: {
     store: HostingStore;
@@ -122,7 +123,9 @@
             <button type="button" aria-label="{row.name} on {machine}" aria-expanded={open} onclick={() => select(row.key)}>
               <BrandMark mark={row.mark} size="sm" /><span>{row.name}</span>
             </button>
-            {#if sample && sample.at === null && !sample.mixed}<span class="secondary">No current reading</span>{/if}
+            {#if sample && sample.at === null}
+              <span class="secondary">{sample.mixed ? 'Different sample times' : 'No current reading'}</span>
+            {/if}
             {#if row.newer !== null}<span class="secondary">{update(row)}</span>{/if}
           </th>
           <td title="{group.state} · {group.summary}">{machine}</td>
@@ -152,6 +155,9 @@
             {/if}
           </td>
         </tr>
+        {#if sample && (sample.cpu.observed || sample.memory.observed)}
+          <CompactReadings {sample} {open} label="{row.name} on {machine}" />
+        {/if}
       </tbody>
     {:else}
       {#if store.status === 'ready' && summaries.length === 0 && phones.length === 0}
@@ -226,6 +232,11 @@
   .warning::before { background: var(--status-warning); }
   @container (max-width: 44rem) {
     .reading { display: none; }
+    @media (min-width: 768px) {
+      .summary:has(+ :global(.compact-readings)) > * { padding-block-end: 0; border-block-end: 0; }
+    }
+    /* Spanning rows still have six columns. Reserve the full width for the visible headers. */
+    thead th.links { inline-size: 30%; }
     thead th:first-child { inline-size: 28%; }
     thead th:nth-child(2), thead th:nth-child(3) { inline-size: 21%; }
   }
@@ -233,7 +244,7 @@
     .links { display: none; }
     thead th:first-child { inline-size: 37%; }
     thead th:nth-child(2) { inline-size: 28%; }
-    thead th:nth-child(3) { inline-size: auto; }
+    thead th:nth-child(3) { inline-size: 35%; }
     .summary > *, thead th { padding: var(--space-2) var(--space-1); }
     .state, button { gap: var(--space-1); }
   }

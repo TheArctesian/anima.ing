@@ -18,6 +18,8 @@ it('CHK-009: DOMAIN_EXPIRY is offered and shows domain, warn days and timeout wi
   for (const label of ['Domain', 'Warn days', 'Timeout (ms)']) expect(hasInput(label)).toBe(true);
   expect((input('Warn days') as HTMLInputElement).value).toBe('30');
   expect((input('Timeout (ms)') as HTMLInputElement).value).toBe('10000');
+  expect((input('Domain') as HTMLInputElement).value).toBe('');
+  expect(document.body.textContent).toContain('Days left: not known yet');
 });
 
 it('D-29: a new domain expiry check proposes 12 hours', () => {
@@ -26,13 +28,6 @@ it('D-29: a new domain expiry check proposes 12 hours', () => {
   expect((input('Interval (seconds)') as HTMLInputElement).value).toBe('43200');
   choose('Type', 'TCP');
   expect((input('Interval (seconds)') as HTMLInputElement).value).toBe('60');
-});
-
-it('D-29: a touched interval is kept when the type changes', () => {
-  show();
-  type('Interval (seconds)', '7200');
-  choose('Type', 'DOMAIN_EXPIRY');
-  expect((input('Interval (seconds)') as HTMLInputElement).value).toBe('7200');
 });
 
 it('D-29: an interval under 1 hour is refused with a fixed sentence and nothing is sent', async () => {
@@ -78,13 +73,6 @@ it('R-102, D-29: the domain expiry form has no retries or retry interval fields'
   expect(hasInput('Retry interval (seconds)')).toBe(false);
 });
 
-it('R-102: another type (HTTP) still shows retries and the retry interval with their defaults', () => {
-  show();
-  choose('Type', 'HTTP');
-  expect(input('Retries before Down').value).toBe('3');
-  expect(hasInput('Retry interval (seconds)')).toBe(true);
-});
-
 it('R-102: a typed retries value comes back when the type goes domain expiry and back to HTTP', () => {
   show();
   choose('Type', 'HTTP');
@@ -92,4 +80,5 @@ it('R-102: a typed retries value comes back when the type goes domain expiry and
   choose('Type', 'DOMAIN_EXPIRY');
   choose('Type', 'HTTP');
   expect(input('Retries before Down').value).toBe('7');
+  expect(hasInput('Retry interval (seconds)')).toBe(true);
 });

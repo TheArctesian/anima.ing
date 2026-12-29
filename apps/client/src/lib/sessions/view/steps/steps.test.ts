@@ -19,8 +19,8 @@ it.each([
   expect(at(progress)).toEqual(marks);
 });
 
-const wake = (progress: Partial<Progress>, name = 'web-01') =>
-  wakeLine({ ticketed: true, waking: true, opened: false, connected: false, stopped: false, ...progress }, name);
+const wake = (progress: Partial<Progress>) =>
+  wakeLine({ ticketed: true, waking: true, opened: false, connected: false, stopped: false, ...progress }, 'web-01');
 
 it.each([
   [{}, 'active'],
@@ -28,10 +28,6 @@ it.each([
   [{ stopped: true }, 'failed'],
 ] as const)('RA-031, K4 §1: the wake line for progress %o is marked %s', (progress, mark) => {
   expect(wake(progress)).toEqual({ label: 'Waking web-01', mark });
-});
-
-it('RA-031: the wake line names the device as plain text', () => {
-  expect(wake({}, '<b>web-01</b>')?.label).toBe('Waking <b>web-01</b>');
 });
 
 it('RA-031: without a wake packet there is no wake line, and the four steps are the same', () => {

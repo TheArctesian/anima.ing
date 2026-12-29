@@ -10847,3 +10847,64 @@ The session chose, and lists in its report: version 0.20.0 or later, because 0.2
 
 It does not decide: backups of other computers (H334 to H337 stay for them), the monthly cleanup on another computer, the
 short stop of a virtual machine, a backup to a friend, or the other tasks of the server home (OS3-R31 to OS3-R33, OS3-R35).
+## R-980 — A workstream has Full auto: the lead starts its own work, and the work is merged
+
+Operator, 2026-12-28, in chat, after a walk through the open decisions of [workstreams.md](proposals/workstreams.md). The session had
+recommended no merge by a workstream (OD-WKS1) and no start of work that the operator did not accept (OD-WKS3). The operator wrote that
+the answers are too restrictive, that a workstream "should be able to merge", that the lead agent should be able to start a branch, and
+asked for "more full auto mode".
+
+It decides: OD-WKS1 is C and OD-WKS3 is C. A workstream has a level Full auto. In it the lead makes and starts its own pieces and branches,
+and the work is merged with no person. The operator selects the level.
+
+The session selected the form, and the operator can change it: the hub merges from facts and no agent, API key or MCP tool gets the right to
+merge (WKS-034), so D-23 and R-100 do not change; the cases in which Full auto stops (WKS-040).
+
+It does not decide: the approval of WKS-001 to WKS-043, the start of a task, or a change of a contract (CON-001). The security read of
+unattended work stays (THR-285).
+
+## R-984 — The record of how each run of a bot ended is approved
+
+Operator, 2026-12-28, in chat: "yes, approve both and build the command and agent tool". The question named the read `botRuns` of K1 and the
+table `bots.runs` of K2, and that any token with the read scope can use the read. The operator had asked on the same day for the next step of Full auto of workstreams, and task WK4
+of that plan needs TH234.
+
+It decides: task TH234 can be built for THR-296 (PLN-007). Under CON-001 it adds `botRuns`, `BotRun`, `BotRunPage`, `BotRunResult` and
+`BotRunReason` to K1 and `bots.runs` to K2 (migration 1110). `anima code bot runs` shows the results, and the MCP read tool is `anima_bot_runs`.
+
+It does not decide: the other requirements of Sections 4.26 to 4.30 of [agent-threads.md](proposals/agent-threads.md), the tool of THR-303,
+or the open decisions OD-THR163 to OD-THR167.
+
+## R-982 — The build of Full auto starts with no trial
+
+Operator, 2026-12-28, in chat: "skip the workstreams trial and start building full auto".
+
+It decides: OD-WKS6 is B, so WK0 is not done. The tasks of the way to Full auto in [workstreams.md](proposals/workstreams.md) can be built:
+WK2, WK3, WK4, WK5, WK9, WK10 and WK11, with the requirements that they name, and the tasks of other plans that they need.
+
+It does not decide: the text of a contract (CON-001), the result of a security read (THR-285), or a release.
+
+## R-981 — The K1 contract of workstreams is approved
+
+Operator, 2026-12-28, in chat: "yes, approve the API and build the database and commands". The question named the draft
+[contracts/proposed/workstreams-k1.graphql](../contracts/proposed/workstreams-k1.graphql) and these points of it: Full auto is the default of a new
+workstream, with one confirmation of the projects and the branches; only a person makes, changes, stops or deletes a workstream, and an API
+key and an MCP tool only read; the tools of a lead are not in this contract; the name is Workstream.
+
+It decides: the draft is approved under CON-001. OD-WKS2 is A. WK3 moves the definitions into `contracts/schema.graphql` with the hub, and adds the
+tables to K2 and the domain to K3. `stopWorkstream` moves with WK9 and `takeWorkstreamPieceBack` with WK10.
+
+It does not decide: OD-WKS4, OD-WKS5, a change of K8 or K10, or the result of a security read (THR-285).
+
+## R-983 — The command-line token can select Full auto
+
+Operator, 2026-12-28, in chat: "keep full auto". It is the answer to the question if Full auto, and the changes of its merge and review
+settings, must be limited to the app or a browser.
+
+It decides: there is no such limit. The approved K1 text (R-981) stays. A login, browser or command-line token can select Full auto and
+change its settings. WKS-020 and WKS-034 now agree with K1.
+
+The risk that the operator accepts: an agent on a computer of the operator that uses the saved command-line token, and does not declare
+itself, can select Full auto. The hub cannot see the difference. The audit entry of the change records it.
+
+It does not change: an API key and a declared agent are refused, and R-771 stays for the bots of Code.

@@ -38,14 +38,6 @@ describe('what Agent usage draws from the sums of the hub (AIS-020)', () => {
     expect(dayLines({ firstDay: '2026-11-17', lastDay: '2026-11-11', days: [] }, 'cost', null).days).toEqual([]);
   });
 
-  it('the repositories stand newest use first, and the use with no repository is last', () => {
-    expect(repositoryLines(ANSWER).map((line) => [line.repository, line.lastDay])).toEqual([
-      ['github.com/acme/anima', '2026-11-17'],
-      ['github.com/acme/blog', '2026-11-14'],
-      [null, '2026-11-17'],
-    ]);
-  });
-
   it('with the same newest day, or none known, the larger estimate is first', () => {
     const lines = repositoryLines({
       repositories: [

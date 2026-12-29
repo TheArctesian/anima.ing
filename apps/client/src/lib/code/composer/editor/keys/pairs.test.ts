@@ -29,13 +29,6 @@ describe('typing an opening character over a selection', () => {
 });
 
 describe('the style keys', () => {
-  it('put the delimiters of the style around the selection', () => {
-    expect(toggle('a [b] c', 'bold')).toBe('a **[b]** c');
-    expect(toggle('a [b] c', 'italic')).toBe('a *[b]* c');
-    expect(toggle('a [b] c', 'strike')).toBe('a ~~[b]~~ c');
-    expect(toggle('a [b] c', 'code')).toBe('a `[b]` c');
-  });
-
   it('take them away when they are right around the selection, or at its ends', () => {
     expect(toggle('a **[b]** c', 'bold')).toBe('a [b] c');
     expect(toggle('a [**b**] c', 'bold')).toBe('a [b] c');

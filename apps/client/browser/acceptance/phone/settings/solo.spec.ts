@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { POOL_ANSWER, withHub } from '../../../../src/lib/hosted/usage/usage.fixture';
 import { BEARER_TOKEN, HUB_ORIGIN } from '../../../synthetic/access';
 import { expect, test } from '../../../test-hub';
@@ -36,6 +36,23 @@ async function installStore(page: Page, theme: string): Promise<void> {
   }, { origin: HUB_ORIGIN, token: BEARER_TOKEN, theme, usage });
 }
 
+async function activateRestore(restore: Locator, doubled: boolean, browser: string) {
+  await expect(restore).toBeEnabled();
+  // Let the billing deep link and enlarged layout settle before moving focus.
+  await restore.evaluate(async (node, enlarged) => {
+    if (enlarged) document.documentElement.style.fontSize = '200%';
+    node.getBoundingClientRect();
+    await document.fonts.ready;
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+  }, doubled);
+  const page = restore.page();
+  const tab = browser === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+  await page.getByRole('button', { name: 'Subscribe', exact: true }).press(tab);
+  await expect(restore).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(restore).toBeFocused();
+}
+
 for (const [width, theme, userAgent, narrow = false] of [
   [320, 'dark', IPHONE], [390, 'light', IPHONE], [360, 'dark', ANDROID], [320, 'dark', IPHONE, true],
 ] as const) {
@@ -59,12 +76,7 @@ for (const [width, theme, userAgent, narrow = false] of [
         } else {
           await expect(account).toHaveCount(0);
           await expect(restore).toBeVisible();
-          await page.evaluate(async doubled => {
-            if (doubled) document.documentElement.style.fontSize = '200%';
-            await document.fonts.ready;
-          }, width === 320);
-          await restore.focus();
-          await page.keyboard.press('Enter');
+          await activateRestore(restore, width === 320, info.project.name);
           await expect.poll(calls).toBe('solo restore solo');
           await page.screenshot({ path: info.outputPath('pending.png'), animations: 'disabled', scale: 'css' });
           await page.keyboard.press('Enter');
@@ -97,13 +109,12 @@ for (const [width, theme, userAgent, narrow = false] of [
 
 test.describe('M5-10 leaving a pending restore', () => {
   test.use({ userAgent: IPHONE, hasTouch: true, viewport: { width: 320, height: 740 } });
-  test('Keep the reader at the terms when the offer refresh finishes', async ({ page, watch }) => {
+  test('Keep the reader at the terms when the offer refresh finishes', async ({ page, watch }, info) => {
     await installStore(page, 'dark');
     await page.goto('/settings#settings-billing');
     const restore = page.getByRole('button', { name: 'Restore purchases' });
     await expect(restore).toBeVisible();
-    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
-    await restore.press('Enter');
+    await activateRestore(restore, true, info.project.name);
     await expect.poll(() => page.evaluate(() => sessionStorage.getItem('calls')?.trim())).toBe('solo restore solo');
     const terms = page.getByRole('link', { name: 'Terms', exact: true });
     await terms.focus();

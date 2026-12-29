@@ -103,12 +103,13 @@ it('RA-034: Escape closes the popover and returns focus to the control', async (
   expect(document.activeElement).toBe(control());
 });
 
-it('RA-034: a press outside closes the popover and a press inside does not', async () => {
+it('RA-034 / MAT-002: the open panel lives in the body; a press outside closes it and a press inside does not', async () => {
   await show({ LiveSessions: ANSWER(DESK) });
   await open();
+  expect(panel()?.parentElement).toBe(document.body);
   panel()?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
   flushSync();
-  expect(panel()).not.toBeNull();
+  expect(control().getAttribute('aria-expanded')).toBe('true');
   document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
   flushSync();
   await vi.waitFor(() => {
@@ -210,22 +211,6 @@ it('RA-034: a failed query shows fixed text and keeps the last list', async () =
   });
   expect(panel()?.textContent).not.toContain('secret hub text');
   expect(rows()).toHaveLength(1);
-});
-
-it('RA-034 / MAT-002: the open panel lives in the body, outside the bar, and a press inside it is not outside', async () => {
-  await show({ LiveSessions: ANSWER(DESK) });
-  await open();
-  expect(panel()?.parentElement).toBe(document.body);
-  panel()?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-  flushSync();
-  expect(panel()).not.toBeNull();
-  stopButton('desk').focus();
-  stopButton('desk').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-  flushSync();
-  await vi.waitFor(() => {
-    expect(panel()).toBeNull();
-  });
-  expect(document.activeElement).toBe(control());
 });
 
 it('RA-034: after Stop succeeds focus moves to the next Stop button, else the previous, else the control', async () => {

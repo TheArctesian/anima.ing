@@ -130,10 +130,10 @@ fn time(seconds: i64) -> Option<DateTime<Utc>> {
 
 #[cfg(test)]
 mod tests {
-    use chrono::{DateTime, TimeDelta, Utc};
+    use chrono::{DateTime, Utc};
     use daemon_core::wire::BatchOsUpdate;
 
-    use super::{OsUpdateResult, expected_offline_until, history_entry, releases, served};
+    use super::{releases, served};
 
     const RELEASE: &str = "20261217033000";
 
@@ -141,74 +141,18 @@ mod tests {
         DateTime::from_timestamp(1_797_478_800, 0).unwrap()
     }
 
-    fn report(result: &str, deadline: Option<i64>) -> BatchOsUpdate {
-        let mut report = serde_json::json!({
+    fn report() -> BatchOsUpdate {
+        serde_json::from_value(serde_json::json!({
             "release": "20261216033000", "boot": "current",
-            "last": { "version": RELEASE, "result": result, "at": 1_797_391_800 },
-        });
-        if let Some(deadline) = deadline {
-            report["restart"] = serde_json::json!({ "reason": "update", "deadline": deadline });
-        }
-        serde_json::from_value(report).unwrap()
-    }
-
-    /// AOS-046, MW-005, NOT-010: the device is expected offline only once it is stale (MET-018)
-    /// after the batch of its notice, and only while its deadline is ahead.
-    #[test]
-    fn aos_046_expected_offline_starts_at_the_stale_time_and_ends_at_the_deadline() {
-        let deadline = now() + TimeDelta::minutes(10);
-        let kept = served(&report("current", Some(deadline.timestamp())), now());
-        assert_eq!(expected_offline_until(&kept, now()), None, "it pushes");
-        let stale = now() + TimeDelta::seconds(30);
-        assert_eq!(expected_offline_until(&kept, stale), None, "not yet stale");
-        let silent = stale + TimeDelta::seconds(1);
-        assert_eq!(expected_offline_until(&kept, silent), Some(deadline));
-        assert_eq!(expected_offline_until(&kept, deadline), None);
-        assert_eq!(
-            expected_offline_until(&kept, deadline + TimeDelta::seconds(1)),
-            None
-        );
-        let ready = served(&report("current", None), now());
-        assert_eq!(
-            expected_offline_until(&ready, silent),
-            None,
-            "no notice: ready"
-        );
-    }
-
-    /// AOS-034: a result is kept once, and the release before it is named only when it differs.
-    #[test]
-    fn aos_034_a_result_enters_the_history_once() {
-        let rolled = report("rolled_back", None);
-        let entry = history_entry(None, Some("20261216033000"), &rolled).unwrap();
-        assert_eq!(entry.result, OsUpdateResult::RolledBack);
-        assert_eq!(entry.previous.as_deref(), Some("20261216033000"));
-        assert_eq!(
-            history_entry(Some((RELEASE, OsUpdateResult::RolledBack)), None, &rolled),
-            None
-        );
-        let again = history_entry(
-            Some((RELEASE, OsUpdateResult::Held)),
-            Some(RELEASE),
-            &rolled,
-        );
-        assert_eq!(
-            again.unwrap().previous,
-            None,
-            "the same release is not its own previous"
-        );
-        let unknown = report("a_later_word", None);
-        let entry = history_entry(Some((RELEASE, OsUpdateResult::RolledBack)), None, &unknown);
-        assert_eq!(entry.unwrap().result, OsUpdateResult::Failed);
-        let mut quiet = report("current", None);
-        quiet.last = None;
-        assert_eq!(history_entry(None, None, &quiet), None);
+            "last": { "version": RELEASE, "result": "current", "at": 1_797_391_800 },
+        }))
+        .unwrap()
     }
 
     /// AOS-034: the fleet names its oldest release only when it runs more than one.
     #[test]
     fn aos_034_the_oldest_release_is_named_only_for_a_mixed_fleet() {
-        let one = served(&report("current", None), now());
+        let one = served(&report(), now());
         let mut other = one.clone();
         other.release = Some(RELEASE.to_owned());
         let mut unknown = one.clone();

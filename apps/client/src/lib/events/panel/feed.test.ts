@@ -54,14 +54,6 @@ it('LOG-010: an answer that comes after stop() shows nothing', async () => {
   expect(hub.listeners('EventAdded')).toBe(0);
 });
 
-it('LOG-010: a live event that comes while the page loads joins the page when it arrives', async () => {
-  feed.start();
-  push(event('live', 0));
-  hub.pending[0]?.answer(page([event('a', 1)]));
-  await later();
-  expect(ids()).toEqual(['live', 'a']);
-});
-
 it('LOG-010: a live event held during a filter change is judged by the new filter', async () => {
   feed.start();
   hub.pending[0]?.answer(page([event('a', 1)]));

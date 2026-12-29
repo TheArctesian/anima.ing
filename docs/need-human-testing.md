@@ -35,6 +35,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | --- | --- | --- | --- |
 | HT-NEW-drivehealth | Drive health on real drives (OS3-R32) | An Anima OS computer with a SATA drive and a USB drive, and an image that holds OS3-R32 | Open |
 | HT-NEW-serverhome | Home and Drives on an installed Anima OS (OS3-R35) | An Anima OS computer with a screen and an image that holds OS3-R35 | Open |
+| HT-539 | A piece of a workstream follows a real pull request (WK3) | A hub of this change with the GitHub App on a test repository, and `anima` signed in to it | Open |
 | HT-532 | The picture of a VNC session as video, on a slow path and in each window (DRS-T5) | A Mac or a Linux computer that is shown, a second computer far from it with the app of this change (macOS, and Windows if you have it), a hub of this change that uses the gateway of Anima | Open |
 | HT-528 | A computer stays awake by its device setting, with no desktop application (R-939) | A MacBook, a Linux desktop and a Linux server with the system unit, each with the daemon of this change, a hub of this change | Open |
 | HT-519 | The import of a server that an own cloud account has already (CVM-T3) | An account at one provider with a server that Anima did not make (some cents), a hub with this change and a link | Open |
@@ -405,6 +406,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-530 | Hold a key on a Mac, speak, and see the words (VC4) | A Mac with Apple silicon, the application and the daemon of this work, and a hub that knows that Mac | Open |
 | HT-529 | A model of voice control loads after a restart with no hub, and stays on battery (VC9) | A portable Mac or Linux computer with an enrolled daemon of this work, an installed runtime and a small model | Open |
 | HT-521 | Claude in Chat through the person's own sign-in (CH25) | macOS or Linux desktop application of this work, Claude Code signed in to a Claude plan | Open |
+| HT-540 | The result of a real run of a bot shows in `anima code bot runs` (TH234) | A hub and a daemon of this work, and a bot whose runs start (HT-356) | Open |
 
 ### HT-231: Linux MCP startup and connection health
 
@@ -10807,6 +10809,10 @@ runner is empty until BI2a and BI2b: until a recipe with its two SHA-256 and its
 ends `failed` with `step_failed` after its clone. The environment that turns the self-update of Codex off is not known
 yet; the recipe of BI2b names it, and step 4 checks it.
 
+Changed on the branch `agents/node-bot-run-end` (`DEF-027`): a run on a node starts, ends by itself when its last
+turn ended with nothing open, and posts its reply. The tests played the daemon on the real routes of the hub. They did
+not use a real node or a real agent. Steps 11 to 13 check it.
+
 Steps, on a hub with Projects on, a GitHub App connected to a repository with a branch `main`, the runner container
 running (HT-346), a catalogue with the recipes of Claude Code and Codex, Codex installed in the runner and its sign-in
 copied to the hub:
@@ -10842,8 +10848,16 @@ copied to the hub:
     Expected: the trigger waits with LIMITED and no run starts; after the reset of the window the next round starts it.
 11. Make a bot on a node that offered a folder for Codex, with "takes work" and "Threads may start here" on, and wait
     for its time.
-    Expected: the node starts a thread in its folder; the trigger names that thread; when the thread ends the bot has
-    no active run.
+    Expected: the node starts a thread in its folder; the trigger names that thread; when the agent ends its turn the
+    bot has no active run within a minute, and nobody ended the thread.
+12. Leave the bot of step 11 with a schedule of each hour for two hours. Do not touch its threads.
+    Expected: each of the two hours has its own trigger with STARTED and its own thread; no time was skipped with "the
+    last run is still working".
+13. Let the bot of step 11 listen to mentions, with your account on "Who may ask". Write `@anima-<name> say hello and
+    ask nothing` on an issue. Then write a second mention, and end the thread of that run in the client while the agent
+    works.
+    Expected: the first run ends by itself, and its final message is on the issue one time. The second run ends when
+    you end it, and it posts nothing.
 
 ## HT-352 — The bots of Code in the desktop and phone client (TH196, TH197)
 
@@ -15304,5 +15318,43 @@ What the gates do not cover: the installed console with real reads.
 2. Open Drives. Expected: the same drives as in HT-NEW-drivehealth, and the used space agrees with `df -h /persist`.
 3. Stop one hosted application. Expected: Home shows it as stopped within ten seconds.
 4. Use the page with the keyboard only. Expected: each control can be reached and its focus is visible.
+## HT-540 — The result of a real run of a bot shows in `anima code bot runs` (TH234)
+
+Status: Open. Task TH234 of [agent-threads.md](proposals/agent-threads.md), THR-296.
+
+What is built: one record for each run of a bot (`bots.runs`), the read `botRuns`, the command `anima code bot runs` and the MCP tool
+`anima_bot_runs`.
+
+What the gates do not cover: a real runner, a real computer with a real agent, and the command against a real hub. The tests play each of them.
+
+Do these steps with a bot that runs on a computer of yours. `<name>` is the name of the bot.
+
+1. Run `anima code bot run <name>`, and while it works run `anima code bot runs <name>`. Expected: the first row says `active`, with the ID of
+   the computer.
+2. When it is finished, wait one minute and run `anima code bot runs <name>` again. Expected: the same row says `succeeded`, with a duration that agrees with
+   your clock. There is one row for the run and not two.
+3. Start it again and stop its thread in Code during its work. Expected: the row says `stopped` or `not known`, and never `succeeded`.
+4. Start it again and restart the hub during its work. Expected: when the run is finished, its row has one result. For a bot on the hub the
+   row says `lost`.
+5. Ask an agent that has the tools of Anima.ing: "How did the last runs of <name> end?" Expected: it uses `anima_bot_runs` and says the
+   same results.
+
+Result: Open.
+
+## HT-539 — A piece of a workstream follows a real pull request (WK3)
+
+Status: Open. Task WK3 of [workstreams.md](proposals/workstreams.md); WKS-004, WKS-006.
+
+What is built: the record of a workstream in the hub (`crates/hub/src/work/workstreams/`) and the command `anima code stream`.
+
+What the gates did not cover: GitHub itself. The tests use a loopback GitHub. Nothing starts a thread or merges for a workstream yet.
+
+1. Run `anima code stream make --name Trial --level work --purpose "A trial." --projects <project ID>`. Expected: a workstream with the
+   level WORK.
+2. Run `anima code stream piece add Trial --title "One change" --repository <repository ID>`. Expected: a piece with the state ACCEPTED.
+3. Open a pull request in the test repository, and run `anima code stream piece link <piece ID> --pull-request <number>`.
+   Expected: IN_REVIEW, or WAITS_FOR_YOU (MERGE) when its checks passed and it has no conflict.
+4. Merge the pull request into the default branch on GitHub, wait one minute, and run `anima code stream get Trial`. Expected: the piece is DONE.
+5. Run `anima code stream delete Trial` and type the name. Expected: the workstream is gone, and the pull request is as before.
 
 Result: Open.

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { installAnimations } from '$lib/forms/animations.fixture';
 import ApiKeysSection from './ApiKeysSection.svelte';
 import { button, failure, fakeHub, field, keyField, FAKE_SECRET, FIXTURE_KEYS, MADE_KEY, NOW, ok, radio, settled, typeInto } from './api-keys.fixture';
-import { DATE_MISSING, DATE_TOO_FAR, MADE_FOR_MISSING, NAME_MISSING, NAME_TOO_LONG } from './new-key';
+import { DATE_MISSING, DATE_TOO_FAR, MADE_FOR_MISSING, NAME_MISSING } from './new-key';
 
 const mocks = vi.hoisted(() => ({ hub: undefined as unknown }));
 
@@ -107,14 +107,6 @@ it('LOG-015: nothing is chosen for "Used by" at first, and Create refuses until 
   });
 });
 
-it('INT-003: a name over 64 characters is refused before anything is sent', async () => {
-  await openDialog();
-  typeInto(nameField(), 'k'.repeat(65));
-  await create();
-  expect(problems()).toEqual([NAME_TOO_LONG]);
-  expect(hub.sent.map((request) => request.operation)).toEqual(['ApiKeys']);
-});
-
 it('D-23: "On a date" without a date is refused before anything is sent', async () => {
   await openDialog();
   typeInto(nameField(), 'backup-job');
@@ -150,14 +142,6 @@ it('INT-003: Create sends CreateApiKey with the name, the scope and the default 
   });
 });
 
-it('INT-003: a refused create shows a fixed sentence, not the hub text, and keeps the form', async () => {
-  await openDialog({ CreateApiKey: failure('CONFLICT', 'duplicate key value "backup-job"') });
-  typeInto(nameField(), 'backup-job');
-  await create();
-  expect(document.querySelector('[role="dialog"] [role="alert"]')?.textContent).toBe('This name is taken.');
-  expect(nameField().value).toBe('backup-job');
-});
-
 it('MOT-007: the failure line is mounted before a refusal, so the buttons stay in place', async () => {
   await openDialog({ CreateApiKey: failure('CONFLICT', 'duplicate key value "backup-job"') });
   const line = document.querySelector('[role="dialog"] form [role="alert"]');
@@ -166,6 +150,7 @@ it('MOT-007: the failure line is mounted before a refusal, so the buttons stay i
   await create();
   expect(document.querySelector('[role="dialog"] form [role="alert"]')).toBe(line);
   expect(line?.textContent).toBe('This name is taken.');
+  expect(nameField().value).toBe('backup-job');
 });
 
 it('INT-003: after Create the key shows once with the once-only sentence, and the list gains the key without it', async () => {

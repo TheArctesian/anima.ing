@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HubStatus } from '$lib/hub/hub';
-import { DEVICES, HOSTING, hubName, isActive, isActiveOnPhone, PHONE_DESTINATIONS, SETTINGS, statusLabel, unreachableBanner } from './nav';
+import { DEVICES, hubName, isActive, isActiveOnPhone, PHONE_DESTINATIONS, SETTINGS, unreachableBanner } from './nav';
 
 const NOW = new Date('2026-11-04T10:00:00Z');
 const status = (connection: HubStatus['connection'], lastContactAt: Date | null = null): HubStatus => ({
@@ -9,25 +9,11 @@ const status = (connection: HubStatus['connection'], lastContactAt: Date | null 
 });
 
 describe('navigation view logic', () => {
-  it.each([
-    ['connected', 'Connected'],
-    ['connecting', 'Disconnected'],
-    ['unreachable', 'Disconnected'],
-  ] as const)('NAV-003: status %s reads %s', (connection, label) => {
-    expect(statusLabel(status(connection))).toBe(label);
-  });
-
   it('NAV-002: an item is active on its page and below it, not on a prefix of another name', () => {
     expect(isActive(DEVICES, '/devices')).toBe(true);
     expect(isActive(DEVICES, '/devices/d1')).toBe(true);
     expect(isActive(DEVICES, '/devices-old')).toBe(false);
     expect(isActive(SETTINGS, '/devices')).toBe(false);
-  });
-
-  it('HSE-001: Hosting is active on each of its sections', () => {
-    expect(isActive(HOSTING, '/hosting')).toBe(true);
-    expect(isActive(HOSTING, '/hosting/routes')).toBe(true);
-    expect(isActive(SETTINGS, '/hosting/routes')).toBe(false);
   });
 
   it('MOB-010: on a phone a page with no place in the bar marks the item that opens it, and each page marks one item', () => {

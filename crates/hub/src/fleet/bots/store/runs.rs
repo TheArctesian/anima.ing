@@ -1,6 +1,6 @@
-//! The SQL of the runs of bots (THR-265, THR-272, THR-279; task TH193): the triggers that wait for
-//! a run, the active run of a bot (`bots.active_run`) and the move of a trigger to `started`. The
-//! caller holds the lock of the bot's row for each change.
+//! The SQL of the triggers that become runs of bots (THR-265, THR-272, THR-279; task TH193): the
+//! triggers that wait for a run, and the move of a trigger to `started` and back. The caller holds
+//! the lock of the bot's row for each change. The active run is in `active_run`.
 
 use chrono::{DateTime, Utc};
 use sqlx::{FromRow, PgConnection, PgPool};
@@ -103,38 +103,6 @@ pub(in crate::fleet::bots) async fn refuse_waited_events(
         .collect()
 }
 
-/// Sets the active run of `bot` on `device` (`None`: the hub) when it has none, and keeps when the
-/// bot last ran on that machine (THR-291); `false` when a run is already active.
-pub(in crate::fleet::bots) async fn claim(
-    conn: &mut PgConnection,
-    (bot, run): (BotId, Uuid),
-    device: Option<DeviceId>,
-    now: DateTime<Utc>,
-) -> Result<bool, Error> {
-    let done = sqlx::query(
-        "UPDATE bots.bots SET active_run = $2, active_device_id = $3 \
-         WHERE id = $1 AND active_run IS NULL",
-    )
-    .bind(bot)
-    .bind(run)
-    .bind(device)
-    .execute(&mut *conn)
-    .await?;
-    if done.rows_affected() != 1 {
-        return Ok(false);
-    }
-    sqlx::query(
-        "INSERT INTO bots.machine_runs (bot_id, device_id, last_run_at) VALUES ($1, $2, $3) \
-         ON CONFLICT (bot_id, device_id) DO UPDATE SET last_run_at = excluded.last_run_at",
-    )
-    .bind(bot)
-    .bind(device)
-    .bind(now)
-    .execute(conn)
-    .await?;
-    Ok(true)
-}
-
 /// When `bot` last started a run on each machine where it ran (a `None` device is the hub).
 pub(in crate::fleet::bots) async fn last_runs(
     db: &PgPool,
@@ -146,23 +114,6 @@ pub(in crate::fleet::bots) async fn last_runs(
             .fetch_all(db)
             .await?;
     Ok(rows)
-}
-
-/// Clears the active run of `bot` when it is still `run`; `false` when it was not.
-pub(in crate::fleet::bots) async fn release(
-    db: impl sqlx::PgExecutor<'_>,
-    bot: BotId,
-    run: Uuid,
-) -> Result<bool, Error> {
-    let done = sqlx::query(
-        "UPDATE bots.bots SET active_run = NULL, active_device_id = NULL \
-         WHERE id = $1 AND active_run = $2",
-    )
-    .bind(bot)
-    .bind(run)
-    .execute(db)
-    .await?;
-    Ok(done.rows_affected() == 1)
 }
 
 /// Refuses the waiting trigger `trigger` of `bot` with `reason` and frees its event; `false` when
@@ -230,31 +181,6 @@ pub(in crate::fleet::bots) async fn unstarted(
     sqlx::query("UPDATE bots.events SET pending = true WHERE trigger_id = $1")
         .bind(trigger)
         .execute(conn)
-        .await?;
-    Ok(())
-}
-
-/// Each bot with an active run, and the run.
-pub(in crate::fleet::bots) async fn active(db: &PgPool) -> Result<Vec<(BotId, Uuid)>, Error> {
-    let rows = sqlx::query_as(
-        "SELECT id, active_run FROM bots.bots WHERE active_run IS NOT NULL ORDER BY id",
-    )
-    .fetch_all(db)
-    .await?;
-    Ok(rows)
-}
-
-/// Names the thread of the trigger that a launch on a node started, when the node bound the launch
-/// to a thread (K10 Section 6.5): until then the trigger names the launch.
-pub(in crate::fleet::bots) async fn bind_thread(
-    db: &PgPool,
-    launch: Uuid,
-    thread: Uuid,
-) -> Result<(), Error> {
-    sqlx::query("UPDATE bots.triggers SET thread = $2 WHERE thread = $1 AND outcome = 'started'")
-        .bind(launch)
-        .bind(thread)
-        .execute(db)
         .await?;
     Ok(())
 }

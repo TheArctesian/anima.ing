@@ -4,7 +4,6 @@ import type { Row } from './fixtures';
 
 const SSH_DEVICE = '0190a000-0000-7000-8012-000000000004';
 const SINGLE_HTTP_DEVICE = '0190a000-0000-7000-8012-000000000003';
-const SINGLE_FTP_DEVICE = '0190a000-0000-7000-8012-000000000002';
 
 /** The fixtures hold no trusted SSH host key, so every SSH device would ask to "Test the SSH connection" first (K1 `HostKey`). */
 const TRUSTED_HOST_KEY: Row = {
@@ -17,10 +16,9 @@ function singleInterface(deviceId: string, label: string, url: string): Row {
   return { id: `0190a000-0000-7000-8015-${deviceId.slice(-12)}`, deviceId, label, url, openIn: 'ANIMA_TAB', pinnedFingerprintSha256: null, pinnedAt: null };
 }
 
-/** One unpinned `http` interface on the VNC device, and one `ftp` interface on win-legacy, whose scheme the browser must refuse (WEB-011). */
+/** One unpinned `http` interface on the VNC device (WEB-011). */
 const WEB_INTERFACES: Record<string, Row[]> = {
   [SINGLE_HTTP_DEVICE]: [singleInterface(SINGLE_HTTP_DEVICE, 'Dashboard', 'http://mac-mini.annex.example:3000/status')],
-  [SINGLE_FTP_DEVICE]: [singleInterface(SINGLE_FTP_DEVICE, 'Files', 'ftp://win-legacy.annex.example/share')],
 };
 
 export function withAdditions(row: Row): Row {

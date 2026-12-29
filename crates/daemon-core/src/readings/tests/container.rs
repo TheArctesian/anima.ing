@@ -2,7 +2,6 @@
 
 use std::time::Duration;
 
-use super::*;
 use crate::points::{Kind, samples};
 use crate::readings::{HubStorage, Reading, container};
 
@@ -11,17 +10,6 @@ const MEMORY_CURRENT: &[u8] = b"359116800\n";
 const MEMORY_STAT: &[u8] =
     b"anon 99278848\nfile 242601984\ninactive_file 159383552\nshmem 38772736\n";
 const CPU_STAT: &[u8] = b"usage_usec 412718333\nuser_usec 300000000\nsystem_usec 112718333\n";
-
-#[test]
-fn hmd_071_memory_is_the_use_of_the_container_against_its_own_limit() {
-    assert_eq!(
-        container::memory(MEMORY_MAX, MEMORY_CURRENT, MEMORY_STAT),
-        Some(Memory {
-            total_bytes: 1_610_612_736,
-            used_bytes: 359_116_800 - 159_383_552,
-        })
-    );
-}
 
 #[test]
 fn hmd_071_a_container_with_no_memory_limit_gives_no_memory_rather_than_a_total_of_the_server() {

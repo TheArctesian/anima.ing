@@ -66,6 +66,12 @@ async fn ext_011_an_unbuilt_extension_and_the_fixed_one_are_conflict_and_change_
         .await
         .unwrap();
     assert_eq!(rows, 0);
+    let audited: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM events.audit_log WHERE target_type = 'setting'")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(audited, 0, "a refused switch leaves no audit entry");
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]

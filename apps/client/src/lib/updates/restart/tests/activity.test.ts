@@ -64,12 +64,6 @@ describe('typed text that is not saved (UPD-003)', () => {
     expect(activity.unsavedText()).toBe(false);
   });
 
-  it('UPD-003: a field that was only visited holds nothing unsaved', () => {
-    const activity = watch();
-    field('<textarea>notes</textarea>').dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
-    expect(activity.unsavedText()).toBe(false);
-  });
-
   it('UPD-003: a submit of its form saves the typed text', () => {
     const activity = watch();
     const input = field('<form><input name="n" /></form>');

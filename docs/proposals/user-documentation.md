@@ -17,7 +17,7 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 | Status | The header of this document holds the state (PLN-020). History: Version 1 (Draft) was made from the idea `user-documentation` (PLN-018); that commit deleted the idea folder. Version 2 records R-207: the operator decided OD-UD1 to OD-UD13 first-hand. Two answers are against the recommendation: the docs site may use Vercel Web Analytics (OD-UD7), and the docs may describe the paid hosted option (OD-UD8). The idea `agent-readable-surface` is folded in (OD-UD10); this commit deletes its folder. The state is Direction decided. The requirements are not approved (task UD20). Version 3 records R-208: UDOC-050, the text of the docs about the free hosted hub. Version 4 (2026-11-28) adds a note on UDOC-031 from the remote access sweep of 2026-11-28 (evidence only; no requirement changes). Version 5 (2026-12-04) records R-742: the requirements are approved, the tasks UD0 to UD19 are named, and UDOC-050 takes the usage line of HM-D2. The state is Approved. |
 | Serves | Row 4.22 of [priorities.md](../plan/priorities.md): tier 1, after row 4.3 (R-207, OD-UD4) |
 | Related | [design-spec.md](../spec/design-spec.md) Section 3.12 (SITE-001 to SITE-012), Section 3.11 (INS); [cli-mcp-plan.md](../plans/cli-mcp-plan.md) (CMD, MCP); [agent-tools-as-extensions.md](agent-tools-as-extensions.md) (AXT-036, `llms.txt` of the catalogue pages); [hosted-mode.md](hosted-mode.md); the idea `agent-readable-surface`, folded in and deleted (R-207, OD-UD10) |
-| Identifiers | UDOC-001 to UDOC-050, OD-UD1 to OD-UD13 (decided, R-207), tasks UD0 to UD20 |
+| Identifiers | UDOC-001 to UDOC-050, OD-UD1 to OD-UD13 (decided, R-207), tasks UD0 to UD21 |
 
 ## 1. Goal
 
@@ -114,7 +114,7 @@ The list is a proposal. The source of each page is a guide that exists, or the c
 
 | Group | Pages | Main sources |
 | --- | --- | --- |
-| Get started | What Anima.ing is; Install (macOS, Linux; the command line by Homebrew and Cargo, R-151; the page that `www.anima.ing` links to, UDOC-049 and OD-UD13); The first run (hosted hub or your own hub); The hosted option (UDOC-020); Add your first machine; Add a phone | `README.md`, [first-run.md](../procedures/setup/first-run.md), [link.md](../procedures/setup/link.md), INS-001 to INS-013 |
+| Get started | What Anima.ing is; Install (macOS, Linux; the command line by Homebrew and Cargo, R-151; the page that `www.anima.ing` links to, UDOC-049 and OD-UD13); The first run (hosted hub or your own hub); The hosted option (UDOC-020); Add your first machine; Add a phone; Try Anima OS in a virtual machine | `README.md`, [os/ISO.md](../../os/ISO.md), [first-run.md](../procedures/setup/first-run.md), [link.md](../procedures/setup/link.md), INS-001 to INS-013 |
 | Reach your machines | Remote access, with the table of the ways (SSH, desktop by VNC and RDP, web interfaces); SSH; Desktop; Web interfaces; The VPN; Stay awake | [vpn.md](../procedures/setup/vpn.md), [web-client.md](../procedures/setup/web-client.md), [native-gateway.md](../procedures/setup/native-gateway.md), AWK-001 to AWK-008 |
 | Watch your machines | Uptime checks; Metrics; Notifications; Prometheus | [prometheus.md](../procedures/setup/prometheus.md), design specification Section 6 |
 | Use AI agents | The command line; `anima mcp` for coding agents; What an agent can do ("You ask / The agent" table); MCP permissions; The agent skill; Install with an agent (UDOC-031, UDOC-032) | [anima-mcp.md](../procedures/setup/anima-mcp.md), [cli-mcp-plan.md](../plans/cli-mcp-plan.md) |
@@ -351,7 +351,7 @@ Each row asks one question with yes, no or one choice, and gives the recommendat
 
 ## 10. Tasks
 
-One pull request for each task. The size of each task is a few hours to three days (an estimate). All tasks are Not started. R-742 (operator, 2026-12-04) approves the requirements and names the tasks UD0 to UD19, so they may start in their order and waves (PLN-007). Task UD20 is done. The waves give the order.
+One pull request for each task. The size of each task is a few hours to three days (an estimate). The table holds the state of each task. R-742 (operator, 2026-12-04) approves the requirements and names the tasks UD0 to UD19, so they may start in their order and waves (PLN-007). Task UD20 is done. The waves give the order. UD21 was added on 2026-12-29 at the request of the operator; it is a page only and changes no requirement.
 
 | Task | Wave | Content | Needs | State | Commits |
 | --- | --- | --- | --- | --- | --- |
@@ -376,6 +376,7 @@ One pull request for each task. The size of each task is a few hours to three da
 | UD17 | 5 | `README.md` Documentation table; the two lines of `AGENTS.md` (UDOC-043); in design specification Section 3.12: SITE-005 says that the install steps are on the install page of docs.anima.ing and the website links to it (R-207, OD-UD13), a note that Section 3.12 owns the marketing website only (OD-UD5), and the stale text "built and not deployed" | UD20; a ruling for AGENTS.md | Not started | — |
 | UD18 | 5 | Publish: the operator connects the Vercel project and the `docs` record (DNS-008, VPS-005); the entry `HT-nnn` for UDOC-047 and UDOC-048 | UD4 to UD7; the operator | Not started | — |
 | UD19 | 5 | The human check of UDOC-047 and UDOC-048 on macOS and Linux | UD18; the operator | Not started | — |
+| UD21 | 2 | The page Try Anima OS in a virtual machine, `docs/user/get-started/try-anima-os-in-a-virtual-machine.md` (Get started). The page says which steps were tried | UD1 for the folder rules only: the page follows them, and it can land before UD1 | In progress | — |
 
 ### 10.1 Acceptance, checks and scope of each task
 
@@ -388,7 +389,7 @@ One pull request for each task. The size of each task is a few hours to three da
 | UD4 | Pass when `bun run --cwd apps/docs build` gives static files only, the CSP has the values of UDOC-005, the analytics script loads from the site origin and writes no cookie and no local storage, no request goes to another origin (checked in the browser network panel and by a test of the built HTML), and the mockup row names the commit of the comparison; fail otherwise | `bun run --cwd apps/docs build`, `bun run --cwd apps/docs check`, `bun run --cwd apps/docs test`, `bun run quality:documents` | Page content; deploy |
 | UD5 | Pass when each page has a `.md` copy with the same text, `llms-full.txt` holds all pages in menu order, and the search finds the fixture queries in Rust and TypeScript the same; fail otherwise | `bun run --cwd apps/docs test`, `bun run --cwd apps/docs build` | `Accept` choice, a query address |
 | UD20 | Pass when a ruling approves the requirements, or names the ones that are not approved; fail otherwise | `bun run quality:register`, `bun run quality:documents` | A build |
-| UD6 to UD10, UD15 | Pass when each page of the task obeys UDOC-011 to UDOC-014 and UDOC-017 to UDOC-020 (and, for UD6, UDOC-050: the free hub is "good for about 10 devices", and above that line the hub asks to pay and slows down), each command in it runs as written on the date of the commit or the page says it is not verified, and the build passes; fail otherwise | `bun run --cwd apps/docs build`, `bun run quality:documents` | Pages of other groups |
+| UD6 to UD10, UD15, UD21 | Pass when each page of the task obeys UDOC-011 to UDOC-014 and UDOC-017 to UDOC-020 (and, for UD6, UDOC-050: the free hub is "good for about 10 devices", and above that line the hub asks to pay and slows down), each command in it runs as written on the date of the commit or the page says it is not verified, and the build passes; fail otherwise | `bun run --cwd apps/docs build`, `bun run quality:documents` | Pages of other groups |
 | UD11 | Pass when each connection of the UD0 record has a row with when, where, what and off, and a source note; fail otherwise | `bun run --cwd apps/docs build` | A gate for new connections |
 | UD12 | Pass when `anima docs search` and `show` work with no hub and no network (test), and `--json` follows the output rules; fail otherwise | `cargo nextest run -p anima-cli`, `bun run gates` | A remote server |
 | UD13 | Pass when the two tools are listed with no token, return cleaned text under `RESULT_CAP`, and pass their JSON-RPC tests (MCP-017); fail otherwise | `cargo nextest run -p anima-cli` | Change tools |

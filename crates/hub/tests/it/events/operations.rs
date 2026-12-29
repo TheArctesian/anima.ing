@@ -58,7 +58,8 @@ async fn h_6_the_33rd_running_operation_closes_the_socket(pool: PgPool) {
     assert_eq!(receive(&mut socket).await, Received::Json(complete));
     send(&mut socket, &subscribe_events("again")).await;
     assert_eq!(ping(&mut socket).await, pong());
-    send(&mut socket, &subscribe_events("one-more")).await;
+    let older_type = json!({ "id": "one-more", "type": "start", "payload": {} });
+    send(&mut socket, &older_type).await;
     assert_eq!(receive(&mut socket).await, Received::Closed(Some(1008)));
 }
 

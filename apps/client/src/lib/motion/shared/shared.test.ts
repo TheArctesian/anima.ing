@@ -61,6 +61,9 @@ function attach(node: HTMLElement, options = moving): () => void {
   return detach;
 }
 
+/** The items that mounted together depart in the next microtask, before the next paint. */
+const departed = () => Promise.resolve();
+
 /** Lets the playback's promise chain run; no timer is involved (MOT-042). */
 async function settled(): Promise<void> {
   for (let turn = 0; turn < 10; turn += 1) await Promise.resolve();
@@ -77,28 +80,31 @@ it('card to detail: the element is marked with its shared key', () => {
   expect(node.dataset.shared).toBe(key);
 });
 
-it('card to detail: with no element on the outgoing page, nothing animates', () => {
+it('card to detail: with no element on the outgoing page, nothing animates', async () => {
   const node = header();
   attach(node);
+  await departed();
   expect(runs).toEqual([]);
   expect(node.style.translate).toBe('');
   expect(node.style.scale).toBe('');
 });
 
-it('card to detail: an element with another key is not a counterpart', () => {
+it('card to detail: an element with another key is not a counterpart', async () => {
   const other = card();
   other.dataset.shared = 'device-8-name';
   attach(header());
+  await departed();
   expect(runs).toEqual([]);
 });
 
 const copy = () => document.querySelector<HTMLElement>('[data-flight]');
 
-it('card to detail, MOT-006: a copy starts on the card rect and springs to the item by translate and scale', () => {
+it('card to detail, MOT-006: a copy starts on the card rect and springs to the item by translate and scale', async () => {
   card();
   const node = header();
 
   attach(node);
+  await departed();
 
   expect(runs.map((run) => run.keyframes)).toEqual([
     [-30, 0],
@@ -113,11 +119,12 @@ it('card to detail, MOT-006: a copy starts on the card rect and springs to the i
   expect(copy()?.style.scale).not.toBe('');
 });
 
-it('card to detail: the copy flies above both pages at full strength while the item waits, hidden', () => {
+it('card to detail: the copy flies above both pages at full strength while the item waits, hidden', async () => {
   card();
   const node = header();
 
   attach(node);
+  await departed();
 
   expect(copy()?.style.position).toBe('fixed');
   expect(copy()?.style.opacity).toBe('1');
@@ -130,6 +137,7 @@ it('card to detail: when the copy lands it is removed and the item shows', async
   card();
   const node = header();
   attach(node);
+  await departed();
 
   for (const run of runs) run.finish();
   await settled();
@@ -142,6 +150,7 @@ it('card to detail: the card is hidden during the flight and shown again when it
   const old = card();
   old.style.opacity = '0.8';
   attach(header());
+  await departed();
 
   expect(old.style.opacity).toBe('0');
   for (const run of runs) run.finish();
@@ -150,41 +159,47 @@ it('card to detail: the card is hidden during the flight and shown again when it
   expect(old.style.opacity).toBe('0.8');
 });
 
-it('card to detail: with several outgoing pages, the last one mounted is the counterpart', () => {
+it('card to detail: with several outgoing pages, the last one mounted is the counterpart', async () => {
   const first = card();
   const second = box({ top: 100, left: 70, width: 100, height: 20 });
   second.dataset.shared = key;
   const node = header();
 
   attach(node);
+  await departed();
 
   expect(runs[1]?.keyframes).toEqual([70, 0]);
   expect(second.style.opacity).toBe('0');
   expect(first.style.opacity).toBe('');
 });
 
-it('card to detail: an element that left the document is not a counterpart', () => {
-  const old = card();
-  old.remove();
+it('card to detail: an element of a retained page that is hidden is not a counterpart', async () => {
+  const page = document.createElement('div');
+  page.hidden = true;
+  document.body.append(page);
+  page.append(card());
   attach(header());
+  await departed();
   expect(runs).toEqual([]);
 });
 
-it('MOT-040: under reduced motion nothing moves and the card is not hidden', () => {
+it('MOT-040: under reduced motion nothing moves and the card is not hidden', async () => {
   const old = card();
   const node = header();
 
   attach(node, { preference: { reduced: true } });
+  await departed();
 
   expect(runs).toEqual([]);
   expect(node.getBoundingClientRect()).toEqual(new DOMRect(20, 20, 200, 40));
   expect(old.style.opacity).toBe('');
 });
 
-it('card to detail: detaching mid-flight stops the flight and clears the styles it wrote', () => {
+it('card to detail: detaching mid-flight stops the flight and clears the styles it wrote', async () => {
   const old = card();
   const node = header();
   const detach = attach(node);
+  await departed();
   runs[1]?.frame(100);
 
   detach();
@@ -197,21 +212,24 @@ it('card to detail: detaching mid-flight stops the flight and clears the styles 
   expect(copy()).toBeNull();
 });
 
-it('card to detail: detaching after no flight leaves the styles it did not write', () => {
+it('card to detail: detaching after no flight leaves the styles it did not write', async () => {
   const node = header();
   node.style.translate = '4px 0px';
   node.style.scale = '0.9';
 
-  attach(node)();
+  const detach = attach(node);
+  await departed();
+  detach();
 
   expect(node.style.translate).toBe('4px 0px');
   expect(node.style.scale).toBe('0.9');
   expect(node.dataset.shared).toBeUndefined();
 });
 
-it('MOT-002: a page that mounts mid-flight starts from where the flying copy is on screen', () => {
+it('MOT-002: a page that mounts mid-flight starts from where the flying copy is on screen', async () => {
   card();
   attach(header());
+  await departed();
   const first = copy();
   if (first === null) throw new Error('no copy in flight');
   first.getBoundingClientRect = () => {
@@ -226,6 +244,7 @@ it('MOT-002: a page that mounts mid-flight starts from where the flying copy is 
   runs.length = 0;
 
   attach(box({ top: 400, left: 20, width: 200, height: 40 }));
+  await departed();
 
   expect(runs.map((run) => run.keyframes)).toEqual([
     [-10, 0],
@@ -235,4 +254,41 @@ it('MOT-002: a page that mounts mid-flight starts from where the flying copy is 
   ]);
   expect(document.querySelectorAll('[data-flight]')).toHaveLength(1);
   expect(first.isConnected).toBe(false);
+});
+
+it('card to detail: items that mount together each fly from the counterpart of their own key', async () => {
+  const names = ['device-1-name', 'device-2-name', 'device-3-name'];
+  const old = names.map((name, index) => {
+    const node = box({ top: 100 * index, left: 0, width: 100, height: 20 });
+    node.dataset.shared = name;
+    return node;
+  });
+  const arriving = names.map((name) => {
+    const node = box({ top: 0, left: 0, width: 100, height: 20 });
+    sharedItem(name, moving)(node);
+    return node;
+  });
+
+  await departed();
+
+  expect(runs.filter((_, index) => index % 4 === 1).map((run) => run.keyframes)).toEqual([
+    [0, 0],
+    [100, 0],
+    [200, 0],
+  ]);
+  expect(document.querySelectorAll('[data-flight]')).toHaveLength(3);
+  expect([...old, ...arriving].every((node) => node.style.opacity === '0')).toBe(true);
+});
+
+it('card to detail: an item that leaves before it departs does not fly, and the card stays on screen', async () => {
+  const old = card();
+  const node = header();
+
+  attach(node)();
+  await departed();
+
+  expect(runs).toEqual([]);
+  expect(copy()).toBeNull();
+  expect(old.style.opacity).toBe('');
+  expect(node.style.opacity).toBe('');
 });

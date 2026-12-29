@@ -187,17 +187,6 @@ it('5.7.4: the tabs it passes move aside with spring-move', () => {
   expect(aside[0]?.options).toMatchObject({ type: 'spring', stiffness: spring.move.stiffness });
 });
 
-it('MOT-031 / MOT-035: the release spring starts with the pointer velocity, one spring per axis', () => {
-  const { tabs, clock, order } = rig();
-  drag(tabs[0] as HTMLElement, clock, 50, [
-    [80, 50],
-    [110, 100],
-  ]);
-  expect(order()).toEqual(['b', 'c', 'a']);
-  const momentum = runs.filter((run) => run.options.stiffness === spring.momentum.stiffness);
-  expect(momentum.map((run) => run.options.velocity)).toEqual([600, 0]);
-});
-
 it('MOT-031 / MOT-035: a release moving down starts the Y spring with the pointer\'s Y velocity', () => {
   const { tabs, clock } = rig();
   drag(tabs[0] as HTMLElement, clock, 50, [

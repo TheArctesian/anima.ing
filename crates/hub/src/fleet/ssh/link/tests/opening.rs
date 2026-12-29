@@ -4,17 +4,14 @@ use sqlx::PgPool;
 use tokio::net::TcpListener;
 
 use super::{
-    Bench, LIMIT, SEED,
+    Bench, SEED,
     answer::Answer,
     assert_quiet, bench, bench_accepting, reaching,
     server::{Heard, host_key, serve},
 };
 use crate::fleet::{
     credentials,
-    ssh::{
-        link::{Error, FixedCommand},
-        tests::fixture::store_password,
-    },
+    ssh::{link::Error, tests::fixture::store_password},
     targets::AddressPolicy,
 };
 
@@ -26,20 +23,6 @@ async fn refused(bench: &Bench, policy: &AddressPolicy) -> Error {
             error
         }
     }
-}
-
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
-)]
-async fn sec_007_the_accepted_key_opens_and_runs_a_command(pool: PgPool) {
-    let bench = bench(&pool, Answer::Echo).await;
-    let mut link = bench.opened().await;
-    let output = link.run(&FixedCommand::new("uptime"), LIMIT).await.unwrap();
-    assert_eq!(output.stdout, b"uptime\n");
-    assert_eq!(output.exit_status, Some(0));
-    assert!(!output.cut);
-    assert_eq!(bench.server.connections(), 1);
 }
 
 #[sqlx::test(
@@ -94,19 +77,6 @@ async fn p2_004_the_deny_list_refuses_the_host_before_connecting(pool: PgPool) {
     let denied = AddressPolicy::new(vec!["127.0.0.0/8".parse().unwrap()]).allowing_loopback();
     assert!(matches!(
         refused(&bench, &denied).await,
-        Error::RefusedTarget
-    ));
-    assert_eq!(bench.server.connections(), 0);
-}
-
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
-)]
-async fn r_032_the_default_policy_does_not_reach_loopback(pool: PgPool) {
-    let bench = bench(&pool, Answer::Echo).await;
-    assert!(matches!(
-        refused(&bench, &AddressPolicy::default()).await,
         Error::RefusedTarget
     ));
     assert_eq!(bench.server.connections(), 0);

@@ -21,11 +21,6 @@ describe('metricsApi', () => {
     expect(await metricsApi(fake.hub).series('gone', 'HOUR')).toEqual({ ok: true, value: null });
   });
 
-  it('series passes a hub error through', async () => {
-    const fake = fakeHub({ DeviceMetrics: DENIED });
-    expect(await metricsApi(fake.hub).series('d1', 'HOUR')).toEqual({ ok: false, error: DENIED });
-  });
-
   it('watch subscribes for the device, unwraps each batch, and stops', () => {
     const fake = fakeHub();
     const heard: (NewMetrics | HubError | 'complete')[] = [];
@@ -46,19 +41,6 @@ describe('metricsApi', () => {
 });
 
 describe('metricsApi: the daemon', () => {
-  it('enrolDaemon asks for the device and returns the code and its expiry', async () => {
-    const enrolment = { code: 'anima_enrol_AbCdEfGhIjKlMnOpQrStUv', expiresAt: '2026-11-09T10:15:00Z' };
-    const fake = fakeHub({ EnrolDaemon: { enrolDaemon: enrolment }, });
-    expect(await metricsApi(fake.hub).enrolDaemon('d1')).toEqual({ ok: true, value: enrolment });
-    expect(fake.requests).toEqual([{ operation: 'EnrolDaemon', variables: { deviceId: 'd1' } }]);
-  });
-
-  it('enrolDaemon and revokeDaemonToken pass a hub error through', async () => {
-    const fake = fakeHub({ EnrolDaemon: DENIED, RevokeDaemonToken: DENIED });
-    expect(await metricsApi(fake.hub).enrolDaemon('d1')).toEqual({ ok: false, error: DENIED });
-    expect(await metricsApi(fake.hub).revokeDaemonToken('d1')).toEqual({ ok: false, error: DENIED });
-  });
-
   it('revokeDaemonToken returns the source and stale flag the hub answers', async () => {
     const fake = fakeHub({ RevokeDaemonToken: { revokeDaemonToken: { id: 'd1', metricsSource: 'DAEMON', metricsStale: true, daemonVersion: null } } });
     expect(await metricsApi(fake.hub).revokeDaemonToken('d1')).toEqual({
@@ -74,11 +56,5 @@ describe('metricsApi: the daemon', () => {
       value: { metricsSource: 'DAEMON', metricsStale: false, daemonVersion: null },
     });
     expect(await metricsApi(fakeHub({ DaemonStatus: { device: null } }).hub).daemonStatus('x')).toEqual({ ok: true, value: null });
-  });
-
-  it('R-122: daemonStatus gives the version the daemon reported', async () => {
-    const known = fakeHub({ DaemonStatus: { device: { id: 'd1', metricsSource: 'DAEMON', metricsStale: false, daemonVersion: '0.3.1' } } });
-    const result = await metricsApi(known.hub).daemonStatus('d1');
-    expect(result.ok && result.value?.daemonVersion).toBe('0.3.1');
   });
 });

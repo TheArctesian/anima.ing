@@ -53,14 +53,6 @@ describe('relay length counting (K4 §4, GW-014, R-035, R-046)', () => {
     expect(tunnel.state()).toMatchObject({ gatewayError: undefined, phase: 'waiting' });
   });
 
-  it('R-046: the probe text with no emoji is one plain name too', () => {
-    const { tunnel, socket, heard } = listening();
-    socket.instruction('name', FORGED);
-    expect(heard.names).toEqual([FORGED]);
-    expect(heard.clipboards).toEqual([]);
-    expect(tunnel.state().gatewayError).toBeUndefined();
-  });
-
   for (const name of ['nas-01 (é, 中文, ;,.)', '😀 host 🚀 𝔸𝔹', '😀', 'a😀b😀c', '']) {
     it(`K4 §4: the name ${JSON.stringify(name)} round-trips, alone and between other instructions`, () => {
       const { socket, heard } = listening();

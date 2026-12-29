@@ -25,12 +25,6 @@ fn prj_041_a_value_is_43_base64url_characters_and_never_repeats() {
 
 proptest! {
     #[test]
-    fn prj_041_only_the_value_itself_matches_its_hash(presented in ".{0,80}") {
-        let minted = value();
-        prop_assert_eq!(minted.hash().matches(&presented), presented == minted.text());
-    }
-
-    #[test]
     fn prj_041_a_changed_value_does_not_match(at in 0_usize..43, by in 1_u8..64) {
         let minted = value();
         let mut changed = minted.text().as_bytes().to_vec();

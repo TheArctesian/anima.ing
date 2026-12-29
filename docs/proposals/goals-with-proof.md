@@ -188,4 +188,4 @@ No task can start before a ruling names it.
 | OD-GOA5 | Does a goal continue by itself after a restart? | (A) No, you select Continue. (B) Yes, when no step was in progress. Recommendation: A, as R-633 | Open |
 | OD-GOA6 | Can a second agent stop a goal (GOA-030 to GOA-032)? | (A) Yes, it can only stop it. (B) It only writes a note. (C) No second agent. Recommendation: A, if GO9 gives a good result | Open |
 | OD-GOA7 | Which program is the checker? | (A) A different one when you have one, else the same in a new thread. (B) Always the same. Recommendation: A | Open |
-| OD-GOA8 | Is the separate checker on by default? | (A) Off; you turn it on for a goal. (B) On for each goal with statements. Recommendation: A, because it uses more of your account | Open |
+| OD-GOA8 | Is the separate checker on by default? | (A) Off; you turn it on for a goal. (B) On for each goal with statements. Recommendation: A for a goal by itself, because it uses more of your account. In a workstream in Full auto the review of WKS-035 does this work | Open |

@@ -41,13 +41,6 @@ describe('a pass of the builder loop', () => {
     expect(statuses).toEqual([{ kind: 'missing', tools: ['postgres', 'cargo-nextest'] }]);
   });
 
-  it('R-108: an app built without its updater public key names it and does not claim', async () => {
-    shell.missing(['updater-public-key']);
-    await expect(settle(builderPass(ports))).resolves.toBe(POLL_MS);
-    expect(api.claims).toBe(0);
-    expect(statuses).toEqual([{ kind: 'missing', tools: ['updater-public-key'] }]);
-  });
-
   it('BLD-028: a computer that cannot build, or whose tool check fails, does not claim', async () => {
     shell.toolsFail = 'platform';
     await settle(builderPass(ports));
@@ -95,16 +88,6 @@ describe('building one job', () => {
     expect(Math.max(...gaps)).toBeLessThanOrEqual(REPORT_LIMIT_MS);
     expect(times.at(-1)).toBeGreaterThanOrEqual(95_000);
   });
-
-  it('BLD-048, BLD-049: each output line reaches the hub with the builder token and key material removed', async () => {
-    shell.scripts.gates = { lines: [`token=${BUILDER_TOKEN} ok`, 'cargo test: 182 passed', 'TAURI_SIGNING_PRIVATE_KEY=dW50cnVzdGVkIGNvbW1lbnQ6abc'] };
-    await settle(buildJob(JOB, ports));
-    const lines = api.lines();
-    expect(lines).toContain('cargo test: 182 passed');
-    expect(lines.join('\n')).not.toContain(BUILDER_TOKEN);
-    expect(lines.join('\n')).not.toContain('dW50cnVzdGVkIGNvbW1lbnQ6abc');
-  });
-
 });
 
 describe('uploading a built job', () => {

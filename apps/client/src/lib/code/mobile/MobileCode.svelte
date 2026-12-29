@@ -120,7 +120,7 @@
 
 <svelte:window onpagehide={() => backup?.flush()} />
 <svelte:document onvisibilitychange={() => { if (document.hidden) backup?.flush(); }} />
-{#if warning}<p role="status">{warning}</p>{/if}
+{#if warning && id === null}<p role="status">{warning}</p>{/if}
 <div class="mobile-code" role="group" aria-label="Code workspace" ontouchstart={begin} ontouchend={finish} ontouchcancel={() => { edge = undefined; }}>
   {#if id === null}
     {#if scope !== null && composing}
@@ -135,7 +135,7 @@
     {/if}
   {:else}
     {#key id}
-      <ThreadConversation {api} {remote} {scope} {id} {machines} {connection} onhistory={openHistory} />
+      <ThreadConversation recoveryWarning={warning} {api} {remote} {scope} {id} {machines} {connection} onhistory={openHistory} />
     {/key}
   {/if}
   <Modal open={history} title="History" onClose={() => { history = false; }} dismissible solid>

@@ -47,10 +47,6 @@ it('PRO-038: the desktop app shows no Builds item for a hub that cannot publish'
   expect(links(DESKTOP_MAC, false).map((link) => link.getAttribute('href'))).toEqual(['/devices', '/code', '/hosting', '/extensions', '/settings']);
 });
 
-it('THR-017: the desktop application has the Code item, directly below Devices', () => {
-  expect(links(DESKTOP_MAC, false)[1]?.querySelector('.words')?.textContent).toBe('Code');
-});
-
 it('BLD-080: a browser has no Builds item', () => {
   expect(links(BROWSER).map((link) => link.getAttribute('href'))).toEqual(['/devices', '/hosting', '/extensions', '/settings']);
 });

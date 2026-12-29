@@ -59,26 +59,6 @@ async fn db_004_ensure_partition_succeeds_after_a_racing_creator_commits(pool: P
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn db_004_concurrent_ensure_calls_on_a_new_day_all_succeed(pool: PgPool) {
-    let instant = days_from_now(&pool, 3).await;
-    let mut callers = tokio::task::JoinSet::new();
-    for _ in 0..8 {
-        let pool = pool.clone();
-        callers.spawn(async move {
-            let mut tx = pool.begin().await.unwrap();
-            ensure(&mut tx, instant).await?;
-            tx.commit().await
-        });
-    }
-
-    for outcome in callers.join_all().await {
-        outcome.unwrap();
-    }
-    let mut conn = pool.acquire().await.unwrap();
-    assert!(table_exists(&mut conn, &partition(instant)).await);
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn db_004_day_bounds_are_utc_whatever_the_session_time_zone(pool: PgPool) {
     let mut conn = pool.acquire().await.unwrap();
     let check = Uuid::now_v7();

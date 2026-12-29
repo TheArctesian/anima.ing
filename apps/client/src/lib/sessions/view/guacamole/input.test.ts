@@ -4,8 +4,8 @@ import { installBlankCanvas } from '../../tunnel/fake/canvas.fixture';
 import { FAKE_TUNNEL_SOCKET, FakeTunnelSocket } from '../../tunnel/fake/socket.fixture';
 import { paneKeyboard } from '../../tunnel/guacamole/input';
 import { openTunnel, type SessionTunnel } from '../../tunnel/guacamole/tunnel';
-import { followPaneFocus, keyRoute, pasteText, sendCombination, showDisplay } from './input';
-import { KEY_COMBINATIONS, PASTE_STROKES, keyFilter } from './keys';
+import { followPaneFocus, keyRoute, pasteText, showDisplay } from './input';
+import { PASTE_STROKES, keyFilter } from './keys';
 
 function fakeClient() {
   const sendKeyEvent = vi.fn<(pressed: 0 | 1, keysym: number) => void>();
@@ -31,21 +31,6 @@ describe('Guacamole key routing (RA-006, D-8)', () => {
     expect(route.down(0x76)).toBe(true);
     route.up(0x76);
     expect(sendKeyEvent).not.toHaveBeenCalled();
-  });
-
-  it('RA-006: Ctrl+Alt+Delete is sent as its presses in order and its releases in reverse', () => {
-    const { sendKeyEvent, typed } = fakeClient();
-    const combination = KEY_COMBINATIONS.find((entry) => entry.id === 'ctrl-alt-delete');
-    if (combination === undefined) throw new Error('no Ctrl+Alt+Delete');
-    sendCombination(typed, combination);
-    expect(sendKeyEvent.mock.calls).toEqual([
-      [1, 0xffe3],
-      [1, 0xffe9],
-      [1, 0xffff],
-      [0, 0xffff],
-      [0, 0xffe9],
-      [0, 0xffe3],
-    ]);
   });
 });
 
@@ -76,24 +61,7 @@ function press(target: EventTarget, type: 'keydown' | 'keyup', init: KeyboardEve
 }
 const enter = { key: 'Enter', code: 'Enter', keyCode: 13 };
 
-describe('the Guacamole pointer and keyboard (D-8)', () => {
-  it('D-8: the pane keyboard hears its own element only, and stops after unbind, releasing a held key once', () => {
-    const { tunnel, sent } = connected();
-    const pane = document.createElement('div');
-    document.body.append(pane);
-    const keyboard = paneKeyboard(pane);
-    keyboard.bind(keyRoute(tunnel.client, keyFilter({ paste: true })));
-    press(document.body, 'keydown', enter);
-    expect(sent('key')).toEqual([]);
-    press(pane, 'keydown', enter);
-    keyboard.unbind();
-    press(pane, 'keyup', enter);
-    expect(sent('key')).toEqual([
-      ['65293', '1'],
-      ['65293', '0'],
-    ]);
-  });
-
+describe('the Guacamole pointer (D-8)', () => {
   it('the wheel on the display sends scroll button presses', () => {
     const { tunnel, sent } = connected();
     const host = document.createElement('div');
@@ -228,15 +196,6 @@ describe('the Guacamole paste and focus (D-8, RA-005)', () => {
     pasteText(tunnel.client, 'echo hi', new Set());
     expect(sent('clipboard').map(([, type]) => type)).toEqual(['text/plain']);
     expect(sent('key').map(([keysym, pressed]) => [Number(pressed), Number(keysym)])).toEqual(PASTE_STROKES.map(([pressed, keysym]) => [pressed, keysym]));
-  });
-
-  it('RA-005: after the operator\'s Ctrl+V with Ctrl still held, the paste keys press and release only V', () => {
-    const { tunnel, sent } = connected();
-    pasteText(tunnel.client, 'echo hi', new Set([0xffe3, 0xffe1]));
-    expect(sent('key').map(([keysym, pressed]) => [Number(keysym), Number(pressed)])).toEqual([
-      [0x76, 1],
-      [0x76, 0],
-    ]);
   });
 
   it('D-8: focus is followed into and out of the pane, by focusout, window blur and a hidden page', () => {

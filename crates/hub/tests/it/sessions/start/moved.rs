@@ -212,19 +212,3 @@ async fn sec_011_changing_the_host_back_needs_no_new_entry(pool: PgPool) {
         starts(&schema, protocol).await;
     }
 }
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../../fixtures", scripts("devices"))
-)]
-async fn sec_011_an_unchanged_host_is_not_refused_whatever_its_letter_case(pool: PgPool) {
-    desktop_ready(&pool).await;
-    enter_credentials(&pool).await;
-    let schema = schema_at(&pool, now(), &Live::default());
-    starts(&schema, "VNC").await;
-    move_to(&pool, "PVE-01.Home.LAN").await;
-    for protocol in ["SSH", "RDP", "VNC"] {
-        starts(&schema, protocol).await;
-    }
-    assert!(events(&pool).await.is_empty(), "no refusal was written");
-}

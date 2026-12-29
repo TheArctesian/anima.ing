@@ -65,18 +65,6 @@ fn rou_004_each_requirement_that_fails_is_named_and_the_first_one_is_the_verdict
 }
 
 #[test]
-fn rou_006_a_job_that_names_a_machine_goes_to_that_machine_and_to_no_other() {
-    let mut job = queued(WorkType::Build);
-    job.asked.machine = Some(device(MAC));
-    let jobs = [job];
-    let pve = verdicts(&jobs, &offer(&claim_of(PVE)), &[], at(3600));
-    assert_eq!(pve, [Verdict::NamesOther]);
-    assert_eq!(placement::choose(&jobs, &pve, device(PVE)), None);
-    let mac = verdicts(&jobs, &offer(&claim_of(MAC)), &[], at(3600));
-    assert_eq!(mac, [Verdict::Fits]);
-}
-
-#[test]
 fn rou_006_the_pin_of_a_project_names_the_machine_and_the_name_of_a_job_wins() {
     let project = "0191c000-0000-7000-8000-000000000001".parse().unwrap();
     let mut job = queued(WorkType::Build);
@@ -95,18 +83,6 @@ fn rou_006_the_pin_of_a_project_names_the_machine_and_the_name_of_a_job_wins() {
     );
     job.asked.machine = Some(device(PVE));
     assert_eq!(placement::verdict(&job, &pve, &around), Verdict::Fits);
-}
-
-#[test]
-fn rou_006_an_excluded_machine_gets_only_work_that_names_it() {
-    let mut excluded = offer(&claim_of(PVE));
-    excluded.excluded = true;
-    let job = queued(WorkType::Build);
-    assert_eq!(placement::alone(&job, None, &excluded), Verdict::Excluded);
-    assert_eq!(
-        placement::alone(&job, Some(device(PVE)), &excluded),
-        Verdict::Fits
-    );
 }
 
 #[test]

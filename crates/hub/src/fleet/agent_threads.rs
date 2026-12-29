@@ -1,6 +1,7 @@
 //! Thread summaries from enrolled devices (TH21), and of the runs of bots on the hub (TH193).
 
 pub(in crate::fleet) mod any_device;
+mod arrivals;
 pub mod graphql;
 pub(crate) mod handoffs;
 pub mod managed;
@@ -14,6 +15,8 @@ mod store;
 pub mod terms;
 mod upload;
 
+pub use arrivals::Arrivals;
+pub(in crate::fleet) use model::LastTurn;
 pub(in crate::fleet) use upload::{append, append_on_hub};
 
 use chrono::{DateTime, Utc};
@@ -95,6 +98,19 @@ pub(in crate::fleet) async fn final_message(
     store::final_message(db, thread, device.map(Into::into)).await
 }
 
+/// The last turn of the thread `thread` of `device`: whether a run of a bot on a node ended, and how
+/// (THR-265, THR-270). `None` when the hub does not hold the thread.
+///
+/// # Errors
+/// Returns a store error if the thread cannot be read.
+pub(in crate::fleet) async fn last_turn(
+    db: &sqlx::PgPool,
+    thread: uuid::Uuid,
+    device: DeviceId,
+) -> Result<Option<LastTurn>, sqlx::Error> {
+    store::turns::last_turn(db, thread, device).await
+}
+
 /// The nodes that offer a start of `pair.program` for `pair.project` to `account` now, each once,
 /// with the first of its folders by name: the nodes that "any device" may pick (THR-291). The
 /// folder of `pair` is not read.
@@ -154,4 +170,38 @@ pub async fn sweep_remote(db: &sqlx::PgPool) -> Result<(), sqlx::Error> {
         remote::Error::Database(error) => error,
         _ => sqlx::Error::Protocol("remote thread sweep failed".to_owned()),
     })
+}
+
+/// What a thread does now, as its last summary said.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Activity {
+    /// It has a turn. A state that the hub does not know counts as work, as in [`at_work`].
+    Works,
+    /// It has a request that only the person answers.
+    Asks,
+    /// It is idle or it stopped.
+    Rests,
+}
+
+/// The activity of each of `threads` that the hub has a summary of: the pieces of a workstream
+/// (WKS-006).
+///
+/// # Errors
+/// Returns a store error if the summaries cannot be read.
+pub(crate) async fn activity(
+    db: impl sqlx::PgExecutor<'_>,
+    threads: &[uuid::Uuid],
+) -> Result<std::collections::HashMap<uuid::Uuid, Activity>, sqlx::Error> {
+    let states = store::states(db, threads).await?;
+    Ok(states
+        .into_iter()
+        .map(|(thread, state)| {
+            let activity = match state.as_str() {
+                "needs_you" => Activity::Asks,
+                "idle" | "stopped" => Activity::Rests,
+                _ => Activity::Works,
+            };
+            (thread, activity)
+        })
+        .collect())
 }

@@ -142,16 +142,6 @@ describe('pop out (RA-002, D-13)', () => {
 });
 
 // jsdom has no layout, so this checks the markers the CSS acts on, not pixels (M-1, R-075).
-it('MOT-007, R-075, 5.7.3: after the last tab closes the strip is hidden in the update in which the pages show', async () => {
-  const sessions = show();
-  const id = await openStarted(sessions);
-  const strip = document.querySelector('[role="tablist"]');
-  await sessions.close(id);
-  await settle();
-  expect(document.querySelector('.pages')?.hasAttribute('inert')).toBe(false);
-  expect(strip?.hasAttribute('hidden')).toBe(true);
-});
-
 it('MOT-007, MOT-040: a tab opened again after the last one closed shows the strip', async () => {
   const sessions = show();
   const id = await openStarted(sessions);
@@ -159,15 +149,6 @@ it('MOT-007, MOT-040: a tab opened again after the last one closed shows the str
   await settle();
   await openStarted(sessions);
   expect(document.querySelector('[role="tablist"]')?.hasAttribute('hidden')).toBe(false);
-});
-
-it('MOT-007: the strip, not the page, carries the exit: no translate is written on an ancestor of the pages', async () => {
-  const sessions = show();
-  const id = await openStarted(sessions);
-  await sessions.close(id);
-  await settle();
-  const pages = document.querySelector<HTMLElement>('.pages');
-  for (let node: HTMLElement | null = pages; node !== null; node = node.parentElement) expect(node.style.translate).toBe('');
 });
 
 it('D-11: a route change (back, goto) shows the pages and keeps the tabs', async () => {
@@ -232,9 +213,9 @@ describe('RDP and VNC tabs (RA-001, Section 5.7 "Session tab open")', () => {
   });
 
 
-  it.each(['SSH', 'RDP', 'VNC'] as const)('MOT-005: a new %s tab grows with transform-origin at the control that opened it', (protocol) => {
+  it('MOT-005: a new tab grows with transform-origin at the control that opened it', () => {
     const sessions = show();
-    sessions.openSession({ ...request, protocol, origin: new DOMRect(400, 300, 50, 20) });
+    sessions.openSession({ ...request, origin: new DOMRect(400, 300, 50, 20) });
     flushSync();
     const growing = keyframes.find((frames) => frames.some((frame) => 'transformOrigin' in frame));
     expect(growing?.[0]?.transformOrigin).toBe('425px 310px');

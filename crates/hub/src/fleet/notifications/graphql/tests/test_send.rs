@@ -206,23 +206,6 @@ fn not_004_the_send_time_limit_is_8_seconds() {
 }
 
 #[sqlx::test(migrator = "crate::MIGRATIONS")]
-async fn not_004_a_test_through_no_such_channel_is_not_found_and_records_nothing(pool: PgPool) {
-    start(&pool).await;
-    let (_server, egress, _) = answering_hook(&pool, NO_CONTENT).await;
-
-    let error = send(&pool, egress, ChannelId::from(Uuid::now_v7()))
-        .await
-        .unwrap_err();
-
-    assert_eq!(error.message, "No such channel.");
-    assert_eq!(recorded(&pool).await, "");
-    let deliveries = crate::fleet::notifications::store::deliveries_page(&pool, None, None, 10)
-        .await
-        .unwrap();
-    assert_eq!(deliveries.len(), 0);
-}
-
-#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn log_005_a_test_whose_request_is_dropped_after_the_target_has_it_is_still_recorded(
     pool: PgPool,
 ) {

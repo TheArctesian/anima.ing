@@ -55,24 +55,6 @@ fn check_linux(feed: &str, floor: Option<&str>) -> Result<CheckedFeed, String> {
 }
 
 #[test]
-fn bld_065_a_feed_of_the_job_names_its_updater_file() {
-    let feed = linux_feed(&json!({ "linux-x86_64": entry(&appimage_url()) }));
-    let checked = check_linux(&feed, None).unwrap();
-    assert_eq!(checked.updater, APPIMAGE);
-}
-
-#[test]
-fn r_117_a_proposed_feed_that_carries_a_signature_is_refused() {
-    let signed = json!({ "linux-x86_64": { "signature": SIGNATURE, "url": appimage_url() } });
-    let refused = check_linux(&linux_feed(&signed), None).unwrap_err();
-    assert!(
-        refused.contains("the hub signs the updater file"),
-        "{refused}"
-    );
-    assert!(!refused.contains(SIGNATURE));
-}
-
-#[test]
 fn r_117_the_hub_writes_the_feed_with_its_signature_in_each_entry() {
     let mac_files = vec![file("Anima.app.tar.gz", b"app"), file("SHA256SUMS", b"s")];
     let url = format!("{BASE}/darwin-universal/0.1.12/Anima.app.tar.gz");

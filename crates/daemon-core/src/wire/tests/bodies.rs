@@ -51,6 +51,7 @@ fn k8_6_a_refusal_round_trips_with_each_code_and_its_status() {
         (RefusalCode::Malformed, "MALFORMED", 400),
         (RefusalCode::TokenRefused, "TOKEN_REFUSED", 401),
         (RefusalCode::EnrolmentRefused, "ENROLMENT_REFUSED", 401),
+        (RefusalCode::SignatureRefused, "SIGNATURE_REFUSED", 401),
         (RefusalCode::WrongDevice, "WRONG_DEVICE", 403),
         (RefusalCode::TooLarge, "TOO_LARGE", 413),
         (RefusalCode::OutOfRange, "OUT_OF_RANGE", 422),

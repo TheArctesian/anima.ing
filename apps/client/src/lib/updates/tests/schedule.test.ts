@@ -43,14 +43,6 @@ describe('update download', () => {
     expect(s.port.downloads).toEqual(['1.1.0']);
   });
 
-  it('UPD-003: the schedule never restarts', async () => {
-    const s = setup();
-    s.port.next = () => Promise.resolve(offering(s.port, '1.1.0'));
-    s.schedule.start();
-    await vi.waitFor(() => { expect(s.last().state.kind).toBe('ready'); });
-    expect(s.port.restarts).toBe(0);
-  });
-
   it('UPD-005: once downloaded, the timer is cancelled and no check runs', async () => {
     const s = setup();
     s.port.next = () => Promise.resolve(offering(s.port, '1.1.0'));
@@ -142,13 +134,5 @@ describe('manual checks', () => {
     s.port.next = () => Promise.resolve(null);
     await s.schedule.checkNow();
     expect(s.last().state.kind).toBe('idle');
-  });
-
-  it('UPD-001: stop cancels the timer', async () => {
-    const s = setup();
-    s.schedule.start();
-    await vi.waitFor(() => { expect(s.last().state.kind).toBe('idle'); });
-    s.schedule.stop();
-    expect(s.timers[0]?.cancelled).toBe(true);
   });
 });

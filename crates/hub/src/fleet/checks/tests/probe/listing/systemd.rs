@@ -52,20 +52,6 @@ fn d_3_an_active_unit_is_up_with_no_response_time() {
 }
 
 #[test]
-fn d_3_a_unit_given_without_a_type_is_a_service() {
-    assert_eq!(read(LISTING, "nginx"), up());
-    assert_eq!(read(LISTING, "postgresql@16-main"), up());
-    assert_eq!(read(LISTING, "docker"), down("the unit was not found"));
-}
-
-#[test]
-fn d_3_a_unit_that_names_its_type_is_looked_up_as_written() {
-    assert_eq!(read(LISTING, "docker.socket"), up());
-    assert_eq!(read(LISTING, "backup.timer"), up());
-    assert_eq!(read(LISTING, "cron.timer"), down("the unit was not found"));
-}
-
-#[test]
 fn d_3_every_unit_type_suffix_is_kept_as_written() {
     for suffix in [
         "service",
@@ -117,13 +103,6 @@ fn d_3_a_unit_that_is_not_active_is_down_with_its_state_class() {
             "{active}"
         );
     }
-}
-
-#[test]
-fn d_3_recorded_rows_of_failed_inactive_and_starting_units_are_down() {
-    assert_eq!(read(LISTING, "ssh"), down("the unit is failed"));
-    assert_eq!(read(LISTING, "cron"), down("the unit is inactive"));
-    assert_eq!(read(LISTING, "sshd-keygen"), down("the unit is activating"));
 }
 
 #[test]

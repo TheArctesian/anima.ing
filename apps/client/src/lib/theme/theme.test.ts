@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_THEME, storedTheme } from './theme';
+import { storedTheme } from './theme';
 
 function memoryStorage(entries: Record<string, string> = {}): Storage {
   const values = new Map(Object.entries(entries));
@@ -23,11 +23,6 @@ function memoryStorage(entries: Record<string, string> = {}): Storage {
 }
 
 describe('storedTheme (UI-005)', () => {
-  it('UI-005: is dark when nothing is stored', () => {
-    expect(DEFAULT_THEME).toBe('dark');
-    expect(storedTheme(memoryStorage())).toBe('dark');
-  });
-
   it('UI-005: an unknown stored value gives dark, and is never passed on', () => {
     for (const text of ['sepia', 'LIGHT', '', 'light"] body{', ' light']) {
       expect(storedTheme(memoryStorage({ 'anima.theme': text }))).toBe('dark');

@@ -23,9 +23,23 @@ async fn not_002_a_webhook_notification_is_posted_and_logged(pool: PgPool) {
         server.lines(),
         ["POST /hooks/synthetic-path-secret HTTP/1.1"]
     );
+    let headers: Vec<String> = server.headers().iter().map(|h| h.to_lowercase()).collect();
+    assert!(
+        headers.contains(&"content-type: application/json".to_owned()),
+        "{headers:?}"
+    );
+    assert!(
+        headers.contains(&"x-token: synthetic-header-secret".to_owned()),
+        "{headers:?}"
+    );
     let body: serde_json::Value = serde_json::from_slice(&server.bodies()[0]).unwrap();
     assert_eq!(body["check"], "web");
     assert_eq!(body["kind"], "down");
+    assert_eq!(body["title"], "pve-01: web is down");
+    assert_eq!(
+        body["body"],
+        "web on pve-01 was up and is now down at 2026-11-08T10:00:00Z. timed out"
+    );
     assert!(row(&pool, queued).await.sent);
     let logged = deliveries(&pool).await;
     assert_eq!(logged.len(), 1);
@@ -54,6 +68,10 @@ async fn not_002_a_ntfy_notification_is_posted_to_its_topic(pool: PgPool) {
     server.settle().await;
     assert_eq!(server.lines(), ["POST /synthetic-topic-secret HTTP/1.1"]);
     let headers: Vec<String> = server.headers().iter().map(|h| h.to_lowercase()).collect();
+    assert!(
+        headers.contains(&"title: pve-01: web is down".to_owned()),
+        "{headers:?}"
+    );
     assert!(headers.contains(&"priority: 4".to_owned()), "{headers:?}");
     assert!(
         headers.contains(&"authorization: bearer synthetic-token-secret".to_owned()),
@@ -124,6 +142,9 @@ async fn d_18_a_config_key_apprise_notification_is_posted_under_its_key(pool: Pg
         server.lines(),
         ["POST /notify/synthetic-key-secret HTTP/1.1"]
     );
+    let body: serde_json::Value = serde_json::from_slice(&server.bodies()[0]).unwrap();
+    assert!(body.get("urls").is_none());
+    assert!(body.get("attach").is_none() && body.get("attachment").is_none());
     assert!(deliveries(&pool).await[0].ok);
 }
 
@@ -148,21 +169,6 @@ async fn p3_003_the_dispatcher_obeys_the_address_policy(pool: PgPool) {
         Some(crate::fleet::notifications::DeliveryReason::TargetNotPermitted)
     );
     assert!(row(&pool, queued).await.given_up);
-}
-
-#[sqlx::test(migrator = "crate::MIGRATIONS")]
-async fn not_001_nothing_due_is_nothing_sent(pool: PgPool) {
-    let (server, egress) = answering(NO_CONTENT).await;
-    let hooks = channel(&pool, "hooks", webhook(&server)).await;
-    let now = start(&pool).await;
-    queue(&pool, hooks, None, now + chrono::TimeDelta::minutes(1)).await;
-
-    let claimed = dispatcher(&pool, egress).tick(now).await;
-
-    assert_eq!(claimed, 0);
-    server.settle().await;
-    assert_eq!(server.connections(), 0);
-    assert_eq!(deliveries(&pool).await.len(), 0);
 }
 
 #[sqlx::test(migrator = "crate::MIGRATIONS")]

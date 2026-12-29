@@ -1,5 +1,6 @@
 pub(super) mod marks;
 pub(super) mod publication;
+pub(super) mod turns;
 
 use daemon_core::wire::ThreadEntry;
 use sqlx::{PgConnection, PgPool, Postgres, Transaction};
@@ -206,4 +207,15 @@ pub(super) async fn at_work(db: &PgPool, device: DeviceId) -> Result<bool, sqlx:
     .bind(device)
     .fetch_one(db)
     .await
+}
+
+/// The state of each of `threads` that has a summary.
+pub(super) async fn states(
+    db: impl sqlx::PgExecutor<'_>,
+    threads: &[Uuid],
+) -> Result<Vec<(Uuid, String)>, sqlx::Error> {
+    sqlx::query_as("SELECT id, state FROM agent_threads.summaries WHERE id = ANY($1)")
+        .bind(threads)
+        .fetch_all(db)
+        .await
 }
