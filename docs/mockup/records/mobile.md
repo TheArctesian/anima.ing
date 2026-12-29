@@ -284,3 +284,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `f3233ff5d139bf7a867bd831547a5fa67f165f3f` (2026-12-29, DS-14). Compared Bot draft with WebKit at 320 px and double text size. Review in New bot wraps within the card. The name uses a full row and both actions stay inside the sheet. At 390 px the actions share a row.
 
 - Compared: `037547ac3f4368e5de6cc77981542ed122c0fc5e` (2026-12-29, DS-14). Compared the Bot draft and New bot sheet in WebKit at 320 px with double text. Europe/London fits on one line in both places. After rotating to 844 by 320, the field, Cancel and Create are visible together.
+
+- Compared: `01ffa1950715adc701120fdab458e25ea0d1d2f9` (2026-12-29, DS-14). Compared the first prompt after workspace selection in WebKit. At 320 px with double text, the complete four-line draft and the Start button fit together. At 600 px, choosing Storefront and Supervised with the keyboard keeps the draft intact. A longer draft scrolls.
