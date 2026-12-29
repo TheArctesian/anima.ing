@@ -18,6 +18,27 @@ pub fn is_plain(s: &str) -> bool {
     !s.chars().any(|c| c.is_control() || is_invisible(c))
 }
 
+/// Whether each invisible character of `s` is a joiner that shapes what a person sees: U+200C or
+/// U+200D directly between two characters that show, of which one or both are not ASCII. So an
+/// emoji of many parts and a word in Persian or Hindi pass, and `pass\u{200d}word` does not.
+#[must_use]
+pub fn hides_nothing(s: &str) -> bool {
+    let shows = |c: &char| !c.is_whitespace() && !c.is_control() && !is_invisible(*c);
+    let mut before = None;
+    let mut rest = s.chars().peekable();
+    while let Some(c) = rest.next() {
+        if is_invisible(c) {
+            let around = before.filter(shows).zip(rest.peek().copied().filter(shows));
+            let shapes = around.is_some_and(|(left, right)| !left.is_ascii() || !right.is_ascii());
+            if !matches!(c, '\u{200c}' | '\u{200d}') || !shapes {
+                return false;
+            }
+        }
+        before = Some(c);
+    }
+    true
+}
+
 /// The text without control or invisible characters, at most `max_chars` characters.
 #[must_use]
 pub fn clean(s: &str, max_chars: usize) -> String {
@@ -29,7 +50,7 @@ pub fn clean(s: &str, max_chars: usize) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{clean, is_invisible, is_plain};
+    use super::{clean, hides_nothing, is_invisible, is_plain};
 
     fn all_invisible(chars: impl IntoIterator<Item = char>) -> bool {
         chars.into_iter().all(is_invisible)
@@ -73,6 +94,35 @@ mod tests {
         assert!(!is_plain("a\nb"));
         assert!(!is_plain("a\u{2028}b"));
         assert!(!is_plain("a\u{202e}b"));
+    }
+
+    #[test]
+    fn q2_11_a_joiner_that_shapes_text_hides_nothing_and_each_other_mark_does() {
+        for shown in [
+            "Küche 漢 🙂 ❤\u{fe0f} 👍🏽 🇫🇮",
+            "👩\u{200d}💻 👨\u{200d}👩\u{200d}👧 ❤\u{fe0f}\u{200d}🔥",
+            "می\u{200c}خواهم PDF\u{200c}ها",
+            "क्\u{200d}ष",
+        ] {
+            assert!(hides_nothing(shown), "{shown}");
+        }
+        for hidden in [
+            "pass\u{200d}word",
+            "a\u{200c} é",
+            "\u{200d}é",
+            "é\u{200d}",
+            "é\u{200d}\u{200d}é",
+            "a\u{200b}b",
+            "a\u{202e}b",
+            "é\u{200f}é",
+            "é\u{2066}é",
+            "a\u{2028}b",
+            "a\u{ad}b",
+            "a\u{feff}b",
+            "🏴\u{e0067}\u{e007f}",
+        ] {
+            assert!(!hides_nothing(hidden), "{hidden:?}");
+        }
     }
 
     #[test]

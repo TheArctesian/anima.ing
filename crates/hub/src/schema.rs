@@ -46,7 +46,7 @@ use crate::{
         targets::AddressPolicy,
         vpn,
     },
-    work::projects,
+    work::{projects, workstreams},
 };
 
 #[derive(MergedSubscription, Default)]
@@ -129,6 +129,8 @@ pub struct Dependencies {
     /// The hub's one book of install claims: the requests and the loop that follows new cloud
     /// servers get a clone of this same value.
     pub computer_claims: link::ComputerClaims,
+    /// What the pieces of a workstream ask of GitHub (WKS-006); a test answers in its place.
+    pub workstream_forge: Arc<dyn workstreams::facts::Forge>,
 }
 
 /// Where a hub that names no other release host reads the newest release (ROL-006).
@@ -216,6 +218,7 @@ fn schema_builder(dependencies: Dependencies) -> Builder {
         file_turns: _,
         cloud_caller: _,
         computer_claims,
+        workstream_forge,
     } = dependencies;
     let paths = session_paths::of(&config, &vpn_feed);
     let builder = guarded_roots()
@@ -244,7 +247,8 @@ fn schema_builder(dependencies: Dependencies) -> Builder {
         .data(sources)
         .data(projects::KeyChanges::default())
         .data(cloud_servers)
-        .data(computer_claims);
+        .data(computer_claims)
+        .data(workstream_forge);
     with_shared_records(builder, files, reminders)
 }
 

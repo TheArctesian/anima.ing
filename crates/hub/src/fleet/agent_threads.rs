@@ -171,3 +171,37 @@ pub async fn sweep_remote(db: &sqlx::PgPool) -> Result<(), sqlx::Error> {
         _ => sqlx::Error::Protocol("remote thread sweep failed".to_owned()),
     })
 }
+
+/// What a thread does now, as its last summary said.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Activity {
+    /// It has a turn. A state that the hub does not know counts as work, as in [`at_work`].
+    Works,
+    /// It has a request that only the person answers.
+    Asks,
+    /// It is idle or it stopped.
+    Rests,
+}
+
+/// The activity of each of `threads` that the hub has a summary of: the pieces of a workstream
+/// (WKS-006).
+///
+/// # Errors
+/// Returns a store error if the summaries cannot be read.
+pub(crate) async fn activity(
+    db: impl sqlx::PgExecutor<'_>,
+    threads: &[uuid::Uuid],
+) -> Result<std::collections::HashMap<uuid::Uuid, Activity>, sqlx::Error> {
+    let states = store::states(db, threads).await?;
+    Ok(states
+        .into_iter()
+        .map(|(thread, state)| {
+            let activity = match state.as_str() {
+                "needs_you" => Activity::Asks,
+                "idle" | "stopped" => Activity::Rests,
+                _ => Activity::Works,
+            };
+            (thread, activity)
+        })
+        .collect())
+}

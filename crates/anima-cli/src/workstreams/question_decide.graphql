@@ -1,0 +1,14 @@
+# `anima code stream decide`.
+mutation WorkstreamQuestionDecide($id: ID!, $revision: Int!, $answer: String!, $reason: String) {
+  decideWorkstreamQuestion(id: $id, revision: $revision, answer: $answer, reason: $reason) {
+    id
+    revision
+    question
+    options
+    answer
+    reason
+    byLead
+    pieceIds
+    decidedAt
+  }
+}

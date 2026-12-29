@@ -1,0 +1,8 @@
+# The names that the confirmation of FULL_AUTO shows (WKS-020).
+query WorkstreamScope($project: ID!) {
+  project(id: $project) {
+    id
+    name
+    repositories { id fullName }
+  }
+}

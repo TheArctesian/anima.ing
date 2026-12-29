@@ -33,6 +33,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-539 | A piece of a workstream follows a real pull request (WK3) | A hub of this change with the GitHub App on a test repository, and `anima` signed in to it | Open |
 | HT-532 | The picture of a VNC session as video, on a slow path and in each window (DRS-T5) | A Mac or a Linux computer that is shown, a second computer far from it with the app of this change (macOS, and Windows if you have it), a hub of this change that uses the gateway of Anima | Open |
 | HT-528 | A computer stays awake by its device setting, with no desktop application (R-939) | A MacBook, a Linux desktop and a Linux server with the system unit, each with the daemon of this change, a hub of this change | Open |
 | HT-519 | The import of a server that an own cloud account has already (CVM-T3) | An account at one provider with a server that Anima did not make (some cents), a hub with this change and a link | Open |
@@ -15286,5 +15287,23 @@ What the gates do not cover: a real agent that is signed in, a network, and the 
 5. Ask it to commit the work. Expected: the commit is made. Its author is "Anima agent" when you set no name.
    Then change a file and commit in the client. Expected: with no name set, the client says that Git needs one.
 6. Look at the hosted applications on the same computer during step 3. Expected: they answer as before.
+
+Result: Open.
+
+## HT-539 — A piece of a workstream follows a real pull request (WK3)
+
+Status: Open. Task WK3 of [workstreams.md](proposals/workstreams.md); WKS-004, WKS-006.
+
+What is built: the record of a workstream in the hub (`crates/hub/src/work/workstreams/`) and the command `anima code stream`.
+
+What the gates did not cover: GitHub itself. The tests use a loopback GitHub. Nothing starts a thread or merges for a workstream yet.
+
+1. Run `anima code stream make --name Trial --level work --purpose "A trial." --projects <project ID>`. Expected: a workstream with the
+   level WORK.
+2. Run `anima code stream piece add Trial --title "One change" --repository <repository ID>`. Expected: a piece with the state ACCEPTED.
+3. Open a pull request in the test repository, and run `anima code stream piece link <piece ID> --pull-request <number>`.
+   Expected: IN_REVIEW, or WAITS_FOR_YOU (MERGE) when its checks passed and it has no conflict.
+4. Merge the pull request into the default branch on GitHub, wait one minute, and run `anima code stream get Trial`. Expected: the piece is DONE.
+5. Run `anima code stream delete Trial` and type the name. Expected: the workstream is gone, and the pull request is as before.
 
 Result: Open.

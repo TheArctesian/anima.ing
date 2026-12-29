@@ -210,6 +210,7 @@ async fn serve(config: Arc<Config>) -> Result<(), StartError> {
     let dependencies = Dependencies {
         cloud_caller: outbound(&policy, &clock),
         computer_claims: link::ComputerClaims::default(),
+        workstream_forge: Arc::new(anima_hub::work::workstreams::facts::Github),
         sources: source_reach(&files, &policy)?,
         vpn_broker: config.vpn_broker.clone().map(vpn::Broker::new),
         runner: runner_link(config.runner.is_some()),
@@ -263,7 +264,8 @@ async fn permit_networks(pool: &PgPool, config: &Config) -> Result<(), StartErro
     })
 }
 
-/// Logs only the number of stale rows that ended.
+/// The sessions that never reach what `policy` denies. Logs only the number of stale rows that
+/// ended.
 async fn open_sessions(
     pool: &PgPool,
     now: chrono::DateTime<chrono::Utc>,

@@ -10,6 +10,7 @@
 mod definition;
 mod descriptions;
 mod draft;
+mod workstreams;
 
 use rmcp::model::JsonObject;
 use serde_json::{Value, json};
@@ -18,6 +19,7 @@ use self::definition::{ChangeInput, MakeInput, change_input, make_variables};
 use self::descriptions::{
     BotInput, ConfirmInput, DeleteInput, ImportPreviewInput, OutcomeInput, TriggersInput,
 };
+use self::workstreams::WorkstreamTool;
 use crate::bots::definition::base;
 use crate::bots::documents::{
     BotChange, BotConfirm, BotDelete, BotMake, BotPause, BotResume, BotStop, BotTriggers,
@@ -44,6 +46,7 @@ pub enum BotTool {
     Resume,
     Stop,
     Delete,
+    Workstream(WorkstreamTool),
 }
 
 /// The fields of a bot that a list or an answer to a change shows.
@@ -60,7 +63,7 @@ const SUMMARY: [&str; 9] = [
 ];
 
 impl BotTool {
-    pub const ALL: [Self; 12] = [
+    pub const ALL: [Self; 14] = [
         Self::List,
         Self::Get,
         Self::Triggers,
@@ -73,6 +76,8 @@ impl BotTool {
         Self::Resume,
         Self::Stop,
         Self::Delete,
+        Self::Workstream(WorkstreamTool::List),
+        Self::Workstream(WorkstreamTool::Get),
     ];
 
     /// Runs the tool.
@@ -93,6 +98,7 @@ impl BotTool {
             Self::Resume => resume(hub, arguments).await,
             Self::Stop => stop(hub, arguments).await,
             Self::Delete => delete(hub, arguments).await,
+            Self::Workstream(tool) => tool.call(hub, arguments).await,
         }
     }
 }
