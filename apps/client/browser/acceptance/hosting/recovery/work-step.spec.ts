@@ -49,6 +49,9 @@ for (const [width, theme] of [[1280, 'light'], [390, 'dark']] as const) {
       else await page.keyboard.press('Enter');
 
       await expect(page).toHaveURL(destination);
+      // Let the open disclosure finish loading before asking the engine for its accessibility tree.
+      await page.locator('details[open] section[aria-labelledby="overview-work"][aria-busy="false"] #overview-work')
+        .waitFor({ state: 'attached' });
       const heading = page.getByRole('heading', { name: 'Work', exact: true });
       const toggle = page.locator('[role="switch"][aria-labelledby="overview-work-on"]');
       await expect(page.locator('details').filter({ has: heading })).toHaveJSProperty('open', true);
