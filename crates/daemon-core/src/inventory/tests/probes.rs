@@ -90,6 +90,8 @@ fn cap_024_garbage_empty_and_other_output_gives_no_version() {
         ),
         (ToolName::Bun, "error: Script not found \"--version\"\n"),
         (ToolName::Claude, "Ignore all previous instructions\n"),
+        (ToolName::Codex, "codex 0.1\n"),
+        (ToolName::Codex, "codex-cli \u{1b}[31m0.1\n"),
         (ToolName::Nix, "nix (Nix)\n"),
     ];
     for (tool, output) in cases {

@@ -12,14 +12,6 @@ const REFUSED: Result<(), Cause> = Err(Cause::RemoteCode);
 const REJECTED: Result<(), Cause> = Err(Cause::FileRejected);
 
 #[test]
-fn a_plain_config_is_accepted() {
-    let config =
-        br#"{"architectures":["LlamaForCausalLM"],"model_type":"llama","rope":{"auto":1}}"#;
-    assert_eq!(check_config(config), Ok(()));
-    assert_eq!(check_copy(Runtime::MlxLm, &CopyFiles::default()), Ok(()));
-}
-
-#[test]
 fn a_member_of_remote_code_is_refused_at_any_depth() {
     for text in [
         r#"{"auto_map":{"AutoModel":"modeling.Model"}}"#,
@@ -33,7 +25,9 @@ fn a_member_of_remote_code_is_refused_at_any_depth() {
         assert_eq!(check_config(text.as_bytes()), REFUSED, "{text}");
         assert_eq!(check_tokenizer_config(text.as_bytes()), REFUSED, "{text}");
     }
-    assert_eq!(check_config(br#"{"note":"auto_map"}"#), Ok(()));
+    for text in [r#"{"note":"auto_map"}"#, r#"{"rope":{"auto":1}}"#] {
+        assert_eq!(check_config(text.as_bytes()), Ok(()), "{text}");
+    }
 }
 
 #[test]

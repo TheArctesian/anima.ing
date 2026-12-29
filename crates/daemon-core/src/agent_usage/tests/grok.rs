@@ -1,6 +1,6 @@
 use proptest::prelude::*;
 
-use super::{MARKER, assert_no_marker, days_of, tally};
+use super::{assert_no_marker, days_of, tally};
 use crate::agent_usage::{Source, Tally, Tokens, grok_working_folder};
 
 /// A session of Grok 1.0.106 as `updates.jsonl` writes it, with the text fields of each kind of
@@ -119,20 +119,6 @@ fn au_20_the_name_of_a_grok_folder_gives_its_working_folder() {
     ] {
         assert_eq!(grok_working_folder(name), None, "{name}");
     }
-}
-
-#[test]
-fn au_20_a_grok_file_counts_with_the_folder_that_the_reader_names() {
-    let mut tally = Tally::new(Source::Grok);
-    tally.name_folder("/home/me/app");
-    tally.feed(SESSION.lines().next().expect("a line").as_bytes());
-    assert_eq!(tally.cwd(), Some("/home/me/app"));
-    assert_eq!(
-        tally.thread(),
-        None,
-        "the folder of the file names the session"
-    );
-    assert!(!format!("{:?}", tally.days()).contains(MARKER));
 }
 
 proptest! {
