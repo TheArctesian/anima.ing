@@ -47,14 +47,16 @@ async function keyboardOutline(refresh: Locator) {
 async function capturePhoneCount(count: Locator, summary: Locator, path: string) {
   await count.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await expect(count).toBeInViewport({ ratio: 1 });
+  await count.page().screenshot({ path, scale: 'css' });
   await expect.poll(() => count.evaluate(cell => {
     const box = cell.getBoundingClientRect();
     const nav = document.querySelector('#main-nav')?.getBoundingClientRect();
     const x = box.left + box.width / 2;
-    return !!nav && box.top >= 0 && box.bottom <= nav.top && box.left >= 0 && box.right <= innerWidth
-      && [box.top + 1, box.bottom - 1].every(y => cell.contains(document.elementFromPoint(x, y)));
-  })).toBe(true);
-  await count.page().screenshot({ path, scale: 'css' });
+    const hits = [box.top + 1, box.bottom - 1].map(y => document.elementFromPoint(x, y));
+    const clear = !!nav && box.top >= 0 && box.bottom <= nav.top && box.left >= 0 && box.right <= innerWidth;
+    if (clear && hits.every(hit => cell.contains(hit))) return 'visible';
+    return { rect: box.toJSON(), nav: nav?.top, hits: hits.map(hit => hit?.outerHTML.slice(0, 100)) };
+  })).toBe('visible');
   await summary.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
 }
 
