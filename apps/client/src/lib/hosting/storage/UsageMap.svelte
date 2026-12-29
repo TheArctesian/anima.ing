@@ -60,6 +60,8 @@
     border: 0;
     border-radius: var(--radius-sm);
     cursor: pointer;
+    /* Keep touch feedback on the tile so it cannot paint over the inspector. */
+    -webkit-tap-highlight-color: transparent;
   }
   button::before {
     content: '';
@@ -69,7 +71,7 @@
     background: var(--series);
     opacity: var(--opacity-disabled);
   }
-  button:is(:hover, [aria-pressed='true'], :focus-visible) {
+  button:is(:active, :hover, [aria-pressed='true'], :focus-visible) {
     outline: var(--border-focus) solid var(--text);
     outline-offset: var(--border-thin);
   }

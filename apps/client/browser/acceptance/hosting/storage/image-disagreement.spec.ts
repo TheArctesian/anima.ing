@@ -48,16 +48,16 @@ async function checkFilters(page: Page) {
   })).toEqual([true, true, true, true]);
 }
 
-async function focusTile(tile: Locator) {
-  const { keyboard } = tile.page();
+async function focusByTab(control: Locator) {
+  const { keyboard } = control.page();
   const alt = test.info().project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+' : '';
-  await tile.focus();
+  await control.focus();
   await keyboard.press(alt + 'Shift+Tab');
-  await expect(tile).not.toBeFocused();
+  await expect(control).not.toBeFocused();
   await keyboard.press(alt + 'Tab');
-  await expect(tile).toBeFocused();
-  await expect(tile).toHaveCSS('outline-style', 'solid');
-  await expect(tile).not.toHaveCSS('outline-width', '0px');
+  await expect(control).toBeFocused();
+  await expect(control).toHaveCSS('outline-style', 'solid');
+  await expect(control).not.toHaveCSS('outline-width', '0px');
 }
 
 async function capture(page: Page, name: string) {
@@ -100,7 +100,7 @@ for (const [width, theme] of [[1280, 'light'], [390, 'dark']] as const) {
       await expect(page.locator('tr').filter({ has: old }).getByText('Not used')).toBeVisible();
       await expect(tile).toContainText('Reports disagree');
       await expect(tile).not.toContainText('Not used');
-      if (!phone) await focusTile(tile);
+      if (!phone) await focusByTab(tile);
       await reveal(tile);
       await capture(page, 'inventory');
       await inspect(tile, phone);
@@ -116,6 +116,10 @@ for (const [width, theme] of [[1280, 'light'], [390, 'dark']] as const) {
       await expect(tile).toHaveCount(0);
       await expect(old).toBeVisible();
       await expect(chart.getByRole('button')).toHaveCount(1);
+      if (phone) {
+        await focusByTab(unused);
+        await reveal(unused, 'unused-selected');
+      }
       await reveal(chart.getByRole('button', { name: 'Inspect worker:old on gpu-box, 90MB', exact: true }));
       await capture(page, 'unused');
       expect(reads()).toBe(1);
