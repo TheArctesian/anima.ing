@@ -34,6 +34,8 @@
 # and setDeviceKeepAwake.
 # R-976 (operator, 2026-12-27; CON-001; task IT-3) adds the subscription hubAgentSignIn, the mutation
 # replyHubAgentSignIn, HubAgentSignInStep and HubAgentSignInState, and makes HubAgentSignIn.deviceId nullable.
+# R-984 (operator, 2026-12-28; CON-001; task TH234) adds botRuns, BotRun, BotRunPage, BotRunResult and
+# BotRunReason (THR-296). There is no mutation.
 # R-981 (task WK3) adds the workstreams: the types of the section `workstreams`, 2 queries and 9 mutations.
 # stopWorkstream (WK9) and takeWorkstreamPieceBack (WK10) stay in contracts/proposed/workstreams-k1.graphql.
 # Conventions: contracts/conventions.md.
@@ -6609,6 +6611,89 @@ type BotTriggerPage {
   pageInfo: PageInfo!
 }
 
+"One run of a bot (THR-296). It holds no text of a prompt, a reply, GitHub or an error."
+type BotRun {
+  id: ID!
+  bot: ID!
+  "What started it."
+  trigger: BotTrigger
+  "The thread of the run. Null while the node has not named it."
+  thread: ID
+  "Null: the hub."
+  deviceId: ID
+  startedAt: DateTime!
+  "Null while the run is active."
+  endedAt: DateTime
+  "Null while the run is active."
+  result: BotRunResult
+  "Null while the run is active."
+  reason: BotRunReason
+}
+
+enum BotRunResult {
+  SUCCEEDED
+  FAILED
+  "A stop command ended it, and the facts show it."
+  STOPPED
+  "The hub, its runner or the machine was gone before the end."
+  LOST
+  "The machine did not take the start. The trigger can wait and start a later run, which has its own record."
+  REFUSED
+  "It ended, and the hub cannot see how."
+  NOT_KNOWN
+}
+
+type BotRunPage {
+  nodes: [BotRun!]!
+  pageInfo: PageInfo!
+}
+
+"Why a run ended. Fixed words of the hub; never text of the runner, the node, a program or GitHub. Each one belongs to one result."
+enum BotRunReason {
+  # SUCCEEDED
+  COMPLETED
+  # FAILED
+  STEP_FAILED
+  ISOLATION_FAILED
+  SECRET_FAILED
+  WORKSPACE_FAILED
+  PROGRAM_MISMATCH
+  TIMED_OUT
+  LIMIT_DISK
+  BUFFER_FULL
+  SIGN_IN_REMOVED
+  TURN_FAILED
+  START_FAILED
+  OTHER_FAILURE
+  # STOPPED
+  BOT_STOPPED
+  OPERATOR
+  THREAD_ENDED
+  STOPPED_WITHOUT_RUNNER
+  # LOST
+  NOT_FOLLOWED
+  RUNNER_LOST
+  ORPHAN
+  UPDATE
+  LAUNCH_UNKNOWN
+  NODE_UNAVAILABLE
+  # REFUSED
+  SLOTS_FULL
+  EGRESS_OPEN
+  TOO_SMALL
+  RUNNER_REFUSED
+  NODE_REFUSED
+  NOT_STARTED
+  # NOT_KNOWN
+  INTERRUPTED
+  NOT_SHARED
+  NO_TURN
+  TURN_NOT_ENDED
+  NOT_RECORDED
+  UNKNOWN_OUTCOME
+  UNKNOWN_STOP
+}
+
 "The whole definition of a bot. makeBot and changeBot take the same input."
 input BotInput {
   name: String!
@@ -7211,6 +7296,8 @@ type Query {
   bot(id: ID!): Bot
   "What each trigger of one bot did, newest first (THR-277, THR-280). first is 1 to 100. NOT_FOUND for an unknown bot. Any token."
   botTriggers(bot: ID!, outcome: BotTriggerOutcome, first: Int! = 20, after: String): BotTriggerPage!
+  "How each run of one bot ended, newest first (THR-296). first is 1 to 100. NOT_FOUND for an unknown bot. Any token. Command: `anima code bot runs`. MCP: `anima_bot_runs`."
+  botRuns(bot: ID!, result: BotRunResult, first: Int! = 20, after: String): BotRunPage!
   "NEW (R-800). Reads the bot definitions of another app and gives drafts; it makes no bot and stores nothing (THR-292). Only an allowed field comes across; each other field is named in leftOut, never its value. Any token of read scope; with repositoryId or link, an API key reads only the folder or the fixed files of the source, else FORBIDDEN before anything is read (R-842). Command: `anima code bot import`. MCP: `anima_bot_import_preview`, only with repository or link, never with files (MCP-006)."
   botImportPreview(input: BotImportInput!): BotImportPreview!
   "NEW (R-800). One bot as an Anima bot file (format anima.bot/1, JSON): name, program, instructions, schedule and events. Never a sign-in, the askers, the place or the repository (THR-292). NOT_FOUND for an unknown bot. Any token. Command: `anima code bot export`."

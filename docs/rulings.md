@@ -10848,6 +10848,18 @@ merge (WKS-034), so D-23 and R-100 do not change; the cases in which Full auto s
 It does not decide: the approval of WKS-001 to WKS-043, the start of a task, or a change of a contract (CON-001). The security read of
 unattended work stays (THR-285).
 
+## R-984 — The record of how each run of a bot ended is approved
+
+Operator, 2026-12-28, in chat: "yes, approve both and build the command and agent tool". The question named the read `botRuns` of K1 and the
+table `bots.runs` of K2, and that any token with the read scope can use the read. The operator had asked on the same day for the next step of Full auto of workstreams, and task WK4
+of that plan needs TH234.
+
+It decides: task TH234 can be built for THR-296 (PLN-007). Under CON-001 it adds `botRuns`, `BotRun`, `BotRunPage`, `BotRunResult` and
+`BotRunReason` to K1 and `bots.runs` to K2 (migration 1110). `anima code bot runs` shows the results, and the MCP read tool is `anima_bot_runs`.
+
+It does not decide: the other requirements of Sections 4.26 to 4.30 of [agent-threads.md](proposals/agent-threads.md), the tool of THR-303,
+or the open decisions OD-THR163 to OD-THR167.
+
 ## R-982 — The build of Full auto starts with no trial
 
 Operator, 2026-12-28, in chat: "skip the workstreams trial and start building full auto".

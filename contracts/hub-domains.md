@@ -650,7 +650,7 @@ The stream replays durable entries by sequence before waiting for newer ones.
 ## bots (TH189; K1 bots of Code approved by R-768; THR-261 to THR-285)
 
 Folder `crates/hub/src/fleet/bots/`. The domain owns the tables of K2 range 1100–1119. Its
-`graphql.rs` serves `bots`, `bot`, `botTriggers` and the mutations `makeBot`, `changeBot`,
+`graphql.rs` serves `bots`, `bot`, `botTriggers`, `botRuns` and the mutations `makeBot`, `changeBot`,
 `confirmBotTerms`, `pauseBot`, `resumeBot`, `stopBot`, `deleteBot` and `setBotAskers`. Each
 mutation writes its audit entry of Section 6.15.1 of agent-threads.md in its transaction. No entry,
 event, log line or error holds the instructions (THR-280). `runBot` is not served until the runner
@@ -660,6 +660,9 @@ seconds writes `bots.events` and the `triggers` of the events. The copies of the
 the hub keeps are `bots::sign_ins` (TH204, migration 1102); only `bots::runner` opens one.
 `hubAgentSignIns` and `removeHubAgentSignIn` are served to a person only and join
 `API_KEY_REFUSED_ROOTS` (D-23).
+The record of each run is `bots.runs` (TH234, migration 1110): `store::active_run` alone claims and
+releases a run, and a release needs the reason of the end, which `runs::ending` gives from the facts
+(THR-296). `botRuns` reads it.
 
 ```rust
 pub async fn list(db: &PgPool) -> Result<Vec<Bot>, Error>;
@@ -672,7 +675,7 @@ pub async fn make(conn: &mut PgConnection, definition: &Definition, now: DateTim
 pub async fn change(conn: &mut PgConnection, (id, revision): (BotId, i32), definition: &Definition, now: DateTime<Utc>) -> Result<(Bot, Bot), Error>;
 /// Returns the bot and the triggers skipped while it was paused.
 pub async fn set_paused(conn: &mut PgConnection, id: BotId, paused: bool, now: DateTime<Utc>) -> Result<(Bot, i32), Error>;
-pub async fn stop(conn: &mut PgConnection, id: BotId) -> Result<Bot, Error>;
+pub async fn stop(conn: &mut PgConnection, id: BotId, link: &runner::channel::Link, now: DateTime<Utc>) -> Result<(Bot, Option<Uuid>), Error>;
 /// `confirm` must be the exact name; refused while a run is active.
 pub async fn delete(conn: &mut PgConnection, id: BotId, confirm: &str) -> Result<Bot, Error>;
 /// Returns the bot, the added and the removed accounts.

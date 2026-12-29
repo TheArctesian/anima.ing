@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 
 use self::definition::{ChangeInput, MakeInput, change_input, make_variables};
 use self::descriptions::{
-    BotInput, ConfirmInput, DeleteInput, ImportPreviewInput, OutcomeInput, TriggersInput,
+    BotInput, ConfirmInput, DeleteInput, ImportPreviewInput, OutcomeInput, RunsInput, TriggersInput,
 };
 use self::workstreams::WorkstreamTool;
 use crate::bots::definition::base;
@@ -27,6 +27,7 @@ use crate::bots::documents::{
 };
 use crate::bots::import::{Origin, preview};
 use crate::bots::read::{find, full};
+use crate::bots::runs;
 use crate::failure::Failure;
 use crate::hub::Hub;
 use crate::mcp::arguments::{confirmed, json, object, parse, short};
@@ -37,6 +38,7 @@ pub enum BotTool {
     List,
     Get,
     Triggers,
+    Runs,
     ImportPreview,
     Draft,
     Make,
@@ -63,10 +65,11 @@ const SUMMARY: [&str; 9] = [
 ];
 
 impl BotTool {
-    pub const ALL: [Self; 14] = [
+    pub const ALL: [Self; 15] = [
         Self::List,
         Self::Get,
         Self::Triggers,
+        Self::Runs,
         Self::ImportPreview,
         Self::Draft,
         Self::Make,
@@ -89,6 +92,7 @@ impl BotTool {
             Self::List => list(hub).await,
             Self::Get => get(hub, arguments).await,
             Self::Triggers => triggers(hub, arguments).await,
+            Self::Runs => bot_runs(hub, arguments).await,
             Self::ImportPreview => import_preview(hub, arguments).await,
             Self::Draft => draft::draft(&parse(arguments)?),
             Self::Make => make(hub, arguments).await,
@@ -159,14 +163,26 @@ async fn triggers(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, Too
         after: input.page.after,
     };
     let page = hub.run::<BotTriggers>(variables).await?.bot_triggers;
-    let next = if page.page_info.has_next_page {
-        json(&page.page_info.end_cursor)
-    } else {
-        Value::Null
-    };
+    let next = (page.page_info.end_cursor).filter(|_| page.page_info.has_next_page);
     Ok(Value::Object(object([
         ("triggers", json(&page.nodes)),
-        ("nextCursor", next),
+        ("nextCursor", json(&next)),
+    ])))
+}
+
+async fn bot_runs(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
+    let input: RunsInput = parse(arguments)?;
+    let query = runs::Query {
+        bot: find(hub, &input.bot).await.map_err(lookup)?.id,
+        result: input.result,
+        first: input.page.size(),
+        after: input.page.after,
+    };
+    let page = runs::page(hub, query).await?;
+    let next = (page.page_info.end_cursor).filter(|_| page.page_info.has_next_page);
+    Ok(Value::Object(object([
+        ("runs", json(&page.nodes)),
+        ("nextCursor", json(&next)),
     ])))
 }
 

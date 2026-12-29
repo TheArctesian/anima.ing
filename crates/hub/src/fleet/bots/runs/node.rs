@@ -12,13 +12,19 @@ use crate::ids::{BotTriggerId, DeviceId};
 use super::super::{
     Error,
     events::Mark,
-    model::{Bot, Program},
+    model::{Bot, Program, RunReason, RunResult},
     schedule::Start as NodeStart,
-    store::{self, runs as stored},
+    store::{
+        self,
+        active_run::{self, Claim},
+        runs as stored,
+    },
     trail::{self, HUB_CLIENT},
 };
 use super::{
-    Starter, audit, choice, given,
+    Starter, audit, choice,
+    ending::{self, Facts},
+    given,
     reply::{self, Ended},
 };
 use crate::fleet::{
@@ -130,7 +136,13 @@ async fn launch(
         Some(locked) if choice::may_start(&locked) && locked.definition == bot.definition => {}
         _ => return Ok(false),
     }
-    if !stored::claim(&mut tx, (bot.id, launch), Some(device), now).await?
+    let claim = Claim {
+        bot: bot.id,
+        run: launch,
+        trigger,
+        device: Some(device),
+    };
+    if !active_run::claim(&mut tx, claim, now).await?
         || !stored::started(&mut tx, trigger, Some(launch)).await?
     {
         return Ok(false);
@@ -159,7 +171,8 @@ async fn launch(
 
 /// Reads the launch `run` of `bot` on `device`: names its thread on the trigger when the node bound
 /// one, and clears the active run when the launch ended or the work of its thread is over
-/// (THR-265). The call that cleared it posts the reply of a last turn that succeeded (THR-270).
+/// (THR-265), with the result of the last turn (THR-296). The call that cleared it posts the reply
+/// of a last turn that succeeded (THR-270).
 /// Returns whether it ended.
 ///
 /// # Errors
@@ -167,8 +180,8 @@ async fn launch(
 pub(super) async fn settle(
     starter: &Starter,
     bot: &Bot,
-    run: Uuid,
-    device: DeviceId,
+    (run, device): (Uuid, DeviceId),
+    now: DateTime<Utc>,
 ) -> Result<bool, Error> {
     let pool = &starter.running.pool;
     let Ok(account) = remote::operator(&mut *pool.acquire().await?).await else {
@@ -177,7 +190,7 @@ pub(super) async fn settle(
     let receipt = match remote::launch_receipt(pool, account, run).await {
         Ok(receipt) => receipt,
         Err(remote::Error::Refused("LAUNCH_UNKNOWN")) => {
-            return stored::release(pool, bot.id, run).await;
+            return active_run::release(pool, (bot.id, run), RunReason::LaunchUnknown, now).await;
         }
         Err(_) => return Ok(false),
     };
@@ -185,7 +198,7 @@ pub(super) async fn settle(
     let thread = remote::launch_thread(pool, account, run).await?;
     let turn = match thread {
         Some(thread) => {
-            stored::bind_thread(pool, run, thread).await?;
+            active_run::bind_thread(pool, run, thread).await?;
             agent_threads::last_turn(pool, thread, device).await?
         }
         None => None,
@@ -195,8 +208,13 @@ pub(super) async fn settle(
     {
         return Ok(false);
     }
-    let released = stored::release(pool, bot.id, run).await?;
-    let succeeded = turn.as_ref().is_some_and(choice::succeeded);
+    let reason = ending::reason(Facts::NodeEnded {
+        state: receipt.state,
+        cause: receipt.cause,
+        turn: turn.as_ref(),
+    });
+    let released = active_run::release(pool, (bot.id, run), reason, now).await?;
+    let succeeded = reason.result() == RunResult::Succeeded;
     if let (true, true, Some(thread)) = (released, succeeded, thread) {
         let ended = Ended {
             bot: bot.id,

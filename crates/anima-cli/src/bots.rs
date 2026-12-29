@@ -15,6 +15,7 @@ pub mod in_app;
 pub mod read;
 pub mod render;
 pub mod runner;
+pub mod runs;
 pub mod sign_ins;
 pub mod source_files;
 pub mod state;
@@ -33,8 +34,8 @@ pub enum BotCommand {
     Get(read::GetArgs),
     /// What each trigger of one bot did, newest first.
     Triggers(read::TriggersArgs),
-    /// The runs of one bot: the triggers that started one, each with its thread.
-    Runs(read::RunsArgs),
+    /// How each run of one bot ended, newest first, with the active one.
+    Runs(runs::RunsArgs),
     /// Make a bot. It waits until its terms are confirmed.
     Make(definition::MakeArgs),
     /// Change a bot; flags you leave out keep their value. It clears the confirmation.
