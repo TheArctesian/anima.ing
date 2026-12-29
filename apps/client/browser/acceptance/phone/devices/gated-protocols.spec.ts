@@ -78,8 +78,9 @@ async function expectFocusRing(target: Locator) {
     const style = getComputedStyle(el);
     const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
     const nav = document.querySelector('#main-nav')?.getBoundingClientRect();
-    return el.matches(':focus-visible') && style.outlineStyle !== 'none' && ring > 0 && !!nav &&
+    const visible = el.matches(':focus-visible') && style.outlineStyle !== 'none' && ring > 0 && !!nav &&
       rect.top >= ring && rect.bottom + ring <= nav.top && rect.left >= ring && rect.right + ring <= innerWidth;
+    return visible || { rect: rect.toJSON(), ring, navTop: nav?.top, focused: el.matches(':focus-visible') };
   })).toBe(true);
 }
 
@@ -124,6 +125,7 @@ for (const [width, height, userAgent, theme] of [[320, 568, ANDROID, 'dark'], [3
         const readings = page.getByRole('group', { name: 'Latest resource readings' });
         const cpu = readings.getByRole('button', { name: /^CPU:/ });
         await page.getByRole('button', { name: '7 days', exact: true }).press('Tab');
+        await expect(cpu).toBeFocused();
         await expectFocusRing(cpu);
         await expect.poll(() => displayTarget(cpu)).toBe(true);
         await page.screenshot({ path: info.outputPath('hub-cpu.png'), scale: 'css' });
