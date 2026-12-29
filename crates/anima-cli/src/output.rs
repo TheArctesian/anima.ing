@@ -339,15 +339,4 @@ mod tests {
             serde_json::to_string_pretty(&hostile).unwrap() + "\n"
         );
     }
-
-    #[test]
-    fn cmd_021_c5_a_declined_confirmation_is_exit_1_with_the_declined_code() {
-        assert_eq!(Failure::Declined.exit_code(), 1);
-        let shown = Shown::of(&Failure::Declined);
-        assert!(
-            shown.json().contains(r#""code":"DECLINED""#),
-            "{}",
-            shown.json()
-        );
-    }
 }

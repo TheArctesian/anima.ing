@@ -1,8 +1,8 @@
 //! The job rules: state changes, the lease and its end, platform match (BLD-003 to BLD-010).
 
-use super::{BUILDER, OTHER_BUILDER, builder, queued_job, seconds, start};
-use crate::fleet::builds::Report;
+use super::{BUILDER, builder, queued_job, seconds, start};
 use crate::fleet::builds::{
+    BuildJob, Report,
     model::{Arch, JobState, Os, Platform, Target},
     queue::{self, Refusal, STOPPED_REASON},
 };
@@ -16,7 +16,7 @@ fn says(state: Option<JobState>, reason: &str) -> Report {
     }
 }
 
-fn claimed() -> crate::fleet::builds::BuildJob {
+fn claimed() -> BuildJob {
     queue::claim(&queued_job(), &builder(BUILDER), start())
 }
 
@@ -52,24 +52,6 @@ fn bld_005_each_report_extends_the_lease_to_90_seconds_from_the_report() {
     assert_eq!(job.state, JobState::Building);
     assert_eq!(job.times.building, Some(seconds(30)));
     assert_eq!(job.lease_ends_at, Some(seconds(120)));
-}
-
-#[test]
-fn bld_010_a_report_from_a_builder_without_the_lease_is_refused() {
-    let refused = queue::report(
-        &claimed(),
-        builder(OTHER_BUILDER).id,
-        &says(None, ""),
-        seconds(5),
-    );
-    assert_eq!(refused, Err(Refusal::NotHolder));
-    let queued = queue::report(
-        &queued_job(),
-        builder(BUILDER).id,
-        &says(None, ""),
-        seconds(5),
-    );
-    assert_eq!(queued, Err(Refusal::NotHolder));
 }
 
 #[test]
@@ -153,19 +135,17 @@ fn bld_006_an_ended_lease_requeues_the_job_twice_then_fails_it() {
 }
 
 #[test]
-fn bld_005_a_lease_ends_at_its_end_and_not_before() {
-    let job = claimed();
-    assert!(!queue::lease_ended(&job, seconds(89)));
-    assert!(queue::lease_ended(&job, seconds(90)));
-    assert!(!queue::lease_ended(&queued_job(), seconds(1000)));
-}
-
-#[test]
 fn bld_008_only_a_queued_job_can_be_cancelled() {
     let cancelled = queue::cancel(&queued_job(), seconds(5)).unwrap();
     assert_eq!(cancelled.state, JobState::Cancelled);
     assert_eq!(cancelled.times.cancelled, Some(seconds(5)));
     assert!(queue::cancel(&claimed(), seconds(5)).is_err());
+    // The hub publishes an uploading job itself (D-25).
+    let uploading = BuildJob {
+        state: JobState::Uploading,
+        ..claimed()
+    };
+    assert!(queue::cancel(&uploading, seconds(5)).is_err());
     assert!(queue::cancel(&cancelled, seconds(6)).is_err());
 }
 

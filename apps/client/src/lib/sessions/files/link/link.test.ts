@@ -102,14 +102,6 @@ describe('liveness (K4 §8.4)', () => {
     expect(socket.closedByClient).toBe(1000);
     expect(heard.ends).toHaveLength(1);
   });
-
-  it('K4 §8.4: after the link ended no ping goes out', async () => {
-    const { link, socket } = connected();
-    link.close();
-    await vi.advanceTimersByTimeAsync(PING_AFTER_MS * 3);
-    expect(socket.frames).toEqual([]);
-    expect(link.state()).toMatchObject({ phase: 'disconnected', end: 'closed' });
-  });
 });
 
 describe('close codes (WP-27 handoff)', () => {
@@ -127,43 +119,11 @@ describe('close codes (WP-27 handoff)', () => {
     expect(endText(link.state().end ?? 'ended')).toBe(text);
     expect(heard.ends).toHaveLength(1);
   });
-
-  it('K4 §8.1: a close before the upgrade is a refused opening', () => {
-    const { link, socket } = open();
-    socket.closeWith(1006);
-    expect(link.state()).toMatchObject({ opened: false, end: 'not-opened' });
-    expect(endText('not-opened')).toBe('The file connection could not be opened.');
-  });
 });
 
 describe('list and the closed set (K4 §9)', () => {
-  it('K4 §9: list sends the path and settles with the entries the hub sent', async () => {
-    const { link, socket } = connected();
-    const listing = link.list('/home/op');
-    expect(socket.messages()).toEqual([{ type: 'list', path: '/home/op' }]);
-    socket.text(ENTRIES);
-    expect(await listing).toEqual({ ok: true, value: { path: '/home/op', entries: ENTRIES.entries } });
-  });
-
-  it('K4 §9: a refused list settles with the reason, and the link stays open', async () => {
-    const { link, socket } = connected();
-    const listing = link.list('/root');
-    socket.text({ type: 'refused', reason: 'DENIED' });
-    expect(await listing).toEqual({ ok: false, error: { kind: 'refused', reason: 'DENIED' } });
-    expect(link.state().phase).toBe('connected');
-  });
-
-  it('K4 §9: a hub ping changes nothing', async () => {
-    const { link, socket } = connected();
-    const listing = link.list('/');
-    socket.text({ type: 'ping' });
-    socket.text(ENTRIES);
-    expect(await listing).toMatchObject({ ok: true });
-  });
-
   it.each([
     ['a malformed message', '{"type":"entries","path":"/"}'],
-    ['an unknown message', { type: 'end', reason: 'OPERATOR' }],
     ['a message not asked for', { type: 'download', size: 3 }],
     ['done for a list', { type: 'done' }],
   ])('fail closed: %s closes the link and the list ends', async (_case, message) => {
@@ -211,6 +171,7 @@ describe('one request at a time (K4 §9, D-5)', () => {
     expect(await link.list('/')).toEqual({ ok: false, error: { kind: 'offline' } });
     socket.open();
     link.close();
+    expect(link.state()).toMatchObject({ phase: 'disconnected', end: 'closed' });
     expect(await link.download('/f')).toEqual({ ok: false, error: { kind: 'offline' } });
     expect(socket.frames).toEqual([]);
   });

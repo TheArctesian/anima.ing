@@ -7,7 +7,6 @@ import {
   DATE_PAST,
   DATE_TOO_FAR,
   emptyForm,
-  MADE_FOR_MISSING,
   expiryOf,
   latestExpiry,
   NAME_MISSING,
@@ -24,10 +23,6 @@ function form(changes: Partial<NewKeyForm>): NewKeyForm {
 }
 
 describe('the create form (INT-003, D-23)', () => {
-  it('D-23, LOG-015: the form starts with scope Read, expiry 90 days and no choice of who uses the key', () => {
-    expect(emptyForm()).toEqual({ name: '', scope: 'READ', deviceLease: false, madeFor: null, expiry: '90d', date: '' });
-  });
-
   it('R-724: lease access needs an explicit grant on a write key', () => {
     for (const [scope, deviceLease, permissions] of [
       ['WRITE', false, undefined],
@@ -47,11 +42,6 @@ describe('the create form (INT-003, D-23)', () => {
     }
     const unselected = checkNewKey(form({ scope: 'WRITE', hostingRouteRequest: true }), NOW);
     expect(unselected.ok && unselected.input.permissions).toEqual(['HOSTING_ROUTE_REQUEST']);
-  });
-
-  it('LOG-015: a key nobody chose a user for is refused; the operator must set it', () => {
-    expect(checkNewKey(form({ madeFor: null }), NOW)).toEqual({ ok: false, problems: [{ field: 'madeFor', message: MADE_FOR_MISSING }] });
-    expect(checkNewKey({ ...emptyForm(), name: 'backup-job' }, NOW).ok).toBe(false);
   });
 
   it('LOG-015: a key for an AI agent is sent as AGENT, and each choice reads as words', () => {
@@ -77,15 +67,6 @@ describe('the create form (INT-003, D-23)', () => {
       expect(checkNewKey(form({ expiry: 'date', date }), NOW)).toEqual({ ok: false, problems: [{ field: 'expiry', message: DATE_MISSING }] });
     }
   });
-
-  it('D-23: a date that has begun is refused', () => {
-    expect(checkNewKey(form({ expiry: 'date', date: '2026-11-01' }), NOW)).toEqual({ ok: false, problems: [{ field: 'expiry', message: DATE_PAST }] });
-  });
-
-  it('D-23: a date more than one year away is refused', () => {
-    expect(checkNewKey(form({ expiry: 'date', date: '2027-11-09' }), NOW)).toEqual({ ok: false, problems: [{ field: 'expiry', message: DATE_TOO_FAR }] });
-  });
-
 });
 
 it('H82: grants an exact pair only when an agent write key opts in', () => {

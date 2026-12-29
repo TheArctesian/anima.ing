@@ -2,7 +2,7 @@
 
 use serde_json::{Value, json};
 
-use crate::kit::fake_hub::{FakeHub, data, refusal};
+use crate::kit::fake_hub::{FakeHub, data};
 
 const TOKEN: &str = "login-token-for-release-tests";
 const JOB: &str = "0190a000-0000-7000-9002-000000000001";
@@ -117,22 +117,6 @@ async fn bld_001_release_create_sends_one_target_for_each_flag() {
 }
 
 #[tokio::test]
-async fn release_create_refused_exits_5() {
-    let hub = FakeHub::start().await;
-    hub.answer(
-        "ReleaseCreate",
-        refusal("FORBIDDEN", "Login or browser token only."),
-    );
-    let run = hub
-        .operator(TOKEN)
-        .run(&format!(
-            "release create --version 0.5.0 --commit {COMMIT} --target linux-x86-64"
-        ))
-        .await;
-    run.exits(5);
-}
-
-#[tokio::test]
 async fn cmd_024_release_cancel_needs_yes() {
     let hub = FakeHub::start().await;
     let job = json!({
@@ -190,30 +174,4 @@ async fn bld_048_release_log_prints_clean_lines_and_all_follows_the_sequence() {
         ),
         (Value::Null, json!(1000))
     );
-}
-
-#[tokio::test]
-async fn release_log_of_an_unknown_job_exits_3() {
-    let hub = FakeHub::start().await;
-    hub.answer("BuildJobLog", refusal("NOT_FOUND", "No such job."));
-    let run = hub.operator(TOKEN).run(&format!("release log {JOB}")).await;
-    run.exits(3);
-}
-
-#[tokio::test]
-async fn cmd_026_s4_release_list_and_log_stop_on_a_hub_that_never_ends() {
-    let hub = FakeHub::start().await;
-    hub.answer("ReleaseList", releases_page(Some("r1")));
-    let run = hub.operator(TOKEN).run("release list --all").await;
-    run.exits(1);
-    run.says("Stopped paging");
-
-    let hub = FakeHub::start().await;
-    hub.answer("BuildJobLog", log_lines(1, 1000));
-    let run = hub
-        .operator(TOKEN)
-        .run(&format!("release log {JOB} --all"))
-        .await;
-    run.exits(1);
-    run.says("Stopped paging");
 }

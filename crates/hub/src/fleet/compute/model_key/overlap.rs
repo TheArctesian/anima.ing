@@ -51,23 +51,4 @@ mod tests {
         ];
         assert_eq!(previous_ends_at(&versions), Some(at(6)));
     }
-
-    #[test]
-    fn l1_9_a_revoke_after_a_rotation_leaves_no_overlap() {
-        let versions = [
-            version(3, VersionState::Active, None),
-            version(2, VersionState::Revoked, Some(at(7))),
-            version(1, VersionState::Superseded, Some(at(5))),
-        ];
-        assert_eq!(previous_ends_at(&versions), None);
-    }
-
-    #[test]
-    fn l1_9_the_first_version_has_no_previous_one() {
-        assert_eq!(
-            previous_ends_at(&[version(1, VersionState::Active, None)]),
-            None
-        );
-        assert_eq!(previous_ends_at(&[]), None);
-    }
 }

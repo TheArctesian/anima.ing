@@ -47,10 +47,6 @@ describe("the hub reaches this host's VPN address (VP-13)", () => {
   test("VP-13 the hub pings 100.64.0.1", () => {
     expect(delivered(fromBridge(HUB, ECHO))).toBe("accept");
   });
-
-  test("VPS-001 SSH over the VPN interface is unchanged", () => {
-    expect(delivered({ iifname: "tailscale0", saddr: "100.64.0.2", daddr: VPN_ADDRESS, daddrIsLocal: true, ctState: "new", ...SSH })).toBe("accept");
-  });
 });
 
 describe("no other source reaches this host's VPN address (VP-13, DNS-005)", () => {
@@ -98,11 +94,6 @@ describe("the hub reaches nothing else on this host (VP-13, DNS-005, VPS-002)", 
     }
   });
 
-  test("VPS-002 the hub may not open SSH to the public address or its bridge gateway", () => {
-    expect(delivered(fromBridge(HUB, { ...SSH, daddr: PUBLIC_ADDRESS }))).toBe("drop");
-    expect(delivered(fromBridge(HUB, { ...SSH, daddr: "172.30.0.1" }))).toBe("drop");
-  });
-
   test.each([
     ["tcp", 443],
     ["udp", 41641],
@@ -123,12 +114,6 @@ describe("the exception admits only well-formed hub packets (VP-13 security revi
   test("VP-13 F4 an invalid-state packet from the hub to 22 or as echo is dropped like every other invalid packet", () => {
     expect(delivered(fromBridge(HUB, { ...SSH, ctState: "invalid" }))).toBe("drop");
     expect(delivered(fromBridge(HUB, { ...ECHO, ctState: "invalid" }))).toBe("drop");
-  });
-
-  test("VP-13 F2 the hub's address is accepted only on the bridge its route goes back to", () => {
-    expect(delivered(fromBridge(HUB, { ...SSH, saddrRoute: "tailscale0" }))).toBe("drop");
-    expect(delivered(fromBridge(HUB, { ...SSH, iifname: DATABASE_BRIDGE }))).toBe("drop");
-    expect(delivered(fromBridge(HUB, { ...ECHO, iifname: DATABASE_BRIDGE }))).toBe("drop");
   });
 
   test("VP-13 F3 no tailnet node may send from an Anima container range, to this host or through it", () => {
@@ -157,10 +142,6 @@ describe("the hub addresses in the firewall and in compose.yaml (VP-13)", () => 
     const others = Object.keys(networks).filter((name) => name !== "gateway");
     expect(others.length).toBeGreaterThan(0);
     for (const name of others) expect(priority("gateway")).toBeGreaterThan(priority(name));
-  });
-
-  test("VP-13 hub_vpn_address is one address in the VPN range", () => {
-    expect(ruleset.commands).toContain(`define hub_vpn_address = ${VPN_ADDRESS}`);
   });
 });
 

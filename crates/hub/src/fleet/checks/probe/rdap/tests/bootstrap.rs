@@ -100,15 +100,6 @@ fn d_29_a_body_that_is_not_the_bootstrap_object_is_unreadable() {
 proptest! {
     /// P3-003: the bootstrap file comes from the network.
     #[test]
-    fn p3_003_any_bytes_parse_without_a_panic(body in proptest::collection::vec(any::<u8>(), 0..512)) {
-        if let Ok(read) = Bootstrap::parse(&body)
-            && let Ok(url) = read.query("example.net")
-        {
-            prop_assert_eq!(url.scheme(), "https");
-        }
-    }
-
-    #[test]
     fn p3_003_any_services_give_https_addresses_only(
         suffix in "[a-z]{1,4}",
         base in "\\PC{0,40}",

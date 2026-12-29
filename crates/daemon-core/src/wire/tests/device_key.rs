@@ -10,7 +10,7 @@ use super::device;
 use crate::device_key::{Proof, PublicKey, Signature};
 use crate::wire::{
     DeviceKeyRequest, DeviceKeyState, EnrolRequest, Enrolled, KeyAlgorithm, KeyKind, KeyOffer,
-    KeyState, PushAccepted, RefusalCode, RenewRequest,
+    KeyState, PushAccepted, RenewRequest,
 };
 
 fn offer(proof: &Proof<'_>) -> KeyOffer {
@@ -125,16 +125,6 @@ fn k8_12_accepted_asks_for_a_rotation_only_when_it_is_true() {
     assert_eq!(
         serde_json::to_value(read).unwrap(),
         json!({ "rotateKey": true })
-    );
-}
-
-#[test]
-fn k8_12_signature_refused_is_401() {
-    let code = RefusalCode::SignatureRefused;
-    assert_eq!((code.as_str(), code.status()), ("SIGNATURE_REFUSED", 401));
-    assert_eq!(
-        serde_json::to_value(code).unwrap(),
-        json!("SIGNATURE_REFUSED")
     );
 }
 

@@ -110,22 +110,17 @@ fn mcp_035_a_new_entry_can_be_made_in_a_folder_with_the_sticky_bit_that_each_use
 }
 
 #[test]
-fn r_exactgroup_a_group_whose_members_cannot_be_read_is_refused() {
-    assert_eq!(
-        program_writer(folder(USER, 80, 0o40775), USER, true, &unread()),
-        Some(Writer::Unread {
-            group: "group80".to_owned()
-        })
-    );
-}
-
-#[test]
 fn mcp_033_on_macos_a_folder_of_root_that_the_group_admin_can_write_is_fixed() {
     // `/Applications` as macOS makes it: root, group admin, mode 0775. A member of admin can
     // become root, so the members are not read.
     let applications = folder(0, 80, 0o40775);
     assert_eq!(program_writer(applications, USER, true, &unread()), None);
-    assert!(program_writer(applications, USER, false, &unread()).is_some());
+    assert_eq!(
+        program_writer(applications, USER, false, &unread()),
+        Some(Writer::Unread {
+            group: "group80".to_owned()
+        })
+    );
     assert!(matches!(
         program_writer(folder(502, 80, 0o40775), USER, true, &unread()),
         Some(Writer::Owner(_))

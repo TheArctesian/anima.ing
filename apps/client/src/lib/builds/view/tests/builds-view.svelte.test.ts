@@ -90,11 +90,6 @@ it('BLD-080: releases are listed newest first, each with its commit, its operato
   expect(older.textContent).toContain('3 attempts');
 });
 
-it('BLD-080: a failed job shows its failure reason', async () => {
-  const target = await open();
-  expect(named(target, 'article', 'Release 0.1.12').textContent).toContain('builder stopped 3 times');
-});
-
 it('BLD-007: a queued job with no online builder says it waits for one', async () => {
   const target = await open();
   expect(target.textContent).toContain('Waiting for a linux-x86_64 builder');

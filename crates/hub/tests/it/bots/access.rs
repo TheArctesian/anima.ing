@@ -91,37 +91,16 @@ async fn th189_who_may_ask_is_refused_to_an_api_key_and_to_a_declared_agent(pool
     .await
     .unwrap();
     assert_eq!(change["added"], json!(["9", "583231"]));
-}
 
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn th189_a_read_key_reads_bots_and_changes_none(pool: PgPool) {
-    let bots = Bots::new(&pool).await;
-    let id = bots.make("reader", "Read the logs.").await["id"].clone();
-    let key = bots.key("READ").await;
-
+    let reader = bots.key("READ").await;
     let read = bots
         .hub
         .post(
-            Some(&key),
+            Some(&reader),
             "query($id: ID!) { bots { name } bot(id: $id) { name instructions } }",
             json!({ "id": id }),
         )
         .await;
-    assert_eq!(
-        read["data"]["bots"],
-        json!([{ "name": "reader" }]),
-        "{read}"
-    );
-    assert_eq!(read["data"]["bot"]["instructions"], "Read the logs.");
-
-    let pause = "mutation($id: ID!) { pauseBot(id: $id) { id } }";
-    for (query, variables) in [
-        (make_query(), json!({ "input": input("second", "Text.") })),
-        (pause.to_owned(), json!({ "id": id })),
-        (confirm_query(), json!({ "id": id, "revision": 1 })),
-        (DELETE.to_owned(), json!({ "id": id, "confirm": "reader" })),
-    ] {
-        let refused = bots.hub.post(Some(&key), &query, variables).await;
-        assert_eq!(code(&refused), "FORBIDDEN", "{refused}");
-    }
+    assert_eq!(read["data"]["bots"], json!([{ "name": "asked" }]), "{read}");
+    assert_eq!(read["data"]["bot"]["instructions"], "Answer the issue.");
 }

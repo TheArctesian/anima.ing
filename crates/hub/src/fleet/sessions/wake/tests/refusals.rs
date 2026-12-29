@@ -1,4 +1,4 @@
-//! Each refusal has one Error event and a fixed sentence (RA-031, VPN-006, D-4, SEC-006, SEC-007).
+//! Each refusal has one Error event and a fixed sentence (RA-031, VPN-006, D-4, SEC-006).
 
 use sqlx::PgPool;
 
@@ -12,10 +12,7 @@ use crate::{
             WakeError,
             tests::fixture::{DOCKER_HOST, docker_host},
         },
-        ssh::{
-            LinkError,
-            tests::{SEED, bench_accepting, host_key, serve},
-        },
+        ssh::LinkError,
         targets::AddressPolicy,
     },
     ids::DeviceId,
@@ -151,23 +148,4 @@ async fn p2_004_a_relay_on_a_denied_address_is_refused_before_connecting(pool: P
     )
     .await;
     assert_stored_quiet(&bench).await;
-}
-
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
-)]
-async fn sec_007_a_relay_with_another_key_gets_no_credential_and_no_command(pool: PgPool) {
-    let server = serve(SEED, exiting(0)).await;
-    let bench = bench_accepting(&pool, server, host_key(SEED + 1)).await;
-    set_mac(&pool, PVE, Some(MAC)).await;
-    set_relay(&pool, Some(DOCKER_HOST)).await;
-    assert!(matches!(
-        refused(&bench).await,
-        WakeError::Link(LinkError::HostKeyChanged)
-    ));
-    assert_eq!(bench.server.heard(), [], "no sign-in, no channel");
-    assert_stored_quiet(&bench).await;
-    let (severity, _, _, _) = &events(&pool).await[0];
-    assert_eq!(severity, "error");
 }

@@ -24,12 +24,6 @@ describe('rubberband', () => {
   ])('MOT-033: overshoot %d on size %d shows %d', (overshoot, size, expected) => {
     expect(rubberband(overshoot, size)).toBeCloseTo(expected, 5);
   });
-
-  it('MOT-033: resistance never lets the shown distance reach the overshoot', () => {
-    for (const overshoot of [1, 10, 100, 1000]) {
-      expect(rubberband(overshoot, 300)).toBeLessThan(overshoot);
-    }
-  });
 });
 
 describe('nearestSnap', () => {

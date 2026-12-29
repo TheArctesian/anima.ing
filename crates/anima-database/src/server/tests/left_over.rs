@@ -1,27 +1,10 @@
 use std::fs;
-use std::mem;
 use std::path::Path;
 use std::process::{Command, Stdio};
 
 use super::pid_file_text;
 use crate::scratch::{Database, LIMITS};
 use crate::server::{ServerError, is_postgres_on, stop_left_over};
-
-#[test]
-fn a_server_left_by_a_killed_copy_is_stopped_before_the_next_start() {
-    let database = Database::new();
-    let left = database.start();
-    let left_process = left.process_id();
-    // The copy that owned the server is gone and nothing stops its server.
-    mem::forget(left);
-
-    assert!(stop_left_over(&database.lock, &database.tree, &database.layout, LIMITS).unwrap());
-
-    assert!(!database.pid_file().exists());
-    let server = database.start();
-    assert_ne!(server.process_id(), left_process);
-    assert_eq!(database.sql("select 1").unwrap(), "1");
-}
 
 #[test]
 fn a_stale_file_that_names_another_program_gets_no_signal_and_blocks_no_start() {

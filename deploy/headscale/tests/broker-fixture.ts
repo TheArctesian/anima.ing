@@ -4,7 +4,7 @@ import { policyView } from '../broker/verbs.ts';
 import { policy } from './policy-fixture.ts';
 
 export const NOW = new Date('2026-11-10T00:00:00Z');
-export const DAY_MS = 86_400_000;
+const DAY_MS = 86_400_000;
 export const inDays = (days: number, from: Date = NOW): Date => new Date(from.getTime() + days * DAY_MS);
 
 export const view = policyView(policy);

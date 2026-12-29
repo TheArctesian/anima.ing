@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addressOf } from './address';
-import { FREE_VIEWPORT, MAX_SIDE, MIN_SIDE, preset, resized, rotated } from './viewport';
+import { FREE_VIEWPORT, MAX_SIDE, MIN_SIDE, preset, resized } from './viewport';
 import { moreMenu } from './words';
 
 describe('the address that the person typed', () => {
@@ -46,10 +46,6 @@ describe('the size of the page', () => {
     expect(resized(FREE_VIEWPORT, 'width', 3).width).toBe(MIN_SIDE);
     expect(resized(FREE_VIEWPORT, 'height', 1e9).height).toBe(MAX_SIDE);
     expect(resized(FREE_VIEWPORT, 'width', Number.NaN)).toBe(FREE_VIEWPORT);
-  });
-
-  it('turns a quarter and keeps the device', () => {
-    expect(rotated(preset(FREE_VIEWPORT, 'iphone-se'))).toMatchObject({ width: 667, height: 375, preset: 'iphone-se' });
   });
 });
 

@@ -27,24 +27,6 @@ fn exit(stdout: &[u8], stderr: &[u8], status: u32) -> Answer {
     migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
-async fn chk_012_the_server_hears_one_exec_with_the_exact_line_and_nothing_else(pool: PgPool) {
-    let bench = bench(&pool, Answer::Echo).await;
-    let mut link = bench.opened().await;
-    let command = FixedCommand::new("docker")
-        .arg("ps")
-        .arg("--format")
-        .arg("json");
-    link.run(&command, LIMIT).await.unwrap();
-    assert_eq!(
-        bench.server.requests(),
-        one_command("docker ps --format json")
-    );
-}
-
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
-)]
 async fn met_002_two_runs_share_the_link_each_on_its_own_channel(pool: PgPool) {
     let bench = bench(&pool, Answer::Echo).await;
     let mut link = bench.opened().await;

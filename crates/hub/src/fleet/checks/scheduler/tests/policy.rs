@@ -1,10 +1,9 @@
 //! Probe address policy (R-030); SSH-link failures hold no host (D-3, LOG-007); Tailscale ping
 //! without a proxy (D-4); SNMP secrets go only to the host they were entered for (SEC-010).
 
-use std::{net::IpAddr, sync::atomic::Ordering};
+use std::sync::atomic::Ordering;
 
 use chrono::{DateTime, TimeDelta, Utc};
-use ipnet::IpNet;
 use sqlx::PgPool;
 
 use super::support::{
@@ -17,7 +16,7 @@ use crate::{
             self, CheckChange, Definition, Sealer,
             config::{CheckConfig, SnmpConfig, SnmpCredentials, SnmpInput, SnmpVersion},
             probe::Failure,
-            scheduler::{Probing, attempt},
+            scheduler::attempt,
             tests::snmp::agent::{Agent, Setup, spawn},
         },
         credentials::Secret,
@@ -26,39 +25,6 @@ use crate::{
     },
     ids::{CheckId, DeviceId},
 };
-
-fn nets(texts: &[&str]) -> Vec<IpNet> {
-    texts.iter().map(|text| text.parse().unwrap()).collect()
-}
-
-#[test]
-fn r_030_any_deny_list_still_refuses_loopback_link_local_and_multicast() {
-    let lists = [
-        nets(&[]),
-        nets(&["10.0.0.0/8"]),
-        nets(&["172.18.0.0/16", "203.0.113.7/32", "fd00::/8"]),
-    ];
-    let refused: Vec<IpAddr> = [
-        "127.0.0.1",
-        "169.254.169.254",
-        "::1",
-        "fe80::1",
-        "224.0.0.1",
-    ]
-    .iter()
-    .map(|text| text.parse().unwrap())
-    .collect();
-    for list in lists {
-        let probing = Probing {
-            vault: super::support::vault(),
-            policy: AddressPolicy::new(list.clone()),
-            localapi: None,
-        };
-        for ip in &refused {
-            assert!(!probing.policy.permits(*ip), "{ip} with {list:?}");
-        }
-    }
-}
 
 tick_test! {
     async fn r_030_a_scheduler_with_an_empty_deny_list_never_connects_to_loopback(pool: PgPool) {

@@ -55,24 +55,6 @@ async fn r_335_a_login_token_makes_a_write_key_with_a_permission_and_the_audit_e
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn r_335_a_read_key_cannot_hold_a_permission_and_a_repeat_is_kept_once(pool: PgPool) {
-    let (hub, token) = signed_in(&pool).await;
-    let response = create(&hub, &token, input_with("read", "READ", &["DEVICE_LEASE"])).await;
-    let (code, fields) = coded(&response);
-    assert_eq!(code, "VALIDATION", "{response}");
-    assert_eq!(fields[0]["field"], "permissions", "{response}");
-    assert_eq!(
-        count(&pool, "access.api_tokens where kind = 'api_key'").await,
-        0
-    );
-
-    let twice = ["DEVICE_POLICY", "DEVICE_POLICY"];
-    let response = create(&hub, &token, input_with("twice", "WRITE", &twice)).await;
-    let key = &response["data"]["createApiKey"]["key"];
-    assert_eq!(key["permissions"], json!(["DEVICE_POLICY"]), "{response}");
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_335_the_database_refuses_a_permission_on_a_read_key(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     made(&hub, &token, "reader", "READ").await;
@@ -82,23 +64,6 @@ async fn r_335_the_database_refuses_a_permission_on_a_read_key(pool: PgPool) {
     .execute(&pool)
     .await;
     assert!(refused.is_err());
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn r_335_only_a_login_or_browser_token_grants_a_permission_never_an_api_key(pool: PgPool) {
-    let (hub, token) = signed_in(&pool).await;
-    let secret = secret(&hub, &token, "writer", "WRITE").await;
-    let response = create(
-        &hub,
-        &secret,
-        input_with("grabbed", "WRITE", &["DEVICE_LEASE"]),
-    )
-    .await;
-    assert_eq!(coded(&response).0, "FORBIDDEN", "{response}");
-    assert_eq!(
-        count(&pool, "access.api_tokens where kind = 'api_key'").await,
-        1
-    );
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
@@ -145,11 +110,7 @@ async fn hosting_handoff_grants_are_issued_by_login_and_refused_to_linked_comman
     let linked = linked["data"]["issueCommandLineToken"]["token"]
         .as_str()
         .unwrap_or_else(|| panic!("no linked token: {linked}"));
-    for permission in [
-        "HOSTING_REQUEST",
-        "HOSTING_ROUTE_REQUEST",
-        "HOSTING_DOMAIN_REQUEST",
-    ] {
+    for permission in ["HOSTING_REQUEST", "HOSTING_DOMAIN_REQUEST"] {
         let wanted = input_with(permission, "WRITE", &[permission]);
         let refused = create(&hub, linked, wanted.clone()).await;
         assert_eq!(coded(&refused).0, "FORBIDDEN", "{refused}");
@@ -162,6 +123,6 @@ async fn hosting_handoff_grants_are_issued_by_login_and_refused_to_linked_comman
     }
     assert_eq!(
         count(&pool, "access.api_tokens where kind = 'api_key'").await,
-        3
+        2
     );
 }

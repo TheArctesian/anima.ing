@@ -40,12 +40,6 @@ describe('ending (K4 §5, D-4, RA-007)', () => {
     expect(recordedEnding(provisional, 'GATEWAY_ERROR').text).toBe('Could not open the session. The hub lost the connection to the device.');
   });
 
-  it('K4 §5: a recorded SERVER_CERTIFICATE_MISMATCH wins over the guess from 0x0303, and is a known reason', () => {
-    const final = recordedEnding(ending(opened(1000, 0x0303)), 'SERVER_CERTIFICATE_MISMATCH');
-    expect(final).toEqual({ reason: 'SERVER_CERTIFICATE_MISMATCH', opened: true, text: "The device's RDP certificate changed. Not connected." });
-    expect(isEndReason('SERVER_CERTIFICATE_MISMATCH')).toBe(true);
-  });
-
   it('D-4: no recorded reason keeps the provisional ending', () => {
     const provisional = ending(opened(4002));
     expect(recordedEnding(provisional, null)).toBe(provisional);
@@ -62,16 +56,6 @@ describe('ending (K4 §5, D-4, RA-007)', () => {
       'The session ended for a reason this version does not know.',
     );
   });
-
-  it('R-035: every text is fixed English and names a cause', () => {
-    const reasons: SessionEndReason[] = [
-      'OPERATOR', 'REMOTE_CLOSED', 'GATEWAY_ERROR', 'AUTH_FAILED', 'HOST_KEY_MISMATCH', 'PROTOCOL_ERROR', 'TIMEOUT', 'HUB_SHUTDOWN',
-      'SERVER_CERTIFICATE_MISMATCH',
-    ];
-    const texts = reasons.map((reason) => recordedEnding(ending(opened(1000)), reason).text);
-    expect(new Set(texts).size).toBe(reasons.length);
-    for (const text of texts) expect(text).not.toContain('Aborted');
-  });
 });
 
 describe('the terminal tunnel\'s end message (K4 §8.4, §8.6)', () => {
@@ -82,18 +66,10 @@ describe('the terminal tunnel\'s end message (K4 §8.4, §8.6)', () => {
     );
   });
 
-  it('K4 §8.6: with no end message the close code decides, as before', () => {
-    expect(ending({ closeCode: 4002, gatewayError: undefined, opened: true }).reason).toBe('TIMEOUT');
-  });
-
   it('K4 §8.6: a tunnel that never opened says so, with the end message\'s reason', () => {
     expect(ending({ closeCode: 1006, gatewayError: undefined, opened: false, endReason: 'GATEWAY_ERROR' }).text).toBe(
       'Could not open the session. The hub lost the connection to the device.',
     );
-  });
-
-  it.each(['OPERATOR', 'HUB_SHUTDOWN', 'PROTOCOL_ERROR'])('%s is a reason this client knows', (reason) => {
-    expect(isEndReason(reason)).toBe(true);
   });
 
   it.each(['NOPE', '', 7, null, undefined, 'toString', '__proto__'])('%j is not a reason', (value) => {

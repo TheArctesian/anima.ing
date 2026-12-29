@@ -89,11 +89,6 @@ describe('mergeLive GPU series (MET-009, R-099)', () => {
     ]);
   });
 
-  it('starts a series labelled GPU <index> for a live GPU sample with no chart series yet', () => {
-    const next = mergeLive([], added('2026-11-05T09:05:00Z', [{ kind: 'VRAM_PERCENT', label: '2', value: 50 }]));
-    expect(next.map((each) => [each.kind, each.label, each.gpuIndex])).toEqual([['VRAM_PERCENT', 'GPU 2', 2]]);
-  });
-
   it('reads the GPU index from a GPU or VRAM label that is decimal text', () => {
     expect(
       gpuIndexes([

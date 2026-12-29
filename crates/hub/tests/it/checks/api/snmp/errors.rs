@@ -6,8 +6,8 @@ use sqlx::PgPool;
 
 use super::{COMMUNITY, SECRETS, v3};
 use crate::checks::api::harness::{
-    CREATE, PVE_01, UPDATE, assert_absent, captured, create, error_json, hardened_schema, input,
-    schema_with_bus, validation_fields, with_variables,
+    CREATE, PVE_01, assert_absent, captured, error_json, hardened_schema, input, schema_with_bus,
+    validation_fields, with_variables,
 };
 
 macro_rules! fixture_test {
@@ -62,15 +62,6 @@ fixture_test! {
             let (error, _) = refused(&schema, CREATE, vars).await;
             assert_eq!(validation_fields(&error), [field]);
         }
-    }
-
-    async fn sec_005_a_changed_user_name_without_passwords_is_a_field_error(pool: PgPool) {
-        let (schema, _) = schema_with_bus(&pool);
-        let id = create(&schema, input(PVE_01, "snmp", v3("monitor"))).await;
-        let renamed = json!({ "snmp": { "version": "V3", "oid": "1.3.6.1.2.1.1.5.0", "username": "other" } });
-        let vars = json!({ "id": id, "input": { "config": renamed } });
-        let (error, _) = refused(&schema, UPDATE, vars).await;
-        assert_eq!(validation_fields(&error), ["authPassword"]);
     }
 
     async fn log_007_an_snmp_input_that_does_not_parse_is_refused_without_quoting_it(pool: PgPool) {

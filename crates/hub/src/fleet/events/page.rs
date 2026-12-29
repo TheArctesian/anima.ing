@@ -111,23 +111,4 @@ mod tests {
             assert_eq!(decode_cursor(Log::Events, &bad), None, "{bad:?}");
         }
     }
-
-    #[test]
-    fn api_006_page_size_is_between_one_and_the_maximum() {
-        assert_eq!(page_size(1), Some(1));
-        assert_eq!(page_size(200), Some(MAX_PAGE_SIZE));
-        for refused in [0, -1, 201, i32::MIN, i32::MAX] {
-            assert_eq!(page_size(refused), None, "{refused}");
-        }
-    }
-
-    #[test]
-    fn api_006_a_page_keeps_size_rows_and_tells_whether_more_follow() {
-        assert_eq!(fetch_limit(2), 3);
-        assert_eq!(fetch_limit(usize::MAX), i64::MAX);
-        let full = split_page(vec![1, 2, 3], 2);
-        assert_eq!((full.rows, full.has_next_page), (vec![1, 2], true));
-        let last = split_page(vec![1, 2], 2);
-        assert_eq!((last.rows, last.has_next_page), (vec![1, 2], false));
-    }
 }

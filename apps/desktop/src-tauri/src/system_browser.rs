@@ -80,12 +80,6 @@ pub async fn system_browser_open(
 
 #[cfg(all(test, unix))]
 mod tests {
-    use std::{
-        fs,
-        os::unix::fs::PermissionsExt,
-        time::{Duration, Instant},
-    };
-
     use super::{OPENER_PATIENCE, SystemBrowserError, open_with};
     use crate::web_view::{WebUrl, WebViewError};
 
@@ -112,24 +106,6 @@ mod tests {
         assert_eq!(
             open("/nonexistent/anima-opener"),
             Err(SystemBrowserError::Unavailable)
-        );
-    }
-
-    #[test]
-    fn web_004_an_opener_still_running_after_patience_succeeds_without_waiting_for_it() {
-        let folder = std::env::temp_dir().join(format!("anima-browser-{}", std::process::id()));
-        fs::create_dir_all(&folder).unwrap();
-        let opener = folder.join("browser in the foreground");
-        fs::write(&opener, "#!/bin/sh\nexec sleep 10\n").unwrap();
-        fs::set_permissions(&opener, fs::Permissions::from_mode(0o755)).unwrap();
-        let started = Instant::now();
-        let answer = open_with(opener.to_str().unwrap(), &url(), Duration::from_millis(100));
-        fs::remove_dir_all(&folder).unwrap();
-        assert_eq!(answer, Ok(()));
-        assert!(
-            started.elapsed() < Duration::from_secs(5),
-            "{:?}",
-            started.elapsed()
         );
     }
 

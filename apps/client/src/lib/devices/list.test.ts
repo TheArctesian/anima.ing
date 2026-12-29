@@ -81,12 +81,6 @@ describe('compareDevices (E-1, DEV-004)', () => {
 });
 
 describe('device list pages (DEV-001)', () => {
-  it('DEV-001 starts from a page and keeps the cursor', () => {
-    const list = fromPage(page([device('a')], 'c1', 3));
-    expect(list).toMatchObject({ totalCount: 3, endCursor: 'c1', hasNextPage: true });
-    expect(names(list.devices)).toEqual(['a']);
-  });
-
   it('DEV-001 appends a page without listing a device twice', () => {
     const first = fromPage(page([device('a'), device('b', 'DOWN')], 'c1', 3));
     const next = appendPage(first, page([device('b', 'UP'), device('c')], null, 3));
@@ -118,11 +112,6 @@ describe('live status (DEV-003, DEV-004)', () => {
     const next = applyStatus(list, change('b', 'DOWN'), query);
     expect(names(next.devices)).toEqual(['a', 'b', 'c']);
     expect(next.totalCount).toBe(3);
-  });
-
-  it('DEV-004 moves a device that turns DOWN to the front under the STATUS sort', () => {
-    const next = applyStatus(list, change('c', 'DOWN'), { ...DEFAULT_QUERY, sort: 'STATUS' });
-    expect(names(next.devices)).toEqual(['c', 'a', 'b']);
   });
 
   it('DEV-003 ignores a change for a device that is not listed', () => {

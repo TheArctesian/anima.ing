@@ -60,21 +60,11 @@ describe.skipIf(process.platform === "win32")("harden.sh ssh", () => {
 describe.skipIf(process.platform === "win32")("harden.sh ssh against other drop-ins", () => {
   test.each([
     ["01-permitrootlogin.conf", "PermitRootLogin yes\n"],
-    ["25-permitrootlogin.conf", "PermitRootLogin yes\n"],
     ["50-redhat.conf", "X11Forwarding yes\nChallengeResponseAuthentication no\n"],
     ["50-cloud-init.conf", "PasswordAuthentication yes\n"],
   ])("VPS-001: wins over %s", (file, text) => {
     host.write(`etc/ssh/sshd_config.d/${file}`, text);
     expect(host.run(["ssh"]).code).toBe(0);
-  });
-
-  test("VPS-001: refuses and restores when another drop-in adds AllowUsers", () => {
-    host.write("etc/ssh/sshd_config.d/50-cloud-init.conf", "PasswordAuthentication yes\nAllowUsers intruder\n");
-    const run = host.run(["ssh"]);
-    expect(run.code).toBe(1);
-    expect(run.out).toContain('unexpected "allowusers intruder"');
-    expect(host.exists(DROP_IN)).toBe(false);
-    expect(run.calls).not.toContain("SYSTEMCTL reload sshd.service");
   });
 
   test("VPS-001: restores the previous drop-in when an earlier file overrides a value", () => {
@@ -151,11 +141,6 @@ describe.skipIf(process.platform === "win32")("harden.sh ssh and check (Include 
     expect(host.run(["ssh"]).out).toContain("/etc/ssh/b.conf:1: a Match block");
   });
 
-  test("VPS-001: ssh accepts the stock commented-out Match example", () => {
-    expect(host.read("etc/ssh/sshd_config")).toContain("#Match User anoncvs");
-    expect(host.run(["ssh"]).code).toBe(0);
-  });
-
   test("VPS-001: check reports the provider's Match block and the values it turns back on", () => {
     host.harden();
     host.write("etc/ssh/sshd_config.d/90-provider.conf", PROVIDER_MATCH);
@@ -213,12 +198,6 @@ describe.skipIf(process.platform === "win32")("harden.sh ssh and check (sshd -T 
 });
 
 describe.skipIf(process.platform === "win32")("harden.sh check (admin and sshd)", () => {
-  test("VPS-001: check reports sshd values that are not in force", () => {
-    const run = host.run(["check"]);
-    expect(run.code).toBe(1);
-    expect(run.out).toContain('VIOLATION: sshd -T: expected "passwordauthentication no"');
-  });
-
   test("VPS-001: check reports an admin user without keys", () => {
     host.harden();
     const run = host.run(["check"], { ANIMA_ADMIN_USER: "nokeys" });

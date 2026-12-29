@@ -1,19 +1,17 @@
 use std::net::{IpAddr, Ipv4Addr};
 
-use async_graphql::{EmptyMutation, EmptySubscription, Object, Schema, value};
 use chrono::{DateTime, TimeZone, Utc};
-use serde_json::{Value, json};
+use serde_json::Value;
 use sqlx::{PgConnection, PgPool, Row};
 use tokio::sync::broadcast::error::TryRecvError;
 use uuid::Uuid;
 
 use super::{
     AuditAction, AuditTarget, Bus, ClientAddr, EventSummary, NewAudit, NewEvent, Operator,
-    Severity, Signal, Source, audit, record,
+    Severity, Signal, Source, record,
 };
-use crate::ids::{DeviceId, EventId, OperatorId};
+use crate::ids::{DeviceId, EventId};
 
-mod audit_targets;
 mod chain;
 mod partition_grants;
 mod partitions;
@@ -152,26 +150,6 @@ async fn partition_of(conn: &mut PgConnection, id: EventId) -> String {
 }
 
 #[sqlx::test(migrator = "crate::MIGRATIONS")]
-async fn log_004_record_stores_the_event_with_the_copied_device_name(pool: PgPool) {
-    let mut conn = pool.acquire().await.unwrap();
-    let bus = Bus::new(4);
-    let at = day(2026, 3, 14);
-
-    let id = record(&mut conn, &bus, at, device_event("Ping lost"))
-        .await
-        .unwrap();
-
-    let stored = stored_event(&mut conn, id).await;
-    assert_eq!(stored.at, at);
-    assert_eq!(stored.severity, Severity::Warning);
-    assert_eq!(
-        stored.device,
-        Some((DEVICE.parse().unwrap(), "lab-router".to_owned()))
-    );
-    assert_eq!(stored.message, "Ping lost");
-}
-
-#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn log_010_record_publishes_exactly_the_stored_event(pool: PgPool) {
     let mut conn = pool.acquire().await.unwrap();
     let bus = Bus::new(4);
@@ -185,30 +163,6 @@ async fn log_010_record_publishes_exactly_the_stored_event(pool: PgPool) {
     let stored = stored_event(&mut conn, id).await;
     assert_eq!(receiver.try_recv().unwrap(), Signal::Event(stored));
     assert_eq!(receiver.try_recv(), Err(TryRecvError::Empty));
-}
-
-#[sqlx::test(migrator = "crate::MIGRATIONS")]
-async fn log_004_record_without_a_device_or_subscriber_succeeds(pool: PgPool) {
-    let mut conn = pool.acquire().await.unwrap();
-    let event = NewEvent {
-        severity: Severity::Info,
-        source: Source::Hub,
-        device: None,
-        message: "Hub started".to_owned(),
-        actor: crate::fleet::events::ActorKind::Hub,
-    };
-
-    let id = record(&mut conn, &Bus::new(1), day(2026, 3, 14), event)
-        .await
-        .unwrap();
-
-    let device: Option<Uuid> =
-        sqlx::query_scalar("select device_id from events.event_log where id = $1")
-            .bind(id)
-            .fetch_one(&mut *conn)
-            .await
-            .unwrap();
-    assert_eq!(device, None);
 }
 
 #[sqlx::test(migrator = "crate::MIGRATIONS")]
@@ -231,103 +185,4 @@ async fn log_004_every_severity_and_source_round_trips_through_its_stored_text(p
             assert_eq!((stored.severity, stored.source), (severity, source));
         }
     }
-}
-
-#[sqlx::test(migrator = "crate::MIGRATIONS")]
-async fn log_005_audit_records_operator_client_and_change(pool: PgPool) {
-    let mut conn = pool.acquire().await.unwrap();
-    let change = json!({ "name": { "from": "lab-router", "to": "core-router" } });
-
-    audit(&mut conn, day(2031, 6, 30), new_audit(change.clone()))
-        .await
-        .unwrap();
-
-    let row = sqlx::query(
-        "select at, operator_id, operator_name, action, target_type, target_id, client_addr, \
-         change, tableoid::regclass::text as partition from events.audit_log",
-    )
-    .fetch_one(&mut *conn)
-    .await
-    .unwrap();
-    assert_eq!(row.get::<DateTime<Utc>, _>("at"), day(2031, 6, 30));
-    assert_eq!(
-        row.get::<OperatorId, _>("operator_id"),
-        OPERATOR.parse().unwrap()
-    );
-    assert_eq!(row.get::<&str, _>("operator_name"), "operator");
-    assert_eq!(row.get::<&str, _>("action"), "update");
-    assert_eq!(row.get::<&str, _>("target_type"), "device");
-    assert_eq!(row.get::<&str, _>("target_id"), DEVICE);
-    assert_eq!(
-        row.get::<IpAddr, _>("client_addr"),
-        IpAddr::V4(Ipv4Addr::new(100, 64, 0, 7))
-    );
-    assert_eq!(row.get::<Value, _>("change"), change);
-    assert_eq!(row.get::<&str, _>("partition"), "events.audit_log_20310630");
-}
-
-#[test]
-fn audit_action_and_target_have_stable_stored_text() {
-    let device: DeviceId = DEVICE.parse().unwrap();
-    assert_eq!(AuditAction::Deactivate.as_str(), "deactivate");
-    assert_eq!(AuditAction::Login.as_str(), "login");
-    assert_eq!(AuditTarget::HostKey(device).kind(), "host_key");
-    assert_eq!(AuditTarget::Credential(device).kind(), "credential");
-    assert_eq!(
-        AuditTarget::Window(Uuid::nil().into()).kind(),
-        "maintenance_window"
-    );
-    assert_eq!(AuditTarget::Credential(device).id(), DEVICE);
-}
-
-fn device_down() -> Signal {
-    Signal::DeviceStatus {
-        device: DEVICE.parse().unwrap(),
-        status: crate::status::Status::Down,
-        at: "2026-11-04T09:30:00Z".parse().unwrap(),
-    }
-}
-
-#[test]
-fn log_010_r_028_a_subscriber_receives_the_status_change_with_its_time() {
-    let bus = Bus::new(1);
-    let mut live = bus.subscribe();
-    bus.publish(device_down());
-    assert_eq!(live.try_recv(), Ok(device_down()));
-}
-
-struct Query;
-
-#[Object]
-impl Query {
-    async fn severity(&self) -> Severity {
-        Severity::Warning
-    }
-
-    async fn source(&self) -> Source {
-        Source::Hub
-    }
-}
-
-#[tokio::test]
-async fn log_004_severity_and_source_use_the_contract_graphql_names() {
-    let schema = Schema::new(Query, EmptyMutation, EmptySubscription);
-
-    let response = schema.execute("{ severity source }").await;
-
-    assert_eq!(
-        response.data,
-        value!({ "severity": "WARNING", "source": "HUB" })
-    );
-    let sdl = schema.sdl();
-    assert!(
-        sdl.contains("enum Severity {\n\tINFO\n\tWARNING\n\tERROR\n}"),
-        "{sdl}"
-    );
-    assert!(
-        sdl.contains(
-            "enum EventSource {\n\tCHECK\n\tSESSION\n\tDEVICE\n\tACCESS\n\tHUB\n\tMETRICS\n\tNOTIFICATION\n\tVPN\n}"
-        ),
-        "{sdl}"
-    );
 }

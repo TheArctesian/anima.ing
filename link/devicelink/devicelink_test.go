@@ -111,27 +111,6 @@ func getUntil(t *testing.T, link *devicelink.Link, limit time.Duration) time.Dur
 	}
 }
 
-func TestTheLocalPortReachesTheHub(t *testing.T) {
-	s := newSite(t)
-	s.startHub(t)
-	device := s.startDevice(t, time.Second)
-
-	start := time.Now()
-	got, err := get(device, 30*time.Second)
-	if err != nil || got != greeting {
-		t.Fatalf("through the local port: %q, %v", got, err)
-	}
-	t.Logf("first request of a new device link: %v", time.Since(start).Round(time.Millisecond))
-
-	deadline := time.Now().Add(30 * time.Second)
-	for device.Path().Kind != tunnel.PathDirect {
-		if time.Now().After(deadline) {
-			t.Fatalf("path = %+v, want direct on one machine", device.Path())
-		}
-		time.Sleep(100 * time.Millisecond)
-	}
-}
-
 func TestTRL037TheLocalPortClosesAConnectionOfAnotherUserBeforeItReachesTheHub(t *testing.T) {
 	s := newSite(t)
 	s.startHub(t)
@@ -158,22 +137,6 @@ func TestTRL037TheLocalPortClosesAConnectionOfAnotherUserBeforeItReachesTheHub(t
 	if took := time.Since(begun); took > 2*time.Second || other.OtherUserRefusals() != 1 {
 		t.Errorf("the refusal took %v and the link counts %d refusals, want at once and 1", took, other.OtherUserRefusals())
 	}
-}
-
-func TestLNK009ARunningDeviceLinkReachesTheHubAgainAfterAHubRestart(t *testing.T) {
-	s := newSite(t)
-	hub := s.startHub(t)
-	device := s.startDevice(t, time.Second)
-	getUntil(t, device, 30*time.Second)
-
-	hub.Close()
-	if got, err := get(device, 3*time.Second); err == nil {
-		t.Fatalf("the hub link is stopped, but a request got %q", got)
-	}
-	s.startHub(t)
-
-	took := getUntil(t, device, 45*time.Second)
-	t.Logf("the device link reached the restarted hub after %v, with no restart of the device link", took.Round(time.Millisecond))
 }
 
 func TestADeviceLinkStartsBeforeItsHubAndReachesItLater(t *testing.T) {

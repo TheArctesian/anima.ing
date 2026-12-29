@@ -113,6 +113,7 @@ fn the_reply_of_the_child_reads_back_as_its_cause() {
     for cause in [
         Cause::Checksum,
         Cause::Size,
+        Cause::SourceFailed,
         Cause::ArchiveRejected,
         Cause::LimitDisk,
     ] {
@@ -131,14 +132,6 @@ fn the_reply_of_the_child_reads_back_as_its_cause() {
     assert_eq!(
         verdict(Ending::Exited(&format!("{DONE} more"))),
         Err(Cause::FetchFailed)
-    );
-}
-
-#[test]
-fn a_source_that_answered_with_an_error_stays_source_failed() {
-    assert_eq!(
-        verdict(Ending::Exited(reply(Err(Cause::SourceFailed)))),
-        Err(Cause::SourceFailed)
     );
 }
 

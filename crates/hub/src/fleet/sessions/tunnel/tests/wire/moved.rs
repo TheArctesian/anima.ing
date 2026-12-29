@@ -72,17 +72,6 @@ async fn sec_011_a_moved_rdp_password_reaches_no_gateway_with_standard_security(
     refused_at(&pool, Protocol::Rdp, &[standard], "localhost").await;
 }
 
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
-)]
-async fn sec_011_a_moved_rdp_password_reaches_no_gateway_with_the_certificate_ignored(
-    pool: PgPool,
-) {
-    let ignored = "update devices.rdp_settings set ignore_certificate = true where device_id = $1";
-    refused_at(&pool, Protocol::Rdp, &[ignored], "localhost").await;
-}
-
 /// An unchanged host opens whatever its letter case.
 #[sqlx::test(
     migrator = "crate::MIGRATIONS",

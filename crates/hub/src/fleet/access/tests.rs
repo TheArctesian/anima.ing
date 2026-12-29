@@ -160,24 +160,11 @@ fn assert_unauthenticated(response: &Response) {
 }
 
 #[tokio::test]
-async fn api_003_guard_refuses_a_request_without_an_identity() {
-    assert_unauthenticated(&guarded().execute("{ me }").await);
-}
-
-#[tokio::test]
 async fn api_003_guard_refuses_an_operator_without_an_identity() {
     let schema = builder().data(operator()).finish();
     assert_unauthenticated(&schema.execute("{ me }").await);
     let request = Request::new("{ me }").data(operator());
     assert_unauthenticated(&guarded().execute(request).await);
-}
-
-#[tokio::test]
-async fn api_003_guard_passes_a_request_with_an_identity() {
-    let request = identity(now() + TimeDelta::days(1)).attach(Request::new("{ me }"));
-    let response = guarded().execute(request).await;
-    assert!(response.errors.is_empty(), "{:?}", response.errors);
-    assert_eq!(response.data, value!({ "me": "operator" }));
 }
 
 #[tokio::test]

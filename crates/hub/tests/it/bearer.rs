@@ -1,6 +1,5 @@
-//! The bearer layer on `/metrics` and daemon secrets (WP-43 A-9, R-092, INT-001, INT-003, D-24, NET-002).
+//! The bearer layer on `/metrics` (WP-43 A-9, INT-001, INT-003, D-24, NET-002).
 
-mod daemon;
 mod lookup;
 mod metrics;
 
@@ -69,15 +68,6 @@ async fn database_now(pool: &PgPool) -> DateTime<Utc> {
 }
 
 async fn stored(pool: &PgPool, token: Token, expires_at: DateTime<Utc>) -> String {
-    stored_bytes(pool, token, [token.fill; 32], expires_at).await
-}
-
-async fn stored_bytes(
-    pool: &PgPool,
-    token: Token,
-    bytes: [u8; 32],
-    expires_at: DateTime<Utc>,
-) -> String {
     let created: i64 = sqlx::query_scalar("select count(*) from access.operators")
         .fetch_one(pool)
         .await
@@ -85,6 +75,7 @@ async fn stored_bytes(
     if created == 0 {
         set_operator(pool).await;
     }
+    let bytes = [token.fill; 32];
     let text = URL_SAFE_NO_PAD.encode(bytes);
     let presented = match token.kind {
         "api_key" => format!("anima_{text}"),

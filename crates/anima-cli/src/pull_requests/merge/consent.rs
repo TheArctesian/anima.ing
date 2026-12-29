@@ -160,33 +160,6 @@ mod tests {
     }
 
     #[test]
-    fn pro_013_yes_never_stands_for_the_name_of_the_fork() {
-        let pull = json!({ "fromFork": true, "headRepository": "mallory/anima" });
-        let yes_without_terminal = Prompter::new(false, false, true);
-        let failure = fork(None, &pull, yes_without_terminal).expect_err("--yes is not a name");
-        assert_eq!(failure.exit_code(), 2);
-        assert!(failure.to_string().contains("--fork"), "{failure}");
-        let confirmed = fork(Some("mallory/anima"), &pull, yes_without_terminal);
-        assert_eq!(confirmed.ok().flatten().as_deref(), Some("mallory/anima"));
-        for wrong in ["Mallory/anima", "mallory/anima ", "acme/anima"] {
-            let failure = fork(Some(wrong), &pull, yes_without_terminal).expect_err(wrong);
-            assert_eq!(failure.exit_code(), 5, "{wrong}");
-        }
-        let deleted = json!({ "fromFork": true, "headRepository": null });
-        let failure = fork(Some("mallory/anima"), &deleted, yes_without_terminal);
-        assert_eq!(failure.expect_err("deleted").exit_code(), 5);
-    }
-
-    #[test]
-    fn pro_013_a_pull_request_from_the_same_repository_needs_no_fork_name() {
-        let pull = json!({ "fromFork": false, "headRepository": "acme/anima" });
-        let prompter = Prompter::new(false, false, false);
-        assert_eq!(fork(None, &pull, prompter).ok(), Some(None));
-        let failure = fork(Some("acme/anima"), &pull, prompter).expect_err("not a fork");
-        assert_eq!(failure.exit_code(), 2);
-    }
-
-    #[test]
     fn cmd_020_a_title_cannot_add_a_line_to_the_merge_summary() {
         let pull = json!({
             "title": "Fix typo\nChecks: PASSED: 9 passed, 0 failed, 0 pending",

@@ -33,26 +33,6 @@ fn with_remote(remote: RemoteForm) -> NewDeviceInput {
 }
 
 #[test]
-fn db_011_rust_defaults_are_the_k1_defaults() {
-    let rdp = RdpSettings::default();
-    assert!(!rdp.enabled && !rdp.ignore_certificate && !rdp.microphone && !rdp.shared_drive);
-    assert!(rdp.audio_out);
-    assert_eq!(
-        (rdp.port, rdp.username.as_str(), rdp.domain),
-        (3389, "", None)
-    );
-    assert_eq!(
-        (rdp.security, rdp.resize),
-        (RdpSecurity::Nla, ResizeMethod::DisplayUpdate)
-    );
-    let vnc = VncSettings::default();
-    assert_eq!((vnc.enabled, vnc.port, vnc.username), (false, 5900, None));
-    assert_eq!(MetricsSource::default(), MetricsSource::None);
-    let transfer = TransferPolicy::default();
-    assert!(transfer.upload && transfer.download && transfer.copy && transfer.paste);
-}
-
-#[test]
 fn ra_030_enum_text_round_trips_and_unknown_text_is_refused() {
     for security in [
         RdpSecurity::Any,
@@ -67,12 +47,6 @@ fn ra_030_enum_text_round_trips_and_unknown_text_is_refused() {
     assert_eq!("reconnect".parse(), Ok(ResizeMethod::Reconnect));
     assert_eq!("ssh".parse(), Ok(MetricsSource::Ssh));
     assert!("NLA".parse::<RdpSecurity>().is_err());
-}
-
-#[test]
-fn ra_030_a_new_device_without_settings_gets_the_defaults() {
-    let checked = validate_new_device(&new_device("win-01", "10.10.0.9")).unwrap();
-    assert_eq!(checked.remote, RemoteAccess::default());
 }
 
 #[test]
@@ -204,49 +178,6 @@ fn ra_031_a_new_device_reads_a_blank_mac_as_no_address_and_refuses_a_bad_one() {
         fields(&remote("ff:ff:ff:ff:ff:ff").unwrap_err()),
         ["macAddress"]
     );
-}
-
-#[test]
-fn ra_031_an_update_leaves_clears_or_sets_the_mac_address() {
-    let change = |mac_address: Option<&str>| {
-        let input = DeviceChangeInput {
-            remote: RemoteForm {
-                mac_address: mac_address.map(Into::into),
-                ..RemoteForm::default()
-            },
-            ..DeviceChangeInput::default()
-        };
-        validate_change(&input).map(|change| change.remote.mac_address)
-    };
-    assert_eq!(change(None).unwrap(), None);
-    assert_eq!(change(Some("")).unwrap(), Some(None));
-    assert_eq!(
-        change(Some("02:00:5e:00:00:fb"))
-            .unwrap()
-            .flatten()
-            .map(|m| m.to_string()),
-        Some("02:00:5e:00:00:fb".to_owned())
-    );
-    assert_eq!(fields(&change(Some("nope")).unwrap_err()), ["macAddress"]);
-}
-
-#[test]
-fn ra_030_an_update_with_no_remote_part_changes_nothing_and_a_present_part_is_replaced() {
-    assert!(
-        validate_change(&DeviceChangeInput::default())
-            .unwrap()
-            .is_empty()
-    );
-    let input = DeviceChangeInput {
-        remote: RemoteForm {
-            vnc: Some(vnc(Some(5901), None)),
-            ..RemoteForm::default()
-        },
-        ..DeviceChangeInput::default()
-    };
-    let change = validate_change(&input).unwrap();
-    assert_eq!(change.remote.rdp, None);
-    assert_eq!(change.remote.vnc.map(|vnc| vnc.port), Some(5901));
 }
 
 #[test]

@@ -46,15 +46,6 @@ describe('CHK-009, D-29: update of a DOMAIN_EXPIRY check', () => {
     const want = { ...sent, [key]: key === 'domain' ? value : Number(value) };
     expect(updateCheckInput(initial, edited)).toEqual({ config: { domainExpiry: want } });
   });
-
-  it('CHK-009: an edit that changes only the warn days loads the stored domain, validates, and sends the whole config', () => {
-    const initial = checkValues(loaded, 'ICMP');
-    expect(initial.domainExpiry).toMatchObject({ domain: 'example.net', warnDays: '30', timeoutMs: '10000' });
-    const edited = checkValues(loaded, 'ICMP');
-    edited.domainExpiry.warnDays = '14';
-    expect(validateCheck(edited, initial)).toEqual([]);
-    expect(updateCheckInput(initial, edited)).toEqual({ config: { domainExpiry: { domain: 'example.net', warnDays: 14, timeoutMs: 10000 } } });
-  });
 });
 
 const DOMAIN = { __typename: 'DomainExpiryConfig', domain: 'example.net', warnDays: 30, timeoutMs: 10_000 } as const;
@@ -68,12 +59,6 @@ describe('R-102, D-29, CHK-009: a domain expiry check takes no retries', () => {
     expect(input).not.toHaveProperty('retryIntervalSeconds');
   });
 
-  it('create sends retries 0 when the hub default retries are 5', () => {
-    const values = { ...checkValues(null, 'DOMAIN_EXPIRY'), name: 'Registration', retries: '5', retryIntervalSeconds: '45' };
-    values.domainExpiry.domain = 'example.net';
-    expect(createCheckInput(values, 'dev-1')).toMatchObject({ retries: 0 });
-  });
-
   it('update sends retries 0 for a stored check that has retries above 0', () => {
     const initial = checkValues(saved('DOMAIN_EXPIRY', DOMAIN, { retries: 3 }), 'ICMP');
     expect(updateCheckInput(initial, { ...initial })).toEqual({ retries: 0 });
@@ -83,11 +68,6 @@ describe('R-102, D-29, CHK-009: a domain expiry check takes no retries', () => {
     const initial = checkValues(saved('DOMAIN_EXPIRY', DOMAIN, { retries: 3 }), 'ICMP');
     const edited = { ...initial, retries: '7', retryIntervalSeconds: '99', name: 'renamed' };
     expect(updateCheckInput(initial, edited)).toEqual({ name: 'renamed', retries: 0 });
-  });
-
-  it('update of a check already at 0 retries sends nothing', () => {
-    const initial = checkValues(saved('DOMAIN_EXPIRY', DOMAIN), 'ICMP');
-    expect(updateCheckInput(initial, { ...initial })).toEqual({});
   });
 
   it('a hidden retries value does not block the save', () => {

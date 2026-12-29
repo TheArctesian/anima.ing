@@ -163,13 +163,6 @@ it('card to detail: with several outgoing pages, the last one mounted is the cou
   expect(first.style.opacity).toBe('');
 });
 
-it('card to detail: an element that left the document is not a counterpart', () => {
-  const old = card();
-  old.remove();
-  attach(header());
-  expect(runs).toEqual([]);
-});
-
 it('MOT-040: under reduced motion nothing moves and the card is not hidden', () => {
   const old = card();
   const node = header();

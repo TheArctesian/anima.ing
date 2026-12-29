@@ -23,7 +23,5 @@ pub use answer::{Answer, Presented, rule};
 pub use certificate::{CertificateError, leaf_fingerprint};
 pub use fingerprint::{Fingerprint, FingerprintError};
 #[cfg(test)]
-pub(super) use pin::verdict;
-#[cfg(test)]
-pub(super) use pin::{Challenge, Host};
+pub(super) use pin::Host;
 pub use pin::{OriginError, Pin, PinnedOrigin, Verdict};

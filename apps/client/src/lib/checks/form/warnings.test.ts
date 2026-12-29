@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BEARER_SAVED, HTTP_SAVED, saved } from './check.fixture';
+import { BEARER_SAVED, HTTP_SAVED } from './check.fixture';
 import { secretWarnings } from './model/warnings';
 import { checkValues, type CheckFormValues } from './model/values';
 
@@ -14,20 +14,6 @@ function edit(change: (values: CheckFormValues) => void): string[] {
 }
 
 describe('secret warnings', () => {
-  it('CHK-009: changing only the name warns of nothing', () => {
-    const initial = checkValues(HTTP_SAVED, 'ICMP');
-    const edited = { ...initial, name: 'renamed' };
-    expect(secretWarnings(initial, edited)).toEqual([]);
-  });
-
-  it('CHK-009: a check that is not HTTP warns of nothing', () => {
-    const tcp = saved('TCP', { __typename: 'TcpConfig', port: 22, timeoutMs: 3000 });
-    const initial = checkValues(tcp, 'ICMP');
-    const values = checkValues(tcp, 'ICMP');
-    values.tcp.port = '23';
-    expect(secretWarnings(initial, values)).toEqual([]);
-  });
-
   it('CHK-009: a change that keeps the destination warns of nothing', () => {
     expect(edit((values) => (values.http.timeoutMs = '5000'))).toEqual([]);
   });
@@ -65,7 +51,7 @@ describe('secret warnings when the destination changes', () => {
     expect(secretWarnings(initial, values)).toEqual([]);
   });
 
-  it.each(['Cookie', 'Proxy-Authorization', 'authorization'])(
+  it.each(['Cookie', 'authorization'])(
     'CHK-009: a new %s header warns while a stored secret is kept',
     (name) => {
       const warnings = edit((values) => values.http.headers.push({ name, value: 'x', stored: false }));

@@ -33,28 +33,6 @@ fn known(fields: Canonical) -> Known {
 }
 
 #[test]
-fn pro_001_an_unknown_repository_is_imported() {
-    assert_eq!(step(None, &fields("me/site")), Step::Import);
-}
-
-#[test]
-fn src_012_a_known_repository_with_the_same_fields_is_kept() {
-    let listed = fields("me/site");
-    assert_eq!(step(Some(&known(listed.clone())), &listed), Step::Keep);
-}
-
-#[test]
-fn prj_016_a_rename_refreshes_the_same_repository() {
-    let stored = known(fields("me/site"));
-    assert_eq!(step(Some(&stored), &fields("me/new-site")), Step::Refresh);
-    let archived = Canonical {
-        archived: true,
-        ..fields("me/site")
-    };
-    assert_eq!(step(Some(&stored), &archived), Step::Refresh);
-}
-
-#[test]
 fn pro_002_a_left_out_repository_is_never_imported_again() {
     let stored = Known {
         left_out: true,

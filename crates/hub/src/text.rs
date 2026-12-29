@@ -36,17 +36,25 @@ mod tests {
     }
 
     #[test]
-    fn q2_11_bidi_controls_are_invisible() {
-        assert!(all_invisible([
-            '\u{61c}', '\u{200e}', '\u{200f}', '\u{202a}', '\u{202e}', '\u{2066}', '\u{2069}'
-        ]));
-    }
-
-    #[test]
-    fn q2_11_zero_width_characters_are_invisible() {
-        assert!(all_invisible([
-            '\u{200b}', '\u{200c}', '\u{200d}', '\u{2060}', '\u{feff}', '\u{ad}'
-        ]));
+    fn q2_11_format_characters_and_separators_are_invisible() {
+        let bidi_controls = [
+            '\u{61c}', '\u{200e}', '\u{200f}', '\u{202a}', '\u{202e}', '\u{2066}', '\u{2069}',
+        ];
+        let zero_width = [
+            '\u{200b}', '\u{200c}', '\u{200d}', '\u{2060}', '\u{feff}', '\u{ad}',
+        ];
+        let separators = ['\u{2028}', '\u{2029}'];
+        let tags = ['\u{e0001}', '\u{e0020}', '\u{e007f}'];
+        let less_common = ['\u{890}', '\u{8e2}', '\u{110bd}', '\u{1d173}'];
+        for c in bidi_controls
+            .into_iter()
+            .chain(zero_width)
+            .chain(separators)
+            .chain(tags)
+            .chain(less_common)
+        {
+            assert!(is_invisible(c), "{}", c.escape_unicode());
+        }
     }
 
     #[test]
@@ -57,16 +65,6 @@ mod tests {
     #[test]
     fn q2_11_tag_characters_are_invisible() {
         assert!(all_invisible(['\u{e0001}', '\u{e0020}', '\u{e007f}']));
-    }
-
-    #[test]
-    fn q2_11_the_widest_table_keeps_the_sessions_additions() {
-        assert!(all_invisible([
-            '\u{890}',
-            '\u{8e2}',
-            '\u{110bd}',
-            '\u{1d173}'
-        ]));
     }
 
     #[test]

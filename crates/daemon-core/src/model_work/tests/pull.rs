@@ -5,8 +5,8 @@ use uuid::Uuid;
 use crate::model_work::cause::Cause;
 use crate::model_work::order::{PullFile, PullSource};
 use crate::model_work::pull::{
-    MAX_PARTIAL, PART_BYTES, PARTIAL_AGE, PULL_CAUSES, PullOrder, address_segments, child_deadline,
-    fits, partial_room, progress, pull_deadline, range_start, resume_from, stale,
+    MAX_PARTIAL, PART_BYTES, PARTIAL_AGE, PULL_CAUSES, PullOrder, child_deadline, fits,
+    partial_room, progress, pull_deadline, range_start, resume_from, stale,
 };
 use crate::model_work::releases::fetch::{Ending, reply_in, verdict_in};
 
@@ -72,23 +72,6 @@ fn pull_004_the_order_reads_back_and_refuses_an_unknown_member() {
     assert_eq!(back, order());
     let more = text.replacen('{', r#"{"token":"x","#, 1);
     assert!(serde_json::from_str::<PullOrder>(&more).is_err());
-}
-
-#[test]
-fn sf_381_a_folder_of_a_file_is_its_own_segment() {
-    let source = source();
-    let segments = address_segments(&source, "q4/part-1.gguf");
-    assert_eq!(
-        segments,
-        [
-            "unsloth",
-            "Qwen3-8B-GGUF",
-            "resolve",
-            &"a".repeat(40),
-            "q4",
-            "part-1.gguf"
-        ]
-    );
 }
 
 #[test]

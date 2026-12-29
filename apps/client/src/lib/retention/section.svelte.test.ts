@@ -85,16 +85,6 @@ it('HUB-005: a value outside the bounds is refused before sending, with the mess
   expect(field.value).toBe('10');
 });
 
-it('HUB-005: a value that is not a whole number is refused before sending', async () => {
-  const target = await open(LIST);
-  type(input(target, 'Metrics'), '2.5');
-  await save(target, 'Metrics');
-  type(input(target, 'Metrics'), '');
-  await save(target, 'Metrics');
-  expect(sentSets()).toHaveLength(0);
-  expect(problemOf(target, 'Metrics')).toBe('Enter a whole number of days.');
-});
-
 it('HUB-005, D-25: Save sends setRetention with the subject and days and the row shows the period the hub returns', async () => {
   const returned = { subject: 'EVENTS', days: 120, minDays: 30, maxDays: 365, defaultDays: 90 };
   const target = await open({ ...LIST, SetRetention: ok({ setRetention: returned }) });
@@ -139,13 +129,16 @@ it('MOT-007, MV-005: while loading the four rows are already laid out with their
   });
   const target = await open({ Retention: pending }, false);
   const shape = () => [...target.querySelectorAll('form')].map((form) => [...form.children].map((child) => child.tagName + '.' + child.className).join(' '));
+  const blocks = () => [target.querySelectorAll('.problem').length, [...target.querySelectorAll('.hint')].filter((hint) => hint.textContent.trim() !== '').length];
   const before = shape();
   expect(before).toHaveLength(4);
+  expect(blocks()).toEqual([4, 4]);
   expect(target.querySelectorAll('input:disabled')).toHaveLength(4);
   expect(target.querySelectorAll('.hint.waiting')).toHaveLength(4);
   release(ok({ retention: FIXTURE_PERIODS }));
   await settled();
   expect(shape().map((each) => each.replace(' waiting', ''))).toEqual(before.map((each) => each.replace(' waiting', '')));
+  expect(blocks()).toEqual([4, 4]);
   expect(target.querySelectorAll('input:disabled')).toHaveLength(0);
 });
 
@@ -193,25 +186,17 @@ it('HUB-005, D-25: saving another subject sends that subject and leaves the othe
   expect(others.map((label) => input(target, label).value)).toEqual(['30', '30', '90']);
 });
 
-it('HUB-005: a valid save after a refusal clears the refusal', async () => {
-  const target = await open({ ...LIST, SetRetention: ok({ setRetention: { ...FIXTURE_PERIODS[2], days: 120 } }) });
-  type(input(target, 'Events'), '10');
-  await save(target, 'Events');
-  expect(problemOf(target, 'Events')).not.toBe('');
-  type(input(target, 'Events'), '120');
-  await save(target, 'Events');
-  expect(sentSets()).toHaveLength(1);
-  expect(problemOf(target, 'Events')).toBe('');
-});
-
 it('HUB-005: editing the field clears the refusal; the loading hint is not read as a description', async () => {
-  const target = await open(LIST);
+  const target = await open({ ...LIST, SetRetention: ok({ setRetention: { ...FIXTURE_PERIODS[2], days: 120 } }) });
   type(input(target, 'Events'), '10');
   await save(target, 'Events');
   type(input(target, 'Events'), '11');
   expect(problemOf(target, 'Events')).toBe('');
   expect(target.querySelectorAll('form')).toHaveLength(4);
   expect(row(target, 'Events').getAttribute('role')).toBe('group');
+  type(input(target, 'Events'), '120');
+  await save(target, 'Events');
+  expect(sentSets()).toHaveLength(1);
 });
 
 it('HUB-005: a save that works after a failed one, with no edit between, clears the failure message', async () => {
@@ -222,22 +207,6 @@ it('HUB-005: a save that works after a failed one, with no edit between, clears 
   hub.hub.request = (() => Promise.resolve(ok({ setRetention: { ...FIXTURE_PERIODS[2], days: 120 } }))) as typeof hub.hub.request;
   await save(target, 'Events');
   expect(problemOf(target, 'Events')).toBe('');
-});
-
-it('MOT-007, MV-005: the loading and loaded hints have the same two-line structure, and each row reserves its message block', async () => {
-  let release: (result: ReturnType<typeof ok>) => void = () => undefined;
-  const pending = new Promise<ReturnType<typeof ok>>((resolve) => {
-    release = resolve;
-  });
-  const target = await open({ Retention: pending }, false);
-  const lines = () => [...target.querySelectorAll('form')].map((form) => form.querySelectorAll('.hint > span').length);
-  expect(lines()).toEqual([1, 1, 1, 1]);
-  expect(target.querySelectorAll('.problem')).toHaveLength(4);
-  release(ok({ retention: FIXTURE_PERIODS }));
-  await settled();
-  expect(lines()).toEqual([1, 1, 1, 1]);
-  expect(target.querySelectorAll('.problem')).toHaveLength(4);
-  expect(row(target, 'Events').querySelectorAll('.hint > span')[0]?.textContent).toBe('30 to 365 days, default 90');
 });
 
 it('MOT-007: the note block is present in the loaded and the failed state', async () => {

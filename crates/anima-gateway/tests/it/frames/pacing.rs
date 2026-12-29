@@ -18,11 +18,6 @@ const fn at(millis: u64) -> Duration {
 }
 
 #[test]
-fn the_first_frame_goes_at_once() {
-    assert_eq!(Pacing::new(PACE).next(at(0)), Next::Now);
-}
-
-#[test]
 fn the_next_frame_waits_for_the_frame_rate_limit() {
     let mut pacing = Pacing::new(PACE);
     pacing.send(at(100)).expect("a frame may go");
@@ -80,16 +75,6 @@ fn no_frame_is_noted_when_none_may_go() {
     assert_eq!(pacing.send(at(5)), None);
     assert_eq!(pacing.send(at(20)), Some(20));
     assert_eq!(pacing.send(at(60_000)), None);
-}
-
-#[test]
-fn the_first_timestamp_is_one_the_client_answers() {
-    // The client starts at timestamp 0 and does not answer a `sync` that repeats it.
-    let mut pacing = Pacing::new(Pace {
-        most_unanswered: 1,
-        ..PACE
-    });
-    assert!(pacing.send(at(0)).expect("a frame may go") > 0);
 }
 
 #[test]

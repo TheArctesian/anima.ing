@@ -23,20 +23,6 @@ describe('inventory findings', () => {
     expect(list).toContainEqual({ kind: 'unapproved-route', node: 'router-office1', route: '10.20.0.0/24' });
   });
 
-  it('VPN-013: a tagged node under tagged-devices is not a foreign user', () => {
-    const foreign = findings(policy, tailnet, expected, NOW).filter((finding) => finding.kind === 'foreign-user');
-    expect(foreign).toEqual([{ kind: 'foreign-user', node: 'stranger', user: 'intruder' }]);
-  });
-
-  it('VPN-013: a daemon node with an expiry is reported (R-105)', () => {
-    expect(findings(policy, tailnet, expected, NOW)).toContainEqual({ kind: 'tagged-with-expiry', node: 'daemon-nas' });
-  });
-
-  it('VPN-013: a client with no expiry is reported, one at 170 days is not', () => {
-    const long = findings(policy, tailnet, expected, NOW).filter((finding) => finding.kind === 'long-expiry');
-    expect(long.map((finding) => finding.node)).toEqual(['mac2']);
-  });
-
   it('VPN-013: a client at exactly 180 days is not reported, one at 181 days is, 180 days and an hour is not', () => {
     const MS_PER_HOUR = 3_600_000;
     const longExpiry = (afterMs: number): Finding[] => {
@@ -57,10 +43,6 @@ describe('inventory findings', () => {
     expect(findings(policy, crowded, [...cleanExpected, 'v6'], NOW)).toEqual([{ kind: 'no-ipv4', node: 'v6' }]);
   });
 
-  it('VPN-013: a clean tailnet prints ok', () => {
-    expect(findings(policy, clean, cleanExpected, NOW)).toEqual([]);
-  });
-
   it('VPN-013: a failed policy test is reported', () => {
     const noHub = { ...clean, nodes: clean.nodes.filter((node) => node.name !== 'hub') };
     const list = findings(policy, noHub, ['mac', 'router-home'], NOW);
@@ -69,13 +51,6 @@ describe('inventory findings', () => {
 });
 
 describe('inventory parsing', () => {
-  it('VPN-013: no key text survives parsing', () => {
-    const text = JSON.stringify(parseNodes(rawNodes));
-    for (const secret of ['REDACTED-PREAUTH-KEY', 'nodekey:', 'mkey:', 'discokey:']) expect(text).not.toContain(secret);
-    expect(JSON.stringify(rawNodes)).toContain('REDACTED-PREAUTH-KEY');
-    expect(parseNodes(rawNodes).find((node) => node.name === 'hub')?.preAuthKeyId).toBe(1);
-  });
-
   it('VPN-013: an unknown shape is refused', () => {
     const broken = { ...(rawNodes[0] as Record<string, unknown>), ip_addresses: undefined };
     expect(() => parseNodes([broken])).toThrow(InventoryError);

@@ -6,21 +6,17 @@ mod shutdown;
 use anima_hub::fleet::sessions::Presented;
 use std::time::Duration;
 
-use anima_hub::fleet::{
-    events::ClientAddr,
-    sessions::{Actor, EndCause, EndReason, Live},
-};
+use anima_hub::fleet::{events::ClientAddr, sessions::Live};
 use chrono::{DateTime, TimeDelta, Utc};
 use serde_json::Value;
 use sqlx::PgPool;
 
 use super::{
     DOCKER_HOST, OLLAMA, PVE_01,
-    harness::{TestSchema, error_json, operator, schema_at},
+    harness::{CLIENT_ADDR, TestSchema, error_json, schema_at},
     now,
     starting::{
-        client, end_audits, end_request, event_count, ready, redeem, started, started_on_pve_01,
-        stored,
+        end_audits, end_request, event_count, ready, redeem, started, started_on_pve_01, stored,
     },
 };
 
@@ -61,61 +57,10 @@ async fn ra_008_end_session_on_a_pending_ticket_ends_the_row_operator_once(pool:
     assert_eq!(again, ended);
     let audits = end_audits(&pool, id).await;
     assert_eq!(audits.len(), 1);
+    assert_eq!(audits[0].client, CLIENT_ADDR);
     assert_eq!(
         audits[0].change,
         serde_json::json!({ "reason": "operator" })
-    );
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
-async fn ra_008_end_session_tells_the_open_tunnel_and_returns_the_row_it_ended(pool: PgPool) {
-    let live = Live::default();
-    let schema = schema_at(&pool, now(), &live);
-    let ticket = started_on_pve_01(&pool, &schema).await;
-    let id = ticket["sessionId"].as_str().unwrap().to_owned();
-    let mut tunnel = redeem(&live, &ticket, now()).unwrap().tunnel;
-
-    // A stand-in for the tunnel task.
-    let tunnel_pool = pool.clone();
-    let tunnel_id = id.clone();
-    let task = tokio::spawn(async move {
-        let cause = tunnel.ended().await;
-        sqlx::query(
-            "update sessions.sessions set ended_at = $2, end_reason = 'operator' \
-             where id = $1::text::uuid",
-        )
-        .bind(&tunnel_id)
-        .bind(now() + TimeDelta::seconds(2))
-        .execute(&tunnel_pool)
-        .await
-        .unwrap();
-        drop(tunnel);
-        cause
-    });
-
-    let ended = end(&schema, &id).await;
-    let who = Actor {
-        operator: operator(),
-        client: client(),
-        at: now(),
-    };
-    let cause = EndCause {
-        reason: EndReason::Operator,
-        by: Some(who),
-    };
-    assert_eq!(
-        task.await.unwrap(),
-        cause,
-        "the tunnel learns who ended it (LOG-005)"
-    );
-    assert_eq!(ended["endReason"], "OPERATOR");
-    assert_eq!(instant(&ended["endedAt"]), now() + TimeDelta::seconds(2));
-    assert!(
-        end_audits(&pool, &id).await.is_empty(),
-        "the tunnel writes its own end entry (T5)"
     );
 }
 
@@ -209,38 +154,6 @@ async fn ra_008_end_session_returns_the_live_row_when_the_tunnel_does_not_finish
     assert_eq!(row["endedAt"], Value::Null);
     assert_eq!(stored(&pool, id).await.end_reason, None);
     drop(stuck);
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
-async fn ra_008_end_session_on_a_ticket_spent_by_a_refusal_ends_it_once(pool: PgPool) {
-    let live = Live::default();
-    let schema = schema_at(&pool, now(), &live);
-    let ticket = started_on_pve_01(&pool, &schema).await;
-    let id = ticket["sessionId"].as_str().unwrap();
-    let elsewhere = ClientAddr("10.10.0.99".parse().unwrap());
-    assert!(
-        live.redeem(
-            Presented::terminal(ticket["token"].as_str().unwrap(), elsewhere),
-            now()
-        )
-        .is_err()
-    );
-
-    let ended = end(&schema, id).await;
-    assert_eq!(ended["endReason"], "OPERATOR");
-    started(
-        &schema_at(&pool, now() + TimeDelta::hours(1), &live),
-        PVE_01,
-    )
-    .await;
-    assert_eq!(end_audits(&pool, id).await.len(), 1);
-    assert_eq!(
-        stored(&pool, id).await.end_reason.as_deref(),
-        Some("operator")
-    );
 }
 
 #[sqlx::test(

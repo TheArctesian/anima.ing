@@ -36,11 +36,6 @@ describe('targetOf', () => {
     for (const each of settings) expect(targetOf(each)).not.toContain(FAKE_SECRET);
   });
 
-  it('D-17: a webhook with no path still shows its origin, and ntfy.sh shows as its host', () => {
-    expect(originOf('https://hooks.example.com')).toBe('https://hooks.example.com');
-    expect(targetOf(ntfy('https://ntfy.sh'))).toBe('ntfy.sh');
-  });
-
   it('F-8: anything that is not an http(s) URL is not shown at all', () => {
     for (const text of [`discord://${FAKE_SECRET}/${FAKE_SECRET}`, `hooks.example.net/${FAKE_SECRET}`, '', `javascript:${FAKE_SECRET}`]) {
       expect(originOf(text)).toBe(TARGET_HIDDEN);

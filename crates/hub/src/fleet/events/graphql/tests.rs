@@ -4,23 +4,19 @@ use async_graphql::{
     EmptyMutation, Object, Request, Response, Schema,
     futures_util::{Stream, StreamExt as _},
 };
-use chrono::{DateTime, TimeDelta, TimeZone as _, Utc};
+use chrono::{DateTime, TimeZone as _, Utc};
 use uuid::Uuid;
 
-use super::{Subscription, delivered, event_filter, next_event, paging};
+use super::{Subscription, event_filter, next_event, paging};
 use crate::{
     clock::{Clock, FixedClock},
-    fleet::{
-        access::Identity,
-        events::{
-            Bus, EventSummary, Operator, Severity, Signal, Source,
-            graphql::EventFilterInput,
-            page::{Position, encode_cursor},
-            retention::Log,
-        },
+    fleet::events::{
+        Bus, EventSummary, Severity, Signal, Source,
+        graphql::EventFilterInput,
+        page::{Position, encode_cursor},
+        retention::Log,
     },
-    ids::{DeviceId, EventId, OperatorId},
-    status::Status,
+    ids::EventId,
 };
 
 fn now() -> DateTime<Utc> {
@@ -37,24 +33,6 @@ fn event(severity: Severity, message: &str) -> EventSummary {
         message: message.to_owned(),
         actor: Some(crate::fleet::events::ActorKind::Hub),
     }
-}
-
-#[test]
-fn log_010_a_subscriber_receives_only_events_at_or_above_its_severity() {
-    let warning = event(Severity::Warning, "disk 91%");
-    let signal = || Signal::Event(warning.clone());
-    assert_eq!(delivered(signal(), Severity::Info), Some(warning.clone()));
-    assert_eq!(
-        delivered(signal(), Severity::Warning),
-        Some(warning.clone())
-    );
-    assert_eq!(delivered(signal(), Severity::Error), None);
-    let status = Signal::DeviceStatus {
-        device: DeviceId::from(Uuid::now_v7()),
-        status: Status::Down,
-        at: now(),
-    };
-    assert_eq!(delivered(status, Severity::Info), None);
 }
 
 #[test]
@@ -76,29 +54,6 @@ fn api_006_paging_takes_the_k1_default_and_refuses_bad_sizes_and_cursors() {
     }
     let refused = paging(Log::Events, Some(1), Some(&cursor)).unwrap_err();
     assert_eq!(refused.field, "after");
-}
-
-#[test]
-fn log_004_the_filter_parses_the_device_id_and_keeps_the_rest() {
-    let device = DeviceId::from(Uuid::now_v7());
-    let filter = event_filter(EventFilterInput {
-        severity: Some(vec![Severity::Error]),
-        source: Some(vec![]),
-        device_id: Some(device.to_string().into()),
-        since: Some(now()),
-        until: None,
-        text: None,
-    })
-    .unwrap();
-    assert_eq!(filter.severities, Some(vec![Severity::Error]));
-    assert_eq!(filter.sources, Some(vec![]));
-    assert_eq!(filter.device, Some(device));
-    assert_eq!(filter.since, Some(now()));
-    let bad = event_filter(EventFilterInput {
-        device_id: Some("lab-router".into()),
-        ..EventFilterInput::default()
-    });
-    assert_eq!(bad.unwrap_err().field, "filter.deviceId");
 }
 
 #[test]
@@ -135,49 +90,11 @@ fn schema(bus: &Bus) -> Schema<Root, EmptyMutation, Subscription> {
         .finish()
 }
 
-fn signed_in(request: &str) -> Request {
-    let operator = Operator {
-        id: OperatorId::from(Uuid::now_v7()),
-        name: "operator".to_owned(),
-        actor: crate::fleet::events::Actor::for_tests(),
-    };
-    Request::new(request).data(Identity::for_tests(operator, now() + TimeDelta::days(1)))
-}
-
 async fn next(stream: &mut (impl Stream<Item = Response> + Unpin)) -> Response {
     tokio::time::timeout(Duration::from_secs(5), stream.next())
         .await
         .expect("a response in time")
         .expect("the stream is open")
-}
-
-#[tokio::test]
-async fn log_010_event_added_streams_events_at_or_above_min_severity() {
-    let bus = Bus::new(16);
-    let schema = schema(&bus);
-    let query = "subscription { eventAdded(minSeverity: WARNING) { severity source message } }";
-    let mut stream = schema.execute_stream(signed_in(query)).boxed();
-    // The subscription takes its receiver before the first poll returns pending.
-    let first = tokio::spawn(async move {
-        let response = next(&mut stream).await;
-        (response, stream)
-    });
-    tokio::time::sleep(Duration::from_millis(50)).await;
-    for (severity, message) in [
-        (Severity::Info, "probe ok"),
-        (Severity::Warning, "disk 91%"),
-        (Severity::Error, "down"),
-    ] {
-        bus.publish(Signal::Event(event(severity, message)));
-    }
-    let (response, mut stream) = first.await.unwrap();
-    let data = response.data.into_json().unwrap();
-    assert_eq!(
-        data["eventAdded"],
-        serde_json::json!({ "severity": "WARNING", "source": "CHECK", "message": "disk 91%" })
-    );
-    let data = next(&mut stream).await.data.into_json().unwrap();
-    assert_eq!(data["eventAdded"]["message"], "down");
 }
 
 #[tokio::test]

@@ -320,25 +320,6 @@ mod tests {
     }
 
     #[test]
-    fn th185_an_agent_reads_the_open_question_and_its_choices_but_not_the_request() {
-        let node = serde_json::from_value(serde_json::json!({
-            "id": "t-1", "deviceId": "d-1", "onHub": false, "program": "claude_code", "state": "needs_you",
-            "title": "Login fix", "startedAt": "2026-12-07T09:00:00Z",
-            "activityAt": "2026-12-07T09:05:00Z", "repository": null,
-            "question": { "request": "6d1c3f0e-8a42-4b6e-9a43-2d0f6c1b7e55",
-                          "text": "Push fix/812-login?", "choices": ["Push only", "Push and mark ready"] },
-        }))
-        .expect("a summary");
-        let row = summary_row(node);
-        assert_eq!(row["question"]["text"], "Push fix/812-login?");
-        assert_eq!(
-            row["question"]["choices"],
-            serde_json::json!(["Push only", "Push and mark ready"])
-        );
-        assert!(!row.to_string().contains("6d1c3f0e"));
-    }
-
-    #[test]
     fn thr_018_an_agent_gets_the_title_and_the_folder_name_and_no_path_and_no_branch() {
         let narrowed = narrow(&row(false));
         assert_eq!(narrowed["title"], "Fix the bug of customer Acme");

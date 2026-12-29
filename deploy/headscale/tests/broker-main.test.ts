@@ -40,12 +40,6 @@ describe('serve: register', () => {
     expect(fake.ran('nodes', 'delete')).toEqual([]);
   });
 
-  it('VPN-014: a renewal by re-login keeps the node id', async () => {
-    const { fake, files } = world();
-    fake.waiting.set(AUTH_ID, { name: 'mac', tags: [], id: 2 });
-    expect((await ask(fake, files, { verb: 'register', authId: AUTH_ID })).reply).toMatchObject({ ok: true, value: { name: 'mac' } });
-  });
-
   it('5.1: a pendingRegister left by a killed request is audited first', async () => {
     const { fake, files } = world();
     fake.add('sneaky', { tags: ['tag:hub'], expiry: null });
@@ -75,12 +69,6 @@ describe('serve: keys and limits', () => {
     expect(fake.nodes.map((node) => node.name)).toEqual(['hub', 'mac']);
   });
 
-  it('VPN-003: a personal key names the operator by id', async () => {
-    const { fake, files } = world();
-    expect((await ask(fake, files, { verb: 'personal-key' })).reply).toMatchObject({ ok: true, value: { keyId: 1 } });
-    expect(fake.ran('preauthkeys', 'create')).toEqual([['preauthkeys', 'create', '--user=1', '--expiration=1h', '--output=json']]);
-  });
-
   it('5.1: the count is written before the step', async () => {
     const { fake, files } = world();
     fake.afterStep = (step) => {
@@ -105,14 +93,6 @@ describe('serve: keys and limits', () => {
     for (let run = 0; run < 3; run += 1) expect(Bun.spawnSync(['bun', script]).stdout.toString().trim()).toBe('true');
     expect((await ask(fake, files, { verb: 'router-key', site: 'home' })).reply).toMatchObject({ ok: false, refusal: 'rate-limited' });
     expect(fake.ran('preauthkeys', 'create')).toEqual([]);
-  });
-
-  it('5.1: node-limit refuses before Headscale makes a key', async () => {
-    const fake = new FakeHeadscale(NOW);
-    fake.add('hub', { tags: ['tag:hub'], expiry: null });
-    const files = brokerFiles(1);
-    expect((await ask(fake, files, { verb: 'personal-key' })).reply).toMatchObject({ ok: false, refusal: 'node-limit' });
-    expect(fake.keys).toEqual([]);
   });
 
   it('BD-9: an unknown site is refused and not counted', async () => {

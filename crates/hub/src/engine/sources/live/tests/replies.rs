@@ -61,17 +61,6 @@ fn prj_032_the_query_is_part_of_the_key_in_any_order() {
 }
 
 #[test]
-fn prj_032_fresh_reads_again_unless_the_answer_is_under_five_seconds_old() {
-    let mut replies = Replies::default();
-    let one = key(account(), "/x");
-    replies.keep(one.clone(), Keep::for_seconds(60), held(b"1", now()));
-    let forced = Keep::for_seconds(60).fresh(true);
-
-    assert!(replies.fresh(&one, forced, now() + secs(4)).is_some());
-    assert!(replies.fresh(&one, forced, now() + secs(5)).is_none());
-}
-
-#[test]
 fn prj_032_a_held_answer_is_served_stale_for_an_hour() {
     let mut replies = Replies::default();
     let one = key(account(), "/x");

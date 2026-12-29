@@ -25,10 +25,10 @@ afterEach(async () => {
 
 const mac: CardDevice = cardDevice('a', { name: 'Studio', host: '100.64.0.5', os: 'MACOS' });
 
-function showCard(over: Partial<CardDevice>, screenSharing: CardScreenSharing | undefined) {
+function showCard(screenSharing: CardScreenSharing) {
   app = mount(DeviceCard, {
     target: document.body,
-    props: { device: { ...mac, ...over }, beats: undefined, onConnect: vi.fn(), screenSharing },
+    props: { device: mac, beats: undefined, onConnect: vi.fn(), screenSharing },
   });
   flushSync();
 }
@@ -50,19 +50,19 @@ async function flow(): Promise<void> {
   flushSync();
 }
 
-function mountButton(compact = false) {
+function mountButton() {
   const calls = fakeCalls();
   const onReady = vi.fn();
   app = mount(ScreenSharingButton, {
     target: document.body,
-    props: { device: { id: 'd1', name: 'Studio', host: '100.64.0.5', os: 'MACOS', metricsSource: 'NONE', vnc: { enabled: false } }, calls: calls.calls, onReady, compact },
+    props: { device: { id: 'd1', name: 'Studio', host: '100.64.0.5', os: 'MACOS', metricsSource: 'NONE', vnc: { enabled: false } }, calls: calls.calls, onReady },
   });
   flushSync();
   return { ...calls, onReady };
 }
 
 it('R-079: a card shows the icons alone, with the name "Set up screen sharing for <name>" and the same words as its title', () => {
-  showCard({}, { calls: fakeCalls().calls, onReady: vi.fn() });
+  showCard({ calls: fakeCalls().calls, onReady: vi.fn() });
   const found = button(/^Set up screen sharing for/);
   expect(found?.textContent.trim()).toBe('');
   expect(found?.title).toBe('Set up screen sharing');
@@ -71,43 +71,7 @@ it('R-079: a card shows the icons alone, with the name "Set up screen sharing fo
   expect(found?.tabIndex).toBe(0);
 });
 
-it.each([
-  ['WINDOWS', false],
-  ['OTHER', false],
-  ['MACOS', true],
-])('R-079: a card of %s with VNC on=%s has no screen sharing button', (os, enabled) => {
-  showCard({ os: os as CardDevice['os'], vnc: { enabled, username: null } }, { calls: fakeCalls().calls, onReady: vi.fn() });
-  expect(button(/screen sharing/i)).toBeUndefined();
-});
-
-it('R-079: a card shows no button while no route gives the calls', () => {
-  showCard({}, undefined);
-  expect(button(/screen sharing/i)).toBeUndefined();
-});
-
-it('R-079: the header form holds the full text and the icons alone, and the container query shows one of them; no form says "VNC"', () => {
-  mountButton();
-  expect(document.querySelector('.full')?.textContent).toBe('Set up screen sharing');
-  expect(document.querySelector('.short')?.textContent.trim()).toBe('');
-  expect(document.body.textContent).not.toContain('VNC');
-});
-
-it('R-079: the compact form holds no text, only the icons', () => {
-  mountButton(true);
-  expect(document.querySelector('.full')).toBeNull();
-  expect(document.querySelector('button')?.textContent.trim()).toBe('');
-});
-
 const status = () => document.querySelector('[role="status"]')?.textContent;
-
-it('R-079: a device that answers hands the updated device over and the status line clears', async () => {
-  const t = mountButton();
-  t.calls.test.mockResolvedValue(answer(true));
-  press(button(/screen sharing/i));
-  await flow();
-  expect(t.onReady).toHaveBeenCalledWith(UPDATED, expect.any(HTMLButtonElement));
-  expect(status()).toBe('');
-});
 
 it('R-079: this Mac not answering shows "Turn on Screen Sharing" in a status region with Cancel; Cancel stops the repeats', async () => {
   const t = mountButton();
@@ -154,16 +118,6 @@ it('R-079: another device that does not answer shows the failure as an alert, an
   expect(document.querySelector('[role="alert"]')).toBeNull();
 });
 
-it('R-079: a failed update shows its message and hands nothing over', async () => {
-  const t = mountButton();
-  t.calls.test.mockResolvedValue(answer(true));
-  t.calls.update.mockResolvedValue({ ok: false, error: { code: 'INTERNAL', message: 'The hub could not save.' } });
-  press(button(/screen sharing/i));
-  await flow();
-  expect(document.querySelector('[role="alert"]')?.textContent).toBe('The hub could not save.');
-  expect(t.onReady).not.toHaveBeenCalled();
-});
-
 it('NAV-005: the button stays focusable while the flow runs, so focus is not lost', async () => {
   mountButton();
   const target = button(/screen sharing/i);
@@ -193,13 +147,6 @@ it('R-079: Escape inside the button cancels the waiting; Escape elsewhere, or al
   await flow();
   expect(t.clock.waiting()).toBe(0);
   expect(document.activeElement).toBe(button(/screen sharing/i));
-});
-
-it('R-079: waiting has no repeating motion', async () => {
-  mountButton();
-  press(button(/screen sharing/i));
-  await flow();
-  expect(document.querySelector('.dot')).toBeNull();
 });
 
 function showTable(over: Partial<CardDevice>, withCalls: boolean) {

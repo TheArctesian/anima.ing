@@ -68,6 +68,7 @@ x, Name, 1, 2, 3, 4, 5\n\
     let gpus = nvidia::gpus(output);
     let names: Vec<(u32, &str)> = gpus.iter().map(|g| (g.index, g.name.as_str())).collect();
     assert_eq!(names, [(2, "NVIDIA GPU"), (4, "Good")]);
+    assert_eq!(nvidia::gpus(b"").len(), 0);
 }
 
 #[test]
@@ -92,12 +93,6 @@ fn met_016_nvidia_smi_memory_that_overflows_bytes_is_none_and_percent_is_not_cap
 fn met_007_nvidia_smi_without_total_memory_has_no_vram() {
     let gpus = nvidia::gpus(b"0, Card, 1, 0, 0, 50, 1\n");
     assert_eq!(gpus[0].vram, None);
-}
-
-#[test]
-fn met_016_nvidia_smi_empty_output_gives_nothing() {
-    assert_eq!(nvidia::gpus(b"").len(), 0);
-    assert_eq!(nvidia::gpus(b"\n\n").len(), 0);
 }
 
 #[test]
@@ -258,10 +253,6 @@ fn met_016_ioreg_reads_hostile_values_without_failing() {
     assert_eq!((gpus[0].index, gpus[0].name.as_str()), (0, "Apple M9"));
     assert_eq!(gpus[0].busy_percent, None);
     assert_eq!(gpus[0].shared_memory_bytes, None);
-}
-
-#[test]
-fn met_016_ioreg_empty_output_gives_nothing() {
     assert_eq!(apple::gpus(b"").len(), 0);
 }
 

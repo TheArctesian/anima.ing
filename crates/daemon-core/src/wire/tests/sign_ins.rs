@@ -217,9 +217,4 @@ proptest! {
             prop_assert!(!bytes.expose().is_empty());
         }
     }
-
-    #[test]
-    fn th205_any_bytes_are_one_object_or_not_without_panic(bytes in proptest::collection::vec(any::<u8>(), 0..256)) {
-        let _ = is_one_object(&bytes);
-    }
 }

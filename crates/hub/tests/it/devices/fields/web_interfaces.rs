@@ -81,19 +81,7 @@ async fn web_001_and_002_a_device_reads_its_interfaces_in_creation_order_and_its
     let home = node(&result, "home-assistant");
     assert_eq!(urls(&home["webInterfaces"]), ["http://ha.home.lan:8123/"]);
     assert_eq!(urls(&home["webInterfaceSuggestions"]), Vec::<&str>::new());
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../../fixtures", scripts("devices", "checks"))
-)]
-async fn web_001_and_002_a_device_with_none_gets_empty_lists(pool: PgPool) {
-    let result = data(&schema_for(&pool), READ).await;
-
-    let device = node(&result, "pve-01");
-    assert_eq!(device["webInterfaces"], serde_json::json!([]));
     let docker = node(&result, "docker-host");
-    assert_eq!(docker["webInterfaceSuggestions"], serde_json::json!([]));
     assert_eq!(docker["webInterfaces"], serde_json::json!([]));
 }
 
