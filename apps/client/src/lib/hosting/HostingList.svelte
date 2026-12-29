@@ -54,7 +54,7 @@
 </script>
 
 {#snippet groupHeader(group: PlaceGroup)}
-  <tr class="group">
+  <tr class="group" class:fleet={routes !== undefined}>
     <th scope="rowgroup" colspan={routes ? 6 : 4}>
       <span class="name">{group.name}</span>
       {#if group.empty}· Nothing installed{:else if group.status === 'ready'}· {count(group.rows.length, 'item')}{/if}
@@ -328,7 +328,7 @@
       grid-row: 2 / span 2;
     }
 
-    .group th { display: block; }
+    .group:not(.fleet) th { display: block; }
     .group .problem { display: block; margin-inline-start: 0; }
     tr:not(.group) > [colspan] { grid-column: 1 / -1; }
   }
@@ -336,6 +336,7 @@
   /* Keep evidence and recovery actions readable in a narrow machine column. */
   @container (max-width: 8rem) {
     tr.history > td { padding-inline: var(--space-1); }
+    tr.inner > th[scope="row"] { padding-inline: 0; grid-column: 1 / -1; }
   }
 
   @container (max-width: 28rem) {
@@ -347,6 +348,6 @@
   }
 
   @media (max-width: 767.98px) {
-    .group th { padding-inline: 0; }
+    .group th { display: block; padding-inline: 0; }
   }
 </style>
