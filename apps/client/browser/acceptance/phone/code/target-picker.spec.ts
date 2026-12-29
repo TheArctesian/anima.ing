@@ -62,6 +62,20 @@ async function clearQuery(dialog: Locator, search: Locator, keyboard: boolean) {
   await expect(clear).toHaveCount(0);
 }
 
+async function checkSelectedAccess(dialog: Locator, width: number) {
+  await expect(dialog.getByLabel('Requested access')).toHaveValue('');
+  if (width === 320) await checkAccessMachine(dialog, 'build-box');
+  if (width === 568) {
+    const access = dialog.getByLabel('Requested access');
+    await expect(access).toBeInViewport({ ratio: 1 });
+    expect(await access.evaluate(node => {
+      const rect = node.getBoundingClientRect();
+      return document.elementFromPoint(rect.left + rect.width / 2, rect.bottom - 2) === node;
+    })).toBe(true);
+    await expect(dialog.getByRole('button', { name: 'Done', exact: true })).toBeDisabled();
+  }
+}
+
 for (const width of [320, 390, 600, 568]) {
   test(`DS-14: retain the selected project while browsing and filtering at ${width}px`, async ({ page, context, watch }, info) => {
     const height = width === 568 ? 320 : 844;
@@ -88,17 +102,8 @@ for (const width of [320, 390, 600, 568]) {
     await pick('anima');
     await activate(project, keyboard);
     await expect(project).toHaveAttribute('aria-pressed', 'true');
-    await expect(dialog.getByLabel('Requested access')).toHaveValue('');
+    await checkSelectedAccess(dialog, width);
     await page.screenshot({ path: info.outputPath('chosen.png') });
-    if (width === 568) {
-      const access = dialog.getByLabel('Requested access');
-      await expect(access).toBeInViewport({ ratio: 1 });
-      expect(await access.evaluate(node => {
-        const rect = node.getBoundingClientRect();
-        return document.elementFromPoint(rect.left + rect.width / 2, rect.bottom - 2) === node;
-      })).toBe(true);
-      await expect(dialog.getByRole('button', { name: 'Done', exact: true })).toBeDisabled();
-    }
     await checkPicker(dialog, project);
     await checkProjectAction(dialog.getByRole('button', { name: 'Refresh targets' }));
     await checkProjectAction(dialog.getByRole('button', { name: 'Done', exact: true }));
@@ -209,6 +214,44 @@ async function aboveKeyboard(control: Locator) {
   })).toBe(true);
 }
 
+async function checkAccessMachine(dialog: Locator, machine: string) {
+  const access = dialog.getByRole('combobox', { name: 'Requested access', exact: true });
+  await expect(access).toHaveAccessibleDescription(machine);
+  const id = await access.getAttribute('aria-describedby');
+  const name = dialog.locator('[id="' + String(id) + '"]');
+  await expect(name).toHaveText(machine);
+  await aboveKeyboard(name);
+  expect(await name.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+  const field = await access.boundingBox();
+  const caption = await name.boundingBox();
+  expect(caption && field && caption.y + caption.height <= field.y).toBe(true);
+}
+
+async function confirmWithKeyboard(dialog: Locator, first: Locator) {
+  const page = dialog.page();
+  await aboveKeyboard(first);
+  await first.tap();
+  await expect(first).toHaveAttribute('aria-pressed', 'true');
+  const access = dialog.getByRole('combobox', { name: 'Requested access' });
+  const done = dialog.getByRole('button', { name: 'Done', exact: true });
+  await expect(access).toHaveValue('');
+  await expect(done).toBeDisabled();
+  await aboveKeyboard(access);
+  // The last row before access belongs to build-box, even when studio-mac is selected.
+  await expect(dialog.getByRole('button', { name: /srv\/work\/anima/ })).toHaveAttribute('aria-pressed', 'false');
+  await checkAccessMachine(dialog, 'studio-mac');
+  await access.selectOption('ask');
+  await expect(access).toHaveValue('ask');
+  await expect(done).toBeEnabled();
+  await aboveKeyboard(done);
+  await expect(page.locator('html')).toHaveAttribute('data-keyboard', '');
+  await page.screenshot({ path: test.info().outputPath('access.png'), animations: 'disabled', scale: 'css' });
+  await done.tap();
+  await expect(dialog).toHaveCount(0);
+  await page.evaluate(showPhoneKeyboard, 0);
+  await expect(page.locator('html')).not.toHaveAttribute('data-keyboard', '');
+}
+
 for (const [width, height, visible] of [[390, 844, 380], [568, 320, 200]] as const) {
   test('DS-14: search projects above the phone keyboard at ' + width + 'px', async ({ page, context, watch }, info) => {
     await page.setViewportSize({ width, height });
@@ -219,14 +262,17 @@ for (const [width, height, visible] of [[390, 844, 380], [568, 320, 200]] as con
     const draft = page.getByLabel('First prompt');
     await draft.fill('Keep the checkout total.');
     const choose = page.getByRole('button', { name: 'Choose project' });
-    await choose.tap();
     const dialog = page.getByRole('dialog', { name: 'Project & agent' });
     const search = dialog.getByRole('searchbox', { name: 'Find a project' });
-    await search.tap();
-    await page.evaluate(showPhoneKeyboard, visible);
-    await expect(page.locator('html')).toHaveAttribute('data-keyboard', '');
-    await page.keyboard.type('anima');
-    await expect(search).toBeFocused();
+    async function findProject() {
+      await choose.tap();
+      await search.tap();
+      await page.evaluate(showPhoneKeyboard, visible);
+      await expect(page.locator('html')).toHaveAttribute('data-keyboard', '');
+      await page.keyboard.type('anima');
+      await expect(search).toBeFocused();
+    }
+    await findProject();
     await expect(dialog.getByRole('button', { name: /srv\/work\/anima/ })).toBeVisible();
     await expectPhoneFrame(page);
     await page.screenshot({ path: info.outputPath('search.png'), animations: 'disabled', scale: 'css' });
@@ -244,6 +290,14 @@ for (const [width, height, visible] of [[390, 844, 380], [568, 320, 200]] as con
     await dialog.getByRole('button', { name: 'Close', exact: true }).tap();
     await expect(dialog).toHaveCount(0);
     await expect(choose).toBeFocused();
+    await expect(draft).toHaveValue('Keep the checkout total.');
+
+    // Keep the keyboard open through selection to catch the footer covering the access field.
+    await findProject();
+    await confirmWithKeyboard(dialog, first);
+    await expect(choose).toHaveAccessibleDescription('anima');
+    await expect(page.getByRole('button', { name: 'Project and access' })).toHaveAccessibleDescription('studio-mac');
+    await expect(page.getByText('Supervised', { exact: true })).toBeVisible();
     await expect(draft).toHaveValue('Keep the checkout total.');
     expect(watch.pageErrors).toEqual([]);
   });

@@ -11,6 +11,7 @@
   import type { Mode } from '$lib/agent-threads/live/run';
   import { dedicated, targetKey } from './targets';
 
+  const accessId = $props.id();
   let accessSelect = $state<HTMLSelectElement>();
   let { choosing = $bindable(), selected = $bindable(), hubTarget = $bindable(), access = $bindable(), prepareProject,
     setup, onnodes, targets, machines, scope, locked, fetching, failure, loadTargets }: {
@@ -46,16 +47,22 @@
         }} />
       {#if !hubTarget}
       {#if !selected || !dedicated(selected)}
-      <label>
-        Requested access
-        <select bind:this={accessSelect} bind:value={access} disabled={locked || selected === null || fetching}>
+      <div class="access">
+        <div class="access-heading">
+          <label for={accessId}>Requested access</label>
+          {#if selected}
+            <bdi id="{accessId}-machine">{machines.get(selected.device) ?? selected.device}</bdi>
+          {/if}
+        </div>
+        <select id={accessId} aria-describedby={selected ? accessId + '-machine' : undefined}
+          bind:this={accessSelect} bind:value={access} disabled={locked || selected === null || fetching}>
           <option value="">Choose access</option>
           <option value="ask">Supervised</option>
           <option value="accept_edits">Accept edits</option>
           {#if selected?.program === 'claude_code'}<option value="plan">Plan</option>{/if}
           <option value="full_access">Full access</option>
         </select>
-      </label>
+      </div>
       {#if access === 'full_access'}
         <p class="remote-note">The agent can run commands without asking. Anima does not stop what it does with the computer’s tools.</p>
       {/if}
@@ -89,7 +96,17 @@
 
 <style>
   .setup-fields { margin: 0; padding: 0; border: 0; background: transparent; }
-  label { padding-block-end: var(--space-2); }
+  .access { padding-block-end: var(--space-2); }
+  .access-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-2);
+    margin-block-end: var(--space-2);
+    font-size: var(--text-sm);
+  }
+  .access-heading bdi { color: var(--accent); font-weight: var(--weight-medium); }
   select { scroll-margin-block-end: var(--space-2); }
 
   .picker-footer {
