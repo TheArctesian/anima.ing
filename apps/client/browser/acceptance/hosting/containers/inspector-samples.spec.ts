@@ -20,6 +20,23 @@ async function checkEnlargedHeader(page: Page) {
     await containers.evaluate(node => node.getBoundingClientRect().top));
 }
 
+async function checkLimitsAndPort(page: Page) {
+  const web = page.getByRole('rowheader', { name: /^mosaic-web/ });
+  const db = page.getByRole('rowheader', { name: /^mosaic-db/ });
+  await expect(web.getByRole('meter')).toHaveAttribute('aria-valuetext', '512.0 MiB of 1.0 GiB');
+  await expect(db).toContainText('of 256.0 MiB');
+  await expect(db.getByRole('meter')).toHaveCount(0);
+  const port = web.locator('code');
+  await expect(port).toHaveText('[2001:db8:ab:cd::1]:18080->8080/tcp');
+  expect(await port.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+  expect(await port.evaluate(node => [...node.querySelectorAll('span')].map(part => {
+    const range = document.createRange();
+    range.selectNodeContents(part);
+    return [part.textContent, new Set([...range.getClientRects()].map(rect => rect.top)).size];
+  }))).toEqual([['18080', 1], ['->8080/tcp', 1]]);
+  return port;
+}
+
 const modes = [
   ['wide desktop dark', 1440, 'dark'],
   ['wide desktop light', 1440, 'light'],
@@ -68,20 +85,7 @@ for (const [mode, width, theme] of modes) {
           await expect(summary.locator('time')).toHaveCount(0);
         } else {
           await expect(summary.locator('dd')).toHaveText(['127.5 %', '1.0 GiB']);
-          const web = page.getByRole('rowheader', { name: /^mosaic-web/ });
-          const db = page.getByRole('rowheader', { name: /^mosaic-db/ });
-          await expect(web.getByRole('meter')).toHaveAttribute('aria-valuetext', '512.0 MiB of 1.0 GiB');
-          await expect(db).toContainText('of 256.0 MiB');
-          await expect(db.getByRole('meter')).toHaveCount(0);
-          const port = web.locator('code');
-          await expect(port).toHaveText('[2001:db8:ab:cd::1]:18080->8080/tcp');
-          focus = port;
-          expect(await port.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
-          expect(await port.evaluate(node => [...node.querySelectorAll('span')].map(part => {
-            const range = document.createRange();
-            range.selectNodeContents(part);
-            return [part.textContent, new Set([...range.getClientRects()].map(rect => rect.top)).size];
-          }))).toEqual([['18080', 1], ['->8080/tcp', 1]]);
+          focus = await checkLimitsAndPort(page);
         }
         await expect(summary.getByRole('meter')).toHaveCount(0);
         await focus.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
