@@ -1,5 +1,6 @@
 pub(super) mod marks;
 pub(super) mod publication;
+pub(super) mod turns;
 
 use daemon_core::wire::ThreadEntry;
 use sqlx::{PgConnection, PgPool, Postgres, Transaction};
