@@ -63,9 +63,11 @@ async function expectSharingRow(sharing: Locator): Promise<void> {
     const status = document.getElementById(node.getAttribute('aria-describedby') ?? '')?.getBoundingClientRect();
     const head = document.querySelector('.phone-devices-head')?.getBoundingClientRect();
     const nav = document.querySelector('#main-nav')?.getBoundingClientRect();
-    const box = node.getBoundingClientRect();
-    return !!(label && status && head && nav && label.height >= 44 && label.width >= 44
-      && label.top >= head.bottom + 4 && box.width >= 20 && box.height >= 20
+    function hasTouchTarget(row: DOMRect, box: DOMRect): boolean {
+      return row.height >= 44 && row.width >= 44 && box.width >= 20 && box.height >= 20;
+    }
+    return !!(label && status && head && nav && hasTouchTarget(label, node.getBoundingClientRect())
+      && label.top >= head.bottom + 4
       && status.top > label.bottom && status.bottom <= nav.top);
   })).toBe(true);
 }
