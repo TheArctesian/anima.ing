@@ -205,6 +205,13 @@
 <style>
   .conversation { position: relative; display: flex; flex-direction: column; min-inline-size: 0; block-size: calc(100dvh - var(--safe-block-start, 0px) - var(--phone-bar-block-size, 0px) - var(--thread-clearance, var(--space-8))); }
   .conversation:not(.embedded) { container: phone-thread / inline-size; }
+  .conversation:not(.embedded):has(> button, > .reconnect) {
+    overflow-y: auto;
+    scroll-padding-block: var(--space-1);
+  }
+  .reconnect { padding-block: var(--space-2); }
+  .reconnect .notice { margin: 0; line-height: var(--leading-tight); }
+  .conversation > .notice:has(+ button) { margin-block: var(--space-2); line-height: var(--leading-tight); }
   .conversation.embedded { block-size: auto; }
   .transcript { min-inline-size: 0; font-size: var(--text-lg); }
 
@@ -231,12 +238,8 @@
     text-decoration: none;
   }
 
-  button {
-    padding-inline: var(--space-3);
-    border: 0;
-    border-radius: var(--space-6);
-    background: var(--surface-base);
-  }
+  button { padding-inline: var(--space-3); border: 0; border-radius: var(--space-6); background: var(--surface-base); }
+  .conversation > button, .reconnect > button { font: inherit; font-size: var(--text-sm); font-weight: var(--weight-medium); }
 
   nav :global(.icon-button) { padding: 0; border: 0; min-inline-size: var(--target-min-touch); }
 
