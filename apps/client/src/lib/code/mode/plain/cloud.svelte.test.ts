@@ -58,12 +58,17 @@ it('names the program to sign in to when the chosen model is gone', async () => 
   const chat = new PlainConversation(origin, null);
   await chat.loadModels('@chatgpt/gpt-6-sol');
   expect(chat.listProblem).toContain('Codex is signed in');
+  expect(chat.model).toBe('');
 });
 
 it('lists the cloud in a group of its own and keeps a local model as the default', async () => {
+  calls.listChatAccounts.mockResolvedValueOnce({ data: [{ id: '@claude/opus' }, { id: '@chatgpt/gpt-6-sol' }] });
   const chat = await loaded();
   expect(chat.model).toBe('local');
-  expect(chat.catalogue.models.map(({ provider, label }) => [provider, label])).toEqual([['local', 'local'], ['cloud', 'Claude Opus']]);
+  expect(chat.catalogue.providers.map(({ id, icon }) => [id, icon])).toEqual([['local', 'laptop'], ['cloud', 'cloud']]);
+  expect(chat.catalogue.models.map(({ provider, label, icon }) => [provider, label, icon])).toEqual([
+    ['local', 'local', undefined], ['cloud', 'Claude Opus', 'claude'], ['cloud', 'GPT-6 Sol', 'openai'],
+  ]);
 });
 
 it('never chooses a cloud model by itself, and local trouble does not stop a chosen one', async () => {

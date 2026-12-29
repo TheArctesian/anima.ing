@@ -3,6 +3,7 @@ export interface CloudModel {
   readonly name: string;
   /** Who gets the messages. */
   readonly provider: string;
+  readonly icon: 'claude' | 'openai';
   readonly plan: string;
   /** What must be signed in on this computer. */
   readonly program: string;
@@ -24,11 +25,11 @@ function gptName(slug: string): string {
 /** What `id` says of itself, so that a saved reply keeps its name when the sign-in is gone; undefined for a local model. */
 export function cloudModel(id: string): CloudModel | undefined {
   if (id.startsWith(CLAUDE)) {
-    return { name: 'Claude ' + capital(id.slice(CLAUDE.length)), provider: 'Anthropic', plan: 'Claude', program: 'Claude Code' };
+    return { name: 'Claude ' + capital(id.slice(CLAUDE.length)), provider: 'Anthropic', icon: 'claude', plan: 'Claude', program: 'Claude Code' };
   }
   if (!id.startsWith(CHATGPT)) return undefined;
   return {
-    name: gptName(id.slice(CHATGPT.length)), provider: 'OpenAI', plan: 'ChatGPT', program: 'Codex',
+    name: gptName(id.slice(CHATGPT.length)), provider: 'OpenAI', icon: 'openai', plan: 'ChatGPT', program: 'Codex',
     adds: 'Codex also sends your own AGENTS.md of its folder, if you have one.',
   };
 }

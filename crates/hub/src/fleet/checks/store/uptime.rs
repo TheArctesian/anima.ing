@@ -31,18 +31,44 @@ const fn check_tallies_sql(resolution: Resolution) -> &'static str {
     }
 }
 
+/// As [`SPLIT_TALLY_SQL`], for each check. The lateral join reads the few rows of each check by
+/// the primary key; over the list of all checks the planner can scan a whole table instead.
+const SPLIT_CHECK_TALLY_SQL: &str = "\
+    SELECT c.id, sum(t.up)::bigint, sum(t.down)::bigint, sum(t.degraded)::bigint \
+    FROM unnest($1::uuid[]) AS c(id) CROSS JOIN LATERAL ( \
+        SELECT up_count AS up, down_count AS down, degraded_count AS degraded \
+        FROM checks.uptime_minute WHERE check_id = c.id AND bucket >= $2 AND bucket < $3 \
+        UNION ALL \
+        SELECT up_count, down_count, degraded_count \
+        FROM checks.uptime_hour WHERE check_id = c.id AND bucket >= $3 AND bucket < $4 \
+        UNION ALL \
+        SELECT up_count, down_count, degraded_count \
+        FROM checks.uptime_minute WHERE check_id = c.id AND bucket >= $4 AND bucket < $5 \
+    ) t GROUP BY c.id";
+
 pub(in crate::fleet::checks) async fn check_tallies(
     db: &PgPool,
     checks: &[CheckId],
     resolution: Resolution,
     (start, end): (DateTime<Utc>, DateTime<Utc>),
 ) -> Result<Vec<(CheckId, Tally)>, Error> {
-    let rows: Vec<(CheckId, i64, i64, i64)> = sqlx::query_as(check_tallies_sql(resolution))
-        .bind(checks)
-        .bind(start)
-        .bind(end)
-        .fetch_all(db)
-        .await?;
+    let split = match resolution {
+        Resolution::Minute => whole_hours(start, end),
+        Resolution::Hour | Resolution::Day => None,
+    };
+    let query = match split {
+        Some((first, last)) => sqlx::query_as(SPLIT_CHECK_TALLY_SQL)
+            .bind(checks)
+            .bind(start)
+            .bind(first)
+            .bind(last)
+            .bind(end),
+        None => sqlx::query_as(check_tallies_sql(resolution))
+            .bind(checks)
+            .bind(start)
+            .bind(end),
+    };
+    let rows: Vec<(CheckId, i64, i64, i64)> = query.fetch_all(db).await?;
     Ok(rows
         .into_iter()
         .map(|(check, up, down, degraded)| (check, Tally { up, down, degraded }))

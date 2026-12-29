@@ -130,7 +130,9 @@ fixture_test! {
         let hour = now.duration_trunc(TimeDelta::hours(1)).unwrap();
         let minute = now.duration_trunc(TimeDelta::minutes(1)).unwrap();
         aggregate(&pool, "uptime_minute", minute - TimeDelta::hours(1), (3, 1)).await;
-        aggregate(&pool, "uptime_hour", hour - TimeDelta::hours(2), (1, 0)).await;
+        // Ingestion counts each beat in both tables, so the minute row has its hour row.
+        aggregate(&pool, "uptime_hour", hour - TimeDelta::hours(1), (3, 1)).await;
+        aggregate(&pool, "uptime_hour", hour - TimeDelta::days(3), (1, 0)).await;
         aggregate(&pool, "uptime_hour", hour - TimeDelta::days(20), (0, 1)).await;
         // A raw heartbeat without its aggregates: uptime never reads it (CHK-011).
         sqlx::query("select checks.ensure_day_partition($1)")
@@ -155,8 +157,8 @@ fixture_test! {
             value(&text, "anima_check_uptime_ratio", &labels)
         };
         assert_eq!(ratio("1d").as_deref(), Some("0.75"));
-        assert_eq!(ratio("7d").as_deref(), Some("1"));
-        assert_eq!(ratio("30d").as_deref(), Some("0.5"));
+        assert_eq!(ratio("7d").as_deref(), Some("0.8"));
+        assert_eq!(ratio("30d").as_deref(), Some("0.6666666666666666"));
         let windows = text
             .lines()
             .filter(|line| line.starts_with("anima_check_uptime_ratio{"))

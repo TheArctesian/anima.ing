@@ -203,6 +203,15 @@
     .toolbar :global(.segmented button) { min-block-size: var(--target-min-desktop); padding-inline: var(--space-2); }
   }
 
+  /* Keep the three controls together while the labels fit, then wrap Sort. */
+  @media (min-width: 768px) {
+    @container (max-width: 40rem) {
+      .inventory.fleet .search { flex-basis: min(100%, 14.25rem); }
+      .inventory.fleet .choice { flex-basis: min(100%, 6.25rem); }
+      .inventory.fleet .choice:first-of-type { flex-basis: min(100%, 10rem); }
+    }
+  }
+
   .search {
     inline-size: calc(var(--space-16) * 4);
     max-inline-size: 100%;
