@@ -125,6 +125,13 @@
       "events",
       "access"
     ],
+    "workstreams": [
+      "access",
+      "agent_threads",
+      "bots",
+      "events",
+      "projects"
+    ],
     "projects": [
       "sources",
       "extensions",

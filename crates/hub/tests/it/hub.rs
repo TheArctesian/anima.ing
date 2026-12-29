@@ -211,6 +211,7 @@ pub fn dependencies(pool: &PgPool, clock: Arc<dyn Clock>, bus: Bus) -> Dependenc
     Dependencies {
         cloud_caller: Arc::new(crate::cloud_servers::NoCloud),
         computer_claims: anima_hub::fleet::link::ComputerClaims::default(),
+        workstream_forge: Arc::new(anima_hub::work::workstreams::facts::Github),
         config: Arc::new(config::from_env(&BTreeMap::new()).unwrap()),
         clock,
         pool: pool.clone(),
@@ -237,6 +238,7 @@ pub fn dependencies(pool: &PgPool, clock: Arc<dyn Clock>, bus: Bus) -> Dependenc
             2,
         ),
         session_reads: anima_hub::fleet::agent_threads::sessions::Reads::default(),
+        thread_arrivals: anima_hub::fleet::agent_threads::Arrivals::default(),
         bot_nodes: Arc::new(anima_hub::fleet::bots::schedule::node::Fixed(
             anima_hub::fleet::bots::schedule::Node {
                 up: true,

@@ -18,7 +18,7 @@ function box(top: number): HTMLElement {
   return node;
 }
 
-it('card to detail, MOT-041: a change of preference after the attach does not start a second flight', () => {
+it('card to detail, MOT-041: a change of preference after the attach does not start a second flight', async () => {
   box(300).dataset.shared = key;
   const node = box(20);
   let reduced = $state(false);
@@ -34,11 +34,13 @@ it('card to detail, MOT-041: a change of preference after the attach does not st
     $effect(() => sharedItem(key, { preference })(node) ?? undefined);
   });
   flushSync();
+  await Promise.resolve();
   const firstFlight = runs.length;
   reduced = true;
   flushSync();
   reduced = false;
   flushSync();
+  await Promise.resolve();
   stop();
 
   expect(firstFlight).toBeGreaterThan(0);

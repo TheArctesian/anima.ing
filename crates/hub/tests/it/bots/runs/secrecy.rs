@@ -19,7 +19,7 @@ use super::{
     started, waiting_bot,
 };
 use crate::{
-    bots::{DEVICE, REPOSITORY, github::GIT_TOKEN, plant},
+    bots::{DEVICE, REPOSITORY, github::GIT_TOKEN, plant, run_history::RUNS},
     logs::Capture,
     projects::forge::changes::{answer, audits},
 };
@@ -30,11 +30,12 @@ const TOKEN: &str = "ghp_th199SentinelTokenInAComment00000000";
 const LOGIN: &str = "login-th199";
 const SIGN_IN: &str = "sign-in-th199";
 
-/// Each row of the event log and the audit log, whole.
+/// Each row of the event log, the audit log and the records of the runs (THR-296), whole.
 async fn record(pool: &PgPool) -> Vec<String> {
     sqlx::query_scalar(
         "SELECT to_jsonb(e)::text FROM events.event_log e UNION ALL \
-         SELECT to_jsonb(a)::text FROM events.audit_log a",
+         SELECT to_jsonb(a)::text FROM events.audit_log a UNION ALL \
+         SELECT to_jsonb(r)::text FROM bots.runs r",
     )
     .fetch_all(pool)
     .await
@@ -118,6 +119,13 @@ async fn th199_thr_280_a_run_from_a_mention_to_its_reply_writes_no_secret(pool: 
     }
     let sentinels = [INSTRUCTIONS, TEXT, EMAIL, TOKEN, LOGIN, GIT_TOKEN, SIGN_IN];
     assert_none_in(stored.iter().chain([&written]), &sentinels);
+
+    // `botRuns` answers with the same facts. The login is in its trigger, as in `botTriggers`.
+    let mut answer = scene.bots.post(RUNS, json!({ "bot": bot })).await;
+    let shown = &mut answer["data"]["botRuns"]["nodes"][0];
+    assert_eq!(shown["result"], "SUCCEEDED", "{shown}");
+    assert_eq!(shown["trigger"]["authorLogin"].take(), LOGIN);
+    assert_none_in([&answer.to_string()], &sentinels);
 }
 
 /// K-E1 Section 13.6: the post of a reply, taken or refused by GitHub, is recorded without its
