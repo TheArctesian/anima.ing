@@ -48,6 +48,6 @@ pub struct NotAllowed;
 
 /// A loopback address (NET-003) and a named port, because the unit file keeps it for the hub.
 #[must_use]
-pub fn is_allowed(listen: SocketAddr) -> bool {
+fn is_allowed(listen: SocketAddr) -> bool {
     listen.ip().is_loopback() && listen.port() != 0
 }
