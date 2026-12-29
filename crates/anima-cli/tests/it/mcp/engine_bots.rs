@@ -10,10 +10,11 @@ const BOT: &str = "0190a000-0000-7000-b000-000000000001";
 const PROJECT: &str = "0190a000-0000-7000-b000-000000000002";
 pub const REPOSITORY: &str = "0190a000-0000-7000-b000-000000000003";
 
-pub const TOOLS: [&str; 12] = [
+pub const TOOLS: [&str; 13] = [
     "anima_bot_list",
     "anima_bot_get",
     "anima_bot_triggers",
+    "anima_bot_runs",
     "anima_bot_import_preview",
     "anima_bot_draft",
     "anima_bot_make",
@@ -50,6 +51,7 @@ mod changes;
 mod draft;
 mod import;
 mod runner;
+mod runs;
 
 #[tokio::test]
 async fn thr_281_a_read_only_agent_gets_the_read_tools_and_not_the_change_tools() {
@@ -59,10 +61,10 @@ async fn thr_281_a_read_only_agent_gets_the_read_tools_and_not_the_change_tools(
         .await
         .0;
     let names = session.tool_names().await;
-    for read in &TOOLS[..5] {
+    for read in &TOOLS[..6] {
         assert!(names.iter().any(|name| name == read), "{read}");
     }
-    for change in &TOOLS[5..] {
+    for change in &TOOLS[6..] {
         assert!(!names.iter().any(|name| name == change), "{change}");
     }
     session.finish().await;
@@ -94,7 +96,9 @@ async fn thr_281_no_tool_answers_a_run_changes_who_may_ask_or_touches_a_sign_in(
     let banned = [
         "askers", "approve", "answer", "sign_in", "signin", "bot_run",
     ];
-    for name in names.iter().filter(|name| name.contains("bot")) {
+    // `anima_bot_runs` only reads the runs (TH234); no tool starts one.
+    let bots = |name: &&String| name.contains("bot") && *name != "anima_bot_runs";
+    for name in names.iter().filter(bots) {
         assert!(
             !banned.iter().any(|word| name.contains(word)),
             "{name} is on the list of exclusions of THR-281"

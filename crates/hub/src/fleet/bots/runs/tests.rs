@@ -2,6 +2,7 @@
 //! that does not fit, the names that a workspace takes, the time of a new git token, and when a run
 //! may start.
 
+mod ending;
 mod node;
 
 use chrono::{DateTime, TimeDelta, Utc};

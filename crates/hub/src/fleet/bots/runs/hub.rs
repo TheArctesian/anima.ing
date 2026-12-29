@@ -25,7 +25,11 @@ use super::super::{
     events::Mark,
     model::{Bot, Program},
     runner::{self, channel::Link, on_channel},
-    store::{self, runs as stored},
+    store::{
+        self,
+        active_run::{self, Claim},
+        runs as stored,
+    },
     trail,
 };
 use super::{
@@ -184,7 +188,13 @@ async fn commit(
     };
     let sign_in = runner::start_sign_in(&mut *tx, &running.vault, bot.definition.program).await?;
     let (run, trigger) = (ready.run, ready.picked.trigger.id);
-    if !stored::claim(&mut tx, (bot.id, run), None, now).await?
+    let claim = Claim {
+        bot: bot.id,
+        run,
+        trigger,
+        device: None,
+    };
+    if !active_run::claim(&mut tx, claim, now).await?
         || !stored::started(&mut tx, trigger, Some(run)).await?
     {
         return give_back(running, ready).await;

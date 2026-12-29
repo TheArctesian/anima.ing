@@ -35,6 +35,15 @@ pub struct BotTriggers;
 #[derive(GraphQLQuery)]
 #[graphql(
     schema_path = "schema.graphql",
+    query_path = "src/bots/runs.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub struct BotRuns;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
     query_path = "src/bots/make.graphql",
     response_derives = "Debug, Serialize",
     variables_derives = "Debug, Deserialize",

@@ -41,6 +41,7 @@ mod accounts;
 mod any_device;
 mod by_hand;
 mod nodes;
+mod records;
 mod refusals;
 mod replies;
 mod secrecy;

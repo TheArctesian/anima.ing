@@ -47,6 +47,7 @@ mod changes;
 mod import;
 mod run;
 mod runner;
+mod runs;
 mod sign_ins;
 
 #[tokio::test]
@@ -74,27 +75,6 @@ async fn thr_281_bot_list_json_is_the_k1_value() {
     listed(&hub);
     let run = hub.operator(TOKEN).run("code bot list --json").await;
     assert_eq!(run.succeeds().json()[0]["handle"], "@anima-nightly");
-}
-
-#[tokio::test]
-async fn thr_281_bot_runs_lists_only_the_triggers_that_started_a_run_with_their_threads() {
-    let hub = FakeHub::start().await;
-    listed(&hub);
-    hub.answer(
-        "BotTriggers",
-        page(&[trigger("STARTED", &json!("thread-9"))], true),
-    );
-    hub.operator(TOKEN)
-        .run("code bot runs nightly")
-        .await
-        .succeeds()
-        .prints(&["thread-9"])
-        .says("--after next-1");
-    let asked = hub.sent("BotTriggers");
-    assert_eq!(
-        (&asked["outcome"], &asked["bot"]),
-        (&json!("STARTED"), &json!(BOT))
-    );
 }
 
 #[tokio::test]

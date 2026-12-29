@@ -11,6 +11,7 @@ mod import;
 mod in_app;
 mod record;
 mod refreshes;
+mod run_history;
 mod runner;
 mod runs;
 mod schedule;
