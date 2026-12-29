@@ -169,3 +169,26 @@
     .conversation-actions .composer textarea { max-block-size: 18dvh; }
   }
 }
+
+/* The recovery message shares the thread's height with the scrollable transcript. */
+.mobile-code > .conversation:not(.embedded):has(.recovery):has(.conversation-actions .composer) {
+  container-type: size;
+  overflow-y: auto;
+}
+
+/* In WKWebView the keyboard pan is already in the visual viewport offset. */
+:root[data-keyboard] .mobile-code > .conversation:not(.embedded):has(.conversation-actions .composer) {
+  container-type: size;
+  overflow-y: auto;
+  margin-block-start: calc(var(--visual-block-start, 0px) - var(--phone-page-top, var(--space-8)));
+  block-size: calc(var(--visual-block-size, 100dvh) - var(--safe-block-start, 0px) - max(var(--space-2), var(--safe-block-end, 0px)));
+}
+
+@container phone-thread (block-size < 21rem) {
+  .conversation-history:has(+ .conversation-actions .composer) { min-block-size: var(--target-min-touch); }
+  .conversation-actions .composer textarea { max-block-size: 18dvh; }
+}
+
+@container phone-thread (block-size < 14rem) {
+  .conversation-actions .composer.stacked textarea { max-block-size: calc(1lh + var(--space-1)); padding-block: calc(var(--space-1) / 2); }
+}

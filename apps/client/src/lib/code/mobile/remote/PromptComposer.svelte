@@ -22,12 +22,34 @@
 
   let { value = $bindable(), label, action, ready, locked = false, expanded = false, start = false, resume = false, placeholder = 'Message', submit, children, leading, files }: Props = $props();
 
+  // A warning or a stacked toolbar can leave less than a line above the keyboard.
+  function followKeyboard(field: HTMLTextAreaElement) {
+    const thread = field.closest('.mobile-code > .conversation:not(.embedded)');
+    if (!thread || !field.form || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      if (field !== document.activeElement || !document.documentElement.hasAttribute('data-keyboard')) return;
+      const form = field.form;
+      if (!form) return;
+      const hidden = form.getBoundingClientRect().bottom - thread.getBoundingClientRect().bottom;
+      if (hidden > 0) thread.scrollTop += hidden;
+    });
+    // Refocusing can restore an old scroll position after the keyboard resizes.
+    // Reuse the edit guard so the next manual scroll always wins.
+    field.addEventListener('focus', revealEnd);
+    observer.observe(thread);
+    observer.observe(field.form);
+    return () => {
+      field.removeEventListener('focus', revealEnd);
+      observer.disconnect();
+    };
+  }
+
   // Chromium can reset a one-line textarea to its first row after a wrapped edit.
   function revealEnd(event: Event): void {
     const field = event.currentTarget;
     if (expanded || !(field instanceof HTMLTextAreaElement) || (event instanceof InputEvent && event.isComposing)) return;
     const end = field.value.length;
-    if (field.selectionStart !== end || !end) return;
+    if (!end || (event.type !== 'focus' && field.selectionStart !== end)) return;
     const guard = new AbortController();
     const stop = () => guard.abort();
     const reveal = () => {
@@ -50,7 +72,7 @@
 <form class="composer" class:expanded class:stacked={!expanded && (!!files || leading !== undefined)} class:with-leading={leading !== undefined} onsubmit={submit}>
   <label>
     <span class="sr-only">{label}</span>
-    <textarea onclick={revealEnd} oninput={revealEnd} onpaste={(event) => files?.paste(event)} bind:value rows="1" disabled={locked} {placeholder} aria-label={label}></textarea>
+    <textarea {@attach followKeyboard} onclick={revealEnd} oninput={revealEnd} onpaste={(event) => files?.paste(event)} bind:value rows="1" disabled={locked} {placeholder} aria-label={label}></textarea>
   </label>
   <div class="composer-footer">
     {#if leading}<div class="leading">{@render leading()}</div>{/if}
