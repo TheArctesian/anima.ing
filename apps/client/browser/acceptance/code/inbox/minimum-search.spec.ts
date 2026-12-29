@@ -17,7 +17,7 @@ async function checkTarget(button: Locator) {
     return { size: Math.min(width, height), hits };
   });
   expect(target.size).toBeGreaterThanOrEqual(24);
-  expect(target.hits).toEqual([true, true, true]);
+  expect(target.hits, button.toString()).toEqual([true, true, true]);
 }
 
 async function checkDock(page: Page, inbox: Locator) {
@@ -27,6 +27,9 @@ async function checkDock(page: Page, inbox: Locator) {
   const archived = inbox.getByRole('button', { name: 'Archived (2)' });
   await expect(limits).toContainText('82 %');
   const edge = await inbox.evaluate(node => node.getBoundingClientRect().right);
+  const rail = inbox.getByRole('separator', { name: 'Resize the thread list' });
+  const gutter = await rail.evaluate(node => node.getBoundingClientRect().left);
+  expect(await limits.evaluate(node => node.getBoundingClientRect().right)).toBeLessThanOrEqual(gutter);
   for (const item of [modes, archived, limits]) {
     expect(await item.evaluate(node => node.getBoundingClientRect().right)).toBeLessThanOrEqual(edge);
   }

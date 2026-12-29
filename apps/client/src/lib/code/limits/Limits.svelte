@@ -150,6 +150,11 @@
     .trigger { padding-inline: min(var(--space-1), 4px); }
   }
 
+  @container thread-inbox (inline-size < 7rem) {
+    /* The percentage is the label. Give it the full space beside the resize rail. */
+    .trigger:has(.percent) :global(.code-icon) { display: none; }
+  }
+
   .trigger.high {
     color: var(--status-warning-text);
   }

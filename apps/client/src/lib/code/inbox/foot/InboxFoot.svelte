@@ -69,7 +69,9 @@
       --code-control-dense: var(--target-min-touch);
 
       gap: 0;
-      padding-inline: min(var(--space-1), 4px);
+      padding-inline-start: min(var(--space-1), 4px);
+      /* The trailing half of InboxRail overlaps this edge at every text scale. */
+      padding-inline-end: var(--space-2);
     }
 
     .archived {
