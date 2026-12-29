@@ -123,12 +123,6 @@
 
   {#if summary === null}
     <h1 id="mobile-thread-title">Thread</h1>
-    {#if reader.failure === ''}
-      <p class="notice" role="status">Loading thread…</p>
-    {:else}
-      <p class="notice" role="status">{reader.failure}</p>
-      <button type="button" onclick={() => { reader.retry(); }}>Try again</button>
-    {/if}
   {:else}
     <header class="conversation-heading">
       <h1 id="mobile-thread-title">{threadTitle(summary)}</h1>
@@ -138,7 +132,17 @@
         {#if marked}<MarkButtons title={threadTitle(summary)} {shelf} asks={displayedState === 'needs_you'} words onmark={mark} />{/if}
       </ThreadContext>
     </header>
-    {#if recoveryWarning}<p class="notice recovery" role="status">{recoveryWarning}</p>{/if}
+  {/if}
+  {#if recoveryWarning}<p class="notice recovery" role="status">{recoveryWarning}</p>{/if}
+
+  {#if summary === null}
+    {#if reader.failure === ''}
+      <p class="notice" role="status">Loading thread…</p>
+    {:else}
+      <p class="notice" role="status">{reader.failure}</p>
+      <button type="button" onclick={() => { reader.retry(); }}>Try again</button>
+    {/if}
+  {:else}
     {#if refusal !== ''}<p class="notice" role="alert">{refusal}</p>{/if}
 
     {#if reader.stale}
