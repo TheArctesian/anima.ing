@@ -176,6 +176,11 @@ fn k10_6_4_6_the_plan_checks_the_project_again_after_the_pulls() {
         planned(&prepared, &digests(), &world.facts()).err(),
         Some(Refusal::Protected)
     );
+    world.settings.protected = vec!["anima-app-1".to_owned()];
+    assert_eq!(
+        planned(&prepared, &digests(), &world.facts()).err(),
+        Some(Refusal::Protected)
+    );
     world.settings.protected.clear();
     world.inventory.containers[0].folder = Some("/srv/elsewhere".to_owned());
     assert_eq!(
