@@ -361,3 +361,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `be5b5b45858233a45adb3ce06295b04b23e053ad` (2026-12-29, DS-08). On WebKit at 320 by 640 and 390 by 844 with enlarged text, the switch stays focused through refusal and retry. After the list shrinks, the switch and the complete focus outline stay in view.
 
 - Compared: `c77e32207e7c0d85db338dd104a8857464c1910e` (2026-12-29, DS-08). Compared Community search policy with WebKit on the narrow phone at double text size. The refreshed list reads 1 repository. The search field retains its focus outline and typed query after the approved results replace the previous list.
+
+- Compared: `4d03160f4bcefb88dc9be978a1a1f10419f61d14` (2026-12-29, DS-08). Compared H165c and Frame 9 after combining the policy switch and model panel changes. In Chromium the refusal stays under Community search policy. At doubled phone type the off switch remains in view with one approved repository and the focused search field retains its text. Compare fit and Model endpoint put long machine names on multiple lines beside a separate chevron. The address, revision and alias wrap within the sheet.
