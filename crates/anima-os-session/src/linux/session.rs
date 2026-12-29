@@ -1,3 +1,5 @@
+mod home;
+mod jobs;
 mod operations;
 mod updates;
 
@@ -8,6 +10,7 @@ use super::{
     diagnostics, display, enrollment, network,
     operator_activity::{Action, OperatorActivity},
 };
+pub(super) use home::shape::DiskHealth;
 use operations::Kind;
 pub(super) use operations::published as published_operations;
 use serde_json::{Value, json};
@@ -19,6 +22,7 @@ pub struct Session {
     mutation: Mutex<()>,
     account: Mutex<Account>,
     rotation: Mutex<Option<Uuid>>,
+    home: home::Reader,
 }
 
 impl Session {
@@ -28,6 +32,7 @@ impl Session {
             mutation: Mutex::default(),
             account: Mutex::default(),
             rotation: Mutex::default(),
+            home: home::Reader::default(),
         }
     }
 
@@ -69,7 +74,10 @@ impl Session {
             | "maintenance-impact"
             | "maintenance-drain-begin"
             | "maintenance-drain-cancel" => maintenance(operation, &args).await,
-            "data-volumes" => super::storage::data_volumes(args).await,
+            "home" | "jobs" => self.overview_operation(operation, &args).await,
+            "data-volumes" | "drives" | "usage" | "folders" => {
+                super::storage::dispatch(operation, &args).await
+            }
             "migration-accounts" => super::migration::accounts(),
             "migration-inventory" => super::migration::inventory(args).await,
             "workloads"
@@ -104,6 +112,14 @@ impl Session {
         self.mutation.try_lock().map(Some).map_err(|_| {
             Error::Refused("Another operation is already running. Wait for it to finish.")
         })
+    }
+
+    async fn overview_operation(&self, operation: &str, args: &Value) -> Result<Value> {
+        match operation {
+            "home" => self.home.read(args).await,
+            "jobs" => jobs::read(args).await,
+            _ => Err(Error::Refused("Unsupported overview operation.")),
+        }
     }
 
     async fn display_operation(&self, operation: &str, args: Value) -> Result<Value> {
