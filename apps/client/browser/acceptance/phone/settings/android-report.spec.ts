@@ -51,6 +51,23 @@ async function reach(control: Locator) {
   })).toBe(true);
 }
 
+async function expectReportEnd(details: Locator) {
+  await expect.poll(() => details.evaluate(node => {
+    const content = node.firstChild;
+    const nav = document.querySelector('#main-nav')?.getBoundingClientRect();
+    if (!(content instanceof Text) || !nav) return false;
+    const start = content.data.lastIndexOf('"availableSystemMemoryBytes"');
+    if (start < 0 || !content.data.trimEnd().endsWith('}')) return false;
+    const range = document.createRange();
+    range.setStart(content, start);
+    range.setEnd(content, content.data.trimEnd().length);
+    const lines = [...range.getClientRects()].filter(rect => rect.width > 0);
+    return lines.length >= 2 && lines.every(rect =>
+      rect.top >= 0 && rect.bottom <= nav.top && rect.left >= 0 && rect.right <= innerWidth
+      && node.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)));
+  })).toBe(true);
+}
+
 for (const [width, height, theme] of [[320, 568, 'dark'], [390, 844, 'light']] as const) {
   test(`DS-14: Android system memory recovers in the phone capability report at ${width}px`, async ({ page, hub, watch }, info) => {
     await page.setViewportSize({ width, height });
@@ -88,6 +105,12 @@ for (const [width, height, theme] of [[320, 568, 'dark'], [390, 844, 'light']] a
     await capture('refreshed.png');
     await reach(summary);
     await capture('technical.png');
+    if (width === 320) {
+      await details.evaluate(node => node.scrollIntoView({ block: 'end', behavior: 'instant' }));
+      await capture('technical-end.png');
+      await expectReportEnd(details);
+      await reach(summary);
+    }
     await summary.tap();
     await expect(details).toBeHidden();
     expect(await page.evaluate(() => Reflect.get(window, 'workloadCommands') as string[])).toEqual([]);
