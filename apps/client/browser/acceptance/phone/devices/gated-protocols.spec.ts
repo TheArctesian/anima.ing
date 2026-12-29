@@ -52,6 +52,17 @@ async function filteredRow(page: Page, name: string) {
   return row;
 }
 
+async function expectFocusRing(target: Locator) {
+  await expect.poll(() => target.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    const style = getComputedStyle(el);
+    const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+    const nav = document.querySelector('#main-nav')?.getBoundingClientRect();
+    return el.matches(':focus-visible') && style.outlineStyle !== 'none' && ring > 0 && !!nav &&
+      rect.top >= ring && rect.bottom + ring <= nav.top && rect.left >= ring && rect.right + ring <= innerWidth;
+  })).toBe(true);
+}
+
 async function displayTarget(display: Locator) {
   return display.evaluate(el => {
     const { x, y, width, height, bottom } = el.getBoundingClientRect();
@@ -78,6 +89,7 @@ for (const [width, height, userAgent, theme] of [[320, 568, ANDROID, 'dark'], [3
     test('HMD-046: stale protocol flags cannot expose sessions on the hosted hub', async ({ page, hub, watch }, info) => {
       const row = await filteredRow(page, 'Hosted hub');
       await expect(row.getByRole('button', { includeHidden: true })).toHaveCount(0);
+      await expectFocusRing(row.getByRole('link'));
       await page.screenshot({ path: info.outputPath('hub-row.png'), scale: 'css' });
       await page.keyboard.press('Tab');
       expect(await row.evaluate(el => el.contains(document.activeElement))).toBe(false);
@@ -105,6 +117,8 @@ for (const [width, height, userAgent, theme] of [[320, 568, ANDROID, 'dark'], [3
       await expect(display.locator('svg')).toBeVisible();
       await page.screenshot({ path: info.outputPath('vnc-only.png'), scale: 'css' });
       await expect.poll(() => displayTarget(display)).toBe(true);
+      await expectFocusRing(display);
+      await expect(row.getByText('Unverified server', { exact: true })).toBeInViewport({ ratio: 1 });
       expect(hub.recording.where({ operation: 'StartSession' })).toHaveLength(0);
       await display.tap();
       await expect.poll(() => hub.recording.where({ channel: 'tunnel', operation: 'ticket accepted' }).length).toBe(1);
