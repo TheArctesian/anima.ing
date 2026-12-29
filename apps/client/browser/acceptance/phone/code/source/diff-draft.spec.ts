@@ -1,9 +1,46 @@
+import type { Locator } from '@playwright/test';
 import { expect, test } from '../../../../test-hub';
 import { installDesktopShell } from '../../../../gallery/threads/desktop-shell';
 import { EVERY_STATE } from '../../../../gallery/threads/scenario';
 import { installCodeAnswers, THREAD } from '../../../../gallery/code-phone/answers';
 import { ANDROID, expectPhoneFrame, IPHONE } from '../../../../gallery/code-phone/phone-frame';
 import { HUB_ORIGIN } from '../../../../synthetic/access';
+
+async function expectKeyboardRing(block: Locator) {
+  await expect(block).toBeFocused();
+  await expect(block).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => block.evaluate(node => {
+    const style = getComputedStyle(node);
+    return node.matches(':focus-visible') && style.outlineStyle === 'solid'
+      && parseFloat(style.outlineWidth) > 0 && style.outlineColor !== 'rgba(0, 0, 0, 0)';
+  })).toBe(true);
+}
+
+async function readLineEnds(block: Locator, expected: string[]) {
+  await expect(block).toBeFocused();
+  for (let step = 0; step < 20; step++) {
+    if (await block.evaluate(node => node.scrollWidth - node.clientWidth - node.scrollLeft <= 1)) break;
+    await block.page().keyboard.press('ArrowRight');
+  }
+  const values = await block.evaluate(node => {
+    const bounds = node.getBoundingClientRect();
+    return Array.from(node.querySelectorAll('.removed, .added'), row => {
+      const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+      let text: Node | undefined;
+      while (walker.nextNode()) if (walker.currentNode.textContent?.trim()) text = walker.currentNode;
+      const sign = row.querySelector('.sign');
+      if (!(text instanceof Text) || !sign) throw new Error('Missing signed source');
+      const range = document.createRange();
+      range.setStart(text, text.length - 1);
+      range.setEnd(text, text.length);
+      const digit = range.getBoundingClientRect();
+      const marker = sign.getBoundingClientRect();
+      if (digit.width <= 0 || digit.right > bounds.right || digit.left < marker.right || marker.left < bounds.left) return 'clipped';
+      return (sign.textContent ?? '') + range.toString();
+    });
+  });
+  expect(values).toEqual(expected);
+}
 
 function patch(key: string, oldValue: string, newValue: string) {
   const prefix = 'checkout.delivery.preferences.businessDays.' + key + ' = ';
@@ -23,7 +60,7 @@ const thread = {
 for (const [width, theme, userAgent] of [[320, 'dark', IPHONE], [390, 'light', ANDROID]] as const) {
   test.describe('Phone Code patch review at ' + String(width) + 'px', () => {
     test.use({ viewport: { width, height: 844 }, signedIn: true, hasTouch: true, reducedMotion: 'reduce', userAgent });
-    test('Keep both diff positions when correcting a follow-up by keyboard', async ({ page, context, watch }, info) => {
+    test('Keep both diff positions when correcting a follow-up by keyboard', async ({ page, context, watch, browserName }, info) => {
       await page.addInitScript(value => localStorage.setItem('anima.theme', value), theme);
       await installDesktopShell(context, EVERY_STATE);
       await installCodeAnswers(context);
@@ -49,11 +86,15 @@ for (const [width, theme, userAgent] of [[320, 'dark', IPHONE], [390, 'light', A
       const [first, second] = await offsets();
       expect(first).toBeGreaterThan(0);
       expect(second).toBe(0);
-      await blocks.last().press('ArrowRight');
+      const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+      await page.keyboard.press(tab);
+      await expectKeyboardRing(blocks.last());
+      await page.keyboard.press('ArrowRight');
       await page.keyboard.press('ArrowRight');
       const panned = await offsets();
       expect(panned[0]).toBe(first);
       expect(panned[1]).toBeGreaterThan(first ?? 0);
+      await expectKeyboardRing(blocks.last());
       await page.screenshot({ path: info.outputPath('compare.png'), scale: 'css' });
 
       const draft = page.getByRole('textbox', { name: 'Follow-up' });
@@ -68,6 +109,14 @@ for (const [width, theme, userAgent] of [[320, 'dark', IPHONE], [390, 'light', A
       expect(await offsets()).toEqual(panned);
       await expectPhoneFrame(page);
       await page.screenshot({ path: info.outputPath('corrected.png'), scale: 'css' });
+      await blocks.first().focus();
+      await readLineEnds(blocks.first(), ['-7', '+5']);
+      expect((await offsets())[1]).toBe(panned[1]);
+      await page.keyboard.press(tab);
+      await readLineEnds(blocks.last(), ['-3', '+2']);
+      await expectKeyboardRing(blocks.last());
+      await expect(draft).toHaveValue('Keep change 2');
+      await page.screenshot({ path: info.outputPath('values.png'), scale: 'css' });
       expect(sends).toBe(0);
       expect(watch.pageErrors).toEqual([]);
     });
