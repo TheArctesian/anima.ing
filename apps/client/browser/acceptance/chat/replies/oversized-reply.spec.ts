@@ -1,6 +1,6 @@
-import { expect, test } from '../../test-hub';
-import { installDesktopShell } from '../../gallery/threads/desktop-shell';
-import { EVERY_STATE } from '../../gallery/threads/scenario';
+import { expect, test } from '../../../test-hub';
+import { installDesktopShell } from '../../../gallery/threads/desktop-shell';
+import { EVERY_STATE } from '../../../gallery/threads/scenario';
 
 const draft = 'Review disk usage';
 const plainChat = { model: 'local-model', prompt: draft + ' briefly', reply: 'Disk usage is stable.' };
