@@ -138,10 +138,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
         await page.evaluate(() => document.fonts.ready);
         await page.screenshot({ path: info.outputPath('provider.png'), animations: 'disabled' });
         await checkEnlargedHeader(page);
-        if (viewport.width === 320) {
-          await editDraftEnd(page, info.project.name);
-          await page.screenshot({ path: info.outputPath('edited-draft.png'), animations: 'disabled' });
-        }
+        if (viewport.width === 320) await editDraftEnd(page, info.project.name, info.outputPath('edited-draft.png'));
       });
     }
 
@@ -188,7 +185,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
   });
 }
 
-async function editDraftEnd(page: Page, engine: string) {
+async function editDraftEnd(page: Page, engine: string, path: string) {
   const mac = process.platform === 'darwin';
   const tab = mac && engine === 'webkit' ? 'Alt+Tab' : 'Tab';
   const message = page.getByRole('textbox', { name: 'Message' });
@@ -217,4 +214,5 @@ async function editDraftEnd(page: Page, engine: string) {
   await expect.poll(visibleEnd).toBe(true);
   await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole('article')).toHaveCount(0);
+  await page.screenshot({ path, animations: 'disabled' });
 }
