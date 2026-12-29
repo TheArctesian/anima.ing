@@ -85,9 +85,14 @@ async function captureReturnFocus(control: Locator, name: string) {
   await control.page().screenshot({ path: test.info().outputPath(name), animations: 'disabled', scale: 'css' });
 }
 
-async function scrollStep(back: Locator, key: 'Home' | 'ArrowDown') {
+async function scrollStep(back: Locator, key: 'Home' | 'ArrowDown' | 'Alt+Tab') {
   const start = await back.evaluate(node => node.getBoundingClientRect().top);
-  await back.page().keyboard.press(key);
+  const page = back.page();
+  await page.keyboard.press(key);
+  if (key === 'Alt+Tab') {
+    await expect(page.getByRole('button', { name: 'Overview', exact: true })).toBeFocused();
+    await page.keyboard.press('Alt+Shift+Tab');
+  }
   // The focused control can cross the viewport while the browser is still scrolling.
   await expect.poll(() => back.evaluate(async (node, { before, upward }) => {
     const top = node.getBoundingClientRect().top;
@@ -121,6 +126,11 @@ async function scrollStep(back: Locator, key: 'Home' | 'ArrowDown') {
 async function revealBack(back: Locator) {
   // At double text size the summary above Back can fill the entire viewport after Home.
   let clearance = await scrollStep(back, 'Home');
+  // On macOS WebKit, ArrowDown can leave the document at the top after Home.
+  // Traverse to the Overview tab and back using the browser's full keyboard access shortcut.
+  if (clearance < 0 && test.info().project.name === 'webkit' && process.platform === 'darwin') {
+    clearance = await scrollStep(back, 'Alt+Tab');
+  }
   for (let step = 0; step < 8 && clearance < 0; step++) {
     clearance = await scrollStep(back, 'ArrowDown');
   }
