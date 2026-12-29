@@ -66,3 +66,47 @@
 @container (min-width: 332px) {
   .phone-bot-editor .schedule .days { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 }
+
+/* Leave the editor room for larger text without losing the safe area. */
+.frame:has(.phone-bot-editor) {
+  --editor-gutter: min(var(--space-4), 3vw);
+  padding-inline: calc(var(--safe-inline-start) + var(--editor-gutter)) calc(var(--safe-inline-end) + var(--editor-gutter));
+}
+.surface:has(.phone-bot-editor) {
+  --editor-inset: min(var(--space-5), 5vw);
+  container: bot-editor / inline-size;
+  padding-inline: var(--editor-inset);
+}
+.surface:has(.phone-bot-editor) .body {
+  margin-inline: calc(-1 * var(--editor-inset));
+  padding-inline: var(--editor-inset);
+}
+@container bot-editor (inline-size < 14rem) {
+  .phone-bot-editor .identity .mark { display: none; }
+  .phone-bot-editor .identity .name { font-size: var(--text-md); }
+  .phone-bot-editor .when .toggles, .phone-bot-editor .schedule .kind { grid-template-columns: minmax(0, 1fr); }
+  .phone-bot-editor .when .schedule { padding-inline: var(--space-1); }
+  .phone-bot-editor .schedule .zone {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .phone-bot-editor .schedule .zone input { inline-size: 100%; padding-inline: var(--space-1); font-size: var(--text-md); }
+  .phone-bot-editor .schedule .days { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .surface:has(.phone-bot-editor) .foot .end {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-inline-size: 0;
+  }
+}
+
+/* On a short screen the header and actions must leave room to read a field. */
+@media (max-height: 30rem) {
+  .frame:has(.phone-bot-editor) {
+    padding-block: calc(var(--safe-block-start) + var(--space-1)) calc(var(--safe-block-end) + var(--space-1));
+  }
+  .surface:has(.phone-bot-editor) {
+    padding-block: var(--space-1);
+    gap: var(--space-1);
+    border-radius: var(--radius-panel);
+  }
+}

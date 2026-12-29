@@ -280,3 +280,7 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `11124d7ad6b5fc85e0ab052182473541215f83a8` (2026-12-29, DS-14). Compared Project & agent in WebKit after the dev merge. At 320 px the folder path wraps and Requested access sits above Refresh targets and Done. At 390 and 568 px the search field and matching folders remain visible above the simulated keyboard.
 
 - Compared: `c735ecf40fdd3e0af8b8bbdfa44cd5a0a5b3fdcf` (2026-12-29, DS-10). Compared the project chooser with the phone Code layouts and the previous WebKit capture at 320 px and double text. The field shows the end of the query without the reset control covering it. Clear project search is a separate 44 px action within the search row. The selected folder and access control remain visible below the empty results message.
+
+- Compared: `f3233ff5d139bf7a867bd831547a5fa67f165f3f` (2026-12-29, DS-14). Compared Bot draft with WebKit at 320 px and double text size. Review in New bot wraps within the card. The name uses a full row and both actions stay inside the sheet. At 390 px the actions share a row.
+
+- Compared: `037547ac3f4368e5de6cc77981542ed122c0fc5e` (2026-12-29, DS-14). Compared the Bot draft and New bot sheet in WebKit at 320 px with double text. Europe/London fits on one line in both places. After rotating to 844 by 320, the field, Cancel and Create are visible together.
