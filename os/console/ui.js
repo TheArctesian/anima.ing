@@ -41,7 +41,7 @@ const waiting=new Map();
 let operationKinds={};
 let lockEpoch=0,screenOffPending=false;
 const unlocked=()=>!locked;
-const enrollment=AnimaEnrollment.create({modal,busy,refresh});
+const enrollment=AnimaEnrollment.create({modal,busy,refresh}),machineCheck=AnimaMachineCheck.create({call});
 const display=AnimaDisplaySettings.create({call,draw,active:()=>!locked&&page==='Display'});
 const maintenance=AnimaMaintenance.create({call,dialog,unlocked,changed:()=>{if(!locked)void refreshPage(page);}});
 const {remoteConnectionText,showConnectionStatus}=AnimaRemoteAccess.connectionIndicator(root);
@@ -94,7 +94,7 @@ function draw(){
  Settings:()=>html`${pageHeader({title:'Settings',detail:'Display preferences, system updates and local recovery.'})}${row({title:'Private remote access',details:'SSH, RDP and VNC through your enrolled device',value:button('Manage','remote-access-status'),glyph:'activity'})}<div class="settings-list">${pageLink('Display','Display & accessibility','Orientation and reduced motion')}${pageLink('Updates','OS updates','Check, stage or roll back a verified update')}${pageLink('Recovery','Diagnostics & recovery','Check services and find recovery options')}</div>`,
  Display:()=>display.render(motionChoice),
  Updates:updates.render,
- Recovery:()=>html`${pageHeader({title:'Diagnostics & recovery',detail:'Check this computer even when the hub is unavailable.',back:{label:'Settings',action:'settings-back'}})}${row({title:'System diagnostics',details:'Radio, network and monitoring checks',value:button('Run checks','diagnostics'),glyph:'activity'})}${row({title:'Maintenance',details:'Review running work and power readiness',value:button('Review','maintenance-review'),glyph:'activity'})}${pageLink('Updates','OS rollback','Review the previous system and restart deliberately')}${AnimaHardware.render()}<details><summary>Advanced recovery</summary><p>Press Ctrl+Alt+F2 and log in as admin. Return with Ctrl+Alt+F7. OS rollback is also available from the boot menu.</p><p>These options do not restore backups or erase your data.</p></details>`};
+ Recovery:()=>html`${pageHeader({title:'Diagnostics & recovery',detail:'Check this computer even when the hub is unavailable.',back:{label:'Settings',action:'settings-back'}})}${machineCheck.render()}${row({title:'System diagnostics',details:'Radio, network and monitoring checks',value:button('Run checks','diagnostics'),glyph:'activity'})}${row({title:'Maintenance',details:'Review running work and power readiness',value:button('Review','maintenance-review'),glyph:'activity'})}${pageLink('Updates','OS rollback','Review the previous system and restart deliberately')}${AnimaHardware.render()}<details><summary>Advanced recovery</summary><p>Press Ctrl+Alt+F2 and log in as admin. Return with Ctrl+Alt+F7. OS rollback is also available from the boot menu.</p><p>These options do not restore backups or erase your data.</p></details>`};
  pages.show(page,html`<section id="operation-status" class="operation-status" role="status" hidden></section>${refreshFailed?notice({tone:'warning',title:'The last refresh failed. Shown readings may be out of date.',live:true}):''}${screens[page]()}`);
  AnimaTelemetry.render(motion);updates.renderProgress();
 }
@@ -120,7 +120,7 @@ function errorMessage(error){
 function lock(heroMotion=true){
  AnimaWorkloads.clear();
  workAdmission.clear();
- storage.clear();
+ storage.clear();machineCheck.clear();
  AnimaActivity.clear();
  display.clear();
  pages.clear();
@@ -233,7 +233,7 @@ const clicks=new Map([
  ['update-window-cancel',()=>updates.cancelDialog()],['update-window-cancel-confirm',()=>updates.cancelWindow()],
  ['selfhost',()=>enrollment.show(false)],['selfhost-direct',()=>enrollment.show(true)],
  ['switch-account',switchAccount],['sign-in',signIn],['cancel-sign-in',cancelSignIn],['add-computer',addComputer],
- ['diagnostics',diagnose],
+ ['diagnostics',diagnose],['machine-check',machineCheck.refresh],
  ['keep-rotation',async()=>{await call('keep-rotation');if(!locked){close();await display.refresh();}}],
  ['revert',async()=>{await call('revert');if(!locked){close();await display.refresh();}}],
 ]);

@@ -9,7 +9,7 @@ pub struct Diagnostics {
     pub private_link: UnitState,
 }
 
-#[derive(Clone, Deserialize, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum UnitState {
     Active,
@@ -32,29 +32,63 @@ pub async fn read(systemctl: &Path) -> Diagnostics {
     }
 }
 
-async fn unit(program: &Path, name: &'static str) -> UnitState {
-    let result = output(program, name).await;
-    match result {
+/// Why a bounded program gave no usable text.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Failure {
+    NotStarted,
+    TimedOut,
+    Refused,
+    Unreadable,
+}
+
+impl Failure {
+    const fn category(self) -> &'static str {
+        match self {
+            Self::NotStarted => "spawn_failed",
+            Self::TimedOut => "timed_out",
+            Self::Refused => "exit_failed",
+            Self::Unreadable => "invalid_output",
+        }
+    }
+}
+
+pub struct Bounds {
+    pub bytes: u64,
+    pub time: Duration,
+}
+
+pub async fn unit(program: &Path, name: &'static str) -> UnitState {
+    let arguments = ["show", "--property=ActiveState", "--value", "--", name];
+    let bounds = Bounds {
+        bytes: 64,
+        time: Duration::from_secs(1),
+    };
+    match capture(program, &arguments, &bounds).await {
         Ok(value) => match value.trim() {
             "active" => UnitState::Active,
             "inactive" => UnitState::Inactive,
             "failed" => UnitState::Failed,
             "activating" => UnitState::Activating,
             "deactivating" => UnitState::Deactivating,
-            _ => unavailable(name, "invalid_output"),
+            _ => unavailable(name, Failure::Unreadable),
         },
-        Err(category) => unavailable(name, category),
+        Err(failure) => unavailable(name, failure),
     }
 }
 
-fn unavailable(unit: &str, category: &str) -> UnitState {
-    eprintln!("anima-osd: probe={unit} failure={category}");
+fn unavailable(unit: &str, failure: Failure) -> UnitState {
+    eprintln!("anima-osd: probe={unit} failure={}", failure.category());
     UnitState::Unknown
 }
 
-async fn output(program: &Path, name: &str) -> Result<String, &'static str> {
+/// Run one fixed program with a cleared environment; its error output is discarded.
+pub async fn capture(
+    program: &Path,
+    arguments: &[&str],
+    bounds: &Bounds,
+) -> Result<String, Failure> {
     let mut child = Command::new(program)
-        .args(["show", "--property=ActiveState", "--value", "--", name])
+        .args(arguments)
         .env_clear()
         .env("LANG", "C")
         .stdin(Stdio::null())
@@ -62,29 +96,34 @@ async fn output(program: &Path, name: &str) -> Result<String, &'static str> {
         .stderr(Stdio::null())
         .kill_on_drop(true)
         .spawn()
-        .map_err(|_| "spawn_failed")?;
-    let result = timeout(Duration::from_secs(1), collect(&mut child))
+        .map_err(|_| Failure::NotStarted)?;
+    let result = timeout(bounds.time, collect(&mut child, bounds.bytes))
         .await
-        .unwrap_or(Err("timed_out"));
-    if result.is_err() && child.try_wait().map_err(|_| "wait_failed")?.is_none() {
-        child.kill().await.map_err(|_| "cleanup_failed")?;
+        .unwrap_or(Err(Failure::TimedOut));
+    if result.is_err() && child.try_wait().map_err(|_| Failure::Unreadable)?.is_none() {
+        child.kill().await.map_err(|_| Failure::Unreadable)?;
     }
     result
 }
 
-async fn collect(child: &mut tokio::process::Child) -> Result<String, &'static str> {
-    let stdout = child.stdout.take().ok_or("missing_output")?;
+async fn collect(child: &mut tokio::process::Child, limit: u64) -> Result<String, Failure> {
+    let stdout = child.stdout.take().ok_or(Failure::Unreadable)?;
     let mut bytes = Vec::new();
-    stdout
-        .take(65)
+    let read = stdout
+        .take(limit + 1)
         .read_to_end(&mut bytes)
         .await
-        .map_err(|_| "read_failed")?;
-    if bytes.len() > 64 {
-        return Err("output_limit");
+        .map_err(|_| Failure::Unreadable)?;
+    if u64::try_from(read).unwrap_or(u64::MAX) > limit {
+        return Err(Failure::Unreadable);
     }
-    if !child.wait().await.map_err(|_| "wait_failed")?.success() {
-        return Err("exit_failed");
+    if !child
+        .wait()
+        .await
+        .map_err(|_| Failure::Unreadable)?
+        .success()
+    {
+        return Err(Failure::Refused);
     }
-    String::from_utf8(bytes).map_err(|_| "invalid_output")
+    String::from_utf8(bytes).map_err(|_| Failure::Unreadable)
 }

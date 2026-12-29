@@ -134,6 +134,10 @@ html,body{margin:0;background:var(--surface-base);overflow:hidden}
 #anima-console .workload-project h4{margin:0 0 4px;font-size:15px;font-weight:500}
 #anima-console .workload-project p{margin:0;font-size:13px}
 #anima-console .row .value[data-container-health=unhealthy],#anima-console [data-unhealthy-count]{color:var(--status-warning-text)}
+#anima-console .row .value[data-check-state=ok]{color:var(--status-up-text)}
+#anima-console .row .value[data-check-state=problem]{color:var(--status-down-text)}
+#anima-console .row .value[data-check-state=could-not-check]{color:var(--status-warning-text)}
+#anima-console [data-check] .value{flex:none}
 #anima-console .summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:var(--space);margin-top:1.5rem;border-top:1px solid var(--border-subtle);padding-top:1.5rem}
 #anima-console .summary-grid p{margin-bottom:10px;overflow-wrap:anywhere}
 #anima-console .settings-list{max-width:800px;margin-top:24px}
@@ -320,6 +324,18 @@ html,body{margin:0;background:var(--surface-base);overflow:hidden}
 const callbacks={};
 window.fixture={calls:[],pending:0,enrolled:false,signedIn:false,scan:[],download:false,failScan:false,radio:'enabled',devices:null,scanDelay:20,connections:[],enrollments:[],screenOff:0};
 const machine=()=>({hostname:'anima-node-demo',enrolled:fixture.enrolled,daemon:'inactive',supplicant:'active',network:'70:full',radio:fixture.radio,devices:fixture.devices||[{device:'enp1s0',type:'ethernet',state:'connected',connection:'Wired connection'},{device:'wlan0',type:'wifi',state:'disconnected',connection:''}],storage:{used:18*1024**3,total:128*1024**3},drives:[{type:'disk',name:'nvme0n1',model:'Preview SSD',size:128*1024**3}]});
+fixture.machineReport={schema:1,checks:[
+ ['docker','Docker','problem','Docker stopped with an error, so no application or agent runs. Look at Disk here, then restart this computer.'],
+ ['disk','Disk','ok','92.4 GiB of 128.0 GiB is free.'],
+ ['memory','Memory','ok','12.8 GiB of 16.0 GiB memory is available.'],
+ ['network','Network','ok','This computer is connected to a network.'],
+ ['private-link','Private link','ok','The private link runs and your hub answers.'],
+ ['updates','Updates','ok','No update has failed.'],
+ ['workspace-image','Workspace image','could-not-check','The workspace image could not be read. Look at Docker first.'],
+ ['agent-sign-in','Agent sign-in','could-not-check','There is no agent workspace yet, so there is no sign-in to check.'],
+ ['clock','Clock','ok','The clock is set from a time server.'],
+ ['watchdog','Watchdog','ok','The watchdog is on. It restarts this computer if the system freezes.'],
+].map(([name,title,state,reason])=>({id:`os.${name}`,title,state,reason,help:`https://www.anima.ing/support#os-${name}`}))};
 const consoleBridge={
  answer:{connect:f=>callbacks.answer=text=>{fixture.pending--;f(text);}},locked:{connect:f=>callbacks.locked=f},telemetryChanged:{connect:f=>callbacks.telemetry=f},hardwareChanged:{connect:f=>callbacks.hardware=f},
  hostname(done){done(fixture.lockHostname??'anima-node-demo');},
@@ -421,7 +437,8 @@ const consoleBridge={
   return;
  }
  if(r.op==='diagnostics')value={monitoring:'inactive',private_link:'unknown',network:'Ethernet connected'};
- const failed=r.op==='unlock'&&fixture.failUnlock||r.op==='data-volumes'&&fixture.failDataVolumes||r.op==='scan'&&fixture.failScan||r.op==='work-admission'&&fixture.failWorkAdmission||r.op==='workloads'&&fixture.failWorkloads||r.op==='workload-logs'&&fixture.failLog||r.op==='remote-access-status'&&fixture.failRemoteCheck||r.op==='workload-build-logs'&&fixture.failBuildLog;
+ if(r.op==='machine-check')value=fixture.machineReport;
+ const failed=r.op==='machine-check'&&fixture.failMachineCheck||r.op==='unlock'&&fixture.failUnlock||r.op==='data-volumes'&&fixture.failDataVolumes||r.op==='scan'&&fixture.failScan||r.op==='work-admission'&&fixture.failWorkAdmission||r.op==='workloads'&&fixture.failWorkloads||r.op==='workload-logs'&&fixture.failLog||r.op==='remote-access-status'&&fixture.failRemoteCheck||r.op==='workload-build-logs'&&fixture.failBuildLog;
  const delay=r.op==='scan'?fixture.scanDelay:r.op==='status'?(fixture.statusDelay||20):r.op==='workloads'?(fixture.workloadDelay||20):r.op==='workload-logs'?(fixture.logDelay||20):20;
  setTimeout(()=>callbacks.answer(JSON.stringify({id:r.id,ok:!failed,value,error:'The local request could not finish.'})),delay);
  }};
@@ -440,6 +457,7 @@ fixture.operations={
   "enroll-install": "change",
   "enroll-selfhost": "change",
   "keep-rotation": "change",
+  "machine-check": "read",
   "maintenance-drain-begin": "destructive",
   "maintenance-drain-cancel": "destructive",
   "maintenance-impact": "read",
@@ -710,6 +728,62 @@ window.AnimaHardware = (() => {
     for (const target of document.querySelectorAll('[data-hardware-overview]')) target.innerHTML = String(overview());
   }
   return {render, overview, update};
+})();
+</script><script>
+/* "Check this machine" (AOS-048): the report of the machine itself, faults first. The page changes nothing. */
+window.AnimaMachineCheck = (() => {
+  const {action, html, loading, notice, row, section} = AnimaParts;
+  const states = {
+    problem: {label: 'Problem', glyph: 'activity'},
+    'could-not-check': {label: 'Could not check', glyph: 'activity'},
+    ok: {label: 'OK', glyph: 'checkmark'},
+  };
+  const order = Object.keys(states);
+
+  function accept(report) {
+    if (!report?.checks?.length || !report.checks.every(check => Object.hasOwn(states, check.state))) throw new Error('Unknown report');
+    return [...report.checks].sort((left, right) => order.indexOf(left.state) - order.indexOf(right.state));
+  }
+
+  function summary(checks) {
+    const count = state => checks.filter(check => check.state === state).length;
+    const [problems, unchecked] = [count('problem'), count('could-not-check')];
+    if (!problems && !unchecked) return 'All checks are OK.';
+    return [
+      problems ? `${problems} ${problems === 1 ? 'problem' : 'problems'} found.` : 'No problem found.',
+      unchecked ? `${unchecked} could not be checked.` : '',
+    ].join(' ').trim();
+  }
+
+  const result = ({id, title, state, reason, help}) => row({
+    title, details: state === 'ok' ? reason : [reason, `Help: ${help}`], value: states[state].label,
+    glyph: states[state].glyph, attributes: {'data-check': id}, valueAttributes: {'data-check-state': state},
+  });
+  const results = checks => html`${notice({tone: checks.some(({state}) => state !== 'ok') ? 'warning' : 'info', title: summary(checks)})}${checks.map(result)}`;
+
+  function create({call}) {
+    const report = AnimaReading.create({call, op: 'machine-check', accept, notifyStart: true, changed: redraw});
+    const body = () => {
+      if (report.loading) return loading({label: 'Checking this machine…'});
+      if (report.value === undefined) return '';
+      return report.value ? results(report.value) : notice({tone: 'warning', title: 'The check did not finish, so the state of this machine is not known. Try again.'});
+    };
+    const render = () => section({title: 'Check this machine', attributes: {'data-machine-check': ''}, children: html`${row({
+      title: 'What is wrong, and what to do', details: 'Docker, disk, memory, network, private link, updates, workspace image, agent sign-in, clock and watchdog. Nothing is changed.',
+      value: action({label: 'Check now', ariaLabel: 'Check this machine now', action: 'machine-check', glyph: 'activity', busy: report.loading}), glyph: 'bare-metal-server',
+    })}<div data-machine-report aria-live="polite">${body()}</div>`});
+
+    function redraw() {
+      const target = document.querySelector('[data-machine-check]');
+      if (!target) return;
+      target.querySelector('[data-machine-report]').innerHTML = String(body());
+      const button = target.querySelector('[data-action=machine-check]');
+      if (report.loading) button.setAttribute('aria-disabled', 'true');
+      else button.removeAttribute('aria-disabled');
+    }
+    return {render, refresh: report.refresh, clear: report.clear};
+  }
+  return {create};
 })();
 </script><script>
 /* The Network page: pure markup from the observed state, no requests. */
@@ -2279,7 +2353,7 @@ const waiting=new Map();
 let operationKinds={};
 let lockEpoch=0,screenOffPending=false;
 const unlocked=()=>!locked;
-const enrollment=AnimaEnrollment.create({modal,busy,refresh});
+const enrollment=AnimaEnrollment.create({modal,busy,refresh}),machineCheck=AnimaMachineCheck.create({call});
 const display=AnimaDisplaySettings.create({call,draw,active:()=>!locked&&page==='Display'});
 const maintenance=AnimaMaintenance.create({call,dialog,unlocked,changed:()=>{if(!locked)void refreshPage(page);}});
 const {remoteConnectionText,showConnectionStatus}=AnimaRemoteAccess.connectionIndicator(root);
@@ -2332,7 +2406,7 @@ function draw(){
  Settings:()=>html`${pageHeader({title:'Settings',detail:'Display preferences, system updates and local recovery.'})}${row({title:'Private remote access',details:'SSH, RDP and VNC through your enrolled device',value:button('Manage','remote-access-status'),glyph:'activity'})}<div class="settings-list">${pageLink('Display','Display & accessibility','Orientation and reduced motion')}${pageLink('Updates','OS updates','Check, stage or roll back a verified update')}${pageLink('Recovery','Diagnostics & recovery','Check services and find recovery options')}</div>`,
  Display:()=>display.render(motionChoice),
  Updates:updates.render,
- Recovery:()=>html`${pageHeader({title:'Diagnostics & recovery',detail:'Check this computer even when the hub is unavailable.',back:{label:'Settings',action:'settings-back'}})}${row({title:'System diagnostics',details:'Radio, network and monitoring checks',value:button('Run checks','diagnostics'),glyph:'activity'})}${row({title:'Maintenance',details:'Review running work and power readiness',value:button('Review','maintenance-review'),glyph:'activity'})}${pageLink('Updates','OS rollback','Review the previous system and restart deliberately')}${AnimaHardware.render()}<details><summary>Advanced recovery</summary><p>Press Ctrl+Alt+F2 and log in as admin. Return with Ctrl+Alt+F7. OS rollback is also available from the boot menu.</p><p>These options do not restore backups or erase your data.</p></details>`};
+ Recovery:()=>html`${pageHeader({title:'Diagnostics & recovery',detail:'Check this computer even when the hub is unavailable.',back:{label:'Settings',action:'settings-back'}})}${machineCheck.render()}${row({title:'System diagnostics',details:'Radio, network and monitoring checks',value:button('Run checks','diagnostics'),glyph:'activity'})}${row({title:'Maintenance',details:'Review running work and power readiness',value:button('Review','maintenance-review'),glyph:'activity'})}${pageLink('Updates','OS rollback','Review the previous system and restart deliberately')}${AnimaHardware.render()}<details><summary>Advanced recovery</summary><p>Press Ctrl+Alt+F2 and log in as admin. Return with Ctrl+Alt+F7. OS rollback is also available from the boot menu.</p><p>These options do not restore backups or erase your data.</p></details>`};
  pages.show(page,html`<section id="operation-status" class="operation-status" role="status" hidden></section>${refreshFailed?notice({tone:'warning',title:'The last refresh failed. Shown readings may be out of date.',live:true}):''}${screens[page]()}`);
  AnimaTelemetry.render(motion);updates.renderProgress();
 }
@@ -2358,7 +2432,7 @@ function errorMessage(error){
 function lock(heroMotion=true){
  AnimaWorkloads.clear();
  workAdmission.clear();
- storage.clear();
+ storage.clear();machineCheck.clear();
  AnimaActivity.clear();
  display.clear();
  pages.clear();
@@ -2471,7 +2545,7 @@ const clicks=new Map([
  ['update-window-cancel',()=>updates.cancelDialog()],['update-window-cancel-confirm',()=>updates.cancelWindow()],
  ['selfhost',()=>enrollment.show(false)],['selfhost-direct',()=>enrollment.show(true)],
  ['switch-account',switchAccount],['sign-in',signIn],['cancel-sign-in',cancelSignIn],['add-computer',addComputer],
- ['diagnostics',diagnose],
+ ['diagnostics',diagnose],['machine-check',machineCheck.refresh],
  ['keep-rotation',async()=>{await call('keep-rotation');if(!locked){close();await display.refresh();}}],
  ['revert',async()=>{await call('revert');if(!locked){close();await display.refresh();}}],
 ]);

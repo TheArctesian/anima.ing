@@ -10,6 +10,7 @@ import {checkComponents} from './components.mjs';
 import {checkMigration} from './migration.mjs';
 import {checkStorage} from './storage.mjs';
 import {checkHardware} from './hardware.mjs';
+import {checkMachine} from './machine-check.mjs';
 import {checkUpdateProgress,checkUpdateWindow} from './updates.mjs';
 import {checkApplicationTerminal,checkBuildProgress,checkWorkAdmission,checkWorkloadRefresh,checkWorkloadViews} from './workloads.mjs';
 const source=resolve(process.env.ANIMA_UI_SOURCE||resolve(import.meta.dir,'../../console')),out=resolve(process.argv[2]||mkdtempSync(join(tmpdir(),'anima-ui-results-')));mkdirSync(out,{recursive:true});
@@ -163,6 +164,7 @@ try{
  await checkNetwork({js,click,assert,until,shot});
  await checkStorage({js,click,assert});
  await checkHardware({js,click,assert});
+ await checkMachine({js,click,assert,shot});
  await checkMigration({js,click,assert,shot});
  await checkComponents({js,assert});
  await checkBuildProgress({js,click,assert});

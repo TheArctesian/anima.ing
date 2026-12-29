@@ -10,6 +10,7 @@
   "enroll-install": "change",
   "enroll-selfhost": "change",
   "keep-rotation": "change",
+  "machine-check": "read",
   "maintenance-drain-begin": "destructive",
   "maintenance-drain-cancel": "destructive",
   "maintenance-impact": "read",

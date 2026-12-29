@@ -1,3 +1,4 @@
+mod check;
 mod client;
 mod job_client;
 mod jobs;
@@ -35,6 +36,8 @@ enum Command {
     Status,
     /// Read local monitoring/link process state and service-namespace root mount state.
     Diagnostics,
+    /// Check this machine once and print what is wrong as JSON. Needs root; changes nothing.
+    Check,
     /// Start or recover a persistent diagnostic operation by request UUID.
     JobStart { request_id: uuid::Uuid },
     /// Observe an operation by its original request UUID.
@@ -106,6 +109,7 @@ async fn execute(arguments: Arguments) -> Result<(), Error> {
             )
             .await
         }
+        Command::Check => check::run().await,
         Command::Status => client::request(&arguments.socket, protocol::Operation::Status).await,
         Command::Diagnostics => {
             client::request(&arguments.socket, protocol::Operation::Diagnostics).await

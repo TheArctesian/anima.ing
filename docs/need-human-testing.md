@@ -33,6 +33,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-NEW-machinecheck | "Check this machine" on an installed Anima OS (OS3-R30) | An Anima OS computer with an image that holds OS3-R30, its owner password and a screen; one whose Docker check fails on the device page, if there is one | Open |
 | HT-532 | The picture of a VNC session as video, on a slow path and in each window (DRS-T5) | A Mac or a Linux computer that is shown, a second computer far from it with the app of this change (macOS, and Windows if you have it), a hub of this change that uses the gateway of Anima | Open |
 | HT-528 | A computer stays awake by its device setting, with no desktop application (R-939) | A MacBook, a Linux desktop and a Linux server with the system unit, each with the daemon of this change, a hub of this change | Open |
 | HT-519 | The import of a server that an own cloud account has already (CVM-T3) | An account at one provider with a server that Anima did not make (some cents), a hub with this change and a link | Open |
@@ -15274,5 +15275,28 @@ What the gates do not cover: a real agent that is signed in, a network, and the 
 5. Ask it to commit the work. Expected: the commit is made. Its author is "Anima agent" when you set no name.
    Then change a file and commit in the client. Expected: with no name set, the client says that Git needs one.
 6. Look at the hosted applications on the same computer during step 3. Expected: they answer as before.
+
+Result: Open.
+
+## HT-NEW-machinecheck — "Check this machine" on an installed Anima OS (OS3-R30)
+
+Status: Open. Task OS3-R30 of [spare-computer-os.md](proposals/spare-computer-os.md).
+
+What the gates do not cover: the report on a real installed system. The tests give each check its facts, and one run in a
+container has no Anima OS service, so no test read a real Docker, watchdog, private link or workspace image.
+
+1. On a healthy Anima OS computer that is added to your hub, open Settings, then Diagnostics & recovery. Press "Check now".
+   Expected: ten results in less than 15 seconds. Each result that is not OK is true, and its line says what to do.
+2. Start "Check now" two times more. Expected: the same results, and nothing on the computer changes.
+3. Remove the network cable or turn the Wi-Fi off, and check again. Expected: Network is a problem, and Private link is not OK.
+4. In the terminal, run `sudo systemctl stop docker.socket docker.service`, and check again. Expected: Docker is a problem with the words
+   "is not running", and Workspace image is not OK. Do this once more, but stop only `docker.service`. Expected: the check does not
+   start Docker. Then run `sudo systemctl start docker.service` and check again. Expected: Docker is OK.
+5. In the terminal, run `sudo anima-osd check`. Expected: the same ten results as JSON, with no password, token, address or name in it.
+   Run it with no `sudo`. Expected: it says that it needs root.
+6. On a computer whose Docker check fails on the device page, read the result for Docker. Expected: it names the cause (Docker does
+   not run, a container has a fault, or Anima cannot read the containers), or it gives the number of stopped containers. If Docker is OK
+   there and the device page says that the Docker socket is restricted, the image is older than H348: do HT-032, part H351.
+7. Lock the console during a check, and unlock it. Expected: the report is gone.
 
 Result: Open.

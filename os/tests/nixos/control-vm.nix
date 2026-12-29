@@ -50,6 +50,15 @@ in pkgs.testers.runNixOSTest {
     assert diagnostics["result"] == "diagnostics"
     assert diagnostics["value"]["monitoring"] == "active"
     assert diagnostics["value"]["private_link"] == "failed"
+    # No Docker service, private link or workspace is installed here, so none of them may be ok.
+    report = json.loads(machine.succeed("anima-osd check"))
+    states = {check["id"]: check["state"] for check in report["checks"]}
+    assert report["schema"] == 1 and len(states) == 10
+    assert states["os.docker"] == "problem"
+    assert states["os.private-link"] == "problem"
+    assert states["os.workspace-image"] == "could-not-check"
+    assert states["os.agent-sign-in"] == "could-not-check"
+    machine.fail("su -s /bin/sh observer -c 'anima-osd check'")
     request = "6fa05258-890a-48d9-b7da-9719b9a0367e"
     machine.fail(f"su -s /bin/sh observer -c 'anima-osd job-start {request}'")
     started = json.loads(machine.succeed(f"anima-osd job-start {request}"))
