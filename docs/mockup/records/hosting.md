@@ -372,4 +372,6 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `30f63a4c8b0c7120f3abf40cc7fcc8f199c83f0a` (2026-12-29, HSE-019 and HSE-024). Checked Frame 27b with a failed resource read and a successful retry in synthetic WebKit. At 800 px in light appearance, Read again has a visible focus ring. After the warning closes, the ring moves to Applications running and the CPU and memory readings return below mosaic. At 390 px in dark appearance, moving to Resource use during the wait keeps focus there when the readings return.
 
+- Compared: `fc6e18c625dbb6619e1403d0703d0db67d62e3cb` (2026-12-29, H77). Compared Frame 26 after an older page failed and after refreshing the filtered history. At 1280 px in light mode Chromium, Firefox and WebKit show a complete focus ring on Refresh results. At 390 px in dark mode the retained install and recovery message remain readable. Scrolling reveals the replacement operation ID and Inspect operation above navigation.
+
 - Compared: `803236e41512ae91d04ee955816a45801fc6d330` (2026-12-29, H229). Compared the readiness layout with Frame 14 in the Hub off state. Tab reveals the outline on Review device work settings. Enter and phone taps open the same machine without enabling work.
