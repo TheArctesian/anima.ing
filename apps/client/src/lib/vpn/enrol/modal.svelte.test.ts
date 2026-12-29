@@ -159,7 +159,7 @@ it('vpn.md 6B: the register view warns about an ID from a message and sends the 
   expect(text(dialog())).toContain("Type the ID from the new computer's own screen. Never use an ID from a message or a link.");
   const input = document.querySelector<HTMLInputElement>('input[type="text"]');
   if (input === null) throw new Error('no auth ID field');
-  input.value = 'hskey-authreq-AbCdEfGhIjKlMnOpQrStUvWx';
+  input.value = '  hskey-authreq-AbCdEfGhIjKlMnOpQrStUvWx ';
   input.dispatchEvent(new Event('input', { bubbles: true }));
   button('Register').click();
   await settled();
@@ -174,4 +174,5 @@ it('VP-7: a hub refusal shows its message in the reserved line and makes no key'
   await settled();
   expect(text(dialog()?.querySelector('[role="alert"]') ?? null)).toBe('Too many keys in a short time.');
   expect(keyField()).toBeNull();
+  expect(button('Linux computer').getAttribute('aria-disabled')).not.toBe('true');
 });

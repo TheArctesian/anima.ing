@@ -13,8 +13,8 @@ export interface Sent {
 
 export interface FakeDevice {
   id: string;
-  /** `unserved`: a hub without K1 refuses the field, as the Phase 1 hub does; `gone`: the device was deleted. */
-  transfer: { copy: boolean; paste: boolean } | 'unserved' | 'gone';
+  /** `unserved`: a hub without K1 refuses the field, as the Phase 1 hub does. */
+  transfer: { copy: boolean; paste: boolean } | 'unserved';
   certificate: ServerCertificate;
   acceptedFingerprint: string | null;
   /** RDP `security: RDP` or `ignoreCertificate`: no accepted certificate needed (K4 §1). */
@@ -111,8 +111,7 @@ function ended(device: FakeDevice, id: unknown): Body {
 
 function transferOf(device: FakeDevice, id: unknown): Body {
   if (device.transfer === 'unserved') return { errors: [{ message: 'Unknown field "transfer" on type "Device".' }] };
-  const known = id === device.id && device.transfer !== 'gone';
-  return { data: { device: known ? { transfer: device.transfer } : null } };
+  return { data: { device: id === device.id ? { transfer: device.transfer } : null } };
 }
 
 function answer(device: FakeDevice, request: Sent, issued: number): Body {

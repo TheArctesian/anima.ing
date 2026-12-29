@@ -35,6 +35,7 @@
   let cursor = $state<string | null>(null);
   let selected = $state<RecoveryRow | null>(null);
   let receipt = $state<HTMLElement>();
+  let filters: HTMLFormElement;
   let filter: HostingApplyRecoveryInput = {};
   let loading = $state(true);
   let problem = $state('');
@@ -52,7 +53,7 @@
     return () => { current = false; generation++; };
   });
 
-  async function run(input: HostingApplyRecoveryInput, after: string | null = null): Promise<void> {
+  async function run(input: HostingApplyRecoveryInput, after: string | null = null, older?: HTMLButtonElement): Promise<void> {
     const token = ++generation;
     loading = true;
     problem = '';
@@ -69,6 +70,10 @@
       problem = result.error.code === 'FORBIDDEN'
         ? 'This sign-in cannot recover those installs.'
         : 'Could not read install history. Refresh the results to start again.';
+      // The failed page removes its button. Respect any focus change during the read.
+      if (older === document.activeElement) {
+        filters.querySelector<HTMLButtonElement>('button[type="submit"]')?.focus();
+      }
       cursor = null;
       return;
     }
@@ -105,7 +110,7 @@
     <h2 id="recovery-title">Recover installs</h2>
     <p>Find an install you started. Check its progress and the last reported application health.</p>
   </header>
-  <form onsubmit={applyFilters} aria-label="Filter install history">
+  <form bind:this={filters} onsubmit={applyFilters} aria-label="Filter install history">
     <div class="field">
       <label for="recovery-machine">Machine</label>
       <Select id="recovery-machine" bind:value={target}>
@@ -180,7 +185,9 @@
     {/key}
   {/if}
   {#if cursor !== null}
-    <FormButton tone="secondary" busy={loading} onclick={() => { if (!loading) void run(filter, cursor); }}>Load older installs</FormButton>
+    <FormButton tone="secondary" busy={loading} onclick={(event) => { if (!loading) void run(filter, cursor, event.currentTarget); }}>
+      Load older installs
+    </FormButton>
   {/if}
 </section>
 

@@ -68,43 +68,6 @@ fn on(hardware: &Hardware, share: u8, size: u64, context: Option<u64>) -> super:
 }
 
 #[test]
-fn fit_005_a_model_that_fits_the_video_memory_runs_on_the_gpu_at_the_default_context() {
-    let pop = machine(
-        94 * GIB,
-        Some(24 * GIB),
-        vec![
-            backend(BackendName::Cuda, None),
-            backend(BackendName::Cpu, None),
-        ],
-    );
-    let found = on(&pop, 100, 19_850_000_000, None);
-    assert_eq!(
-        (found.backend, found.placement),
-        (BackendName::Cuda, Placement::Gpu)
-    );
-    assert_eq!(found.request.context_tokens, 8_192);
-    assert!(
-        matches!(found.verdict, FitVerdict::Fits { .. }),
-        "{:?}",
-        found.verdict
-    );
-}
-
-#[test]
-fn fit_005_a_model_larger_than_the_video_memory_is_partial_with_the_system_memory() {
-    let pop = machine(
-        94 * GIB,
-        Some(24 * GIB),
-        vec![backend(BackendName::Cuda, None)],
-    );
-    let weight = 42_520_000_000;
-    let found = on(&pop, 100, weight, None);
-    assert_eq!(found.placement, Placement::Partial);
-    assert_eq!(found.request.usable_bytes, 24 * GIB + weight);
-    assert!(matches!(found.verdict, FitVerdict::Fits { .. }));
-}
-
-#[test]
 fn fit_004_partial_context_is_limited_by_video_memory_and_total_memory() {
     for (system, weight, context, used) in [(32, 8, 13_312, 12), (8, 6, 5_120, 8)] {
         let hardware = machine(

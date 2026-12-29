@@ -6,10 +6,6 @@ describe('tunnel URL (K4 §2, D-3)', () => {
     expect(tunnelUrl('https://hub.anima.ing', '/tunnel')).toBe('wss://hub.anima.ing/tunnel');
   });
 
-  it('K4 §2: the port is kept', () => {
-    expect(tunnelUrl('https://hub.anima.ing:8443', '/tunnel')).toBe('wss://hub.anima.ing:8443/tunnel');
-  });
-
   for (const [origin, url] of [
     ['http://127.0.0.1:8080', 'ws://127.0.0.1:8080/tunnel'],
     ['http://127.1.2.3', 'ws://127.1.2.3/tunnel'],

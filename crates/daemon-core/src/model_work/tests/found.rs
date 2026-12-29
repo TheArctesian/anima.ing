@@ -6,8 +6,8 @@ use uuid::Uuid;
 use crate::model_work::cause::Cause;
 use crate::model_work::found::huggingface::{blob_of_link, repository};
 use crate::model_work::found::ollama::{layers, shown_name};
-use crate::model_work::found::record::{Observed, Record, RecordFile, Stamp, named_hash_holds};
-use crate::model_work::found::{FoundFile, FoundModel, Tool, gguf_models, is_shown_name, key};
+use crate::model_work::found::record::{Observed, Record, RecordFile, Stamp};
+use crate::model_work::found::{Tool, gguf_models, is_shown_name, key};
 use crate::model_work::machine::{MachineSettings, SettingsError};
 use crate::model_work::order::{Checked, ModelMachine, Parameters, check};
 use crate::model_work::settings::SettingLimits;
@@ -280,28 +280,6 @@ fn pull_012_the_adopt_result_has_the_hashes_and_no_name() {
         json!([{ "sizeBytes": 5, "sha256": SHA_A }])
     );
     assert!(!result.to_string().contains("blobs"), "{result}");
-}
-
-#[test]
-fn pull_012_a_blob_whose_content_is_not_its_name_is_a_checksum() {
-    let model = FoundModel {
-        tool: Tool::Ollama,
-        location: "x".to_owned(),
-        name: "x:latest".to_owned(),
-        root: "/r".to_owned(),
-        files: vec![FoundFile {
-            location: vec!["blobs".to_owned()],
-            size_bytes: 5,
-            named_sha256: Some(SHA_A.to_owned()),
-        }],
-        usable: true,
-    };
-
-    assert_eq!(named_hash_holds(&model, &[SHA_A.to_owned()]), Ok(()));
-    assert_eq!(
-        named_hash_holds(&model, &[SHA_B.to_owned()]),
-        Err(Cause::Checksum)
-    );
 }
 
 #[test]

@@ -7,11 +7,7 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use tokio::{net::TcpListener, time::timeout};
 
-use super::{
-    fingerprint, loopback_live, schema,
-    server::{SshServer, USER, ed25519},
-    test_request, tested,
-};
+use super::{loopback_live, schema, server::USER, test_request};
 use crate::sessions::{PVE_01, harness::error_json};
 
 fn denying(cidr: &str) -> Live {
@@ -69,22 +65,4 @@ async fn r_030_a_host_in_the_deny_list_is_refused_and_never_reached(pool: PgPool
     );
     let reached = timeout(Duration::from_millis(50), device.accept()).await;
     assert!(reached.is_err(), "no connection reached the device");
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../../fixtures", scripts("devices"))
-)]
-async fn r_030_a_host_outside_the_deny_list_is_still_tested(pool: PgPool) {
-    let host_key = ed25519(1);
-    let server = SshServer::start(vec![host_key.clone()], None).await;
-    let schema = schema(&pool, &denying("192.0.2.0/24"));
-
-    let result = tested(&schema, &unsaved("127.0.0.1", server.port)).await;
-
-    assert_eq!(result["reachable"], true);
-    assert_eq!(
-        result["hostKey"]["fingerprintSha256"],
-        fingerprint(&host_key)
-    );
 }

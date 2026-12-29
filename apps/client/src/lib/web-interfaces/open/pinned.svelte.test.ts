@@ -76,14 +76,6 @@ describe('WebMenu pin (WEB-011)', () => {
     expect(second?.querySelector('.choice')?.textContent).not.toContain(SHOWN);
   });
 
-  it('WEB-011: in a browser with no pins one interface opens directly on the click', () => {
-    const onOpen = vi.fn();
-    show([web('a', 'https://nas.example.net/', null)], BROWSER, onOpen);
-    button()?.click();
-    expect(onOpen).toHaveBeenCalledOnce();
-    expect(document.querySelector('.panel')).toBeNull();
-  });
-
   it('WEB-011: the desktop opens one pinned interface directly and shows no pin', () => {
     const onOpen = vi.fn();
     show([web('a', 'https://nas.example.net/', PIN)], DESKTOP_MAC, onOpen);

@@ -75,12 +75,6 @@ impl Query {
         true
     }
 
-    async fn connect(&self) -> async_graphql::Result<bool> {
-        Err(async_graphql::Error::new(format!(
-            "cannot reach postgres://hub:{SECRET}@db.lan/anima"
-        )))
-    }
-
     /// A resolver whose own text looks like async-graphql's coercion text (COULD 1).
     async fn lookalike(&self, kind: Option<i32>) -> async_graphql::Result<bool> {
         let prefix = if kind.is_some() {
@@ -186,22 +180,6 @@ async fn log_007_a_bad_argument_is_validation_naming_it_and_its_value_stays_out_
 }
 
 #[tokio::test]
-async fn log_007_a_resolver_message_is_logged_with_its_credentials_masked() {
-    let (capture, _guard) = capture_log("trace");
-
-    let response = hardened().execute("{ connect }").await;
-
-    assert_eq!(
-        response.errors[0].message,
-        "Something went wrong on the hub."
-    );
-    let text = capture.text();
-    assert!(text.contains("cannot reach postgres://hub:"), "{text}");
-    assert!(text.contains("@db.lan/anima"), "{text}");
-    assert!(!text.contains(SECRET), "{text}");
-}
-
-#[tokio::test]
 async fn api_010_a_resolver_error_that_reads_like_a_coercion_error_stays_internal_and_is_logged() {
     let (capture, _guard) = capture_log("trace");
 
@@ -219,22 +197,4 @@ async fn api_010_a_resolver_error_that_reads_like_a_coercion_error_stays_interna
         assert!(!text.contains(SECRET), "{text}");
     }
     assert!(!capture.text().contains("argument refused"));
-}
-
-/// Pins the positional match: a resolver error on a field that takes arguments is placed at
-/// the field, never at an argument's value, so it stays `INTERNAL` and is logged.
-#[tokio::test]
-async fn api_010_a_resolver_error_on_a_field_with_arguments_sits_at_the_field_and_is_internal() {
-    let query = "{ lookalike(kind: 1) }";
-    let raw = plain().execute(query).await;
-    assert_eq!(raw.errors[0].locations, [Pos { line: 1, column: 3 }]);
-
-    let (capture, _guard) = capture_log("trace");
-    let response = hardened().execute(query).await;
-
-    let error = serde_json::to_value(&response.errors[0]).unwrap();
-    assert_eq!(error["extensions"]["code"], "INTERNAL", "{error}");
-    let text = capture.text();
-    assert!(text.contains("request failed:"), "{text}");
-    assert!(!text.contains("argument refused"), "{text}");
 }

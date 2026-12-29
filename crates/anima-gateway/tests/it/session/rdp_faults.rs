@@ -13,19 +13,22 @@ const ACCOUNT: [(&str, &str); 3] = [
 
 #[tokio::test]
 async fn a_device_that_is_not_an_rdp_server_ends_the_session_as_an_upstream_error() {
-    let listener = TcpListener::bind("127.0.0.1:0").await.expect("a port");
-    let address = listener.local_addr().expect("an address");
-    tokio::spawn(async move {
-        let (mut client, _) = listener.accept().await.expect("the gateway");
-        let _ = client.write_all(b"SSH-2.0-OpenSSH_9.9\r\n").await;
-    });
-    let (mut hub, served) = session(Settings::default());
-    hub.open("rdp", values(address, &ACCOUNT))
-        .await
-        .expect("ready");
+    // A device that closes without an answer, and another protocol's greeting.
+    for answer in [b"".as_slice(), b"SSH-2.0-OpenSSH_9.9\r\n"] {
+        let listener = TcpListener::bind("127.0.0.1:0").await.expect("a port");
+        let address = listener.local_addr().expect("an address");
+        tokio::spawn(async move {
+            let (mut client, _) = listener.accept().await.expect("the gateway");
+            let _ = client.write_all(answer).await;
+        });
+        let (mut hub, served) = session(Settings::default());
+        hub.open("rdp", values(address, &ACCOUNT))
+            .await
+            .expect("ready");
 
-    assert_eq!(hub.next_of("error").await.args[1], "515");
-    assert_eq!(served.await.expect("served"), Ended::NotRdp);
+        assert_eq!(hub.next_of("error").await.args[1], "515");
+        assert_eq!(served.await.expect("served"), Ended::NotRdp);
+    }
 }
 
 #[tokio::test]

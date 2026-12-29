@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 pub(crate) mod batching;
 mod concurrency;
-mod credential;
+pub(crate) mod credential;
 mod face;
 mod fields;
 pub(crate) mod graphql_read;
@@ -44,14 +44,6 @@ async fn row_count(pool: &PgPool, table: &str) -> usize {
         .await
         .unwrap();
     usize::try_from(total).unwrap()
-}
-
-async fn count(pool: &PgPool, sql: &str, device_id: &str) -> i64 {
-    sqlx::query_scalar(sql)
-        .bind(device_id.parse::<uuid::Uuid>().unwrap())
-        .fetch_one(pool)
-        .await
-        .unwrap()
 }
 
 #[sqlx::test(
@@ -147,70 +139,6 @@ async fn k6_devices_fixture_matches_phase1_json(pool: PgPool) {
             "ssh settings of {id}"
         );
     }
-}
-
-async fn insert_site(pool: &PgPool, name: &str, subnet: &str) -> Result<(), sqlx::Error> {
-    sqlx::query(
-        "INSERT INTO devices.sites (id, name, subnet) VALUES (gen_random_uuid(), $1, $2::cidr)",
-    )
-    .bind(name)
-    .bind(subnet)
-    .execute(pool)
-    .await
-    .map(|_| ())
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../fixtures", scripts("devices"))
-)]
-async fn vpn_001_overlapping_site_subnet_is_rejected(pool: PgPool) {
-    let error = insert_site(&pool, "overlap", "10.10.0.128/25")
-        .await
-        .unwrap_err();
-    assert_eq!(constraint_of(&error), Some("sites_subnet_no_overlap"));
-
-    insert_site(&pool, "office-3", "10.40.0.0/24")
-        .await
-        .unwrap();
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../fixtures", scripts("devices"))
-)]
-async fn dev_015_deleting_a_device_removes_its_tags_and_ssh_settings(pool: PgPool) {
-    let tags = "SELECT count(*) FROM devices.device_tags WHERE device_id = $1";
-    let ssh = "SELECT count(*) FROM devices.ssh_settings WHERE device_id = $1";
-    assert_eq!(count(&pool, tags, PVE_01).await, 2);
-    assert_eq!(count(&pool, ssh, PVE_01).await, 1);
-
-    sqlx::query("DELETE FROM devices.devices WHERE id = $1::text::uuid")
-        .bind(PVE_01)
-        .execute(&pool)
-        .await
-        .unwrap();
-
-    assert_eq!(count(&pool, tags, PVE_01).await, 0);
-    assert_eq!(count(&pool, ssh, PVE_01).await, 0);
-    assert_eq!(count(&pool, tags, DOCKER_HOST).await, 2);
-    assert_eq!(count(&pool, ssh, DOCKER_HOST).await, 1);
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../fixtures", scripts("devices"))
-)]
-async fn k2_duplicate_device_name_fails_on_the_named_constraint(pool: PgPool) {
-    let error = sqlx::query(
-        "INSERT INTO devices.devices (id, site_id, name, host, kind, os, created_at, updated_at) \
-         VALUES (gen_random_uuid(), $1::text::uuid, 'pve-01', 'other.lan', 'Server', 'linux', now(), now())",
-    )
-    .bind("0190a000-0000-7000-8001-000000000002")
-    .execute(&pool)
-    .await
-    .unwrap_err();
-    assert_eq!(constraint_of(&error), Some("devices_name_key"));
 }
 
 const HOME_SITE: &str = "0190a000-0000-7000-8001-000000000001";

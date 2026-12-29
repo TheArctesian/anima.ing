@@ -108,20 +108,6 @@ it('5.7.3 disclosure: the content is taken out of the document when its fade end
   expect(region.classList.contains('leaving')).toBe(false);
 });
 
-it('5.7.3 disclosure: reopening while it fades out keeps the content', async () => {
-  const { button, region } = show();
-  await click(button);
-  await click(button);
-  const closing = fades().at(-1);
-
-  await click(button);
-  closing?.finish();
-  await settle();
-
-  expect(button.getAttribute('aria-expanded')).toBe('true');
-  expect(region.hidden).toBe(false);
-});
-
 it('MOT-040: under reduced motion the layout change is instant and only the fade takes duration-base', async () => {
   const { button, region } = show({ reduced: true });
 

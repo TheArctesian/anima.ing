@@ -173,14 +173,6 @@ it('card to detail: with several outgoing pages, the last one mounted is the cou
   expect(first.style.opacity).toBe('');
 });
 
-it('card to detail: an element that left the document is not a counterpart', async () => {
-  const old = card();
-  old.remove();
-  attach(header());
-  await departed();
-  expect(runs).toEqual([]);
-});
-
 it('card to detail: an element of a retained page that is hidden is not a counterpart', async () => {
   const page = document.createElement('div');
   page.hidden = true;

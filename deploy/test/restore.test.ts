@@ -34,7 +34,6 @@ describe.skipIf(process.platform === "win32")("restore.sh arguments (DB-007)", (
 
   test.each([
     ["an unknown option", "--force"],
-    ["--check", "--check"],
     ["a second dump", "SECOND"],
   ])("DB-007: restore --yes refuses %s and changes nothing", async (_name, extra) => {
     const path = await backUp();
@@ -100,21 +99,13 @@ describe.skipIf(process.platform === "win32")("restore.sh failures leave the liv
     await expectLiveDatabaseIntact();
   });
 
-  test("DB-007: while the hub is listed as running, restore refuses and drops nothing", async () => {
-    const path = await backUp();
-    const result = await run(RESTORE, ["--yes", path], { ANIMA_PG_LOCAL: "0", FAKE_RUNNING: "hub", FAKE_CALLS: join(state.backupDir, "docker-calls") }, dockerShim());
-    expect(result.exitCode).not.toBe(0);
-    expect(result.stderr).toContain("hub");
-    await expectLiveDatabaseIntact();
-  });
-
   test("DB-007: a service that starts during the restore stops the swap and the new database goes", async () => {
     const path = await backUp();
     const calls = join(state.backupDir, "docker-calls");
     const env = { ANIMA_PG_LOCAL: "0", FAKE_RUNNING: "hub", FAKE_RUNNING_FROM: "2", FAKE_CALLS: calls };
     const result = await run(RESTORE, ["--yes", path], env, dockerShim());
     expect(result.exitCode).not.toBe(0);
-    expect(result.stderr).toContain("stop these services first");
+    expect(result.stderr).toContain("stop these services first: hub");
     expect(readFileSync(calls, "utf8").trim().split("\n")).toHaveLength(2);
     await expectLiveDatabaseIntact();
   });

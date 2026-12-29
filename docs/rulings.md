@@ -10820,3 +10820,30 @@ API key or an AI agent waits for the confirmation of a person; that a run of a b
 person can withdraw a confirmation.
 
 It does not decide: the tooltips of Section 4.19 (THR-225 to THR-232, THR-236 and THR-237), or BOT-024 beyond the confirmation.
+## R-979 — Claude Code and Codex on Anima OS change only with the OS
+
+Operator, 2026-12-28, first-hand in the chat of the session of OS3-R29. The question: how updates of Claude Code and Codex reach
+Anima OS. The options: tested versions between the OS releases, with a signed list and a way back (recommended by the session);
+or only with the OS. The operator wrote: "think only with os"
+
+It decides: the managed workspace of Anima OS carries the versions of the reviewed list
+(`crates/daemon-core/src/agents/packages/native.json`), and an OS update is the only way to change them. There is no separate
+update path for the agent programs, and the updater of Claude Code stays off in the workspace.
+
+It does not decide: how agents update on personal computers.
+
+## R-980 — A workstream has Full auto: the lead starts its own work, and the work is merged
+
+Operator, 2026-12-28, in chat, after a walk through the open decisions of [workstreams.md](proposals/workstreams.md). The session had
+recommended no merge by a workstream (OD-WKS1) and no start of work that the operator did not accept (OD-WKS3). The operator wrote that
+the answers are too restrictive, that a workstream "should be able to merge", that the lead agent should be able to start a branch, and
+asked for "more full auto mode".
+
+It decides: OD-WKS1 is C and OD-WKS3 is C. A workstream has a level Full auto. In it the lead makes and starts its own pieces and branches,
+and the work is merged with no person. The operator selects the level.
+
+The session selected the form, and the operator can change it: the hub merges from facts and no agent, API key or MCP tool gets the right to
+merge (WKS-034), so D-23 and R-100 do not change; the cases in which Full auto stops (WKS-040).
+
+It does not decide: the approval of WKS-001 to WKS-043, the start of a task, or a change of a contract (CON-001). The security read of
+unattended work stays (THR-285).

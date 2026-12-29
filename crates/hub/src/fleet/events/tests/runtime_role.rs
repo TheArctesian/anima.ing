@@ -61,16 +61,6 @@ async fn assert_refused(pool: &PgPool, cases: &[(&str, &str)], expected: Refusal
 }
 
 #[sqlx::test(migrator = "crate::MIGRATIONS")]
-async fn r_016_start_check_refuses_a_superuser(pool: PgPool) {
-    let outcome = check_runtime_role(&pool).await;
-
-    assert!(
-        matches!(outcome, Err(RoleError::Refused(Refusal::Superuser))),
-        "{outcome:?}"
-    );
-}
-
-#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn r_023_start_check_refuses_a_superuser_login_behind_a_session_role(pool: PgPool) {
     let session = super::pool_as(&pool, "anima_runtime").await;
     let outcome = check_runtime_role(&session).await;

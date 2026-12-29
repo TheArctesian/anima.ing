@@ -526,6 +526,12 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .host-menu:has(.host-size:checked) .host-toggle { display:none; }
 .v2 .host-models:has(.host-toggle input:checked):has(.host-nested [aria-current]) > a { color:var(--accent); background:var(--accent-tint); box-shadow:inset var(--space-1) 0 var(--accent); }
 .v2 .host-one { grid-template-columns:minmax(0,1fr); }
+.v2.host-compact { display:block; width:504px; font-size:var(--t-sm); }
+.v2.host-compact table { width:100%; border-collapse:collapse; text-align:left; }
+.v2.host-compact :is(td,th) { padding:var(--space-3) var(--space-2); border-bottom:var(--border-thin) solid var(--border-subtle); }
+.v2.host-compact .measured > * { border:none; padding-bottom:0; }
+.v2.host-compact .usage { padding-top:var(--space-1); font-variant-numeric:tabular-nums; }
+.v2.host-compact .usage .sec + .sec { margin-inline-start:var(--space-5); }
 .v2.host-phone { display:block; width:390px; padding:var(--space-4); background:var(--surface-base); }
 .v2.host-phone .host-menu { width:100%; border:var(--border-thin) solid var(--border-subtle); border-radius:var(--radius-md); flex-direction:row; flex-wrap:wrap; margin-bottom:var(--space-4); }
 .v2.host-phone .host-menu :is(.host-models, .host-nested) { display:contents; }
@@ -650,6 +656,14 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 </div>
 <figcaption>Frame 27, dark, H129. The Hosting sidebar meets the global sidebar even in a wide window. The page keeps its right gutter. Select the Hosting chevron to reduce its list to icons. The client keeps this choice across sections in the same window. The one Hub notice is closed. See Frame 1 for expanded row controls.</figcaption>
 </figure>
+<figure id="fleet-picker">
+<div class="v2" data-theme="light" style="display:flex; flex-wrap:wrap; width:504px; gap:var(--space-2)">
+  <label class="btn" style="width:228px"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Search"/></svg><input aria-label="Find an application" placeholder="Find an application" style="background:none;border:none;min-width:0"></label>
+  <button class="btn" style="width:160px;justify-content:space-between">All machines <svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Down"/></svg></button>
+  <button class="btn" style="width:100px;justify-content:space-between">Name <svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Down"/></svg></button>
+</div>
+<figcaption>Frame 27, compact filters (HSE-021). With 504 px available in an 800 px window, Search, Machine and Sort share one row. At 768 px Sort moves below Search to keep the machine choice readable.</figcaption>
+</figure>
 <figure>
 <div class="v2" data-theme="light" style="width:1440px; min-height:780px">
 <aside class="side">
@@ -727,6 +741,21 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 <ul style="list-style:none;margin:0;padding:0;font-size:var(--t-sm)"><li style="display:grid;grid-template-columns:32px minmax(0,1fr) auto auto;gap:0 8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border-subtle)"><span class="tag" aria-hidden="true" style="width:32px;height:32px;display:grid;place-items:center">i</span><b>immich</b><span class="st up">Running</span><span aria-hidden="true">›</span><span class="sec" style="grid-column:2/-1">pop-os</span><span class="sec" style="grid-column:2/-1">CPU 5.1 % &nbsp; Memory 257 MiB</span><a class="link" style="grid-column:2/-1;line-height:44px" href="#hosting-section-7">photos.example.net</a></li><li style="display:grid;grid-template-columns:32px minmax(0,1fr) auto auto;gap:0 8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border-subtle)"><span class="tag" aria-hidden="true" style="width:32px;height:32px;display:grid;place-items:center">s</span><b>samba</b><span class="st unk">Exited</span><span aria-hidden="true">›</span><span class="sec" style="grid-column:2/-1">nas</span></li></ul>
 </div>
 <figcaption>Frame 27a, light, 390 px (HSE-012). One choice names the section and opens the others. The tools fill whole rows, each at least 44 px high. A row has its name, machine, state, readings and routes; a tap opens its details. A row of Containers keeps Log and Actions at its end.</figcaption>
+</figure>
+<figure>
+<div class="v2 host-compact" data-theme="dark">
+  <table aria-label="Applications across machines">
+    <thead class="sec"><tr><th>Application</th><th>Machine</th><th>State</th><th>Route</th></tr></thead>
+    <tbody>
+      <tr><td colspan="4">build-box <span class="st up">Up</span><br><span class="sec">Docker was not read: the device's SSH user finds no docker command. Anima reads Docker only.</span></td></tr>
+    </tbody>
+    <tbody>
+      <tr class="measured"><th>mosaic</th><td>atlas</td><td><span class="st up">Running</span></td><td>—</td></tr>
+      <tr><td class="usage" colspan="4"><span class="sec">CPU</span> 127.5 % <span class="sec">Memory</span> 1.0 GiB</td></tr>
+    </tbody>
+  </table>
+</div>
+<figcaption>Frame 27b, dark, Applications with 504 px available in an 800 px window (HSE-012, HSE-024). A machine warning spans the list. With Resource use selected, the readings sit below each application when there is no space for separate columns. If the resource read fails, open the warning and use Read again. Keyboard focus moves to Applications running as the warning closes. A later response leaves the next focused control alone.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="width: 1280px; height: 1340px;">
@@ -2682,7 +2711,8 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
         <div class="pane-tools"><span class="sec">27b-q4_k_m to pop-os, the best fit</span><span class="grow"></span><button class="btn primary" type="button">Pull</button></div>
       </section>
       <section class="pane" aria-labelledby="sample-community-policy">
-        <div class="pane-head" style="min-height: var(--space-8)"><b id="sample-community-policy" style="color: var(--text)">Community search policy</b><span class="grow"></span><button class="btn" type="button" role="switch" aria-checked="true" aria-labelledby="sample-community-policy">On</button></div>
+        <div class="pane-head" style="min-height: var(--space-8); height: auto; flex-wrap: wrap"><b id="sample-community-policy" style="color: var(--text); flex: 1 1 10em">Community search policy</b><button class="btn" type="button" role="switch" aria-checked="true" aria-labelledby="sample-community-policy">On</button></div>
+        <p role="alert" style="padding: var(--space-2) var(--space-4)">Policy change refused.</p>
         <p class="note" style="padding: var(--space-3) var(--space-4)">Allow searches across public owners on this hub. Only a signed-in operator can change this setting. Search words are sent to Hugging Face.</p>
       </section></div>
     </div></div>

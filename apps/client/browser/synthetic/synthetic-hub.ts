@@ -18,6 +18,7 @@ export interface SyntheticHub {
   signIn(): Promise<void>;
   signOut(): Promise<void>;
   /** `operation` is the document's operation name; returns how many subscriptions got the event. */
+  endSubscription(operation: string, message?: string): number;
   push(operation: string, data: Record<string, unknown>): number;
 }
 
@@ -104,6 +105,7 @@ export async function installSyntheticHub(context: BrowserContext, options: Opti
       await context.addCookies([{ name: SESSION_COOKIE, value, url: HUB_ORIGIN, httpOnly: true, secure: true, sameSite: 'Strict', expires }]);
     },
     signOut: () => context.clearCookies({ name: SESSION_COOKIE }),
+    endSubscription: (operation, message) => live.end(operation, message),
     push: (operation, data) => live.push(operation, data),
   };
 }

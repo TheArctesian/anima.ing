@@ -1,4 +1,6 @@
 <script lang="ts">
+  import PanelSummary from '$lib/forms/disclosure/PanelSummary.svelte';
+  import Select from '$lib/forms/input/Select.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import type { EndpointCalls, EndpointMachine, EndpointReading } from './endpoint/api';
 
@@ -49,17 +51,17 @@
 </script>
 
 <details class="endpoint" ontoggle={opened}>
-  <summary>Model endpoint</summary>
+  <PanelSummary label="Model endpoint" />
   <div class="body">
     <div class="target">
       <label>
         Machine
-        <select value={target} onchange={(event) => { target = event.currentTarget.value; void read(); }} disabled={loadingMachines || machines.length === 0}>
+        <Select wrap value={target} onchange={(event) => { target = event.currentTarget.value; void read(); }} disabled={loadingMachines || machines.length === 0}>
           <option value="">{loadingMachines ? 'Reading machines' : 'Select a machine'}</option>
           {#each machines as machine (machine.id)}
             <option value={machine.id}>{machine.name}{machines.some((entry) => entry.id !== machine.id && entry.name === machine.name) ? ` · ${machine.id}` : ''}</option>
           {/each}
-        </select>
+        </Select>
       </label>
       {#if target !== ''}
         <FormButton size="sm" tone="ghost" reflow {busy} pendingLabel="Reading endpoint" onclick={() => void read()}>Read again</FormButton>
@@ -97,11 +99,6 @@
     }
   }
 
-  summary {
-    font-weight: var(--weight-medium);
-    cursor: pointer;
-  }
-
   .body {
     grid-template-columns: minmax(0, 1fr);
     display: grid;
@@ -118,31 +115,11 @@
 
   label {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    flex: 1 1 10rem;
     min-inline-size: 0;
     max-inline-size: 100%;
     gap: var(--space-1);
-  }
-
-  select {
-    box-sizing: border-box;
-    min-inline-size: 0;
-    inline-size: 100%;
-    min-block-size: var(--control-md);
-    padding-inline: var(--space-2);
-    border: var(--border-thin) solid var(--border-strong);
-    border-radius: var(--radius-sm);
-    background: var(--surface-base);
-    color: var(--text);
-  }
-
-  @media (max-width: 767.98px) {
-    summary {
-      box-sizing: border-box;
-      min-block-size: var(--target-min-touch);
-      padding-block: var(--space-2);
-    }
-
-    select { min-block-size: max(var(--control-md), var(--target-min-touch)); }
   }
 
   dl {

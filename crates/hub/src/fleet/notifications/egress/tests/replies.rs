@@ -45,25 +45,6 @@ const OK_HEAD: &[u8] = b"HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\n";
 const UNAVAILABLE_HEAD: &[u8] = b"HTTP/1.1 503 Service Unavailable\r\nContent-Length: 100\r\n\r\n";
 
 #[tokio::test]
-async fn d_17_a_2xx_whose_body_stalls_is_sent_and_ends_at_the_one_time_limit() {
-    let (der, acceptor) = certificate("localhost");
-    let server = serve(Behaviour::Stalled(OK_HEAD, Duration::ZERO, acceptor)).await;
-    let started = Instant::now();
-
-    let sent = post(
-        &local().trusting(der),
-        &format!("https://localhost:{}/", server.port),
-    )
-    .await;
-
-    // The status decided (S-B); the body read ends at the send's own deadline (C-2).
-    assert_eq!(sent, Ok(()));
-    ended_at_the_limit(started);
-    server.settle().await;
-    assert_eq!(server.connections(), 1);
-}
-
-#[tokio::test]
 async fn d_17_a_late_2xx_head_leaves_the_body_read_only_what_is_left_of_the_limit() {
     let (der, acceptor) = certificate("localhost");
     let late = TIME_LIMIT / 2;
@@ -79,6 +60,8 @@ async fn d_17_a_late_2xx_head_leaves_the_body_read_only_what_is_left_of_the_limi
     // A fresh limit for the body read would end the send at one and a half limits (C-2).
     assert_eq!(sent, Ok(()));
     ended_at_the_limit(started);
+    server.settle().await;
+    assert_eq!(server.connections(), 1);
 }
 
 #[tokio::test]

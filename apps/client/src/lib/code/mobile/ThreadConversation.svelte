@@ -33,11 +33,12 @@
     machines: ReadonlyMap<string, string>;
     connection: Connection;
     embedded?: boolean;
+    recoveryWarning?: string;
     onhistory?: () => void;
     respond?: Snippet<[PendingRequest]>;
   }
 
-  const { api, remote, scope, id, machines, connection, embedded = false, respond, onhistory }: Props = $props();
+  const { api, remote, scope, id, machines, connection, embedded = false, recoveryWarning, respond, onhistory }: Props = $props();
   /** The agent that reads a prompt of this thread, for the terms confirmation. */
   const agent = $derived.by(() => {
     const program = summary === null ? null : termsProgram(summary.program);
@@ -122,12 +123,6 @@
 
   {#if summary === null}
     <h1 id="mobile-thread-title">Thread</h1>
-    {#if reader.failure === ''}
-      <p class="notice" role="status">Loading thread…</p>
-    {:else}
-      <p class="notice" role="status">{reader.failure}</p>
-      <button type="button" onclick={() => { reader.retry(); }}>Try again</button>
-    {/if}
   {:else}
     <header class="conversation-heading">
       <h1 id="mobile-thread-title">{threadTitle(summary)}</h1>
@@ -137,6 +132,17 @@
         {#if marked}<MarkButtons title={threadTitle(summary)} {shelf} asks={displayedState === 'needs_you'} words onmark={mark} />{/if}
       </ThreadContext>
     </header>
+  {/if}
+  {#if recoveryWarning}<p class="notice recovery" role="status">{recoveryWarning}</p>{/if}
+
+  {#if summary === null}
+    {#if reader.failure === ''}
+      <p class="notice" role="status">Loading thread…</p>
+    {:else}
+      <p class="notice" role="status">{reader.failure}</p>
+      <button type="button" onclick={() => { reader.retry(); }}>Try again</button>
+    {/if}
+  {:else}
     {#if refusal !== ''}<p class="notice" role="alert">{refusal}</p>{/if}
 
     {#if reader.stale}
@@ -199,6 +205,13 @@
 <style>
   .conversation { position: relative; display: flex; flex-direction: column; min-inline-size: 0; block-size: calc(100dvh - var(--safe-block-start, 0px) - var(--phone-bar-block-size, 0px) - var(--thread-clearance, var(--space-8))); }
   .conversation:not(.embedded) { container: phone-thread / inline-size; }
+  .conversation:not(.embedded):has(> button, > .reconnect) {
+    overflow-y: auto;
+    scroll-padding-block: var(--space-1);
+  }
+  .reconnect { padding-block: var(--space-2); }
+  .reconnect .notice { margin: 0; line-height: var(--leading-tight); }
+  .conversation > .notice:has(+ button) { margin-block: var(--space-2); line-height: var(--leading-tight); }
   .conversation.embedded { block-size: auto; }
   .transcript { min-inline-size: 0; font-size: var(--text-lg); }
 
@@ -225,12 +238,8 @@
     text-decoration: none;
   }
 
-  button {
-    padding-inline: var(--space-3);
-    border: 0;
-    border-radius: var(--space-6);
-    background: var(--surface-base);
-  }
+  button { padding-inline: var(--space-3); border: 0; border-radius: var(--space-6); background: var(--surface-base); }
+  .conversation > button, .reconnect > button { font: inherit; font-size: var(--text-sm); font-weight: var(--weight-medium); }
 
   nav :global(.icon-button) { padding: 0; border: 0; min-inline-size: var(--target-min-touch); }
 
@@ -262,6 +271,7 @@
     overflow-wrap: anywhere;
   }
 
+  .recovery { margin: 0 0 var(--space-1); line-height: var(--leading-tight); }
   .notice, .pending p {
     color: var(--text-secondary);
     font-size: var(--text-sm);
@@ -314,9 +324,16 @@
     /* Leave room for a focused multi-line path when large type stacks the toolbar. */
     nav.with-heading { position: static; margin-block-end: var(--space-1); }
     nav.with-heading + .conversation-heading:has(h1) {
-      --heading-side: 0px;
-      --heading-end: 0px;
+      & h1 { padding-inline: 0; }
+      & :global(.context) { --heading-side: 0px; --heading-end: 0px; }
       padding-block-end: var(--space-2);
+    }
+  }
+  /* When typing at large text sizes, a single row leaves room for the draft warning. */
+  @container phone-thread (block-size < 14rem) and (inline-size >= 300px) {
+    nav.with-heading { position: absolute; margin-block-end: 0; }
+    nav.with-heading + .conversation-heading:has(h1) h1 {
+      padding-inline: var(--heading-side) var(--heading-end, var(--heading-side));
     }
   }
   @container phone-thread (inline-size < 12rem) {

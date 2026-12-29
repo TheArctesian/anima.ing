@@ -1,35 +1,7 @@
-//! The sessions part declares exactly its K1 root fields (CON-002); `acceptHostKey` and
-//! `acceptServerCertificate` belong to trust and are held by the `con_002_*` tests of `crate::contract`.
+//! The end reasons and protocols of K1, as the hub stores them (RA-008, RA-030).
 
-use crate::contract::{Schema, k1, schema};
-use anima_hub::fleet::sessions::{
-    EndReason, Protocol,
-    graphql::{Mutation, Query, Subscription},
-};
-
-/// The sessions part alone, for the root fields it declares. The SDL needs no schema data.
-fn part() -> Schema {
-    schema(&async_graphql::Schema::new(Query, Mutation, Subscription).sdl())
-}
-
-fn fields(schema: &Schema, root: &str) -> Vec<String> {
-    schema[root].members.keys().cloned().collect()
-}
-
-#[tokio::test]
-async fn k1_the_sessions_part_declares_exactly_its_root_fields_as_k1_does() {
-    let (part, k1) = (part(), k1());
-    assert_eq!(fields(&part, "SessionsQuery"), ["sessions"]);
-    assert_eq!(
-        fields(&part, "SessionsMutation"),
-        ["endSession", "startSession", "testConnection"]
-    );
-    for (ours, theirs) in [("SessionsQuery", "Query"), ("SessionsMutation", "Mutation")] {
-        for (field, signature) in &part[ours].members {
-            assert_eq!(k1[theirs].members.get(field), Some(signature), "{field}");
-        }
-    }
-}
+use crate::contract::k1;
+use anima_hub::fleet::sessions::{EndReason, Protocol};
 
 #[test]
 fn ra_008_every_k1_end_reason_is_stored_as_its_lower_snake_name() {

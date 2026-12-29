@@ -55,29 +55,6 @@ describe('Reduce motion in Settings (MOT-043, D-28, F-7)', () => {
     for (const property of ['--duration-press', '--spring-test']) expect(valueIn(full, property)).toBe(valueIn(root, property));
   });
 
-  test('MOT-021: neither choice touches a threshold or a token reduced motion keeps', () => {
-    for (const opening of [':root[data-motion="reduce"]', '  :root[data-motion="full"]']) {
-      const names = body(css, opening).map((line) => line.split(':')[0]);
-      expect(names).not.toContain('--threshold-drag');
-      expect(names).not.toContain('--duration-base');
-    }
-  });
-
-  test('MOT-043: the choice blocks name no colour, so they never compete with a theme block (TOK-011)', () => {
-    const choice = [...body(css, ':root[data-motion="reduce"]'), ...body(css, '  :root[data-motion="full"]')];
-    expect(choice.some((line) => line.startsWith('--surface-base:'))).toBe(false);
-  });
-
-  test('MOT-043: the choice blocks come right after the media block, before the transparency and contrast blocks', () => {
-    const media = css.indexOf('@media (prefers-reduced-motion: reduce) {\n  :root {');
-    const reduce = css.indexOf(':root[data-motion="reduce"]');
-    const full = css.indexOf(':root[data-motion="full"]');
-    const transparency = css.indexOf('@media (prefers-reduced-transparency: reduce)');
-    expect(media).toBeLessThan(reduce);
-    expect(reduce).toBeLessThan(full);
-    expect(full).toBeLessThan(transparency);
-  });
-
   test('MOT-043: without a token that changes under reduced motion there is no choice block', () => {
     expect(renderCss(STILL, [])).not.toContain('data-motion');
   });

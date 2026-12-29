@@ -75,6 +75,7 @@ describe('settings tab (D-7, DEV-014)', () => {
     button('Test connection').click();
     await settle();
     expect(fake.requests.find((request) => request.operation === 'TestConnection')?.variables).toEqual({ input: { deviceId: ID } });
+    expect(document.body.textContent).toContain('Credential accepted');
   });
 
   it('DEV-014: a failed delete shows the hub message and stays on the page', async () => {

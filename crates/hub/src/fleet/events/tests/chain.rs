@@ -40,6 +40,13 @@ async fn newest(pool: &PgPool) -> Uuid {
         .unwrap()
 }
 
+async fn newest_hash(pool: &PgPool) -> Vec<u8> {
+    sqlx::query_scalar("select hash from events.audit_chain order by seq desc limit 1")
+        .fetch_one(pool)
+        .await
+        .unwrap()
+}
+
 async fn execute(conn: &mut PgConnection, sql: &str, id: Uuid) {
     sqlx::query(sql).bind(id).execute(conn).await.unwrap();
 }
@@ -66,7 +73,8 @@ async fn log_021_a_chain_of_several_entries_written_by_the_hub_is_whole(pool: Pg
     let check = whole(&pool, soon()).await;
 
     assert_eq!((check.links, check.dropped), (5, 0));
-    assert_eq!(check.head.map(|(seq, _)| seq), Some(5));
+    let (seq, hash) = check.head.unwrap();
+    assert_eq!((seq, hash.to_vec()), (5, newest_hash(&pool).await));
     assert_eq!(newest(&pool).await, ids[4]);
 }
 

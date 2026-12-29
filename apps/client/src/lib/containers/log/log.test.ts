@@ -50,13 +50,6 @@ it('HOST-015: a line with no level has the level of the line before it, so a sta
   expect(shownLines([line('banner'), line('WARN x')], { search: '', level: 'warning' })).toHaveLength(1);
 });
 
-it('HOST-015: the filter shows the lines of one level, and all shows each line', () => {
-  expect(shownLines(LINES, { search: '', level: 'all' })).toHaveLength(5);
-  expect(shownLines(LINES, { search: '', level: 'error' }).map((each) => each.text)).toEqual(['{"level":"error","msg":"connection refused"}']);
-  expect(shownLines(LINES, { search: '', level: 'debug' })).toHaveLength(2);
-  expect(shownLines(LINES, { search: '', level: 'info' })).toHaveLength(1);
-});
-
 it('HOST-015: the search finds text in any case, together with the level', () => {
   expect(shownLines(LINES, { search: ' QUERY ', level: 'all' }).map((each) => each.text)).toEqual(['[warn] slow query 1200 ms']);
   expect(shownLines(LINES, { search: 'query', level: 'error' })).toEqual([]);

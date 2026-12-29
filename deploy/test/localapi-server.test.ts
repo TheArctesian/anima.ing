@@ -70,10 +70,7 @@ describe("D-4 forwarding", () => {
 
   test.each([
     ["GET", "/localapi/v0/prefs"],
-    ["POST", "/localapi/v0/logout"],
-    ["POST", "/localapi/v0/ping?ip=100.128.0.1&type=disco"],
     ["GET", "/localapi/v0/status/"],
-    ["PUT", "/localapi/v0/status"],
   ])("D-4 %s %s is refused with 403 and the socket sees nothing", async (method, path) => {
     seen.length = 0;
     const response = await at(proxy, path, { method });

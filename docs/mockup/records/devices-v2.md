@@ -139,3 +139,13 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `afdcb476146e5987a8b6a74e6d28730235ec9f45` (2026-12-28, NAV-005). Compared frames 1 and 2 with the populated device list at 1280 px in dark and light WebKit. Search, Add device and the rows remain visible alongside the expanded sidebar and the collapsed rail. This comparison covers navigation and inventory layout. The globe was still drawing in the first capture.
 
 - Compared: `2e298e665814784d7f99138020d1008944af9195` (2026-12-28, NAV-005). Compared the Devices list and map beside the expanded and collapsed Mac sidebar in WebKit. The list keeps Search and Add device in the panel and the sidebar toggle stays clear of the list.
+
+- Compared: `01fc109199bc7f76c6d768b644d039e746d32527` (2026-12-28, MOB-015). Compared the connection icons at the end of each row with Firefox at 320 px and doubled text. The phone puts the actions below the name. With the list filtered to gpu-box, the focus outline around SSH or VNC clears the bottom navigation. Only the scroll position changes.
+
+- Compared: `e472f751ce4430326602e1c18510ab14d2c39a08` (2026-12-28, MOB-015). Compared the device row actions after the navigation change in WebKit. At 390 px the SSH and VNC icons sit beside the device. At 320 px with doubled text they move below the name. On both Android dark and iPhone light profiles the keyboard outline stays above the bottom bar, including the 34 px iPhone inset.
+
+- Compared: `831d801cc71d8ea036679287db4f1a5e720aafb2` (2026-12-28, MOB-015). Compared the Devices connection icons in WebKit. At 568 × 320 with doubled text, each focused RDP icon now sits beside its computer name and both stay above the bottom bar. At 320 px the actions remain below the name. At 390 px the single icon stays at the end of the row.
+
+- Compared: `4cf9f0d06e04949c6722d6eb003a5a77f1766fa2` (2026-12-29, DS-14). Reviewed the phone Devices request bell and the request example at 320 px with double text. The dialog keeps the remaining device alert above both rows of navigation. If the focused request disappears, focus returns to the dialog. Tab moves to Close, then to the remaining alert. Escape returns to the bell and leaves the device query intact. The focus outline encloses the full alert in Chromium, Firefox and WebKit.
+
+- Compared: `3d91e935a5b47acda80efa5d0d782553e4b4b63f` (2026-12-29, MOB-015). Checked the phone list at 320 px with double text and at 390 px in Chromium, Firefox and WebKit. The hosted hub link and its metrics clear the navigation bar. The unverified server offers only the VNC monitor icon. Its name and focus outline stay visible together.

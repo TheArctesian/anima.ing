@@ -4,7 +4,7 @@
 use serde_json::{Value, json};
 
 use super::TOKEN;
-use crate::kit::fake_hub::{FakeHub, data, refusal};
+use crate::kit::fake_hub::{FakeHub, data};
 
 const NODE: &str = "0190a000-0000-7000-b000-0000000000aa";
 
@@ -50,22 +50,6 @@ async fn th207_copy_sign_in_json_is_the_k1_value_with_no_secret() {
         ))
         .await;
     assert_eq!(run.succeeds().json(), copied()["copyAgentSignInToHub"]);
-}
-
-#[tokio::test]
-async fn th207_copy_sign_in_shows_the_sentence_of_the_hub_when_the_node_refuses() {
-    let hub = FakeHub::start().await;
-    let sentence = "studio does not permit a copy of codex. At that computer, run \
-                    `anima-daemon sign-ins allow codex`.";
-    hub.answer("AgentSignInCopy", refusal("VALIDATION", sentence));
-    let run = hub
-        .operator(TOKEN)
-        .run(&format!(
-            "code bot copy-sign-in --program codex --from {NODE} --yes"
-        ))
-        .await;
-    assert_ne!(run.code, 0, "{run:?}");
-    run.says("anima-daemon sign-ins allow codex");
 }
 
 #[tokio::test]

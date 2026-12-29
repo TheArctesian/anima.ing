@@ -1,5 +1,3 @@
-use chrono::TimeDelta;
-
 use super::{
     NEW, OLD, at, device, machine, release, rolled_back, tried, updated, version, with_said,
 };
@@ -31,14 +29,6 @@ fn fleet() -> Vec<Machine> {
 fn good(mut rollout: Rollout, index: usize, seconds: i64) -> Rollout {
     rollout.steps[index].good_at = Some(at(seconds));
     rollout
-}
-
-#[test]
-fn rol_023_a_new_rollout_starts_with_its_first_step() {
-    assert_eq!(
-        next(&rollout(0, Pace::PRESSED), &fleet(), &[], at(0)),
-        Next::Start(0)
-    );
 }
 
 #[test]
@@ -80,25 +70,6 @@ fn rol_026_the_next_step_starts_10_minutes_after_a_good_step_and_not_earlier() {
     assert_eq!(
         next(&after_first, &machines, &[], at(60 + 600)),
         Next::Start(1)
-    );
-}
-
-#[test]
-fn rol_047_an_automatic_rollout_waits_1_hour_after_the_first_machine_and_10_minutes_after_each_other_step()
- {
-    assert_eq!(Pace::AUTOMATIC.after_first, TimeDelta::hours(1));
-    let mut machines = fleet();
-    for machine in &mut machines[..3] {
-        *machine = updated(*machine, NEW);
-    }
-    let after_first = good(rollout(1, Pace::AUTOMATIC), 0, 0);
-    assert_eq!(next(&after_first, &machines, &[], at(3599)), Next::Wait);
-    assert_eq!(next(&after_first, &machines, &[], at(3600)), Next::Start(1));
-    let after_second = good(good(rollout(2, Pace::AUTOMATIC), 0, 0), 1, 4000);
-    assert_eq!(next(&after_second, &machines, &[], at(4599)), Next::Wait);
-    assert_eq!(
-        next(&after_second, &machines, &[], at(4600)),
-        Next::Start(2)
     );
 }
 

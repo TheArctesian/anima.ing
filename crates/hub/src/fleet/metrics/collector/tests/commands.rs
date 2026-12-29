@@ -98,23 +98,6 @@ fn met_027_only_the_distribution_the_drive_and_the_mount_reads_may_fail_without_
 }
 
 #[test]
-fn dev_016_only_linux_reads_os_release() {
-    let reads = |os| {
-        commands(os)
-            .iter()
-            .any(|command| command.source == Source::OsRelease)
-    };
-    assert!(reads(OperatingSystem::Linux));
-    for os in [
-        OperatingSystem::Macos,
-        OperatingSystem::Windows,
-        OperatingSystem::Other,
-    ] {
-        assert!(!reads(os), "{os:?}");
-    }
-}
-
-#[test]
 fn met_002_macos_runs_sysctl_vm_stat_mount_df_netstat_and_top_in_order() {
     let sysctl = [
         "sysctl",

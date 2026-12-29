@@ -137,26 +137,6 @@ func revokeCaller(t *testing.T, hub runningHub, caller []byte, done <-chan error
 	}
 }
 
-func TestInternetExitThroughHub(t *testing.T) {
-	hub := startHub(t)
-	state, _ := startDevice(t, hub)
-	caller, _ := loadDevice(t, state).Key.Public().MarshalText()
-	open := func(target []byte) (string, int) {
-		return hub.ctl(t, "exit.open", fmt.Sprintf(`{"target":%q,"caller":%q}`, target, caller))
-	}
-	if _, status := open(caller); status == 0 {
-		t.Fatal("allowed own device")
-	}
-	unknown, _ := tunnel.NewPrivateKey().Public().MarshalText()
-	if _, status := open(unknown); status == 0 {
-		t.Fatal("allowed unknown device")
-	}
-	other, _ := startDevice(t, hub)
-	target, _ := loadDevice(t, other).Key.Public().MarshalText()
-	done := connectExit(t, state, openExit(t, hub, target, caller))
-	revokeCaller(t, hub, caller, done)
-}
-
 // exitPeersOf is the count of devices that use the device link of state as an exit, as its status gives it.
 func exitPeersOf(t *testing.T, state string) int {
 	t.Helper()
@@ -177,7 +157,15 @@ func TestUPD013TheDeviceLinkSaysHowManyDevicesUseItAsAnExit(t *testing.T) {
 	}
 	caller, _ := loadDevice(t, state).Key.Public().MarshalText()
 	target, _ := loadDevice(t, other).Key.Public().MarshalText()
-	done := connectExit(t, state, openExit(t, hub, target, caller))
+	code := openExit(t, hub, target, caller)
+	// The target is connected now, so a refusal here does not come from a missing presence stream.
+	unknown, _ := tunnel.NewPrivateKey().Public().MarshalText()
+	for name, refused := range map[string][]byte{"the caller itself": target, "an unknown device": unknown} {
+		if _, status := hub.ctl(t, "exit.open", fmt.Sprintf(`{"target":%q,"caller":%q}`, refused, target)); status == 0 {
+			t.Errorf("the hub opened an exit on %s", name)
+		}
+	}
+	done := connectExit(t, state, code)
 	if got := exitPeersOf(t, other); got != 1 {
 		t.Fatalf("one device goes out through the exit: %d exit peers, want 1", got)
 	}

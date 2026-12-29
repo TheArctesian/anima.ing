@@ -36,11 +36,33 @@
   const { devices, counts, beats, query = UNGROUPED, onConnect, charges, memory }: Props = $props();
   const items: readonly ListEntry<CardDevice>[] = $derived(listItems(devices, query));
   const track = reorderMotion(() => items.map((item) => item.key).join('\n'));
+
+  // Keep keyboard focus above the wrapped phone bar, including the visible outline.
+  function revealAction(event: FocusEvent): void {
+    const target = event.target;
+    if (!(target instanceof HTMLButtonElement || target instanceof HTMLAnchorElement)) return;
+    requestAnimationFrame(() => {
+      if (!target.matches(':focus-visible')) return;
+      target.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      const bar = document.getElementById('main-nav')?.getBoundingClientRect();
+      if (!bar?.height) return;
+      const style = getComputedStyle(target);
+      const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+      const rect = target.getBoundingClientRect();
+      if (rect.height + 2 * ring > bar.top) return;
+      const bottom = rect.bottom + ring;
+      // Some browsers center a shortcut and scroll its device name off the top.
+      const name = target.closest('.dev')?.querySelector('.name')?.getBoundingClientRect();
+      const top = Math.min(rect.top, name?.top ?? rect.top) - ring;
+      if (bottom > bar.top) window.scrollBy({ top: Math.ceil(bottom - bar.top), behavior: 'instant' });
+      else if (top < 0 && bottom - Math.floor(top) <= bar.top) window.scrollBy({ top: Math.floor(top), behavior: 'instant' });
+    });
+  }
 </script>
 
 <!-- The device list in the phone layout (mockup 4): problems first under their own title. The row opens the device;
      the same icon buttons as the desktop list open sessions. A long name ends with an ellipsis (MOB-015). -->
-<div class="phone-devices" role="list" aria-label="Devices">
+<div class="phone-devices" role="list" aria-label="Devices" onfocusin={revealAction}>
   {#each items as item, index (item.key)}
     <!-- One wrapper per entry, the loop's direct child: it moves to a new place and fades in and out (Reorder, 5.7.3). -->
     <div class="entry" role="none" transition:listRow={{ index }} {@attach track(item.key)}>

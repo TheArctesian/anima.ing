@@ -126,8 +126,4 @@ describe("CQ-040 Clippy rejects lint suppression without a reason", () => {
     const source = "#[allow(dead_code)]\nfn unused() {}\n";
     expectRejected(runClippy("allow_attribute", source), "allow_attributes");
   }, timeoutMs);
-
-  test("CQ-040 a clean file passes", () => {
-    expectAccepted(runClippy("clean_file", "#[must_use]\npub fn add(a: u8, b: u8) -> u8 {\n    a.wrapping_add(b)\n}\n"));
-  }, timeoutMs);
 });

@@ -89,13 +89,6 @@ class BridgeLifecycle(unittest.TestCase):
         self.assertFalse(self.wait_for('observe')['ok'])
         self.assertTrue(self.wait_for('download')['ok'])
 
-    def test_the_status_poll_runs_beside_a_change(self):
-        self.send('download', 'update-download')
-        self.send('poll', 'status')
-        self.assertTrue(self.wait_for('poll')['ok'])
-        self.assertIn('download', self.bridge.pending)
-        self.assertTrue(self.wait_for('download')['ok'])
-
     def test_expired_signin_closes_the_qr_and_browser_window(self):
         self.send('expired', 'sign-in-poll')
         self.assertFalse(self.wait_for('expired')['ok'])

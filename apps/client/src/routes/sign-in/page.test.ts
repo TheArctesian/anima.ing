@@ -103,22 +103,6 @@ it('LOG-007: after a submit the password and code fields are empty and nothing s
   for (const spy of consoleSpies) expect(JSON.stringify(spy.mock.calls)).not.toMatch(new RegExp(`${PASSWORD}|${TOKEN}`));
 });
 
-it('LOG-007: a wrong password shows a fixed message, not the hub text, and clears the password', async () => {
-  const target = open({ Login: failure('UNAUTHENTICATED', `echo ${PASSWORD}`) });
-  await signInWith(target);
-  expect(target.querySelector('[role="alert"]')?.textContent).toBe('Wrong user name, password or code.');
-  expect(document.body.innerHTML).not.toContain(PASSWORD);
-  expect(input(target, 'password').value).toBe('');
-  expect(mocks.writeAccessToken).not.toHaveBeenCalled();
-  expect(mocks.goToDevices).not.toHaveBeenCalled();
-});
-
-it('NET-004: an unreachable hub shows the VPN message', async () => {
-  const target = open({ Login: failure('unreachable') });
-  await signInWith(target);
-  expect(target.querySelector('[role="alert"]')?.textContent).toContain('Check the VPN client');
-});
-
 it('NAV-009: Continue with an empty password or user name sends nothing, marks the field and focuses it', async () => {
   const target = open({});
   await continueWith(target, 'ann', '');
@@ -206,13 +190,17 @@ it('NAV-009, OD-2: Sign in without a code sends no totpCode', async () => {
 });
 
 it('NAV-009, SEC-002: a refusal returns to step 1 with the message, the user name kept, the password cleared and focused', async () => {
-  const target = open({ Login: failure('UNAUTHENTICATED') });
+  const target = open({ Login: failure('UNAUTHENTICATED', `echo ${PASSWORD}`) });
   await signInWith(target);
   expect(boxes(target)).toHaveLength(0);
   expect(input(target, 'username').value).toBe('ann');
   expect(input(target, 'password').value).toBe('');
   expect(document.activeElement).toBe(input(target, 'password'));
   expect(target.querySelector('[role="alert"]')?.textContent).toBe('Wrong user name, password or code.');
+  // LOG-007: neither the hub's text nor the password comes back in the page.
+  expect(document.body.innerHTML).not.toContain(PASSWORD);
+  expect(mocks.writeAccessToken).not.toHaveBeenCalled();
+  expect(mocks.goToDevices).not.toHaveBeenCalled();
   await continueWith(target, 'ann', PASSWORD);
   expect(boxes(target).map((box) => box.value).join('')).toBe('');
 });
@@ -263,12 +251,6 @@ describe('in a browser', () => {
     expect(mocks.writeAccessToken).not.toHaveBeenCalled();
   });
 
-  it('OD-2: an empty code is left out of the input, as on desktop', async () => {
-    const target = open({ SignInBrowser: SIGNED_IN });
-    await signInWith(target, '');
-    expect(hub.sent[0]?.variables).toEqual({ input: { username: 'ann', password: PASSWORD } });
-  });
-
   it('CLI-003, LOG-007: after a good sign-in nothing secret is in the DOM, the console or web storage', async () => {
     const target = open({ SignInBrowser: SIGNED_IN });
     await signInWith(target);
@@ -286,14 +268,6 @@ describe('in a browser', () => {
     expect(target.querySelector('.links button:disabled')).not.toBeNull();
     await pasteInto(target, 0, '654321');
     expect(hub.sent).toHaveLength(1);
-  });
-
-  it('CLI-002: there is no hub address form, so the page shows one form and one button', () => {
-    const target = open({});
-    expect(target.querySelector('#hub-address')).toBeNull();
-    expect(target.textContent).not.toContain('Hub address');
-    expect(target.querySelectorAll('form')).toHaveLength(1);
-    expect(target.querySelectorAll('button')).toHaveLength(1);
   });
 });
 
@@ -316,13 +290,5 @@ describe('in a browser, a failed sign-in', () => {
     expect(document.body.innerHTML).not.toContain(PASSWORD);
     expect(mocks.loadClientAt).not.toHaveBeenCalled();
     expect(target.querySelector('button')?.disabled).toBe(false);
-  });
-
-  it('DEV-011: hub field errors show beside their fields, as on desktop', async () => {
-    const error = { code: 'VALIDATION' as const, message: 'm', fields: [{ field: 'username', message: 'No such name.' }] };
-    const target = open({ SignInBrowser: { ok: false, error } });
-    await signInWith(target);
-    expect(problemOf(target, 'username')).toBe('No such name.');
-    expect(document.activeElement).toBe(input(target, 'username'));
   });
 });

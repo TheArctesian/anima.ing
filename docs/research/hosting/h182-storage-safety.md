@@ -204,7 +204,7 @@ again to learn its outcome.
 | --- | --- | --- | --- | --- | --- |
 | Storage read | Not signed in | Hub | `UNAUTHENTICATED` | Sign in | `api_003_each_query_refuses_a_caller_who_is_not_signed_in` |
 | Storage read | An abbreviated, malformed or ambiguous consumer row | Hub | No identified consumer; the count stays separate (R-869) | Read again | `h105_volume_consumers_use_full_ids_from_the_same_exact_mount_rows` |
-| Cleanup | An API key | Hub | `FORBIDDEN` | Use a login | `h63_hosting_operator_roots_refuse_a_write_key`, `d_23_an_api_key_is_refused_each_listed_root_in_any_spelling` |
+| Cleanup | An API key | Hub | `FORBIDDEN` | Use a login | `d_23_an_api_key_is_refused_each_listed_root_in_any_spelling` |
 | Cleanup | A `CommandLine` token | Hub | `CONFLICT` (H64 table) | Use a login or the browser | Not tested here |
 | Cleanup | An empty or repeated selection | Hub, CLI | `INVALID`; CLI `USAGE` | Choose each class once | `h106_cli_and_mcp_preview_selected_scope_without_queueing_cleanup` |
 | Cleanup | Any dispatched cleanup today | Machine | `refused`, `type_unknown` | None until an executor lands (T6) | Not tested (daemon tests are ignored) |

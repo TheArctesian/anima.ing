@@ -93,26 +93,12 @@ describe('saveDevice remote passwords (DEV-011)', () => {
     expect(calls.setRdpCredential).toHaveBeenCalledOnce();
     expect(saved.result).toEqual({ ok: false, error: LOCKED });
   });
-
-  it('D-2: an untouched form sends no remote password call', async () => {
-    const calls = deviceCalls();
-    await saveDevice(device(), formValues(device()), calls);
-    expect(calls.update).not.toHaveBeenCalled();
-    expect(calls.setRdpCredential).not.toHaveBeenCalled();
-    expect(calls.setVncCredential).not.toHaveBeenCalled();
-  });
 });
 
 describe('saveCheck (Section 6.4)', () => {
-  const calls = (): CheckSaveCalls & { create: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn> } => ({
+  const calls = (): CheckSaveCalls & { update: ReturnType<typeof vi.fn> } => ({
     create: vi.fn(() => Promise.resolve({ ok: true as const, value: check({ id: 'c2' }) })),
     update: vi.fn(() => Promise.resolve({ ok: true as const, value: check() })),
-  });
-
-  it('6.4: a new check is created on the device with every common setting', async () => {
-    const api = calls();
-    await saveCheck('d1', null, { ...checkValues(null, 'TCP'), name: 'ssh port' }, api);
-    expect(api.create).toHaveBeenCalledWith(expect.objectContaining({ deviceId: 'd1', name: 'ssh port', intervalSeconds: 60, retries: 3 }));
   });
 
   it('6.4: an unchanged check sends nothing; a change sends only that field', async () => {

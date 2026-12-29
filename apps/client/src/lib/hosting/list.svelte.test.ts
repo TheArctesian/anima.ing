@@ -42,16 +42,6 @@ it('HSE-002: reads the containers of each machine and shows one group for each w
   expect(text('tbody th[scope="row"]')).toEqual(['S samba Not managed example/samba', 'immich Not managed Compose project · 2 containers', 'watchtower Not managed containrrr/watchtower']);
 });
 
-it('HSE-002: an application opens to its containers', async () => {
-  await open();
-  const toggle = document.querySelector<HTMLButtonElement>('button.open');
-  expect(toggle?.getAttribute('aria-expanded')).toBe('false');
-  toggle?.click();
-  flushSync();
-  expect(toggle?.getAttribute('aria-expanded')).toBe('true');
-  expect(text('tr.inner:not(.started) th')).toEqual(['immich-redis Container of immich', 'immich-server Container of immich']);
-});
-
 it('HSE-002: the field finds a container on any machine and hides the machines with no match', async () => {
   const store = await open();
   store.search = 'watch';
@@ -244,6 +234,7 @@ it('H78 opens the managed selection without taking unrelated members of the same
 
   const button = managed?.querySelector<HTMLButtonElement>('button.open');
   if (button === undefined || button === null) throw new Error('the managed application can open');
+  expect(button.getAttribute('aria-expanded')).toBe('false');
   button.click();
   flushSync();
   expect(button.getAttribute('aria-expanded')).toBe('true');

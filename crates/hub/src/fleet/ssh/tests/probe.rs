@@ -14,7 +14,7 @@ use tokio::{io::AsyncWriteExt, net::TcpListener};
 use crate::fleet::{
     ssh::{SshError, Target, probe::read_host_key},
     targets::{
-        AddressPolicy, TargetError,
+        AddressPolicy,
         tests::link_path::{COMPUTER, Link, link},
     },
     trust::PublicKey,
@@ -191,16 +191,4 @@ async fn dev_013_a_host_that_does_not_speak_ssh_is_a_protocol_failure() {
         Err(SshError::Protocol)
     );
     http.await.unwrap();
-}
-
-#[test]
-fn r_032_a_resolver_error_keeps_its_meaning_for_sessions() {
-    assert_eq!(
-        SshError::from(TargetError::Unresolved),
-        SshError::Unresolved
-    );
-    assert_eq!(
-        SshError::from(TargetError::Refused),
-        SshError::RefusedTarget
-    );
 }

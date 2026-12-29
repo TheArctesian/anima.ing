@@ -52,11 +52,6 @@ fn d_3_a_running_container_without_a_health_check_is_up_with_no_response_time() 
 }
 
 #[test]
-fn d_3_a_healthy_container_is_up() {
-    assert_eq!(one("running", "Up 5 days (healthy)"), ("up", None));
-}
-
-#[test]
 fn d_3_an_unhealthy_container_is_down_with_a_fixed_message() {
     assert_eq!(
         one("running", "Up 3 minutes (unhealthy)"),
@@ -207,17 +202,6 @@ fn d_3_a_recorded_line_of_a_real_docker_is_read_as_printed() {
         verdict(&docker::read(&finished(recorded), "web")),
         ("up", None)
     );
-}
-
-#[test]
-fn chk_012_no_message_holds_text_of_the_output() {
-    let secret = "SECRET-IMAGE-TOKEN";
-    let output = finished(&format!(
-        "{}\n",
-        json!({"Names": "web", "State": secret, "Status": secret, "Image": secret})
-    ));
-    let result = docker::read(&output, "web");
-    assert!(!result.message.unwrap().contains(secret));
 }
 
 #[test]

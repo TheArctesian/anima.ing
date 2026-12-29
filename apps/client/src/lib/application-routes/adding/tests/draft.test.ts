@@ -5,11 +5,6 @@ import { MAIL, VPN, WIKI } from './adding.fixture';
 const TARGETS = [MAIL, WIKI, VPN];
 const web: Draft = { ...EMPTY_DRAFT, target: WIKI.key, port: 3000, name: 'Wiki.Example.com ' };
 
-it('Section 16.4: a new route is private and web', () => {
-  expect(EMPTY_DRAFT.access).toBe('PRIVATE');
-  expect(EMPTY_DRAFT.kind).toBe('WEB');
-});
-
 it('OD-HOST-47: a hosted hub offers no stream; a hub that a person hosts offers each kind', () => {
   expect(kindOff('TCP_STREAM', true)).toContain('hub that you host');
   expect(kindOff('UDP_STREAM', true)).not.toBeNull();

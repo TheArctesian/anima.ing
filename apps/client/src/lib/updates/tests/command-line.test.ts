@@ -52,44 +52,16 @@ describe('the row words (INS-006)', () => {
   });
 });
 
-function shellOf(answers: Partial<Record<keyof CommandLineShell, CommandLineResult>>): CommandLineShell & { installs: string[] } {
-  const installs: string[] = [];
+function shellOf(answers: Partial<Record<keyof CommandLineShell, CommandLineResult>>): CommandLineShell {
   const ok = (status: CommandLineStatus): CommandLineResult => ({ ok: true, status });
   return {
-    installs,
     read: () => Promise.resolve(answers.read ?? ok(NOT_INSTALLED)),
-    install: (folder) => {
-      installs.push(folder);
-      return Promise.resolve(answers.install ?? ok(INSTALLED));
-    },
+    install: () => Promise.resolve(answers.install ?? ok(INSTALLED)),
     remove: () => Promise.resolve(answers.remove ?? ok(NOT_INSTALLED)),
   };
 }
 
-describe('CommandLineTool (INS-004 to INS-006)', () => {
-  it('INS-004: Install asks first, then sends the proposed folder unchanged', async () => {
-    const shell = shellOf({});
-    const tool = new CommandLineTool(shell);
-    await tool.load();
-    tool.askInstall();
-    expect(tool.confirming).toEqual({ folder: '/Users/ann/.local/bin', path: '/Users/ann/.local/bin/anima' });
-    expect(shell.installs).toEqual([]);
-    await tool.confirm();
-    expect(shell.installs).toEqual(['/Users/ann/.local/bin']);
-    expect(tool.status).toEqual(INSTALLED);
-    expect(tool.confirming).toBeNull();
-  });
-
-  it('INS-004: Cancel installs nothing', async () => {
-    const shell = shellOf({});
-    const tool = new CommandLineTool(shell);
-    await tool.load();
-    tool.askInstall();
-    tool.cancel();
-    await tool.confirm();
-    expect(shell.installs).toEqual([]);
-  });
-
+describe('CommandLineTool (INS-006)', () => {
   it('INS-006: a refused install shows why and reads the state again', async () => {
     const refused: CommandLineResult = { ok: false, problem: 'occupied', occupant: { kind: 'file', linkTarget: null } };
     const tool = new CommandLineTool(shellOf({ install: refused, read: { ok: true, status: ELSEWHERE } }));

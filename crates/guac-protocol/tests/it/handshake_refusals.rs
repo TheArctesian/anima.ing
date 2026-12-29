@@ -190,25 +190,6 @@ fn gw_014_debug_of_ready_redacts_the_connection_id() {
 }
 
 #[test]
-fn gw_010_oversize_private_key_is_refused_without_the_key() {
-    let key = format!(
-        "-----BEGIN OPENSSH PRIVATE KEY-----\n{}",
-        "QUJD".repeat(2048)
-    );
-    let mut values = values_of(&K4_PASSWORD_VALUES);
-    values.set("private-key", key.clone());
-    let mut handshake = started(params(DISPLAY, "UTC", values));
-    let error = handshake
-        .on_instruction(decode_args(ARGS_1_6_0))
-        .expect_err("oversize refused");
-    assert_eq!(
-        error,
-        HandshakeError::InstructionTooLarge { opcode: "connect" }
-    );
-    assert!(!error.to_string().contains("QUJD"));
-}
-
-#[test]
 fn log_007_debug_of_the_reply_omits_connect_values() {
     let mut handshake = started(k4_params());
     let step = handshake

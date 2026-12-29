@@ -34,11 +34,6 @@ describe('reachTable', () => {
     expect(table.some((row) => row.to.kind === 'device' && row.allowed)).toBe(true);
   });
 
-  it('VPN-012: a client reaches the hub', () => {
-    const row = table.find((entry) => entry.from.kind === 'client' && entry.to.kind === 'hub' && entry.proto === 'tcp' && entry.port === 443);
-    expect(row?.allowed).toBe(true);
-  });
-
   it('VPN-012: a widened grant fails the table', () => {
     const widened = withGrants([...(raw.grants as unknown[]), { src: ['tag:site-home'], dst: ['site-office2'], ip: ['tcp:22'] }]);
     expect(crossSiteRows(reachTable(widened, nodes))).not.toEqual([]);

@@ -19,9 +19,10 @@ async fn prj_032_a_second_read_inside_the_window_sends_nothing(pool: PgPool) {
     forge.clock.advance(29);
     let second = forge.ask(PULLS, json!({})).await;
     assert_eq!(forge.heard("/pulls").len(), 1);
+    assert_eq!(numbers(&nodes(&second, "pullRequests")), [1]);
     assert_eq!(
-        second["data"]["pullRequests"]["read"]["at"],
-        start().to_rfc3339()
+        second["data"]["pullRequests"]["read"],
+        json!({ "at": start().to_rfc3339(), "stale": false, "problem": null })
     );
 
     forge.clock.advance(2);

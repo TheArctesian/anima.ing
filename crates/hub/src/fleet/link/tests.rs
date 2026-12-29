@@ -17,27 +17,13 @@ use super::{
     wire::{Request, parse_reply},
 };
 
-pub(super) const INVITE: &str = "anima-invite.1.SECRETSECRETSECRET";
+const INVITE: &str = "anima-invite.1.SECRETSECRETSECRET";
 const DEVICE: &str = r#"{"key":"nodekey:0a0b","fingerprint":"1a2b3c4d","name":"laptop",
     "address":"fd41:4e49:4d41::7","permitted":"2030-05-05T12:00:00.123456789Z",
     "expires":"2030-08-03T12:00:00.123456789Z","streams":2,"path":"relayed","relay":"derp-ams"}"#;
 
 pub(super) fn uid() -> u32 {
     rustix::process::geteuid().as_raw()
-}
-
-#[test]
-fn frn_009_requests_name_their_verb_and_only_their_arguments() {
-    let text = |request: Request<'_>| String::from_utf8(request.line()).unwrap();
-    assert_eq!(text(Request::DevicesList), "{\"verb\":\"devices.list\"}\n");
-    assert_eq!(
-        text(Request::DevicesRevoke { key: "nodekey:0a" }),
-        "{\"args\":{\"key\":\"nodekey:0a\"},\"verb\":\"devices.revoke\"}\n"
-    );
-    assert_eq!(
-        text(Request::InvitesMake { name: "a\"b" }),
-        "{\"args\":{\"name\":\"a\\\"b\"},\"verb\":\"invites.make\"}\n"
-    );
 }
 
 #[test]

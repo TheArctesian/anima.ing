@@ -5,7 +5,7 @@ use serde_json::json;
 use super::merge::{OTHER_SHA, merges, read_as};
 use super::{ask, variables};
 use crate::kit::fake_hub::{FakeHub, data, refusal};
-use crate::kit::forge::{HUB_CODES, REPOSITORY, SHA, fork_pull_request, pull_request};
+use crate::kit::forge::{REPOSITORY, SHA, fork_pull_request, pull_request};
 
 #[tokio::test]
 async fn prj_033_merging_several_confirms_once_and_exits_1_when_one_is_not_merged() {
@@ -54,6 +54,18 @@ async fn prj_033_merging_several_confirms_once_and_exits_1_when_one_is_not_merge
             .iter()
             .all(|sent| sent["fresh"] == true)
     );
+
+    let hub = FakeHub::start().await;
+    read_as(&hub, &pull_request(7, "First", None));
+    hub.answer(
+        "PullRequestMergeMany",
+        refusal("CONFLICT", "The head moved."),
+    );
+    let args = [
+        "pr", "merge", REPOSITORY, "7", "8", "--method", "rebase", "--yes",
+    ];
+    let refused = ask(&hub, &args).await;
+    assert_eq!((refused.code, merges(&hub)), (6, 1), "{refused:?}");
 }
 
 #[tokio::test]
@@ -100,28 +112,6 @@ async fn pro_013_merging_several_never_takes_a_fork_or_the_flags_of_one() {
         assert_eq!(ask(&hub, &args).await.code, 2, "{args:?}");
     }
     assert_eq!(merges(&hub), 0);
-}
-
-#[tokio::test]
-async fn cmd_021_each_hub_refusal_of_a_merge_has_its_exit_code() {
-    let one = [
-        "pr", "merge", REPOSITORY, "7", "--method", "squash", "--sha", SHA, "--yes",
-    ];
-    let many = [
-        "pr", "merge", REPOSITORY, "7", "8", "--method", "squash", "--yes",
-    ];
-    for (code, exit) in HUB_CODES {
-        for (operation, args) in [
-            ("PullRequestMergeOne", &one[..]),
-            ("PullRequestMergeMany", &many[..]),
-        ] {
-            let hub = FakeHub::start().await;
-            read_as(&hub, &pull_request(7, "Fix the thing", None));
-            hub.answer(operation, refusal(code, "Refused by the test."));
-            let run = ask(&hub, args).await;
-            assert_eq!(run.code, exit, "{code} {operation}: {run:?}");
-        }
-    }
 }
 
 #[tokio::test]

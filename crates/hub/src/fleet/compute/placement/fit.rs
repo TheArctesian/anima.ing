@@ -61,28 +61,6 @@ pub enum FitVerdict {
     },
 }
 
-impl FitVerdict {
-    #[must_use]
-    pub fn reason(&self, request: &FitRequest) -> String {
-        match self {
-            Self::Fits { used_bytes } => format!(
-                "fits: {used_bytes} of {} usable bytes at {} tokens of context",
-                request.usable_bytes, request.context_tokens
-            ),
-            Self::ReducedContext {
-                largest_context, ..
-            } => format!(
-                "does not fit at {} tokens of context; the largest context that fits is {largest_context}",
-                request.context_tokens
-            ),
-            Self::NoContext { missing_bytes } => format!(
-                "does not fit at any context: weights and overhead need {missing_bytes} bytes more than the {} usable",
-                request.usable_bytes
-            ),
-        }
-    }
-}
-
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum FitError {
     #[error("the memory sizes of the fit estimate overflow 64 bits")]

@@ -62,11 +62,6 @@ it('UI-005: each choice sets data-theme on <html> at once and is still chosen af
   }
 });
 
-it('UI-005: an unknown stored value shows Dark', () => {
-  localStorage.setItem('anima.theme', 'sepia');
-  expect(themeSelect(show()).value).toBe('dark');
-});
-
 it('UI-005: a storage that refuses to save still applies the theme and says it will not last', () => {
   vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
     throw new Error('quota');

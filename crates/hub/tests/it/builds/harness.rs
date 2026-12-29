@@ -6,7 +6,7 @@ use sqlx::PgPool;
 
 use crate::hub::{Hub, set_operator, start};
 
-pub const LINUX: &str = "{ os: LINUX, arch: X86_64 }";
+const LINUX: &str = "{ os: LINUX, arch: X86_64 }";
 pub const COMMIT: &str = "0123456789abcdef0123456789abcdef01234567";
 
 pub fn data(response: Value) -> Value {
@@ -43,7 +43,7 @@ pub async fn enrol(hub: &Hub, operator: &str, name: &str) -> Enrolled {
     }
 }
 
-pub const CREATE: &str = "mutation($version: String!, $commit: String!) { \
+const CREATE: &str = "mutation($version: String!, $commit: String!) { \
     createRelease(version: $version, commit: $commit, targets: [LINUX_X86_64]) \
     { id version jobs { id state } } }";
 

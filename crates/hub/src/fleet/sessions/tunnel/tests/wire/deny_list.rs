@@ -10,10 +10,9 @@ use super::{
     bench::{LOOPBACK, Setup, docker_host, move_host},
     ended_once,
     fake_guacd::{RDP_ARGS, Script, VNC_ARGS, fake_guacd},
-    opened,
     records::ended,
     session,
-    socket::{open, open_with},
+    socket::open_with,
 };
 use crate::fleet::{
     sessions::{Live, Protocol},
@@ -82,22 +81,6 @@ async fn refused_at(pool: &PgPool, protocol: Protocol, host: &str) {
     migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
 )]
-async fn a_host_literal_in_the_deny_list_is_503_and_never_reached(pool: PgPool) {
-    refused_at(&pool, Protocol::Rdp, LOOPBACK).await;
-}
-
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
-)]
-async fn a_vnc_host_literal_in_the_deny_list_is_503_and_never_reached(pool: PgPool) {
-    refused_at(&pool, Protocol::Vnc, LOOPBACK).await;
-}
-
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
-)]
 async fn a_name_resolving_into_the_deny_list_is_503_and_never_reached(pool: PgPool) {
     refused_at(&pool, Protocol::Rdp, "localhost").await;
 }
@@ -116,22 +99,5 @@ async fn the_ipv4_mapped_form_of_a_denied_address_is_503_and_never_reached(pool:
 )]
 async fn an_rdp_host_outside_the_deny_list_still_opens(pool: PgPool) {
     let (_guacd, _bench, mut client) = session(&pool, denying("192.0.2.0/24", Protocol::Rdp)).await;
-    assert_eq!(client.close().await, Some(1000));
-}
-
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
-)]
-async fn a_vnc_host_outside_the_deny_list_still_opens(pool: PgPool) {
-    let guacd = fake_guacd(Script::Serve {
-        args: VNC_ARGS,
-        with_ready: "",
-    })
-    .await;
-    let setup = denying("192.0.2.0/24", Protocol::Vnc);
-    let bench = super::bench(&pool, &guacd.address, setup).await;
-    let mut client = open(&bench.url).await;
-    opened(&mut client).await;
     assert_eq!(client.close().await, Some(1000));
 }

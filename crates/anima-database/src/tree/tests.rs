@@ -3,7 +3,6 @@ use std::fs;
 use std::path::Path;
 
 use super::{Tree, TreeError, major_in, sealed_command};
-use crate::scratch::local_tree;
 
 #[test]
 fn the_major_version_is_read_from_the_version_line() {
@@ -21,11 +20,6 @@ fn a_line_with_no_version_gives_none() {
     assert_eq!(major_in(""), None);
     assert_eq!(major_in("postgres (PostgreSQL) devel"), None);
     assert_eq!(major_in("psql 17.12"), None);
-}
-
-#[test]
-fn the_local_tree_is_postgresql_17() {
-    assert_eq!(local_tree().major_version().unwrap(), 17);
 }
 
 #[test]

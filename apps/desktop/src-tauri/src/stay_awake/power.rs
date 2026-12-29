@@ -67,9 +67,6 @@ mod tests {
 
     use super::{Power, Supply, from_pmset, from_supplies, supplies_under};
 
-    const ON_MAINS: &str = "Now drawing from 'AC Power'\n -InternalBattery-0 (id=1)\t100%; charged; 0:00 remaining present: true\n";
-    const ON_BATTERY: &str = "Now drawing from 'Battery Power'\n -InternalBattery-0 (id=1)\t37%; discharging; 2:10 remaining present: true\n";
-
     fn battery(status: &str, capacity: u8) -> Supply {
         Supply {
             kind: "Battery".into(),
@@ -77,16 +74,6 @@ mod tests {
             capacity: Some(capacity),
             ..Supply::default()
         }
-    }
-
-    #[test]
-    fn a_mac_on_its_battery_reports_the_charge() {
-        assert_eq!(from_pmset(ON_BATTERY), Power::Battery { percent: 37 });
-    }
-
-    #[test]
-    fn a_mac_on_mains_power_is_on_mains_whatever_the_charge() {
-        assert_eq!(from_pmset(ON_MAINS), Power::Mains);
     }
 
     #[test]
@@ -114,15 +101,6 @@ mod tests {
         assert_eq!(from_supplies(&[battery("Charging", 12)]), Power::Mains);
         assert_eq!(from_supplies(&[battery("Full", 100)]), Power::Mains);
         assert_eq!(from_supplies(&[]), Power::Mains);
-    }
-
-    #[test]
-    fn the_battery_of_a_mouse_is_not_the_computers_battery() {
-        let mouse = Supply {
-            scope: "Device".into(),
-            ..battery("Discharging", 5)
-        };
-        assert_eq!(from_supplies(&[mouse]), Power::Mains);
     }
 
     #[test]

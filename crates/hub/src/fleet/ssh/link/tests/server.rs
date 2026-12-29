@@ -54,7 +54,7 @@ impl Server {
     }
 }
 
-pub(crate) fn host_key(seed: u8) -> PublicKey {
+pub(super) fn host_key(seed: u8) -> PublicKey {
     let key = private(seed);
     PublicKey::from_blob(key.public_key().to_bytes().unwrap()).unwrap()
 }

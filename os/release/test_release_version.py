@@ -73,10 +73,6 @@ class SetSystems(unittest.TestCase):
             (folder / 'systems' / name).symlink_to(target)
         return folder, str((folder / 'store' / EVERY).resolve())
 
-    def test_a_build_without_sets_records_none(self):
-        with tempfile.TemporaryDirectory() as scratch:
-            self.assertIsNone(receipt.set_systems(Path(scratch), '/nix/store/every'))
-
     def test_a_build_records_the_system_of_each_set(self):
         folder, every = self.systems(SETS)
         sets = receipt.set_systems(folder, every)

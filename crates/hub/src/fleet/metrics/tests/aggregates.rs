@@ -41,36 +41,6 @@ fn assert_bucket(found: Option<(f64, f64, f64, i32)>, expected: (f64, f64, f64, 
     migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
-async fn db_008_two_samples_in_a_minute_share_one_row_with_their_mean_min_max_and_count(
-    pool: PgPool,
-) {
-    let pve = device(PVE_01);
-    write(
-        &pool,
-        pve,
-        day_at(&pool, 1, "10:05:10").await,
-        &[(CPU, "", 10.0)],
-    )
-    .await;
-    write(
-        &pool,
-        pve,
-        day_at(&pool, 1, "10:05:40").await,
-        &[(CPU, "", 30.0)],
-    )
-    .await;
-
-    let minute = bucket(&pool, "minute", pve, day_at(&pool, 1, "10:05:00").await).await;
-    assert_bucket(minute, (20.0, 10.0, 30.0, 2));
-    assert_eq!(rows(&pool, "minute").await, 1);
-    assert_eq!(rows(&pool, "series").await, 1);
-    assert_eq!(rows(&pool, "samples").await, 2);
-}
-
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../tests/fixtures", scripts("devices"))
-)]
 async fn db_008_minutes_hours_and_days_each_keep_their_own_row(pool: PgPool) {
     let pve = device(PVE_01);
     for (days_ago, time, value) in [
@@ -90,6 +60,10 @@ async fn db_008_minutes_hours_and_days_each_keep_their_own_row(pool: PgPool) {
     }
 
     let at = async |days_ago, time| day_at(&pool, days_ago, time).await;
+    assert_bucket(
+        bucket(&pool, "minute", pve, at(1, "10:05:00").await).await,
+        (20.0, 10.0, 30.0, 2),
+    );
     assert_bucket(
         bucket(&pool, "minute", pve, at(1, "10:25:00").await).await,
         (80.0, 80.0, 80.0, 1),

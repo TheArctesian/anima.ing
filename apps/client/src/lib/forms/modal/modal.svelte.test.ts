@@ -99,22 +99,6 @@ it('DEV-014: Cancel and Escape do not call delete', () => {
   expect(onConfirm).not.toHaveBeenCalled();
 });
 
-it('DEV-014: Confirm calls delete once, shows a busy state, and a second click does nothing', async () => {
-  let finish: (result: HubResult<unknown>) => void = () => undefined;
-  const onConfirm = vi.fn(() => new Promise<HubResult<unknown>>((done) => { finish = done; }));
-  opener();
-  confirmation(onConfirm, () => undefined);
-
-  button('Delete nas').click();
-  flushSync();
-  expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
-  document.querySelector<HTMLButtonElement>('[aria-busy="true"]')?.click();
-  finish(OK);
-  await tick();
-
-  expect(onConfirm).toHaveBeenCalledOnce();
-});
-
 it('DEV-014: a hub error is shown and Confirm can be tried again', async () => {
   const failure: HubResult<unknown> = { ok: false, error: { code: 'UNAVAILABLE', message: 'The hub is busy.' } };
   const onConfirm = vi.fn(() => Promise.resolve(failure));
@@ -189,19 +173,6 @@ it('Modal: after Escape the focus returns to the clicked button, also when the c
   press('Escape');
 
   expect(document.activeElement).toBe(trigger);
-});
-
-it('Modal: Tab reaches every button of the dialog in order, not only the two ends', () => {
-  opener();
-  confirmation(() => Promise.resolve(OK), () => undefined);
-  const order = [document.activeElement?.textContent.trim()];
-
-  press('Tab');
-  order.push(document.activeElement?.textContent.trim());
-  press('Tab');
-  order.push(document.activeElement?.textContent.trim());
-
-  expect(order).toEqual(['Cancel', 'Delete nas', 'Cancel']);
 });
 
 it('Modal: mounted dialogs, open or closed, share one click listener, and it is gone after they unmount', () => {

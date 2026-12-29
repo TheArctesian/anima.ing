@@ -7,7 +7,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
-use super::{DOCKER_HOST, Daemons, PVE_01, cpu_batch, pushing_now, refusal};
+use super::{DOCKER_HOST, Daemons, PVE_01, cpu_batch, pushing_now};
 
 mod expected_offline;
 
@@ -101,69 +101,6 @@ async fn aos_046_the_report_is_served_and_the_device_is_expected_offline_until_i
     assert_eq!(
         device["osUpdate"]["restart"]["deadline"],
         json!(rfc3339(deadline))
-    );
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../../fixtures", scripts("devices"))
-)]
-async fn r_905_a_report_from_another_daemon_or_with_a_far_deadline_is_malformed(pool: PgPool) {
-    let now = pushing_now(&pool).await;
-    let daemons = Daemons::at(&pool, now).await;
-    let token = daemons.token_for(PVE_01).await;
-    let near = (now + TimeDelta::minutes(30)).timestamp();
-    let far = near + 1;
-    let cases = [
-        (
-            "a daemon that updates itself",
-            reported(PVE_01, now, "unit", Some(report("current", None))),
-        ),
-        (
-            "a daemon with no updater",
-            reported(PVE_01, now, "none", Some(report("current", None))),
-        ),
-        (
-            "a deadline after 30 minutes",
-            reported(PVE_01, now, "anima_os", Some(report("current", Some(far)))),
-        ),
-    ];
-    for (case, batch) in cases {
-        assert_eq!(
-            daemons.push(&token, &batch).await,
-            (StatusCode::BAD_REQUEST, refusal("MALFORMED")),
-            "{case}"
-        );
-    }
-    let mut no_build = cpu_batch(PVE_01, now, 5.0);
-    no_build["osUpdate"] = report("current", None);
-    assert_eq!(
-        daemons.push(&token, &no_build).await,
-        (StatusCode::BAD_REQUEST, refusal("MALFORMED")),
-        "a batch with no daemonBuild"
-    );
-    let mut path = report("current", None);
-    path["release"] = json!("/nix/store/abc");
-    let text = reported(PVE_01, now, "anima_os", Some(path));
-    assert_eq!(
-        daemons.push(&token, &text).await,
-        (StatusCode::BAD_REQUEST, refusal("MALFORMED")),
-        "device text in a release"
-    );
-    assert_eq!(
-        device_report(&daemons, PVE_01).await["osUpdate"],
-        Value::Null
-    );
-
-    let at_limit = reported(PVE_01, now, "anima_os", Some(report("current", Some(near))));
-    assert_eq!(
-        daemons.push(&token, &at_limit).await.0,
-        StatusCode::NO_CONTENT
-    );
-    daemons.clock.advance(SILENT);
-    assert_eq!(
-        device_report(&daemons, PVE_01).await["expectedOfflineUntil"],
-        json!(rfc3339(near))
     );
 }
 

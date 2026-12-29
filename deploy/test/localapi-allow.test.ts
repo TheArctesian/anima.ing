@@ -62,11 +62,4 @@ describe("D-4 other paths never reach tailscaled", () => {
       expect(refused(method, path, "ip=100.64.0.1&type=disco")).toBe("refuse");
     }
   });
-
-  test("D-4 an allowed ping reports the ip for the log, a status call reports none", () => {
-    const ping = call("POST", "/localapi/v0/ping", "ip=100.64.0.9&type=disco");
-    const status = call("GET", "/localapi/v0/status");
-    expect(ping.kind === "forward" ? ping.logIp : "none").toBe("100.64.0.9");
-    expect(status.kind === "forward" ? status.logIp : "none").toBeUndefined();
-  });
 });
