@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Locator, Page, TestInfo } from '@playwright/test';
 import { ANDROID, IPHONE, expectPhoneFrame } from '../../../gallery/code-phone/phone-frame';
 import type { Row } from '../../../synthetic/fixtures';
 import { installSyntheticHub } from '../../../synthetic/synthetic-hub';
@@ -100,6 +100,39 @@ async function displayTarget(display: Locator) {
   });
 }
 
+async function expectOpaque(target: Locator) {
+  await expect(target).toBeVisible();
+  // The tab content cross-fades around the readings. Check the whole chain across a paint.
+  await expect.poll(() => target.evaluate(async el => {
+    for (let frame = 0; frame < 2; frame++) {
+      await new Promise(requestAnimationFrame);
+      for (let node: Element | null = el; node; node = node.parentElement) {
+        if (getComputedStyle(node).opacity !== '1') return false;
+      }
+    }
+    return el.isConnected;
+  })).toBe(true);
+}
+
+async function checkEnlargedMetrics(page: Page, info: TestInfo) {
+  const readings = page.getByRole('group', { name: 'Latest resource readings' });
+  const cpu = readings.getByRole('button', { name: /^CPU:/ });
+  const week = page.getByRole('button', { name: '7 days', exact: true });
+  await week.press(info.project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
+  await expect(cpu).toBeFocused();
+  await expectFocusRing(cpu);
+  await expect.poll(() => displayTarget(cpu)).toBe(true);
+  const memory = readings.getByRole('meter', { name: 'Memory' });
+  for (const item of [week, memory, page.locator('.metrics time').first()]) {
+    expect(await item.evaluate(el => {
+      const card = el.closest('.metrics')?.getBoundingClientRect();
+      const rect = el.getBoundingClientRect();
+      return !!card && rect.left >= card.left && rect.right <= card.right && rect.right <= innerWidth;
+    })).toBe(true);
+  }
+  await page.screenshot({ path: info.outputPath('hub-cpu.png'), scale: 'css' });
+}
+
 for (const [width, height, userAgent, theme] of [[320, 568, ANDROID, 'dark'], [390, 844, IPHONE, 'light']] as const) {
   test.describe('Filtered phone actions at ' + String(width) + 'px', () => {
     test.use({ userAgent, viewport: { width, height } });
@@ -120,25 +153,10 @@ for (const [width, height, userAgent, theme] of [[320, 568, ANDROID, 'dark'], [3
       await expect(head.getByRole('button', { name: 'Copy address' })).toBeVisible();
       await expect(head.locator('.connect')).toHaveCount(0);
       await expectPhoneFrame(page);
+      await expectOpaque(head);
+      await expectOpaque(page.getByRole('group', { name: 'Latest resource readings' }));
       await page.screenshot({ path: info.outputPath('hub-overview.png'), scale: 'css' });
-      if (width === 320) {
-        const readings = page.getByRole('group', { name: 'Latest resource readings' });
-        const cpu = readings.getByRole('button', { name: /^CPU:/ });
-        const week = page.getByRole('button', { name: '7 days', exact: true });
-        await week.press(info.project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
-        await expect(cpu).toBeFocused();
-        await expectFocusRing(cpu);
-        await expect.poll(() => displayTarget(cpu)).toBe(true);
-        const memory = readings.getByRole('meter', { name: 'Memory' });
-        for (const item of [week, memory, page.locator('.metrics time').first()]) {
-          expect(await item.evaluate(el => {
-            const card = el.closest('.metrics')?.getBoundingClientRect();
-            const rect = el.getBoundingClientRect();
-            return !!card && rect.left >= card.left && rect.right <= card.right && rect.right <= innerWidth;
-          })).toBe(true);
-        }
-        await page.screenshot({ path: info.outputPath('hub-cpu.png'), scale: 'css' });
-      }
+      if (width === 320) await checkEnlargedMetrics(page, info);
       await checkCpuLabel(page);
       expect(hub.recording.where({ operation: 'StartSession' })).toHaveLength(0);
       expect(hub.recording.where({ channel: 'tunnel' })).toHaveLength(0);
