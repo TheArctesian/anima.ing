@@ -98,9 +98,55 @@ for (const [width, theme] of profiles) {
   });
 }
 
-async function expectKeyboardFocus(heading: Locator) {
-  await expect(heading).toBeInViewport({ ratio: 1 });
-  await expect.poll(() => heading.evaluate(node => {
+test('Side Chat moves focus to Cancel when the focused confirmation expires', async ({ page }) => {
+  const { parentDraft, childDraft, sideReply, opener, preview, confirm, remove, child } = await openReply(page, 960, 'dark');
+  const cancel = preview.getByRole('button', { name: 'Cancel' });
+  await opener.press('Enter');
+  await expect(preview.locator('pre')).toHaveText(sideReply);
+  await expect(preview.getByRole('heading')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(cancel).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(confirm).toBeEnabled();
+  await expect(confirm).toBeFocused();
+  await expectKeyboardFocus(confirm);
+  await page.screenshot({ path: test.info().outputPath('focused-confirm.png') });
+
+  await evictReply(page);
+  await expect(preview.getByRole('status')).toHaveText('This reply is no longer available.');
+  await expect(preview.locator('pre')).toHaveCount(0);
+  await expect(confirm).toBeDisabled();
+  await expect(cancel).toBeFocused();
+  await expectKeyboardFocus(cancel);
+  await expect(remove).toHaveCount(0);
+  await expect(parentDraft).toHaveText('Unsent parent draft');
+  await expect(childDraft).toHaveText('Keep my question');
+  await page.screenshot({ path: test.info().outputPath('expired-cancel.png') });
+
+  // Use the keyboard directly so the test cannot move lost focus back to Cancel.
+  await page.keyboard.press('Enter');
+  await expect(preview).toHaveCount(0);
+  await expect(child.getByRole('button', { name: 'Close Side Chat pane' })).toBeFocused();
+  await expect(remove).toHaveCount(0);
+  await expect(parentDraft).toHaveText('Unsent parent draft');
+  await expect(childDraft).toHaveText('Keep my question');
+});
+
+async function evictReply(page: Page) {
+  // Keep the child open while new entries move the quoted reply out of live history.
+  await page.evaluate(thread => {
+    for (let i = 0; i < 2_000; i++) {
+      const event = { kind: 'notice', text: 'Operation ' + String(i), parent: null };
+      window.dispatchEvent(new CustomEvent('gallery-runner-update', {
+        detail: { thread, seq: 204 + i, change: 'said', event },
+      }));
+    }
+  }, CHILD);
+}
+
+async function expectKeyboardFocus(control: Locator) {
+  await expect(control).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => control.evaluate(node => {
     const style = getComputedStyle(node);
     return node.matches(':focus-visible') && style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0;
   })).toBe(true);
@@ -122,15 +168,7 @@ async function expireReply(page: Page, state: Awaited<ReturnType<typeof openRepl
   await expect(preview.getByRole('heading')).toBeFocused();
   if (firefox) await expectKeyboardFocus(preview.getByRole('heading'));
   await page.screenshot({ path: test.info().outputPath('current.png') });
-  // Keep the child open while new entries move the quoted reply out of live history.
-  await page.evaluate(thread => {
-    for (let i = 0; i < 2_000; i++) {
-      const event = { kind: 'notice', text: 'Operation ' + String(i), parent: null };
-      window.dispatchEvent(new CustomEvent('gallery-runner-update', {
-        detail: { thread, seq: 204 + i, change: 'said', event },
-      }));
-    }
-  }, CHILD);
+  await evictReply(page);
   await expect(preview.getByRole('status')).toHaveText('This reply is no longer available.');
   await expect(preview.locator('pre')).toHaveCount(0);
   await expect(confirm).toBeDisabled();

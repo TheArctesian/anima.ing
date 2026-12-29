@@ -16,6 +16,13 @@
   let preview: HTMLElement;
   onMount(() => heading.focus());
 
+  // Disabling the focused confirmation can drop keyboard focus onto the document.
+  $effect.pre(() => {
+    if (!current && preview?.querySelector('[data-confirm-reply]:focus')) {
+      preview.querySelector<HTMLButtonElement>('[data-cancel-reply]')?.focus();
+    }
+  });
+
   // In stacked panes the new alert can push the focused retry button below the fold.
   $effect(() => {
     if (problem !== null) preview.scrollTop = preview.scrollHeight;
@@ -32,8 +39,8 @@
   {/if}
   {#if problem !== null}<p role="alert">{problem}</p>{/if}
   <div class="actions">
-    <FormButton size="sm" onclick={onCancel}>Cancel</FormButton>
-    <FormButton size="sm" tone="primary" disabled={!current} onclick={onConfirm}>Add to parent draft</FormButton>
+    <FormButton data-cancel-reply size="sm" onclick={onCancel}>Cancel</FormButton>
+    <FormButton data-confirm-reply size="sm" tone="primary" disabled={!current} onclick={onConfirm}>Add to parent draft</FormButton>
   </div>
 </section>
 
