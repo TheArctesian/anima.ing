@@ -65,6 +65,8 @@
 - Compared: `1c40b01ecf76a7bd41b53a1d9380b08f97ebded3` (2026-12-28, DS-14). Compared the Overview prototype by source. The wrapping treatment belongs to the Agents card and leaves the resource trends layout unchanged.
 - Compared: `c1c44664b72d3c6b8ff732ba4dad65e6ba5b9e45` (2026-12-28, IT-3), by source, after a merge of `dev`. The files that changed after the line above are those of this branch, compared in its own lines above. `dev` changed none of them, and the screens that it changed have their own lines.
 
+- Compared: `803236e41512ae91d04ee955816a45801fc6d330` (2026-12-29, H229). Compared the Device details disclosure in light at 1280 px. Work opens below About in the right column. Focus clears the dividers and both switches remain visible. The specimen shows the disclosure structure only.
+
 - Compared: `7df1cab4e8e9eec6bfb10187f6e1ebe9e1db1f1e` (2026-12-29, HMD-073). Compared the latest CPU and memory readings in Resource trends. Both values remain aligned and the CPU note starts after a visible gap at 390 px.
 
 - Compared: `575004704f72c2856f5612b2081c2ec874e6a7f4` (2026-12-29, HMD-046). Compared selectable readings and period controls by source and checked the hosted CPU button in three browser engines. Moving focus from 7 days reveals the complete CPU outline. This comparison covers CPU only.
