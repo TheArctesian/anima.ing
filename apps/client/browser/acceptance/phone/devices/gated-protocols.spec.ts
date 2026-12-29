@@ -52,6 +52,26 @@ async function filteredRow(page: Page, name: string) {
   return row;
 }
 
+async function checkCpuLabel(page: Page) {
+  const readings = page.getByRole('group', { name: 'Latest resource readings' });
+  const label = readings.getByRole('button', { name: /^CPU:/ }).locator(':scope > span');
+  await expect(label).toHaveText('CPU of its processors');
+  const gap = await label.evaluate(async node => {
+    await document.fonts.ready;
+    const text = Array.from(node.childNodes).find(child => child.textContent === 'CPU');
+    const note = node.querySelector('small')?.firstChild;
+    if (!text || !(note instanceof Text)) throw new Error('Missing CPU label or note');
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    const cpu = range.getBoundingClientRect();
+    const start = note.data.indexOf('of');
+    range.setStart(note, start);
+    range.setEnd(note, start + 2);
+    return range.getBoundingClientRect().left - cpu.right;
+  });
+  expect(gap).toBeGreaterThan(1);
+}
+
 async function expectFocusRing(target: Locator) {
   await expect.poll(() => target.evaluate(el => {
     const rect = el.getBoundingClientRect();
@@ -99,6 +119,7 @@ for (const [width, height, userAgent, theme] of [[320, 568, ANDROID, 'dark'], [3
       await expect(head.getByRole('button', { name: 'Copy address' })).toBeVisible();
       await expect(head.locator('.connect')).toHaveCount(0);
       await expectPhoneFrame(page);
+      if (width === 390) await checkCpuLabel(page);
       await page.screenshot({ path: info.outputPath('hub-overview.png'), scale: 'css' });
       expect(hub.recording.where({ operation: 'StartSession' })).toHaveLength(0);
       expect(hub.recording.where({ channel: 'tunnel' })).toHaveLength(0);

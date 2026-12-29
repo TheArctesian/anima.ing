@@ -35,7 +35,7 @@
 </script>
 
 {#snippet value(bar: Bar)}
-  <span>{bar.label}{#if bar.note} <small>{bar.note}</small>{/if}</span>
+  <span>{bar.label}{#if bar.note}<small>{` ${bar.note}`}</small>{/if}</span>
   <strong><Odometer value={bar.text} />{#if bar.degraded} <span aria-label="Above warning threshold">▲</span>{/if}</strong>
 {/snippet}
 
