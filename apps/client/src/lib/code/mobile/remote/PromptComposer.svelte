@@ -22,6 +22,26 @@
 
   let { value = $bindable(), label, action, ready, locked = false, expanded = false, start = false, resume = false, placeholder = 'Message', submit, children, leading, files }: Props = $props();
 
+  // A warning or a stacked toolbar can leave less than a line above the keyboard.
+  function followKeyboard(field: HTMLTextAreaElement) {
+    const thread = field.closest('.mobile-code > .conversation:not(.embedded)');
+    if (!thread || !field.form) return;
+    const observer = new ResizeObserver(() => {
+      if (field !== document.activeElement || !document.documentElement.hasAttribute('data-keyboard')) return;
+      // WebKit can preserve the old scroll position while shrinking the field.
+      requestAnimationFrame(() => {
+        if (field === document.activeElement && field.selectionStart === field.value.length) field.scrollTop = field.scrollHeight;
+      });
+      const form = field.form;
+      if (!form) return;
+      const hidden = form.getBoundingClientRect().bottom - thread.getBoundingClientRect().bottom;
+      if (hidden > 0) thread.scrollTop += hidden;
+    });
+    observer.observe(thread);
+    observer.observe(field.form);
+    return () => observer.disconnect();
+  }
+
   // Chromium can reset a one-line textarea to its first row after a wrapped edit.
   function revealEnd(event: Event): void {
     const field = event.currentTarget;
@@ -50,7 +70,7 @@
 <form class="composer" class:expanded class:stacked={!expanded && (!!files || leading !== undefined)} class:with-leading={leading !== undefined} onsubmit={submit}>
   <label>
     <span class="sr-only">{label}</span>
-    <textarea onclick={revealEnd} oninput={revealEnd} onpaste={(event) => files?.paste(event)} bind:value rows="1" disabled={locked} {placeholder} aria-label={label}></textarea>
+    <textarea {@attach followKeyboard} onclick={revealEnd} oninput={revealEnd} onpaste={(event) => files?.paste(event)} bind:value rows="1" disabled={locked} {placeholder} aria-label={label}></textarea>
   </label>
   <div class="composer-footer">
     {#if leading}<div class="leading">{@render leading()}</div>{/if}
