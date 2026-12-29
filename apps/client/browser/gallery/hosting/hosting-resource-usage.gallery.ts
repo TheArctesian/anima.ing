@@ -221,3 +221,63 @@ for (const mode of modes) {
     expect(traffic).toEqual({ inventory: 1, usage: 0, inspect: 0 });
   });
 }
+
+async function checkColumns(page: Page) {
+  const table = page.getByRole('table', { name: 'Applications across machines' });
+  const right = await table.evaluate(node => node.getBoundingClientRect().right);
+  const last = table.getByRole('columnheader', { name: 'Route', exact: true });
+  expect(await last.evaluate(node => node.getBoundingClientRect().right)).toBeCloseTo(right, 0);
+}
+
+for (const mode of [
+  { width: 800, theme: 'dark', dyslexic: false, folder: 'compact-dark' },
+  { width: 800, theme: 'light', dyslexic: true, folder: 'compact-light' },
+] satisfies readonly Mode[]) {
+  test.describe(`DS-08 Hosting at ${mode.width} px, ${mode.theme}`, () => {
+    test.use({ viewport: { width: mode.width, height: HEIGHT }, colorScheme: mode.theme });
+    test.beforeEach(async ({ page }) => {
+      await page.context().addInitScript((settings) => {
+        for (const [key, value] of Object.entries(settings)) localStorage.setItem(key, value);
+      }, storedSettings(mode));
+      mkdirSync(SHOTS, { recursive: true });
+    });
+
+    test('a machine warning spans the fleet table', async ({ page }) => {
+      const hub = await installSyntheticHub(page.context(), {});
+      await hub.signIn();
+      await page.goto(`${HUB_ORIGIN}/hosting`);
+      const table = page.getByRole('table', { name: 'Applications across machines' });
+      const header = table.getByRole('rowgroup').locator('th').filter({ hasText: 'Docker was not read' });
+      await expect(header).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      await table.screenshot({ path: `${SHOTS}${mode.folder}-warning.png` });
+      await checkColumns(page);
+      const width = await table.evaluate(node => node.getBoundingClientRect().width);
+      expect(await header.evaluate(node => node.getBoundingClientRect().width)).toBeCloseTo(width, 0);
+    });
+
+    test('resource readings stay visible beside the open sidebar', async ({ page }) => {
+      const traffic = await fixtures(page);
+      await page.goto(`${HUB_ORIGIN}/hosting`);
+      const table = page.getByRole('table', { name: 'Applications across machines' });
+      const mosaic = table.locator(`tr.summary[data-selection-id="${MOSAIC}"]`);
+      const usage = page.getByRole('button', { name: 'Resource use', exact: true });
+      await expect(mosaic).toBeVisible();
+      await usage.focus();
+      await usage.press('Space');
+      await expect(usage).toHaveAttribute('aria-pressed', 'true');
+      await expect(mosaic).toContainText('127.5 %');
+      await page.evaluate(() => document.fonts.ready);
+      await table.screenshot({ path: `${SHOTS}${mode.folder}-readings.png` });
+      await checkColumns(page);
+      const group = table.locator('tbody').filter({ has: page.getByRole('button', { name: 'mosaic on atlas', exact: true }) });
+      await expect(group.getByText('127.5 %', { exact: true }).filter({ visible: true })).toBeVisible();
+      await expect(group.getByText('1.0 GiB', { exact: true }).filter({ visible: true })).toBeVisible();
+      await expect(table.getByText('1 of 2 readings').filter({ visible: true })).toHaveCount(2);
+      expect(await table.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+      await usage.press('Space');
+      await expect(mosaic).not.toContainText('127.5 %');
+      expect(traffic).toEqual({ inventory: 1, usage: 1, inspect: 0 });
+    });
+  });
+}

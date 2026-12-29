@@ -526,6 +526,12 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .host-menu:has(.host-size:checked) .host-toggle { display:none; }
 .v2 .host-models:has(.host-toggle input:checked):has(.host-nested [aria-current]) > a { color:var(--accent); background:var(--accent-tint); box-shadow:inset var(--space-1) 0 var(--accent); }
 .v2 .host-one { grid-template-columns:minmax(0,1fr); }
+.v2.host-compact { display:block; width:504px; font-size:var(--t-sm); }
+.v2.host-compact table { width:100%; border-collapse:collapse; text-align:left; }
+.v2.host-compact :is(td,th) { padding:var(--space-3) var(--space-2); border-bottom:var(--border-thin) solid var(--border-subtle); }
+.v2.host-compact .measured > * { border:none; padding-bottom:0; }
+.v2.host-compact .usage { padding-top:var(--space-1); font-variant-numeric:tabular-nums; }
+.v2.host-compact .usage .sec + .sec { margin-inline-start:var(--space-5); }
 .v2.host-phone { display:block; width:390px; padding:var(--space-4); background:var(--surface-base); }
 .v2.host-phone .host-menu { width:100%; border:var(--border-thin) solid var(--border-subtle); border-radius:var(--radius-md); flex-direction:row; flex-wrap:wrap; margin-bottom:var(--space-4); }
 .v2.host-phone .host-menu :is(.host-models, .host-nested) { display:contents; }
@@ -727,6 +733,21 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 <ul style="list-style:none;margin:0;padding:0;font-size:var(--t-sm)"><li style="display:grid;grid-template-columns:32px minmax(0,1fr) auto auto;gap:0 8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border-subtle)"><span class="tag" aria-hidden="true" style="width:32px;height:32px;display:grid;place-items:center">i</span><b>immich</b><span class="st up">Running</span><span aria-hidden="true">›</span><span class="sec" style="grid-column:2/-1">pop-os</span><span class="sec" style="grid-column:2/-1">CPU 5.1 % &nbsp; Memory 257 MiB</span><a class="link" style="grid-column:2/-1;line-height:44px" href="#hosting-section-7">photos.example.net</a></li><li style="display:grid;grid-template-columns:32px minmax(0,1fr) auto auto;gap:0 8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border-subtle)"><span class="tag" aria-hidden="true" style="width:32px;height:32px;display:grid;place-items:center">s</span><b>samba</b><span class="st unk">Exited</span><span aria-hidden="true">›</span><span class="sec" style="grid-column:2/-1">nas</span></li></ul>
 </div>
 <figcaption>Frame 27a, light, 390 px (HSE-012). One choice names the section and opens the others. The tools fill whole rows, each at least 44 px high. A row has its name, machine, state, readings and routes; a tap opens its details. A row of Containers keeps Log and Actions at its end.</figcaption>
+</figure>
+<figure>
+<div class="v2 host-compact" data-theme="dark">
+  <table aria-label="Applications across machines">
+    <thead class="sec"><tr><th>Application</th><th>Machine</th><th>State</th><th>Route</th></tr></thead>
+    <tbody>
+      <tr><td colspan="4">build-box <span class="st up">Up</span><br><span class="sec">Docker was not read: the device's SSH user finds no docker command. Anima reads Docker only.</span></td></tr>
+    </tbody>
+    <tbody>
+      <tr class="measured"><th>mosaic</th><td>atlas</td><td><span class="st up">Running</span></td><td>—</td></tr>
+      <tr><td class="usage" colspan="4"><span class="sec">CPU</span> 127.5 % <span class="sec">Memory</span> 1.0 GiB</td></tr>
+    </tbody>
+  </table>
+</div>
+<figcaption>Frame 27b, dark, Applications with 504 px available in an 800 px window (HSE-012, HSE-024). A machine warning spans the list. With Resource use selected, the readings sit below each application when there is no space for separate columns.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="width: 1280px; height: 1340px;">
