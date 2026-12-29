@@ -266,3 +266,27 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `dce30d602897e30333825f83faee30dee4bbb684` (2026-12-29, DS-14). Compared the phone Code thread with the mobile design. History and New thread flank the title on iPhone. At 320 by 568 and doubled text, the last line of a wrapped edit stays above Send in Chromium and WebKit. At 150% text the focused patch clears the composer and keeps red and green change markers. All 87 browser checks and 24 repeated WebKit focus checks passed.
 
 - Compared: `b3b4d21b188e8fb33f845922eed4e065deb8b535` (2026-12-29, DS-14). Compared the 320 by 568 phone composer with the mobile design after a fast swipe at doubled text. The final edited line stays fully visible in Chromium and WebKit, with no fragment above it. A new wheel gesture reaches the first line again. Send clears navigation. The focused signed diff at 150% text keeps its outline above the composer. All 87 browser checks passed.
+
+- Compared: `71e2118bf9ed78e1989141de355dd33d882d231b` (2026-12-28, DS-14). Compared Project & agent with the phone mockup after choosing a project. WebKit at 390 px keeps Refresh targets and Done fully visible under Supervised. At 320 px with doubled text Refresh targets wraps at the space. At 568 px landscape the list and access field scroll above the actions.
+
+- Compared: `381b67de4bd8d85ae043d6f50a4a338a8c1d83a4` (2026-12-28, DS-14). Compared Project and agent after the mobile patch merge. WebKit at 320 px with doubled type keeps Refresh targets and Done below the selected folder. The filtered 390 px sheet retains the selected path. Patch totals are signed but the full patch on this branch still uses plain text.
+
+- Compared: `db3fd75ee05c42e5f76db4245b05f91e60d24634` (2026-12-28, DS-14). Compared Project and agent with the phone project picker at 568 by 320 px and 320 px with doubled text in WebKit. The selected folder and the entire Choose access control stay above the footer after tapping the folder. Done remains disabled until the user chooses access.
+
+- Compared: `f2171c686f78e9187d81da6ed411f88845c881a9` (2026-12-28, DS-14). Compared the Project and agent sheet with WebKit at 390 by 844 and 568 by 320 px. With a simulated keyboard, the search, first project, Close, Refresh targets and Done fit above the keyboard. In short landscape view the search shares a row with Close. The dialog keeps its accessible name.
+
+- Compared: `d4db0bfac3b1a19baa0e1d7256ab9a9d7520d49a` (2026-12-28, DS-14). Compared the phone Devices and New project screens after the cloud setup change. At 320 px WebKit keeps search and Add device together above the filtered Windows row after Cancel. The selected project wraps before the access selector. At 568 px in landscape the search field and a selectable project fit above the keyboard.
+
+- Compared: `11124d7ad6b5fc85e0ab052182473541215f83a8` (2026-12-29, DS-14). Compared Project & agent in WebKit after the dev merge. At 320 px the folder path wraps and Requested access sits above Refresh targets and Done. At 390 and 568 px the search field and matching folders remain visible above the simulated keyboard.
+
+- Compared: `c735ecf40fdd3e0af8b8bbdfa44cd5a0a5b3fdcf` (2026-12-29, DS-10). Compared the project chooser with the phone Code layouts and the previous WebKit capture at 320 px and double text. The field shows the end of the query without the reset control covering it. Clear project search is a separate 44 px action within the search row. The selected folder and access control remain visible below the empty results message.
+
+- Compared: `f3233ff5d139bf7a867bd831547a5fa67f165f3f` (2026-12-29, DS-14). Compared Bot draft with WebKit at 320 px and double text size. Review in New bot wraps within the card. The name uses a full row and both actions stay inside the sheet. At 390 px the actions share a row.
+
+- Compared: `037547ac3f4368e5de6cc77981542ed122c0fc5e` (2026-12-29, DS-14). Compared the Bot draft and New bot sheet in WebKit at 320 px with double text. Europe/London fits on one line in both places. After rotating to 844 by 320, the field, Cancel and Create are visible together.
+
+- Compared: `01ffa1950715adc701120fdab458e25ea0d1d2f9` (2026-12-29, DS-14). Compared the first prompt after workspace selection in WebKit. At 320 px with double text, the complete four-line draft and the Start button fit together. At 600 px, choosing Storefront and Supervised with the keyboard keeps the draft intact. A longer draft scrolls.
+
+- Compared: `d1f4806d28ef23df6cac8b0fbec840c797c3bf2b` (2026-12-29, DS-10). Compared the New project mockup against the WebKit phone view. The Projects selector moves below the title when enlarged type leaves too little room beside it. At 320 px and 200% text, New project stays on one line and Saved project breaks between words. Both leave space for the back arrow.
+
+- Compared: `20b793508a5e98eee508273acd2f5dc31bc1f482` (2026-12-29, DS-10 and DS-14). Compared New project, Where should we work, Project and agent, and Bot draft with the combined WebKit build. At 320 px with doubled text, Projects moves below the title. A failed search keeps the selected folder and agent visible and gives the clear button its own space. After choosing a workspace, the four lines of the first prompt and Start fit above navigation. Review in New bot wraps inside the card, and Europe/London stays on one line after rotation. At 390 px Projects fits beside the title. At 568 px in landscape, the search and first result clear the simulated keyboard.
