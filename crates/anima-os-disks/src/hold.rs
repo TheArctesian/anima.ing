@@ -1,5 +1,5 @@
 //! A disk kept open while it is erased, so that a swapped or removed device is noticed.
-use super::{Error, Result, disks::Disk};
+use crate::{Error, Result, disks::Disk};
 use std::{
     fs::{self, File},
     io::{Seek as _, SeekFrom},
@@ -11,19 +11,19 @@ const MIB: u64 = 1024 * 1024;
 
 /// What the open device and its path report.
 #[derive(Debug, PartialEq, Eq)]
-pub struct Observed {
-    pub block: bool,
-    pub held: String,
-    pub path: String,
-    pub size: u64,
+struct Observed {
+    block: bool,
+    held: String,
+    path: String,
+    size: u64,
 }
 
-pub fn number(rdev: u64) -> String {
+pub(crate) fn number(rdev: u64) -> String {
     format!("{}:{}", rustix::fs::major(rdev), rustix::fs::minor(rdev))
 }
 
 /// The open device is the confirmed disk, and the path still names it.
-pub fn same_disk(expected_number: Option<&str>, expected_size: u64, seen: &Observed) -> Result<()> {
+fn same_disk(expected_number: Option<&str>, expected_size: u64, seen: &Observed) -> Result<()> {
     if !seen.block
         || expected_number != Some(seen.held.as_str())
         || seen.held != seen.path
@@ -38,7 +38,7 @@ pub fn same_disk(expected_number: Option<&str>, expected_size: u64, seen: &Obser
 
 /// Byte ranges that old signatures can survive in after the table is gone:
 /// the head (tables, first partition starts), each later partition start and the tail.
-pub fn regions(size: u64, later_starts_mib: &[u64]) -> Vec<(u64, u64)> {
+fn regions(size: u64, later_starts_mib: &[u64]) -> Vec<(u64, u64)> {
     let mut found = vec![(0, 2 * MIB)];
     found.extend(later_starts_mib.iter().map(|start| (start * MIB, MIB)));
     found.push((size.saturating_sub(2 * MIB), 2 * MIB));
@@ -54,6 +54,9 @@ pub struct Hold {
 impl Hold {
     /// Open the disk. `exclusive` also fails when anything else has claimed it
     /// (mounted, md, device-mapper), which proves that the old layers are stopped.
+    ///
+    /// # Errors
+    /// The disk cannot be opened, or is not the reviewed one.
     pub fn open(disk: &Disk, exclusive: bool) -> Result<Self> {
         let mut flags = rustix::fs::OFlags::RDWR | rustix::fs::OFlags::CLOEXEC;
         if exclusive {
@@ -71,6 +74,8 @@ impl Hold {
         Ok(hold)
     }
 
+    /// # Errors
+    /// The path or the open device is no longer the reviewed disk.
     pub fn verify(&self) -> Result<()> {
         let held = self.file.metadata()?;
         let path = fs::symlink_metadata(Path::new(&self.expected.path))?;
@@ -89,7 +94,7 @@ impl Hold {
         Ok(())
     }
 
-    pub fn zero(&self, later_starts_mib: &[u64]) -> Result<()> {
+    pub(crate) fn zero(&self, later_starts_mib: &[u64]) -> Result<()> {
         self.verify()?;
         let zeros = vec![0_u8; usize::try_from(MIB).unwrap_or(1 << 20)];
         for (start, length) in regions(self.expected.size, later_starts_mib) {

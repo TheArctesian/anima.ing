@@ -3,7 +3,7 @@ let
   binary = import ./rust-package.nix {
     inherit pkgs workspaceRoot;
     name = "anima-os-install";
-    workspaceDependencies = [ "clap" "serde" "serde_json" "thiserror" "uuid" "zeroize" "tempfile" ];
+    workspaceDependencies = [ "clap" "serde" "serde_json" "thiserror" "uuid" "zeroize" "tempfile" "chrono" "sha2" "tokio" ];
   };
 in pkgs.writeShellApplication {
   name = "anima-os-install";

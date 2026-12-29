@@ -1,5 +1,6 @@
-use super::preflight::interrupted::{PENDING, Pending};
-use super::{Error, Plan, Result, command, disks, persist, progress, volumes, wipe};
+use super::preflight::interrupted::Pending;
+use super::{Error, Plan, Result, persist, progress, volumes};
+use anima_os_disks::{command, disks, unfinished::PENDING, wipe};
 use std::{fs, path::Path};
 
 const ROOT: &str = "/mnt/anima-install";
@@ -75,7 +76,7 @@ fn execute(plan: &Plan) -> Result<()> {
         .system
         .to_str()
         .ok_or(Error::Refused("Invalid system path."))?;
-    command::run(
+    command::run_within(
         "nixos-install",
         &[
             "--root",
@@ -88,6 +89,7 @@ fn execute(plan: &Plan) -> Result<()> {
             "substituters",
             "",
         ],
+        std::time::Duration::from_secs(3600),
     )?;
     progress("Retaining local connection settings", 0.9);
     persist::network(&root.join("persist/network-connections"))?;
@@ -153,7 +155,8 @@ fn mount_system(parts: &[String], mounts: &mut Mounts) -> Result<()> {
             &parts[0],
             &format!("{ROOT}/boot"),
         ],
-    )
+    )?;
+    Ok(())
 }
 
 fn owner(plan: &Plan) -> Result<()> {

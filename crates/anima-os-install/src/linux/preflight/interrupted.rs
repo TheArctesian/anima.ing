@@ -1,30 +1,16 @@
 //! Only the GPT name changes. The boot loader and installed system use the
 //! filesystem labels `ANIMA_EFI` and `ANIMA_OS` throughout installation.
-use super::super::{
-    Error, Result, command,
+use crate::linux::{Error, Result};
+use anima_os_disks::{
+    command,
     disks::{self, Disk},
     hold::Hold,
+    unfinished::PENDING,
 };
 
-pub const PENDING: &str = "ANIMA_SETUP";
 const CHANGED: Error = Error::Refused(
     "The installation partitions changed. Restart from the USB and review the target again.",
 );
-
-pub fn detected(disk: &Disk) -> bool {
-    let mut efi = false;
-    let mut system = false;
-    for part in disk.children().iter().filter(|part| part.kind == "part") {
-        if part.partlabel.as_deref() == Some(PENDING) {
-            return true;
-        }
-        efi |= part.label.as_deref() == Some("ANIMA_EFI");
-        system |= part.label.as_deref() == Some("ANIMA_OS");
-    }
-    // Older installers did not mark unfinished work. A single surviving
-    // label is a clue for review, never authority to resume or erase.
-    efi != system
-}
 
 #[derive(PartialEq, Eq)]
 pub struct Pending {
@@ -70,13 +56,14 @@ impl Pending {
         command::run("parted", &["--script", &selected.path, "name", "1", "ESP"])?;
         command::run("udevadm", &["settle"])?;
         command::run("sync", &[])?;
-        hold.verify()
+        Ok(hold.verify()?)
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Disk, PENDING, detected, identify};
+    use super::{Disk, identify};
+    use anima_os_disks::unfinished::PENDING;
     use serde_json::json;
 
     fn fixture() -> Disk {
@@ -84,21 +71,6 @@ mod tests {
             {"path":"/dev/vda1","type":"part","partn":1,"partlabel":PENDING,"label":"ANIMA_EFI","uuid":"esp"},
             {"path":"/dev/vda2","type":"part","partn":2,"partlabel":"Anima","label":"ANIMA_OS","uuid":"os"}
         ]})).expect("installer disk")
-    }
-
-    #[test]
-    fn interruption_before_and_after_formatting_needs_review() {
-        let mut disk = fixture();
-        assert!(detected(&disk));
-        disk.children[0].partlabel = Some("ESP".into());
-        assert!(!detected(&disk));
-        disk.children[1].label = None;
-        assert!(detected(&disk));
-        disk.children[0].label = None;
-        assert!(!detected(&disk));
-        disk.children[0].partlabel = Some(PENDING.into());
-        assert!(detected(&disk));
-        assert!(identify(&disk).is_err());
     }
 
     #[test]

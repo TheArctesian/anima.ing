@@ -1,6 +1,6 @@
 //! Erase a confirmed disk: stop its old layers, clear the signatures of its old
 //! partitions, then clear its tables while the disk is held.
-use super::{
+use crate::{
     Error, Result, command,
     disks::{self, Disk},
     hold::Hold,
@@ -9,6 +9,9 @@ use super::{
 
 /// Only the complete reviewed set may stop old volumes. Recheck all members
 /// before writing even the first partition table.
+///
+/// # Errors
+/// A disk changed since the review, or an old volume cannot be stopped.
 pub fn prepare(system: &Disk, data: &[Disk]) -> Result<()> {
     let devices = disks::inventory()?;
     let current = disks::validate_all(system, data, &devices)?;
@@ -39,6 +42,9 @@ fn ready(disk: &Disk) -> Result<()> {
 
 /// Returns the disk, still held, with no table and no old signature.
 /// `later_starts_mib` are the partition starts of the table that follows.
+///
+/// # Errors
+/// The disk changed since the review, is in use, or cannot be written.
 pub fn erase(selected: &Disk, labels: bool, later_starts_mib: &[u64]) -> Result<Hold> {
     let devices = disks::scan()?;
     let current = disks::validate(selected, &devices, labels)?;

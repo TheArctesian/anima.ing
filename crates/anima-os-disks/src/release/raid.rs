@@ -18,7 +18,7 @@ fn native(version: &str) -> bool {
 
 fn sysfs(node: &Disk) -> Result<PathBuf> {
     let device = fs::metadata(&node.path)?;
-    let number = super::super::hold::number(device.rdev());
+    let number = crate::hold::number(device.rdev());
     if !device.file_type().is_block_device() || node.number.as_ref() != Some(&number) {
         return Err(REFUSED);
     }

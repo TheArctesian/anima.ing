@@ -1,5 +1,5 @@
 //! A read-only SMART health check. Unsupported storage can still be selected.
-use super::super::{
+use crate::{
     command,
     disks::{self, Disk},
 };
@@ -23,7 +23,7 @@ const FAILED: Health = Health {
     warning: None,
 };
 
-pub fn check(disk: &Disk) -> Health {
+pub(crate) fn check(disk: &Disk) -> Health {
     if disk.kind != "disk"
         || disk.ro
         || disk.rm
@@ -48,7 +48,17 @@ fn assess(status: u8, bytes: &[u8]) -> Health {
     let Ok(report) = serde_json::from_slice::<Value>(bytes) else {
         return UNKNOWN;
     };
-    let passed = report["smart_status"]["passed"].as_bool();
+    if failing(status, &report) {
+        FAILED
+    } else if status != 0 || report["smart_status"]["passed"].as_bool().is_none() {
+        UNKNOWN
+    } else {
+        Health::default()
+    }
+}
+
+/// The drive itself says that it fails or is about to.
+pub(crate) fn failing(status: u8, report: &Value) -> bool {
     let critical = [
         &report["smart_status"]["nvme"]["value"],
         &report["nvme_smart_health_information_log"]["critical_warning"],
@@ -58,13 +68,9 @@ fn assess(status: u8, bytes: &[u8]) -> Health {
     // Bits 3 and 4 indicate current failure and prefail thresholds. Other
     // nonzero statuses can mean unsupported commands or historical errors.
     let verified = report["smartctl"]["exit_status"].as_u64() == Some(u64::from(status));
-    if passed == Some(false) || critical || (verified && status & 0x18 != 0) {
-        FAILED
-    } else if status != 0 || passed.is_none() {
-        UNKNOWN
-    } else {
-        Health::default()
-    }
+    report["smart_status"]["passed"].as_bool() == Some(false)
+        || critical
+        || (verified && status & 0x18 != 0)
 }
 
 #[cfg(test)]

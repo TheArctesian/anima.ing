@@ -1,10 +1,11 @@
-use super::{Error, Result, command, release};
+use crate::{Error, Result, command, health, release};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::HashSet,
     fs,
     os::unix::fs::{FileTypeExt as _, MetadataExt as _},
     path::Path,
+    time::Duration,
 };
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -51,7 +52,7 @@ pub struct Disk {
     #[serde(skip)]
     pub stacks: release::Stacks,
     #[serde(skip)]
-    pub health: super::preflight::health::Health,
+    pub health: health::Health,
 }
 
 #[derive(Debug, Deserialize, PartialEq, Eq)]
@@ -66,6 +67,7 @@ pub struct Identity {
 }
 
 impl Disk {
+    #[must_use]
     pub fn identity(&self) -> Identity {
         Identity {
             path: self.path.clone(),
@@ -75,9 +77,11 @@ impl Disk {
             serial: self.serial.clone(),
         }
     }
+    #[must_use]
     pub fn children(&self) -> &[Self] {
         &self.children
     }
+    #[must_use]
     pub fn mounted(&self) -> bool {
         self.mountpoints.as_ref().is_some_and(|mounts| {
             mounts
@@ -85,51 +89,75 @@ impl Disk {
                 .any(|m| m.as_ref().is_some_and(|m| !m.is_empty()))
         }) || self.children.iter().any(Self::mounted)
     }
+    #[must_use]
     pub fn verdict(&self) -> release::Verdict {
         release::verdict(self)
     }
-    pub fn allowed(&self) -> bool {
+    pub(crate) fn allowed(&self) -> bool {
         !matches!(self.verdict(), release::Verdict::Excluded(_))
     }
-    pub fn installer_medium(&self) -> bool {
+    pub(crate) fn installer_medium(&self) -> bool {
         self.label.as_deref() == Some("ANIMA_INSTALL")
             || self.children.iter().any(Self::installer_medium)
     }
+    #[must_use]
     pub fn labeled(&self) -> bool {
         matches!(self.label.as_deref(), Some("ANIMA_OS" | "ANIMA_EFI"))
             || self.children.iter().any(Self::labeled)
     }
 }
 
+/// Every disk with its health and the old volumes found on it.
+///
+/// # Errors
+/// The disks cannot be listed.
 pub fn inventory() -> Result<Vec<Disk>> {
     let mut disks = scan()?;
     for disk in &mut disks {
         disk.anima_labels = disk.labeled().then_some(true);
-        disk.health = super::preflight::health::check(disk);
+        disk.health = health::check(disk);
     }
     release::annotate(&mut disks);
     Ok(disks)
 }
 
-// After stopping the reviewed set, inactive signatures remain until each disk is
-// wiped. Never authorize another stop from those partially erased signatures.
+/// Every disk, without a judgement of it.
+///
+/// After stopping the reviewed set, inactive signatures remain until each disk is
+/// wiped. Never authorize another stop from those partially erased signatures.
+///
+/// # Errors
+/// The disks cannot be listed, or the list is not a bounded tree of whole disks.
 pub fn scan() -> Result<Vec<Disk>> {
+    listed(&command::capture("lsblk", LISTING)?)
+}
+
+/// Every disk, for a reader that must answer within `limit` also when a disk is stuck.
+///
+/// # Errors
+/// The disks cannot be listed in time, or the list is not a bounded tree of whole disks.
+pub fn scan_within(limit: Duration) -> Result<Vec<Disk>> {
+    match command::observe("lsblk", LISTING, limit)? {
+        (0, bytes) => listed(&bytes),
+        _ => Err(Error::Command("lsblk")),
+    }
+}
+
+const LISTING: &[&str] = &[
+    "--json",
+    "--tree",
+    "--bytes",
+    "--paths",
+    "--output",
+    "PATH,TYPE,SIZE,MODEL,SERIAL,WWN,RO,MOUNTPOINTS,LABEL,MAJ:MIN,TRAN,RM,PARTN,FSTYPE,UUID,PARTLABEL,PARTTYPE",
+];
+
+fn listed(bytes: &[u8]) -> Result<Vec<Disk>> {
     #[derive(Deserialize)]
     struct Inventory {
         blockdevices: Vec<Disk>,
     }
-    let bytes = command::capture(
-        "lsblk",
-        &[
-            "--json",
-            "--tree",
-            "--bytes",
-            "--paths",
-            "--output",
-            "PATH,TYPE,SIZE,MODEL,SERIAL,WWN,RO,MOUNTPOINTS,LABEL,MAJ:MIN,TRAN,RM,PARTN,FSTYPE,UUID,PARTLABEL,PARTTYPE",
-        ],
-    )?;
-    let inventory: Inventory = serde_json::from_slice(&bytes)?;
+    let inventory: Inventory = serde_json::from_slice(bytes)?;
     if inventory.blockdevices.len() > 128 || inventory.blockdevices.iter().any(|d| d.kind == "part")
     {
         return Err(Error::Refused(
@@ -139,6 +167,10 @@ pub fn scan() -> Result<Vec<Disk>> {
     Ok(inventory.blockdevices)
 }
 
+/// The live disk that matches the reviewed one.
+///
+/// # Errors
+/// The disk changed, became busy, or, with `labels`, another disk has an old installation.
 pub fn validate<'a>(selected: &Disk, devices: &'a [Disk], labels: bool) -> Result<&'a Disk> {
     let candidates: Vec<_> = devices.iter().filter(|d| d.path == selected.path).collect();
     // The world-wide name tells apart disks that report no serial.
@@ -158,7 +190,7 @@ pub fn validate<'a>(selected: &Disk, devices: &'a [Disk], labels: bool) -> Resul
     Ok(candidates[0])
 }
 
-pub(super) fn validate_node(selected: &Disk) -> Result<()> {
+pub(crate) fn validate_node(selected: &Disk) -> Result<()> {
     let path = Path::new(&selected.path);
     let metadata = fs::symlink_metadata(path)?;
     if !path.is_absolute() || !metadata.file_type().is_block_device() {
@@ -193,7 +225,7 @@ fn check_labels(devices: &[Disk], selected: &[&Disk]) -> Result<()> {
     Ok(())
 }
 
-pub fn validate_all<'a>(
+pub(crate) fn validate_all<'a>(
     system: &Disk,
     data: &[Disk],
     devices: &'a [Disk],
@@ -218,6 +250,10 @@ pub fn validate_all<'a>(
     Ok(current)
 }
 
+/// The paths of the `count` partitions just written to a disk, in order.
+///
+/// # Errors
+/// The disk changed, or its partitions are missing or misnumbered.
 pub fn partitions(selected: &Disk, count: usize) -> Result<Vec<String>> {
     for _ in 0..20 {
         let devices = scan()?;

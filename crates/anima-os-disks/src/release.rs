@@ -9,7 +9,7 @@ mod pools;
 mod raid;
 mod spaces;
 mod swap;
-use super::{Error, Result, command, disks::Disk};
+use crate::{Error, Result, command, disks::Disk, unfinished};
 use std::collections::HashSet;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -40,6 +40,9 @@ pub enum Verdict {
     NeedsRelease(&'static str),
     Excluded(&'static str),
 }
+
+/// The most disks that one linked set may hold: a system disk and its data volumes.
+pub const MAX_MEMBERS: usize = 17;
 
 pub const RELEASE_NOTICE: &str =
     "Old LVM volumes or RAID arrays on this disk will be stopped and erased.";
@@ -79,7 +82,7 @@ fn foreign_layer(node: &Disk, encrypted: bool) -> bool {
             .any(|child| foreign_layer(child, encrypted))
 }
 
-pub fn verdict(disk: &Disk) -> Verdict {
+pub(crate) fn verdict(disk: &Disk) -> Verdict {
     let refusal = if disk.kind != "disk" {
         "Not a whole disk."
     } else if disk.ro {
@@ -157,7 +160,7 @@ fn inspect(disk: &Disk, groups: &lvm::Inventory, known: &HashSet<&str>) -> Stack
         layers: nodes.iter().map(|n| n.path.clone()).collect(),
         ..Stacks::default()
     };
-    if super::preflight::interrupted::detected(disk) {
+    if unfinished::detected(disk) {
         found.reset.insert(Reset::Interrupted);
     }
     groups.inspect(disk, known, &mut found);
@@ -194,8 +197,7 @@ fn link(disks: &mut [Disk]) {
         if members.len() < 2 {
             continue;
         }
-        let blocked = members.len() > anima_os_storage::MAX_VOLUMES + 1
-            || members.iter().any(|&i| !disks[i].allowed());
+        let blocked = members.len() > MAX_MEMBERS || members.iter().any(|&i| !disks[i].allowed());
         let mut names: Vec<_> = members.iter().map(|&i| disks[i].path.clone()).collect();
         names.sort();
         for i in members {
@@ -205,7 +207,7 @@ fn link(disks: &mut [Disk]) {
     }
 }
 
-pub fn annotate(disks: &mut [Disk]) {
+pub(crate) fn annotate(disks: &mut [Disk]) {
     let groups = lvm::inventory(disks);
     let mut known = HashSet::new();
     for disk in disks.iter() {
@@ -221,7 +223,10 @@ pub fn annotate(disks: &mut [Disk]) {
     link(disks);
 }
 
-pub fn authorize<'a>(current: &[&Disk], reviewed: impl Iterator<Item = &'a Disk>) -> Result<()> {
+pub(crate) fn authorize<'a>(
+    current: &[&Disk],
+    reviewed: impl Iterator<Item = &'a Disk>,
+) -> Result<()> {
     let mut reviewed = reviewed;
     for live in current {
         let chosen = reviewed
@@ -245,7 +250,7 @@ pub fn authorize<'a>(current: &[&Disk], reviewed: impl Iterator<Item = &'a Disk>
     Ok(())
 }
 
-pub fn stop(disks: &[&Disk]) -> Result<()> {
+pub(crate) fn stop(disks: &[&Disk]) -> Result<()> {
     let mut groups = HashSet::new();
     let mut nodes = Vec::new();
     for disk in disks {

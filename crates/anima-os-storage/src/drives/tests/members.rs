@@ -1,0 +1,88 @@
+//! Which drives belong to the system, which are missing, and when two copies are claimed.
+use super::*;
+
+#[test]
+fn a_recorded_drive_that_is_gone_is_listed_as_missing_under_the_same_name() {
+    let disks = [disk("/dev/sdb", "DATA-1", DATA)];
+    let volumes = [Volume {
+        uuid: DATA.parse().expect("a UUID"),
+        model: Some("Model".into()),
+        serial: Some("DATA-1".into()),
+    }];
+    let mounted = [Filesystem {
+        uuid: DATA.into(),
+        role: Role::Data,
+        members: Some(BTreeMap::from([(
+            "/dev/sdb2".to_owned(),
+            Errors::default(),
+        )])),
+    }];
+    let here = Place {
+        volumes: &volumes,
+        ..place(&disks, &mounted, None)
+    };
+    let connected = read(&disks[0], good(), &here, None);
+    assert_eq!(connected.drives.len(), 1);
+    let without = Place { disks: &[], ..here };
+    let gone = compose::reading(Vec::new(), &without, None, now());
+    assert_eq!(gone.drives.len(), 1);
+    assert_eq!(
+        (gone.drives[0].role, gone.drives[0].health),
+        (Role::Missing, Health::Missing)
+    );
+    assert_eq!(gone.drives[0].id, connected.drives[0].id);
+}
+
+#[test]
+fn protection_is_claimed_only_for_two_present_drives_with_two_copies_of_everything() {
+    let disks = [disk("/dev/sda", "1", SYSTEM), disk("/dev/sdb", "2", SYSTEM)];
+    let clean = Errors::default();
+    let two = [("/dev/sda2", clean), ("/dev/sdb2", clean)];
+    let space = |mirrored, missing| {
+        Some(Space {
+            missing,
+            mirrored,
+            ..ALONE
+        })
+    };
+    for (members, space, state, can_lose) in [
+        (two.as_slice(), space(true, false), Cover::Protected, 1),
+        (two.as_slice(), space(false, false), Cover::Converting, 0),
+        (two.as_slice(), space(true, true), Cover::Degraded, 0),
+        (
+            [("/dev/sda2", clean), ("devid:2", clean)].as_slice(),
+            space(true, false),
+            Cover::Degraded,
+            0,
+        ),
+    ] {
+        let mounted = [system(members)];
+        let reading = read(&disks[0], good(), &place(&disks, &mounted, space), None);
+        assert_eq!(
+            (reading.protection.state, reading.protection.can_lose),
+            (state, can_lose)
+        );
+        let absent = members.iter().any(|(path, _)| path.starts_with("devid:"));
+        assert_eq!(reading.drives.len(), if absent { 2 } else { 1 });
+    }
+}
+
+#[test]
+fn a_member_that_went_away_while_mounted_is_missing_though_its_path_stays() {
+    let clean = Errors::default();
+    let mounted = [system(&[("/dev/sda2", clean), ("/dev/sdb2", clean)])];
+    let space = Space {
+        mirrored: true,
+        ..ALONE
+    };
+    let alone = vec![disk("/dev/sda", "1", SYSTEM)];
+    let replaced = vec![disk("/dev/sda", "1", SYSTEM), disk("/dev/sdb", "9", "")];
+    for disks in [alone, replaced] {
+        let place = place(&disks, &mounted, Some(space.clone()));
+        let reading = read(&disks[0], good(), &place, None);
+        assert_eq!(reading.protection.state, Cover::Degraded);
+        assert_eq!(reading.protection.can_lose, 0);
+        let last = reading.drives.last().expect("a drive");
+        assert_eq!((last.role, last.health), (Role::Missing, Health::Missing));
+    }
+}

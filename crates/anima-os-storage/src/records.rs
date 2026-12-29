@@ -25,6 +25,25 @@ pub struct Volume {
 }
 
 pub(crate) fn read(path: &Path) -> Result<Option<Vec<Volume>>> {
+    let Some(bytes) = protected(path, MAX_RECORD_BYTES)? else {
+        return Ok(None);
+    };
+    let volumes: Vec<Volume> = serde_json::from_slice(&bytes)?;
+    let mut seen = HashSet::new();
+    if volumes.len() > MAX_VOLUMES
+        || volumes
+            .iter()
+            .any(|volume| volume.uuid.is_nil() || !seen.insert(volume.uuid))
+    {
+        return Err(Error::Refused(
+            "The recorded volume identities are invalid or repeated.",
+        ));
+    }
+    Ok(Some(volumes))
+}
+
+/// The contents of a file that only root can have written, or `None` when it does not exist.
+pub(crate) fn protected(path: &Path, limit: u64) -> Result<Option<Vec<u8>>> {
     let file = match OpenOptions::new()
         .read(true)
         .custom_flags(
@@ -41,24 +60,13 @@ pub(crate) fn read(path: &Path) -> Result<Option<Vec<Volume>>> {
     let metadata = file.metadata()?;
     if !metadata.is_file() || metadata.uid() != 0 || metadata.mode() & 0o022 != 0 {
         return Err(Error::Refused(
-            "The recorded volume list is not a protected root-owned file.",
+            "A storage record is not a protected root-owned file.",
         ));
     }
     let mut bytes = Vec::new();
-    file.take(MAX_RECORD_BYTES + 1).read_to_end(&mut bytes)?;
-    if bytes.len() as u64 > MAX_RECORD_BYTES {
-        return Err(Error::Refused("The recorded volume list is too large."));
+    file.take(limit + 1).read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > limit {
+        return Err(Error::Refused("A storage record is too large."));
     }
-    let volumes: Vec<Volume> = serde_json::from_slice(&bytes)?;
-    let mut seen = HashSet::new();
-    if volumes.len() > MAX_VOLUMES
-        || volumes
-            .iter()
-            .any(|volume| volume.uuid.is_nil() || !seen.insert(volume.uuid))
-    {
-        return Err(Error::Refused(
-            "The recorded volume identities are invalid or repeated.",
-        ));
-    }
-    Ok(Some(volumes))
+    Ok(Some(bytes))
 }

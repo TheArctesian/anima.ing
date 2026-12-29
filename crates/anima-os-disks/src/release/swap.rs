@@ -69,7 +69,7 @@ fn verify(parent: &Disk, part: &Disk) -> Result<u64> {
         return Err(REFUSE);
     }
     let metadata = fs::symlink_metadata(path)?;
-    let number = super::super::hold::number(metadata.rdev());
+    let number = crate::hold::number(metadata.rdev());
     let sys = Path::new("/sys/dev/block").join(&number);
     if !metadata.file_type().is_block_device()
         || part.number.as_ref() != Some(&number)
