@@ -32,6 +32,7 @@
   "home": "background",
   "jobs": "background",
   "keep-rotation": "change",
+  "machine-check": "read",
   "maintenance-drain-begin": "destructive",
   "maintenance-drain-cancel": "destructive",
   "maintenance-impact": "read",

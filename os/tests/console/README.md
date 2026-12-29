@@ -39,6 +39,8 @@ The runner captures all seven destinations at 1280×800, 800×600, 640×480, 800
 
 The motion fixture also supplies the installer preference at page startup, checks that the first lock screen uses the still hero, and verifies that Follow system takes precedence after reload. The installer NixOS fixture checks the saved setting on the target filesystem.
 
+The machine report checks press "Check now" and read the synthetic report: the problems come first, a check with no answer is never shown as OK, a failed or unknown report replaces the earlier one, and a lock removes it.
+
 Update review checks that the console displays the selected release or previous system and submits the revision it reviewed when the staged release changes before confirmation.
 
 The activation window check sets a non-UTC browser time zone, submits the

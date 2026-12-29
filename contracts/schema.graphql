@@ -34,6 +34,8 @@
 # and setDeviceKeepAwake.
 # R-976 (operator, 2026-12-27; CON-001; task IT-3) adds the subscription hubAgentSignIn, the mutation
 # replyHubAgentSignIn, HubAgentSignInStep and HubAgentSignInState, and makes HubAgentSignIn.deviceId nullable.
+# R-NEW-machinecheck (operator, 2026-12-29; OD-AOS23; CON-001) adds DeviceMachineCheck and its types and
+# Device.machineCheck (AOS-048; task OS3-R30 of docs/proposals/spare-computer-os.md).
 # R-984 (operator, 2026-12-28; CON-001; task TH234) adds botRuns, BotRun, BotRunPage, BotRunResult and
 # BotRunReason (THR-296). There is no mutation.
 # R-981 (task WK3) adds the workstreams: the types of the section `workstreams`, 2 queries and 9 mutations.
@@ -1144,6 +1146,9 @@ type Device {
   expectedOfflineUntil: DateTime
   "The update history of the device's Anima OS, newest first (AOS-034). first is 1 to 100. Empty for a device with none."
   osUpdateHistory(first: Int! = 20): [OsUpdateHistoryEntry!]!
+  # fleet/machine_checks (R-NEW-machinecheck; AOS-048)
+  "The newest Check this machine of the device's Anima OS (K8 Section 4 machineCheck); null unless the source is DAEMON and the newest batch of its daemon had one: an older Anima OS and each other system give none."
+  machineCheck: DeviceMachineCheck
   "The confirmed and the waiting key of the device's daemon, the confirmed key first; empty unless the source is DAEMON (K10 Section 15.10)."
   deviceKeys: [DeviceKey!]!
   # work/jobs (USE-004, ROU-006; R-756)
@@ -8355,6 +8360,38 @@ enum OsUpdateAction {
   CANCEL_WINDOW
   AUTOMATIC_ON
   AUTOMATIC_OFF
+}
+
+# fleet/machine_checks (R-NEW-machinecheck; K8 Section 4 machineCheck; AOS-048; task OS3-R30)
+"The checks that an Anima OS device made of itself. The device sends identifiers, states and a time only: no reason, name, address, path or other text of the device. Its console shows the reasons."
+type DeviceMachineCheck {
+  "When the device made the checks, by its clock."
+  checkedAt: DateTime!
+  "True when the checks are older than 30 minutes, or more than 60 seconds ahead of the hub's clock. Then each state is OUT_OF_DATE."
+  outOfDate: Boolean!
+  checks: [MachineCheckResult!]!
+}
+
+type MachineCheckResult {
+  "The stable identifier, for example os.docker. The checks that this hub does not know are one entry with the identifier unknown and the state UNKNOWN."
+  id: String!
+  "The name of the check, made by the hub from the identifier."
+  title: String!
+  state: MachineCheckResultState!
+  "The support page of the check, made by the hub from the identifier; null for unknown."
+  help: String
+}
+
+"Only OK says that the check found nothing wrong."
+enum MachineCheckResultState {
+  OK
+  PROBLEM
+  "The device could not read the facts of this check."
+  COULD_NOT_CHECK
+  "The device sent a check or a state that this hub does not know."
+  UNKNOWN
+  "The checks are too old to say how the device is now."
+  OUT_OF_DATE
 }
 
 # fleet/os_updates (R-905; K8 Section 4 osUpdate; AOS-026, AOS-034, AOS-046; task OS5-A7)

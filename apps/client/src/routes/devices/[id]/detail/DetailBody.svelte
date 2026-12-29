@@ -240,6 +240,7 @@
             revealWork={page.url.hash === `#${WORK_CARD}`}
             readCode={['MACOS', 'LINUX', 'WINDOWS'].includes(device.os ?? '') ? () => readiness(hub, id, device.os === 'LINUX') : undefined}
             osUpdates={device.os === 'LINUX' && device.host.toLowerCase().startsWith('fd41:4e49:4d41:') ? osUpdates : undefined}
+            readMachineCheck={calls.readMachineCheck}
             checksSummary={phone ? phoneChecks : undefined}
           />
         {/if}

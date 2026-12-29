@@ -10863,6 +10863,36 @@ merge (WKS-034), so D-23 and R-100 do not change; the cases in which Full auto s
 It does not decide: the approval of WKS-001 to WKS-043, the start of a task, or a change of a contract (CON-001). The security read of
 unattended work stays (THR-285).
 
+## R-NEW-serverbase — The first part of the server home of Anima OS lands
+
+Operator, 2026-12-30, first-hand in the chat of the session of the server home. The session had built OS3-R31 to OS3-R35 on the branch
+`os/server-base` and had said that the work waits for a yes before it goes into `dev`. The operator wrote: "code review and merge all"
+
+It decides: OS3-R31 to OS3-R35 of [spare-computer-os.md](proposals/spare-computer-os.md) are named work and land in `dev` after a code
+review: the record of long work, the reading of drives, folders with limits, backups to a USB drive, and the pages Home, Drives and Backups.
+
+It does not decide: OD-AOS24, sharing on the network, virtual machines, protection with two drives, an erase that runs by itself, the
+backup of applications, a deployment, or a stable release. The tests on an installed system stay open.
+
+## R-NEW-machinecheck — The hub gets the checks of an Anima OS device, as identifiers, states and a time
+
+Operator, 2026-12-29, first-hand in the chat of the session that gave out OS3-R30, on OD-AOS23 of
+[spare-computer-os.md](proposals/spare-computer-os.md). The question: "May your servers send check names, results and times to
+your hub, so the app can show them?" The operator wrote: "yes"
+
+It decides, as the ruling of CON-001 for these changes:
+
+- K8: the daemon of Anima OS sends the member `machineCheck`: the identifier and the state of each check of "Check this machine",
+  and the time of the checks. The device sends no reason, name, address, path or other text of its own.
+- K1: `Device.machineCheck`, a read. The `anima` command, the read-only MCP tool and the device page show it (CMD-030). The hub makes the
+  title and the help link from the identifier. The row of OD-AOS23 named the console, the device page, the API and the MCP tool.
+- K2 and K3: the table and the domain that keep the newest report of each device.
+
+The session chose, and the operator can change it: the device checks itself each 10 minutes; a report older than 30 minutes is out of
+date and shows no OK; no history is kept; and no notification is sent.
+
+It does not decide: to send a reason or a log to the hub, a notification for a problem, a repair from the device page, a merge or a
+deployment.
 ## R-984 — The record of how each run of a bot ended is approved
 
 Operator, 2026-12-28, in chat: "yes, approve both and build the command and agent tool". The question named the read `botRuns` of K1 and the

@@ -224,6 +224,7 @@ are private to `events`.
 | `devices` | `events`, `credentials` (`Vault`, `Secret`, `SshSecret`, `Error`, `has_ssh`, `with_ssh`, `store_ssh`, `clear_ssh`, and in Phase 2 `PasswordKind`, `store_password`, `clear_password`, `with_password`; R-010, R-017, R-026, WP-21) |
 | `os_updates` (OS5-R1) | `access`, `devices`, `credentials`, `events`, `ssh`; `targets` for the private update socket, pinned SSH for legacy nodes, no store imports |
 | `os_updates` (R-905, adds; task OS5-A7) | `devices` (`Device`, `DevicesById`, `MetricsSource` only, in `os_updates/graphql/`): the devices of `osUpdateFleet` and the reports of a device whose source is its daemon. Its tables `os_updates.reports` and `os_updates.history` (K2 1140–1159) reference `devices.devices` with a cascading foreign key; crate `daemon-core` (`BatchOsUpdate` and its codes) |
+| `machine_checks` (R-NEW-machinecheck, new; task OS3-R30) | `devices` (`Device`, `MetricsSource` only, in `machine_checks/graphql.rs`): the report of a device whose source is its daemon. Its table `machine_checks.reports` (K2 1180–1199) references `devices.devices` with a cascading foreign key; crate `daemon-core` (`BatchMachineCheck` and its codes) |
 | `maintenance` | `events` (R-029; audit and events for window changes, LOG-005) |
 | `checks` | `devices`, `maintenance`, `events`, `credentials` (`Vault`, `Secret`, `Sealed` only; R-028) |
 | `sessions` | `access`, `devices`, `credentials`, `events` |
@@ -276,6 +277,7 @@ are private to `events`.
 | `cloud_servers` (CVM-030 to CVM-033; tasks CVM-T1 to CVM-T3; K2 1200) | `credentials` (`Vault`, `Secret`, `store_source_secret`, `load_source_secret`, `clear_source_secret` only), `devices` (`at_host`, `at_addresses`, `host_in`, `Error` only; `Device`, `DevicesById` in `cloud_servers/graphql`), `events` (the trail types), `link` (`Desk`, `Admission`, `ComputerClaims`, `Record` only), `rollout` (`release::public_key` only); `access` only in `cloud_servers/graphql`; the leaf `targets`; the crate `cloud-servers`. `schema/cloud_server_removal.rs` joins the delete at the provider with the removal of the device, and `schema/cloud_server_ends.rs` does the same when the end of a server comes, with what `metrics`, `sessions`, `jobs` and `agent_threads` say about its work |
 | `metrics` (R-900 item 3, adds; task U6-hub) | `rollout`: the push transaction writes the `update` member and the build of each batch (`rollout::record_batch`) and the answer carries the `update` instruction (`rollout::instruct`); the routes `POST /daemon/v1/update/record` and `POST /daemon/v1/update/file` (K8 Section 8.3) take the daemon token in `metrics` and give the kept release of `rollout::release`. No cycle: `rollout` does not import `metrics` outside its graphql module |
 | `metrics` (R-905, adds; task OS5-A7) | `os_updates` (`record_report`, `forget_report`, `Error` only): the push transaction writes the `osUpdate` member of each batch (K8 Section 4), and a new or revoked daemon token clears the report. No cycle: `os_updates` imports `metrics` nowhere |
+| `metrics` (R-NEW-machinecheck, adds; task OS3-R30) | `machine_checks` (`record`, `forget`, `Error` only): the push transaction writes the `machineCheck` member of each batch (K8 Section 4), and a new or revoked daemon token deletes the report. No cycle: `machine_checks` imports `metrics` nowhere |
 
 (Phase 3) No cycle: `notifications` imports neither `checks` nor `sessions`. `ssh` and `trust` import neither `sessions` nor `checks`.
 
@@ -288,6 +290,7 @@ GraphQL composition edges (R-011). The domain's `graphql.rs` and modules under `
 | `devices` (Phase 2, adds) | `metrics`, `web_interfaces` | `Device.readings`, `Device.metrics`, `Device.gpus`, `Device.webInterfaces`, `Device.webInterfaceSuggestions`; Phase 3: `Device.metricsStale` (MET-018, CR-18), `Device.storage` (MET-029), `Device.batteries` (MET-032); `Device.daemonVersion` (R-122), `Device.daemonNeed` (R-364) |
 | `devices` (R-900 item 3, adds; task U6-hub) | `rollout` | `Device.update` (K8 Section 8.4) |
 | `devices` (R-905, adds; task OS5-A7) | `os_updates` | `Device.osUpdate`, `Device.expectedOfflineUntil`, `Device.osUpdateHistory` (AOS-034, AOS-046) |
+| `devices` (R-NEW-machinecheck, adds; task OS3-R30) | `machine_checks` | `Device.machineCheck` (AOS-048) |
 | `metrics`, `web_interfaces` (Phase 2) | `access` (R-022) | the `Authenticated` guard on their root fields |
 | `builds` (Phase 3, WP-36) | `access` | the `Authenticated` and `BuilderSignedIn` guards |
 | `vpn` (Phase 3, VP-5) | `access` | the `Authenticated` guard |

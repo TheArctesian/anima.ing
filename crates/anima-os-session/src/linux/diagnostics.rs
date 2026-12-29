@@ -1,4 +1,5 @@
 pub(crate) mod activity;
+pub(crate) mod machine;
 mod pending;
 
 use super::{

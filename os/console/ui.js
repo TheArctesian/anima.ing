@@ -43,7 +43,7 @@ const waiting=new Map();
 let operationKinds={};
 let lockEpoch=0,screenOffPending=false;
 const unlocked=()=>!locked,supports=op=>Object.hasOwn(operationKinds,op);
-const enrollment=AnimaEnrollment.create({modal,busy,refresh});
+const enrollment=AnimaEnrollment.create({modal,busy,refresh}),machineCheck=AnimaMachineCheck.create({call});
 const display=AnimaDisplaySettings.create({call,draw,active:()=>!locked&&page==='Display'});
 const maintenance=AnimaMaintenance.create({call,dialog,unlocked,changed:()=>{if(!locked)void refreshPage(page);}});
 const {remoteConnectionText,showConnectionStatus}=AnimaRemoteAccess.connectionIndicator(root);
@@ -90,7 +90,7 @@ function draw(){
  Display:()=>display.render(motionChoice),
  Updates:updates.render,
  Settings:AnimaSettings.preferences,
- Recovery:AnimaSettings.recovery};
+ Recovery:()=>AnimaSettings.recovery(machineCheck.render())};
  pages.show(page,html`<section id="operation-status" class="operation-status" role="status" hidden></section>${refreshFailed?notice({tone:'warning',title:'The last refresh failed. Shown readings may be out of date.',live:true}):''}${screens[page]()}`);
  AnimaTelemetry.render(motion);updates.renderProgress();
 }
@@ -114,6 +114,7 @@ function lock(heroMotion=true){
  storage.clear();
  backups.clear();
  home.clear();
+ machineCheck.clear();
  AnimaActivity.clear();
  display.clear();
  pages.clear();
@@ -230,7 +231,7 @@ const clicks=new Map([
  ['update-window-cancel',()=>updates.cancelDialog()],['update-window-cancel-confirm',()=>updates.cancelWindow()],
  ['selfhost',()=>enrollment.show(false)],['selfhost-direct',()=>enrollment.show(true)],
  ['switch-account',switchAccount],['sign-in',signIn],['cancel-sign-in',cancelSignIn],['add-computer',addComputer],
- ['diagnostics',diagnose],
+ ['diagnostics',diagnose],['machine-check',machineCheck.refresh],
  ['keep-rotation',async()=>{await call('keep-rotation');if(!locked){close();await display.refresh();}}],
  ['revert',async()=>{await call('revert');if(!locked){close();await display.refresh();}}],
 ]);
