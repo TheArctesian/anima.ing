@@ -8,7 +8,7 @@ import { models, type LocalList, type SignIns } from './plain/native';
 
 const LOCAL = Symbol('desktop local models');
 const HERE: Provider = { id: 'local', name: 'Local', icon: 'laptop', can: CAN };
-const CLOUD: Provider = { id: 'cloud', name: 'Cloud', icon: 'claude', can: CAN };
+const CLOUD: Provider = { id: 'cloud', name: 'Cloud', icon: 'cloud', can: CAN };
 
 export function provideLocal(origin: string, chat: (model: string) => void): void {
   setContext(LOCAL, new LocalPicker(origin, chat));
@@ -35,7 +35,7 @@ function cloudRows(ids: readonly string[]): Model[] {
   return ids.flatMap((id) => {
     const model = cloudModel(id);
     return model === undefined ? [] : [{
-      id, label: model.name, provider: 'cloud', can: CAN, favourite: false, efforts: [], speeds: [], toggles: [], subLabel: model.provider,
+      id, label: model.name, provider: 'cloud', icon: model.icon, can: CAN, favourite: false, efforts: [], speeds: [], toggles: [], subLabel: model.provider,
     }];
   });
 }
