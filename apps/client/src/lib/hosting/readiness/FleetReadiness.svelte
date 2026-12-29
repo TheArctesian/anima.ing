@@ -21,7 +21,11 @@
 <div class="summary">
   <dl aria-label="Hosting readiness" class="evidence">
     <div><dt>Monitored online</dt><dd>{online} of {store.machines.length}</dd></div>
-    <div><dt>Docker readable</dt><dd>{readable}{#if reading}<span> · Still checking</span>{/if}</dd></div>
+    <div>
+      <dt>Docker readable</dt>
+      <dd>{readable}</dd>
+      {#if reading}<dd class="pending">· Still checking</dd>{/if}
+    </div>
     <div><dt>Compose recently advertised</dt><dd>{advertised ?? (targets === null ? 'Reading' : 'Unavailable')}</dd></div>
   </dl>
 
@@ -40,7 +44,7 @@
     font-size: var(--text-sm);
     color: var(--text-secondary);
   }
-  dl div { flex-direction: row-reverse; }
+  dt + dd { order: -1; }
   dl div, .summary span { gap: var(--space-1) var(--space-2); }
   dd, b {
     margin: 0;
@@ -49,5 +53,13 @@
     font-weight: var(--weight-medium);
     font-variant-numeric: tabular-nums;
   }
-  dd span { font-size: var(--text-sm); }
+  .pending {
+    font: inherit;
+    color: inherit;
+  }
+  /* Keep the toolbar in place when the progress message leaves a narrow summary. */
+  @media (max-width: 30rem) {
+    dl { flex-basis: 100%; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+    dl div { max-inline-size: 100%; }
+  }
 </style>

@@ -44,6 +44,25 @@ async function keyboardOutline(refresh: Locator) {
   })).toBe(true);
 }
 
+async function checkPending(summary: Locator) {
+  const group = summary.locator('div').filter({ hasText: 'Docker readable' });
+  await expect(group.locator('dd')).toHaveText(['1', '· Still checking']);
+  await expect.poll(() => group.evaluate(row => {
+    const [label, count, pending] = Array.from(row.children, child => child.getBoundingClientRect());
+    if (!label || !count || !pending) return false;
+    const gap = label.left - count.right;
+    return gap >= 0 && gap <= parseFloat(getComputedStyle(row).columnGap) + 1
+      && pending.left >= label.right && pending.top < label.bottom && count.top < label.bottom;
+  })).toBe(true);
+}
+
+async function toolbarOffset(summary: Locator) {
+  const toolbar = summary.page().getByRole('toolbar', { name: /Find by name or ID/ });
+  const [bar, totals] = await Promise.all([toolbar.boundingBox(), summary.boundingBox()]);
+  if (!bar || !totals) throw new Error('Missing Machines toolbar or totals');
+  return bar.y - totals.y;
+}
+
 async function capturePhoneCount(count: Locator, summary: Locator, path: string) {
   await count.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await expect(count).toBeInViewport({ ratio: 1 });
@@ -77,12 +96,15 @@ for (const [width, theme] of [[1280, 'light'], [390, 'dark']] as const) {
       const mini = page.locator('tr').filter({ has: page.getByRole('link', { name: 'mini', exact: true }) });
       const count = mini.locator('td[data-label="Applications"]');
       const refresh = page.getByRole('button', { name: 'Refresh', exact: true });
+      let checkingOffset: number;
       try {
         await page.goto('/hosting/machines');
         await expect(online).toHaveText('2 of 2');
-        await expect(docker).toHaveText(/^1\s*·\s*Still checking$/);
+        await checkPending(summary);
         await expect(total).toHaveText(/^1\s*application observed$/);
         await expect(count).toHaveText('Reading');
+        await page.evaluate(() => document.fonts.ready);
+        checkingOffset = await toolbarOffset(summary);
         await page.screenshot({ path: info.outputPath('checking.png'), scale: 'css' });
         if (phone) await capturePhoneCount(count, summary, info.outputPath('checking-count.png'));
       } finally {
@@ -90,7 +112,8 @@ for (const [width, theme] of [[1280, 'light'], [390, 'dark']] as const) {
       }
       await expect(count).toHaveAccessibleName('Applications: Not read');
       await expect(mini.getByText('Docker unavailable')).toBeVisible();
-      await expect(docker).toHaveText('1');
+      await expect(docker).toHaveText(['1']);
+      expect(Math.abs(await toolbarOffset(summary) - checkingOffset)).toBeLessThan(1);
       await expect(total).toHaveText(/^1\s*application observed$/);
       await expect(total).toBeInViewport({ ratio: 1 });
       if (!phone) {
@@ -104,7 +127,7 @@ for (const [width, theme] of [[1280, 'light'], [390, 'dark']] as const) {
       else await page.keyboard.press('Enter');
       await expect(count).toHaveText('0');
       await expect(mini.getByText('Docker readable')).toBeVisible();
-      await expect(docker).toHaveText('2');
+      await expect(docker).toHaveText(['2']);
       await expect(online).toHaveText('2 of 2');
       await expect(total).toHaveText(/^1\s*application$/);
       await expect(total).toBeInViewport({ ratio: 1 });
