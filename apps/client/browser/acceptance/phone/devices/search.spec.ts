@@ -58,12 +58,7 @@ for (const [width, height, theme] of [[320, 568, 'dark'], [390, 844, 'light']] a
       const clip = { x: 0, y: 24, width, height: 300 };
       await page.screenshot({ path: info.outputPath('unmatched.png'), scale: 'css', animations: 'disabled', clip });
       await expectQueryEnd(search);
-      await page.keyboard.press('Backspace');
-      await expect(search).toHaveValue('gpu-box-typ');
-      await page.keyboard.press('o');
-      await expect(search).toHaveValue('gpu-box-typo');
-      await expect(empty).toBeVisible();
-      await expect(search).toBeFocused();
+      await correctQuery(search, empty);
       await page.screenshot({ path: info.outputPath('edited.png'), scale: 'css', animations: 'disabled', clip });
       await expectQueryEnd(search);
       const plus = await target(add);
@@ -90,6 +85,16 @@ for (const [width, height, theme] of [[320, 568, 'dark'], [390, 844, 'light']] a
       expect(watch.pageErrors).toEqual([]);
     });
   });
+}
+
+async function correctQuery(search: Locator, empty: Locator) {
+  const page = search.page();
+  await page.keyboard.press('Backspace');
+  await expect(search).toHaveValue('gpu-box-typ');
+  await page.keyboard.press('o');
+  await expect(search).toHaveValue('gpu-box-typo');
+  await expect(empty).toBeVisible();
+  await expect(search).toBeFocused();
 }
 
 async function expectQueryEnd(search: Locator) {
