@@ -24,6 +24,16 @@ async function changedSettings(page: Page, changed: string[]) {
   return () => page.evaluate(() => Reflect.get(window, 'settingsReads') as unknown[]);
 }
 
+async function expectFocusRing(control: Locator) {
+  await expect(control).toBeFocused();
+  await expect(control).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => control.evaluate(node => {
+    const style = getComputedStyle(node);
+    return node.matches(':focus-visible') && style.outlineStyle === 'solid' && parseFloat(style.outlineWidth) > 0
+      && style.outlineColor !== 'rgba(0, 0, 0, 0)';
+  })).toBe(true);
+}
+
 export async function reviewSettings(page: Page, panel: Locator, info: TestInfo): Promise<void> {
   const settings = ['user.email = reviewer@example.invalid', 'remote.origin.url = https://example.invalid/project', 'core.hooksPath = .hooks'];
   const requests = await changedSettings(page, settings);
@@ -31,26 +41,36 @@ export async function reviewSettings(page: Page, panel: Locator, info: TestInfo)
   const dialog = page.getByRole('dialog', { name: 'Review Git settings' });
   const cancel = dialog.getByRole('button', { name: 'Cancel' });
   const accept = dialog.getByRole('button', { name: 'Accept settings' });
-  await opener.press('Enter');
+  // Traverse from Refresh so Firefox enters keyboard focus mode. macOS WebKit needs Option for buttons.
+  const option = process.platform === 'darwin' && page.context().browser()?.browserType().name() === 'webkit';
+  await opener.focus();
+  await page.keyboard.press(option ? 'Alt+Shift+Tab' : 'Shift+Tab');
+  await expect(panel.getByRole('button', { name: 'Refresh diff' })).toBeFocused();
+  await page.keyboard.press(option ? 'Alt+Tab' : 'Tab');
+  await expect(opener).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(dialog.getByRole('listitem')).toHaveText(settings);
-  await expect(cancel).toBeFocused();
+  await expectFocusRing(cancel);
+  const guidance = dialog.getByText('Anima could not verify these settings. Cancel and review them again before committing.');
+  await expect(guidance).toBeVisible();
   await expect(accept).toBeDisabled();
   await expect(cancel).toBeEnabled();
   await page.keyboard.press('Tab');
-  await expect(cancel).toBeFocused();
+  await expectFocusRing(cancel);
   await page.screenshot({ path: info.outputPath('missing-digest.png'), scale: 'css', animations: 'disabled' });
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(opener).toBeFocused();
 
   await page.keyboard.press('Enter');
-  await expect(cancel).toBeFocused();
+  await expectFocusRing(cancel);
+  await expect(guidance).toHaveCount(0);
   await expect(accept).toBeEnabled();
   await page.keyboard.press('Tab');
   await expect(accept).toBeFocused();
   await page.screenshot({ path: info.outputPath('review-settings.png'), scale: 'css', animations: 'disabled' });
   await page.keyboard.press('Shift+Tab');
-  await expect(cancel).toBeFocused();
+  await expectFocusRing(cancel);
   await page.keyboard.press('Enter');
   await expect(dialog).toBeHidden();
   await expect(opener).toBeFocused();

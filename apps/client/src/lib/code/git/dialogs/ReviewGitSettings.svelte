@@ -14,8 +14,12 @@
   } = $props();
 </script>
 
-<Modal open title="Review Git settings" {onClose} preset="md">
-  <p>Accept the new identity, destination or hook settings before {action}.</p>
+<Modal open solid title="Review Git settings" {onClose} preset="md">
+  {#if status.digest === undefined}
+    <p>Anima could not verify these settings. Cancel and review them again before {action}.</p>
+  {:else}
+    <p>Accept the new identity, destination or hook settings before {action}.</p>
+  {/if}
   <ul>{#each status.settings as setting (setting)}<li><code>{setting}</code></li>{/each}</ul>
   {#if problem !== undefined}<p role="alert">{problem}</p>{/if}
   {#snippet footer()}
