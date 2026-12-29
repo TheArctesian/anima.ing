@@ -195,5 +195,7 @@
 }
 
 @container phone-thread (block-size < 14rem) {
+  /* The draft warning already provides the space before a connection error. */
+  .conversation > .recovery ~ .reconnect { padding-block: 0 var(--space-1); row-gap: var(--space-1); }
   .conversation-actions .composer.stacked textarea { max-block-size: calc(1lh + var(--space-1)); padding-block: calc(var(--space-1) / 2); }
 }

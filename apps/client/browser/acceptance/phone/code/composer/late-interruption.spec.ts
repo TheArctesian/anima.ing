@@ -9,6 +9,7 @@ const operation = 'MobileThreadEntries';
 const reason = 'Connection interrupted.';
 const message = 'Review the cart.\nCheck the total.\nKeep this draft.\nEnd.';
 const keyboardTop = 478;
+const topInset = 62;
 const bottomInset = 34;
 const viewport = { width: 402, height: 874 };
 test.use({ signedIn: true, hasTouch: true, reducedMotion: 'reduce', userAgent: IPHONE, viewport });
@@ -25,13 +26,13 @@ async function prepare(page: Page) {
   });
   await page.goto('/code?thread=attention');
   await page.getByRole('textbox', { name: 'Follow-up' }).waitFor();
-  await page.evaluate(async inset => {
+  await page.evaluate(async ({ top, bottom }) => {
     const root = document.documentElement;
     root.style.fontSize = '200%';
-    root.style.setProperty('--safe-block-start', '62px');
-    root.style.setProperty('--safe-block-end', String(inset) + 'px');
+    root.style.setProperty('--safe-block-start', String(top) + 'px');
+    root.style.setProperty('--safe-block-end', String(bottom) + 'px');
     await document.fonts.ready;
-  }, bottomInset);
+  }, { top: topInset, bottom: bottomInset });
 }
 
 function keyboardHeight(height: number) {
@@ -85,6 +86,9 @@ test('MOB-010 Keep typing when a live thread stops after the keyboard settles wi
   expect(hub.endSubscription(operation, reason)).toBe(1);
   await expect(error).toBeVisible();
   await capture(page, 'interrupted');
+  await expect(warning).toBeInViewport({ ratio: 1 });
+  expect(await warning.evaluate(el => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(topInset);
+  await reachable(warning, await error.evaluate(el => el.getBoundingClientRect().top));
   await checkTyping(draft, send);
   await draft.blur();
   await page.evaluate(keyboardHeight, viewport.height);
