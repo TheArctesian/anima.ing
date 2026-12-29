@@ -1,18 +1,18 @@
 ---
 kind: Proposal
 state: Draft
-evidence: Version 1 (2026-12-25) is the first form, written at the word of the operator in chat. AIN-001 to AIN-022 are not approved. Nothing is built from it. Its open decisions are OD-AIN1 to OD-AIN5.
+evidence: Version 2 (2026-12-28) adds AIN-023 to AIN-025. Version 1 (2026-12-25) is the first form, written at the word of the operator in chat. AIN-001 to AIN-025 are not approved. Nothing is built from it. Its open decisions are OD-AIN1 to OD-AIN6.
 ---
 
 # Proposal: layered instructions (write a rule one time, and each agent gets it)
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this proposal (PLN-005).
 
-Version: 1. Date: 2026-12-25.
+Version: 2. Date: 2026-12-28.
 From: the operator, 2026-12-25, in the session that compared Anima.ing with Pi Roam. They asked for a plan for each of nine ideas; this is one.
 Status: the header of this document holds the state (PLN-020). It is a proposal: build nothing from it (PLN-007).
 Map: [work-plan.md](../work-plan.md), category Use. It serves row 4.24 of the [priority order](../plan/priorities.md).
-Identifiers: AIN-001 to AIN-022, OD-AIN1 to OD-AIN5, tasks AN0 to AN5.
+Identifiers: AIN-001 to AIN-025, OD-AIN1 to OD-AIN6, tasks AN0 to AN6.
 Language: STE (design specification Section 0).
 
 ## 1. The proposal in short
@@ -89,6 +89,13 @@ the instructions of a bot; they become the lowest level here with no change of t
 - **AIN-021.** Each change is in the audit log with the level and the name, and without the text. The earlier text is kept for undo ([undo-and-rehearsal.md](undo-and-rehearsal.md)).
 - **AIN-022.** Each function has its `anima` command, then its read tool in MCP, then the client (CMD-030). The change has no MCP tool, by AIN-019.
 
+### 3.5 A correction that comes again
+
+- **AIN-023.** When the person gives an agent the same correction in two or more threads, the agent of the thread can propose an instruction (AIN-020). The card shows the text, the level, and links to the messages of the person that it comes from. The
+  runner refuses a card when a link does not name a message of the person.
+- **AIN-024.** A proposal that the person refused does not come again for the same level, also with different words when it names the same messages. The person can delete the list of refused proposals.
+- **AIN-025.** The first version uses only the threads of one computer, which the agent there can read already. It adds no model call of the hub, and no message leaves the computer except the text that the person saves.
+
 ## 4. What the person sees
 
 On the page of *db-1*, **Instructions for agents**:
@@ -120,6 +127,7 @@ No task can start before a ruling names it.
 | AN3 | The start of a thread, the change, and the compaction, on this computer | AN0, AN2 and its ruling | Not started |
 | AN4 | The device reads and `anima ssh` | AN2 | Not started |
 | AN5 | The mockup, then the pages and "What will an agent get?" | AN2 | Not started |
+| AN6 | A correction that comes again (AIN-023 to AIN-025) | AN2, OD-AIN6 | Not started |
 
 **The smallest useful version is AN1, AN2 and AN4:** a rule for a device that each agent reads when it touches that device.
 
@@ -145,3 +153,4 @@ No task can start before a ruling names it.
 | OD-AIN3 | Can an agent with your login change an instruction from the command line? | (A) No, only the client and a person. (B) Yes, with an audit entry. Recommendation: A | Open |
 | OD-AIN4 | Does `anima ssh` print the device instructions for you too? | (A) Only for an agent. (B) For each caller. Recommendation: A | Open |
 | OD-AIN5 | Do agents that you start outside Anima.ing get the instructions? | (A) Only when they use the MCP server or `anima ssh`. (B) Anima.ing writes them in the global file of each program, after you agree. Recommendation: A. B is against R-575 | Open |
+| OD-AIN6 | Can an agent propose a rule after you gave the same correction two times? | (A) Yes, as a card that you save or refuse. (B) No. Recommendation: A | Open |
