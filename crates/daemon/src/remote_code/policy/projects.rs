@@ -46,8 +46,23 @@ fn verified(dir: &Path, base: &Path, child: &Path, opened: Option<&str>) -> bool
             && private_file::read(&dir.join(key))
                 .ok()
                 .flatten()
-                .is_some_and(|bytes| bytes.as_slice() == value.as_bytes())
+                .is_some_and(|bytes| same_folder(&bytes, &value))
     })
+}
+
+/// macOS gives a volume its device number at each mount, so a restart can change the number of the
+/// same folder. A stored `device:inode` record therefore holds by its inode alone; the device stays
+/// in it because an older daemon compares the whole text.
+fn same_folder(stored: &[u8], current: &str) -> bool {
+    let inode = |text: &str| {
+        let (device, inode) = text.split_once(':')?;
+        device.parse::<u64>().ok()?;
+        inode.parse::<u64>().ok()
+    };
+    std::str::from_utf8(stored)
+        .ok()
+        .and_then(inode)
+        .is_some_and(|stored| inode(current) == Some(stored))
 }
 
 #[cfg(test)]
@@ -249,5 +264,34 @@ mod tests {
 
         assert!(create(&dir, &root, &child.join("New")).is_none());
         assert!(create(&dir, &root, &child).is_none());
+    }
+
+    #[test]
+    fn a_project_survives_a_restart_that_renumbers_its_volume_but_not_a_new_inode() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().canonicalize().unwrap();
+        let root = dir.join("Anima-Workspaces");
+        std::fs::create_dir(&root).unwrap();
+        let child = root.join("one");
+        let nested = child.join("two");
+        create(&dir, &root, &child).unwrap();
+        create(&dir, &root, &nested).unwrap();
+        let store = |folder: &Path, device: u64, inode: u64| {
+            let (key, _) = identity(folder.parent().unwrap(), folder).unwrap();
+            private_file::write(&dir, &key, format!("{device}:{inode}").as_bytes()).unwrap();
+        };
+        let meta = |folder: &Path| folder.symlink_metadata().unwrap();
+        for folder in [&child, &nested] {
+            store(folder, meta(folder).dev() + 1, meta(folder).ino());
+        }
+        assert!(registered(&dir, &root, &nested));
+        assert_eq!(locations(&dir, &root), vec![child.clone(), nested.clone()]);
+        assert!(create(&dir, &root, &nested.join("three")).is_some());
+
+        store(&child, meta(&child).dev(), meta(&child).ino() + 1);
+        assert!(!registered(&dir, &root, &child));
+        assert!(!registered(&dir, &root, &nested));
+        assert_eq!(locations(&dir, &root), Vec::<std::path::PathBuf>::new());
+        assert!(create(&dir, &root, &child.join("four")).is_none());
     }
 }
