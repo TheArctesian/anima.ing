@@ -22,9 +22,9 @@ afterEach(async () => {
   document.body.replaceChildren();
 });
 
-async function overview(routes = ROUTES): Promise<HostingStore> {
+async function overview(routes = ROUTES, routing = fakeCalls(routes)): Promise<HostingStore> {
   const hosting = new HostingStore(calls);
-  const store = new RoutesStore(fakeCalls(routes), false, () => NOW);
+  const store = new RoutesStore(routing, false, () => NOW);
   app = mount(HostingOverview, { target: document.body, props: { hosting, routes: store, now: NOW, onshow: (machine: string, row: string) => shown.push([machine, row]) } });
   await Promise.all([hosting.load(), store.load()]);
   flushSync();
@@ -64,4 +64,24 @@ it('HSE-019: a machine whose containers did not answer is read again from its li
   await new Promise((done) => setTimeout(done, 0));
   flushSync();
   expect(text('.concerns li')).not.toContain('nas SSH refused. Read again');
+});
+
+it.each([
+  ['machines', 'Machines online'],
+  ['containers', 'Applications running'],
+  ['routes', 'Routes verified'],
+])('HSE-019: a keyboard retry for %s keeps focus on its total', async (source, heading) => {
+  const routing = fakeCalls([]);
+  const error = { code: 'unreachable', message: 'The hub did not answer.' } as const;
+  if (source === 'machines') calls.machines = () => Promise.resolve({ ok: false, error });
+  if (source === 'containers') calls.failing = { 'm-nas': 'SSH refused.' };
+  if (source === 'routes') routing.listFails = error;
+  await overview([], routing);
+  const retry = [...document.querySelectorAll<HTMLButtonElement>('.concerns button')].find(button => button.textContent === 'Read again');
+  if (!retry) throw new Error('Missing retry action');
+  retry.focus();
+  retry.click();
+  flushSync();
+  expect(document.activeElement?.matches('.figures a')).toBe(true);
+  expect(document.activeElement?.textContent).toContain(heading);
 });
