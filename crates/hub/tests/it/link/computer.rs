@@ -7,14 +7,18 @@ use std::sync::{
 };
 
 use anima_hub::fleet::events::process_log;
+use chrono::{DateTime, TimeDelta, Utc};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
 use super::{
-    control::{FakeLink, INVITE, KEY, code, hub_over, ok, written},
+    control::{FakeLink, INVITE, KEY, code, hub_over, ok, refusal, written},
     hosted::{CLOUD_KEY, hosted_parts},
 };
-use crate::{hub::Hub, logs::Capture};
+use crate::{
+    hub::{Hub, start},
+    logs::Capture,
+};
 
 const COMPUTER: &str = "[fd41:4e49:4d41::7]";
 const CREATE: &str = "mutation($n: String!) { \
@@ -207,12 +211,39 @@ async fn hm_t33_a_second_install_of_a_computer_on_the_link_gets_a_claim_and_keep
     let enrolled = claim(&computer, &second["claim"]).await;
     assert!(enrolled["errors"].is_null(), "{enrolled}");
     assert_eq!(devices(&hub, &token).await.len(), 1);
-    let invites = link
-        .changes()
-        .into_iter()
+    let invites: Vec<Value> = (link.changes().into_iter())
         .filter(|change| change["verb"] == "invites.make")
-        .count();
-    assert_eq!(invites, 1, "one invite only");
+        .collect();
+    let args = json!({ "name": "build-1", "minutes": 10 });
+    assert_eq!(invites, [json!({ "verb": "invites.make", "args": args })]);
+    // A claim with no invite lives as long.
+    let ends = second["expiresAt"]
+        .as_str()
+        .unwrap()
+        .parse::<DateTime<Utc>>();
+    assert_eq!(ends.unwrap(), start() + TimeDelta::minutes(10));
+}
+
+/// The hub can be newer than the link that a person starts beside it.
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn hm_t70_a_link_that_knows_no_shorter_life_still_gives_an_invite_for_the_install(
+    pool: PgPool,
+) {
+    let link = FakeLink::start(|request| match request["verb"].as_str() {
+        Some("invites.make") if request["args"].get("minutes").is_some() => refusal("bad_request"),
+        Some("invites.make") => {
+            ok(&json!({ "invite": INVITE, "expires": start() + TimeDelta::minutes(15) }))
+        }
+        _ => ok(&json!([])),
+    });
+    let (hub, token) = hub_over(&pool, &link).await;
+    let made = install(&hub, &token).await;
+    assert_eq!(made["invite"], INVITE);
+    let ends = made["expiresAt"].as_str().unwrap();
+    assert_eq!(
+        ends.parse::<DateTime<Utc>>().unwrap(),
+        start() + TimeDelta::minutes(10)
+    );
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]

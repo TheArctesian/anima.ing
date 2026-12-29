@@ -1,16 +1,15 @@
 //! The persistent private link of a standalone CLI. An existing app-owned unit is never replaced.
 use super::device::ended;
-use crate::{
-    failure::Failure,
-    hub::{Origin, account::Access},
-    private_file,
-};
+use crate::{environment::INSTALL_CODE, failure::Failure, hub::Origin};
 use std::{
     path::{Path, PathBuf},
     process::Stdio,
     time::Duration,
 };
 use tokio::{io::AsyncWriteExt as _, process::Command};
+
+mod join;
+pub(crate) use join::Joining;
 
 pub(crate) struct RemoteLink {
     dir: PathBuf,
@@ -31,7 +30,7 @@ pub(crate) fn origin(config: &Path) -> Result<Origin, Failure> {
 }
 
 impl RemoteLink {
-    pub(super) async fn prepare(config: &Path) -> Result<Self, Failure> {
+    pub(crate) async fn prepare(config: &Path) -> Result<Self, Failure> {
         if !cfg!(unix) {
             return Err(ended("Use the Anima app to sign in this Windows computer."));
         }
@@ -84,10 +83,10 @@ impl RemoteLink {
         Ok(())
     }
 
-    /// Joins the hub of `access` and starts the link. `again` replaces the hub that it joined before.
-    pub(crate) async fn connect(mut self, access: &Access, again: bool) -> Result<Origin, Failure> {
+    /// Joins the hub and starts the link.
+    pub(crate) async fn connect(mut self, joining: &Joining<'_>) -> Result<Origin, Failure> {
         self.check_unit().await?;
-        let joined_now = self.join(access, again).await?;
+        let joined_now = self.join(joining).await?;
         let state = self.dir.join("state");
         let state = state
             .to_str()
@@ -115,8 +114,7 @@ impl RemoteLink {
             .map_err(|_| ended("A local port could not be read."))?
             .to_string();
         drop(listener);
-        private_file::write(&self.dir, "installed", b"1")
-            .map_err(|_| ended("The link installation could not be recorded."))?;
+        self.keep("installed", b"1")?;
         self.command(
             &[
                 "unit",
@@ -131,54 +129,15 @@ impl RemoteLink {
             None,
         )
         .await?;
-        private_file::write(&self.dir, "installed", b"1")
-            .map_err(|_| ended("The link installation could not be recorded."))?;
+        self.keep("installed", b"1")?;
         crate::hub::account::wait_for_link(&origin).await?;
         Ok(origin)
-    }
-
-    /// Whether the link joined now, and not before.
-    async fn join(&self, access: &Access, again: bool) -> Result<bool, Failure> {
-        let binding = private_file::read(&self.dir.join("hub"))
-            .map_err(|_| ended("The link's saved account could not be read."))?;
-        let elsewhere = binding
-            .as_ref()
-            .is_some_and(|hub| hub.as_slice() != access.hub.as_bytes());
-        let joined = self.dir.join("joined").is_file();
-        if elsewhere && !again {
-            return Err(ended(
-                "This computer's link belongs to another hub. To move this computer, run: anima daemon install --hosted --move",
-            ));
-        }
-        if access.invite.is_some() && joined && !again {
-            return Err(ended(
-                "This link is already joined. Use the computer name of its first sign-in. If you removed this computer in Anima, run: anima daemon install --hosted --move",
-            ));
-        }
-        if access.invite.is_none() && (elsewhere || !joined) {
-            return Err(ended(
-                "Another computer of your hub has this name already. Run the same command again with a name of its own: add --computer NAME, or end the install line with: sh -s -- --computer NAME",
-            ));
-        }
-        private_file::write(&self.dir, "hub", access.hub.as_bytes())
-            .map_err(|_| ended("The private link directory could not be written."))?;
-        let state = self.dir.join("state");
-        let state = state
-            .to_str()
-            .ok_or_else(|| ended("The link path is not text."))?;
-        let Some(invite) = &access.invite else {
-            return Ok(false);
-        };
-        self.command(&["join", "-state", state], Some(invite))
-            .await?;
-        private_file::write(&self.dir, "joined", b"1")
-            .map_err(|_| ended("The joined link could not be recorded."))?;
-        Ok(true)
     }
 
     async fn command(&self, args: &[&str], input: Option<&str>) -> Result<Vec<u8>, Failure> {
         let mut child = Command::new(&self.program)
             .args(args)
+            .env_remove(INSTALL_CODE)
             .kill_on_drop(true)
             .stdin(if input.is_some() {
                 Stdio::piped()
@@ -236,6 +195,7 @@ async fn user_services() -> Result<(), Failure> {
         .unwrap_or_else(|| format!("/run/user/{}", rustix::process::getuid().as_raw()).into());
     let answered = Command::new("systemctl")
         .args(["--user", "show", "--property=Version"])
+        .env_remove(INSTALL_CODE)
         .env("XDG_RUNTIME_DIR", session)
         .stdin(Stdio::null())
         .stdout(Stdio::null())

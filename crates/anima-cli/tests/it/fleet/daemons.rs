@@ -4,6 +4,9 @@ use serde_json::{Value, json};
 
 use crate::kit::fake_hub::{FakeHub, data, refusal};
 
+#[cfg(unix)]
+mod install;
+
 const TOKEN: &str = "login-token-for-daemon-tests";
 const DEVICE: &str = "0190a000-0000-7000-8002-000000000001";
 const CODE: &str = "enrol-code-0f3a9c71d2";

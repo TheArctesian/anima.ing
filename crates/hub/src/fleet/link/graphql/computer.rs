@@ -28,6 +28,9 @@ use crate::{
     },
 };
 
+/// How long an install code works: the code of one computer, pasted at once (HM-T70).
+const INSTALL_MINUTES: u32 = 10;
+
 const WRONG_CLAIM: &str =
     "The claim is used, expired or wrong, or this computer did not join with its invite.";
 const NO_DEVICE_NAME: &str = "The hub cannot add this computer to its devices: each free form of \
@@ -54,8 +57,8 @@ pub struct ComputerMutation;
 #[Object]
 impl ComputerMutation {
     /// An invite and a one-time claim for the computer named `name`, which has no application
-    /// (HM-T33). A computer already on the link gets a claim only. A new claim for a name ends
-    /// the open claim of that name. Login or browser token only (D-23).
+    /// (HM-T33). Both end after 10 minutes. A computer already on the link gets a claim only. A new
+    /// claim for a name ends the open claim of that name. Login or browser token only (D-23).
     #[graphql(guard = "Authenticated")]
     async fn create_computer_install(
         &self,
@@ -119,7 +122,7 @@ pub(super) async fn install(ctx: &Context<'_>, desk: &Desk, name: &str) -> Resul
     if length == 0 || length > NAME_CHARS || name.chars().any(char::is_control) {
         return Err(invalid(&[FieldError::new("name", NAME_RULE)]));
     }
-    let admission = desk.admit(name).await?;
+    let admission = desk.admit(name, Some(INSTALL_MINUTES)).await?;
     // The answer holds a secret: no cache may keep it.
     ctx.insert_http_header("cache-control", "no-store");
     Ok(ComputerInstall {

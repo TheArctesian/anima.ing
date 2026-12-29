@@ -35,8 +35,18 @@ fn frn_009_requests_name_their_verb_and_only_their_arguments() {
         "{\"args\":{\"key\":\"nodekey:0a\"},\"verb\":\"devices.revoke\"}\n"
     );
     assert_eq!(
-        text(Request::InvitesMake { name: "a\"b" }),
+        text(Request::InvitesMake {
+            name: "a\"b",
+            minutes: None
+        }),
         "{\"args\":{\"name\":\"a\\\"b\"},\"verb\":\"invites.make\"}\n"
+    );
+    assert_eq!(
+        text(Request::InvitesMake {
+            name: "a",
+            minutes: Some(10)
+        }),
+        "{\"args\":{\"minutes\":10,\"name\":\"a\"},\"verb\":\"invites.make\"}\n"
     );
 }
 

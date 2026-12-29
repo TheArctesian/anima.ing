@@ -1,9 +1,14 @@
 //! Enrol this computer without exposing either enrolment credential.
 use crate::{
-    auth::{hosted, remote_link},
+    auth::{
+        hosted,
+        remote_link::{self, Joining, RemoteLink},
+    },
+    environment::INSTALL_CODE,
     failure::Failure,
     hub::{Hub, HubError, Origin, account::Purpose},
     invocation::Invocation,
+    link::install::opened,
 };
 use graphql_client::GraphQLQuery;
 use std::{io::IsTerminal as _, path::PathBuf, process::Stdio, time::Duration};
@@ -60,25 +65,7 @@ impl InstallArgs {
             "macos" => local_computer_enrolment::OperatingSystem::MACOS,
             _ => return Err(failed("Standalone daemon setup supports Linux and macOS.")),
         };
-        let name = self
-            .computer
-            .unwrap_or_else(|| whoami::hostname().unwrap_or_else(|_| "This computer".to_owned()));
-        let (hub, claim) = if self.hosted {
-            let here = remote_link::origin(invocation.config_dir()?)?;
-            may_enrol(&here, enrolled_at().await?.as_deref(), self.consent.moves)?;
-            if !self.consent.no_remote_code {
-                invocation.output.message(REMOTE_CODE);
-            }
-            by_scan(invocation, &name, self.consent.moves).await?
-        } else {
-            let hub = invocation.hub()?;
-            may_enrol(
-                hub.origin(),
-                enrolled_at().await?.as_deref(),
-                self.consent.moves,
-            )?;
-            by_session(hub, name).await?
-        };
+        let (hub, claim) = self.admitted(invocation).await?;
         enrol(&hub, claim, os, !self.consent.no_remote_code).await?;
         invocation
             .output
@@ -88,10 +75,48 @@ impl InstallArgs {
         }
         Ok(())
     }
+
+    /// The hub, and its claim for this computer: with the install code of the environment, with an
+    /// approval on another device, or with the session of the command line.
+    async fn admitted(&self, invocation: &Invocation) -> Result<(Hub, Zeroizing<String>), Failure> {
+        let moves = self.consent.moves;
+        let code = invocation.install_code();
+        if code.is_none() && !self.hosted {
+            let hub = invocation.hub()?;
+            may_enrol(hub.origin(), enrolled_at().await?.as_deref(), moves)?;
+            return by_session(hub, self.name()).await;
+        }
+        let here = remote_link::origin(invocation.config_dir()?)?;
+        may_enrol(&here, enrolled_at().await?.as_deref(), moves)?;
+        if let Some(code) = code {
+            if self.computer.is_some() {
+                return Err(failed(
+                    "The install code has the name of the computer already. Leave out --computer.",
+                ));
+            }
+            if !self.consent.no_remote_code {
+                invocation.output.message(REMOTE_CODE);
+            }
+            return by_code(invocation, code, moves).await;
+        }
+        if !self.consent.no_remote_code {
+            invocation.output.message(REMOTE_CODE);
+            invocation.output.message(NO_REMOTE_CODE);
+        }
+        by_scan(invocation, &self.name(), moves).await
+    }
+
+    fn name(&self) -> String {
+        self.computer
+            .clone()
+            .unwrap_or_else(|| whoami::hostname().unwrap_or_else(|_| "This computer".to_owned()))
+    }
 }
 
 /// What the daemon turns on at a first enrolment, said before the person approves it (THR-129).
-const REMOTE_CODE: &str = "Anima will also be able to start supervised Claude Code and Codex sessions on this computer, in a private folder of their own. To leave that out, stop now and run the same command with --no-remote-code.";
+const REMOTE_CODE: &str = "Anima will also be able to start supervised Claude Code and Codex sessions on this computer, in a private folder of their own.";
+const NO_REMOTE_CODE: &str =
+    "To leave that out, stop now and run the same command with --no-remote-code.";
 
 /// An enrolment replaces the one before it, so a computer of another hub is moved only when the
 /// person says so.
@@ -108,6 +133,7 @@ fn may_enrol(here: &Origin, enrolled_at: Option<&str>, moves: bool) -> Result<()
 async fn enrolled_at() -> Result<Option<String>, Failure> {
     let answer = Command::new(program()?)
         .arg("hub")
+        .env_remove(INSTALL_CODE)
         .stdin(Stdio::null())
         .output()
         .await
@@ -116,6 +142,26 @@ async fn enrolled_at() -> Result<Option<String>, Failure> {
         .and_then(|answer| String::from_utf8(answer.stdout).ok())
         .ok_or_else(|| failed("The enrolment of this computer could not be read."))?;
     Ok(Some(answer.trim().to_owned()).filter(|hub| !hub.is_empty()))
+}
+
+/// A person who is signed in made the code in Anima, so nobody signs in or approves here (HM-T70).
+async fn by_code(
+    invocation: &Invocation,
+    code: &str,
+    again: bool,
+) -> Result<(Hub, Zeroizing<String>), Failure> {
+    let (claim, invite) = opened(code).ok_or_else(|| {
+        failed("ANIMA_INSTALL_CODE is not an install code. Copy the whole command from Anima.")
+    })?;
+    let link = RemoteLink::prepare(invocation.config_dir()?).await?;
+    let origin = link
+        .connect(&Joining {
+            invite,
+            hub: None,
+            again,
+        })
+        .await?;
+    Ok((Hub::new(origin, None)?, Zeroizing::new(claim.to_owned())))
 }
 
 /// The person approves on another device; the claim adds this computer and does no more (HM-T70).
@@ -128,7 +174,7 @@ async fn by_scan(
         hosted::show_scan(invocation, name, started)
     })
     .await?;
-    let origin = link.connect(&access, moves).await?;
+    let origin = link.connect(&hosted::joining(&access, moves)).await?;
     Ok((
         Hub::new(origin, None)?,
         Zeroizing::new(access.claim.clone()),
@@ -185,6 +231,7 @@ async fn set_up_hosting(invocation: &Invocation) {
     let set_up = match program() {
         Ok(program) => Command::new(program)
             .args(["applications", "setup"])
+            .env_remove(INSTALL_CODE)
             .status()
             .await
             .is_ok_and(|status| status.success()),
@@ -209,6 +256,7 @@ pub(crate) fn program() -> Result<PathBuf, Failure> {
 async fn run_daemon(args: &[&str], input: Option<&str>) -> Result<(), Failure> {
     let mut child = Command::new(program()?)
         .args(args)
+        .env_remove(INSTALL_CODE)
         .kill_on_drop(true)
         .stdin(if input.is_some() {
             Stdio::piped()

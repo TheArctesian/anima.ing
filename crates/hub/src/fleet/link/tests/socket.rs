@@ -25,7 +25,10 @@ async fn lnk_003_the_client_sends_the_request_and_reads_the_invite() {
         .collect()
     });
     let made: MadeInvite = Control::new(path, uid())
-        .call(Request::InvitesMake { name: "phone" })
+        .call(Request::InvitesMake {
+            name: "phone",
+            minutes: None,
+        })
         .await
         .unwrap();
     assert_eq!(made.invite.expose(), INVITE);

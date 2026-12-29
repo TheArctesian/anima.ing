@@ -2483,6 +2483,16 @@ account sign-in, a real private link, a camera, systemd or a restart.
     an administrator, and Hosting shows the computer.
 11. Start the command of step 1 in a shell of `su - <user>` that has no user session. Expected: it stops before the QR
     code and says to log in as that user.
+12. In Anima, open Devices, "Add device", "Enroll another device", "Command line". Type a name, press "Make command",
+    then "Copy command". Expected: the command shows with its code covered, and a time that counts down from 10:00.
+13. Paste it on a third new computer, as a user that is not root. Expected: no QR code and no sign-in. The dialog says that
+    the computer joined, then that it is in Devices.
+14. Paste the same command on a fourth computer. Expected: it says that the hub did not let this computer join and that
+    the code works once. Devices has no new computer.
+15. Make a command, wait until the dialog says that the code expired, and paste it. Expected: the same refusal.
+16. Take the computer of step 13 off the link (Settings, "Devices on the link", "Revoke") and out of Devices. Make a command
+    with its name, add ` -s -- --again` to its end, and paste it there while the services of Anima still run. Expected: the
+    computer joins and is in Devices again, with metrics.
 
 ### HT-129: the one-line installation of the link and of the daemon on a computer with no application (task HM-T33, R-240 c)
 

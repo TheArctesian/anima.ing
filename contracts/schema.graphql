@@ -7742,7 +7742,7 @@ type Mutation {
   hostedBrowserSignIn(ticket: String!): HostedBrowserSignIn!
 
   # A computer with no application (hosted-mode.md HM-T33, R-240 c)
-  "An invite and a one-time claim for the computer named name (1 to 64 visible characters), which has no application. A device already on the link gets a claim and no invite. A new claim for a name ends the open claim of that name. The claim works once, until its invite expires. The response is no-store. Writes an audit entry without the invite or the claim (LOG-007). Login or browser token only (D-23)."
+  "An invite and a one-time claim for the computer named name (1 to 64 visible characters), which has no application. A device already on the link gets a claim and no invite. A new claim for a name ends the open claim of that name. The claim and the invite work once, for 10 minutes. The response is no-store. Writes an audit entry without the invite or the claim (LOG-007). Login or browser token only (D-23)."
   createComputerInstall(name: String!): ComputerInstall!
   "createComputerInstall for the Anima.ing cloud only, after a person approved the computer at the account site: cloudKey is the key of ANIMA_HOSTED_CLOUD_KEY_FILE. The claim gives a daemon enrolment code and never a token of the operator (HM-T70). Needs no token. FORBIDDEN on a hub that is not hosted, UNAUTHENTICATED for a wrong key, CONFLICT when two devices of the link have the name. The response is no-store. Writes an audit entry without the invite or the claim (LOG-007)."
   hostedComputerInstall(cloudKey: String!, name: String!): ComputerInstall!

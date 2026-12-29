@@ -39,12 +39,20 @@ func (s *Store) Make(hub tunnel.Address, name string, now time.Time, random io.R
 	return s.make(hub, Record{Name: name, Expires: now.Add(Life)}, now, random)
 }
 
-// MakeExit fixes the enrollment deadline and the peer lifetime to one order.
-func (s *Store) MakeExit(hub tunnel.Address, record Record, now time.Time, random io.Reader) (Invite, Record, error) {
-	if record.ExitOrder == "" || !record.Expires.After(now) || record.Expires.After(now.Add(Life)) {
+// MakeUntil makes an invite that ends at record.Expires, at most Life from now.
+func (s *Store) MakeUntil(hub tunnel.Address, record Record, now time.Time, random io.Reader) (Invite, Record, error) {
+	if !record.Expires.After(now) || record.Expires.After(now.Add(Life)) {
 		return Invite{}, Record{}, ErrBadInvite
 	}
 	return s.make(hub, record, now, random)
+}
+
+// MakeExit fixes the enrollment deadline and the peer lifetime to one order.
+func (s *Store) MakeExit(hub tunnel.Address, record Record, now time.Time, random io.Reader) (Invite, Record, error) {
+	if record.ExitOrder == "" {
+		return Invite{}, Record{}, ErrBadInvite
+	}
+	return s.MakeUntil(hub, record, now, random)
 }
 
 func (s *Store) make(hub tunnel.Address, record Record, now time.Time, random io.Reader) (Invite, Record, error) {

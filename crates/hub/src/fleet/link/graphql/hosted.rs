@@ -247,7 +247,12 @@ async fn make_invite(
         let message = format!("The Anima.ing cloud asked a new token for the device {name}.");
         (None, now + CLAIM_LIFE, message)
     } else {
-        let made: MadeInvite = (control.call(Request::InvitesMake { name: &name }).await)
+        let made: MadeInvite = (control
+            .call(Request::InvitesMake {
+                name: &name,
+                minutes: None,
+            })
+            .await)
             .map_err(|error| to_graphql(&error, Some("name")))?;
         let message = format!("The Anima.ing cloud made a link invite for the device {name}.");
         (Some(made.invite.expose().to_owned()), made.expires, message)

@@ -1,5 +1,9 @@
 //! The approval of this computer at the account site, and what the command line does with it.
-use super::{device, login::SignedIn, remote_link::RemoteLink};
+use super::{
+    device,
+    login::SignedIn,
+    remote_link::{Joining, RemoteLink},
+};
 use crate::hub::scalars::DateTime;
 use crate::{
     failure::Failure,
@@ -39,6 +43,15 @@ pub(crate) async fn approved(
     show(&started)?;
     let access = wait(started.interval, async || account::poll(&code).await).await?;
     Ok((link, access))
+}
+
+/// What this computer joins with after the approval.
+pub(crate) fn joining(access: &Access, again: bool) -> Joining<'_> {
+    Joining {
+        invite: access.invite.as_deref(),
+        hub: Some(&access.hub),
+        again,
+    }
 }
 
 /// Shows the QR code that a phone scans, with the page and the code for a person who cannot scan.
@@ -85,7 +98,7 @@ pub(super) async fn sign_in(
         )
     })
     .await?;
-    let origin = link.connect(&access, false).await?;
+    let origin = link.connect(&joining(&access, false)).await?;
     let hub = Hub::new(origin.clone(), None)?;
     let mut request = ClaimCommandLineToken::build_query(claim_command_line_token::Variables {
         claim: access.claim.clone(),

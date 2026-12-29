@@ -3,13 +3,16 @@
 set -eu
 umask 077
 unset ANIMA_TOKEN ANIMA_HUB
+# The one-time code of a command that a person made in Anima (HM-T70). Only `anima` gets it.
+CODE=${ANIMA_INSTALL_CODE:-}
+unset ANIMA_INSTALL_CODE
 fail() { printf 'anima-setup: %s\n' "$1" >&2; exit 1; }
 [ "$(id -u)" != 0 ] || fail "run as a dedicated user, not root"
 CLI_ONLY=false
 LINGER=ask
 AGAIN=false
 REMOTE_CODE=true
-COMPUTER=$(hostname)
+COMPUTER=""
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --cli-only) CLI_ONLY=true ;;
@@ -31,8 +34,22 @@ for program in $PROGRAMS; do
     [ -f "$SOURCE/$program" ] || fail "the release bundle is incomplete"
 done
 
-# Another installation keeps its daemon in the same folder, so this comes before any copy.
-HUB=$("$SOURCE/anima-daemon" hub) || fail "the enrolment of this computer could not be read. Nothing was changed"
+# The programs take only an absolute folder, and join it with no second slash.
+case ${XDG_CONFIG_HOME:-} in
+    /*/) XDG_CONFIG_HOME=$(printf %s "$XDG_CONFIG_HOME" | sed 's:/*$::'); export XDG_CONFIG_HOME ;;
+    /*) ;;
+    *) unset XDG_CONFIG_HOME ;;
+esac
+
+mkdir -p "$DEST"
+# Another installation keeps its daemon in the same folder, so this comes before the programs are
+# put there. It asks a copy, as a hardened computer starts no program from the bundle's /tmp.
+ASKED="$DEST/.anima-daemon.asked"
+rm -f "$ASKED"
+cp "$SOURCE/anima-daemon" "$ASKED"
+chmod 0755 "$ASKED"
+HUB=$("$ASKED" hub) || { rm -f "$ASKED"; fail "the enrolment of this computer could not be read. Nothing was changed"; }
+rm -f "$ASKED"
 HERE="unix:${XDG_CONFIG_HOME:-$HOME/.config}/anima/hosted/link.sock"
 case "$HUB" in
     "" | "$HERE") ;;
@@ -48,7 +65,6 @@ case "$HUB" in
         ;;
 esac
 
-mkdir -p "$DEST"
 # Rename each verified program in place, so a running process keeps its original inode.
 for program in $PROGRAMS; do
     cp "$SOURCE/$program" "$DEST/.$program.install"
@@ -92,13 +108,22 @@ if [ "$HUB" = "$HERE" ] && [ "$AGAIN" = false ]; then
     # The computer is a device already: only its programs are new.
     restart
     printf 'This computer was added to Anima before. Its programs are up to date.\nIf you removed it in Anima, add it again by running this with --again.\n' >&2
+    [ -z "$CODE" ] || printf 'The code of this command was not used.\n' >&2
     offer_linger
     exit 0
 fi
-# The QR code. The approval on the phone adds this computer; it signs nobody in here (HM-T70).
-set -- --hosted --computer "$COMPUTER"
+set --
 [ "$REMOTE_CODE" = true ] || set -- "$@" --no-remote-code
 [ "$AGAIN" = false ] || set -- "$@" --move
-"$DEST/anima" daemon install "$@" < "$TERMINAL"
-printf 'Done. This computer is in Anima under Devices as %s.\n' "$COMPUTER" >&2
+if [ -n "$CODE" ]; then
+    # The code names the computer, and the person who made it is signed in to Anima.
+    [ -z "$COMPUTER" ] || set -- "$@" --computer "$COMPUTER"
+    ANIMA_INSTALL_CODE=$CODE "$DEST/anima" daemon install "$@" < "$TERMINAL"
+    printf 'Done. This computer is in Anima under Devices.\n' >&2
+else
+    # The QR code. The approval on the phone adds this computer; it signs nobody in here.
+    [ -n "$COMPUTER" ] || COMPUTER=$(hostname)
+    "$DEST/anima" daemon install --hosted --computer "$COMPUTER" "$@" < "$TERMINAL"
+    printf 'Done. This computer is in Anima under Devices as %s.\n' "$COMPUTER" >&2
+fi
 offer_linger
