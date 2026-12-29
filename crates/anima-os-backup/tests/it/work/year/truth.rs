@@ -175,14 +175,15 @@ impl Truth {
         &mut self,
         result: Option<&Result<(), Failure>>,
         (status, before): (&Status, &Store),
-        (now, wrong): (DateTime<Utc>, TimeDelta),
+        (began, now, wrong): (DateTime<Utc>, DateTime<Utc>, TimeDelta),
     ) {
         if let Some(Err(failure)) = result {
             self.not_passed(failure, before);
             return;
         }
         let test = &status.places[0].test;
-        if test.at == Some(now.timestamp()) {
+        let during = began.timestamp()..=now.timestamp();
+        if test.at.is_some_and(|at| during.contains(&at)) {
             self.failed = !matches!(
                 test.state,
                 TestState::FilesChecked | TestState::PartlyChecked

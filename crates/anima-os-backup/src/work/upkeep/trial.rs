@@ -120,9 +120,10 @@ impl Backup<'_> {
         let at = (self.clock)().now;
         let result = match tested {
             Ok(things) => {
-                let whole = |thing: &TestedThing| {
-                    thing.result == HowTested::Whole && thing.at == Some(at.timestamp())
-                };
+                // What came back in this test has one time, which is before its end.
+                let latest = things.iter().map(|thing| thing.at).max().flatten();
+                let whole =
+                    |thing: &TestedThing| thing.result == HowTested::Whole && thing.at == latest;
                 if things.iter().all(whole) {
                     TestState::FilesChecked
                 } else {

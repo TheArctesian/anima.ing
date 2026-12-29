@@ -165,6 +165,7 @@ impl Year {
     fn test(&mut self, asked: bool) {
         let place = self.place;
         let before = self.store();
+        let began = self.world.now();
         let result = self.start(|backup| {
             if asked {
                 backup.test(place, None).map(drop)
@@ -176,7 +177,7 @@ impl Year {
         self.truth.tested(
             result.as_ref(),
             (&status, &before),
-            (self.world.now(), self.wrong),
+            (began, self.world.now(), self.wrong),
         );
         self.look();
     }

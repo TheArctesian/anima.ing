@@ -217,6 +217,13 @@ fn daily(world: &World, place: Uuid, days: u32) -> usize {
     world.copies().copies.len()
 }
 
+/// The work itself took some seconds.
+fn in_a_month(world: &World, at: Option<i64>) {
+    let month = (world.now() + TimeDelta::days(30)).timestamp();
+    let near = at.is_some_and(|at| (month - 60..=month).contains(&at));
+    assert!(near, "{at:?} is not a month from now, {month}");
+}
+
 fn set_clock(world: &World, change: i64, set: bool) {
     world.later(TimeDelta::days(change));
     world.clock_set.store(set, Ordering::Relaxed);
@@ -270,8 +277,7 @@ fn a_take_over_with_a_slow_clock_keeps_its_month_too() {
     set_clock(&new, 400, true);
     new.with(|backup| backup.run_due()).unwrap();
     assert!(new.copies().copies.len() > there);
-    let month = (new.now() + TimeDelta::days(30)).timestamp();
-    assert_eq!(place(&new).cleanup.next_at, Some(month));
+    in_a_month(&new, place(&new).cleanup.next_at);
 }
 
 #[test]
@@ -315,8 +321,8 @@ fn a_place_that_a_wrong_clock_added_is_cleaned_after_a_month() {
         set_clock(&world, -wrong, true);
         world.with(|backup| backup.run_due()).unwrap();
         let cleanup = place(&world).cleanup;
-        let month = (world.now() + TimeDelta::days(30)).timestamp();
-        assert_eq!((cleanup.last_at, cleanup.next_at), (None, Some(month)));
+        assert_eq!(cleanup.last_at, None);
+        in_a_month(&world, cleanup.next_at);
         assert_eq!(place(&world).id, id);
     }
 }

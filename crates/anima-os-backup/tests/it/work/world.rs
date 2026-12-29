@@ -207,6 +207,8 @@ impl World {
     pub fn with<T>(&self, work: impl FnOnce(Backup<'_>) -> T) -> T {
         let clock = || {
             self.step();
+            // A real clock goes on while the work runs.
+            self.later(TimeDelta::seconds(1));
             Clock {
                 now: self.now(),
                 set: self.clock_set.load(Ordering::Relaxed),
