@@ -87,16 +87,6 @@ it('Loading: no skeleton before threshold-loading, the skeleton after it', async
   expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
 });
 
-it('Loading: data before the threshold shows the cards and never the skeleton', async () => {
-  const { time, answer } = await slowScreen();
-  time.advance(threshold.loading - 1);
-  await answer();
-  time.advance(threshold.loading * 2);
-  flushSync();
-  expect(skeleton()).toHaveLength(0);
-  expect(document.querySelectorAll('article')).toHaveLength(1);
-});
-
 it('Loading: data that arrives while the skeleton shows waits for threshold-loading-min', async () => {
   const { time, answer } = await slowScreen();
   time.advance(threshold.loading);

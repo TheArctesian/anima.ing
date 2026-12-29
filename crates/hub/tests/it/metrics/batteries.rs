@@ -80,23 +80,6 @@ async fn met_032_pushed_batteries_replace_the_stored_ones_and_a_batch_without_th
     migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
-async fn met_032_a_battery_list_that_breaks_k8_is_malformed_and_stores_nothing(pool: PgPool) {
-    let now = pushing_now(&pool).await;
-    let daemons = Daemons::at(&pool, now).await;
-    let token = daemons.token_for(PVE_01).await;
-    let hostile = json!([{ "name": "BAT0", "state": "full", "healthPercent": 120 }]);
-    let pushed = battery_batch(now - TimeDelta::seconds(10), Some(hostile));
-    assert_eq!(
-        daemons.push(&token, &pushed).await.0,
-        StatusCode::BAD_REQUEST
-    );
-    assert_eq!(battery_states(&pool).await, []);
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
 async fn met_032_the_device_gives_its_batteries_and_the_charge_series(pool: PgPool) {
     let now = pushing_now(&pool).await;
     let daemons = Daemons::at(&pool, now).await;

@@ -10806,6 +10806,10 @@ runner is empty until BI2a and BI2b: until a recipe with its two SHA-256 and its
 ends `failed` with `step_failed` after its clone. The environment that turns the self-update of Codex off is not known
 yet; the recipe of BI2b names it, and step 4 checks it.
 
+Changed on the branch `agents/node-bot-run-end` (`DEF-027`): a run on a node starts, ends by itself when its last
+turn ended with nothing open, and posts its reply. The tests played the daemon on the real routes of the hub. They did
+not use a real node or a real agent. Steps 11 to 13 check it.
+
 Steps, on a hub with Projects on, a GitHub App connected to a repository with a branch `main`, the runner container
 running (HT-346), a catalogue with the recipes of Claude Code and Codex, Codex installed in the runner and its sign-in
 copied to the hub:
@@ -10841,8 +10845,16 @@ copied to the hub:
     Expected: the trigger waits with LIMITED and no run starts; after the reset of the window the next round starts it.
 11. Make a bot on a node that offered a folder for Codex, with "takes work" and "Threads may start here" on, and wait
     for its time.
-    Expected: the node starts a thread in its folder; the trigger names that thread; when the thread ends the bot has
-    no active run.
+    Expected: the node starts a thread in its folder; the trigger names that thread; when the agent ends its turn the
+    bot has no active run within a minute, and nobody ended the thread.
+12. Leave the bot of step 11 with a schedule of each hour for two hours. Do not touch its threads.
+    Expected: each of the two hours has its own trigger with STARTED and its own thread; no time was skipped with "the
+    last run is still working".
+13. Let the bot of step 11 listen to mentions, with your account on "Who may ask". Write `@anima-<name> say hello and
+    ask nothing` on an issue. Then write a second mention, and end the thread of that run in the client while the agent
+    works.
+    Expected: the first run ends by itself, and its final message is on the issue one time. The second run ends when
+    you end it, and it posts nothing.
 
 ## HT-352 — The bots of Code in the desktop and phone client (TH196, TH197)
 

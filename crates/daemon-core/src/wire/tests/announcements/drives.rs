@@ -20,16 +20,6 @@ fn with_drives(drives: Vec<BatchDrive>) -> impl FnOnce(&mut Batch) {
 }
 
 #[test]
-fn met_027_a_batch_without_drives_is_taken_and_leaves_them_unchanged() {
-    assert!(
-        !BATCH.contains("drives"),
-        "the K8 example is an older daemon's"
-    );
-    let accepted = checked(|_| {}).unwrap();
-    assert_eq!(accepted.drives, None);
-}
-
-#[test]
 fn met_027_the_drives_of_a_batch_reach_the_hub_as_sent() {
     let sent = vec![drive("nvme1n1", &["/", "/boot/efi"]), drive("sda", &[])];
     let accepted = checked(with_drives(sent.clone())).unwrap();

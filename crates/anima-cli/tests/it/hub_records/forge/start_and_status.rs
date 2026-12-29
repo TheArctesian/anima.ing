@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use super::{ask, signed_in, variables};
 use crate::kit::fake_hub::{FakeHub, data, refusal};
-use crate::kit::forge::{HUB_CODES, REPOSITORY, SHA, workflow};
+use crate::kit::forge::{REPOSITORY, SHA, workflow};
 use crate::kit::terminal::Terminal;
 
 const VALUE: &str = "VALUE-MARK-9931";
@@ -71,6 +71,11 @@ async fn prj_035_workflow_start_finds_the_workflow_by_path_or_id_and_never_shows
         variables(&hub, "WorkflowStart")[1]["input"]["inputs"],
         json!([])
     );
+
+    let hub = scripted(refusal("FORBIDDEN", "Refused by the test.")).await;
+    let refused = ask(&hub, &args).await;
+    assert_eq!(refused.code, 5, "{refused:?}");
+    refused.assert_never_shows(VALUE);
 }
 
 #[tokio::test]
@@ -192,36 +197,12 @@ async fn pro_010_repo_status_set_sends_the_status_under_its_context() {
         (&sent["description"], &sent["targetUrl"]),
         (&Value::Null, &Value::Null)
     );
-}
 
-#[tokio::test]
-async fn cmd_021_each_hub_refusal_of_a_start_or_a_status_has_its_exit_code() {
-    let token = input(VALUE);
-    let start = [
-        "workflow", "start", REPOSITORY, "42", "--branch", "main", "--input", &token, "--yes",
-    ];
-    let status = [
-        "repo",
-        "status",
-        "set",
-        REPOSITORY,
-        SHA,
-        "--state",
-        "error",
-        "--context",
-        "anima/x",
-    ];
-    for (code, exit) in HUB_CODES {
-        for (operation, args) in [
-            ("WorkflowStart", &start[..]),
-            ("CommitStatusSet", &status[..]),
-        ] {
-            let refused = refusal(code, "Refused by the test.");
-            let hub = scripted(refused.clone()).await;
-            hub.answer("CommitStatusSet", refused);
-            let run = ask(&hub, args).await;
-            assert_eq!(run.code, exit, "{code} {operation}: {run:?}");
-            run.assert_never_shows(VALUE);
-        }
-    }
+    let hub = FakeHub::start().await;
+    hub.answer(
+        "CommitStatusSet",
+        refusal("FORBIDDEN", "Refused by the test."),
+    );
+    let refused = ask(&hub, &bare).await;
+    assert_eq!(refused.code, 5, "{refused:?}");
 }

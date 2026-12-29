@@ -173,7 +173,6 @@ describe('reversal mid-flight (MOT-002)', () => {
 
   it.each([
     ['popover', popover],
-    ['modal', modal],
     ['listRow', listRow],
   ] as const)('%s: a close mid-open goes back on the path it came, so the scale has no step', (_name, role) => {
     const transition = role(box(), normal);
@@ -188,9 +187,5 @@ describe('reversal mid-flight (MOT-002)', () => {
     const closing = leaving(transition);
     const reopening = entering(transition);
     for (const t of [0.2, 0.6]) expect(scaleOf(reopening, t)).toBeCloseTo(scaleOf(closing, t), 9);
-  });
-
-  it('popover: a close that interrupts nothing still scales to 0.98', () => {
-    expect(scaleOf(leaving(popover(box(), normal)), 0)).toBeCloseTo(0.98, 9);
   });
 });

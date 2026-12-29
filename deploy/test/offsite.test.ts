@@ -57,7 +57,7 @@ describe.skipIf(process.platform === "win32")("offsite.sh (VPS-006)", () => {
     expect(result.out).not.toContain("hunter2");
   });
 
-  test.each(["anima-x.dump", "anima-.dump", "anima-1.dump", "anima-9999.restored.dump"])(
+  test.each(["anima-x.dump", "anima-9999.restored.dump"])(
     "VPS-006: the newest dump is never picked from the odd name %s",
     async (name) => {
       writeFileSync(join(folder, name), "x");

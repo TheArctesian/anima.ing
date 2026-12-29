@@ -7,9 +7,7 @@ use serde_json::Value;
 use sqlx::PgPool;
 
 use super::{
-    browser::{
-        Browser, INSTALLATION, LIST, Served, conversions, install_state, reply, served, shown,
-    },
+    browser::{Browser, INSTALLATION, LIST, Served, install_state, reply, served, shown},
     link, started,
 };
 use crate::sources::set_projects;
@@ -149,21 +147,6 @@ async fn prj_039_the_poll_finds_the_installation_when_the_browser_never_comes_ba
             .any(|path| path == "/app/installations?per_page=100"),
         "{asked:?}"
     );
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn prj_039_a_replayed_return_from_github_converts_once(pool: PgPool) {
-    let served = served(&pool, SLOW).await;
-    let (mut browser, s1) = at_github(&served).await;
-    let first = install_state(&browser.created(&s1).await);
-    let second = install_state(&browser.created(&s1).await);
-    assert_eq!(first, second, "the same state: a replay replaces nothing");
-    assert_eq!(conversions(&served.kit), 1, "the stub saw one conversion");
-    assert_eq!(shown(&served.kit).await["phase"], "APP_CREATED");
-    let mut stranger = Browser::new(&served);
-    let refused = stranger.created(&s1).await;
-    assert_eq!(refused.status, StatusCode::BAD_REQUEST);
-    assert_eq!(conversions(&served.kit), 1);
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]

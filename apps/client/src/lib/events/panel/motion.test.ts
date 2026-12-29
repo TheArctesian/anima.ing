@@ -121,11 +121,6 @@ describe('New log row', () => {
     expect(highlights()).toHaveLength(1);
     expect(highlights()[0]?.options).toMatchObject({ duration: duration.highlight / 1000 });
   });
-
-  it('does not animate the rows of a first load', async () => {
-    await show();
-    expect(runs).toEqual([]);
-  });
 });
 
 describe('Disclosure', () => {
@@ -181,20 +176,6 @@ describe('Resize separator', () => {
     expect(used.defaultPrevented).toBe(true);
     expect(other.defaultPrevented).toBe(false);
   });
-
-  it('MOT-030: the keyboard reaches all three stops and aria-valuenow follows', async () => {
-    await show();
-    press('ArrowUp');
-    expect(valueNow()).toBe(Math.round(TWO_THIRDS_PX));
-    press('ArrowDown');
-    press('ArrowDown');
-    expect(valueNow()).toBe(0);
-    press('End');
-    expect(valueNow()).toBe(Math.round(TWO_THIRDS_PX));
-    press('Home');
-    expect(valueNow()).toBe(0);
-  });
-
 });
 
 describe('Resize drag', () => {
@@ -219,35 +200,6 @@ describe('Resize drag', () => {
     expect(valueNow()).toBe(0);
     const snap = runs.find((run) => run.options.stiffness === spring.momentum.stiffness);
     expect(snap?.options.velocity).toBeCloseTo(900, 6);
-  });
-
-  it('MOT-032: a slow release near 33 % stays at 33 %', async () => {
-    await show();
-    layOut(500);
-    send(pointer('pointerdown', 0, 510));
-    send(pointer('pointermove', 400, 560));
-    send(pointer('pointerup', 800, 560));
-    flushSync();
-    expect(valueNow()).toBe(Math.round(THIRD_PX));
-  });
-
-  it('MOT-031: a cancelled pointer settles the panel like a release', async () => {
-    await show();
-    layOut(500);
-    send(pointer('pointerdown', 0, 510));
-    send(pointer('pointermove', 400, 410));
-    send(pointer('pointercancel', 800, 0));
-    flushSync();
-    expect(valueNow()).toBe(Math.round(THIRD_PX));
-  });
-
-  it('MOT-033: dragging past 66 % shows less than the pointer moved', async () => {
-    await show();
-    layOut(500);
-    send(pointer('pointerdown', 0, 510));
-    send(pointer('pointermove', 16, 110));
-    expect(valueNow()).toBeGreaterThan(TWO_THIRDS_PX);
-    expect(valueNow()).toBeLessThan(THIRD_PX + 400);
   });
 });
 

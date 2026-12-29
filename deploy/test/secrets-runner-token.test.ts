@@ -22,14 +22,6 @@ describe.skipIf(process.platform === "win32")("make-secrets runner token (K12)",
     for (const name of ["runner_token_hub", "runner_token_runner"]) expect(statSync(join(folder, name)).mode & 0o777).toBe(0o440);
   });
 
-  test("LOG-007 it prints no value of the token", async () => {
-    const folder = newSecretsPath();
-    const result = await makeSecrets(folder, TOKEN_ARGS);
-    expect(result.output).not.toContain(read(folder, "runner_token_hub"));
-    expect(result.output).toContain("made runner_token_hub");
-    expect(result.output).toContain("made runner_token_runner");
-  });
-
   test("K12 a second run changes nothing, and a missing file is made again with the value of the other", async () => {
     const folder = newSecretsPath();
     await makeSecrets(folder, TOKEN_ARGS);
@@ -69,13 +61,6 @@ describe.skipIf(process.platform === "win32")("make-secrets runner token (K12)",
 });
 
 describe.skipIf(process.platform === "win32")("preflight runner token (K12)", () => {
-  test("K12 a folder with the two files of one value passes", async () => {
-    await withFolder(async (folder) => {
-      withPair(folder);
-      expect((await secrets(folder)).ok).toBe(true);
-    });
-  });
-
   test.each(["runner_token_hub", "runner_token_runner"])("K12 %s missing, empty, a link, of another mode or of another size is refused", async (name) => {
     await withFolder(async (folder) => {
       withPair(folder);

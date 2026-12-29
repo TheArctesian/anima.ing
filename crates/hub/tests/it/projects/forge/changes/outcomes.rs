@@ -29,13 +29,14 @@ fn said() -> String {
 const UNKNOWN: &str =
     "GitHub did not answer. The change may have been made: look before you try again.";
 
-/// A status, its headers, the words, the code and the recorded outcome.
+/// A status, its headers, the words, the code, the recorded outcome and refusal.
 type Case<'a> = (
     u16,
     &'a [(&'static str, &'a str)],
     &'static str,
     &'static str,
     &'static str,
+    Option<&'static str>,
 );
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
@@ -46,13 +47,14 @@ async fn od_e14_each_answer_has_its_code_words_and_recorded_outcome(pool: PgPool
         ("x-ratelimit-remaining", "0"),
         ("x-ratelimit-reset", reset.as_str()),
     ];
-    let cases: [Case<'_>; 8] = [
+    let cases: [Case<'_>; 9] = [
         (
             401,
             &[],
             "GitHub refused the key. Connect the account again.",
             "CONFLICT",
             "refused",
+            Some("key_refused"),
         ),
         (
             403,
@@ -60,6 +62,7 @@ async fn od_e14_each_answer_has_its_code_words_and_recorded_outcome(pool: PgPool
             "The GitHub App is not permitted to do that. Check its permissions on GitHub.",
             "FORBIDDEN",
             "refused",
+            Some("not_permitted"),
         ),
         (
             403,
@@ -67,6 +70,7 @@ async fn od_e14_each_answer_has_its_code_words_and_recorded_outcome(pool: PgPool
             "GitHub limits requests until 12:15.",
             "UNAVAILABLE",
             "limited",
+            None,
         ),
         (
             404,
@@ -74,6 +78,15 @@ async fn od_e14_each_answer_has_its_code_words_and_recorded_outcome(pool: PgPool
             "GitHub has no such issue, or the App may not change it.",
             "NOT_FOUND",
             "refused",
+            Some("not_found"),
+        ),
+        (
+            405,
+            &[],
+            "GitHub refused the change. Nothing was changed.",
+            "UNAVAILABLE",
+            "refused",
+            Some("unexplained"),
         ),
         (
             410,
@@ -81,6 +94,7 @@ async fn od_e14_each_answer_has_its_code_words_and_recorded_outcome(pool: PgPool
             "Issues are off for this repository.",
             "CONFLICT",
             "refused",
+            Some("gone"),
         ),
         (
             422,
@@ -88,6 +102,7 @@ async fn od_e14_each_answer_has_its_code_words_and_recorded_outcome(pool: PgPool
             "GitHub refused a value of the change. Nothing was changed.",
             "VALIDATION",
             "refused",
+            Some("invalid"),
         ),
         (
             429,
@@ -95,10 +110,11 @@ async fn od_e14_each_answer_has_its_code_words_and_recorded_outcome(pool: PgPool
             "GitHub limits requests until 12:10.",
             "UNAVAILABLE",
             "limited",
+            None,
         ),
-        (500, &[], UNKNOWN, "UNAVAILABLE", "unknown"),
+        (500, &[], UNKNOWN, "UNAVAILABLE", "unknown", None),
     ];
-    for (n, (status, headers, words, code, outcome)) in cases.into_iter().enumerate() {
+    for (n, (status, headers, words, code, outcome, refusal)) in cases.into_iter().enumerate() {
         let path = format!("{BASE}/issues");
         (forge.kit.stub).reply_to("POST", &path, reply(status, headers, &said()));
         forge.clock.advance(2);
@@ -113,13 +129,21 @@ async fn od_e14_each_answer_has_its_code_words_and_recorded_outcome(pool: PgPool
         assert_eq!(entries.len(), n + 1, "one entry for each sent change");
         let change = &entries[n]["change"];
         assert_eq!(change["outcome"], outcome, "{status}");
+        assert_eq!(change["refusal"], json!(refusal), "{status}");
         assert_eq!(change["function"], "create_issue");
         assert_eq!(change["target"], "issue#new");
         assert!(!entries[n].to_string().contains(GITHUB_TEXT));
     }
-    assert_eq!(sent(&forge, "POST", "/issues").len(), 8, "each sent once");
+    assert_eq!(sent(&forge, "POST", "/issues").len(), 9, "each sent once");
     let severities: Vec<String> = events(&pool).await.into_iter().map(|e| e.0).collect();
-    assert_eq!(severities, vec!["warning".to_owned(); 8]);
+    assert_eq!(severities, vec!["warning".to_owned(); 9]);
+
+    let path = format!("{BASE}/issues/5/comments");
+    (forge.kit.stub).reply_to("POST", &path, reply(404, &[], &said()));
+    let comment = json!({ "number": 5, "body": "Seen it too." });
+    let response = forge.ask(super::COMMENT, comment).await;
+    let words = "GitHub has no such issue or pull request, or the App may not change it.";
+    assert_eq!(error(&response), (words.to_owned(), "NOT_FOUND".to_owned()));
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]

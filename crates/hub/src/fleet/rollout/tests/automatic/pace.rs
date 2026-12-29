@@ -1,7 +1,7 @@
 //! ROL-047: an automatic rollout waits 1 hour after its first step is good, then 10 minutes after
-//! each other good step. `progress::rol_047_...` proves the rule on a rollout that a test builds;
-//! this test proves it through the store: the rollout that the hub starts is kept as automatic and
-//! read back with the automatic pace, and each wait counts from the time that a pass kept.
+//! each other good step. This test proves it through the store: the rollout that the hub starts is
+//! kept as automatic and read back with the automatic pace, and each wait counts from the time that
+//! a pass kept.
 
 use chrono::{DateTime, TimeDelta, Utc};
 use sqlx::PgPool;

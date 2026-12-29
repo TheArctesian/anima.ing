@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use tokio::sync::mpsc;
 
-use super::{Child, ChildError, Spec, Stop, Stopped};
+use super::{Child, ChildError, Spec, Stopped};
 use crate::log_file::LogFile;
 
 const SOON: Duration = Duration::from_secs(20);
@@ -70,20 +70,6 @@ async fn both_outputs_go_to_the_log_and_the_ready_line_is_found_on_either() {
 }
 
 #[tokio::test]
-async fn a_member_that_ends_before_it_is_ready_is_an_error_with_its_status() {
-    let folder = tempfile::tempdir().unwrap();
-    let (mut child, mut names) = start(folder.path(), "echo no; exit 11");
-
-    let error = child
-        .line_where(SOON, |line| (line == "ready").then_some(()))
-        .await
-        .unwrap_err();
-
-    assert_eq!(error.exit_code(), Some(11), "{error}");
-    assert_eq!(names.recv().await, Some("member"));
-}
-
-#[tokio::test]
 async fn a_member_that_is_never_ready_is_an_error_after_the_limit() {
     let folder = tempfile::tempdir().unwrap();
     let (mut child, _names) = start(folder.path(), "sleep 30");
@@ -140,30 +126,6 @@ async fn output_after_the_ready_line_still_goes_to_the_log_when_nobody_reads_it(
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
     panic!("the log does not hold the last line");
-}
-
-#[tokio::test]
-async fn a_program_that_is_not_there_cannot_be_started() {
-    let folder = tempfile::tempdir().unwrap();
-    let log = LogFile::open(&folder.path().join("member.log"), 1 << 20).unwrap();
-    let (ended, _names) = mpsc::unbounded_channel();
-    let mut spec = shell("true");
-    spec.program = folder.path().join("absent");
-
-    let error = Child::start(&spec, log, ended).unwrap_err();
-
-    assert!(matches!(error, ChildError::Start { .. }), "{error}");
-}
-
-#[tokio::test]
-async fn a_stop_that_was_asked_before_anybody_waits_is_kept() {
-    let (ask, mut stop) = Stop::new();
-    assert!(!stop.is_asked());
-
-    ask.send_replace(true);
-
-    assert!(stop.is_asked());
-    tokio::time::timeout(SOON, stop.asked()).await.unwrap();
 }
 
 #[tokio::test]

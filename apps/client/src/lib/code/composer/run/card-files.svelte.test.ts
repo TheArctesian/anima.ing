@@ -74,20 +74,6 @@ describe('the files of the composer card', () => {
     expect(sent[0]?.attachments.map((attachment) => attachment.remote)).toEqual(['f1', 'f2']);
     expect(card.attachments).toEqual([]);
   });
-
-  it('shows the words of a file that did not go, and sends only when it is removed', async () => {
-    const { engine, going } = engineOf();
-    const card = new CardState(() => engine, undefined, '⌘');
-    card.add([text('big.txt')]);
-    await settle();
-    going[0]?.end({ state: 'failed', words: 'big.txt is too large: the limit is 50 MiB.' });
-    await settle();
-    expect(card.attachments[0]?.state).toEqual({ state: 'failed', words: 'big.txt is too large: the limit is 50 MiB.' });
-    expect(card.face.disabled).toBe(true);
-    card.remove(card.attachments[0]?.id ?? '');
-    expect(card.attachments).toEqual([]);
-  });
-
 });
 
 describe('the files that leave the composer card', () => {
@@ -206,7 +192,9 @@ describe('the files that the runner holds for the composer card', () => {
     going[0]?.end({ state: 'failed', words: said });
     await settle();
     expect(card.problem).toBe(said);
+    expect(card.face).toMatchObject({ disabled: true, tip: 'Remove the attachment that failed, then send.' });
     card.remove(card.attachments[0]?.id ?? '');
+    expect(card.attachments).toEqual([]);
     expect(card.problem).toBeNull();
   });
 

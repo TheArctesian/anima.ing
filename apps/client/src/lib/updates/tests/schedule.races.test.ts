@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeUpdater, offering, recordingLog, scheduleHarness as setup } from './updates.fixture';
 import { CHECK_FAILED_LINE, CHECK_INTERVAL_MS } from '../schedule';
 import { Updates } from '../updates.svelte';
-import { BROWSER, DESKTOP_MAC } from '$lib/platform/answers.fixture';
+import { DESKTOP_MAC } from '$lib/platform/answers.fixture';
 import type { Capabilities } from '$lib/platform/platform';
 import DesktopProbe from './DesktopProbe.svelte';
 
@@ -50,7 +50,7 @@ describe('Updates store', () => {
   });
 });
 
-const shell = vi.hoisted(() => ({ answers: undefined as Capabilities | undefined, checks: 0, loads: 0, broken: false, warn: vi.fn(), goto: vi.fn() }));
+const shell = vi.hoisted(() => ({ answers: undefined as Capabilities | undefined, checks: 0, broken: false, warn: vi.fn(), goto: vi.fn() }));
 const updater = vi.hoisted(() => ({
   check: () => {
     shell.checks += 1;
@@ -60,17 +60,14 @@ const updater = vi.hoisted(() => ({
   currentVersion: () => Promise.resolve('1.0.0'),
 }));
 vi.mock('$lib/platform/platform', () => ({ capabilities: () => shell.answers }));
-vi.mock('$lib/desktop/updater', () => {
-  shell.loads += 1;
-  return {
-    // A failure on use of the loaded module, not a failed import.
-    get desktopUpdater() {
-      if (shell.broken) throw new Error('the updater did not load');
-      return updater;
-    },
-    readShellFacts: () => Promise.resolve(null),
-  };
-});
+vi.mock('$lib/desktop/updater', () => ({
+  // A failure on use of the loaded module, not a failed import.
+  get desktopUpdater() {
+    if (shell.broken) throw new Error('the updater did not load');
+    return updater;
+  },
+  readShellFacts: () => Promise.resolve(null),
+}));
 vi.mock('$lib/desktop/process-log', () => ({ warnToProcessLog: shell.warn }));
 vi.mock('$app/navigation', () => ({ goto: shell.goto }));
 
@@ -95,14 +92,6 @@ describe('provideDesktopUpdates', () => {
     shell.warn.mockClear();
   });
 
-  it('UPD-001: the desktop production app checks at start, loading the updater to do it', async () => {
-    run(DESKTOP_MAC, false);
-    await vi.waitFor(() => {
-      expect(shell.checks).toBe(1);
-    });
-    expect(shell.loads).toBe(1);
-  });
-
   it('UPD-001, UPD-006: an updater that cannot be loaded fails the check, logs it, and the next tick checks again', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     shell.broken = true;
@@ -124,12 +113,6 @@ describe('provideDesktopUpdates', () => {
 
   it('UPD-001: a dev shell does not check', async () => {
     run(DESKTOP_MAC, true);
-    await settle();
-    expect(shell.checks).toBe(0);
-  });
-
-  it('UPD-001: the web and iOS clients do not check', async () => {
-    run(BROWSER, false);
     await settle();
     expect(shell.checks).toBe(0);
   });

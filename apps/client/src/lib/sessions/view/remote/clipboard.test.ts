@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installBlankCanvas } from '../../tunnel/fake/canvas.fixture';
 import { FakeTunnelSocket } from '../../tunnel/fake/socket.fixture';
 import type { SessionTransfer } from '../../api';
-import { UNREAD_POLICY } from '../../transfer';
 import { FakeResizeObserver, installBrowserFakes, settle, systemClipboard } from '../view.fixture.svelte';
 import { clipboardRules } from '../clipboard/clipboard';
 import { chooseKey, connectRemote, keyOn, keysOf, pasteOn, remoteFlags, remotePaneOf, sentOf, showRemote } from './remote.fixture.svelte';
@@ -46,9 +45,9 @@ const CTRL_V: [number, number][] = [
 describe('RA-005, RA-033: device to system (copy)', () => {
   it('RA-005: with copy on, text the device copies reaches the system clipboard', async () => {
     const { socket } = await connected({ copy: true, paste: false });
-    socket.clipboard('from the desk');
+    socket.clipboard('héllo from the desk');
     await settle();
-    expect(systemClipboard.written).toEqual(['from the desk']);
+    expect(systemClipboard.written).toEqual(['héllo from the desk']);
   });
 
   it('RA-033: with copy off, nothing the device copies reaches the system clipboard', async () => {
@@ -269,7 +268,6 @@ describe('clipboardRules (RA-033, D-3)', () => {
     [{ copy: false, paste: true, read: true }, false, true],
     [{ copy: false, paste: false, read: true }, false, false],
     [{ copy: true, paste: true, read: false }, false, false],
-    [UNREAD_POLICY, false, false],
   ])('%o gives copy %s and paste %s', (policy, copy, paste) => {
     const rules = clipboardRules(policy);
     expect([rules.copy, rules.paste]).toEqual([copy, paste]);

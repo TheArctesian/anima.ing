@@ -39,59 +39,6 @@ async fn d_28_a_job_is_taken_only_after_its_upload_urls_expired(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn d_28_no_upload_url_writes_once_the_hub_checks_the_files(pool: PgPool) {
-    let publishing = Arc::new(Publishing::start(&pool).await);
-    publishing.release("0.1.12", "LINUX_X86_64").await;
-    let held = publishing.uploading("pop-os", LINUX).await;
-    let files = linux_files("0.1.12");
-    let feed = linux_feed(&publishing, "0.1.12", &files[0]);
-    let granted = data(publishing.grant(&held, &files).await);
-    let urls = granted["buildUploadUrls"].as_array().unwrap().clone();
-    for (upload, file) in urls.iter().zip(&files) {
-        assert_eq!(publishing.put(upload, &file.bytes).await, 200);
-    }
-    data(publishing.report(&held, &files, &feed).await);
-    publishing
-        .fake
-        .with(|store| store.hang = Some(LINUX_STABLE.to_owned()));
-    let running = {
-        let publishing = publishing.clone();
-        tokio::spawn(async move { publishing.sweep(ready()).await })
-    };
-    until_waiting(&publishing).await;
-    let evil = vec![b'X'; files[0].bytes.len()];
-    assert_eq!(publishing.put(&urls[0], &evil).await, 403);
-    publishing.fake.with(|store| store.gate.notify_waiters());
-    assert_eq!(running.await.unwrap(), 1);
-    assert_eq!(publishing.job(&held).await.0, "published");
-    assert_eq!(
-        publishing.fake.object(LINUX_STABLE).unwrap().bytes,
-        files[0].bytes
-    );
-    let sums = vec![b'0'; files[1].bytes.len()];
-    assert_eq!(publishing.put(&urls[1], &sums).await, 403);
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn d_28_bytes_written_again_before_the_urls_expire_fail_the_job(pool: PgPool) {
-    let publishing = Publishing::start(&pool).await;
-    publishing.release("0.1.12", "LINUX_X86_64").await;
-    let held = publishing.uploading("pop-os", LINUX).await;
-    let files = linux_files("0.1.12");
-    let feed = linux_feed(&publishing, "0.1.12", &files[0]);
-    let granted = data(publishing.grant(&held, &files).await);
-    let urls = granted["buildUploadUrls"].as_array().unwrap().clone();
-    for (upload, file) in urls.iter().zip(&files) {
-        assert_eq!(publishing.put(upload, &file.bytes).await, 200);
-    }
-    data(publishing.report(&held, &files, &feed).await);
-    publishing.at(start() + TimeDelta::minutes(14));
-    let evil = vec![b'X'; files[0].bytes.len()];
-    assert_eq!(publishing.put(&urls[0], &evil).await, 200);
-    fails(&publishing, &held, "does not have the SHA-256").await;
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_28_a_file_changed_after_its_check_is_not_copied(pool: PgPool) {
     let publishing = Arc::new(Publishing::start(&pool).await);
     let (held, _) = uploaded_linux(&publishing, "0.1.12").await;

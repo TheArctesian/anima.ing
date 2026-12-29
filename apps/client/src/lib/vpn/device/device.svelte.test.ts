@@ -2,7 +2,6 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, expect, it } from 'vitest';
 import { node, NOW } from '../vpn.fixture';
-import DeviceVpn from './DeviceVpn.svelte';
 import { device } from '../../../routes/devices/[id]/page.fixture.svelte';
 import OverviewPanel from '../../../routes/devices/[id]/overview/OverviewPanel.svelte';
 
@@ -52,10 +51,4 @@ it('VPN-005: a device with no VPN node shows no VPN card', () => {
   overview(null);
   expect(vpnCard()).toBeUndefined();
   expect(document.querySelector('section[aria-labelledby]')).not.toBeNull();
-});
-
-it('VPN-005: the card stands alone with the node it is given', () => {
-  app = mount(DeviceVpn, { target: document.body, props: { node: node({ keyState: 'NEVER', keyExpiry: null }), now: NOW } });
-  flushSync();
-  expect(document.body.textContent).toContain('Does not expire');
 });

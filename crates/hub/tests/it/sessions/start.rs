@@ -180,14 +180,21 @@ async fn gw_012_start_session_refuses_a_display_out_of_bounds(pool: PgPool) {
     }
     nothing_written(&pool).await;
 
-    let schema = schema_at(&pool, now(), &Live::default());
-    for display in [
-        json!({ "widthPx": 1, "heightPx": 1, "dpi": 48 }),
-        json!({ "widthPx": 8192, "heightPx": 8192, "dpi": 480 }),
-        json!({ "widthPx": 1280, "heightPx": 800, "dpi": null }),
+    let live = Live::default();
+    let schema = schema_at(&pool, now(), &live);
+    for (display, dpi) in [
+        (json!({ "widthPx": 1, "heightPx": 1, "dpi": 48 }), 48),
+        (
+            json!({ "widthPx": 8192, "heightPx": 8192, "dpi": 480 }),
+            480,
+        ),
+        (json!({ "widthPx": 1280, "heightPx": 800, "dpi": null }), 96),
     ] {
         let response = schema.execute(start_request(PVE_01, &display)).await;
         assert!(response.errors.is_empty(), "{:?}", response.errors);
+        let ticket = response.data.into_json().unwrap()["startSession"].clone();
+        let redeemed = redeem(&live, &ticket, now()).unwrap();
+        assert_eq!(redeemed.ticket.display.dpi, dpi, "{display}");
     }
 }
 
@@ -215,22 +222,6 @@ async fn r_032_e_6_a_time_zone_that_is_not_a_short_zone_name_starts_without_one(
         let redeemed = redeem(&live, &ticket, now()).unwrap();
         assert_eq!(redeemed.ticket.timezone.as_deref(), held, "{zone}");
     }
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
-async fn gw_012_a_null_dpi_means_96(pool: PgPool) {
-    let live = Live::default();
-    let schema = schema_at(&pool, now(), &live);
-    ready(&pool, &[PVE_01]).await;
-    let display = json!({ "widthPx": 1280, "heightPx": 800, "dpi": null });
-    let response = schema.execute(start_request(PVE_01, &display)).await;
-    assert!(response.errors.is_empty(), "{:?}", response.errors);
-    let ticket = response.data.into_json().unwrap()["startSession"].clone();
-    let redeemed = redeem(&live, &ticket, now()).unwrap();
-    assert_eq!(redeemed.ticket.display.dpi, 96);
 }
 
 #[sqlx::test(

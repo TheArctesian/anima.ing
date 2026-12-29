@@ -23,7 +23,7 @@ const SITE_HOST = /^site-([a-z0-9-]{1,32})$/;
 const ROUTER_TAG = 'tag:router';
 /** VP-12: `renew` refuses a node whose key expired longer ago than this. */
 export const RENEW_GRACE_MS = 30 * 24 * 60 * 60 * 1000;
-export const RENEW_TOO_LATE = 'the key expired more than 30 days ago; enrol the computer again';
+const RENEW_TOO_LATE = 'the key expired more than 30 days ago; enrol the computer again';
 
 export const LIST_STEPS: readonly Step[] = [
   ['nodes', 'list', JSON_OUTPUT],

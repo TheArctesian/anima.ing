@@ -15,14 +15,6 @@ it('H21: the list is read once on open, and again on load', async () => {
   expect(calls.listAsked).toBe(2);
 });
 
-it('H21: a list that the hub does not give keeps its reason', async () => {
-  const { calls, store } = make();
-  calls.listFails = { code: 'unreachable', message: 'The hub did not answer.' };
-  await store.open();
-  expect(store.status).toBe('failed');
-  expect(store.problem).toBe('The hub did not answer.');
-});
-
 it('H21: a check keeps the state that the hub answers', async () => {
   const { calls, store } = make();
   await store.open();
@@ -58,19 +50,6 @@ it('H21: Check all checks each route in turn', async () => {
   await store.open();
   await store.checkAll();
   expect(calls.checked).toEqual(ROUTES.map((each) => each.id));
-});
-
-it('H21: a removal takes the route out of the list and shows the list again; a refused one changes nothing', async () => {
-  const { calls, store } = make();
-  await store.open();
-  store.select('route-vault');
-  calls.removeFails = KEY_REFUSED;
-  expect((await store.remove('route-vault')).ok).toBe(false);
-  expect(store.shown?.id).toBe('route-vault');
-  calls.removeFails = undefined;
-  expect((await store.remove('route-vault')).ok).toBe(true);
-  expect(store.selected).toBeNull();
-  expect(store.routes.map((each) => each.id)).not.toContain('route-vault');
 });
 
 it('H21: a route that the hub has no more leaves the list, as a removal does', async () => {

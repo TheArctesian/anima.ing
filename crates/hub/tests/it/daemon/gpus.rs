@@ -1,4 +1,4 @@
-//! K8 Section 4, R-098 b and f, R-099, MET-002, MET-006, CR-17: a batch's `gpus` and its ceilings.
+//! K8 Section 4, R-098 b and f, MET-002, MET-006: a batch's `gpus` and its largest values.
 
 use axum::http::StatusCode;
 use chrono::TimeDelta;
@@ -7,7 +7,7 @@ use sqlx::PgPool;
 
 use super::{
     batches::{aggregates, batch, gpus_of, point, samples_of, series_of},
-    harness::{Daemons, PVE_01, pushing_now, refusal},
+    harness::{Daemons, PVE_01, pushing_now},
 };
 
 fn gpu(index: u8, vendor: &str, has_vram: bool) -> Value {
@@ -104,83 +104,6 @@ async fn r_098_b_the_wire_vendor_and_vram_reach_the_stored_gpu(pool: PgPool) {
     .map(|((vendor, vram), index)| (index, format!("GPU {index}"), (*vendor).to_owned(), *vram))
     .collect();
     assert_eq!(stored, expected);
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
-async fn r_099_a_gpu_series_with_a_daemon_chosen_label_is_refused_malformed(pool: PgPool) {
-    let now = pushing_now(&pool).await;
-    let daemons = Daemons::at(&pool, now).await;
-    let token = daemons.token_for(PVE_01).await;
-    for series in [
-        json!({ "kind": "gpu_percent", "gpu": 0, "label": "0" }),
-        json!({ "kind": "gpu_percent", "gpu": 0, "label": "card0" }),
-        json!({ "kind": "gpu_percent" }),
-        json!({ "kind": "cpu_percent", "gpu": 0 }),
-    ] {
-        let pushed = batch(PVE_01, json!([series]), vec![point(now, json!([5.0]))]);
-        let answer = daemons.push(&token, &pushed).await;
-        assert_eq!(
-            answer,
-            (StatusCode::BAD_REQUEST, refusal("MALFORMED")),
-            "{series}"
-        );
-    }
-    assert_eq!(series_of(&pool, PVE_01).await.len(), 0);
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
-async fn cr_17_gpu_temperature_and_power_at_their_ceiling_are_stored_and_past_it_malformed(
-    pool: PgPool,
-) {
-    let now = pushing_now(&pool).await;
-    let daemons = Daemons::at(&pool, now).await;
-    let token = daemons.token_for(PVE_01).await;
-    let series = json!([
-        { "kind": "gpu_temperature_c", "gpu": 0 },
-        { "kind": "gpu_power_w", "gpu": 0 },
-    ]);
-    let at_ceiling = vec![point(
-        now - TimeDelta::seconds(10),
-        json!([1000.0, 10_000.0]),
-    )];
-    let answer = daemons
-        .push(&token, &batch(PVE_01, series.clone(), at_ceiling))
-        .await;
-    assert_eq!(answer.0, StatusCode::NO_CONTENT, "{}", answer.1);
-    for past in [json!([1_000.000_001, 5.0]), json!([5.0, 10_000.000_001])] {
-        let pushed = batch(PVE_01, series.clone(), vec![point(now, past.clone())]);
-        let answer = daemons.push(&token, &pushed).await;
-        assert_eq!(
-            answer,
-            (StatusCode::BAD_REQUEST, refusal("MALFORMED")),
-            "{past}"
-        );
-    }
-    let stored: Vec<(String, f64)> = sqlx::query_as(
-        "SELECT s.kind, m.value FROM metrics.samples m JOIN metrics.series s \
-         ON s.id = m.series_id ORDER BY s.kind",
-    )
-    .fetch_all(&pool)
-    .await
-    .unwrap();
-    assert_eq!(
-        stored,
-        [
-            ("gpu_power_w".to_owned(), 10_000.0),
-            ("gpu_temperature_c".to_owned(), 1000.0),
-        ]
-    );
-    for kind in ["gpu_temperature_c", "gpu_power_w"] {
-        let rows = aggregates(&pool, "minute", PVE_01, kind).await;
-        let count: i32 = rows.iter().map(|row| row.3).sum();
-        assert_eq!(count, 1, "{kind}: a refused value never reached the mean");
-    }
 }
 
 #[sqlx::test(

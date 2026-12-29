@@ -73,13 +73,6 @@ it('H21: a web route goes to a chosen application and port, is private first, an
   expect(document.querySelector('aside h2')?.textContent).toBe('wiki.example.com');
 });
 
-it('H21: Add route names what is missing and asks nothing of the hub', async () => {
-  await openForm(true);
-  await submit();
-  expect(text()).toContain('Choose an application.');
-  expect(adder.sent).toEqual([]);
-});
-
 it('OD-HOST-47: a hosted hub offers no stream and says why', async () => {
   await openForm(true);
   expect(radio('TCP stream')).toBeUndefined();

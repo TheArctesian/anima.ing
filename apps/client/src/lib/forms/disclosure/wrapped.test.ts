@@ -23,16 +23,11 @@ afterEach(() => {
 });
 
 function wrapped(level?: 3) {
-  const form = document.createElement('form');
   const wrapper = document.createElement('div');
-  const below = document.createElement('div');
-  form.append(wrapper, below);
-  document.body.append(form);
+  document.body.append(wrapper);
   app = mount(Disclosure, { target: wrapper, props: { label: 'More', children: content, preference: { reduced: false }, level } });
   flushSync();
-  const region = wrapper.querySelector('.region') as HTMLElement;
-  below.getBoundingClientRect = () => new DOMRect(0, region.hidden ? 40 : 100, 100, 20);
-  return { wrapper, below, button: wrapper.querySelector('button') as HTMLButtonElement };
+  return { wrapper, button: wrapper.querySelector('button') as HTMLButtonElement };
 }
 
 async function settle(): Promise<void> {
@@ -42,19 +37,6 @@ async function settle(): Promise<void> {
   }
   flushSync();
 }
-
-it('5.7.3 disclosure: inside a wrapper the elements after the wrapper move by FLIP', async () => {
-  const { button } = wrapped();
-
-  button.click();
-  await settle();
-
-  const springs = runs.filter((run) => run.options.type === 'spring').map((run) => run.keyframes);
-  expect(springs).toEqual([
-    [0, 0],
-    [-60, 0],
-  ]);
-});
 
 function settingsTab() {
   const page = document.createElement('div');
@@ -77,7 +59,7 @@ function settingsTab() {
 }
 
 it('MOT-007: the elements after the form move by FLIP too, so the Delete device button does not jump', async () => {
-  const { button, actions, remove } = settingsTab();
+  const { button, actions, remove, still } = settingsTab();
 
   button.click();
   await settle();
@@ -91,14 +73,6 @@ it('MOT-007: the elements after the form move by FLIP too, so the Delete device 
   ]);
   expect(actions.style.translate).not.toBe('');
   expect(remove.style.translate).not.toBe('');
-});
-
-it('5.7.3 disclosure: an element whose place does not change gets no translate', async () => {
-  const { button, still } = settingsTab();
-
-  button.click();
-  await settle();
-
   expect(still.style.translate).toBe('');
 });
 

@@ -60,14 +60,8 @@ pub fn decode_args(bytes: &[u8]) -> Instruction {
     decoded.remove(0)
 }
 
-/// Every fixture with its number of names after the version.
-pub fn all_fixtures() -> [(Instruction, usize); 4] {
-    [
-        (decode_args(ARGS_1_5_5), 38),
-        (decode_args(ARGS_1_6_0), 42),
-        (decode_args(AGENT_ARGS_1_5_5), 39),
-        (decode_args(AGENT_ARGS_1_6_0), 43),
-    ]
+pub fn all_fixtures() -> [Instruction; 4] {
+    [ARGS_1_5_5, ARGS_1_6_0, AGENT_ARGS_1_5_5, AGENT_ARGS_1_6_0].map(decode_args)
 }
 
 pub fn values_of(pairs: &[(&str, &str)]) -> ArgValues {
@@ -100,13 +94,4 @@ pub fn connect_of(reply: &[Instruction]) -> &Instruction {
     let connect = reply.last().expect("reply is not empty");
     assert_eq!(connect.opcode, "connect");
     connect
-}
-
-pub fn value_for<'a>(args: &Instruction, connect: &'a Instruction, name: &str) -> &'a str {
-    let at = args
-        .args
-        .iter()
-        .position(|n| n == name)
-        .expect("name in args");
-    &connect.args[at]
 }

@@ -27,7 +27,6 @@ pub struct Setup {
     pub privacy: &'static str,
     /// The OIDs it knows, with their encoded values.
     pub values: Vec<(Vec<u32>, Vec<u8>)>,
-    pub silent: bool,
     /// Before each answer, a datagram from another port that would fail the probe if read.
     pub stray_first: bool,
     /// It flips a byte of the digest of each authenticated answer.
@@ -51,7 +50,6 @@ impl Setup {
                     ber::integer(0x43, 12_345).to_vec(),
                 ),
             ],
-            silent: false,
             stray_first: false,
             tamper: false,
         }
@@ -75,9 +73,6 @@ pub async fn spawn(setup: Setup) -> Agent {
         let mut buffer = vec![0_u8; 65_535];
         while let Ok((length, from)) = socket.recv_from(&mut buffer).await {
             requests.fetch_add(1, Ordering::SeqCst);
-            if setup.silent {
-                continue;
-            }
             let Some(reply) = answer(&setup, &buffer[..length]) else {
                 continue;
             };

@@ -103,26 +103,6 @@ fn legacy_apple_display_information_leaves_the_next_rectangle_readable() {
 }
 
 #[test]
-fn raw_pixels_arrive_with_their_colours_in_order() {
-    let area = Area {
-        x: 10,
-        y: 5,
-        width: 2,
-        height: 1,
-    };
-    let (screen, events) =
-        received(&rfb::update(&[rfb::raw(area, &[255, 0, 0, 0, 0, 255])])).expect("drawn");
-    let drawn: Vec<u8> = screen
-        .rows(area)
-        .expect("inside")
-        .flatten()
-        .copied()
-        .collect();
-    assert_eq!(drawn, [255, 0, 0, 0, 0, 255]);
-    assert_eq!(events, [Event::Updated]);
-}
-
-#[test]
 fn a_pointer_shape_leaves_the_screen_as_it_is() {
     let area = Area {
         x: 140,

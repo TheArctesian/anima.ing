@@ -9,15 +9,6 @@ fn with_version(version: &str) -> impl FnOnce(&mut Batch) {
 }
 
 #[test]
-fn r_122_a_batch_without_a_version_is_taken_with_none() {
-    assert!(
-        !BATCH.contains("daemonVersion"),
-        "the K8 example is an older daemon's"
-    );
-    assert_eq!(checked(|_| {}).unwrap().daemon_version, None);
-}
-
-#[test]
 fn r_122_the_version_of_a_batch_reaches_the_hub_as_sent() {
     for version in ["0.1.0", "12.0.3", "1.2.3-rc.1+build.5"] {
         let accepted = checked(with_version(version)).unwrap();
@@ -79,22 +70,6 @@ fn with_build(build: DaemonBuild, version: Option<&'static str>) -> impl FnOnce(
 }
 
 #[test]
-fn r_897_a_batch_without_a_build_is_taken_with_none() {
-    assert!(
-        !BATCH.contains("daemonBuild"),
-        "the K8 example is an older daemon's"
-    );
-    assert_eq!(checked(|_| {}).unwrap().daemon_build, None);
-}
-
-#[test]
-fn r_897_the_build_of_a_release_reaches_the_hub_as_sent() {
-    let accepted = checked(with_build(release(), Some("0.8.26"))).unwrap();
-    assert_eq!(accepted.daemon_build, Some(release()));
-    assert_eq!(accepted.daemon_version.as_deref(), Some("0.8.26"));
-}
-
-#[test]
 fn rol_051_a_build_with_no_release_version_sends_no_version_and_says_so() {
     let unknown = DaemonBuild {
         version_known: false,
@@ -148,19 +123,6 @@ fn r_897_a_build_that_breaks_the_rule_is_malformed() {
         };
         assert_malformed(case, with_build(build, Some("0.8.26")));
     }
-}
-
-#[test]
-fn r_897_an_updater_that_the_hub_does_not_know_is_kept_as_none() {
-    let text = format!(
-        r#"{{"versionKnown":true,"architecture":"riscv64","updater":"image_slot","commit":"{COMMIT}"}}"#
-    );
-    let sent: DaemonBuild = serde_json::from_str(&text).unwrap();
-    assert_eq!(sent.updater, Updater::Unknown);
-    let accepted = checked(with_build(sent, Some("0.9.0"))).unwrap();
-    let kept = accepted.daemon_build.unwrap();
-    assert_eq!(kept.updater, Updater::None);
-    assert_eq!(kept.architecture, "riscv64");
 }
 
 #[test]

@@ -42,7 +42,7 @@ changes one must fail there.
 
 | Fault | Answer in the link | Test |
 | --- | --- | --- |
-| A client registers with the server only at its first use. After a server restart, a running client is unknown and gets no answer. | The device link's keepalive registers again. | `devicelink`: `TestLNK009ARunningDeviceLinkReachesTheHubAgainAfterAHubRestart` |
+| A client registers with the server only at its first use. After a server restart, a running client is unknown and gets no answer. | The device link's keepalive registers again. | `devicelink`: `TestHMD047ARunningDeviceLinkIsSeenByItsHubAndAgainAfterAHubRestart` |
 | A link that is idle for 150 s or more stalls for 1 to 5 s at the next request. | The 15 s keepalive. | `devicelink`: `TestLNK009AnIdleLinkDoesNotStall` (5 minutes; runs only with `ANIMA_LINK_SLOW_TESTS=1`) |
 | A server that starts on a relay that refuses its key gives no error. | The hub sends a message to itself through the relay at start. | `tunnel`: `TestLNK007ARelayThatRefusesTheHubIsAnErrorAtStart` |
 | `DisconnectClient` leaves the client's streams open with no traffic. | The hub link closes the streams first. | `hublink`: `TestLNK004RevocationEndsTheOpenSessionOfThatDeviceOnly` |

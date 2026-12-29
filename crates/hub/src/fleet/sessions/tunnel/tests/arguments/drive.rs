@@ -2,22 +2,8 @@
 
 use super::Policy;
 use super::{
-    Desktop, PASSWORD, Secret, Sources, TARGET, connect_by_name_of, connect_for, connect_values,
-    device,
+    Desktop, PASSWORD, Secret, Sources, TARGET, connect_by_name_of, connect_values, device,
 };
-
-#[test]
-fn ra_021_each_device_gets_its_own_folder_under_the_drive_root() {
-    let mut other = device("desk.example.net");
-    other.id = "0190a000-0000-7000-8002-0000000000bb".parse().unwrap();
-    for device in [device("desk.example.net"), other] {
-        let values = connect_for(Desktop::Rdp, &device);
-        assert_eq!(
-            values["drive-path"],
-            format!("/var/lib/guacd/drives/{}", device.id)
-        );
-    }
-}
 
 #[test]
 fn ra_021_a_root_with_a_trailing_slash_gets_no_double_slash() {

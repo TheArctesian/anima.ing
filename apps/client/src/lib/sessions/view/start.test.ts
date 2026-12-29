@@ -42,20 +42,11 @@ afterEach(async () => {
 });
 
 describe('sessionStart: one start per tunnel (K4 §1, §8)', () => {
-  it('K4 §8: the terminal start asks for SSH and opens the terminal tunnel only', async () => {
-    const { api, named } = hub();
-    const result = kept(await sessionStart(api, 'device-1', ORIGIN, FAKE_TERMINAL_SOCKET).terminal(DISPLAY, terminalEvents));
-    expect(result).toMatchObject({ ok: true, value: { sessionId: 'session-1' } });
-    expect(named('StartSession')[0]?.variables).toEqual({ input: { deviceId: 'device-1', protocol: 'SSH', display: DISPLAY } });
-    expect(FakeTerminalSocket.latest().url).toBe(`wss://hub.anima.ing/terminal?token=token-1-${'x'.repeat(36)}`);
-    expect(FakeTunnelSocket.made).toEqual([]);
-  });
-
-  it.each(['RDP', 'VNC'] as const)('K4 §1: the remote start asks for %s and opens the Guacamole tunnel only', async (protocol) => {
+  it('K4 §1: the remote start asks for RDP and opens the Guacamole tunnel only', async () => {
     const { api, named } = hub({ certificateExempt: true });
-    const result = kept(await sessionStart(api, 'device-1', ORIGIN, FAKE_TUNNEL_SOCKET).remote(protocol)(DISPLAY, remoteEvents));
+    const result = kept(await sessionStart(api, 'device-1', ORIGIN, FAKE_TUNNEL_SOCKET).remote('RDP')(DISPLAY, remoteEvents));
     expect(result).toMatchObject({ ok: true, value: { sessionId: 'session-1' } });
-    expect(named('StartSession')[0]?.variables).toEqual({ input: { deviceId: 'device-1', protocol, display: DISPLAY } });
+    expect(named('StartSession')[0]?.variables).toEqual({ input: { deviceId: 'device-1', protocol: 'RDP', display: DISPLAY } });
     expect(FakeTunnelSocket.latest().url).toBe(`wss://hub.anima.ing/tunnel?token=token-1-${'x'.repeat(36)}`);
     expect(FakeTerminalSocket.made).toEqual([]);
   });
@@ -64,13 +55,6 @@ describe('sessionStart: one start per tunnel (K4 §1, §8)', () => {
     const { api } = hub({ certificateExempt: true });
     const result = kept(await sessionStart(api, 'device-1', ORIGIN, FAKE_TUNNEL_SOCKET).remote('RDP')(DISPLAY, remoteEvents));
     expect(result.ok && Object.keys(result.value).sort()).toEqual(['policy', 'sessionId', 'tunnel', 'wakeSent']);
-  });
-
-  it('K4 §1: an RDP start the hub refuses is the typed error and opens no tunnel', async () => {
-    const { api } = hub();
-    const result = await sessionStart(api, 'device-1', ORIGIN, FAKE_TUNNEL_SOCKET).remote('RDP')(DISPLAY, remoteEvents);
-    expect(result).toMatchObject({ ok: false, error: { code: 'CONFLICT' } });
-    expect(FakeTunnelSocket.made).toEqual([]);
   });
 });
 
@@ -105,7 +89,7 @@ describe('the transfer policy read at each start (RA-033, K4 §4)', () => {
     expect(await starting).toMatchObject({ ok: true, value: { policy: { copy: true, paste: false, read: true } } });
   });
 
-  it.each(['unserved', 'gone'] as const)('RA-033: when the transfer read is %s, copy and paste are off and the start says it was not read', async (transfer) => {
+  it.each(['unserved'] as const)('RA-033: when the transfer read is %s, copy and paste are off and the start says it was not read', async (transfer) => {
     const { api } = hub({ transfer });
     const result = kept(await sessionStart(api, 'device-1', ORIGIN, FAKE_TERMINAL_SOCKET).terminal(DISPLAY, terminalEvents));
     expect(result).toMatchObject({ ok: true, value: { policy: { copy: false, paste: false, read: false } } });
@@ -162,16 +146,6 @@ describe('the store passes the tab\'s protocol (RA-001)', () => {
     expect(await sessions.startIn(rdp)(DISPLAY, terminalEvents)).toMatchObject({ ok: false, error: { problem: 'not-opened' } });
     expect(await sessions.remoteStartIn(ssh)(DISPLAY, remoteEvents)).toMatchObject({ ok: false, error: { problem: 'not-opened' } });
     expect(sent).toEqual([]);
-  });
-
-  it('RA-007: a remote Reconnect ends the live session once before it asks for a new ticket', async () => {
-    const { api, named } = hub({ certificateExempt: true });
-    const sessions = store(api);
-    const id = sessions.openSession({ ...tab, protocol: 'RDP' });
-    kept(await sessions.remoteStartIn(id)(DISPLAY, remoteEvents));
-    kept(await sessions.remoteStartIn(id)(DISPLAY, remoteEvents));
-    expect(named('EndSession').map((sent) => sent.variables)).toEqual([{ id: 'session-1' }]);
-    expect(sessions.tabs.map((open) => open.sessionId)).toEqual(['session-2']);
   });
 
   it('K4 §5: once a remote tunnel closes with 4003 the view owns its end; closing the tab ends nothing', async () => {

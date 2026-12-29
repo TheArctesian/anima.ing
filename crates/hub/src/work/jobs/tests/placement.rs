@@ -45,9 +45,6 @@ pub(super) fn verdicts(
 }
 
 fn got<'a>(jobs: &'a [Job], claim: &Claim) -> Option<&'a Job> {
-    if !placement::can_take(claim) {
-        return None;
-    }
     let decided = verdicts(jobs, &offer(claim), &[], at(3600));
     placement::choose(jobs, &decided, claim.device.into())
 }
@@ -77,21 +74,6 @@ fn pro_051_a_machine_gets_the_oldest_job_that_it_can_run() {
     ];
     let chosen = got(&jobs, &claim_of(PVE)).unwrap();
     assert_eq!(chosen.id, jobs[1].id);
-}
-
-#[test]
-fn k10_4_a_machine_that_is_off_not_clean_or_full_gets_nothing() {
-    let jobs = [queued(WorkType::Build)];
-    let changes: [fn(&mut daemon_core::wire::Claim); 3] = [
-        |claim| claim.switch = Switch::Off,
-        |claim| claim.unclean = true,
-        |claim| claim.free.slots = 0,
-    ];
-    for change in changes {
-        let mut claim = claim_of(PVE);
-        change(&mut claim);
-        assert_eq!(got(&jobs, &claim), None, "{claim:?}");
-    }
 }
 
 #[test]

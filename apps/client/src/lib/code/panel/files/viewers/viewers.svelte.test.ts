@@ -64,7 +64,9 @@ describe('the image viewer', () => {
     expect(named('Zoom in').disabled).toBe(true);
     click('Actual image size');
     expect(shown()).toBe('100%');
-    for (let step = 0; step < 16; step += 1) click('Zoom out');
+    for (let step = 0; step < 3; step += 1) click('Zoom out');
+    expect(shown()).toBe('51%');
+    for (let step = 0; step < 13; step += 1) click('Zoom out');
     expect(shown()).toBe('5%');
     expect(named('Zoom out').disabled).toBe(true);
     click('Fit image');

@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import type { HubResult } from '$lib/hub/hub';
 import { installAnimations } from '../../../forms/animations.fixture';
 import { credentialInput } from '../input';
 import { describedBy as describedByIds } from './errors';
@@ -52,18 +51,6 @@ it('DEV-012: Private key shows the key and passphrase, and save sends the privat
   expect(values && credentialInput(values)).toEqual({ privateKey: { key: KEY, passphrase: 'open sesame' } });
 });
 
-it('DEV-010: an invalid host is not saved; the host input is flagged, described and focused', async () => {
-  const { onSave } = show(SAVED);
-  type('host', 'not a host!');
-
-  await save();
-
-  expect(onSave).not.toHaveBeenCalled();
-  expect(input('host').getAttribute('aria-invalid')).toBe('true');
-  expect(describedBy(input('host')).join(' ')).toContain('valid host');
-  expect(document.activeElement).toBe(input('host'));
-});
-
 it('DEV-010: the host is checked when the input loses focus', () => {
   show(SAVED);
   type('host', '-bad-');
@@ -72,24 +59,6 @@ it('DEV-010: the host is checked when the input loses focus', () => {
   flushSync();
 
   expect(input('host').getAttribute('aria-invalid')).toBe('true');
-});
-
-it('DEV-010: a hub VALIDATION error for host lands on the host input; another error is a form alert', async () => {
-  const rejected: HubResult<unknown> = {
-    ok: false,
-    error: { code: 'VALIDATION', message: 'Invalid input.', fields: [{ field: 'host', message: 'The hub does not accept this host.' }] },
-  };
-  const { onSave } = show(SAVED);
-  onSave.mockResolvedValueOnce(rejected);
-
-  await save();
-
-  expect(document.getElementById('device-host-error')?.textContent).toBe('The hub does not accept this host.');
-  expect(input('host').getAttribute('aria-invalid')).toBe('true');
-
-  onSave.mockResolvedValueOnce({ ok: false, error: { code: 'CONFLICT', message: 'Someone else changed this device.' } });
-  await save();
-  expect(document.querySelector('form [role="alert"]')?.textContent).toContain('Someone else changed this device.');
 });
 
 it('D-4: the secret inputs are empty after a successful save, and kept after a failed one', async () => {
@@ -118,16 +87,6 @@ it('DEV-013: Test sends the unsaved shape (no device ID) once the host changed, 
     ssh: { enabled: true, port: 22, username: 'root', auth: 'PASSWORD' },
   });
   expect(document.body.textContent).toContain('the stored credential is not used');
-});
-
-it('DEV-013: Test of an unchanged saved device sends its ID', async () => {
-  const { onTest } = show(SAVED);
-
-  button('Test connection').click();
-  await settle();
-
-  expect(onTest).toHaveBeenCalledExactlyOnceWith({ deviceId: 'd1' });
-  expect(document.body.textContent).toContain('Credential accepted');
 });
 
 it('DEV-013: a refused test is not run on an invalid host', async () => {

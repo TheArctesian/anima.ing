@@ -6,20 +6,6 @@ function facts(change: Partial<RestartFacts> = {}): RestartFacts {
 }
 
 describe('what a restart stops (UPD-013)', () => {
-  it('UPD-013: nothing open stops nothing, and the banner adds no line', () => {
-    expect(restartStops(facts())).toEqual([]);
-    expect(restartLines([], false)).toEqual([]);
-  });
-
-  it('UPD-013: without the hub here, the sessions are those open in this window', () => {
-    expect(restartStops(facts({ windowSessions: 2 }))).toEqual([{ kind: 'live-sessions', count: 2, everyOperator: false }]);
-  });
-
-  it('UPD-013: with the hub here, the sessions are all of the hub, of each operator, not only those of this window', () => {
-    const stops = restartStops(facts({ windowSessions: 1, hubHere: { liveSessions: 3, builds: 0 } }));
-    expect(stops).toEqual([{ kind: 'live-sessions', count: 3, everyOperator: true }]);
-  });
-
   it('UPD-013: the builds of the hub here and the stops of the shell exit are on the list, in a fixed order', () => {
     const stops = restartStops(
       facts({

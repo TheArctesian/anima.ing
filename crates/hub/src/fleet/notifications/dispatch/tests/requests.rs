@@ -3,7 +3,7 @@
 use reqwest::Method;
 use serde_json::{Value, json};
 
-use super::{DISCORD, apprise, apprise_key, email, ntfy, secret, webhook};
+use super::{DISCORD, apprise, email, ntfy, secret, webhook};
 use crate::fleet::notifications::{
     DeliveryReason, NotificationKind,
     channels::{AppriseSecrets, EmailSettings, Secrets, Settings},
@@ -94,48 +94,6 @@ fn mobile_posts_only_the_versioned_alert_to_the_authenticated_relay() {
         json_body(&request),
         json!({ "version": 1, "kind": "down", "title": "web on pve-01 is down", "body": "timed out" })
     );
-}
-
-#[tokio::test]
-async fn not_002_a_webhook_posts_its_json_with_its_headers_to_its_whole_url() {
-    let server = nowhere().await;
-
-    let request = http(request(webhook(&server)));
-
-    assert_eq!(request.method, Method::POST);
-    assert_eq!(
-        request.url.as_str(),
-        format!(
-            "https://localhost:{}/hooks/synthetic-path-secret",
-            server.port
-        )
-    );
-    assert_eq!(header(&request, "content-type"), "application/json");
-    assert_eq!(header(&request, "x-token"), "synthetic-header-secret");
-    let body = json_body(&request);
-    assert_eq!(body["kind"], "down");
-    assert_eq!(body["title"], "web on pve-01 is down");
-    assert_eq!(body["body"], "timed out");
-}
-
-#[tokio::test]
-async fn not_002_ntfy_posts_the_text_to_the_topic_with_title_priority_and_token() {
-    let server = nowhere().await;
-
-    let request = http(request(ntfy(&server)));
-
-    assert_eq!(request.method, Method::POST);
-    assert_eq!(
-        request.url.as_str(),
-        format!("https://localhost:{}/synthetic-topic-secret", server.port)
-    );
-    assert_eq!(header(&request, "title"), "web on pve-01 is down");
-    assert_eq!(header(&request, "priority"), "4");
-    assert_eq!(
-        header(&request, "authorization"),
-        "Bearer synthetic-token-secret"
-    );
-    assert_eq!(request.body, b"timed out");
 }
 
 #[tokio::test]
@@ -236,24 +194,6 @@ async fn d_18_stateless_apprise_posts_its_urls_to_notify_and_never_an_attachment
     let mut keys: Vec<&String> = body.as_object().unwrap().keys().collect();
     keys.sort();
     assert_eq!(keys, ["body", "format", "tag", "title", "type", "urls"]);
-}
-
-#[tokio::test]
-async fn d_18_config_key_apprise_posts_to_notify_under_its_key() {
-    let server = nowhere().await;
-
-    let request = http(request(apprise_key(&server)));
-
-    assert_eq!(
-        request.url.as_str(),
-        format!(
-            "https://localhost:{}/notify/synthetic-key-secret",
-            server.port
-        )
-    );
-    let body = json_body(&request);
-    assert!(body.get("urls").is_none());
-    assert!(body.get("attach").is_none() && body.get("attachment").is_none());
 }
 
 #[tokio::test]

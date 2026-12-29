@@ -22,18 +22,18 @@ fn file(name: &str, bytes: &[u8]) -> UploadedFile {
     }
 }
 
-/// A throwaway key as `tauri signer generate` writes it: the key file, the `plugins.updater.pubkey` text, and the pair.
-fn tauri_key(password: Option<&str>) -> (String, String, KeyPair) {
+/// A throwaway key as `tauri signer generate` writes it: the key file and the `plugins.updater.pubkey` text.
+fn tauri_key(password: Option<&str>) -> (String, String) {
     let pair = match password {
         Some(password) => KeyPair::generate_encrypted_keypair(Some(password.to_owned())).unwrap(),
         None => KeyPair::generate_unencrypted_keypair().unwrap(),
     };
     let file = STANDARD.encode(pair.sk.to_box(None).unwrap().into_string());
     let public = STANDARD.encode(pair.pk.to_box().unwrap().into_string());
-    (file, public, pair)
+    (file, public)
 }
 
 fn updater_key() -> UpdaterKey {
-    let (file, public, _) = tauri_key(None);
+    let (file, public) = tauri_key(None);
     UpdaterKey::from_parts(file.as_bytes(), b"", &public).unwrap()
 }

@@ -40,6 +40,7 @@ use crate::hub::{confirm_agent_terms, start, test_vault};
 mod accounts;
 mod any_device;
 mod by_hand;
+mod nodes;
 mod refusals;
 mod replies;
 mod secrecy;

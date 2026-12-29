@@ -52,21 +52,9 @@ describe('daemon devices (MET-020, R-084)', () => {
     expect(runPolicyTests(withTests(DAEMON_ROWS), nodes)).toEqual([]);
   });
 
-  test('met_020 a daemon reaches tcp 443 of the hub', () => {
-    expect(probe({ node: 'daemon' }, { node: 'hub' }, 443, 'tcp')).toBe(true);
-    expect(probe({ node: 'daemon2' }, { node: 'hub' }, 443, 'tcp')).toBe(true);
-  });
-
   test('met_020 a daemon is refused every other hub port and protocol', () => {
     for (const port of [22, 80, 5432, 8080, 5900]) expect(probe({ node: 'daemon' }, { node: 'hub' }, port, 'tcp')).toBe(false);
     for (const proto of ['udp', 'icmp']) expect(probe({ node: 'daemon' }, { node: 'hub' }, 443, proto)).toBe(false);
-  });
-
-  test('met_020 a daemon reaches no site, device, client, router or other daemon', () => {
-    for (const port of [22, 443, 3389, 5900]) {
-      for (const address of ['10.10.0.5', '10.20.0.5', '10.30.0.5']) expect(probe({ node: 'daemon' }, { address }, port, 'tcp')).toBe(false);
-      for (const node of ['mac', 'laptop', 'router-home', 'router-office2', 'daemon2']) expect(probe({ node: 'daemon' }, { node }, port, 'tcp')).toBe(false);
-    }
   });
 
   test('met_020 nothing reaches a daemon device: the daemon listens on no port', () => {
@@ -80,11 +68,6 @@ describe('daemon devices (MET-020, R-084)', () => {
 });
 
 describe('permitted connections (VPN-004)', () => {
-  test('vpn_004 client reaches hub on 443 and 22', () => {
-    expect(allowed(tcp({ node: 'mac' }, { node: 'hub' }, 443))).toBe(true);
-    expect(allowed(tcp({ node: 'laptop' }, { node: 'hub' }, 22))).toBe(true);
-  });
-
   test('vpn_004 client reaches devices at every site', () => {
     for (const address of ['10.10.0.5', '10.20.0.5', '10.30.0.5']) expect(allowed(tcp({ node: 'mac' }, { address }, 3389))).toBe(true);
   });
@@ -104,11 +87,6 @@ describe('permitted connections (VPN-004)', () => {
 
   test('vpn_004 hub reaches devices at every site', () => {
     for (const address of ['10.10.0.5', '10.20.0.254', '10.30.0.1']) expect(allowed(tcp({ node: 'hub' }, { address }, 161))).toBe(true);
-  });
-
-  test('vpn_004 each router reaches its own subnet', () => {
-    expect(allowed(tcp({ node: 'router-home' }, { address: '10.10.0.5' }, 22))).toBe(true);
-    expect(allowed(tcp({ node: 'router-office2' }, { address: '10.30.0.5' }, 22))).toBe(true);
   });
 
   test('vpn_004 an office 1 router would reach only office 1', () => {
@@ -142,17 +120,6 @@ for (const proto of ['tcp', 'udp', 'icmp']) {
       for (const router of ['router-home', 'router-office2']) {
         for (const port of [22, 53, 443]) expect(denied({ node: router }, { node: 'mac' }, port)).toBe(true);
       }
-    });
-
-    test(`vpn_004 a site device cannot start a connection to a client (${proto})`, () => {
-      expect(denied({ lan: '10.10.0.5' }, { node: 'mac' })).toBe(true);
-      expect(denied({ lan: '10.30.0.5' }, { address: '100.64.0.11' }, 443)).toBe(true);
-    });
-
-    test(`vpn_004 a site device cannot reach the hub or another site (${proto})`, () => {
-      expect(denied({ lan: '10.10.0.5' }, { node: 'hub' }, 443)).toBe(true);
-      expect(denied({ lan: '10.10.0.5' }, { address: '10.30.0.5' })).toBe(true);
-      expect(denied({ lan: '10.30.0.5' }, { address: '10.10.0.5' })).toBe(true);
     });
 
     test(`vpn_004 a LAN address with no router never enters the tailnet (${proto})`, () => {

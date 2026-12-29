@@ -238,6 +238,8 @@ describe("which job holds which secret (R-180, BLD-045)", () => {
 describe("the order to a published release (UPD-008, BLD-042)", () => {
   test("the sign job waits for the gates, the tool and all three builds", () => {
     expect(needsOf("sign").sort()).toEqual(["commit", "gates", "linux", "macos", "tool", "windows"]);
+    // The jobs record-linux and record-darwin sign the daemon (ROL-003).
+    expect(runText(job("sign"))).not.toContain("release record");
   });
 
   test("publish runs only for a push to main with the switch on, and only after every other job passed", () => {

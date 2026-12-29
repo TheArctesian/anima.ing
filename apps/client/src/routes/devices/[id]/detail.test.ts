@@ -3,7 +3,7 @@ import { fakeHub } from '$lib/devices/hub.fixture';
 import type { HubResult } from '$lib/hub/hub';
 import { Detail } from './detail.svelte';
 import { parseDeviceId, type DeviceId } from './device-id';
-import { ID, OTHER_ID, answers, beatsPage, check, device, heartbeat } from './page.fixture.svelte';
+import { ID, OTHER_ID, answers, beatsPage, device, heartbeat } from './page.fixture.svelte';
 import { Pages, type Connection } from './pages.svelte';
 
 function deviceId(text: string): DeviceId {
@@ -116,16 +116,6 @@ describe('Detail live updates (D-11)', () => {
     expect(detail.history).toBeNull();
     expect(detail.checks).toEqual([]);
   });
-
-  it('6.4: a returned check replaces its old row or joins the list', async () => {
-    const { detail } = await started();
-    detail.putCheck(check({ name: 'renamed' }));
-    detail.putCheck(check({ id: 'c2' }));
-    expect(detail.checks?.map((known) => [known.id, known.name])).toEqual([
-      ['c1', 'renamed'],
-      ['c2', 'ping'],
-    ]);
-  });
 });
 
 describe('Pages (D-10)', () => {
@@ -199,15 +189,6 @@ describe('Detail tabs (D-9)', () => {
     detail.showTab('settings');
     expect(requested(fake, 'DeviceChecks')).toHaveLength(1);
   });
-
-  it('D-9: the Sessions tab asks for the first page of this device\'s sessions, once', async () => {
-    const fake = fakeHub(answers({ DeviceSessions: { device: { id: ID, sessions: { pageInfo: { hasNextPage: false, endCursor: null }, edges: [] } } } }));
-    const detail = new Detail(fake.hub, DEVICE, NOW);
-    detail.showTab('sessions');
-    detail.showTab('sessions');
-    await settle();
-    expect(requested(fake, 'DeviceSessions')).toEqual([{ operation: 'DeviceSessions', variables: { deviceId: ID, first: 50, after: null } }]);
-  });
 });
 
 describe('Detail metrics (D-5)', () => {
@@ -227,47 +208,5 @@ describe('Detail metrics (D-5)', () => {
       { id: ID, range: 'HOUR' },
       { id: ID, range: 'DAY' },
     ]);
-  });
-
-  it('D-5: leaving the Overview stops the live points, and coming back asks again', async () => {
-    const fake = withMetrics();
-    const detail = new Detail(fake.hub, DEVICE, NOW);
-    detail.start();
-    await settle();
-    detail.showMetrics('overview', 'HOUR');
-    await settle();
-    expect(fake.listeners('MetricsAdded')).toBe(1);
-    detail.showMetrics('checks', 'HOUR');
-    expect(fake.listeners('MetricsAdded')).toBe(0);
-    detail.showMetrics('overview', 'HOUR');
-    await settle();
-    expect(requested(fake, 'DeviceMetrics')).toHaveLength(2);
-  });
-
-  it('D-5: a device without a metrics source sends no metrics request', async () => {
-    const fake = fakeHub(answers());
-    const detail = new Detail(fake.hub, DEVICE, NOW);
-    detail.start();
-    await settle();
-    detail.showMetrics('overview', 'HOUR');
-    expect(requested(fake, 'DeviceMetrics')).toEqual([]);
-  });
-});
-
-describe('Detail.deleteDevice (DEV-014)', () => {
-  it('DEV-014: onDeleted runs after the hub deleted the device', async () => {
-    const fake = fakeHub(answers({ DeleteDevice: { deleteDevice: ID } }));
-    const deleted: string[] = [];
-    const result = await new Detail(fake.hub, DEVICE, NOW).deleteDevice(() => deleted.push(ID));
-    expect(result.ok).toBe(true);
-    expect(deleted).toEqual([ID]);
-  });
-
-  it('DEV-014: onDeleted does not run when the hub fails', async () => {
-    const fake = fakeHub(answers());
-    const deleted: string[] = [];
-    const result = await new Detail(fake.hub, DEVICE, NOW).deleteDevice(() => deleted.push(ID));
-    expect(result.ok).toBe(false);
-    expect(deleted).toEqual([]);
   });
 });

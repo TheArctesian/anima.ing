@@ -42,7 +42,7 @@ const LINK = /\]\(([^)\s]+)\)/g;
 /** `**DEV-001.**` or `**DEV-001. A title.**`, at the start of a line, a list item or a numbered item. */
 const DEFINITION = /^\s*(?:[-*]\s+|\d+\.\s+)?\*\*([A-Z][A-Z0-9]+(?:-[A-Z])?-\d{1,3}[a-z]?)\.(?:\*\*|\s)/;
 
-export function linkTargets(document: Document): string[] {
+function linkTargets(document: Document): string[] {
   const targets: string[] = [];
   for (const match of document.text.matchAll(LINK)) {
     const target = (match[1] ?? "").split("#")[0] ?? "";

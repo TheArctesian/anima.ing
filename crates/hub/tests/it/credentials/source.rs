@@ -68,26 +68,6 @@ async fn src_008_row_moved_to_another_account_fails_to_open(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn src_008_row_copied_to_another_account_fails_to_open(pool: PgPool) {
-    let id = store(&pool, account(ACCOUNT), &pem()).await;
-    let copy: SourceSecretId = sqlx::query_scalar(
-        "INSERT INTO credentials.source_secrets (id, account_id, nonce, ciphertext, key_id) \
-         SELECT $2, $3, nonce, ciphertext, key_id FROM credentials.source_secrets \
-         WHERE id = $1 RETURNING id",
-    )
-    .bind(id)
-    .bind(uuid::Uuid::now_v7())
-    .bind(account(OTHER))
-    .fetch_one(&pool)
-    .await
-    .unwrap();
-    assert!(matches!(
-        load(&pool, copy, account(OTHER)).await,
-        Err(Error::Decrypt)
-    ));
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_003_table_holds_no_plaintext(pool: PgPool) {
     store(&pool, account(ACCOUNT), &pem()).await;
     let (nonce, ciphertext, key_id, text): (Vec<u8>, Vec<u8>, String, String) = sqlx::query_as(

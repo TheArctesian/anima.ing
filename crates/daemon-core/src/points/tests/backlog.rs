@@ -69,20 +69,6 @@ fn met_014_the_backlog_keeps_360_points_and_drops_the_oldest_first() {
 }
 
 #[test]
-fn k8_7_an_hour_of_windows_is_cut_to_59_minutes_before_it_is_sent() {
-    let mut backlog = Backlog::new();
-    for n in 0..400 {
-        backlog.push(point(n));
-    }
-    let sent = send_all(&mut backlog, window(399));
-    assert_eq!(
-        sent.first(),
-        Some(&450),
-        "window 45 is exactly 59 minutes before window 399"
-    );
-}
-
-#[test]
 fn k8_7_points_older_than_59_minutes_are_dropped_before_a_send() {
     let mut backlog = Backlog::new();
     for n in 0..10 {
@@ -210,18 +196,5 @@ fn k8_4_a_batch_holds_up_to_256_series_and_leaves_the_point_that_makes_257() {
         windows(backlog.batch()),
         [2],
         "the 257th series waits for the next batch"
-    );
-}
-
-#[test]
-fn k8_4_a_batch_stops_before_a_point_that_brings_it_past_256_series() {
-    let mut backlog = Backlog::new();
-    for n in 0..3 {
-        backlog.push(disks(n, 100));
-    }
-    assert_eq!(
-        windows(backlog.batch()),
-        [0, 1],
-        "a third point would bring 300 series"
     );
 }

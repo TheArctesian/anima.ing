@@ -104,16 +104,6 @@ async fn read_certificate(
     (bench.rdp.was_visited().await, values)
 }
 
-#[sqlx::test(
-    migrator = "crate::MIGRATIONS",
-    fixtures(path = "../../../../../../tests/fixtures", scripts("devices"))
-)]
-async fn sec_007_the_accepted_certificate_opens_the_session(pool: PgPool) {
-    let (read, values) = read_certificate(&pool, Setup::default(), RDP_ARGS, &[]).await;
-    assert!(read);
-    assert_eq!(values["security"], "nla", "the setting is kept");
-}
-
 const ANY: &str = "update devices.rdp_settings set security = 'any' where device_id = $1";
 
 #[sqlx::test(

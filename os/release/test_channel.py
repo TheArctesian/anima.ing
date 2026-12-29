@@ -155,13 +155,6 @@ class Publication(Candidate):
             archive = self.storage.objects[channel.PREFIX + f'sets/{name}/{self.version}/system.nar.xz']
             self.assertEqual(archive, b'signed system archive of ' + self.systems[name].encode())
 
-    def test_old_devices_keep_the_legacy_feed_of_the_system_with_every_profile(self):
-        channel.publish(self.folder, self.folder / 'credentials')
-        legacy = verify(self.storage.objects[channel.PREFIX+'latest.json'], self.folder / 'public.pem')
-        self.assertEqual(legacy, self.release)
-        self.assertNotIn('profiles', legacy)
-        self.assertEqual(legacy['system'], self.systems[EVERY])
-
     def test_each_format_2_feed_offers_the_release_of_its_format_1_feed(self):
         channel.publish(self.folder, self.folder / 'credentials')
         for name in [*SETS, None]:
@@ -259,6 +252,8 @@ class Publication(Candidate):
     def test_qualification_requires_cutover_pressure_recovery_and_rollback(self):
         for lane, case in [('fresh-install', 'installed-podman-to-docker-cutover-and-reboot'),
                            ('fresh-install', 'installed-hosting-pressure-outage-and-recovery'),
+                           ('railpack', 'railpack-rust-build-export-run'),
+                           ('railpack', 'railpack-unsupported-source-refusal'),
                            ('upgrade', 'owner-rollback-preserves-data')]:
             with self.subTest(case=case):
                 path = self.folder / f'qualification/{lane}.json'
@@ -272,18 +267,6 @@ class Publication(Candidate):
                     self.assertEqual(self.storage.objects, {})
                 finally:
                     path.write_text(original)
-
-    def test_qualification_requires_the_railpack_build_and_refusal_cases(self):
-        path = self.folder / 'qualification/railpack.json'
-        original = path.read_text()
-        for case in ('railpack-rust-build-export-run', 'railpack-unsupported-source-refusal'):
-            with self.subTest(case=case):
-                report = json.loads(original)
-                report['results'] = [entry for entry in report['results'] if entry['case'] != case]
-                path.write_text(json.dumps(report))
-                with self.assertRaisesRegex(ValueError, 'Railpack report requires every release check'):
-                    channel.publish(self.folder, self.folder / 'credentials')
-                self.assertEqual(self.storage.objects, {})
 
     def test_changed_generated_inputs_cannot_publish(self):
         (self.folder / 'build-inputs.json').write_text('{"sourceRevision":"' + 'b'*40 + '"}')

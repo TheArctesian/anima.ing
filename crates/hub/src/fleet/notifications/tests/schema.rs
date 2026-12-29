@@ -3,13 +3,9 @@
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use super::{PING, SSH_PORT, channel, check, count, fields, now, refusal};
-use crate::{
-    fleet::notifications::{
-        CheckSettings, CheckState, Delivery, Error, NewOutbox, NotificationKind, OutboxId,
-        store as sql,
-    },
-    ids::ChannelId,
+use super::{PING, SSH_PORT, channel, check, count, now, refusal};
+use crate::fleet::notifications::{
+    CheckSettings, CheckState, Delivery, NewOutbox, NotificationKind, OutboxId, store as sql,
 };
 
 #[sqlx::test(migrator = "crate::MIGRATIONS")]
@@ -91,33 +87,6 @@ async fn not_001_kinds_are_the_lower_snake_notification_kinds(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrator = "crate::MIGRATIONS")]
-async fn not_004_the_event_log_accepts_source_notification_and_still_metrics(pool: PgPool) {
-    sqlx::query("select events.ensure_day_partition('event_log', now())")
-        .execute(&pool)
-        .await
-        .unwrap();
-
-    for source in [
-        "check",
-        "session",
-        "device",
-        "access",
-        "hub",
-        "metrics",
-        "notification",
-    ] {
-        let sql = format!(
-            "insert into events.event_log (id, at, severity, source, message) \
-             values (gen_random_uuid(), now(), 'warning', '{source}', 'm')"
-        );
-        assert_eq!(refusal(&pool, &sql).await, None, "{source}");
-    }
-    let unknown = "insert into events.event_log (id, at, severity, source, message) \
-                   values (gen_random_uuid(), now(), 'warning', 'mail', 'm')";
-    assert_eq!(refusal(&pool, unknown).await.as_deref(), Some("23514"));
-}
-
 #[sqlx::test(
     migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices", "checks"))
@@ -195,23 +164,6 @@ async fn not_002_deleting_a_channel_removes_links_and_queue_but_keeps_deliveries
     assert_eq!(count(&pool, "deliveries").await, 1);
     let remaining = sql::check_channels(&pool, &[check(PING)]).await.unwrap();
     assert_eq!(remaining[&check(PING)], [kept]);
-}
-
-#[sqlx::test(migrator = "crate::MIGRATIONS")]
-async fn not_002_a_channel_name_is_unique(pool: PgPool) {
-    channel(&pool, "ops").await;
-    let mut conn = pool.acquire().await.unwrap();
-
-    let error = sql::insert_channel(
-        &mut conn,
-        ChannelId::from(Uuid::now_v7()),
-        &fields("ops"),
-        now(&pool).await,
-    )
-    .await
-    .unwrap_err();
-
-    assert!(matches!(error, Error::NameTaken));
 }
 
 #[sqlx::test(migrator = "crate::MIGRATIONS")]

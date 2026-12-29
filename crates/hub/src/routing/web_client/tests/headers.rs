@@ -2,7 +2,7 @@
 
 use axum::http::{Method, StatusCode};
 
-use super::{Answer, WebRoot, get, get_with, router_at, send};
+use super::{Answer, WebRoot, get, get_with, send};
 use crate::fleet::access::PublicOrigin;
 use crate::web_client::web_client;
 
@@ -31,7 +31,7 @@ fn assert_k7_headers(answer: &Answer, cache: &str) {
 #[tokio::test]
 async fn d_2_index_html_carries_the_headers_and_no_cache() {
     let web = WebRoot::new();
-    for path in ["/", "/index.html"] {
+    for path in ["/", "/index.html", "/devices/0190a000/detail"] {
         let answer = get(&web.router(), path).await;
         assert_eq!(answer.status, StatusCode::OK, "{path}");
         assert_eq!(answer.header("content-type"), "text/html; charset=utf-8");
@@ -54,13 +54,6 @@ async fn d_2_other_files_are_no_cache() {
         assert_eq!(answer.status, StatusCode::OK, "{path}");
         assert_k7_headers(&answer, NO_CACHE);
     }
-}
-
-#[tokio::test]
-async fn d_2_the_index_fallback_for_an_unknown_path_carries_the_headers() {
-    let answer = get(&WebRoot::new().router(), "/devices/0190a000/detail").await;
-    assert_eq!(answer.status, StatusCode::OK);
-    assert_k7_headers(&answer, NO_CACHE);
 }
 
 #[tokio::test]
@@ -152,16 +145,4 @@ async fn sec_001_an_origin_that_is_not_origin_text_adds_nothing_to_the_policy() 
         );
         assert!(!policy.contains('*'), "{text}: {policy}");
     }
-}
-
-#[tokio::test]
-async fn d_2_a_page_without_inline_scripts_allows_only_self_scripts() {
-    let dir = tempfile::tempdir().unwrap();
-    std::fs::write(dir.path().join("index.html"), "<p>no scripts</p>").unwrap();
-    let answer = get(&router_at(dir.path()), "/").await;
-    let policy = answer.header("content-security-policy");
-    assert!(
-        policy.contains("; script-src 'self'; connect-src"),
-        "{policy}"
-    );
 }

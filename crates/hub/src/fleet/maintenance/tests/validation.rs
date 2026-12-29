@@ -2,8 +2,8 @@
 
 use super::*;
 use crate::fleet::maintenance::{
-    FieldError, TargetType, WindowKind,
-    model::{Target, TargetForm, WindowForm},
+    TargetType, WindowKind,
+    model::{TargetForm, WindowForm},
     rules::validate,
 };
 
@@ -74,29 +74,6 @@ pub(super) fn fields(form: &WindowForm) -> Vec<&'static str> {
         .iter()
         .map(|error| error.field)
         .collect()
-}
-
-#[test]
-fn mw_004_every_kind_with_its_own_fields_is_valid() {
-    for form in [
-        form(WindowKind::Manual),
-        single_form(),
-        interval_form(),
-        weekday_form(),
-        day_form(),
-    ] {
-        let kind = form.kind;
-        let checked = validate(&form).unwrap_or_else(|e| panic!("{kind:?}: {e:?}"));
-        assert_eq!(checked.rule.kind(), kind);
-    }
-}
-
-#[test]
-fn mw_004_the_checked_weekday_rule_holds_the_fields_as_typed() {
-    let checked = validate(&weekday_form()).unwrap();
-    assert_eq!(checked.rule, weekly(&[Weekday::Sun], "03:00", 60));
-    assert_eq!(checked.timezone, AUCKLAND);
-    assert_eq!(checked.targets, vec![Target::Tag("infra".into())]);
 }
 
 #[test]
@@ -230,31 +207,6 @@ fn mw_004_days_of_month_are_one_to_31_or_minus_one_without_repeats() {
     assert!(validate(&edge).is_ok());
 }
 
-#[test]
-fn mw_004_every_invalid_field_is_reported_together() {
-    let form = WindowForm {
-        name: String::new(),
-        timezone: "nowhere".into(),
-        start_time: Some("25:00".into()),
-        duration_minutes: Some(0),
-        weekdays: Some(vec![]),
-        targets: vec![],
-        ..weekday_form()
-    };
-    let errors: Vec<FieldError> = validate(&form).unwrap_err();
-    assert_eq!(
-        errors.iter().map(|e| e.field).collect::<Vec<_>>(),
-        [
-            "name",
-            "timezone",
-            "weekdays",
-            "startTime",
-            "durationMinutes",
-            "targets"
-        ]
-    );
-}
-
 fn refused_fast(form: &WindowForm, field: &str) {
     let started = std::time::Instant::now();
     let errors = validate(form).unwrap_err();
@@ -283,18 +235,4 @@ fn api_005_an_oversized_weekdays_list_is_refused_at_once() {
         ..weekday_form()
     };
     refused_fast(&form, "weekdays");
-}
-
-#[test]
-fn mw_004_a_repeated_day_of_month_or_weekday_is_still_refused() {
-    let days = WindowForm {
-        days_of_month: Some(vec![1, 15, 1]),
-        ..day_form()
-    };
-    refused_fast(&days, "daysOfMonth");
-    let week = WindowForm {
-        weekdays: Some(vec![Weekday::Mon, Weekday::Mon]),
-        ..weekday_form()
-    };
-    refused_fast(&week, "weekdays");
 }

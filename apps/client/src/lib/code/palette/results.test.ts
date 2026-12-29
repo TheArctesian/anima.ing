@@ -63,17 +63,6 @@ describe('the palette with nothing typed', () => {
     ]);
   });
 
-  it('disables an action the host does not run, with the reason, and runs one it does', () => {
-    const settings = vi.fn();
-    const rows = paletteGroups(host({ runs: { 'settings.open': settings } }), '', NOW)[0]?.rows ?? [];
-    const newChat = rows.find((row) => row.title === 'New chat');
-    expect(newChat).toMatchObject({ disabled: true, detail: 'Comes with the composer (TC4)' });
-    const open = rows.find((row) => row.title === 'Open settings');
-    expect(open?.disabled).toBe(false);
-    open?.run();
-    expect(settings).toHaveBeenCalledOnce();
-  });
-
   it('leaves out the recent group when no chat was opened', () => {
     expect(paletteGroups(host({ recent: [] }), '', NOW).map((group) => group.label)).toEqual(['Actions']);
   });

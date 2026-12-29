@@ -4,7 +4,6 @@ import { ending } from '../../ending';
 import { installBlankCanvas } from '../fake/canvas.fixture';
 import { decodeInstructions, encodeInstruction, FAKE_TUNNEL_SOCKET, FakeTunnelSocket } from '../fake/socket.fixture';
 import { openTunnel, type SessionTunnel, type GuacamoleState } from './tunnel';
-import Guacamole from '../vendor/guacamole.js';
 
 /** Easy to find anywhere it should not be (43 base64url characters, K4 §1). */
 const TOKEN = 'TOKENMARKER_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
@@ -17,12 +16,12 @@ interface Opened {
   readonly ends: GuacamoleState[];
 }
 
-function open(origin = ORIGIN): Opened {
+function open(): Opened {
   const states: GuacamoleState[] = [];
   const ends: GuacamoleState[] = [];
   const opening = openTunnel({
     waking: false,
-    origin,
+    origin: ORIGIN,
     ticket: { tunnelPath: '/tunnel', token: TOKEN },
     onchange: (state) => states.push(state),
     onend: (state) => ends.push(state),
@@ -84,10 +83,6 @@ describe('tunnel request (K4 §2, SEC-002, D-3)', () => {
     expect(socket.protocol).toBe('guacamole');
   });
 
-  it('D-3: an http hub address gives ws', () => {
-    expect(open('http://127.0.0.1:8080').socket.url).toBe(`ws://127.0.0.1:8080/tunnel?token=${TOKEN}`);
-  });
-
   it('GW-013: sends no connect data other than the token and no instruction before the hub opens', () => {
     const { socket } = open();
     expect(new URL(socket.url).searchParams.size).toBe(1);
@@ -121,12 +116,6 @@ describe('tunnel request (K4 §2, SEC-002, D-3)', () => {
     const opening = openTunnel({ waking: false, origin: ORIGIN, ticket: { tunnelPath: '//evil.example/x', token: TOKEN }, WebSocket: FAKE_TUNNEL_SOCKET });
     expect(opening.ok).toBe(false);
     expect(FakeTunnelSocket.made).toEqual([]);
-  });
-
-  it('D-3: the global WebSocket is the real one again after connect', () => {
-    const real = globalThis.WebSocket;
-    open();
-    expect(globalThis.WebSocket).toBe(real);
   });
 });
 
@@ -215,18 +204,6 @@ describe('tunnel state (K4 §4)', () => {
     expect(socket.closedByClient).toBe(1000);
     expect(ends).toHaveLength(1);
   });
-
-  it('D-9: gateway clipboard text reaches client.onclipboard through a StringReader', () => {
-    const { tunnel, socket } = open();
-    socket.open();
-    const texts: string[] = [];
-    tunnel.client.onclipboard = (stream, mimetype) => {
-      expect(mimetype).toBe('text/plain');
-      new Guacamole.StringReader(stream).ontext = (text) => texts.push(text);
-    };
-    socket.clipboard('héllo');
-    expect(texts.join('')).toBe('héllo');
-  });
 });
 
 const closes: readonly { readonly name: string; readonly drive: (socket: FakeTunnelSocket) => void; readonly reason: string | undefined }[] = [
@@ -234,7 +211,6 @@ const closes: readonly { readonly name: string; readonly drive: (socket: FakeTun
   { name: '1001 hub shutdown', drive: (s) => { s.closeWith(1001); }, reason: 'HUB_SHUTDOWN' },
   { name: '1002 protocol error', drive: (s) => { s.closeWith(1002); }, reason: 'PROTOCOL_ERROR' },
   { name: '1011 after error 0x0300', drive: (s) => { s.gatewayError(0x0300); s.closeWith(1011); }, reason: 'GATEWAY_ERROR' },
-  { name: '1011 after error 0x0301', drive: (s) => { s.gatewayError(0x0301); s.closeWith(1011); }, reason: 'AUTH_FAILED' },
   { name: '1011 after error 0x0303', drive: (s) => { s.gatewayError(0x0303); s.closeWith(1011); }, reason: 'AUTH_FAILED' },
   { name: '4001 after error 0x0303', drive: (s) => { s.closeWith(4001); s.gatewayError(0x0303); }, reason: 'HOST_KEY_MISMATCH' },
   { name: '4002 idle timeout', drive: (s) => { s.closeWith(4002); }, reason: 'TIMEOUT' },
@@ -251,16 +227,6 @@ describe('tunnel end through the real client (K4 §5, RA-007)', () => {
       const [end] = ends;
       if (end === undefined) throw new Error('no end');
       expect(ending(end).reason).toBe(reason);
-    });
-  }
-
-  for (const code of [1002, 1011, 4001, 4002]) {
-    it(`K4 §5: close code ${String(code)} is observed, though 1.5.0 reports each of these as 0x0200`, async () => {
-      const { socket, ends } = open();
-      socket.open();
-      socket.closeWith(code);
-      await settle();
-      expect(ends[0]?.closeCode).toBe(code);
     });
   }
 

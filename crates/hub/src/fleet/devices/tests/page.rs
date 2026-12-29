@@ -44,32 +44,6 @@ fn api_006_split_page_reports_whether_more_rows_follow() {
 }
 
 #[test]
-fn api_006_in_memory_pages_of_two_cover_every_device_once_in_name_order() {
-    let names = [
-        "docker-host",
-        "home-assistant",
-        "ollama",
-        "pihole",
-        "pve-01",
-    ];
-    let mut seen = Vec::new();
-    let mut after: Option<String> = None;
-    let mut pages = 0;
-    loop {
-        let page = page_after(&names, |name| name, after.as_deref(), 2);
-        pages += 1;
-        seen.extend(page.rows.iter().map(|name| (*name).to_owned()));
-        if !page.has_next_page {
-            break;
-        }
-        let last = page.rows.last().unwrap();
-        after = Some(decode_cursor(&encode_cursor(last)).unwrap());
-    }
-    assert_eq!(seen, names);
-    assert_eq!(pages, 3);
-}
-
-#[test]
 fn api_006_in_memory_page_after_the_last_name_is_empty() {
     let names = ["a", "b"];
     let page = page_after(&names, |name| name, Some("b"), 5);

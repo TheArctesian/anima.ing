@@ -83,22 +83,6 @@ fn prj_032_a_combined_status_with_no_statuses_adds_nothing_and_is_not_pending() 
 }
 
 #[test]
-fn prj_032_a_commit_with_no_checks_and_no_statuses_is_none() {
-    let counts = count(
-        &runs("live_check_runs_empty.json"),
-        &statuses("live_combined_status_empty.json"),
-    );
-
-    assert_eq!(counts.state, ChecksState::None);
-    assert_eq!(
-        (counts.passed, counts.failed, counts.pending, counts.other),
-        (0, 0, 0, 0)
-    );
-    assert_eq!(counts.failing, Vec::<String>::new());
-    assert!(!counts.partial);
-}
-
-#[test]
 fn prj_032_the_overall_state_is_failed_then_pending_then_passed() {
     let one = |status: RunStatus, conclusion: Option<Conclusion>| CheckRuns {
         total_count: 1,

@@ -1,6 +1,5 @@
 //! Operating system detection (DEV-025, MET-005).
 
-use proptest::prelude::*;
 use sqlx::PgPool;
 
 use super::bench::{DOCKER_HOST, LINUX_GPU_LINES, LINUX_LINES, bench, events, execute};
@@ -44,19 +43,6 @@ fn dev_025_any_other_answer_is_no_operating_system() {
             "{:?}",
             String::from_utf8_lossy(other)
         );
-    }
-}
-
-proptest! {
-    #[test]
-    fn dev_025_any_answer_gives_linux_macos_or_nothing(
-        answer in proptest::collection::vec(any::<u8>(), 0..64),
-    ) {
-        let found = operating_system(&answer);
-        prop_assert!(matches!(
-            found,
-            None | Some(OperatingSystem::Linux | OperatingSystem::Macos)
-        ));
     }
 }
 

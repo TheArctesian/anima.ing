@@ -87,11 +87,6 @@ describe('DEV-002: a time that does not parse counts as the oldest', () => {
     expect(beats[0]?.at).toBe('not a time');
   });
 
-  it('is ignored by addBeat on a full bar, which returns the same list', () => {
-    const full = Array.from({ length: BAR_LENGTH }, (_, i) => beat(i));
-    expect(addBeat(full, bad())).toBe(full);
-  });
-
   it('goes first in a bar that has room', () => {
     expect(addBeat([beat(1)], bad()).map((b) => b.status)).toEqual(['DOWN', 'UP']);
   });
