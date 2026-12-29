@@ -252,6 +252,9 @@ for (const theme of ['dark', 'light']) {
     await expect.poll(() => diff.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
     await expect(diff).toBeFocused();
     await page.screenshot({ path: info.outputPath('restore-panned.png'), animations: 'disabled' });
+    await page.keyboard.press('ArrowLeft');
+    await expect.poll(() => diff.evaluate(el => el.scrollLeft)).toBe(0);
+    await expect(diff).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
     await expect(opener).toBeFocused();

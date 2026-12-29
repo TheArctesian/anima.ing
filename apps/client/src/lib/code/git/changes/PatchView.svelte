@@ -1,5 +1,6 @@
 <script lang="ts">
   import '../git.css';
+  import { on } from 'svelte/events';
   import '$lib/code/syntax/palette.css';
   import type { Snippet } from 'svelte';
   import type { Side } from '$lib/agent-threads/workspace/comments';
@@ -52,6 +53,18 @@
     });
     return () => { stale = true; };
   });
+
+  // WebKit can leave the focused patch stationary on arrow keys.
+  function panPatch(node: HTMLDivElement) {
+    return on(node, 'keydown', event => {
+      if (event.target !== node || event.defaultPrevented || event.isComposing) return;
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      if (node.scrollWidth <= node.clientWidth) return;
+      event.preventDefault();
+      node.scrollBy({ left: event.key === 'ArrowLeft' ? -40 : 40, behavior: 'instant' });
+    });
+  }
 
   function stepHunk(direction: -1 | 1): void {
     const next = current + direction;
@@ -120,7 +133,7 @@
 {:else if view !== undefined}
   <!-- The view scrolls, so the keyboard must reach it. -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-  <div class="patch syntax" class:wrap role="region" aria-label="Diff of {path}" tabindex="0" bind:this={region}>
+  <div class="patch syntax" class:wrap role="region" aria-label="Diff of {path}" tabindex="0" {@attach panPatch} bind:this={region}>
     <table>
       <tbody>
         {#each view.lines as line, index (index)}
