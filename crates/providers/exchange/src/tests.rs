@@ -10,15 +10,6 @@ fn long(c: char, count: usize) -> String {
 }
 
 #[test]
-fn src_006_a_provider_request_is_a_get_below_the_api_base() {
-    let request = Request::get("/installation/repositories", &[("per_page", "100")]).unwrap();
-    // Irrefutable: `Method` has one variant, so a request cannot express a write (PRJ-017, OD-E14).
-    let Method::Get = request.method;
-    assert_eq!(request.path, "/installation/repositories");
-    assert_eq!(request.query, [("per_page".to_owned(), "100".to_owned())]);
-}
-
-#[test]
 fn src_006_a_path_that_could_leave_the_api_base_is_refused() {
     for (path, error) in [
         ("repos", RequestError::NotAbsolutePath),

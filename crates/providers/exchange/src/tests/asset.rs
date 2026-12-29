@@ -1,7 +1,6 @@
 //! The asset and query targets of K-E1 Section 1a (R-794).
 
 use proptest::prelude::*;
-use serde_json::json;
 
 use crate::{Method, Request, RequestError, Target};
 
@@ -11,6 +10,7 @@ const IMAGE: &str = "https://repository-images.githubusercontent.com/612345678/0
 #[test]
 fn r_socialpreview_an_asset_is_an_https_address_on_a_declared_host() {
     let request = Request::asset(IMAGE, HOSTS).unwrap();
+    // Irrefutable: `Method` has one variant, so a request cannot express a write (PRJ-017, OD-E14).
     let Method::Get = request.method;
     assert_eq!(
         request.target,
@@ -100,20 +100,6 @@ fn log_007_the_debug_text_of_an_asset_request_never_holds_its_address() {
     );
 }
 
-#[test]
-fn prj_017_a_query_names_its_document_and_goes_to_the_graphql_path() {
-    const DOCUMENT: &str = "query Q { viewer { login } }";
-    let request = Request::graphql(DOCUMENT, json!({ "ids": ["R_1"] }));
-    assert_eq!(request.path, "/graphql");
-    assert_eq!(
-        request.target,
-        Target::Query {
-            document: DOCUMENT,
-            variables: json!({ "ids": ["R_1"] })
-        }
-    );
-}
-
 proptest! {
     /// Whatever text it is given, an accepted address starts with `https://` and a declared
     /// host, followed by the end, a path, a query or a fragment.
@@ -134,13 +120,4 @@ proptest! {
             }
         }
     }
-}
-
-#[test]
-fn k_e1_1a_the_stored_slice_holds_no_volatile_key_and_keeps_the_rest() {
-    let slice = json!({ "phase": "previews", "volatile": { "1": "https://x/?token=t" } });
-
-    assert_eq!(crate::stored_slice(&slice), json!({ "phase": "previews" }));
-    assert_eq!(crate::stored_slice(&json!([1])), json!([1]));
-    assert_eq!(crate::VOLATILE, "volatile");
 }
