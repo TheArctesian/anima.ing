@@ -209,6 +209,28 @@ async function aboveKeyboard(control: Locator) {
   })).toBe(true);
 }
 
+async function confirmWithKeyboard(dialog: Locator, first: Locator) {
+  const page = dialog.page();
+  await aboveKeyboard(first);
+  await first.tap();
+  await expect(first).toHaveAttribute('aria-pressed', 'true');
+  const access = dialog.getByRole('combobox', { name: 'Requested access' });
+  const done = dialog.getByRole('button', { name: 'Done', exact: true });
+  await expect(access).toHaveValue('');
+  await expect(done).toBeDisabled();
+  await aboveKeyboard(access);
+  await access.selectOption('ask');
+  await expect(access).toHaveValue('ask');
+  await expect(done).toBeEnabled();
+  await aboveKeyboard(done);
+  await expect(page.locator('html')).toHaveAttribute('data-keyboard', '');
+  await page.screenshot({ path: test.info().outputPath('access.png'), animations: 'disabled', scale: 'css' });
+  await done.tap();
+  await expect(dialog).toHaveCount(0);
+  await page.evaluate(showPhoneKeyboard, 0);
+  await expect(page.locator('html')).not.toHaveAttribute('data-keyboard', '');
+}
+
 for (const [width, height, visible] of [[390, 844, 380], [568, 320, 200]] as const) {
   test('DS-14: search projects above the phone keyboard at ' + width + 'px', async ({ page, context, watch }, info) => {
     await page.setViewportSize({ width, height });
@@ -219,14 +241,17 @@ for (const [width, height, visible] of [[390, 844, 380], [568, 320, 200]] as con
     const draft = page.getByLabel('First prompt');
     await draft.fill('Keep the checkout total.');
     const choose = page.getByRole('button', { name: 'Choose project' });
-    await choose.tap();
     const dialog = page.getByRole('dialog', { name: 'Project & agent' });
     const search = dialog.getByRole('searchbox', { name: 'Find a project' });
-    await search.tap();
-    await page.evaluate(showPhoneKeyboard, visible);
-    await expect(page.locator('html')).toHaveAttribute('data-keyboard', '');
-    await page.keyboard.type('anima');
-    await expect(search).toBeFocused();
+    async function findProject() {
+      await choose.tap();
+      await search.tap();
+      await page.evaluate(showPhoneKeyboard, visible);
+      await expect(page.locator('html')).toHaveAttribute('data-keyboard', '');
+      await page.keyboard.type('anima');
+      await expect(search).toBeFocused();
+    }
+    await findProject();
     await expect(dialog.getByRole('button', { name: /srv\/work\/anima/ })).toBeVisible();
     await expectPhoneFrame(page);
     await page.screenshot({ path: info.outputPath('search.png'), animations: 'disabled', scale: 'css' });
@@ -244,6 +269,14 @@ for (const [width, height, visible] of [[390, 844, 380], [568, 320, 200]] as con
     await dialog.getByRole('button', { name: 'Close', exact: true }).tap();
     await expect(dialog).toHaveCount(0);
     await expect(choose).toBeFocused();
+    await expect(draft).toHaveValue('Keep the checkout total.');
+
+    // Keep the keyboard open through selection to catch the footer covering the access field.
+    await findProject();
+    await confirmWithKeyboard(dialog, first);
+    await expect(choose).toHaveAccessibleDescription('anima');
+    await expect(page.getByRole('button', { name: 'Project and access' })).toHaveAccessibleDescription('studio-mac');
+    await expect(page.getByText('Supervised', { exact: true })).toBeVisible();
     await expect(draft).toHaveValue('Keep the checkout total.');
     expect(watch.pageErrors).toEqual([]);
   });
