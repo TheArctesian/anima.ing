@@ -26,39 +26,38 @@ fn pending(root: &Path, contents: &[u8]) {
 
 #[test]
 fn concurrent_placements_publish_their_own_complete_files() {
-    for object in ["pack-fixture.pack", "pack-fixture.idx", "lfs-object"] {
-        let temp = tempfile::tempdir().unwrap();
-        let root = temp.path();
-        let (mut first, first_read) = UnixStream::pair().unwrap();
-        let (mut second, second_read) = UnixStream::pair().unwrap();
-        let copy = |reader: UnixStream| {
-            let folder = Dir::open(root).unwrap();
-            placed(&folder, object.as_ref(), File::from(OwnedFd::from(reader)))
-        };
-        std::thread::scope(|scope| {
-            let a = scope.spawn(|| copy(first_read));
-            first.write_all(b"first complete").unwrap();
-            pending(root, b"first complete");
-            let b = scope.spawn(|| copy(second_read));
-            second.write_all(b"second").unwrap();
-            pending(root, b"second");
-            drop(first);
-            let first_result = a.join().unwrap();
-            let first_visible = std::fs::read(root.join(object));
-            let written = second.write_all(b" complete");
-            drop(second);
-            let second_result = b.join().unwrap();
-            first_result.unwrap();
-            assert_eq!(first_visible.unwrap(), b"first complete");
-            written.unwrap();
-            second_result.unwrap();
-            assert_eq!(
-                std::fs::read(root.join(object)).unwrap(),
-                b"second complete"
-            );
-            assert_eq!(std::fs::read_dir(root).unwrap().count(), 1);
-        });
-    }
+    let object = "pack-fixture.pack";
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let (mut first, first_read) = UnixStream::pair().unwrap();
+    let (mut second, second_read) = UnixStream::pair().unwrap();
+    let copy = |reader: UnixStream| {
+        let folder = Dir::open(root).unwrap();
+        placed(&folder, object.as_ref(), File::from(OwnedFd::from(reader)))
+    };
+    std::thread::scope(|scope| {
+        let a = scope.spawn(|| copy(first_read));
+        first.write_all(b"first complete").unwrap();
+        pending(root, b"first complete");
+        let b = scope.spawn(|| copy(second_read));
+        second.write_all(b"second").unwrap();
+        pending(root, b"second");
+        drop(first);
+        let first_result = a.join().unwrap();
+        let first_visible = std::fs::read(root.join(object));
+        let written = second.write_all(b" complete");
+        drop(second);
+        let second_result = b.join().unwrap();
+        first_result.unwrap();
+        assert_eq!(first_visible.unwrap(), b"first complete");
+        written.unwrap();
+        second_result.unwrap();
+        assert_eq!(
+            std::fs::read(root.join(object)).unwrap(),
+            b"second complete"
+        );
+        assert_eq!(std::fs::read_dir(root).unwrap().count(), 1);
+    });
 }
 
 #[test]

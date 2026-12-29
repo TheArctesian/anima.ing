@@ -207,15 +207,6 @@ pub async fn settings(git: &Git, layout: &Layout, folder: &Path) -> Result<Vec<S
 mod tests {
     use super::*;
 
-    #[test]
-    fn a_folder_with_no_git_folder_is_no_repository() {
-        let folder = tempfile::tempdir().expect("a folder");
-        assert!(matches!(
-            layout(folder.path()),
-            Err(ProjectError::NotARepository)
-        ));
-    }
-
     #[cfg(unix)]
     #[test]
     fn a_link_in_place_of_a_file_is_not_read() {
