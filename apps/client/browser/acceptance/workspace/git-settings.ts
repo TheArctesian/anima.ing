@@ -35,6 +35,9 @@ export async function reviewSettings(page: Page, panel: Locator, info: TestInfo)
   await expect(dialog.getByRole('listitem')).toHaveText(settings);
   await expect(cancel).toBeFocused();
   await expect(accept).toBeDisabled();
+  await expect(cancel).toBeEnabled();
+  await page.keyboard.press('Tab');
+  await expect(cancel).toBeFocused();
   await page.screenshot({ path: info.outputPath('missing-digest.png'), scale: 'css', animations: 'disabled' });
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();

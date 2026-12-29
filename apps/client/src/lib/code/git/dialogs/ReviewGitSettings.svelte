@@ -19,7 +19,8 @@
   <ul>{#each status.settings as setting (setting)}<li><code>{setting}</code></li>{/each}</ul>
   {#if problem !== undefined}<p role="alert">{problem}</p>{/if}
   {#snippet footer()}
-    <FormButton disabled={busy} onclick={onClose}>Cancel</FormButton>
+    <!-- The dialog mounts while status is still busy. Keep Cancel focusable so Accept never gets initial focus. -->
+    <FormButton aria-disabled={busy} onclick={onClose}>Cancel</FormButton>
     <FormButton tone="primary" {busy} disabled={!idle || status.digest === undefined} onclick={onAccept}>Accept settings</FormButton>
   {/snippet}
 </Modal>
