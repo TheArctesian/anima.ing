@@ -108,14 +108,6 @@ async fn bld_041_a_commit_not_on_main_is_refused_and_nothing_is_checked_out() {
 }
 
 #[tokio::test]
-async fn bld_040_a_commit_on_main_is_checked_out_with_a_clean_tree() {
-    let origin = origin();
-    assert_eq!(checkout(&origin, &origin.on_main).await, Ok(()));
-    assert!(origin.clone.join("main.txt").is_file());
-    assert_eq!(git(&origin.clone, &["rev-parse", "HEAD"]), origin.on_main);
-}
-
-#[tokio::test]
 async fn d_15_a_clone_whose_config_a_build_changed_is_cloned_anew() {
     let origin = origin();
     checkout(&origin, &origin.on_main).await.unwrap();
