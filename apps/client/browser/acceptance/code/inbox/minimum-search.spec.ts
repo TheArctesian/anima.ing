@@ -34,7 +34,8 @@ test('TH180: clear a populated 208px desktop inbox search at 200% text', async (
     document.documentElement.style.fontSize = '200%';
     await document.fonts.ready;
   });
-  await expect(inbox).toHaveCSS('width', '208px');
+  // The stored track includes the trailing border, while computed width measures the content.
+  await expect.poll(() => inbox.evaluate(node => node.getBoundingClientRect().width)).toBe(208);
   await field.fill('gates');
   await expect(inbox.getByRole('option', { name: /gates run stop/ })).toBeVisible();
   await expect(field).toHaveValue('gates');
