@@ -1,6 +1,6 @@
 { pkgs, lib, daemonPackage, workspaceRoot, ... }:
 let
-  image = import ../images/workspace-image.nix { inherit pkgs daemonPackage; };
+  image = import ../images/workspace-image.nix { inherit pkgs daemonPackage workspaceRoot; };
   firewall = pkgs.writeText "anima-workspace-network.nft" ''
     destroy table inet anima_workspaces
     table inet anima_workspaces {
@@ -29,7 +29,6 @@ let
 
 in {
   imports = [ (import ./source-jobs.nix { inherit binary confine; }) ];
-  nixpkgs.config.allowUnfreePredicate = package: lib.getName package == "claude-code";
   environment.systemPackages = [ binary pkgs.btrfs-progs ];
   environment.etc."anima/workspace-image".text = "${image.imageName}:${image.imageTag}\n";
   systemd.tmpfiles.rules = [
