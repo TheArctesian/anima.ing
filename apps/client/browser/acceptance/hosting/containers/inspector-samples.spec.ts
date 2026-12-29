@@ -85,6 +85,38 @@ async function captureReturnFocus(control: Locator, name: string) {
   await control.page().screenshot({ path: test.info().outputPath(name), animations: 'disabled', scale: 'css' });
 }
 
+async function returnHome(back: Locator) {
+  const start = await back.evaluate(node => node.getBoundingClientRect().top);
+  await back.page().keyboard.press('Home');
+  // The focused control can cross the viewport while the browser is still scrolling.
+  await expect.poll(() => back.evaluate(async (node, before) => {
+    const top = node.getBoundingClientRect().top;
+    const y = window.scrollY;
+    if (top <= before) return false;
+    for (let frame = 0; frame < 4; frame++) {
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      if (window.scrollY !== y || node.getBoundingClientRect().top !== top) return false;
+    }
+    return true;
+  }, start)).toBe(true);
+  const position = await back.evaluate(node => {
+    const nav = document.querySelector('#main-nav');
+    if (!nav) throw new Error('Missing phone navigation');
+    const bar = nav.getBoundingClientRect();
+    const style = getComputedStyle(node);
+    const margin = Math.max(0, parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset));
+    const ringBottom = node.getBoundingClientRect().bottom + margin;
+    return {
+      bottomGap: Math.abs(innerHeight - bar.bottom),
+      hit: nav.contains(document.elementFromPoint(innerWidth / 2, innerHeight - 1)),
+      clearance: bar.top - ringBottom,
+    };
+  });
+  expect(position.bottomGap).toBeLessThanOrEqual(1);
+  expect(position.hit).toBe(true);
+  expect(position.clearance).toBeGreaterThanOrEqual(0);
+}
+
 async function checkOverviewKeyboard(page: Page, summary: Locator, screenshot: string) {
   const dialog = page.getByRole('dialog');
   const full = dialog.getByRole('button', { name: 'Full details', exact: true });
@@ -103,7 +135,7 @@ async function checkOverviewKeyboard(page: Page, summary: Locator, screenshot: s
   await expect(reading).toBeVisible();
   await revealReading(page, reading);
   await page.screenshot({ path: screenshot, animations: 'disabled', scale: 'css' });
-  await page.keyboard.press('Home');
+  await returnHome(back);
   await captureReturnFocus(back, 'overview-back.png');
   await page.keyboard.press('Enter');
   await captureReturnFocus(full, 'inspector-return.png');
