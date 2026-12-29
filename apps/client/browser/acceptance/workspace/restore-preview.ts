@@ -69,6 +69,14 @@ export async function expectRestoreRows(diff: Locator) {
   for (const [index, row] of [before, after].entries()) {
     const tone = tones[index];
     if (!tone) throw new Error('Missing diff colour');
+    const source = row.getByRole('cell').nth(3);
+    await expect.poll(() => source.evaluate(cell => {
+      const tokens = Array.from(cell.querySelectorAll('span'));
+      const keyword = tokens.find(span => span.textContent?.trim() === 'const');
+      const value = tokens.find(span => /manual|automatic/.test(span.textContent ?? ''));
+      return !!keyword && !!value && getComputedStyle(keyword).color !== getComputedStyle(value).color;
+    })).toBe(true);
+    await expect(source).toHaveText(index === 0 ? removed : added);
     await expect(row).toHaveCSS('background-color', tone.tint);
     await expect(row.getByRole('cell').nth(2)).toHaveCSS('color', tone.ink);
   }
