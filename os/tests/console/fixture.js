@@ -55,6 +55,18 @@ fixture.busyServer=()=>{
 };
 fixture.quietServer=()=>{for(const part of ['home','drives','usage','containers','attention','workAdmission','blockDrives','dataVolumes','silentDrive'])delete fixture[part];};
 const machine=()=>({hostname:'anima-node-demo',enrolled:fixture.enrolled,daemon:'inactive',supplicant:'active',network:'70:full',radio:fixture.radio,devices:fixture.devices||[{device:'enp1s0',type:'ethernet',state:'connected',connection:'Wired connection'},{device:'wlan0',type:'wifi',state:'disconnected',connection:''}],storage:{used:18*1024**3,total:128*1024**3},drives:fixture.blockDrives??[{type:'disk',name:'nvme0n1',model:'Preview SSD',size:128*1024**3}]});
+fixture.machineReport={schema:1,checks:[
+ ['docker','Docker','problem','Docker stopped with an error, so no application or agent runs. Look at Disk here, then restart this computer.'],
+ ['disk','Disk','ok','92.4 GiB of 128.0 GiB is free.'],
+ ['memory','Memory','ok','12.8 GiB of 16.0 GiB memory is available.'],
+ ['network','Network','ok','This computer is connected to a network.'],
+ ['private-link','Private link','ok','The private link runs and your hub answers.'],
+ ['updates','Updates','ok','No update has failed.'],
+ ['workspace-image','Workspace image','could-not-check','The workspace image could not be read. Look at Docker first.'],
+ ['agent-sign-in','Agent sign-in','could-not-check','There is no agent workspace yet, so there is no sign-in to check.'],
+ ['clock','Clock','ok','The clock is set from a time server.'],
+ ['watchdog','Watchdog','ok','The watchdog is on. It restarts this computer if the system freezes.'],
+].map(([name,title,state,reason])=>({id:`os.${name}`,title,state,reason,help:`https://www.anima.ing/support#os-${name}`}))};
 const consoleBridge={
  answer:{connect:f=>callbacks.answer=text=>{fixture.pending--;f(text);}},locked:{connect:f=>callbacks.locked=f},telemetryChanged:{connect:f=>callbacks.telemetry=f},hardwareChanged:{connect:f=>callbacks.hardware=f},
  hostname(done){done(fixture.lockHostname??'anima-node-demo');},
@@ -158,7 +170,8 @@ const consoleBridge={
   return;
  }
  if(r.op==='diagnostics')value={monitoring:'inactive',private_link:'unknown',network:'Ethernet connected'};
- const failed=!!backup?.error||r.op==='home'&&fixture.failHome||['drives','usage'].includes(r.op)&&fixture.failDrives||r.op==='unlock'&&fixture.failUnlock||r.op==='data-volumes'&&fixture.failDataVolumes||r.op==='scan'&&fixture.failScan||r.op==='work-admission'&&fixture.failWorkAdmission||r.op==='workloads'&&fixture.failWorkloads||r.op==='workload-logs'&&fixture.failLog||r.op==='remote-access-status'&&fixture.failRemoteCheck||r.op==='workload-build-logs'&&fixture.failBuildLog;
+  if(r.op==='machine-check')value=fixture.machineReport;
+ const failed=r.op==='machine-check'&&fixture.failMachineCheck||!!backup?.error||r.op==='home'&&fixture.failHome||['drives','usage'].includes(r.op)&&fixture.failDrives||r.op==='unlock'&&fixture.failUnlock||r.op==='data-volumes'&&fixture.failDataVolumes||r.op==='scan'&&fixture.failScan||r.op==='work-admission'&&fixture.failWorkAdmission||r.op==='workloads'&&fixture.failWorkloads||r.op==='workload-logs'&&fixture.failLog||r.op==='remote-access-status'&&fixture.failRemoteCheck||r.op==='workload-build-logs'&&fixture.failBuildLog;
  const delay=r.op==='scan'?fixture.scanDelay:r.op==='status'?(fixture.statusDelay||20):r.op==='workloads'?(fixture.workloadDelay||20):r.op==='workload-logs'?(fixture.logDelay||20):20;
  setTimeout(()=>callbacks.answer(JSON.stringify({id:r.id,ok:!failed,value,error:backup?.error??'The local request could not finish.'})),delay);
  }};

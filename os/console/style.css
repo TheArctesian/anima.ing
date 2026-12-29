@@ -71,6 +71,10 @@ html,body{margin:0;background:var(--surface-base);overflow:hidden}
 #anima-console .workload-project h4{margin:0 0 4px;font-size:15px;font-weight:500}
 #anima-console .workload-project p{margin:0;font-size:13px}
 #anima-console .row .value[data-container-health=unhealthy],#anima-console [data-unhealthy-count]{color:var(--status-warning-text)}
+#anima-console .row .value[data-check-state=ok]{color:var(--status-up-text)}
+#anima-console .row .value[data-check-state=problem]{color:var(--status-down-text)}
+#anima-console .row .value[data-check-state=could-not-check]{color:var(--status-warning-text)}
+#anima-console [data-check] .value{flex:none}
 #anima-console .summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:var(--space);margin-top:1.5rem;border-top:1px solid var(--border-subtle);padding-top:1.5rem}
 #anima-console .summary-grid p{margin-bottom:10px;overflow-wrap:anywhere}
 #anima-console .settings-list{max-width:800px;margin-top:24px}

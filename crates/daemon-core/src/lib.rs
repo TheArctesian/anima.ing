@@ -6,6 +6,7 @@ pub mod agents;
 pub mod device_screen;
 pub mod hardware;
 pub mod inventory;
+pub mod machine_check_status;
 pub mod model_work;
 pub mod os_update_status;
 pub mod pairing;

@@ -12,9 +12,9 @@ use uuid::Uuid;
 use super::batteries::batteries_fit;
 use super::network::accepted_interfaces;
 use super::{
-    Batch, BatchAgentUsage, BatchBattery, BatchDrive, BatchGpu, BatchInventory, BatchOsUpdate,
-    BatchPoint, BatchSeries, BatchUpdate, ContainerUsageBatch, DaemonBuild, GpuVendor, KeyVersion,
-    RefusalCode, SessionReferences, SignIns, ThreadSummaries, versions_fit,
+    Batch, BatchAgentUsage, BatchBattery, BatchDrive, BatchGpu, BatchInventory, BatchMachineCheck,
+    BatchOsUpdate, BatchPoint, BatchSeries, BatchUpdate, ContainerUsageBatch, DaemonBuild,
+    GpuVendor, KeyVersion, RefusalCode, SessionReferences, SignIns, ThreadSummaries, versions_fit,
 };
 use crate::agent_usage::AgentUsage;
 use crate::hardware::Hardware;
@@ -72,6 +72,8 @@ pub struct Accepted {
     pub update: Option<BatchUpdate>,
     /// What the updater of Anima OS says, when the batch had an `osUpdate` member (R-905).
     pub os_update: Option<BatchOsUpdate>,
+    /// The checks of the machine, when the batch had a `machineCheck` member (AOS-048).
+    pub machine_check: Option<BatchMachineCheck>,
     /// What the daemon does about the sleep of its computer (K8 Section 15).
     pub keep_awake: Option<super::KeepAwakeState>,
 }
@@ -97,7 +99,8 @@ impl Batch {
             && drives_fit(self.drives.as_deref())
             && batteries_fit(self.batteries.as_deref())
             && self.reports_fit()
-            && self.os_update_fits(now);
+            && self.os_update_fits(now)
+            && self.machine_check_fits();
         if !shaped {
             return Err(RefusalCode::Malformed);
         }
@@ -138,6 +141,7 @@ impl Batch {
             keys: self.keys.map(|keys| keys.held),
             update: self.update,
             os_update: self.os_update.map(BatchOsUpdate::accepted),
+            machine_check: self.machine_check.map(BatchMachineCheck::accepted),
             keep_awake: self.keep_awake.map(|member| member.state),
         })
     }

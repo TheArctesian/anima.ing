@@ -96,6 +96,7 @@ impl Session {
             "sign-in" | "sign-in-poll" | "cancel-sign-in" | "enroll" | "enroll-install"
             | "enroll-selfhost" => self.account_operation(operation, args).await,
             "diagnostics" => diagnostics::read().await,
+            "machine-check" => diagnostics::machine::read().await,
             "update-status"
             | "update-check"
             | "update-download"

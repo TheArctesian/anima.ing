@@ -26,7 +26,15 @@ const states = [
   ['needs-key', 'not_set_up', 'Nothing is backed up yet', 'warning', 'backup-key-new'],
 ];
 
-export async function checkBackups(tools) {
+/** The page reads every ten seconds. A refresh during such a read joins it, and can show what was there before a change. */
+const REFRESH = 'main [data-action=backups-refresh]';
+const settled = tools => ({...tools, async click(selector) {
+  if (selector === REFRESH) await tools.until('fixture.pending === 0');
+  await tools.click(selector);
+}});
+
+export async function checkBackups(given) {
+  const tools = settled(given);
   const {js, click, assert, cmd} = tools;
   await cmd('Runtime.enable');
   await cmd('Emulation.setDeviceMetricsOverride', {width: 1280, height: 800, deviceScaleFactor: 1, mobile: false});
@@ -152,13 +160,13 @@ async function checkDoubt(tools) {
   await visit(tools, 'healthy');
   await assert(`${state}.dataset.tone === 'good'`, 'A recent complete copy is green');
   await js(`fixture.failBackups = ['backup-status']`);
-  await click('main [data-action=backups-refresh]');
+  await click(REFRESH);
   await assert(`${text('main .notice')}.startsWith('The last check failed. What you see is from ') && ${state}.dataset.tone === 'warning'`, 'A failed read keeps the last answer, says so, and is not green');
   await click('header [data-action=lock]');
   await js(`document.querySelector('[name=password]').value = 'synthetic'; document.querySelector('#unlock-form').requestSubmit()`);
   await assert(`${text('main')}.includes('The backups could not be checked. The backups are unavailable. Do not rely on them until they can be checked.') && !${state}`, 'Without any answer the page claims nothing');
   await js(`fixture.failBackups = ['backup-plan', 'backup-jobs', 'folders']`);
-  await click('main [data-action=backups-refresh]');
+  await click(REFRESH);
   await assert(`${state}?.dataset.backupState === 'ok' && ${text('[data-not-covered]')}.includes('Immich')`, 'Without the plan the page still says what is not backed up');
   await js('delete fixture.failBackups');
   await until('fixture.pending === 0');
@@ -218,7 +226,7 @@ async function checkSetup(tools) {
   await keys.enter('.dialog [data-action=close]');
   await assert(`${title} === 'The first copy has not started yet' && ${text('main')}.includes('Next copy: ')`, 'The page then waits for the first copy');
   await js(`fixture.backups.status.places[0].recoveryKey.state = 'ask_again'`);
-  await tools.click('main [data-action=backups-refresh]');
+  await tools.click(REFRESH);
   await assert(`${text('[data-recovery]')}.includes('Check that you still have it') && document.querySelector('[data-recovery] [data-action=backup-key-type]')`, 'The page asks for the key again after a year');
 }
 
@@ -289,13 +297,13 @@ async function checkWork(tools) {
   await assert(`JSON.stringify(${calls('backup-run-all')}.map(call => call.args)) === '[{"place":"${PLACE}"}]' && ${title} === 'A copy is being made' && ${state}.textContent.includes('It goes on when you leave this page.')`, 'Back up now starts one job for everything');
   await assert(`document.querySelectorAll('main [data-jobs] .job progress').length === 1 && document.querySelector('main [data-jobs] progress').value === 0 && ${text('main [data-jobs]')}.includes('Backing up') && ['backup-restore', 'backup-test', 'backup-cleanup'].map(kind => AnimaJobs.render({state: 'known', value: {active: [{id: 1, kind, state: 'running'}], attention: [], more: 0, complete: true}}).toString()).every((markup, index) => markup.includes(['Bringing files back', 'Testing a backup', 'Tidying old copies'][index]))`, 'The progress comes from the shared list of work');
   await js('fixture.finishThing()');
-  await click('main [data-action=backups-refresh]');
+  await click(REFRESH);
   await assert(`${text('main [data-jobs]')}.includes('1 of 3 done') && document.querySelector('main [data-jobs] progress').value === 33`, 'The progress counts the things');
   await js(`fixture.backups.status.things.forEach(entry => { entry.job = null; entry.state = 'ok'; }); fixture.backups.status.state = 'ok'`);
-  await click('main [data-action=backups-refresh]');
+  await click(REFRESH);
   await assert(`${state}.querySelector('button')?.dataset.action === 'backup-cancel' && !document.querySelector('main [data-action=backup-run]')`, 'Between two things the job still counts as running');
   await js(`Object.assign(fixture.backups.status.things[1], {state: 'running', job: fixture.backups.jobs[0].id}); fixture.finishThing('incomplete'); fixture.finishThing()`);
-  await click('main [data-action=backups-refresh]');
+  await click(REFRESH);
   await assert(`${title} === 'The last copy is not complete' && ${state}.textContent.includes('The last copy of ' + fixture.backups.status.things[1].name + ' missed some files.') && ${calls('backup-run-all')}.length === 1 && !document.querySelector('main [data-jobs]')`, 'The page names the thing that failed, and the others were copied');
   await click('main [data-action=backup-run]');
   await click('[data-backup-state] [data-action=backup-cancel]');
@@ -375,15 +383,15 @@ async function checkRestore(tools) {
   await click('.dialog [data-action=close]');
   await assert(`${text('main [data-jobs]')}.includes('Bringing files back') && !document.querySelector('[data-brought-back]')`, 'The restore is in the list of work');
   await js('fixture.finishRestore()');
-  await click('main [data-action=backups-refresh]');
+  await click(REFRESH);
   await assert(`${text('[data-brought-back]')}.includes('“Family photos (restored 2026-12-29)”') && ${text('[data-brought-back]')}.includes('Nothing that you use now was changed.')`, 'The page says in which folder the files are');
   await js(`window.mine = fixture.backups.status.restored.find(entry => entry.job === fixture.backups.jobs[0].id)`);
   const [other, mine] = [`{...mine, job: 'other', name: 'Family photos (restored 2026-12-29 2)'}`, 'mine'];
   await js(`fixture.backups.status.restored = [${other}, ${mine}, ${other}]`);
-  await click('main [data-action=backups-refresh]');
+  await click(REFRESH);
   await assert(`${text('[data-brought-back]')}.includes('“Family photos (restored 2026-12-29)”')`, 'Of two restores with one name, each has the folder of its own job');
   await js(`fixture.backups.status.restored = [${other}]`);
-  await click('main [data-action=backups-refresh]');
+  await click(REFRESH);
   await assert(`${text('[data-brought-back]')}.includes('Where these files are is not known.') && !${text('[data-brought-back]')}.includes('(restored')`, 'Without the record of the job the page names no folder');
 
   const gone = (index, bytes) => `{...fixture.backups.copies.copies[0], thing: 'folder:gone-${index}', copy: 'c${index}', name: null, bytes: ${bytes}}`;
@@ -407,7 +415,7 @@ async function checkRestore(tools) {
   await click('.dialog [data-action=backup-restore-start]');
   await click('.dialog [data-action=close]');
   await js('fixture.finishRestore()');
-  await click('main [data-action=backups-refresh]');
+  await click(REFRESH);
   await assert(`(() => { const {job, path} = fixture.backupSamples['restore-server'].data; const mine = fixture.backups.jobs[0].id;
     return ${text('[data-brought-back=server] .backup-path')} === path.replace(job, mine) && !${text('[data-brought-back]')}.includes('shared folder'); })()`, 'The page says where the settings went, as the program does');
 }

@@ -56,6 +56,7 @@ const OPERATIONS: &[(&str, Kind)] = &[
     ("backup-files", Kind::Read),
     ("diagnostics", Kind::Read),
     ("displays", Kind::Read),
+    ("machine-check", Kind::Read),
     ("maintenance-impact", Kind::Read),
     ("maintenance-status", Kind::Read),
     ("migration-accounts", Kind::Read),
