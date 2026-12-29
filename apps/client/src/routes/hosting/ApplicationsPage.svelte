@@ -93,5 +93,18 @@
     .actions { gap: var(--space-2); }
     .actions > :global(*) { flex: 1 1 auto; }
     .actions :global(.segmented button) { flex: 1; justify-content: center; }
+
+    @container (width < 17rem) {
+      .actions { min-inline-size: 0; }
+      .actions > :global(*) { min-inline-size: 0; max-inline-size: 100%; }
+      .actions :global(.segmented button) { flex-basis: 100%; }
+      .actions :global(button) {
+        block-size: auto;
+        min-block-size: var(--control-sm);
+        padding-inline: var(--space-1);
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+    }
   }
 </style>

@@ -17,6 +17,18 @@
   const lines = $derived(concerns(reads));
   const reading = $derived(hosting.status === 'loading' || routes.status === 'loading');
 
+  const links = $state<Partial<Record<Section, HTMLAnchorElement>>>({});
+
+  // Loading removes the concern. Move focus once, before the button disappears,
+  // so a later response leaves the operator's next choice alone.
+  function retry(button: HTMLButtonElement, store: HostingStore | RoutesStore): void {
+    if (button === document.activeElement) {
+      const section = store === routes ? 'routes' : hosting.status === 'failed' ? 'machines' : 'applications';
+      links[section]?.focus();
+    }
+    void store.load();
+  }
+
   const SECTIONS: Record<Section, string> = {
     machines: resolve('/hosting/machines'),
     applications: `${resolve('/hosting')}?show=needs-you`,
@@ -29,7 +41,7 @@
     {#each numbers as figure (figure.section)}
       <li>
         <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- each path comes from resolve() -->
-        <a href={SECTIONS[figure.section]}>
+        <a bind:this={links[figure.section]} href={SECTIONS[figure.section]}>
           <span class="title">{figure.title}</span>
           <span class="value"><Odometer value={figure.value} /></span>
           <span class="word" class:needs={figure.needsYou}>{figure.word}</span>
@@ -55,7 +67,7 @@
               <button type="button" onclick={() => { onshow(machine, row); }}>Show</button>
             {:else}
               {@const store = line.action.section === 'hosting' ? hosting : routes}
-              <button type="button" onclick={() => void store.load()}>Read again</button>
+              <button type="button" onclick={(event) => retry(event.currentTarget, store)}>Read again</button>
             {/if}
           </li>
         {/each}
@@ -96,6 +108,11 @@
     color: var(--text-secondary);
     font-size: var(--text-sm);
     text-decoration: none;
+  }
+  .figures a:focus-visible, .concerns :is(a, button):focus-visible, summary:focus-visible {
+    border-radius: var(--radius-control);
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: var(--border-thin);
   }
   .figures a:hover { background: var(--surface-hover); }
   .value { color: var(--text); font-size: var(--text-lg); font-weight: var(--weight-medium); font-variant-numeric: tabular-nums; }
