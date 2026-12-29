@@ -315,3 +315,9 @@ export function shortName(label: string): string {
   const rest = bare.replace(FAMILIES, '');
   return rest !== bare && /\d/.test(rest) ? rest.replace(/-/g, ' ') : bare;
 }
+
+/** Two choices that say the same model, effort and mode. */
+export function sameChoice(a: Choice, b: Choice | null): boolean {
+  return b !== null && a.provider === b.provider && a.runningLocal === b.runningLocal && a.localRunner === b.localRunner
+    && a.model === b.model && a.effort === b.effort && a.mode === b.mode;
+}
