@@ -1,7 +1,7 @@
 //! What a power loss or a person at the command line left different between the record and the
 //! drive. It is reported and never repaired by deleting.
 use super::{Folders, nested::NESTED};
-use crate::{Result, record::Folder, volumes::Volumes};
+use crate::{Error, Result, record::Folder, volumes::Volumes};
 use serde::Serialize;
 use std::{collections::HashSet, fs, io, path::Path};
 use uuid::Uuid;
@@ -34,36 +34,57 @@ pub enum Difference {
     NotSettled {
         folder: Uuid,
     },
+    /// The drive did not say what is there. With no folder, that is the list of all folders or
+    /// the count of what each one holds.
+    NotRead {
+        folder: Option<Uuid>,
+    },
+    /// The drive counts wrong, so no limit is reliable until a person starts
+    /// `btrfs quota rescan`. That can slow the server for hours.
+    WrongCounts {},
 }
 
 impl<V: Volumes> Folders<V> {
     /// Set the limit and the access of each folder again, because a stop can fall between the
-    /// steps of a change.
-    pub fn settle(&self) -> Result<Vec<Difference>> {
+    /// steps of a change. A folder that fails holds back no other one.
+    pub fn settle(&self) -> Vec<Difference> {
         let mut found = Vec::new();
         for folder in &self.record.folders {
-            if self.files(folder.id).try_exists()?
-                && let Err(error) = self.settle_one(folder)
-            {
+            let there = self.files(folder.id).try_exists();
+            let settled = there.map_err(Error::from).and_then(|there| {
+                let settled = there.then(|| self.settle_one(folder));
+                settled.unwrap_or(Ok(()))
+            });
+            if let Err(error) = settled {
                 eprintln!("anima-os-folders: folder {}: {error}", folder.id);
                 found.push(Difference::NotSettled { folder: folder.id });
             }
         }
-        Ok(found)
+        found
     }
 
-    pub fn differences(&self) -> Result<Vec<Difference>> {
+    pub fn differences(&self) -> Vec<Difference> {
+        let mut found = or_not_read(None, self.unknown_folders());
+        for folder in &self.record.folders {
+            found.extend(or_not_read(
+                Some(folder.id),
+                self.folder_differences(folder),
+            ));
+        }
+        let counts = self.volumes.counts_right();
+        let wrong = counts.map(|right| (!right).then_some(Difference::WrongCounts {}));
+        found.extend(or_not_read(None, wrong.map(Vec::from_iter)));
+        found
+    }
+
+    fn unknown_folders(&self) -> Result<Vec<Difference>> {
         let known = self.record.folders.iter();
         let known: HashSet<_> = known.map(|folder| folder.id.to_string()).collect();
         let unknown = names(&self.root)?.into_iter();
-        let mut found: Vec<_> = unknown
+        Ok(unknown
             .filter(|name| !known.contains(name))
             .map(|name| Difference::UnknownFolder { name })
-            .collect();
-        for folder in &self.record.folders {
-            found.extend(self.folder_differences(folder)?);
-        }
-        Ok(found)
+            .collect())
     }
 
     /// The entries in the directory of a folder that no change of ours made.
@@ -105,6 +126,13 @@ impl<V: Volumes> Folders<V> {
         found.extend(strangers.map(|name| Difference::UnknownEntry { folder: id, name }));
         Ok(found)
     }
+}
+
+fn or_not_read(folder: Option<Uuid>, found: Result<Vec<Difference>>) -> Vec<Difference> {
+    found.unwrap_or_else(|error| {
+        eprintln!("anima-os-folders: folder {folder:?}: {error}");
+        vec![Difference::NotRead { folder }]
+    })
 }
 
 fn names(directory: &Path) -> Result<Vec<String>> {

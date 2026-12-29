@@ -13,7 +13,8 @@ let
     # The engine starts its programs without PATH, and the build has only /bin/sh.
     postPatch = ''
       substituteInPlace crates/anima-os-backup/tests/it/fake-restic.sh \
-        --replace-fail /usr/bin/env ${pkgs.coreutils}/bin/env
+        --replace-fail /usr/bin/env ${pkgs.coreutils}/bin/env \
+        --replace-fail PATH=/usr/bin:/bin PATH=${pkgs.coreutils}/bin:${pkgs.findutils}/bin
       substituteInPlace crates/anima-os-backup/tests/it/stopping.rs crates/anima-os-backup/src/restic/process.rs \
         --replace-fail /bin/sleep ${pkgs.coreutils}/bin/sleep
     '';

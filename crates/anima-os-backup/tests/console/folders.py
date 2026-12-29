@@ -21,12 +21,9 @@ def answer(words):
                       'usedBytes': 1, 'createdAt': None, 'removed': None, 'access': [], 'points': 0}
             (ROOT / made / 'record.json').write_text(json.dumps(record))
             return record
-        case ['restore-point', 'add', folder]:
-            point = str(uuid.uuid4())
+        case ['restore-point', 'add', folder, '--temporary', point]:
             shutil.copytree(ROOT / folder / 'data', ROOT / folder / 'points' / point, symlinks=True)
-            return {'id': point}
-        case ['restore-point', 'list', folder]:
-            return {'points': [{'id': path.name, 'complete': True} for path in (ROOT / folder / 'points').iterdir()]}
+            return {'id': point, 'complete': True}
         case ['restore-point', 'remove', folder, point, '--confirm', _]:
             shutil.rmtree(ROOT / folder / 'points' / point)
             return {}

@@ -105,12 +105,17 @@ impl Backup<'_> {
     /// cannot be read, what was known before stays, and the work goes on.
     pub(super) fn open_and_compare(&self, place: &Chosen) -> Result<Opened<'_>, Failure> {
         let opened = self.open(place)?;
-        if let Ok(keys) = opened.repository(self.engine).keys() {
-            let people = keys.into_iter().filter(|key| key.is_of(KeyOf::Person));
-            let there = people.map(|key| key.id).collect();
-            self.remember(place.id, |known| known.keys = Some(there))?;
-        }
+        self.compare_keys(&opened)?;
         Ok(opened)
+    }
+
+    pub(super) fn compare_keys(&self, opened: &Opened<'_>) -> Result<(), Failure> {
+        let Ok(keys) = opened.repository(self.engine).keys() else {
+            return Ok(());
+        };
+        let people = keys.into_iter().filter(|key| key.is_of(KeyOf::Person));
+        let there = people.map(|key| key.id).collect();
+        self.remember(opened.id, |known| known.keys = Some(there))
     }
 
     /// The identifier of the key in `file`, when it opens the copies.

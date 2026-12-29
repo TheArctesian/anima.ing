@@ -217,7 +217,7 @@ impl Backup<'_> {
                 .insert(source.thing.clone(), source.name.clone());
             let history = known.things.entry(source.thing.clone()).or_default();
             history.begin(moments);
-            known.dates_a_copy(clock);
+            known.dates_with(clock);
         })?;
         let now = Copying {
             job,
@@ -293,7 +293,7 @@ impl Backup<'_> {
                 Ok(copied)
             })
         });
-        self.unstage(source)?;
+        self.unstage(source);
         // A drive that was pulled out gives errors of many kinds.
         result.map_err(|failure| self.or_away(opened, failure))
     }

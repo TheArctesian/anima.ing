@@ -91,7 +91,14 @@ impl Backup<'_> {
         }
         config.places.push(place);
         config.write(&self.paths.config())?;
+        self.dated_now(id)?;
         self.one(id)
+    }
+
+    /// The month without a cleanup starts now, also when the clock turns out to be wrong.
+    pub(super) fn dated_now(&self, id: Uuid) -> Result<(), Failure> {
+        let clock = (self.clock)();
+        self.remember(id, |known| known.dates_with(clock))
     }
 
     /// Opens the place and proves that the server can read its copies.

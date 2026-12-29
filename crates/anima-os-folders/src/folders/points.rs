@@ -1,5 +1,5 @@
 //! Restore points: read-only copies on the same drive, so they are not a backup.
-use super::{Folders, Origin, PointOf, Wanted};
+use super::{FULL, Folders, Origin, PointOf, Wanted};
 use crate::{
     Error, Result,
     record::{Point, PointKind},
@@ -24,8 +24,28 @@ impl<V: Volumes> Folders<V> {
         // With a point the folder can ask its whole limit again, whatever it holds now.
         let more = folder.limit_bytes - folder.promised(self.used(id));
         self.require_room(more)?;
-        let nested = self.volumes.nested(&self.files(id))?;
         let point = Uuid::now_v7();
+        self.make_point(PointOf { folder: id, point }, kind, now)?;
+        Ok(point)
+    }
+
+    /// Whether the point holds every file. It needs only the part that the server keeps, because
+    /// the copy ends when space is low.
+    pub fn add_temporary_point(&mut self, new: PointOf, now: Option<u64>) -> Result<bool> {
+        let folder = self.record.active(new.folder)?;
+        self.require_files(new.folder)?;
+        if folder.point(new.point).is_ok() {
+            return Err(Error::BadRequest("This restore point exists already."));
+        }
+        if !self.volumes.space()?.keeps(0) {
+            return Err(Error::NoSpace(FULL));
+        }
+        self.make_point(new, PointKind::Temporary, now)
+    }
+
+    fn make_point(&mut self, new: PointOf, kind: PointKind, now: Option<u64>) -> Result<bool> {
+        let (id, point) = (new.folder, new.point);
+        let nested = self.volumes.nested(&self.files(id))?;
         self.change(|record| {
             let folder = record.folder_mut(id)?;
             folder.points.push(Point {
@@ -40,7 +60,8 @@ impl<V: Volumes> Folders<V> {
             self.drop_point(id, point)?;
             return Err(error);
         }
-        if !nested && !self.volumes.nested(&self.files(id))? {
+        let complete = !nested && !self.volumes.nested(&self.files(id))?;
+        if complete {
             self.change(|record| {
                 let points = &mut record.folder_mut(id)?.points;
                 let made = points.iter_mut().find(|known| known.id == point);
@@ -48,11 +69,12 @@ impl<V: Volumes> Folders<V> {
                 Ok(())
             })?;
         }
-        Ok(point)
+        Ok(complete)
     }
 
+    /// Also in Removed: a copy can end after its folder went there.
     pub fn remove_point(&mut self, id: Uuid, point: Uuid, typed: &str) -> Result<()> {
-        let folder = self.record.active(id)?;
+        let folder = self.record.folder(id)?;
         folder.point(point)?;
         folder.confirm(typed)?;
         self.drop_point(id, point)
@@ -63,7 +85,9 @@ impl<V: Volumes> Folders<V> {
     pub fn restore_point(&mut self, from: PointOf, name: String, now: Option<u64>) -> Result<Uuid> {
         let (id, point) = (from.folder, from.point);
         let folder = self.record.active(id)?;
-        folder.point(point)?;
+        if folder.point(point)?.kind == PointKind::Temporary {
+            return Err(Error::NotFound);
+        }
         let limit = folder.limit_bytes;
         let path = self.point_path(id, point);
         if !path.try_exists()? {
@@ -87,6 +111,10 @@ impl<V: Volumes> Folders<V> {
     pub fn daily(&mut self, id: Uuid, now: u64) -> Result<()> {
         if self.record.folder(id)?.removed.is_some() {
             return self.count_day(id, now);
+        }
+        let lost: Vec<_> = retention::lost(&self.record.folder(id)?.points, now).collect();
+        for point in lost {
+            self.drop_point(id, point)?;
         }
         if !retention::made_today(&self.record.folder(id)?.points, now) {
             self.add_point(id, PointKind::Daily, Some(now))?;

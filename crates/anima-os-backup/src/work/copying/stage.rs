@@ -1,13 +1,15 @@
 //! The parts of a copy, brought together at fixed paths and taken away again.
 use std::{fs, path::PathBuf};
 
+use uuid::Uuid;
+
 use super::super::{
-    Backup,
+    Backup, Point,
     sources::{Source, left_out},
 };
 use crate::{
     durable,
-    failure::{Failure, Reason},
+    failure::Failure,
     manifest::{LeftOut, Manifest, Part},
 };
 
@@ -37,9 +39,12 @@ impl Backup<'_> {
         let mut left_out = left_out(&source.thing);
         if let Some(shared) = &source.folder {
             durable::folder(&files)?;
-            let made = self.shared.add_point(shared.id)?;
-            self.left_behind(|left| left.points.push(made.clone()))?;
-            if !self.shared.is_complete(&made)? {
+            let point = Point {
+                folder: shared.id,
+                point: Uuid::now_v7(),
+            };
+            self.left_behind(|left| left.points.push(point.clone()))?;
+            if !self.shared.add_point(&point)? {
                 left_out.push(LeftOut {
                     name: "separate volumes inside the folder".into(),
                     why: "A snapshot of the folder does not hold them.".into(),
@@ -47,7 +52,7 @@ impl Backup<'_> {
                 });
             }
             self.host
-                .show(&self.shared.point_path(shared, &made), &files)?;
+                .show(&self.shared.point_path(shared, &point), &files)?;
         } else {
             self.write_settings(&files)?;
         }
@@ -58,18 +63,14 @@ impl Backup<'_> {
     }
 
     /// Removes the restore point of the copy, also when only a part of the staging was done.
-    pub(super) fn unstage(&self, source: &Source) -> Result<(), Failure> {
+    pub(super) fn unstage(&self, source: &Source) {
         let files = self.stage_folder(source).join(FILES);
-        if source.folder.is_some() {
+        if let Some(shared) = &source.folder {
             // It is not there when the staging ended early.
             let _ = self.host.unmount(&files);
+            self.recover_points(Some(shared.id));
         } else {
             let _ = fs::remove_dir_all(&files);
-        }
-        // A point that is busy now goes away at the next start.
-        match self.recover_points() {
-            Err(failure) if failure.reason == Reason::Busy => Ok(()),
-            result => result,
         }
     }
 

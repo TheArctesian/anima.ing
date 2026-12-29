@@ -4,8 +4,7 @@ use std::{
     os::unix::fs::{PermissionsExt as _, symlink},
     panic::resume_unwind,
     path::Path,
-    process::Command,
-    sync::atomic::Ordering,
+    sync::atomic::{AtomicU64, Ordering},
 };
 
 use anima_os_backup::{
@@ -17,23 +16,60 @@ use uuid::Uuid;
 
 use super::{GIB, POWER_LOST, World};
 
+/// With the times, which must come back too.
 fn copy_tree(from: &Path, to: &Path) {
     fs::create_dir_all(to).unwrap();
-    let from = from.join(".");
-    let ended = Command::new("cp").arg("-Rp").arg(from).arg(to).status();
-    assert!(ended.unwrap().success());
+    for entry in fs::read_dir(from).unwrap() {
+        let entry = entry.unwrap();
+        let (old, new) = (entry.path(), to.join(entry.file_name()));
+        if old.is_symlink() {
+            symlink(fs::read_link(old).unwrap(), new).unwrap();
+        } else if old.is_dir() {
+            copy_tree(&old, &new);
+        } else {
+            fs::copy(old, &new).unwrap();
+            let time = entry.metadata().unwrap().modified().unwrap();
+            fs::File::open(new).unwrap().set_modified(time).unwrap();
+        }
+    }
+    let there = fs::metadata(from).unwrap();
+    fs::set_permissions(to, there.permissions()).unwrap();
+    let time = there.modified().unwrap();
+    fs::File::open(to).unwrap().set_modified(time).unwrap();
 }
 
 impl World {
     /// One more step of the server, or the end of its program with nothing cleaned up. A step is
     /// each use of the clock, the drives and the shared folders.
     pub fn step(&self) {
-        let left = self.power_lost_in.load(Ordering::Relaxed);
-        self.power_lost_in
-            .store(left.saturating_sub(1), Ordering::Relaxed);
-        if left == 1 {
+        let now = |counter: &AtomicU64| {
+            let left = counter.load(Ordering::Relaxed);
+            counter.store(left.saturating_sub(1), Ordering::Relaxed);
+            left == 1
+        };
+        if now(&self.removed_in) {
+            let mut folders = self.folders.lock().unwrap();
+            let mut present = folders.iter_mut().filter(|known| known.removed.is_none());
+            if let Some(folder) = present.next() {
+                folder.removed = Some(serde_json::json!({}));
+            }
+        }
+        if now(&self.power_lost_in) {
             resume_unwind(Box::new(POWER_LOST));
         }
+    }
+}
+
+impl World {
+    fn require_not_stuck(&self) -> Result<(), Failure> {
+        let stuck = self.stuck.load(Ordering::Relaxed);
+        (!stuck).then_some(()).ok_or(Reason::Internal.into())
+    }
+
+    pub fn change_folder(&self, name: &str, change: impl FnOnce(&mut SharedFolder)) {
+        let mut folders = self.folders.lock().unwrap();
+        let mut named = folders.iter_mut().filter(|folder| folder.name == name);
+        change(named.next().unwrap());
     }
 }
 
@@ -97,30 +133,26 @@ impl Shared for World {
         Ok(self.folders.lock().unwrap().clone())
     }
 
-    fn add_point(&self, folder: Uuid) -> Result<Point, Failure> {
+    fn add_point(&self, point: &Point) -> Result<bool, Failure> {
         self.step();
-        let known = self.list()?.into_iter().find(|known| known.id == folder);
-        let point = Point {
-            folder,
-            point: Uuid::now_v7(),
-        };
-        let known = known.unwrap();
-        copy_tree(&known.path, &self.point_path(&known, &point));
-        Ok(point)
-    }
-
-    fn is_complete(&self, _point: &Point) -> Result<bool, Failure> {
+        let known = self.list()?.into_iter().find(|folder| {
+            // A folder in Removed gets no new point.
+            folder.id == point.folder && folder.removed.is_none()
+        });
+        let known = known.ok_or(Reason::NeedsPerson)?;
+        copy_tree(&known.path, &self.point_path(&known, point));
         self.step();
         Ok(!self.nested.load(Ordering::Relaxed))
     }
 
     fn remove_point(&self, point: &Point) -> Result<(), Failure> {
         self.step();
-        let known = self
-            .list()?
-            .into_iter()
-            .find(|known| known.id == point.folder);
-        let _ = fs::remove_dir_all(self.point_path(&known.unwrap(), point));
+        let mut folders = self.list()?.into_iter();
+        let known = folders.find(|known| known.id == point.folder);
+        self.require_not_stuck()?;
+        if let Some(known) = known {
+            let _ = fs::remove_dir_all(self.point_path(&known, point));
+        }
         Ok(())
     }
 
@@ -148,6 +180,7 @@ impl Shared for World {
 
     fn erase(&self, folder: Uuid) -> Result<(), Failure> {
         self.step();
+        self.require_not_stuck()?;
         let mut folders = self.folders.lock().unwrap();
         folders.retain(|known| known.id != folder);
         let _ = fs::remove_dir_all(self.root.join("folders").join(folder.to_string()));

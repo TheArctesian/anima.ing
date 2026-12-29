@@ -68,7 +68,7 @@ fn a_new_folder_has_its_limit_and_survives_a_restart() {
     assert_eq!(server.drive.limits.borrow()[&files], 10 * GIB);
     server.restart();
     assert_eq!(server.folders.record().folder(id).unwrap().name, "Films");
-    assert_eq!(server.folders.differences().unwrap(), SAME);
+    assert_eq!(server.folders.differences(), SAME);
 }
 
 #[test]
@@ -167,7 +167,7 @@ fn differences_are_reported_and_an_unknown_subvolume_stays() {
             name: "mine".into(),
         },
     ];
-    assert_eq!(server.folders.differences().unwrap(), expected);
+    assert_eq!(server.folders.differences(), expected);
 
     server.folders.remove(id, "Films", NOW).unwrap();
     let answer = server.folders.purge(id, "Films");
@@ -184,12 +184,44 @@ fn a_stop_between_the_steps_of_a_change_is_settled_at_the_start() {
     server.folders.set_limit(id, 20 * GIB).unwrap_err();
     server.drive.fails.set("enclose");
     server.folders.remove(id, "Films", NOW).unwrap_err();
-    let unsettled = server.folders.settle().unwrap();
+    let unsettled = server.folders.settle();
     assert_eq!(unsettled, [Difference::NotSettled { folder: id }]);
 
     server.drive.fails.set("");
     server.restart();
-    assert_eq!(server.folders.settle().unwrap(), SAME);
+    assert_eq!(server.folders.settle(), SAME);
     assert_eq!(server.drive.limits.borrow()[&files], 20 * GIB);
     assert!(!server.drive.open.borrow()[&server.folders.directory(id)]);
+}
+
+#[test]
+fn one_folder_that_does_not_answer_is_reported_and_holds_back_no_other() {
+    let mut server = Server::new();
+    let id = server.films();
+    server.folders.create("B".into(), GIB, NOW).unwrap();
+    // A link to itself gives an error for each look at it.
+    let files = server.folders.files(id);
+    fs::remove_dir_all(&files).unwrap();
+    std::os::unix::fs::symlink(&files, &files).unwrap();
+    server.drive.limits.borrow_mut().clear();
+    assert_eq!(
+        server.folders.settle(),
+        [Difference::NotSettled { folder: id }]
+    );
+    assert_eq!(server.drive.limits.borrow().len(), 1);
+    let folder = Some(id);
+    assert_eq!(
+        server.folders.differences(),
+        [Difference::NotRead { folder }]
+    );
+}
+
+#[test]
+fn wrong_counts_of_the_drive_are_a_difference() {
+    let server = Server::new();
+    server.drive.counts_right.set(false);
+    let found = server.folders.differences();
+    assert_eq!(found, [Difference::WrongCounts {}]);
+    let written = serde_json::to_value(found).unwrap();
+    assert_eq!(written, serde_json::json!([{ "kind": "wrong-counts" }]));
 }

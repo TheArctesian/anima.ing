@@ -49,6 +49,12 @@ pub enum Request {
     AddPoint {
         id: Uuid,
     },
+    /// A point for one copy. The caller chooses the identifier and stores it first, so that a
+    /// stop at any moment leaves no point that nobody removes.
+    AddTemporaryPoint {
+        id: Uuid,
+        point: Uuid,
+    },
     ListPoints {
         id: Uuid,
     },

@@ -47,7 +47,7 @@ fn a_day_makes_one_point_and_keeps_nine() {
     }
     let points = &server.folders.record().folder(id).unwrap().points;
     assert!((9..=10).contains(&points.len()), "{}", points.len());
-    assert_eq!(server.folders.differences().unwrap(), SAME);
+    assert_eq!(server.folders.differences(), SAME);
 }
 
 #[test]
@@ -150,7 +150,7 @@ fn a_point_that_leaves_a_nested_volume_out_says_so() {
     let folder = server.folders.record().folder(id).unwrap();
     assert!(folder.point(whole).unwrap().complete);
     assert!(!folder.point(part).unwrap().complete);
-    let found = server.folders.differences().unwrap();
+    let found = server.folders.differences();
     assert_eq!(found, [Difference::NestedVolumes { folder: id }]);
 }
 
@@ -165,7 +165,7 @@ fn a_deleted_point_does_not_come_back_after_a_power_loss() {
     server.folders.remove_point(id, point, "Films").unwrap();
     server.drive.power_loss();
     server.restart();
-    assert_eq!(server.folders.differences().unwrap(), SAME);
+    assert_eq!(server.folders.differences(), SAME);
 }
 
 #[test]
@@ -184,4 +184,80 @@ fn a_restore_leaves_both_folders_their_whole_limit_in_the_promise() {
         let folder = server.folders.record().folder(id).unwrap();
         assert_eq!(folder.promised(Some(9 * GIB)), 10 * GIB);
     }
+}
+
+/// The point of a copy that runs now.
+fn temporary(server: &mut Server, folder: uuid::Uuid) -> Result<PointOf, Error> {
+    let point = uuid::Uuid::now_v7();
+    let new = PointOf { folder, point };
+    let complete = server.folders.add_temporary_point(new, NOW)?;
+    assert!(complete);
+    Ok(new)
+}
+
+#[test]
+fn a_point_goes_also_when_its_folder_is_in_removed() {
+    let mut server = Server::new();
+    let id = server.films();
+    let new = temporary(&mut server, id).unwrap();
+    server.folders.remove(id, "Films", NOW).unwrap();
+    server.folders.remove_point(id, new.point, "Films").unwrap();
+    assert!(!server.folders.point_path(id, new.point).exists());
+    // To ask again gives "not there", which counts as done.
+    let answer = server.folders.remove_point(id, new.point, "Films");
+    assert!(matches!(answer, Err(Error::NotFound)));
+    assert!(
+        temporary(&mut server, id).is_err(),
+        "nothing new in Removed"
+    );
+}
+
+#[test]
+fn a_copy_of_a_large_folder_needs_little_space() {
+    let mut server = Server::new();
+    // 200 GiB drive: 100 used of a limit of 150, 100 free and 20 kept for the server.
+    server.drive.free.set(200 * GIB);
+    let id = server
+        .folders
+        .create("Films".into(), 150 * GIB, NOW)
+        .unwrap();
+    server.drive.used.set(Some(100 * GIB));
+    server.drive.free.set(100 * GIB);
+    let answer = server.folders.add_point(id, PointKind::Manual, NOW);
+    assert!(matches!(answer, Err(Error::NoSpace(_))));
+    temporary(&mut server, id).unwrap();
+    // It also takes no room from other folders.
+    server.folders.create("B".into(), GIB, NOW).unwrap();
+    server.drive.free.set(19 * GIB);
+    let answer = temporary(&mut server, id);
+    assert!(matches!(answer, Err(Error::NoSpace(_))));
+}
+
+#[test]
+fn a_person_never_meets_the_point_of_a_copy() {
+    let mut server = Server::new();
+    let id = server.films();
+    for _ in 0..20 {
+        server
+            .folders
+            .add_point(id, PointKind::Manual, NOW)
+            .unwrap();
+    }
+    let new = temporary(&mut server, id).unwrap();
+    let again = server.folders.add_temporary_point(new, NOW);
+    assert!(matches!(again, Err(Error::BadRequest(_))));
+    let mut list = |request| crate::answer::answer(&mut server.folders, request, NOW).unwrap();
+    let shown = list(crate::Request::ListPoints { id });
+    assert_eq!(shown["points"].as_array().unwrap().len(), 20);
+    let restored = server.folders.restore_point(new, "B".into(), NOW);
+    assert!(matches!(restored, Err(Error::NotFound)));
+    for day in 0..=7 {
+        server.folders.daily(id, TODAY + day * DAY).unwrap();
+        assert!(server.folders.point_path(id, new.point).exists());
+    }
+    // The backup program lost it, so nothing else would ever free its space.
+    server.folders.daily(id, TODAY + 8 * DAY).unwrap();
+    assert!(!server.folders.point_path(id, new.point).exists());
+    let kept = server.folders.record().folder(id).unwrap().kept_points();
+    assert_eq!(kept.count(), 20 + 7, "no point of a person went");
 }

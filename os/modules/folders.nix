@@ -44,7 +44,7 @@ in {
         capabilities = [ "CAP_SYS_ADMIN" "CAP_CHOWN" "CAP_FOWNER" "CAP_FSETID" "CAP_DAC_OVERRIDE" ];
       } // {
         ExecStart = "${folders}/bin/anima-os-folders broker";
-        # Ready when its socket is open and each folder has its limit.
+        # Ready when its socket is open. The first request waits until each limit is set again.
         Type = "notify";
         TimeoutStartSec = "5min";
         # New files in a folder take its group through the set-group-ID bit.

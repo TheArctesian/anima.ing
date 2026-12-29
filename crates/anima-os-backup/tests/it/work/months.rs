@@ -3,7 +3,8 @@ use std::{fs, sync::atomic::Ordering};
 
 use anima_os_backup::{
     Reason,
-    answer::{Health, HeldBy, HowTested, Place, TestState},
+    answer::{CleanupState, Health, HeldBy, HowTested, Place, TestState},
+    work::AdoptAsk,
 };
 use anima_os_jobs::{Journal, Name};
 use chrono::TimeDelta;
@@ -18,7 +19,8 @@ use super::{
     },
 };
 
-fn world(behaviour: &str) -> World {
+/// A server with the stand-in for restic.
+pub fn world(behaviour: &str) -> World {
     let program = std::env::current_exe().unwrap();
     World::with_program(&program, &format!("{behaviour}\n{BEHAVIOUR}"))
 }
@@ -220,6 +222,58 @@ fn set_clock(world: &World, change: i64, set: bool) {
     world.clock_set.store(set, Ordering::Relaxed);
 }
 
+fn refuses_to_clean(world: &World, place: Uuid) {
+    let clean = world.with(|backup| backup.clean(place, None));
+    let agree = world.with(|backup| backup.agree(place, None));
+    for refused in [clean, agree] {
+        assert_eq!(refused.unwrap_err().reason, Reason::ClockNotSet);
+    }
+}
+
+#[test]
+fn a_clock_that_is_never_set_holds_the_cleanup_and_says_so() {
+    let world = world("");
+    let (id, _) = world.ready_place();
+    set_clock(&world, 0, false);
+    daily(&world, id, 90);
+    world.with(|backup| backup.run_due()).unwrap();
+    let cleanup = place(&world).cleanup;
+    let held = (CleanupState::Held, Some(HeldBy::ClockNotSet), None);
+    assert_eq!((cleanup.state, cleanup.reason, cleanup.next_at), held);
+    refuses_to_clean(&world, id);
+
+    set_clock(&world, 0, true);
+    let cleanup = place(&world).cleanup;
+    assert_eq!(
+        (cleanup.state, cleanup.reason),
+        (CleanupState::Scheduled, None)
+    );
+    assert!(cleanup.next_at.is_some());
+}
+
+#[test]
+fn a_take_over_with_a_slow_clock_keeps_its_month_too() {
+    let old = world("");
+    let (made, key) = old.ready_place();
+    let there = daily(&old, made, 90);
+    let new = world("");
+    new.later(old.now() - new.now());
+    new.take_drive(&old);
+    set_clock(&new, -400, false);
+    let ask = AdoptAsk {
+        file_system: BLUE.into(),
+        name: None,
+        recovery_key: key,
+    };
+    let id = new.with(|backup| backup.adopt(&ask)).unwrap().place.id;
+    new.with(|backup| backup.take_over(id)).unwrap();
+    set_clock(&new, 400, true);
+    new.with(|backup| backup.run_due()).unwrap();
+    assert!(new.copies().copies.len() > there);
+    let month = (new.now() + TimeDelta::days(30)).timestamp();
+    assert_eq!(place(&new).cleanup.next_at, Some(month));
+}
+
 #[test]
 fn no_copy_is_deleted_before_the_clock_is_set() {
     let world = world("");
@@ -227,8 +281,7 @@ fn no_copy_is_deleted_before_the_clock_is_set() {
     let made = daily(&world, id, 18);
     set_clock(&world, 400, false);
     world.with(|backup| backup.run_due()).unwrap();
-    world.with(|backup| backup.clean(id, None)).unwrap();
-    world.with(|backup| backup.agree(id, None)).unwrap();
+    refuses_to_clean(&world, id);
     assert!(world.copies().copies.len() >= made);
     set_clock(&world, -400, true);
     world.with(|backup| backup.run_due()).unwrap();
@@ -254,13 +307,16 @@ fn copies_with_the_date_of_a_slow_clock_are_not_old() {
 }
 
 #[test]
-fn a_place_that_a_fast_clock_added_is_cleaned_after_a_month() {
-    let world = world("");
-    set_clock(&world, 400, false);
-    let (id, _) = world.ready_place();
-    set_clock(&world, -400, true);
-    world.with(|backup| backup.run_due()).unwrap();
-    let next = place(&world).cleanup.next_at.unwrap();
-    assert_eq!(next, (world.now() + TimeDelta::days(30)).timestamp());
-    assert_eq!(place(&world).id, id);
+fn a_place_that_a_wrong_clock_added_is_cleaned_after_a_month() {
+    for wrong in [400, -400] {
+        let world = world("");
+        set_clock(&world, wrong, false);
+        let (id, _) = world.ready_place();
+        set_clock(&world, -wrong, true);
+        world.with(|backup| backup.run_due()).unwrap();
+        let cleanup = place(&world).cleanup;
+        let month = (world.now() + TimeDelta::days(30)).timestamp();
+        assert_eq!((cleanup.last_at, cleanup.next_at), (None, Some(month)));
+        assert_eq!(place(&world).id, id);
+    }
 }

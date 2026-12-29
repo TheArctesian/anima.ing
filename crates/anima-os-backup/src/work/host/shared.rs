@@ -38,15 +38,12 @@ pub trait Shared {
     /// The folders cannot be read.
     fn list(&self) -> Result<Vec<SharedFolder>, Failure>;
 
-    /// # Errors
-    /// The drive has too little space, or the folder is gone.
-    fn add_point(&self, folder: Uuid) -> Result<Point, Failure>;
-
-    /// Whether the point holds every file of the folder.
+    /// Makes a point that only serves a copy, under the identifier that the caller stored first.
+    /// Returns whether it holds every file of the folder.
     ///
     /// # Errors
-    /// The point is gone.
-    fn is_complete(&self, point: &Point) -> Result<bool, Failure>;
+    /// The drive has too little space, or the folder is gone.
+    fn add_point(&self, point: &Point) -> Result<bool, Failure>;
 
     /// Succeeds when the point or its folder is gone already.
     ///
@@ -97,13 +94,7 @@ struct Folders {
 }
 
 #[derive(Deserialize)]
-struct Points {
-    points: Vec<KnownPoint>,
-}
-
-#[derive(Deserialize)]
-struct KnownPoint {
-    id: Uuid,
+struct MadePoint {
     complete: bool,
 }
 
@@ -163,23 +154,10 @@ impl Shared for FoldersProgram {
         Ok(self.ask::<Folders>(&["list"])?.folders)
     }
 
-    fn add_point(&self, folder: Uuid) -> Result<Point, Failure> {
-        let made: Made = self.ask(&["restore-point", "add", &folder.to_string()])?;
-        Ok(Point {
-            folder,
-            point: made.id,
-        })
-    }
-
-    fn is_complete(&self, point: &Point) -> Result<bool, Failure> {
-        let words = ["restore-point", "list", &point.folder.to_string()];
-        let known: Points = self.ask(&words)?;
-        known
-            .points
-            .iter()
-            .find(|known| known.id == point.point)
-            .map(|known| known.complete)
-            .ok_or(UNREAD)
+    fn add_point(&self, point: &Point) -> Result<bool, Failure> {
+        let (folder, id) = (point.folder.to_string(), point.point.to_string());
+        let words = ["restore-point", "add", &folder, "--temporary", &id];
+        Ok(self.ask::<MadePoint>(&words)?.complete)
     }
 
     fn remove_point(&self, point: &Point) -> Result<(), Failure> {
@@ -208,15 +186,18 @@ impl Shared for FoldersProgram {
     }
 
     fn erase(&self, folder: Uuid) -> Result<(), Failure> {
+        let gone = |answer: Result<Value, Refused>| match answer {
+            Ok(_) | Err(Refused::Gone) => Ok(()),
+            Err(Refused::Failed(failure)) => Err(failure),
+        };
         let Some(found) = self.name(folder)? else {
             return Ok(());
         };
         let id = folder.to_string();
         if found.removed.is_none() {
-            self.ask::<Value>(&["remove", &id, "--confirm", &found.name])?;
+            gone(self.ask(&["remove", &id, "--confirm", &found.name]))?;
         }
-        self.ask::<Value>(&["purge", &id, "--confirm", &found.name])?;
-        Ok(())
+        gone(self.ask(&["purge", &id, "--confirm", &found.name]))
     }
 }
 

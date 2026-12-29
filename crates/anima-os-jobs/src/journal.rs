@@ -21,6 +21,14 @@ use uuid::Uuid;
 
 pub(crate) const LOCK: &str = "lock";
 
+/// The answer to a request for work.
+#[derive(Debug)]
+pub enum Begun {
+    New(Worker),
+    /// The same request came before, and its work was started then.
+    Present(Record),
+}
+
 /// The jobs of one owner. Several programs of the owner may open the same journal: each change
 /// takes the lock of the journal, reads the record again and saves it before it returns.
 ///
@@ -54,43 +62,66 @@ impl Journal {
     /// # Errors
     /// `Conflict`: the id belongs to other work. `Full`: too many jobs are open.
     pub fn create(&self, draft: Draft, now: u64) -> Result<Record> {
-        self.add(draft, now, |_| Ok(StartedBy::Person))
+        let _lock = self.lock()?;
+        let record = Record::queued(draft, self.owner.clone(), now);
+        if let Some(present) = self.present(&record)? {
+            return Ok(present);
+        }
+        self.admit(StartedBy::Person, now)?;
+        self.save(record, now)
     }
 
-    /// Add new work that is a new try of all earlier work of the same kind on the same subject.
-    /// Their failures leave the list of current work. When the list is still full, the oldest
+    /// Add new work and start it, as one change: no other program and no power loss can come
+    /// between the two. It is a new try of all earlier work of the same kind on the same subject,
+    /// so their failures leave the list of current work. When the list is still full, the oldest
     /// failures of other work leave it too, so that failures alone never refuse new work.
     ///
     /// # Errors
     /// `Conflict`: the id belongs to other work. `Full`: too many jobs are open that did not fail.
-    pub fn retry(&self, draft: Draft, by: StartedBy, now: u64) -> Result<Record> {
-        self.add(draft, now, |record| {
-            self.clear_failures_of(record, now)?;
-            self.make_room(by, now)?;
-            Ok(by)
-        })
+    /// `Busy`: another program changes the list. Nothing was started then.
+    pub fn begin(&self, draft: Draft, by: StartedBy, now: u64) -> Result<Begun> {
+        let new = Record::queued(draft, self.owner.clone(), now);
+        let started = |present: &Record| present.state != State::Queued;
+        if let Some(present) = self.present(&new)?.filter(started) {
+            return Ok(Begun::Present(present));
+        }
+        let Some(held) = lock(&self.worker_lock(new.id))? else {
+            // The program that has it adds the record in a moment, or did so already.
+            let present = self.present(&new)?;
+            return present.map(Begun::Present).ok_or(Error::Busy);
+        };
+        let _lock = self.lock()?;
+        let mut record = match self.present(&new)? {
+            Some(present) if started(&present) => return Ok(Begun::Present(present)),
+            Some(queued) => queued,
+            None => {
+                self.clear_failures_of(&new, now)?;
+                self.make_room(by, now)?;
+                self.admit(by, now)?;
+                new
+            }
+        };
+        record.state = State::Running;
+        let record = self.save(record, now)?;
+        Ok(Begun::New(Worker::new(self.clone(), record, held)))
     }
 
-    fn add(
-        &self,
-        draft: Draft,
-        now: u64,
-        before: impl FnOnce(&Record) -> Result<StartedBy>,
-    ) -> Result<Record> {
-        let _lock = self.lock()?;
-        let record = Record::queued(draft, self.owner.clone(), now);
+    /// The record of the same request, when it came before.
+    fn present(&self, record: &Record) -> Result<Option<Record>> {
         match self.load(record.id) {
-            Ok(present) if present.same_work(&record) => return Ok(present),
-            Ok(_) => return Err(Error::Conflict),
-            Err(Error::NotFound) => {}
-            Err(error) => return Err(error),
+            Ok(present) if present.same_work(record) => Ok(Some(present)),
+            Ok(_) => Err(Error::Conflict),
+            Err(Error::NotFound) => Ok(None),
+            Err(error) => Err(error),
         }
-        let by = before(&record)?;
+    }
+
+    fn admit(&self, by: StartedBy, now: u64) -> Result<()> {
         self.tidy(now)?;
         if self.open_jobs()? >= by.limit() {
             return Err(Error::Full);
         }
-        self.save(record, now)
+        Ok(())
     }
 
     /// # Errors

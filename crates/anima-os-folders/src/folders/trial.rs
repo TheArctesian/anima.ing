@@ -22,6 +22,7 @@ pub struct Trial(Rc<State>);
 pub struct State {
     pub limits: RefCell<HashMap<PathBuf, u64>>,
     pub used: Cell<Option<u64>>,
+    pub counts_right: Cell<bool>,
     pub free: Cell<u64>,
     pub open: RefCell<HashMap<PathBuf, bool>>,
     pub writable: RefCell<HashMap<PathBuf, bool>>,
@@ -48,6 +49,7 @@ impl Trial {
         Self(Rc::new(State {
             limits: RefCell::default(),
             used: Cell::new(Some(0)),
+            counts_right: Cell::new(true),
             free: Cell::new(100 * GIB),
             open: RefCell::default(),
             writable: RefCell::default(),
@@ -184,6 +186,10 @@ impl Volumes for Trial {
 
     fn used(&self, _volume: &Path) -> Option<u64> {
         self.used.get()
+    }
+
+    fn counts_right(&self) -> Result<bool> {
+        Ok(self.counts_right.get())
     }
 
     fn share(&self, _volume: &Path) -> Result<()> {

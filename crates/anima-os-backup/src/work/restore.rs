@@ -101,7 +101,9 @@ impl<'b> Backup<'b> {
         let restored = self.fill((found, &path), running, &place);
         if restored.is_err() {
             // What stays now goes away at the next start.
-            let _ = self.recover_now_files(folder.as_ref());
+            if let Some(folder) = &folder {
+                self.recover_folder(folder.id);
+            }
         }
         let restored = restored?;
         if let Some(folder) = &folder {
@@ -160,16 +162,6 @@ impl<'b> Backup<'b> {
             fs::remove_dir(&beside).map_err(|_| FAILED)?;
         }
         Ok(restored)
-    }
-
-    fn recover_now_files(&self, folder: Option<&SharedFolder>) -> Result<(), Failure> {
-        let Some(folder) = folder else {
-            return Ok(());
-        };
-        self.shared.erase(folder.id)?;
-        self.left_behind(|left| {
-            left.folders.remove(&folder.id);
-        })
     }
 
     /// Makes the new shared folder under a name that is free.

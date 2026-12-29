@@ -8,7 +8,10 @@ use std::{
 
 use anima_os_backup::{CopySource, Failure, Reason, Restored};
 
-use crate::fake::{COPY, Fake, copy_id, manifest};
+use crate::{
+    fake::{COPY, Fake, copy_id, manifest},
+    real::wait_until,
+};
 
 /// `$6` is the folder after `--target`.
 const RESTORED: &str = r#"
@@ -114,9 +117,7 @@ fn a_cancel_lets_restic_remove_its_lock() {
     let cancel = AtomicBool::new(false);
     let (reason, took) = thread::scope(|scope| {
         scope.spawn(|| {
-            while !fake.path("started").exists() {
-                thread::sleep(Duration::from_millis(10));
-            }
+            wait_until("start of restic", || fake.path("started").exists());
             cancel.store(true, Ordering::Relaxed);
         });
         stop(&fake, Duration::from_secs(60), &cancel)

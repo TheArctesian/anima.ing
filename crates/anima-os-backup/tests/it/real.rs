@@ -9,12 +9,21 @@ use std::{
     process::{Child, Command, Stdio},
     sync::atomic::AtomicBool,
     thread,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use anima_os_backup::{Copied, CopySource, Failure};
 
 use crate::fake::{Fake, manifest};
+
+/// Waits for another thread or program, but not for ever: a build must end when a test is wrong.
+pub fn wait_until(what: &str, done: impl Fn() -> bool) {
+    let start = Instant::now();
+    while !done() {
+        assert!(start.elapsed() < Duration::from_secs(120), "no {what}");
+        thread::sleep(Duration::from_millis(5));
+    }
+}
 
 pub const MB: u64 = 1024 * 1024;
 
@@ -83,9 +92,9 @@ impl Real {
             files.next().is_some()
         };
         let contents = self.0.path("place/data");
-        while !fs::read_dir(&contents).unwrap().any(holds_a_file) {
-            thread::sleep(Duration::from_millis(5));
-        }
+        wait_until("contents of the copy", || {
+            fs::read_dir(&contents).unwrap().any(holds_a_file)
+        });
     }
 
     pub fn locks(&self) -> usize {

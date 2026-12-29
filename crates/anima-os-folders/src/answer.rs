@@ -34,8 +34,11 @@ pub fn answer<V: Volumes>(
 fn read<V: Volumes>(folders: &Folders<V>, request: &Request) -> Result<Value> {
     match request {
         Request::Show { id } => Ok(view(folders, folders.record().folder(*id)?)),
-        Request::ListPoints { id } => Ok(json!({ "points": folders.record().folder(*id)?.points })),
-        Request::Check {} => Ok(json!({ "differences": folders.differences()? })),
+        Request::ListPoints { id } => {
+            let points: Vec<_> = folders.record().folder(*id)?.kept_points().collect();
+            Ok(json!({ "points": points }))
+        }
+        Request::Check {} => Ok(json!({ "differences": folders.differences() })),
         _ => {
             let all = folders.record().folders.iter();
             let all: Vec<_> = all.map(|folder| view(folders, folder)).collect();
@@ -62,6 +65,9 @@ fn change<V: Volumes>(
         Request::Undelete { id } => folders.undelete(id).map(done),
         Request::Purge { id, confirm } => folders.purge(id, &confirm).map(done),
         Request::AddPoint { id } => folders.add_point(id, PointKind::Manual, now).and_then(made),
+        Request::AddTemporaryPoint { id, point } => folders
+            .add_temporary_point(PointOf { folder: id, point }, now)
+            .map(|complete| json!({ "id": point, "complete": complete })),
         Request::RemovePoint { id, point, confirm } => {
             folders.remove_point(id, point, &confirm).map(done)
         }
@@ -91,6 +97,6 @@ fn view<V: Volumes>(folders: &Folders<V>, folder: &Folder) -> Value {
         "createdAt": folder.created_at,
         "removed": folder.removed,
         "access": folder.access,
-        "points": folder.points.len(),
+        "points": folder.kept_points().count(),
     })
 }

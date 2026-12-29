@@ -163,6 +163,8 @@ pub enum HeldBy {
     ChangedALot,
     /// A later test that passes ends this too.
     TestFailed,
+    /// The age of the copies is not known. It ends by itself when the server gets the time.
+    ClockNotSet,
 }
 
 /// A drive that is plugged in. Nothing here formats or erases it.

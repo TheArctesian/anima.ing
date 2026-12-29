@@ -5,4 +5,6 @@
 here=${0%/*}
 printf '%s\n' "$@" >> "$here/arguments"
 /usr/bin/env > "$here/environment"
+# restic itself gets no PATH, so this one is not exported.
+PATH=/usr/bin:/bin
 . "$here/behaviour"

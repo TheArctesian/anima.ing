@@ -13,6 +13,13 @@ fn the_words_become_requests() {
     let (name, limit_bytes) = ("Films".to_owned(), 5);
     assert_eq!(create, Request::Create { name, limit_bytes });
 
+    let temporary = parse(&["restore-point", "add", &id, "--temporary", &id]).unwrap();
+    let new = Request::AddTemporaryPoint {
+        id: folder,
+        point: folder,
+    };
+    assert_eq!(temporary, new);
+
     let access = |right| parse(&["access", "set", &id, "app:jellyfin", right]).unwrap();
     let expected = |right| Request::SetAccess {
         id: folder,

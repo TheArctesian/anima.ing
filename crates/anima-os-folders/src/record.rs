@@ -94,6 +94,8 @@ pub struct Point {
 pub enum PointKind {
     Manual,
     Daily,
+    /// Only for a copy that runs now. The backup removes it, and no person sees it.
+    Temporary,
 }
 
 impl Default for Record {
@@ -218,9 +220,16 @@ impl Folder {
     /// The new bytes that the folder may still ask from the drive. While a restore point or
     /// another folder holds the same bytes, a new version of a file frees none.
     pub fn promised(&self, used: Option<u64>) -> u64 {
-        let shared = self.shares_bytes || !self.points.is_empty();
+        // A temporary point is gone soon, and the copy that needs it stops when space is low.
+        let shared = self.shares_bytes || self.kept_points().next().is_some();
         let freed = if shared { 0 } else { used.unwrap_or(0) };
         self.limit_bytes.saturating_sub(freed)
+    }
+
+    /// The points that a person can see and restore from.
+    pub fn kept_points(&self) -> impl Iterator<Item = &Point> {
+        let all = self.points.iter();
+        all.filter(|point| point.kind != PointKind::Temporary)
     }
 
     pub fn point(&self, id: Uuid) -> Result<&Point> {

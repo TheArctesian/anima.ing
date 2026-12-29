@@ -43,9 +43,6 @@ const WORK: Duration = Duration::from_mins(30);
 pub fn serve() -> Result<()> {
     let root = Path::new(ROOT);
     let mut folders = Folders::open(root, Path::new(RECORD), Btrfs { root })?;
-    for difference in folders.settle()?.iter().chain(&folders.differences()?) {
-        eprintln!("anima-os-folders: {difference:?}");
-    }
     match std::fs::remove_file(SOCKET) {
         Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error.into()),
         _ => (),
@@ -53,6 +50,11 @@ pub fn serve() -> Result<()> {
     let listener = UnixListener::bind(SOCKET)?;
     std::fs::set_permissions(SOCKET, Permissions::from_mode(0o600))?;
     tell_ready(std::env::var_os("NOTIFY_SOCKET").as_deref())?;
+    // After the word to systemd: a drive that answers slowly for many folders would else pass the
+    // time limit of the start, at each start again. Requests wait at the socket until this ends.
+    for difference in folders.settle().iter().chain(&folders.differences()) {
+        eprintln!("anima-os-folders: {difference:?}");
+    }
     loop {
         let (stream, _) = listener.accept()?;
         if let Err(error) = serve_one(&stream, 0, |request| act(&mut folders, request)) {

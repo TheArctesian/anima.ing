@@ -37,6 +37,8 @@ pub trait Volumes {
     fn limit(&self, volume: &Path, bytes: u64) -> Result<()>;
     /// The bytes that the volume holds, or `None` when the count is not reliable.
     fn used(&self, volume: &Path) -> Option<u64>;
+    /// Whether the drive counts what each volume holds right. Without that no limit is reliable.
+    fn counts_right(&self) -> Result<bool>;
     /// Give the files account and its group the volume and each new file in it.
     fn share(&self, volume: &Path) -> Result<()>;
     /// Let the files group pass through the directory above a volume, or only root.

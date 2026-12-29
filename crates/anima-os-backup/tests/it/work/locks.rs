@@ -3,8 +3,6 @@ use std::{
     fs,
     path::PathBuf,
     process::{Child, Command},
-    thread,
-    time::Duration,
 };
 
 use anima_os_backup::{Reason, answer::Health, work::AdoptAsk};
@@ -12,6 +10,7 @@ use chrono::TimeDelta;
 use uuid::Uuid;
 
 use super::world::{BLUE, World};
+use crate::real::wait_until;
 
 /// The store of copies on a drive with one.
 pub fn store(world: &World) -> PathBuf {
@@ -44,12 +43,10 @@ fn slow_check(world: &World, place: Uuid) -> Child {
         .args(["check", "--read-data", "--limit-download", "1"])
         .spawn()
         .unwrap();
-    while locks(world) == 0 {
-        thread::sleep(Duration::from_millis(5));
-    }
+    wait_until("lock", || locks(world) > 0);
     // A stopped program is still a live one, however long the test takes.
-    let stop = Command::new("kill")
-        .args(["-STOP", &child.id().to_string()])
+    let stop = Command::new("/bin/sh")
+        .args(["-c", &format!("kill -STOP {}", child.id())])
         .status();
     assert!(stop.unwrap().success());
     child

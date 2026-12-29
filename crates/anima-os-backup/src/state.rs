@@ -128,7 +128,7 @@ pub struct AtPlace {
     /// The identifiers of the recovery keys that opened the copies when a copy or a test last
     /// read them. Another server can change them while it has the drive.
     pub keys: Option<BTreeSet<String>>,
-    /// The earliest date that a clock which was not set gave to a copy.
+    /// The earliest date that a clock which was not set gave to a copy or to the place.
     pub guessed: Option<DateTime<Utc>>,
     /// When it became clear that copies can be younger than their dates. The next cleanup is a
     /// month later, when none of them is new.
@@ -142,8 +142,8 @@ impl AtPlace {
         self.keys.as_ref().is_none_or(there)
     }
 
-    /// Records that a copy starts, for a clock that can be wrong.
-    pub(crate) fn dates_a_copy(&mut self, clock: Clock) {
+    /// Records that a copy or the place gets its date, for a clock that can be wrong.
+    pub(crate) fn dates_with(&mut self, clock: Clock) {
         if !clock.set {
             self.guessed = Some(self.guessed.map_or(clock.now, |at| at.min(clock.now)));
         }

@@ -15,6 +15,7 @@ pub enum Reason {
     NeedsPerson,
     Cancelled,
     ClockBehind,
+    ClockNotSet,
 }
 
 impl Reason {
@@ -33,6 +34,7 @@ impl Reason {
             Self::NeedsPerson => "needs_person",
             Self::Cancelled => "cancelled",
             Self::ClockBehind => "clock_behind",
+            Self::ClockNotSet => "clock_not_set",
         }
     }
 
@@ -50,6 +52,7 @@ impl Reason {
             Self::NeedsPerson => 9,
             Self::Cancelled => 10,
             Self::ClockBehind => 11,
+            Self::ClockNotSet => 12,
         }
     }
 
@@ -118,6 +121,9 @@ impl From<Reason> for Failure {
                 Reason::NeedsPerson => "The expected copies are not at this place.",
                 Reason::Cancelled => "The job was cancelled.",
                 Reason::ClockBehind => "The clock of the server is behind its own records.",
+                Reason::ClockNotSet => {
+                    "The clock of the server is not set, so the age of the copies is not known."
+                }
             },
         )
     }

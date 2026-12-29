@@ -1,4 +1,4 @@
-//! Which daily restore points stay: 7 days and 4 weeks. Points that a person made always stay.
+//! Which restore points stay: of the daily ones 7 days and 4 weeks, and all that a person made.
 use crate::record::{Point, PointKind};
 use std::collections::BTreeMap;
 use uuid::Uuid;
@@ -6,6 +6,8 @@ use uuid::Uuid;
 const DAY: u64 = 86_400;
 const DAILY: usize = 7;
 const WEEKLY: usize = 4;
+/// No copy takes this long, so the backup program has lost the point.
+const OF_A_COPY: u64 = 7 * DAY;
 
 /// Days and weeks (from Monday) in UTC, so that a change of time zone never drops a point.
 pub fn day(seconds: u64) -> u64 {
@@ -37,6 +39,15 @@ pub fn outdated(points: &[Point]) -> Vec<Uuid> {
     let (days, weeks) = (newest(day, DAILY), newest(week, WEEKLY));
     let gone = daily(points).filter(|(id, _)| !days.contains(id) && !weeks.contains(id));
     gone.map(|(id, _)| id).collect()
+}
+
+/// No person sees the point of a copy, so one that stays by mistake would hold space unseen.
+pub fn lost(points: &[Point], now: u64) -> impl Iterator<Item = Uuid> {
+    let old = move |point: &&Point| {
+        let made = point.created_at.unwrap_or(now);
+        point.kind == PointKind::Temporary && now.saturating_sub(made) > OF_A_COPY
+    };
+    points.iter().filter(old).map(|point| point.id)
 }
 
 fn daily(points: &[Point]) -> impl Iterator<Item = (Uuid, u64)> {

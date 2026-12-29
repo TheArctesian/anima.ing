@@ -117,6 +117,16 @@ pkgs.testers.runNixOSTest {
         machine.succeed(as_files(f"echo new > {copy}/new"))
         assert ask(f"show {old}")["access"] == []
 
+    with subtest("the point of a copy is hidden, and goes also when its folder is in Removed"):
+        aside = ask(f"create --name Copied --limit {gib}")["id"]
+        copy = "0199b1c2-9f40-7d11-a2b3-1c2d3e4f5a6b"
+        assert ask(f"restore-point add {aside} --temporary {copy}") == {"id": copy, "complete": True}
+        assert ask(f"restore-point list {aside}")["points"] == []
+        ask(f"remove {aside} --confirm Copied")
+        ask(f"restore-point remove {aside} {copy} --confirm Copied")
+        machine.succeed(f"test ! -e /persist/folders/{aside}/points/{copy}")
+        ask(f"purge {aside} --confirm Copied")
+
     with subtest("a stop in the middle of a change"):
         for wait in range(1, 12):
             machine.execute(f"anima-os-folders create --name T{wait} --limit {gib} & sleep 0.0{wait}; systemctl kill -s KILL anima-folders-broker.service; wait")

@@ -16,14 +16,17 @@ use super::{
     places::{cleanup, cleanup_due},
     running::{Begun, Entered, Running},
 };
-use crate::{answer::Cleaned, failure::Failure};
+use crate::{
+    answer::Cleaned,
+    failure::{Failure, Reason},
+};
 pub(super) use trial::untested;
 
 impl Backup<'_> {
     /// Lets the cleanup of a place go on after a large change or a failed test.
     ///
     /// # Errors
-    /// The place does not exist or copies to it are off.
+    /// The place does not exist, copies to it are off, or the clock of the server is not set.
     pub fn agree(&self, id: Uuid, job: Option<Uuid>) -> Result<Answered<Cleaned>, Failure> {
         self.clean_with(id, job, true)
     }
@@ -31,7 +34,7 @@ impl Backup<'_> {
     /// Deletes the copies that are no longer needed, when the last cleanup is a month old.
     ///
     /// # Errors
-    /// The place is away, or copies to it are off.
+    /// The place is away, copies to it are off, or the clock of the server is not set.
     pub fn clean(&self, id: Uuid, job: Option<Uuid>) -> Result<Answered<Cleaned>, Failure> {
         self.clean_with(id, job, false)
     }
@@ -44,6 +47,9 @@ impl Backup<'_> {
     ) -> Result<Answered<Cleaned>, Failure> {
         let place = self.config()?.place(id)?.clone();
         require_on(&place)?;
+        if !(self.clock)().set {
+            return Err(Reason::ClockNotSet.into());
+        }
         let (_lock, mut running) =
             match self.enter(("backup-cleanup", &place.name), job, StartedBy::Person)? {
                 Entered::New(lock, running) => (lock, running),
@@ -62,7 +68,7 @@ impl Backup<'_> {
         )?;
         Ok(Answered::Done(Cleaned {
             place: id,
-            cleanup: cleanup(&place, &self.known(id)?),
+            cleanup: cleanup(&place, &self.known(id)?, (self.clock)()),
             removed: removed?,
         }))
     }
@@ -83,9 +89,9 @@ impl Backup<'_> {
 
     /// The caller holds the lock.
     pub(super) fn clean_when_due(&self, place: &Chosen) -> Result<(), Failure> {
-        let next = cleanup(place, &self.known(place.id)?).next_at;
+        let next = cleanup(place, &self.known(place.id)?, (self.clock)()).next_at;
         let due = next.is_some_and(|at| at <= self.now());
-        if !due || !(self.clock)().set || !self.host.present(&place.file_system) {
+        if !due || !self.host.present(&place.file_system) {
             return Ok(());
         }
         let work = ("backup-cleanup", place.name.as_str());
@@ -99,10 +105,9 @@ impl Backup<'_> {
         running.end(removed.err().map(|failure| failure.reason), self.now())
     }
 
-    /// The age of a copy is known only with a clock that is set.
     fn may_clean(&self, place: &Chosen) -> Result<bool, Failure> {
-        let due = cleanup_due(place, &self.known(place.id)?);
-        Ok((self.clock)().set && due.is_some_and(|due| due <= self.now()))
+        let due = cleanup_due(place, &self.known(place.id)?, (self.clock)());
+        Ok(due.is_some_and(|due| due <= self.now()))
     }
 
     /// Nothing asks for an earlier cleanup, also not a full drive.

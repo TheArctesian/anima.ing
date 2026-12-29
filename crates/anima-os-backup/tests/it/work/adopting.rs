@@ -188,3 +188,23 @@ fn a_key_that_another_server_changed_is_no_longer_called_good() {
         assert_eq!(old.state(), Health::Ok);
     }
 }
+
+#[test]
+fn to_adopt_again_with_a_new_key_is_enough() {
+    let Some(old) = World::new("adopt after a new key", "") else {
+        return;
+    };
+    let (place, first) = old.ready_place();
+    old.run("server", place).unwrap();
+    let new = replacement(&old);
+    let id = adopt(&new, &first).unwrap().place.id;
+    new.with(|backup| backup.check_place(id)).unwrap();
+    old.take_drive(&new);
+    let second = old.with(|backup| backup.create_key(place)).unwrap();
+    let second = second.recovery_key;
+    old.with(|backup| backup.check_key(place, &second)).unwrap();
+    new.take_drive(&old);
+    let again = adopt(&new, &second).unwrap().place;
+    assert_eq!((again.id, again.state), (id, PlaceState::Ready));
+    assert_eq!(again.recovery_key.state, KeyState::Checked);
+}

@@ -31,6 +31,11 @@ impl Year {
             let fault = faults[usize::try_from(self.chance.below(6)).unwrap()];
             plan(&self.bin(), Some((self.chance.below(16), fault)));
         }
+        // A copy goes on then, so this is no trouble.
+        if self.chance.one_in(20) {
+            let step = 1 + self.chance.below(60);
+            self.world.removed_in.store(step, Ordering::Relaxed);
+        }
         power || fault
     }
 
@@ -66,8 +71,34 @@ impl Year {
             let wrong = self.chance.days(800) - TimeDelta::days(400);
             self.set_clock(wrong);
         }
+        let stuck = self.world.stuck.load(Ordering::Relaxed);
+        if self.chance.one_in(if stuck { 5 } else { 40 }) {
+            self.world.stuck.store(!stuck, Ordering::Relaxed);
+        }
         self.damage();
         self.change_files();
+        self.empty_removed();
+    }
+
+    /// A person puts the folders in Removed back, or erases one and makes another.
+    fn empty_removed(&mut self) {
+        let folders = self.world.list().unwrap().into_iter();
+        let removed: Vec<_> = folders.filter(|folder| folder.removed.is_some()).collect();
+        for folder in removed {
+            if self.chance.one_in(8) {
+                self.put_back();
+            } else if self.chance.one_in(8) && self.world.erase(folder.id).is_ok() {
+                let name = format!("Folder of {}", self.world.now());
+                self.world.folder(&name, &[("a", "a")]);
+            }
+        }
+    }
+
+    pub fn put_back(&self) {
+        for folder in self.world.list().unwrap() {
+            self.world
+                .change_folder(&folder.name, |folder| folder.removed = None);
+        }
     }
 
     fn damage(&mut self) {

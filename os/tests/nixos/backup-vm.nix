@@ -61,7 +61,8 @@ in pkgs.testers.runNixOSTest {
         machine.wait_until_succeeds("lsblk --noheadings --output TRAN | grep usb", timeout=60)
 
     def points(machine, folder):
-        return folders(machine, f"restore-point list {folder}")["points"]
+        # The list for a person hides the point of a copy.
+        return machine.succeed(f"ls /persist/folders/{folder}/points 2>/dev/null || true").split()
 
     def nothing_mounted(machine):
         machine.fail("grep anima-backup /proc/self/mountinfo")

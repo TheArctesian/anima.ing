@@ -14,7 +14,7 @@ mod record;
 mod replace;
 mod worker;
 
-pub use journal::{Journal, Recovery, StartedBy};
+pub use journal::{Begun, Journal, Recovery, StartedBy};
 pub use name::{Name, Subject};
 pub use reader::{Job, Row, Source, Unreadable, read};
 pub use record::{AfterRestart, Draft, Progress, Record, State, Unit};

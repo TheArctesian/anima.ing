@@ -18,7 +18,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 use tempfile::TempDir;
 use uuid::Uuid;
 
-use crate::real::needed;
+use crate::real::{needed, tree};
 
 mod outside;
 
@@ -39,9 +39,13 @@ pub struct World {
     pub mounts: AtomicUsize,
     folders: Mutex<Vec<SharedFolder>>,
     pub nested: AtomicBool,
+    /// No point and no folder can be removed.
+    pub stuck: AtomicBool,
     pub clock_set: AtomicBool,
     /// The server loses its power at this step, counted from now. Zero is never.
     pub power_lost_in: AtomicU64,
+    /// A person moves a folder to Removed at this step.
+    pub removed_in: AtomicU64,
     _folder: TempDir,
 }
 
@@ -103,8 +107,10 @@ impl World {
             mounts: AtomicUsize::new(0),
             folders: Mutex::default(),
             nested: AtomicBool::new(false),
+            stuck: AtomicBool::new(false),
             clock_set: AtomicBool::new(true),
             power_lost_in: AtomicU64::new(0),
+            removed_in: AtomicU64::new(0),
             root,
             _folder: folder,
         };
@@ -284,12 +290,11 @@ impl World {
 
     /// Whether a file of the server holds this text.
     pub fn holds(&self, folder: &str, text: &str) -> bool {
-        let folder = self.root.join(folder);
-        let ended = Command::new("grep")
-            .args(["-rqF", "--", text])
-            .arg(folder)
-            .status();
-        ended.unwrap().success()
+        let has = |file: &(PathBuf, u32, i64, Vec<u8>)| {
+            let mut parts = file.3.windows(text.len());
+            parts.any(|part| part == text.as_bytes())
+        };
+        tree(&self.root.join(folder)).iter().any(has)
     }
 
     pub fn arguments(&self) -> String {

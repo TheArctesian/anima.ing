@@ -1,7 +1,8 @@
-//! Work that takes long: its record in the job list, a way to stop it, and what a crash left.
+//! Work that takes long: its record in the job list, and a way to stop it.
+mod leftovers;
+
 use std::{
-    collections::BTreeSet,
-    fs::{self, File},
+    fs::File,
     sync::{
         atomic::{AtomicBool, Ordering},
         mpsc::{self, RecvTimeoutError},
@@ -11,18 +12,19 @@ use std::{
 };
 
 use anima_os_jobs::{
-    AfterRestart, Draft, Error, Journal, Name, Progress, StartedBy, Subject, Unit, Worker,
+    AfterRestart, Begun as Job, Draft, Error, Journal, Name, Progress, StartedBy, Subject, Unit,
+    Worker,
 };
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use super::{Backup, Point, Space, places::absent};
+use super::{Backup, Space};
 use crate::{
     answer::CancelAsked,
-    durable,
     failure::{Failure, Reason},
     restic::Progress as Step,
 };
+pub(super) use leftovers::UNFINISHED;
 
 const GIB: u64 = 1024 * 1024 * 1024;
 /// Work does not start below this, and stops below half of it.
@@ -54,15 +56,6 @@ pub(super) enum Begun {
 pub(super) enum Entered {
     New(File, Box<Running>),
     Same(SameJob),
-}
-
-/// What must go away when the work ends, also after a power loss.
-#[derive(Debug, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(super) struct Unfinished {
-    pub points: Vec<Point>,
-    /// Shared folders that a restore made and did not finish.
-    pub folders: BTreeSet<Uuid>,
 }
 
 pub(super) struct Running {
@@ -152,63 +145,6 @@ impl Backup<'_> {
         })
     }
 
-    /// Cleans up after a crash or a power loss.
-    ///
-    /// # Errors
-    /// Other work is running, or something could not be removed.
-    pub fn recover(&self) -> Result<(), Failure> {
-        let _lock = self.lock()?;
-        self.recover_now()
-    }
-
-    /// The caller holds the lock, so no work of this program is running.
-    pub(super) fn recover_now(&self) -> Result<(), Failure> {
-        let journal = self.journal()?;
-        let recovered = journal.recover(self.now().unsigned_abs());
-        recovered.map_err(|error| failed(&error))?;
-        let left: Unfinished = durable::read(&self.paths.unfinished())?;
-        self.recover_points()?;
-        for folder in &left.folders {
-            self.shared.erase(*folder)?;
-        }
-        if !left.folders.is_empty() {
-            self.left_behind(|left| left.folders.clear())?;
-        }
-        self.recover_keys()?;
-        let restores = fs::read_dir(self.paths.restores()).into_iter().flatten();
-        for entry in restores.filter_map(Result::ok) {
-            if entry.file_name().to_string_lossy().ends_with(UNFINISHED) {
-                fs::remove_dir_all(entry.path()).map_err(|_| {
-                    Failure::internal("An unfinished restore could not be removed.")
-                })?;
-            }
-        }
-        Ok(())
-    }
-
-    /// Removes what a program that was killed left of a typed key. The keys of adopted places stay.
-    fn recover_keys(&self) -> Result<(), Failure> {
-        let keys = fs::read_dir(self.paths.typed_keys()).into_iter().flatten();
-        for key in keys.filter_map(Result::ok) {
-            if !key.file_name().to_string_lossy().ends_with(".password") {
-                absent(&key.path())?;
-            }
-        }
-        Ok(())
-    }
-
-    /// Removes the restore points that only served a copy.
-    pub(super) fn recover_points(&self) -> Result<(), Failure> {
-        let left: Unfinished = durable::read(&self.paths.unfinished())?;
-        for point in &left.points {
-            self.shared.remove_point(point)?;
-        }
-        if left.points.is_empty() {
-            return Ok(());
-        }
-        self.left_behind(|left| left.points.clear())
-    }
-
     /// Takes the lock, cleans up after a crash and starts a job.
     pub(super) fn enter(
         &self,
@@ -231,12 +167,6 @@ impl Backup<'_> {
         })
     }
 
-    pub(super) fn left_behind(&self, change: impl FnOnce(&mut Unfinished)) -> Result<(), Failure> {
-        let mut left: Unfinished = durable::read(&self.paths.unfinished())?;
-        change(&mut left);
-        durable::write(&self.paths.unfinished(), &left)
-    }
-
     pub(super) fn journal(&self) -> Result<Journal, Failure> {
         Journal::open(&self.paths.jobs, word("backup")?).map_err(|error| failed(&error))
     }
@@ -256,18 +186,14 @@ impl Backup<'_> {
             subject: subject_of(subject)?,
             after_restart: AfterRestart::None,
         };
-        let record = journal
-            .retry(draft, by, now)
-            .map_err(|error| failed(&error))?;
-        let same = Begun::Same(same(record.id));
-        match journal.start(record.id, now) {
-            Ok(worker) => Ok(Begun::New(Box::new(Running {
+        let begun = journal.begin(draft, by, now);
+        Ok(match begun.map_err(|error| failed(&error))? {
+            Job::New(worker) => Begun::New(Box::new(Running {
                 worker,
                 things: None,
-            }))),
-            Err(Error::Busy | Error::NotAllowed(_)) => Ok(same),
-            Err(error) => Err(failed(&error)),
-        }
+            })),
+            Job::Present(record) => Begun::Same(same(record.id)),
+        })
     }
 
     /// Runs `work` and stops it when a person cancels the job or the server gets full.
@@ -326,9 +252,6 @@ impl Backup<'_> {
         Ok(())
     }
 }
-
-/// The end of the name of a folder that a restart removes.
-pub(super) const UNFINISHED: &str = ".unfinished";
 
 const SERVER_FULL: Failure = Failure::new(
     Reason::NoSpace,

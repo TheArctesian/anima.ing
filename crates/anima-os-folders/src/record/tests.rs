@@ -82,3 +82,17 @@ fn access_is_replaced_removed_and_checked() {
     let answer = record.set_access(id, path, Some(Right::Read));
     assert!(matches!(answer, Err(Error::BadRequest(_))));
 }
+
+#[test]
+fn a_record_from_before_the_temporary_points_is_read() {
+    let text = r#"{"schema":1,"folders":[{"id":"0199a0b1-1111-7aaa-8bbb-000000000001","name":"Films",
+        "limitBytes":1,"createdAt":null,"removed":null,"sharesBytes":false,"access":[],"points":[
+        {"id":"0199a0b1-1111-7aaa-8bbb-000000000002","createdAt":1,"kind":"manual","complete":true},
+        {"id":"0199a0b1-1111-7aaa-8bbb-000000000003","createdAt":1,"kind":"daily","complete":true}]}],
+        "people":[]}"#;
+    let place = tempfile::tempdir().unwrap();
+    let path = place.path().join("folders.json");
+    std::fs::write(&path, text).unwrap();
+    let record = Record::load(&path).unwrap();
+    assert_eq!(record.folders[0].kept_points().count(), 2);
+}

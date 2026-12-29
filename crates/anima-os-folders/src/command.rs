@@ -13,7 +13,7 @@ pub const USAGE: &str = "anima-os-folders broker | list | check | daily | show I
   | create --name NAME --limit BYTES | rename ID NAME | set-limit ID BYTES
   | access set ID app:APP|person:PERSON read|write|none
   | remove ID --confirm NAME | undelete ID | purge ID --confirm NAME
-  | restore-point add ID | restore-point list ID
+  | restore-point add ID | restore-point add ID --temporary POINT | restore-point list ID
   | restore-point remove ID POINT --confirm NAME | restore-point restore ID POINT --name NAME";
 
 /// # Errors
@@ -58,6 +58,10 @@ pub fn parse(words: &[&str]) -> Result<Request> {
 fn restore_point(words: &[&str]) -> Result<Request> {
     Ok(match words {
         ["add", folder] => Request::AddPoint { id: id(folder)? },
+        ["add", folder, "--temporary", point] => Request::AddTemporaryPoint {
+            id: id(folder)?,
+            point: id(point)?,
+        },
         ["list", folder] => Request::ListPoints { id: id(folder)? },
         ["remove", folder, point, "--confirm", name] => Request::RemovePoint {
             id: id(folder)?,

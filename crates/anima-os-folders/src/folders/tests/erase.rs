@@ -100,7 +100,7 @@ fn an_erased_folder_does_not_come_back_after_a_power_loss() {
     server.folders.purge(id, "Films").unwrap();
     server.drive.power_loss();
     server.restart();
-    assert_eq!(server.folders.differences().unwrap(), SAME);
+    assert_eq!(server.folders.differences(), SAME);
 
     // When the drive cannot promise that, the folder stays in the record.
     let id = removed(&mut server);
@@ -154,7 +154,7 @@ fn a_volume_that_cannot_come_out_stops_the_erase_before_any_loss() {
         let point = server.folders.record().folder(id).unwrap().points[0].id;
         assert!(files.join("a.mkv").exists(), "{step}");
         server.drive.fails.set("");
-        let found = server.folders.differences().unwrap();
+        let found = server.folders.differences();
         assert_eq!(found, [Difference::NestedVolumes { folder: id }]);
         assert!(server.folders.point_path(id, point).exists(), "{step}");
     }

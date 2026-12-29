@@ -48,6 +48,7 @@ impl Backup<'_> {
         config.places.retain(|known| known.id != place.id);
         config.places.push(place.clone());
         config.write(&self.paths.config())?;
+        self.compare_keys(&opened)?;
         self.answered(&opened)?;
         self.trouble(place.id, None)?;
         self.preview(&opened)
@@ -86,6 +87,7 @@ impl Backup<'_> {
         known.added_at = self.now();
         config.write(&self.paths.config())?;
         super::places::absent(&typed)?;
+        self.dated_now(id)?;
         self.one(id)
     }
 

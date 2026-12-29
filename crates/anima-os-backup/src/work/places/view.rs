@@ -9,6 +9,7 @@ use crate::{
         Access, Cleanup, CleanupState, HeldBy, KeyState, Place, PlaceDrive, PlaceKind, PlaceState,
         RecoveryKey, Test, TestState,
     },
+    schedule::Clock,
     state::{AtPlace, State},
 };
 
@@ -43,7 +44,7 @@ impl Backup<'_> {
                 next_at: next_test(&known).filter(|_| on),
                 things: test.map_or_else(Vec::new, |test| test.things.clone()),
             },
-            cleanup: cleanup(place, &known),
+            cleanup: cleanup(place, &known, (self.clock)()),
             server_can_erase: true,
         }
     }
@@ -87,8 +88,8 @@ fn recovery_key(place: &Chosen, known: &AtPlace, now: i64) -> RecoveryKey {
     }
 }
 
-pub(in crate::work) fn cleanup(place: &Chosen, known: &AtPlace) -> Cleanup {
-    let reason = held_by(known);
+pub(in crate::work) fn cleanup(place: &Chosen, known: &AtPlace, clock: Clock) -> Cleanup {
+    let reason = held_by(known, clock);
     // A cleanup that failed waits a day.
     let again = known.clean_tried.map(|at| at.timestamp() + DAY);
     Cleanup {
@@ -99,22 +100,25 @@ pub(in crate::work) fn cleanup(place: &Chosen, known: &AtPlace) -> Cleanup {
         },
         reason,
         last_at: known.cleaned.map(|at| at.timestamp()),
-        next_at: cleanup_due(place, known).map(|due| again.map_or(due, |again| due.max(again))),
+        next_at: cleanup_due(place, known, clock)
+            .map(|due| again.map_or(due, |again| due.max(again))),
     }
 }
 
 /// From when a person can start a cleanup. The first one is a month after the place was added.
-pub(in crate::work) fn cleanup_due(place: &Chosen, known: &AtPlace) -> Option<i64> {
+pub(in crate::work) fn cleanup_due(place: &Chosen, known: &AtPlace, clock: Clock) -> Option<i64> {
     let last = known.cleaned.map_or(place.added_at, |at| at.timestamp());
     let last = known.misdated.map_or(last, |at| last.max(at.timestamp()));
-    (place.copies_are_on() && held_by(known).is_none()).then_some(last + MONTH)
+    (place.copies_are_on() && held_by(known, clock).is_none()).then_some(last + MONTH)
 }
 
-fn held_by(known: &AtPlace) -> Option<HeldBy> {
+fn held_by(known: &AtPlace, clock: Clock) -> Option<HeldBy> {
     if known.held {
         Some(HeldBy::ChangedALot)
+    } else if known.test_failed {
+        Some(HeldBy::TestFailed)
     } else {
-        known.test_failed.then_some(HeldBy::TestFailed)
+        (!clock.set).then_some(HeldBy::ClockNotSet)
     }
 }
 

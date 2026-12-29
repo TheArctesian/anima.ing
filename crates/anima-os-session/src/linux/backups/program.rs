@@ -170,6 +170,7 @@ fn of_status(status: i32) -> &'static str {
         9 => "needs_person",
         10 => "cancelled",
         11 => "clock_behind",
+        12 => "clock_not_set",
         _ => "internal",
     }
 }

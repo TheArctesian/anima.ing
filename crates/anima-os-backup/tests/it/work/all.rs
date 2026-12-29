@@ -11,6 +11,7 @@ use serde_json::Value;
 use uuid::Uuid;
 
 use super::world::{BLUE, World};
+use crate::real::wait_until;
 
 fn run_all(world: &World, place: Uuid, job: Uuid) -> Result<Answered<Runs>, Failure> {
     world.with(|backup| backup.run_all(place, Some(job)))
@@ -108,9 +109,9 @@ fn it_can_be_cancelled_and_says_how_far_it_is() {
     let job = Uuid::now_v7();
     let failure = thread::scope(|scope| {
         let working = scope.spawn(|| run_all(&world, place, job));
-        while !world.root.join("bin/started").exists() {
-            thread::sleep(Duration::from_millis(20));
-        }
+        wait_until("start of the copy", || {
+            world.root.join("bin/started").exists()
+        });
         thread::sleep(Duration::from_millis(200));
         half_way(&world, place, job);
         world.with(|backup| backup.cancel(job)).unwrap();

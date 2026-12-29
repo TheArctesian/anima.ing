@@ -84,6 +84,13 @@ impl Volumes for Btrfs<'_> {
         referenced(&output)
     }
 
+    fn counts_right(&self) -> Result<bool> {
+        let words = ["qgroup", "show", "-f"];
+        let output = run("btrfs", words.map(OsStr::new).iter().copied(), self.root)?;
+        succeeded(&output, "qgroup show")?;
+        Ok(!inconsistent(&output))
+    }
+
     fn share(&self, volume: &Path) -> Result<()> {
         chown(volume, Some(FILES_ID), Some(FILES_ID))?;
         std::fs::set_permissions(volume, Permissions::from_mode(0o2770))?;
@@ -148,9 +155,13 @@ fn run<'a>(
         .output()
 }
 
+/// The program only warns, and still shows the wrong counts.
+fn inconsistent(output: &Output) -> bool {
+    String::from_utf8_lossy(&output.stderr).contains("inconsistent")
+}
+
 fn referenced(output: &Output) -> Option<u64> {
-    let warned = String::from_utf8_lossy(&output.stderr).contains("inconsistent");
-    if warned || !output.status.success() {
+    if inconsistent(output) || !output.status.success() {
         return None;
     }
     let table: serde_json::Value = serde_json::from_slice(&output.stdout).ok()?;

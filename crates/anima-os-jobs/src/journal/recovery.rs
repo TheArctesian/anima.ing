@@ -12,7 +12,8 @@ pub struct Recovery {
 
 impl Journal {
     /// Mark work whose worker is gone as interrupted, and return all interrupted work. An owner
-    /// calls this when it starts, before it starts any job.
+    /// calls this when it starts, before it adds or starts any job: work that waits for its start
+    /// has lost the program that would do that.
     ///
     /// # Errors
     /// A folder cannot be read or a record cannot be saved.
@@ -23,7 +24,7 @@ impl Journal {
         }
         let mut found = Vec::new();
         for mut record in self.list()? {
-            if record.state == State::Running {
+            if unfinished(&record) {
                 record = self.mark_lost(record.id, now)?;
             }
             if record.state == State::Interrupted && record.cleared_at.is_none() {
@@ -41,10 +42,14 @@ impl Journal {
         let _lock = self.lock()?;
         let held = self.worker_holds(id)?;
         let mut record = self.load(id)?;
-        if held || record.state != State::Running {
+        if held || !unfinished(&record) {
             return Ok(record);
         }
         record.state = State::Interrupted;
         self.save(record, now)
     }
+}
+
+fn unfinished(record: &Record) -> bool {
+    matches!(record.state, State::Queued | State::Running)
 }

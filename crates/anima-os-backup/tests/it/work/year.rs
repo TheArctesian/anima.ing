@@ -118,6 +118,7 @@ impl Year {
     fn start<T>(&self, work: impl FnOnce(Backup<'_>) -> T) -> Option<T> {
         let result = catch_unwind(AssertUnwindSafe(|| self.world.with(work)));
         self.world.power_lost_in.store(0, Ordering::Relaxed);
+        self.world.removed_in.store(0, Ordering::Relaxed);
         plan(&self.bin(), None);
         match result {
             Ok(result) => Some(result),
@@ -243,7 +244,9 @@ impl Year {
         };
         let text = std::fs::read_to_string(done.path.join("a")).unwrap();
         assert!(one.files.values().any(|known| *known == text));
+        let stuck = self.world.stuck.swap(false, Ordering::Relaxed);
         self.world.erase(done.folder.unwrap().id).unwrap();
+        self.world.stuck.store(stuck, Ordering::Relaxed);
     }
 
     fn look(&mut self) {
@@ -258,6 +261,8 @@ impl Year {
         }
         self.world.free.store(100 * GIB, Ordering::Relaxed);
         self.world.nested.store(false, Ordering::Relaxed);
+        self.world.stuck.store(false, Ordering::Relaxed);
+        self.put_back();
         self.set_clock(TimeDelta::zero());
         self.change_store(|store| store.damaged.clear());
         self.world.later(TimeDelta::hours(25));
@@ -267,6 +272,7 @@ impl Year {
         self.call(|backup| backup.check_key(place, &key).unwrap());
         let runs = self.call(|backup| backup.run_due()).unwrap().unwrap();
         assert!(runs.runs.iter().all(|run| run.reason.is_none()), "{runs:?}");
+        assert_eq!(self.world.points(), 0, "a point of a copy stays");
         self.test(true);
         assert_eq!(self.world.state(), Health::Ok);
         self.call(|backup| backup.agree(place, None).unwrap());
