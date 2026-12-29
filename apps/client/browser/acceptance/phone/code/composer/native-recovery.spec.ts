@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { expect, test } from '../../../../test-hub';
 import { installDesktopShell } from '../../../../gallery/threads/desktop-shell';
 import { EVERY_STATE } from '../../../../gallery/threads/scenario';
@@ -5,6 +6,25 @@ import { installCodeAnswers } from '../../../../gallery/code-phone/answers';
 import { expectPhoneFrame, IPHONE } from '../../../../gallery/code-phone/phone-frame';
 
 test.use({ signedIn: true, hasTouch: true, reducedMotion: 'reduce', userAgent: IPHONE, viewport: { width: 402, height: 874 } });
+
+// Simulate a delayed browser scroll reset after the keyboard has settled.
+async function resetAfterResize(draft: Locator) {
+  await draft.evaluate(async field => {
+    for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
+    field.scrollTop = 0;
+  });
+}
+
+async function checkManualScroll(draft: Locator) {
+  // A deliberate scroll takes precedence over automatic caret recovery.
+  await draft.evaluate(async field => {
+    field.dispatchEvent(new WheelEvent('wheel', { deltaY: -120 }));
+    field.scrollTop = 0;
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+  });
+  expect(await draft.evaluate(field => field.scrollTop)).toBe(0);
+}
 
 function keyboard(open: boolean) {
   const area = window.visualViewport;
@@ -43,13 +63,7 @@ test('Keep the final draft line and Send above the reopened keyboard at double t
   for (const stage of ['typed', 'reopened']) {
     await expect(draft).toBeFocused();
     await expect(draft).toHaveValue(message);
-    if (stage === 'reopened') {
-      // Simulate a delayed browser scroll reset after the keyboard has settled.
-      await draft.evaluate(async field => {
-        for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
-        field.scrollTop = 0;
-      });
-    }
+    if (stage === 'reopened') await resetAfterResize(draft);
     await expect(send).toBeEnabled();
     await expect.poll(() => draft.evaluate(field => {
       if (!(field instanceof HTMLTextAreaElement)) return false;
@@ -60,16 +74,7 @@ test('Keep the final draft line and Send above the reopened keyboard at double t
       return bottom <= 478 - 34 && [top + 2, bottom - 2].every(y => node.contains(document.elementFromPoint(left + width / 2, y)));
     })).toBe(true);
     await page.screenshot({ path: info.outputPath(stage + '.png'), scale: 'css' });
-    if (stage === 'reopened') {
-      // A deliberate scroll takes precedence over automatic caret recovery.
-      await draft.evaluate(async field => {
-        field.dispatchEvent(new WheelEvent('wheel', { deltaY: -120 }));
-        field.scrollTop = 0;
-        await new Promise(requestAnimationFrame);
-        await new Promise(requestAnimationFrame);
-      });
-      expect(await draft.evaluate(field => field.scrollTop)).toBe(0);
-    }
+    if (stage === 'reopened') await checkManualScroll(draft);
     await send.tap({ trial: true });
     await draft.blur();
     await page.evaluate(keyboard, false);

@@ -171,13 +171,15 @@
 }
 
 /* The recovery message shares the thread's height with the scrollable transcript. */
-.mobile-code > .conversation:not(.embedded):has(.conversation-actions .composer) {
+.mobile-code > .conversation:not(.embedded):has(.recovery):has(.conversation-actions .composer) {
   container-type: size;
   overflow-y: auto;
 }
 
 /* In WKWebView the keyboard pan is already in the visual viewport offset. */
 :root[data-keyboard] .mobile-code > .conversation:not(.embedded):has(.conversation-actions .composer) {
+  container-type: size;
+  overflow-y: auto;
   margin-block-start: calc(var(--visual-block-start, 0px) - var(--phone-page-top, var(--space-8)));
   block-size: calc(var(--visual-block-size, 100dvh) - var(--safe-block-start, 0px) - max(var(--space-2), var(--safe-block-end, 0px)));
 }

@@ -49,7 +49,7 @@
     const field = event.currentTarget;
     if (expanded || !(field instanceof HTMLTextAreaElement) || (event instanceof InputEvent && event.isComposing)) return;
     const end = field.value.length;
-    if (field.selectionStart !== end || !end) return;
+    if (!end || (event.type !== 'focus' && field.selectionStart !== end)) return;
     const guard = new AbortController();
     const stop = () => guard.abort();
     const reveal = () => {
