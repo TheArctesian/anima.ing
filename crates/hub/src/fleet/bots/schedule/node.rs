@@ -29,6 +29,9 @@ pub struct Node {
     /// "Threads may start here" (TH33) is on, and its list holds the folder of the bot for its
     /// program and project. `None` when the node never offered a start.
     pub threads_here: Option<bool>,
+    /// Since when the hub knows that the daemon of the node does not report; `None` while it reports. A
+    /// time in which the hub itself was off is not in it (THR-338).
+    pub silent_since: Option<DateTime<Utc>>,
 }
 
 impl Node {

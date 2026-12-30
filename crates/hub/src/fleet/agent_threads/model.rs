@@ -54,6 +54,9 @@ pub(in crate::fleet) struct LastTurn {
     /// How the last turn that ended did: `completed`, `interrupted` or `failed`; `None` when no
     /// turn ended.
     pub outcome: Option<String>,
+    /// How the program ended, in the word of its daemon (K9 Section 4.2): `finished`, `error`,
+    /// `killed` or `asked`; `None` while it runs, and when the daemon does not say it.
+    pub end: Option<String>,
     /// A prompt or a turn came after that end.
     pub work_after: bool,
     /// A thread below this one works, or its report was no turn of its parent yet.

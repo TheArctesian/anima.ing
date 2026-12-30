@@ -34,7 +34,7 @@ pub use project::{BadProject, MAX_PROJECTS, Project, ProjectChange, changed as p
 pub use queue::{LastTurn, MOST_QUEUED, MOST_QUEUED_BYTES, Queued};
 pub use refusal::Refusal;
 pub use shelf::{Activity, MOST_SNOOZE, Marks, SETTLE_AFTER, Shelf};
-pub use thread::{Lineage, ProviderAddress, RunState, ThreadRow, folder};
+pub use thread::{Lineage, ProgramEnd, ProviderAddress, RunState, ThreadRow, folder};
 pub use workspace::{Workspace, WorkspaceKind};
 
 /// The most bytes of one frame of a client.

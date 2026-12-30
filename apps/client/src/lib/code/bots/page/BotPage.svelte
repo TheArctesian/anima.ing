@@ -11,7 +11,7 @@
   import type { Bot } from '../api';
   import type { BotsState } from '../bots.svelte';
   import HubPlace from '../runner/HubPlace.svelte';
-  import { placeName, reasonWords, STATE_WORDS, startsOn, WORKER_CAUTION_COPY } from '../words';
+  import { failureWords, pauseWords, placeName, reasonWords, STATE_WORDS, startsOn, WORKER_CAUTION_COPY } from '../words';
   import Askers from './Askers.svelte';
   import TermsDialog from './TermsDialog.svelte';
 
@@ -30,6 +30,7 @@
   let busy = $state(false);
   const place = $derived(placeName(bot, bots.nodes));
   const reason = $derived(bot.reason === null ? null : reasonWords(bot.reason, place, bot.reasonUntil === null ? null : new Date(bot.reasonUntil), bots.zone));
+  const paused = $derived(pauseWords(bot));
   const triggers = $derived(startsOn(bot));
   const running = $derived(bot.activeRun !== null);
 
@@ -94,6 +95,9 @@
     </div>
   {:else if reason !== null}
     <p class="banner" role="status"><CodeIcon name="triangle-alert" size="sm" />{reason}.</p>
+  {/if}
+  {#if paused !== null}
+    <p class="banner" role="status"><CodeIcon name="triangle-alert" size="sm" />{paused}.{#if bot.pauseReason} Last reason: {failureWords(bot.pauseReason)}.{/if} It starts nothing until you resume it.</p>
   {/if}
   {#if bot.activeWorkers >= bot.workerCaution}
     <p class="caution" role="status">{bot.activeWorkers} workers are active. {WORKER_CAUTION_COPY}</p>

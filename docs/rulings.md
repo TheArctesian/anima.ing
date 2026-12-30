@@ -10953,3 +10953,27 @@ to start a lead, and the tools are not a wall (WKS-021).
 
 It does not decide: a change of K12, the start of a lead (WK5) and its two new causes (WKS-011), the result of the security read (THR-285), or
 a release.
+
+## R-989 — How a program ended, the pause of a bot that keeps failing, what wakes a lead, and a start on another computer are approved
+
+Operator, 2026-12-30, in chat: "yes, approve all four and start building". The question named four things and the number five for the pause.
+
+It decides, under CON-001:
+
+1. **The end of a program (THR-296).** A computer sends one fixed word with the end of a program: it ended with no error, it ended with an
+   error, something ended it, or a person asked for the end. It never sends the text of an error. A run whose program ended with an error, or
+   that something ended with no request, Failed. It was Not known before. A program that a person ends outside Anima.ing counts as Failed too.
+2. **The pause of a bot (THR-297, THR-298, THR-338, task TH235).** OD-THR163 is A: five runs in a row that Failed or were Lost, the same for
+   each bot, also for the lead of a workstream. The bot shows in "Needs you", one notification is sent, and only the person resumes it. A bot
+   pauses also when its computer was off for seven days. A planned run that the hub did not handle shows as "Missed", with at most one
+   notification for each day.
+3. **What wakes a lead (WKS-011, WKS-012, task WK5).** A piece ends, or stops with nothing to show; a pull request of a piece opens, merges,
+   closes, or its checks finish; the person answers a question, changes the brief or the pieces, or writes to the lead; and its schedule.
+   Events that come together make one run. Nothing runs when nothing changed.
+4. **A start on another computer (WKS-016, task WK5).** The lead says what a piece needs, for example macOS. The hub selects the computer, and
+   only from the computers that are already set up for the project of the piece.
+
+The operator read before the answer that each of the four adds to the contract between the hub, the computers and the application, and that WK5
+has its own security read (THR-285).
+
+It does not decide: a push of the code to GitHub or a merge into `dev`, WK9 to WK11, a change of K12, or a release.

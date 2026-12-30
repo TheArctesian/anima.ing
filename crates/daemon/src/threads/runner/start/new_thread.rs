@@ -230,12 +230,8 @@ impl Runner {
         path: &Path,
     ) -> Result<(ThreadRow, wire::Action), Refusal> {
         let folder = chosen_folder(&new.folder, self.dir.parent().unwrap_or(&self.dir))?;
-        let model = new
-            .model
-            .as_deref()
-            .map(Model::new)
-            .transpose()
-            .map_err(|_| Refusal::BadValue)?;
+        let model = new.model.as_deref().map(Model::new).transpose();
+        let model = model.map_err(|_| Refusal::BadValue)?;
         let launch = new.launch(id, path, model.clone());
         let invocation = launch.invocation().map_err(|_| Refusal::BadValue)?;
         let named = new.profile.as_deref();
@@ -271,6 +267,7 @@ impl Runner {
             prompted: None,
             turn_ended: None,
             ended: None,
+            end: None,
             open: Vec::new(),
             queued: Vec::new(),
             queue_paused: false,

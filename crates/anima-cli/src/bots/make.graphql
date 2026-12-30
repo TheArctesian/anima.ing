@@ -12,6 +12,8 @@ mutation BotMake($input: BotInput!) {
     revision
     activeRun
     skippedWhilePaused
+    pauseCause
+    pauseReason
     askers { account login }
     terms { confirmedAt revision }
   }

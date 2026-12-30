@@ -231,6 +231,46 @@
       "ok": false,
       "reason": "TIMED_OUT",
       "code": null
+    },
+    {
+      "id": "0190a000-0000-7000-8018-000000000011",
+      "channelId": "0190a000-0000-7000-8017-000000000002",
+      "channelName": "phone-ntfy",
+      "kind": "BOT_PAUSED",
+      "at": "2026-11-06T13:20:00Z",
+      "ok": true,
+      "reason": null,
+      "code": null
+    },
+    {
+      "id": "0190a000-0000-7000-8018-000000000012",
+      "channelId": "0190a000-0000-7000-8017-000000000002",
+      "channelName": "phone-ntfy",
+      "kind": "BOT_PAUSED",
+      "at": "2026-11-06T13:25:00Z",
+      "ok": false,
+      "reason": "CONNECTION_FAILED",
+      "code": null
+    },
+    {
+      "id": "0190a000-0000-7000-8018-000000000013",
+      "channelId": "0190a000-0000-7000-8017-000000000002",
+      "channelName": "phone-ntfy",
+      "kind": "BOT_MISSED",
+      "at": "2026-11-06T13:00:00Z",
+      "ok": true,
+      "reason": null,
+      "code": null
+    },
+    {
+      "id": "0190a000-0000-7000-8018-000000000014",
+      "channelId": "0190a000-0000-7000-8017-000000000002",
+      "channelName": "phone-ntfy",
+      "kind": "BOT_MISSED",
+      "at": "2026-11-06T13:05:00Z",
+      "ok": false,
+      "reason": "TIMED_OUT",
+      "code": null
     }
   ],
   "checkNotifications": [
