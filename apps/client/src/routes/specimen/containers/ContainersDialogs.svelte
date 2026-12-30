@@ -22,7 +22,7 @@
 </div>
 
 {#each SIZES as dialog (dialog.size)}
-  <Modal open={open === dialog.size} title={dialog.title} preset={dialog.size} dismissible onClose={() => (open = null)}>
+  <Modal solid={dialog.size === 'lg'} open={open === dialog.size} title={dialog.title} preset={dialog.size} dismissible onClose={() => (open = null)}>
     <p>{dialog.line}</p>
     {#if dialog.size === 'lg'}
       <ol>{#each filler as line (line)}<li>Recording line {line}</li>{/each}</ol>

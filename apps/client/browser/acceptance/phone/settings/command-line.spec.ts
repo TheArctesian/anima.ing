@@ -43,6 +43,17 @@ async function capture(page: Page, name: string) {
   await page.screenshot({ path: test.info().outputPath(name + '.png'), animations: 'disabled', scale: 'css' });
 }
 
+async function ring(item: Locator) {
+  await expect(item).toBeFocused();
+  await expect.poll(() => item.evaluate(node => {
+    const style = getComputedStyle(node);
+    const margin = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+    const box = node.getBoundingClientRect();
+    return style.outlineStyle === 'solid' && parseFloat(style.outlineWidth) >= 2 &&
+      box.left >= margin && box.top >= margin && box.right + margin <= innerWidth && box.bottom + margin <= innerHeight;
+  })).toBe(true);
+}
+
 async function expiredCode(page: Page) {
   const approval = page.getByRole('region', { name: 'Approve a sign-in' });
   const input = approval.getByRole('textbox', { name: 'Code shown in the terminal' });
@@ -59,6 +70,8 @@ async function expiredCode(page: Page) {
   await expect(input).toHaveValue('BCDF-GHJK');
   await expect(approval.getByRole('button', { name: 'Approve', exact: true })).toHaveCount(0);
   await exposed(status);
+  await expect(input).toBeEditable();
+  await ring(input);
   await capture(page, 'expired');
 }
 
@@ -69,20 +82,35 @@ async function keepSession(page: Page) {
   await expect(row).toContainText('Last used never');
   const revoke = row.getByRole('button', { name: 'Revoke Desk' });
   await center(revoke);
-  await revoke.press('Enter');
+  const tab = test.info().project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+  await sessions.getByRole('button', { name: 'Refresh' }).press(tab);
+  await ring(revoke);
+  await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Revoke command-line access?' });
   await expect(dialog).toHaveAccessibleDescription(/Desk will need to sign in again.*hosted applications will keep running/);
   const cancel = dialog.getByRole('button', { name: 'Cancel' });
   await expect.poll(() => dialog.evaluate(node => node.contains(document.activeElement))).toBe(true);
   await expect(dialog.getByRole('button', { name: 'Revoke' })).not.toBeFocused();
+  await expect(dialog).toHaveCSS('opacity', '1');
+  const backing = dialog.locator(':scope > .glass-layer[data-solid]');
+  await expect(backing).toHaveCSS('opacity', '1');
+  await expect(backing).toHaveCSS('background-color', /^rgb\(\d+, \d+, \d+\)$/);
+  await ring(cancel);
   await exposed(cancel);
   await exposed(dialog.getByRole('button', { name: 'Revoke' }));
   await capture(page, 'confirm');
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
-  await expect(revoke).toBeFocused();
+  await ring(revoke);
   await exposed(revoke);
   await capture(page, 'retained');
+
+  await revoke.tap();
+  await expect(cancel).toBeFocused();
+  await expect(cancel).not.toHaveAttribute('data-confirm-keyboard');
+  await cancel.tap();
+  await expect(dialog).toHaveCount(0);
+  await expect(revoke).not.toHaveAttribute('data-confirm-keyboard');
 }
 
 for (const [width, height, theme, userAgent] of [[320, 740, 'dark', ANDROID], [390, 844, 'light', IPHONE]] as const) {

@@ -14,6 +14,7 @@
 
   async function check(event: SubmitEvent) {
     event.preventDefault();
+    if (busy || code.trim().length < 8) return;
     busy = true;
     message = '';
     const result = await api.details(code);
@@ -41,7 +42,7 @@
   {#if !finished && details === null}
     <form onsubmit={check}>
       <label class="unseen" for="device-code">Code shown in the terminal</label>
-      <input id="device-code" bind:value={code} placeholder="BCDF-GHJK" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="9" required disabled={busy} />
+      <input id="device-code" bind:value={code} placeholder="BCDF-GHJK" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="9" required readonly={busy} aria-busy={busy} />
       <FormButton tabindex={0} type="submit" tone="primary" aria-disabled={busy || code.trim().length < 8}>{busy ? 'Checking…' : 'Continue'}</FormButton>
     </form>
   {:else if !finished && details !== null}

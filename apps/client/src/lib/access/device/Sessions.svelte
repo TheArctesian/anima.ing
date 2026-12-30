@@ -12,6 +12,27 @@
   let busy = $state(false);
   let selected = $state<CommandLineSessionsQuery['commandLineSessions'][number] | null>(null);
 
+  let keyboard = $state(false);
+  let keyboardReturn = $state<string>();
+
+  // Dismissal can use a different input than the one that opened the dialog.
+  $effect(() => {
+    if (selected === null && keyboardReturn === undefined) return;
+    const pointer = () => { keyboard = false; keyboardReturn = undefined; };
+    const key = () => { if (selected !== null) keyboard = true; };
+    document.addEventListener('pointerdown', pointer, true);
+    document.addEventListener('keydown', key, true);
+    return () => {
+      document.removeEventListener('pointerdown', pointer, true);
+      document.removeEventListener('keydown', key, true);
+    };
+  });
+
+  function cancelRevoke() {
+    keyboardReturn = keyboard ? selected?.id : undefined;
+    selected = null;
+  }
+
   async function load(next = offset) {
     busy = true;
     const result = await api.sessions(next);
@@ -48,7 +69,14 @@
             {session.linked ? 'Linked to the app' : 'Remote, no expiry'} · Approved {new Date(session.createdAt).toLocaleDateString()} · Last used {session.lastUsedAt ? new Date(session.lastUsedAt).toLocaleDateString() : 'never'}
           </span>
         </div>
-        <FormButton tabindex={0} tone="ghost" aria-label="Revoke {session.computer}" onclick={() => { selected = session; }}>Revoke</FormButton>
+        <FormButton
+          tabindex={0}
+          tone="ghost"
+          aria-label="Revoke {session.computer}"
+          data-confirm-keyboard={keyboardReturn === session.id ? '' : undefined}
+          onblur={() => { if (keyboardReturn === session.id) keyboardReturn = undefined; }}
+          onclick={(event) => { keyboard = event.detail === 0; selected = session; }}
+        >Revoke</FormButton>
       </li>
     {:else}
       {#if !busy}<li class="empty">No command lines are signed in.</li>{/if}
@@ -63,7 +91,7 @@
 </section>
 
 {#if selected !== null}
-  <ConfirmModal open title="Revoke command-line access?" body={`The command line on ${selected.computer} will need to sign in again. Its enrolled daemon and hosted applications will keep running.`} confirmLabel="Revoke" onConfirm={revoke} onCancel={() => { selected = null; }} />
+  <ConfirmModal open solid {keyboard} title="Revoke command-line access?" body={`The command line on ${selected.computer} will need to sign in again. Its enrolled daemon and hosted applications will keep running.`} confirmLabel="Revoke" onConfirm={revoke} onCancel={cancelRevoke} />
 {/if}
 
 <style>

@@ -162,6 +162,9 @@ async function dialogs(page: Page, lane: Locator) {
     await page.keyboard.press('Tab');
     await expect(cancel).toBeFocused();
     if (size === 'lg') {
+      const backing = dialog.locator(':scope > .glass-layer[data-solid]');
+      await expect(backing).toHaveCSS('opacity', '1');
+      await expect(backing).toHaveCSS('background-color', /^rgb\(\d+, \d+, \d+\)$/);
       const lines = dialog.getByRole('listitem');
       await expect(lines).toHaveCount(24);
       await lines.last().scrollIntoViewIfNeeded();
