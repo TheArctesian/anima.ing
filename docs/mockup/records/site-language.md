@@ -120,3 +120,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `cfee0b9affb38ac3d32b67de2e69f425816b5b2e` (2026-12-30), by source after integrating daemon repair. The installed daemon card uses the shared status, surface and action styles with a frameless disclosure in its footer. The Settings specimen supplies a no-op watch subscription. Checks retains its own responsive rows.
 
 - Compared: `0d1719beb26b9d6ed8c4a371bf8842fc94248c58` (2026-12-30). Device settings puts save feedback beside the field label. In the phone Address example, Not saved appears there and the correction sits under the field. Web interfaces has separate Save and Add web interface actions. An ftp URL leaves the guidance directly below the invalid value in both themes. The desktop section index and successful saves were outside the phone exercise.
+
+- Compared: `8e451a570289320886961fc4ccf71b3b18d04440` (2026-12-30), by source following integration. Field-level web address feedback remains beside the label. The installed daemon uses the card hierarchy separately and the Settings specimen still provides the watch subscription.
