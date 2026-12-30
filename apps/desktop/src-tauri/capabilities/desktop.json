@@ -45,6 +45,7 @@
     "allow-daemon-applications-turn",
     "allow-daemon-keychain-waits",
     "allow-daemon-update-notice",
+    "allow-daemon-update-state",
     "allow-local-hub-carried",
     "allow-local-hub-install",
     "allow-local-hub-remove",
