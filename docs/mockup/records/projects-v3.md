@@ -12,3 +12,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `d85188059` (2026-12-16, MA-8), by source. The desk keeps its folders, labels and selection count. Escape only acts on the visible desk.
 
 - Compared: `78dbf8a09b6d4e3599cf1412719db09aeb61a1e4` (2026-12-26, PRO-073). The only client changes are keyboard handlers and an import. The thread title and project group controls retain their existing markup, labels and styling. Focused component tests check that cancelling input method composition leaves the editor open.
+
+- Compared: `ccecb39276ab76d55a09e5e8ba0d7aff747cdbf3` (2026-12-30, PRO-072), by source. Escape closes the open folder in the mockup and in the client. The client now waits until the desk accepts focus before it returns focus to the folder. The folder faces, labels and panel layout stay the same.

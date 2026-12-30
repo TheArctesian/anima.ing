@@ -88,3 +88,5 @@
 - Compared: `286dc126d5af8b9ec7e18d13946b540875818e95` (2026-12-30). WebKit domain-expiry.spec.ts at 320 px dark and 390 px light. The device tab layout stays in place when the Checks tab opens its editor. At 320 px the dialog uses the available width with a narrow margin and keeps both footer actions visible.
 
 - Compared: `4bcaaa787b78c80797dde26a3b7dadc79192e78e` (2026-12-30). WebKit, cloud-draft.spec.ts. The device list launch point now opens an opaque cloud form. Size text including the disk capacity wraps within the phone width. The resulting import preview uses a synthetic server.
+
+- Compared: `ccecb39276ab76d55a09e5e8ba0d7aff747cdbf3` (2026-12-30, PRO-072), by source. The Projects grid, list and search controls keep their layout. The change returns focus to the folder button in the group view after the panel closes.
