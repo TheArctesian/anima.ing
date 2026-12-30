@@ -17,13 +17,16 @@
       const bar = document.getElementById('main-nav')?.getBoundingClientRect();
       if (!warning || !bar?.height || bar.top <= 0) return;
       const box = button.getBoundingClientRect();
-      if (box.top >= bar.top || box.bottom <= 0 || box.height > bar.top) return;
+      const start = warning.getBoundingClientRect().top;
+      // The reader may see the receipt while the entire action is behind navigation.
+      // Leave the scroll position alone if they have moved past the receipt and action.
+      if (start >= bar.top || box.bottom <= 0 || box.height > bar.top) return;
       // WebKit can leave the last line behind the fixed bar with nearest alignment.
       // Respect any extra clearance for notices without hiding the top of the action.
       const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0;
       const limit = Math.max(box.height, Math.min(bar.top, window.innerHeight - padding));
-      const start = warning.getBoundingClientRect().top;
       const together = box.bottom - start <= limit;
+      if (!together && box.top >= bar.top) return;
       const gap = together ? Math.min(8, (limit - (box.bottom - start)) / 2) : 0;
       const shift = together && start < gap ? Math.floor(start - gap) : Math.max(0, Math.ceil(box.bottom + gap - limit));
       if (shift !== 0) window.scrollBy({ top: shift, behavior: 'instant' });

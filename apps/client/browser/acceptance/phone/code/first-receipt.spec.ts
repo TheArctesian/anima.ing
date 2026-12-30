@@ -52,25 +52,30 @@ async function check(page: Page, text: string, name: string, focused?: Locator) 
       const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
       return bar && ring > 0 && box.top >= ring && box.bottom + ring <= bar.getBoundingClientRect().top;
     }), { timeout: 2000 }).toBe(true);
-  } else await status.evaluate(node => node.scrollIntoView({ block: 'center' }));
+  } else if (name === 'checking') await status.evaluate(node => node.scrollIntoView({ block: 'center' }));
   await expect(status).toBeInViewport({ ratio: 1 });
   expect(await status.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
   await expectPhoneFrame(page);
   await page.screenshot({ path: test.info().outputPath(name + '.png'), scale: 'css', animations: 'disabled' });
 }
 
+async function expectClearRetry(retry: Locator, nav: Locator) {
+  await expect.poll(async () => {
+    const { box, clearance, hits } = await retryBounds(retry, nav);
+    return box.y >= 0 && clearance >= 0 && hits.every(Boolean);
+  }).toBe(true);
+}
+
 async function checkTouchRetry(page: Page, retry: Locator) {
+  const nav = page.getByRole('navigation', { name: 'Main', exact: true });
   await retry.tap({ trial: true });
+  await expectClearRetry(retry, nav);
   await expect(retry).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: test.info().outputPath('touch-retry.png'), scale: 'css', animations: 'disabled' });
-  // The status was centered for reading. Check the complete action after scrolling down as well.
+  // Check the complete action after scrolling down as well.
   await retry.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await expect(retry).toBeInViewport({ ratio: 1 });
-  const nav = page.getByRole('navigation', { name: 'Main', exact: true });
-  await expect.poll(async () => {
-    const [box, bar] = await Promise.all([retry.boundingBox(), nav.boundingBox()]);
-    return box !== null && bar !== null && box.y + box.height <= bar.y;
-  }).toBe(true);
+  await expectClearRetry(retry, nav);
   await retry.tap({ trial: true });
   await page.screenshot({ path: test.info().outputPath('scrolled-retry.png'), scale: 'css', animations: 'disabled' });
 }
@@ -94,6 +99,9 @@ for (const [width, height, theme, userAgent] of [
       } finally { release(); }
       const retry = page.getByRole('button', { name: 'Check first prompt' });
       await expect(retry).toBeEnabled();
+      // Check arrival before any action can scroll the new receipt into view.
+      await expectClearRetry(retry, page.getByRole('navigation', { name: 'Main', exact: true }));
+      await expect(page.getByRole('status').filter({ hasText: 'The hub could not confirm' })).toBeInViewport({ ratio: 1 });
       await page.screenshot({ path: test.info().outputPath('initial-retry.png'), scale: 'css', animations: 'disabled' });
       await check(page, 'The hub could not confirm whether the first prompt arrived.', 'unavailable');
       expect(await retry.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
@@ -160,10 +168,7 @@ test.describe('First receipt on a short Android phone', () => {
     await expect(warning).toBeInViewport({ ratio: 1 });
     await expect(retry).toBeEnabled();
     await expectPhoneFrame(page);
-    await expect.poll(async () => {
-      const { box, clearance, hits } = await retryBounds(retry, nav);
-      return box.y >= 0 && clearance >= 0 && hits.every(Boolean);
-    }).toBe(true);
+    await expectClearRetry(retry, nav);
     await page.screenshot({ path: info.outputPath('untouched-arrival.png'), scale: 'css' });
     const before = await retryBounds(retry, nav);
     await info.attach('arrival-bounds', { body: JSON.stringify(before), contentType: 'application/json' });
@@ -171,10 +176,7 @@ test.describe('First receipt on a short Android phone', () => {
     await page.mouse.move(160, Math.floor(before.navTop / 2));
     await page.mouse.wheel(0, 360);
     await expect.poll(async () => (await retryBounds(retry, nav)).box.y).toBeLessThan(before.box.y);
-    await expect.poll(async () => {
-      const { box, clearance, hits } = await retryBounds(retry, nav);
-      return box.y >= 0 && clearance >= 0 && hits.every(Boolean);
-    }).toBe(true);
+    await expectClearRetry(retry, nav);
     await expect(retry).toBeInViewport({ ratio: 1 });
     const after = await retryBounds(retry, nav);
     await info.attach('wheel-bounds', { body: JSON.stringify(after), contentType: 'application/json' });
