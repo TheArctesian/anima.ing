@@ -1,7 +1,7 @@
 /* The Folders page and the page of one folder as markup. It gets the readings and holds no state. */
 window.AnimaFolderPage = (() => {
   const {action, html, icon, linkRow, notice, row, section, trusted} = AnimaParts;
-  const {at, filled, lastPoint, several} = AnimaFolderWords;
+  const {at, filled, lastPoint, several, visible} = AnimaFolderWords;
   const SHOWN = 6;
   const UNSUPPORTED = 'This version of Anima OS does not have shared folders.';
   const button = (label, name, key, tone, data = {}, ariaLabel) => action({label, action: name, glyph: null, data: {key, ...data}, tone, ariaLabel});
@@ -22,17 +22,17 @@ window.AnimaFolderPage = (() => {
 
   function folderRow(folder, {can, size}) {
     const used = filled(folder, size);
-    const inner = html`<span class="folder-name">${icon('Folders')}<strong>${folder.name}</strong></span><span class="folder-used">${bar(used)}<small>${used.text}</small></span><small class="folder-point">${lastPoint(folder)}</small>`;
+    const inner = html`<span class="folder-name">${icon('Folders')}<strong>${visible(folder.name)}</strong></span><span class="folder-used">${bar(used)}<small>${used.text}</small></span><small class="folder-point">${lastPoint(folder)}</small>`;
     return html`<li>${can('folder-details') ? html`<button type="button" class="folder-row" data-action="folder-open" data-key="${folder.id}">${inner}${icon('arrow-right')}</button>` : html`<div class="folder-row">${inner}</div>`}</li>`;
   }
 
   function removed(folders, {can, size}) {
     if (!folders.length) return '';
-    const rows = folders.map(folder => row({title: folder.name, attributes: {'data-removed': folder.id}, details: [
+    const rows = folders.map(folder => row({title: visible(folder.name), attributes: {'data-removed': folder.id}, details: [
       Number.isFinite(folder.removed.at) ? `Removed ${at(folder.removed.at)}` : '',
       Number.isFinite(folder.usedBytes) ? `Uses ${AnimaBackupWords.amount(folder.usedBytes, size)}` : 'Used space not known'],
-    actions: html`${can('folder-undelete') ? button('Put back', 'folder-undelete', folder.id, 'default', {}, `Put back ${folder.name}`) : ''}${
-      can('folder-purge') ? button('Erase now', 'folder-purge', folder.id, 'danger', {}, `Erase ${folder.name} now`) : ''}`}));
+    actions: html`${can('folder-undelete') ? button('Put back', 'folder-undelete', folder.id, 'default', {}, `Put back ${visible(folder.name)}`) : ''}${
+      can('folder-purge') ? button('Erase now', 'folder-purge', folder.id, 'danger', {}, `Erase ${visible(folder.name)} now`) : ''}`}));
     return section({title: 'Removed', attributes: {'data-removed-folders': true}, children: html`<div class="card">${rows}<p class="hint">Files in Removed still use space until you erase them.</p></div>`});
   }
 
@@ -78,15 +78,16 @@ window.AnimaFolderPage = (() => {
     const change = (label, name, tone) => can(name === 'folder-limit' ? 'folder-set-limit' : name) ? button(label, name, shown.id, tone) : '';
     const side = detail ? html`${space(detail.folder, view)}${points(detail, view)}` : view.problem
       ? notice({tone: 'warning', live: true, title: 'This folder could not be read.', line: view.problem}) : html`<p role="status">Reading the folder…</p>`;
-    return html`${top({title: shown?.name ?? 'Folder', back: true, actions: html`${
+    return html`${top({title: shown ? visible(shown.name) : 'Folder', back: true, actions: html`${
       shown ? html`${change('Rename', 'folder-rename')}${change('Change the limit', 'folder-limit')}` : ''}${refresh(loading)}${shown ? change('Remove', 'folder-remove', 'danger') : ''}`})}${told(view.told)}${
       detail ? old(view) : ''}<div class="home-grid backup-grid"><div class="home-main">${files}</div><div class="home-side">${side}</div></div>`;
   }
 
-  /** Nothing was read yet: a failure says so, and it never looks like an empty list. */
-  function waiting({failed, problem, loading}) {
-    return html`${top({title: 'Folders', actions: refresh(loading)})}${failed
-      ? notice({tone: 'warning', live: true, title: 'The folders could not be read.', line: `${problem} Your files are not changed.`}) : html`<p role="status">Reading the folders…</p>`}`;
+  /** Nothing was read yet: a failure says so, and it never looks like an empty list. A copy goes on without the list. */
+  function waiting({failed, problem, loading, work, can}) {
+    const state = failed
+      ? notice({tone: 'warning', live: true, title: 'The folders could not be read.', line: `${problem} Your files are not changed.`}) : html`<p role="status">Reading the folders…</p>`;
+    return html`${top({title: 'Folders', actions: refresh(loading)})}<div class="home-grid backup-grid"><div class="home-main">${work}${state}</div><div class="home-side">${can('bring-status') ? bringLink() : ''}</div></div>`;
   }
   const unsupported = () => html`${top({title: 'Folders', actions: ''})}<div class="card" data-folders-unsupported><strong>Not on this system</strong><p>${UNSUPPORTED}</p></div>`;
 

@@ -15,6 +15,8 @@ import {checkHome} from './home.mjs';
 import {checkBackups} from './backups.mjs';
 import {checkFolders} from './folders.mjs';
 import {checkBringOver} from './bring-over.mjs';
+import {checkFolderEdges} from './folder-edges.mjs';
+import {checkBringEnd} from './bring-end.mjs';
 import {checkMachine} from './machine-check.mjs';
 import {checkUpdateProgress,checkUpdateWindow} from './updates.mjs';
 import {checkApplicationTerminal,checkBuildProgress,checkWorkAdmission,checkWorkloadRefresh,checkWorkloadViews} from './workloads.mjs';
@@ -68,6 +70,8 @@ try{
  };
  const assert=async(expression,message)=>{if(!await until(expression))throw Error(message);};
  await cmd('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+ // One locale for every computer, so that a time always has the same form. The scripts take it when they load.
+ await cmd('Emulation.setLocaleOverride',{locale:'en-GB'});await cmd('Page.reload');
  await Bun.sleep(300);
  await assert(`!!document.querySelector('.overlay [data-action=screen-off]')?.checkVisibility()`,'Locked console exposes a visible screen-off action without a password');
  await checkFirstRunLock({assert});
@@ -179,6 +183,8 @@ try{
  await checkBackups({js,click,assert,cmd,shot,until,listen,consoleText});
  await checkFolders({js,click,assert,cmd,shot,until});
  await checkBringOver({js,click,assert,cmd,shot,until,listen,consoleText});
+ await checkFolderEdges({js,click,assert,cmd,shot,until});
+ await checkBringEnd({js,click,assert,cmd,shot,until});
  await checkMachine({js,click,assert,shot});
  await checkMigration({js,click,assert,shot});
  await checkComponents({js,assert});

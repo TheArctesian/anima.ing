@@ -1,7 +1,7 @@
 /* The page "Bring over" as markup: where from, what, into which folder, and the copies. No password ever comes here. */
 window.AnimaBringPage = (() => {
   const {action, choice, html, notice, row, section} = AnimaParts;
-  const {join, last, several} = AnimaFolderWords;
+  const {join, last, several, visible} = AnimaFolderWords;
   const {button, told, top} = AnimaFolderPage;
   const MOVING = ['checking', 'copying'];
   const OPEN = [...MOVING, 'ready', 'paused'];
@@ -18,15 +18,18 @@ window.AnimaBringPage = (() => {
   const reasons = {
     link: 'It is a link to another place.', special: 'It is not an ordinary file.', bad_path: 'Its name or its place cannot be used here.',
     name_taken: 'Something in the folder already has this name.', no_access: 'The old drive or server does not let this server read it.', other_drive: 'It is on another drive.',
+    system: 'It belongs to the system of the old drive, such as its bin.', unreadable: 'The old drive could not read this file.', changing: 'This file kept changing while it was read.',
   };
   const known = (map, key) => Object.hasOwn(map, key) ? map[key] : undefined;
-  const reason = code => known(reasons, String(code).replace(/-/g, '_')) ?? (code ? AnimaJobs.words(code) : 'The reason is not known.');
+  const warned = {not_closed_well: 'This drive was not switched off properly. Its newest files can be missing.'};
+  /** The session sends its own words for a code that this page does not know. */
+  const said = (map, code, words) => known(map, String(code).replace(/-/g, '_')) ?? known(words ?? {}, code) ?? (code ? AnimaJobs.words(code) : 'The reason is not known.');
   const count = value => Number.isFinite(value) ? value.toLocaleString() : 'Not known';
 
   /** The actions of each state. The server refuses one that came too late. */
   function controls(job, can) {
     const named = {
-      approve: ['Start copying', 'primary'], pause: ['Pause'], resume: ['Go on', 'primary'],
+      approve: [job.changed ? 'Copy the rest' : 'Start copying', 'primary'], pause: ['Pause'], resume: ['Go on', 'primary'],
       cancel: ['Cancel', 'danger'], dismiss: ['Remove from this list'],
     };
     const offered = {
@@ -42,14 +45,53 @@ window.AnimaBringPage = (() => {
   }
 
   function figures(job, sized) {
-    const {check, done, state} = job;
+    const {check, changed, done, state} = job;
+    if (state === 'done') return table([['Files copied', count(done?.files)], ['Size copied', sized(done?.bytes)]]);
     if (!check) return '';
     const moved = done && ['copying', 'paused', 'interrupted'].includes(state);
     const facts = moved ? [['Files copied', `${count(done.files)} of ${count(check.files)}`], ['Size copied', `${sized(done.bytes)} of ${sized(check.bytes)}`]]
-      : [['Files', count(check.files)], ['Size', sized(check.bytes)]];
+      : changed && state === 'ready' ? [] : [['Files', count(check.files)], ['Size', sized(check.bytes)]];
     if (state === 'ready') facts.push(['Free space', sized(check.freeBytes)]);
-    return html`<dl class="figures">${facts.map(([label, value]) => html`<div><dt>${label}</dt><dd>${value}</dd></div>`)}</dl>`;
+    return table(facts);
   }
+  const table = facts => html`<dl class="figures">${facts.map(([label, value]) => html`<div><dt>${label}</dt><dd>${value}</dd></div>`)}</dl>`;
+
+  /** A person can erase the old copy after reading this line, so it first says what is not in the new one. */
+  function ended({check, done}) {
+    const behind = check?.leftCount ?? check?.left?.length ?? 0;
+    const missing = Number.isFinite(done?.files) && check?.files > done.files ? check.files - done.files : 0;
+    const files = missing && several(missing, 'file', 'files');
+    const stayed = behind ? `${several(behind, 'thing', 'things')} stayed behind.` : missing ? `${files} of the check ${missing === 1 ? 'was' : 'were'} not copied.` : '';
+    return stayed ? [`Done. ${stayed} The old copy is still there.`, 'warning'] : titles.done;
+  }
+
+  /** The person agreed to another check than the one that is true now. The new check counts only what is not in the folder yet. */
+  function agreed({state, check, changed, from, placed, done}, sized) {
+    if (state !== 'ready' || !changed || !check) return '';
+    const there = placed?.length ? done ?? {} : {files: 0, bytes: 0};
+    const facts = [['Files', changed.files, check.files + there.files, count], ['Size', changed.bytes, check.bytes + there.bytes, sized], ['Stay behind', changed.leftCount, check.leftCount, count]];
+    const taken = (check.left ?? []).some(({code}) => code === 'name_taken');
+    const same = facts.every(([, before, now]) => before === now);
+    const drive = from?.kind === 'drive';
+    const fewer = !(check.files + there.files < changed.files) ? '' : taken
+      ? notice({tone: 'warning', title: `Fewer files come now. A name in the folder was taken meanwhile, or the old ${drive ? 'drive' : 'server'} shows fewer files.`, line: drive ? 'Check that it is the right drive and that it works.' : 'Check that all its drives are on.'})
+      : notice({tone: 'warning', title: drive ? 'The old drive now shows fewer files. Check that it is the right drive and that it works.' : 'The old server now shows fewer files. Check that all its drives are on.', line: 'Files that it does not show are not copied.'});
+    return html`${notice({tone: 'warning', title: taken || placed?.length ? 'What can come over now is not what you agreed to.' : 'What is on the old drive or server is not what you agreed to.',
+      line: same ? 'The numbers are the same, but the files are not.' : 'Look at the numbers before you go on.'})}${fewer}<table class="changed" data-bring-changed><thead><tr><td></td><th scope="col">Before</th><th scope="col">Now</th></tr></thead><tbody>${
+      facts.map(([label, before, now, words]) => html`<tr><th scope="row">${label}</th><td>${words(before)}</td><td>${words(now)}</td></tr>`)}</tbody></table>`;
+  }
+
+  /** What has its name in the folder already, while the rest does not. */
+  function parts({state, items, placed, cut}) {
+    if (!placed?.length || state === 'done') return '';
+    const rest = cut || items.includes('') ? [] : items.filter(path => !placed.includes(path));
+    const others = rest.length ? rest.map(visible).join(', ') : items.includes('') ? 'The rest of the drive' : 'The rest';
+    return html`<dl class="placed" data-bring-placed><div><dt>In the folder already</dt><dd>${placed.map(visible).join(', ')}</dd></div><div><dt>${
+      ['failed', 'cancelled'].includes(state) ? 'Not there' : 'Not there yet'}</dt><dd>${others}</dd></div></dl>`;
+  }
+
+  const warnings = ({check}) => (check?.warnings ?? []).map(({code, path}) => notice({tone: 'warning', title: code === 'part_not_found'
+    ? `“${visible(path)}” was to stay behind, but nothing there has this name now. If it has another name, it comes over.` : said(warned, code, check.words)}));
 
   function room({state, check}) {
     if (state !== 'ready' || !check) return '';
@@ -57,32 +99,33 @@ window.AnimaBringPage = (() => {
     return check.fits === true ? '' : notice({tone: 'warning', title: 'It is not known whether this fits.', line: 'If the space ends, the copy stops.'});
   }
 
-  function left({check}) {
+  function left({check, state, changed}) {
     const total = check?.leftCount ?? check?.left?.length ?? 0;
-    if (!total) return check ? html`<p class="hint">Nothing was left out by the check.</p>` : '';
+    if (!total) return check && state !== 'done' ? html`<p class="hint">Nothing was left out by the check.</p>` : '';
     const shown = check.left ?? [];
-    return html`<details data-left-out><summary>${several(total, 'thing stays behind', 'things stay behind')}</summary><ul class="left-out">${shown.map(({path, code}) =>
-      html`<li><strong>${path}</strong><small>${reason(code)}</small></li>`)}</ul>${total > shown.length ? html`<p class="hint">${count(total - shown.length)} more are not listed.</p>` : ''}</details>`;
+    return html`<details data-left-out${changed ? html` open` : ''}><summary>${several(total, 'thing stays behind', 'things stay behind')}</summary><ul class="left-out">${shown.map(({path, code}) =>
+      html`<li><strong>${visible(path)}</strong><small>${said(reasons, code, check.words)}</small></li>`)}</ul>${total > shown.length ? html`<p class="hint">${count(total - shown.length)} more are not listed.</p>` : ''}</details>`;
   }
 
-  /** The parts that the person left out. The server names the first hundred only, so a full list can be a part of more. */
-  function without(skipped) {
+  /** The parts that the person left out. The server names the first hundred at most, so its list can be a part of more. */
+  function without({skipped, cut}) {
     if (!skipped?.length) return '';
     const rest = skipped.length - NAMED;
-    return html`<small data-bring-skipped>Without ${skipped.slice(0, NAMED).join(', ')}${rest > 0 ? ` and ${skipped.length < LISTED ? '' : 'at least '}${count(rest)} more` : ''}</small>`;
+    return html`<small data-bring-skipped>Without ${skipped.slice(0, NAMED).map(visible).join(', ')}${rest > 0 ? ` and ${skipped.length < LISTED && !cut ? '' : 'at least '}${count(rest)} more` : ''}</small>`;
   }
 
   /** `brief` is for the list of folders, where the copy is one thing of several. */
-  function job(entry, {can, folderName, sized, brief}) {
-    const whole = !brief || entry.state === 'ready';
-    const [title, tone] = known(titles, entry.state) ?? [AnimaJobs.words(entry.state) || 'Not known', 'warning'];
+  function job(entry, {can, folderName, listRead, sized, brief}) {
+    const whole = !brief || ['ready', 'done'].includes(entry.state);
+    const again = entry.state === 'ready' && entry.changed;
+    const [title, tone] = entry.state === 'done' ? ended(entry) : again ? ['This is not what you agreed to. The copy waits for you.', 'warning'] : known(titles, entry.state) ?? [AnimaJobs.words(entry.state) || 'Not known', 'warning'];
     const done = entry.state === 'copying' || entry.state === 'paused' ? percent(entry) : null;
     const into = folderName(entry.folder);
-    const from = entry.from?.name || (entry.from?.kind === 'server' ? 'an old server' : 'a drive');
+    const from = visible(entry.from?.name) || (entry.from?.kind === 'server' ? 'an old server' : 'a drive');
     return html`<article class="card bring-job" data-bring-job="${entry.id}" data-bring-state="${entry.state}"><div class="job-line"><h3><span class="dot tone-${tone}" aria-hidden="true"></span>${title}</h3>${
       done === null ? '' : html`<strong class="job-percent">${done}%</strong>`}</div>${done === null ? '' : html`<progress max="100" value="${done}" aria-label="${title}"></progress>`}
-      <p class="folder-path">From <strong>${from}</strong> into ${into === undefined ? 'a folder that is not there any more' : html`<strong>${into}</strong>`}${entry.items?.length ? html`<small>${entry.items.map(path => path || WHOLE).join(', ')}</small>` : ''}${without(entry.skipped)}</p>${
-      entry.error ? notice({tone: 'warning', title: entry.error.message || 'The reason is not known.'}) : ''}${whole ? figures(entry, sized) : ''}${room(entry)}${
+      <p class="folder-path">From <strong>${from}</strong> into ${into !== undefined ? html`<strong>${visible(into)}</strong>` : listRead ? 'a folder that is not there any more' : 'a folder whose name could not be read'}${entry.items?.length ? html`<small>${entry.items.map(path => visible(path) || WHOLE).join(', ')}</small>` : ''}${without(entry)}</p>${
+      entry.error ? notice({tone: 'warning', title: entry.error.message || 'The reason is not known.'}) : ''}${parts(entry)}${warnings(entry)}${agreed(entry, sized)}${whole ? figures(entry, sized) : ''}${room(entry)}${
       MOVING.includes(entry.state) ? html`<p class="hint">This goes on when you leave this page.</p>` : ''}<div class="actions">${controls(entry, can)}${
       entry.state === 'done' && into !== undefined ? button('Open the folder', 'folder-open', entry.folder, 'primary') : ''}</div>${whole ? left(entry) : ''}</article>`;
   }
@@ -100,8 +143,8 @@ window.AnimaBringPage = (() => {
   }
 
   function driveRow(drive, sized) {
-    const name = drive.name || drive.model || 'A drive with no name';
-    const about = [drive.model !== name && drive.model, Number.isFinite(drive.bytes) ? sized(drive.bytes) : 'Size not known', drive.filesystem].filter(Boolean).join(' · ');
+    const name = visible(drive.name || drive.model) || 'A drive with no name';
+    const about = [visible(drive.model) !== name && visible(drive.model), Number.isFinite(drive.bytes) ? sized(drive.bytes) : 'Size not known', drive.filesystem].filter(Boolean).join(' · ');
     return row({title: name, attributes: {'data-source': drive.id}, details: [about, drive.usable ? '' : drive.reason || 'It cannot be used.'],
       actions: drive.usable ? button('Choose', 'bring-drive', drive.id, 'default', {}, `Choose ${name}`) : undefined});
   }
@@ -120,8 +163,8 @@ window.AnimaBringPage = (() => {
     const path = join(pick.path, entry.name);
     const {state, partly, left: behind} = AnimaBringChoice.stateOf(pick.items, path);
     const note = state === 'held' ? 'A folder above it stays behind' : behind ? 'Stays behind' : state === 'on' ? (partly ? 'Comes over, without some parts' : 'Comes over') : partly ? 'Some parts of it come over' : '';
-    return html`<li class="file-row"><label class="tick"><input type="checkbox" data-bring-tick data-key="${path}"${state === 'on' ? html` checked` : ''}${state === 'held' ? html` disabled` : ''}><span><strong>${entry.name}</strong>${
-      note ? html`<small>${note}</small>` : ''}</span></label>${behind || state === 'held' ? '' : button('Open', 'bring-directory', path, 'default', {}, `Open ${entry.name}`)}</li>`;
+    return html`<li class="file-row"><label class="tick"><input type="checkbox" data-bring-tick data-key="${path}"${state === 'on' ? html` checked` : ''}${state === 'held' ? html` disabled` : ''}><span><strong>${visible(entry.name)}</strong>${
+      note ? html`<small>${note}</small>` : ''}</span></label>${behind || state === 'held' ? '' : button('Open', 'bring-directory', path, 'default', {}, `Open ${visible(entry.name)}`)}</li>`;
   }
 
   function list(pick) {
@@ -132,26 +175,29 @@ window.AnimaBringPage = (() => {
     const all = AnimaBringChoice.stateOf(pick.items, pick.path);
     const whole = top ? html`<li class="file-row"><label class="tick"><input type="checkbox" data-bring-tick data-key=""${all.state === 'on' ? html` checked` : ''}><span><strong>${WHOLE}</strong><small>${
       all.state === 'on' && all.partly ? 'Comes over, without some parts' : 'Also the files that are in no folder'}</small></span></label></li>` : '';
-    const loose = pick.path && all.state === 'off' ? html`<p class="hint">Files that are here and in no folder stay behind. To bring them, tick “${last(pick.path)}” itself.</p>` : '';
+    const loose = pick.path && all.state === 'off' ? html`<p class="hint">Files that are here and in no folder stay behind. To bring them, tick “${visible(last(pick.path))}” itself.</p>` : '';
     const more = pick.next ? html`<div class="actions list-more">${button('Show more', 'bring-more')}</div>` : '';
-    const empty = pick.entries.length ? '' : html`<p class="empty-state">${pick.path ? 'There is no other folder in here.' : 'There is no folder in here.'}</p>`;
-    return html`<ul class="file-list">${whole}${pick.entries.map(entry => choiceRow(entry, pick))}</ul>${empty}${more}${loose}`;
+    const missed = pick.unreadable > 0 ? notice({tone: 'warning', title: pick.unreadable === 1 ? 'One folder here cannot be shown, because its name cannot be used.' : `${several(pick.unreadable, 'folder', 'folders')} here cannot be shown, because their names cannot be used.`, line: pick.unreadable === 1 ? 'It stays behind.' : 'They stay behind.'}) : '';
+    const empty = pick.entries.length || missed ? '' : html`<p class="empty-state">${pick.path ? 'There is no other folder in here.' : 'There is no folder in here.'}</p>`;
+    return html`${missed}<ul class="file-list">${whole}${pick.entries.map(entry => choiceRow(entry, pick))}</ul>${empty}${more}${loose}`;
   }
 
   function place(pick) {
     const parts = pick.path ? pick.path.split('/') : [];
-    return html`<div class="crumbs" role="group" aria-label="Open folder" data-files-place tabindex="-1">${[pick.title, ...parts].map((label, index) => html`${
+    return html`<div class="crumbs" role="group" aria-label="Open folder" data-files-place tabindex="-1">${[pick.title, ...parts].map(visible).map((label, index) => html`${
       index ? html`<span aria-hidden="true">/</span>` : ''}${index === parts.length ? html`<strong aria-current="location">${label}</strong>`
       : button(label, 'bring-directory', parts.slice(0, index).join('/'), 'quiet')}`)}</div>`;
   }
 
   function picking(view) {
-    const {pick, folders, can} = view;
+    const {pick, folders, can, listRead} = view;
     const missing = AnimaBringChoice.refusal(pick.items) || (pick.folder ? '' : 'Choose the folder that receives them.');
-    const summary = pick.items.map(entry => html`<li><strong>${entry.path || WHOLE}</strong>${entry.skip.map(part => html`<small>Without ${part}</small>`)}</li>`);
+    const summary = pick.items.map(entry => html`<li><strong>${visible(entry.path) || WHOLE}</strong>${entry.skip.slice(0, NAMED).map(part => html`<small>Without ${visible(part)}</small>`)}${
+      entry.skip.length > NAMED ? html`<small>And ${count(entry.skip.length - NAMED)} more</small>` : ''}</li>`);
     return html`<div class="home-grid backup-grid"><div class="home-main">${section({title: 'What comes over?', children: html`<div class="card" data-bring-pick>${place(pick)}${list(pick)}</div>`})}</div>
       <div class="home-side">${section({title: 'Into which folder?', children: html`<div class="card" data-bring-into>${
-      choice({label: 'Folder on this server', id: 'bring-folder', options: [['', 'Choose a folder'], ...folders.map(folder => [folder.id, folder.name])], selected: pick.folder ?? '', data: {bringFolder: true}})}${
+      listRead ? '' : notice({tone: 'warning', title: 'The folders could not be read.'})}${
+      choice({label: 'Folder on this server', id: 'bring-folder', options: [['', 'Choose a folder'], ...folders.map(folder => [folder.id, visible(folder.name)])], selected: pick.folder ?? '', data: {bringFolder: true}})}${
       can('folder-create') ? action({label: 'New folder', action: 'folder-create', glyph: 'add'}) : ''}</div>`})}${
       section({title: 'Next: a check', children: html`<div class="card">${summary.length ? html`<ul class="left-out" data-bring-summary>${summary}</ul>` : ''}<p>The check counts the files and looks for space. It copies nothing.</p>${
       missing ? html`<p class="hint" id="bring-missing">${missing}</p>` : ''}${action({label: 'Check now', action: 'bring-check', glyph: null, tone: 'primary', disabled: !!missing})}</div>`})}</div></div>`;

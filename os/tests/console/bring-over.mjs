@@ -251,7 +251,7 @@ async function checkJobs(tools) {
   await assert(`!document.querySelector('[data-bring-job]')`, 'It can go from the list');
 
   await visit(tools, 'few', `fixture.folderJob('done', {done: {files: 48207, bytes: 182.6 * 1024 ** 3}})`);
-  await assert(`${text('[data-bring-job] h3')} === 'Done. The old copy is still there.' && ![...document.querySelectorAll('[data-bring-job] button')].some(button => /delete|erase/i.test(button.textContent))`, 'The end says that the old copy is there, and offers no way to delete it');
+  await assert(`${text('[data-bring-job] h3')} === 'Done. 3 things stayed behind. The old copy is still there.' && ![...document.querySelectorAll('[data-bring-job] button')].some(button => /delete|erase/i.test(button.textContent))`, 'The end says that the old copy is there, and offers no way to delete it');
   await click('[data-bring-job] [data-action=folder-open]');
   await assert(`${text('main h1')} === 'Family photos'`, 'The folder opens from the copy');
   await visit(tools, 'few', `fixture.folderJob('ready', {check: fixture.checkedCopy({fits: false, freeBytes: 1024 ** 3})})`);

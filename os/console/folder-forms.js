@@ -28,11 +28,11 @@ window.AnimaFolderForms = {
     }
 
     const confirmField = label => html`<label>${label}<input name="confirm" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>`;
-    /** One letter can have two codes, and a field holds no line break. Everything else must be the same. */
-    const plain = name => name.normalize('NFC').replace(/[\r\n]/g, '');
+    /** One letter can have two codes, and a keyboard has one space. Everything else must be as it is shown. */
+    const plain = text => text.normalize('NFC').replace(/\p{Zs}/gu, ' ');
     function confirmed(form, name) {
       const field = form.elements.confirm;
-      if (plain(field.value) === plain(name)) return name;
+      if (plain(field.value) === plain(AnimaFolderWords.visible(name))) return name;
       field.focus();
       throw Error('This is not the name. Type it exactly as it is shown.');
     }

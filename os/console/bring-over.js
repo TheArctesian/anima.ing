@@ -55,7 +55,7 @@ window.AnimaBringOver = {
     const focusPlace = () => document.querySelector('.page-content [data-files-place]')?.focus();
     function start(source, title, read) {
       forget();
-      pick = {source, title, path: '', items: [], folder: null, entries: read?.entries, next: read?.next};
+      pick = {source, title, path: '', items: [], folder: null, entries: read?.entries, next: read?.next, unreadable: read?.unreadable};
     }
 
     async function open(path) {
@@ -65,7 +65,7 @@ window.AnimaBringOver = {
       let found;
       try {
         const read = await browse(pick.source, path);
-        found = {entries: read.entries, next: read.next};
+        found = {entries: read.entries, next: read.next, unreadable: read.unreadable};
       } catch (error) {
         found = {problem: error.message};
       }
@@ -80,7 +80,7 @@ window.AnimaBringOver = {
       const mine = ++turn;
       const read = await browse(source, path, next);
       if (mine !== turn || !pick) return;
-      Object.assign(pick, {entries: [...entries, ...read.entries], next: read.next});
+      Object.assign(pick, {entries: [...entries, ...read.entries], next: read.next, unreadable: read.unreadable});
       changed();
       if (read.entries.length) document.querySelector(`[data-bring-tick][data-key="${CSS.escape(AnimaFolderWords.join(path, read.entries[0].name))}"]`)?.focus();
     }
@@ -153,7 +153,7 @@ window.AnimaBringOver = {
       }
       if (read === dialog.superseded) { source.password = null; return; }
       if (!pick) return use(source, read);
-      Object.assign(pick, {source, path, entries: read.entries, next: read.next, problem: '', request: null});
+      Object.assign(pick, {source, path, entries: read.entries, next: read.next, unreadable: read.unreadable, problem: '', request: null});
       waiting = null;
       dialog.close(true);
       changed();
@@ -179,14 +179,19 @@ window.AnimaBringOver = {
       tell(told);
       await settled();
     }
-    const stop = job => dialog.modal('Stop this copy?', html`<p>The old copy is not changed. The files that were copied so far are removed from this server.</p>`,
+    const stop = (job, placed) => dialog.modal('Stop this copy?', html`<p>The old copy is not changed. The files that were copied so far are removed from this server.</p>${
+      placed?.length ? html`<p>What is in the folder already stays there: ${placed.map(AnimaFolderWords.visible).join(', ')}.</p>` : ''}`,
       html`${action({label: 'Go on copying', action: 'close'})}${action({label: 'Stop the copy', action: 'bring-stop', glyph: null, tone: 'danger', data: {key: job}})}`);
     async function stopped(job) {
       if (await forms.ask(call('bring-cancel', {job})) === dialog.superseded) return;
       dialog.close();
       await settled();
     }
-    const cancel = job => ['copying', 'paused', 'interrupted'].includes(status.value?.jobs.find(entry => entry.id === job)?.state) ? stop(job) : stopped(job);
+    /** Only a first check has copied nothing. */
+    function cancel(job) {
+      const {state, changed, placed} = status.value?.jobs.find(entry => entry.id === job) ?? {};
+      return changed || ['copying', 'paused', 'interrupted'].includes(state) ? stop(job, placed) : stopped(job);
+    }
 
     /** A changed choice is another request. */
     function choose(field) {

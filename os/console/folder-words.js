@@ -8,6 +8,17 @@ window.AnimaFolderWords = (() => {
   const last = path => path.slice(path.lastIndexOf('/') + 1);
   const inside = (path, top) => path !== top && (top === '' || path.startsWith(`${top}/`));
 
+  const MARKS = /\\|[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]|^ | $|(?<= ) /gu;
+  const written = {'\\': '\\\\', '\n': '\\n', '\r': '\\r', '\t': '\\t'};
+  /** U+200D joins two pictures to one, and there it changes what a person sees. */
+  const joins = (name, index) => name[index] === '\u200d' && /\p{Extended_Pictographic}\p{M}*\p{Emoji_Modifier}?$/u.test(name.slice(0, index)) && /^\p{Extended_Pictographic}/u.test(name.slice(index + 1));
+  /**
+   * A name or a path as a person sees and types it. A mark that has no look of its own is written out, and so is
+   * a backslash, so that two different names never look the same.
+   */
+  const visible = path => String(path ?? '').split('/').map(name => name.replace(MARKS, (mark, index) =>
+    joins(name, index) ? mark : written[mark] ?? `\\u{${mark.codePointAt(0).toString(16)}}`)).join('/');
+
   const several = (count, one, many) => `${count.toLocaleString()} ${count === 1 ? one : many}`;
   const at = (seconds, missing = 'time not known') => Number.isFinite(seconds) ? when(seconds) : missing;
 
@@ -26,5 +37,5 @@ window.AnimaFolderWords = (() => {
     return lastPointAt === undefined ? several(points, 'restore point', 'restore points') : `Last restore point: ${at(lastPointAt)}`;
   }
 
-  return {join, above, last, inside, several, at, filled, lastPoint};
+  return {join, above, last, inside, visible, several, at, filled, lastPoint};
 })();

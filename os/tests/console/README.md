@@ -37,6 +37,8 @@ The runner captures all eight destinations at 1280×800, 800×600, 640×480, 800
 
 `folders.mjs` and `bring-over.mjs` check the Folders page, the page of one folder and Bring over against `folders-fixture.js`, which refuses an argument that the session does not know. They cover the failed, empty, older-system and unknown states, hostile names, typed confirmations, focus after a refresh, and that the password of an old server is not in the page, the console output or the memory after use. `looks.mjs` takes the pictures of these pages, also at 200% and with the light colours of the design system, which the console itself does not use.
 
+`folder-edges.mjs` checks what these pages cannot show or send as it is: control marks in names, something that changed since the person looked, hidden system files, a list that fails beside a running copy, and a request over the limit of the session. `bring-end.mjs` checks the end of a copy and a source that is not any more what the person agreed to. `run.mjs` sets one locale for the browser, so that a time has the same form on every computer.
+
 `ANIMA_UI_SOURCE` may point to a captured earlier console directory for a before/after behavioral comparison without editing the checkout. `fixture.js` is test-only and is never copied into the appliance console package.
 
 The motion fixture also supplies the installer preference at page startup, checks that the first lock screen uses the still hero, and verifies that Follow system takes precedence after reload. The installer NixOS fixture checks the saved setting on the target filesystem.

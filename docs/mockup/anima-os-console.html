@@ -407,6 +407,14 @@ html,body{margin:0;background:var(--surface-base);overflow:hidden}
 #anima-console .bring-job .job-percent{font-size:var(--text-xl);font-weight:300;font-variant-numeric:tabular-nums}
 #anima-console .bring-job progress{width:100%;height:8px;margin:.5rem 0;accent-color:var(--accent)}
 #anima-console .bring-job .folder-path{margin:.375rem 0 .75rem;max-width:none}
+#anima-console .bring-job .notice strong{font-weight:600}
+#anima-console .placed{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.5rem 1.5rem;margin:0 0 .75rem}
+#anima-console .placed dt{color:var(--text-secondary);font-size:var(--text-xs)}
+#anima-console .placed dd{margin:0;overflow-wrap:anywhere}
+#anima-console .changed{margin:.25rem 0 .75rem;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#anima-console .changed th,#anima-console .changed td{padding:.375rem 1.5rem .375rem 0;border-bottom:var(--border-thin) solid var(--border-subtle);text-align:left;font-weight:400}
+#anima-console .changed th{color:var(--text-secondary)}
+#anima-console .changed td:last-child{font-weight:500}
 #anima-console .bring-job details{margin:.5rem 0 0;max-width:none}
 #anima-console .bring-job .left-out{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr));gap:.75rem 1.5rem}
 #anima-console .bring-job .left-out li{margin:0}
@@ -913,7 +921,7 @@ fixture.sessionSamples={"backup-jobs": {"schema": 1, "jobs": [{"schema": 1, "id"
     'folder-rename': ['folder', 'name'], 'folder-set-limit': ['folder', 'limitBytes'], 'folder-undelete': ['folder'], 'folder-point-add': ['folder'],
     'folder-point-restore': ['folder', 'point', 'name'], 'folder-make-directory': ['folder', 'path'], 'folder-move-file': ['folder', 'from', 'to'],
     'folder-remove': ['folder', 'confirm', 'confirmed'], 'folder-purge': ['folder', 'confirm', 'confirmed'],
-    'folder-point-remove': ['folder', 'point', 'confirm', 'confirmed'], 'folder-file-remove': ['folder', 'path', 'confirm', 'confirmed'],
+    'folder-point-remove': ['folder', 'point', 'confirm', 'confirmed'], 'folder-file-remove': ['folder', 'path', 'kind', 'confirm', 'confirmed'],
     'bring-status': [], 'bring-sources': [], 'bring-probe': ['address'], 'bring-browse': ['source', 'path', 'after'],
     'bring-start': ['requestId', 'source', 'items', 'folder'], 'bring-approve': ['job'], 'bring-pause': ['job'], 'bring-resume': ['job'],
     'bring-cancel': ['job'], 'bring-dismiss': ['job'],
@@ -944,7 +952,7 @@ fixture.sessionSamples={"backup-jobs": {"schema": 1, "jobs": [{"schema": 1, "id"
     const old = folder('Old scans', 100, 14.2, {removed: {at: today(-200), lastDay: null, days: 0}});
     const lists = {few: [...few, old], none: [], busy: [...few, folder('Music', 200, 61.9, {list: [point(-30)]}), old],
       many: Array.from({length: 100}, (_, at) => folder(`Folder ${String(at + 1).padStart(3, '0')}`, 100, at % 7 ? at : null))};
-    fixture.folders = {all: lists[name], calls: [], jobs: [], signIns: [], page: 200, signIn: true, passwordCodes: [],
+    fixture.folders = {all: lists[name], calls: [], jobs: [], signIns: [], page: 200, signIn: true, goes: 0, passwordCodes: [],
       drives: [{id: 'usb-1', name: 'Red drive', filesystem: 'ntfs', bytes: 2000 * GIB, model: 'WD Elements', usable: true, reason: null},
         {id: 'usb-2', name: '', filesystem: 'exfat', bytes: 64 * GIB, model: null, usable: true, reason: null},
         {id: 'usb-3', name: 'Backup', filesystem: 'apfs', bytes: 1000 * GIB, model: 'Samsung T7', usable: false, reason: 'This server cannot read a drive that a Mac formatted this way.'}],
@@ -964,6 +972,8 @@ fixture.sessionSamples={"backup-jobs": {"schema": 1, "jobs": [{"schema": 1, "id"
   const view = ({list, top, ...entry}) => ({...entry, path: `/persist/folders/${entry.id}/data`, filesId: 60600, access: [], points: list.length,
     ...fixture.folders.oldList ? {} : {lastPointAt: list.length ? Math.max(...list.map(entry => entry.createdAt ?? 0)) || null : null}});
   const confirmed = (args, name) => args.confirmed === true && args.confirm === name || refuse('The typed name is not the same. Type it again.');
+  /** A large folder can need more than one go. */
+  const unfinished = () => { if (fixture.folders.goes-- > 0) refuse('Part of it is erased. Remove it again to go on.'); };
   const free = (name, own) => fixture.folders.all.some(entry => entry.id !== own && !entry.removed && entry.name.toLowerCase() === name.toLowerCase()) && refuse('Something else already has this name. Choose another name.');
   const enter = (top, path) => path.split('/').filter(Boolean).reduce((at, name) => at.entries?.[name] ?? refuse('This is no longer there. Refresh the page.'), top);
   const split = path => [path.slice(0, Math.max(0, path.lastIndexOf('/'))), path.slice(path.lastIndexOf('/') + 1)];
@@ -993,7 +1003,7 @@ fixture.sessionSamples={"backup-jobs": {"schema": 1, "jobs": [{"schema": 1, "id"
       const all = ordered(at);
       const start = after == null ? 0 : all.findIndex(entry => `at/${entry.name}` === after) + 1;
       const part = all.slice(start, start + fixture.folders.page);
-      return {entries: part.map(listed), next: start + part.length < all.length ? `at/${part.at(-1).name}` : null, unreadable: at.unreadable ?? 0};
+      return {entries: part.map(listed), next: start + part.length < all.length ? `at/${part.at(-1).name}` : null, unreadable: at.unreadable ?? 0, hidden: at.hidden === undefined ? 0 : at.hidden};
     },
     'folder-create': args => add(args.name, args.limitBytes),
     'folder-rename'(args) { free(args.name, args.folder); folderOf(args.folder).name = args.name; return {}; },
@@ -1022,9 +1032,17 @@ fixture.sessionSamples={"backup-jobs": {"schema": 1, "jobs": [{"schema": 1, "id"
       return {};
     },
     'folder-remove'(args) { confirmed(args, folderOf(args.folder).name); folderOf(args.folder).removed = {at: now(), lastDay: null, days: 0}; return {}; },
-    'folder-purge'(args) { confirmed(args, folderOf(args.folder).name); fixture.folders.all = fixture.folders.all.filter(entry => entry.id !== args.folder); return {}; },
+    'folder-purge'(args) { confirmed(args, folderOf(args.folder).name); unfinished(); fixture.folders.all = fixture.folders.all.filter(entry => entry.id !== args.folder); return {}; },
     'folder-point-remove'(args) { const entry = folderOf(args.folder); confirmed(args, entry.name); entry.list = entry.list.filter(other => other.id !== args.point); return {}; },
-    'folder-file-remove'(args) { const [above, name] = split(args.path); confirmed(args, name); delete enter(folderOf(args.folder).top, above).entries[name]; return {}; },
+    'folder-file-remove'(args) {
+      const [above, name] = split(args.path);
+      confirmed(args, name);
+      const {entries} = enter(folderOf(args.folder).top, above);
+      if (args.kind !== entries[name]?.kind) refuse('This changed since you looked. Look at it again before you remove it.');
+      unfinished();
+      delete entries[name];
+      return {};
+    },
     'bring-status': () => ({jobs: fixture.folders.jobs, ...fixture.folders.lost === undefined ? {} : {unreadable: fixture.folders.lost}}),
     'bring-sources': () => ({drives: fixture.folders.drives}),
     'bring-probe': args => args.address.startsWith('192.168.') ? {address: args.address, services: ['smb']} : refuse('This address is not on your home network. Enter the address that the old server has at home.'),
@@ -1032,7 +1050,7 @@ fixture.sessionSamples={"backup-jobs": {"schema": 1, "jobs": [{"schema": 1, "id"
       signedIn(args.source);
       const rest = ordered(enter(fixture.folders.source, args.path)).filter(({name}) => !args.after || name > args.after);
       const part = rest.slice(0, fixture.folders.page);
-      return {entries: part.map(({name}) => ({name, kind: 'folder', bytes: null})), next: rest.length > part.length ? part.at(-1).name : null};
+      return {entries: part.map(({name}) => ({name, kind: 'folder', bytes: null})), next: rest.length > part.length ? part.at(-1).name : null, unreadable: enter(fixture.folders.source, args.path).unreadable ?? null};
     },
     'bring-start'(args) {
       signedIn(args.source);
@@ -1179,7 +1197,8 @@ const icons={"Overview": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3
 Object.assign(icons,{"locked": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTI0IDE0aC0yVjhhNiA2IDAgMCAwLTEyIDB2Nkg4YTIgMiAwIDAgMC0yIDJ2MTJhMiAyIDAgMCAwIDIgMmgxNmEyIDIgMCAwIDAgMi0yVjE2YTIgMiAwIDAgMC0yLTJNMTIgOGE0IDQgMCAwIDEgOCAwdjZoLThabTEyIDIwSDhWMTZoMTZaIiAvPjwvc3ZnPg==", "password": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTIxIDJhOC45OTggOC45OTggMCAwIDAtOC42MTIgMTEuNjEyTDIgMjR2Nmg2bDEwLjM4OC0xMC4zODhBOSA5IDAgMSAwIDIxIDJtMCAxNmE3IDcgMCAwIDEtMi4wMzItLjMwMmwtMS4xNDctLjM0OGwtLjg0Ny44NDdsLTMuMTgxIDMuMTgxTDEyLjQxNCAyMEwxMSAyMS40MTRsMS4zNzkgMS4zNzlsLTEuNTg2IDEuNTg2TDkuNDE0IDIzTDggMjQuNDE0bDEuMzc5IDEuMzc5TDcuMTcyIDI4SDR2LTMuMTcybDkuODAyLTkuODAybC44NDgtLjg0N2wtLjM0OC0xLjE0N0E3IDcgMCAxIDEgMjEgMTgiIC8+PGNpcmNsZSBjeD0iMjIiIGN5PSIxMCIgcj0iMiIgLz48L3N2Zz4=", "power": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0ibTIyLjUgNS43NGwtMSAxLjczYTExIDExIDAgMSAxLTExIDBsLTEtMS43M2ExMyAxMyAwIDEgMCAxMyAwIiAvPjxwYXRoIGQ9Ik0xNSAyaDJ2MTRoLTJ6IiAvPjwvc3ZnPg==", "renew": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTEyIDEwSDYuNzhBMTEgMTEgMCAwIDEgMjcgMTZoMkExMyAxMyAwIDAgMCA2IDcuNjhWNEg0djhoOFptOCAxMmg1LjIyQTExIDExIDAgMCAxIDUgMTZIM2ExMyAxMyAwIDAgMCAyMyA4LjMyVjI4aDJ2LThoLThaIiAvPjwvc3ZnPg==", "user-avatar": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTE2IDhhNSA1IDAgMSAwIDUgNWE1IDUgMCAwIDAtNS01bTAgOGEzIDMgMCAxIDEgMy0zYTMuMDAzIDMuMDAzIDAgMCAxLTMgMyIgLz48cGF0aCBkPSJNMTYgMmExNCAxNCAwIDEgMCAxNCAxNEExNC4wMTYgMTQuMDE2IDAgMCAwIDE2IDJtLTYgMjQuMzc3VjI1YTMuMDAzIDMuMDAzIDAgMCAxIDMtM2g2YTMuMDAzIDMuMDAzIDAgMCAxIDMgM3YxLjM3N2ExMS45IDExLjkgMCAwIDEtMTIgMG0xMy45OTMtMS40NTFBNSA1IDAgMCAwIDE5IDIwaC02YTUgNSAwIDAgMC00Ljk5MiA0LjkyNmExMiAxMiAwIDEgMSAxNS45ODUgMCIgLz48L3N2Zz4=", "add": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTE3IDE1VjhoLTJ2N0g4djJoN3Y3aDJ2LTdoN3YtMnoiIC8+PC9zdmc+", "arrow-right": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0ibTE4IDZsLTEuNDMgMS4zOTNMMjQuMTUgMTVINHYyaDIwLjE1bC03LjU4IDcuNTczTDE4IDI2bDEwLTEweiIgLz48L3N2Zz4=", "arrow-left": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0ibTE0IDI2bDEuNDEtMS40MUw3LjgzIDE3SDI4di0ySDcuODNsNy41OC03LjU5TDE0IDZMNCAxNnoiIC8+PC9zdmc+", "checkmark": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0ibTEzIDI0bC05LTlsMS40MTQtMS40MTRMMTMgMjEuMTcxTDI2LjU4NiA3LjU4NkwyOCA5eiIgLz48L3N2Zz4=", "close": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTE3LjQxNCAxNkwyNCA5LjQxNEwyMi41ODYgOEwxNiAxNC41ODZMOS40MTQgOEw4IDkuNDE0TDE0LjU4NiAxNkw4IDIyLjU4Nkw5LjQxNCAyNEwxNiAxNy40MTRMMjIuNTg2IDI0TDI0IDIyLjU4NnoiIC8+PC9zdmc+", "security": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTE0IDE2LjU5TDExLjQxIDE0TDEwIDE1LjQxbDQgNGw4LThMMjAuNTkgMTB6IiAvPjxwYXRoIGQ9Im0xNiAzMGwtNi4xNzYtMy4yOTNBMTAuOTggMTAuOTggMCAwIDEgNCAxN1Y0YTIgMiAwIDAgMSAyLTJoMjBhMiAyIDAgMCAxIDIgMnYxM2ExMC45OCAxMC45OCAwIDAgMS01LjgyNCA5LjcwN1pNNiA0djEzYTguOTkgOC45OSAwIDAgMCA0Ljc2NiA3Ljk0MkwxNiAyNy43MzNsNS4yMzQtMi43OUE4Ljk5IDguOTkgMCAwIDAgMjYgMTdWNFoiIC8+PC9zdmc+", "network-3": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTMwIDMwaC04di04aDhabS02LTJoNHYtNGgtNFptLTQtMUg4YTYgNiAwIDAgMSAwLTEyaDJ2Mkg4YTQgNCAwIDAgMCAwIDhoMTJaIiAvPjxwYXRoIGQ9Ik0yMCAyMGgtOHYtOGg4Wm0tNi0yaDR2LTRoLTRaIiAvPjxwYXRoIGQ9Ik0yNCAxN2gtMnYtMmgyYTQgNCAwIDAgMCAwLThIMTJWNWgxMmE2IDYgMCAwIDEgMCAxMm0tMTQtN0gyVjJoOFpNNCA4aDRWNEg0WiIgLz48L3N2Zz4=", "connection-signal": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTE1IDEyaDJ2MThoLTJ6bS0zLjY3IDYuMjJhNyA3IDAgMCAxIDAtMTAuNDRsMS4zNCAxLjQ5YTUgNSAwIDAgMCAwIDcuNDZabTkuMzQgMGwtMS4zNC0xLjQ5YTUgNSAwIDAgMCAwLTcuNDZsMS4zNC0xLjQ5YTcgNyAwIDAgMSAwIDEwLjQ0IiAvPjxwYXRoIGQ9Ik04LjQgMjEuOGExMSAxMSAwIDAgMSAwLTE3LjZsMS4yIDEuNmE5IDkgMCAwIDAgMCAxNC40Wm0xNS4yIDBsLTEuMi0xLjZhOSA5IDAgMCAwIDAtMTQuNGwxLjItMS42YTExIDExIDAgMCAxIDAgMTcuNiIgLz48L3N2Zz4=", "data-base": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTI0IDNIOGEyIDIgMCAwIDAtMiAydjIyYTIgMiAwIDAgMCAyIDJoMTZhMiAyIDAgMCAwIDItMlY1YTIgMiAwIDAgMC0yLTJtMCAydjZIOFY1Wk04IDE5di02aDE2djZabTAgOHYtNmgxNnY2WiIgLz48Y2lyY2xlIGN4PSIxMSIgY3k9IjgiIHI9IjEiIC8+PGNpcmNsZSBjeD0iMTEiIGN5PSIxNiIgcj0iMSIgLz48Y2lyY2xlIGN4PSIxMSIgY3k9IjI0IiByPSIxIiAvPjwvc3ZnPg==", "screen": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTI4IDRINGEyIDIgMCAwIDAtMiAydjE2YTIgMiAwIDAgMCAyIDJoOHY0SDh2MmgxNnYtMmgtNHYtNGg4YTIgMiAwIDAgMCAyLTJWNmEyIDIgMCAwIDAtMi0yTTE4IDI4aC00di00aDRabTEwLTZINFY2aDI0WiIgLz48L3N2Zz4=", "settings": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTI3IDE2Ljc2di0xLjUzbDEuOTItMS42OEEyIDIgMCAwIDAgMjkuMyAxMWwtMi4zNi00YTIgMiAwIDAgMC0xLjczLTFhMiAyIDAgMCAwLS42NC4xbC0yLjQzLjgyYTExIDExIDAgMCAwLTEuMzEtLjc1bC0uNTEtMi41MmEyIDIgMCAwIDAtMi0xLjYxaC00LjY4YTIgMiAwIDAgMC0yIDEuNjFsLS41MSAyLjUyYTExLjUgMTEuNSAwIDAgMC0xLjMyLjc1bC0yLjM4LS44NkEyIDIgMCAwIDAgNi43OSA2YTIgMiAwIDAgMC0xLjczIDFMMi43IDExYTIgMiAwIDAgMCAuNDEgMi41MUw1IDE1LjI0djEuNTNsLTEuODkgMS42OEEyIDIgMCAwIDAgMi43IDIxbDIuMzYgNGEyIDIgMCAwIDAgMS43MyAxYTIgMiAwIDAgMCAuNjQtLjFsMi40My0uODJhMTEgMTEgMCAwIDAgMS4zMS43NWwuNTEgMi41MmEyIDIgMCAwIDAgMiAxLjYxaDQuNzJhMiAyIDAgMCAwIDItMS42MWwuNTEtMi41MmExMS41IDExLjUgMCAwIDAgMS4zMi0uNzVsMi40Mi44MmEyIDIgMCAwIDAgLjY0LjFhMiAyIDAgMCAwIDEuNzMtMWwyLjI4LTRhMiAyIDAgMCAwLS40MS0yLjUxWk0yNS4yMSAyNGwtMy40My0xLjE2YTguOSA4LjkgMCAwIDEtMi43MSAxLjU3TDE4LjM2IDI4aC00LjcybC0uNzEtMy41NWE5LjQgOS40IDAgMCAxLTIuNy0xLjU3TDYuNzkgMjRsLTIuMzYtNGwyLjcyLTIuNGE4LjkgOC45IDAgMCAxIDAtMy4xM0w0LjQzIDEybDIuMzYtNGwzLjQzIDEuMTZhOC45IDguOSAwIDAgMSAyLjcxLTEuNTdMMTMuNjQgNGg0LjcybC43MSAzLjU1YTkuNCA5LjQgMCAwIDEgMi43IDEuNTdMMjUuMjEgOGwyLjM2IDRsLTIuNzIgMi40YTguOSA4LjkgMCAwIDEgMCAzLjEzTDI3LjU3IDIwWiIgLz48cGF0aCBkPSJNMTYgMjJhNiA2IDAgMSAxIDYtNmE1Ljk0IDUuOTQgMCAwIDEtNiA2bTAtMTBhMy45MSAzLjkxIDAgMCAwLTQgNGEzLjkxIDMuOTEgMCAwIDAgNCA0YTMuOTEgMy45MSAwIDAgMCA0LTRhMy45MSAzLjkxIDAgMCAwLTQtNCIgLz48L3N2Zz4=", "activity": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTEyIDI5YTEgMSAwIDAgMS0uOTItLjYyTDYuMzMgMTdIMnYtMmg1YTEgMSAwIDAgMSAuOTIuNjJMMTIgMjUuMjhsOC4wNi0yMS42M0ExIDEgMCAwIDEgMjEgM2ExIDEgMCAwIDEgLjkzLjY4TDI1LjcyIDE1SDMwdjJoLTVhMSAxIDAgMCAxLS45NS0uNjhMMjEgN2wtOC4wNiAyMS4zNUExIDEgMCAwIDEgMTIgMjkiIC8+PC9zdmc+", "document": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0ibTI1LjcgOS4zbC03LTdjLS4yLS4yLS40LS4zLS43LS4zSDhjLTEuMSAwLTIgLjktMiAydjI0YzAgMS4xLjkgMiAyIDJoMTZjMS4xIDAgMi0uOSAyLTJWMTBjMC0uMy0uMS0uNS0uMy0uN00xOCA0LjRsNS42IDUuNkgxOHpNMjQgMjhIOFY0aDh2NmMwIDEuMS45IDIgMiAyaDZ6IiAvPjxwYXRoIGQ9Ik0xMCAyMmgxMnYySDEwem0wLTZoMTJ2MkgxMHoiIC8+PC9zdmc+", "download": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTI2IDI0djRINnYtNEg0djRhMiAyIDAgMCAwIDIgMmgyMGEyIDIgMCAwIDAgMi0ydi00Wm0wLTEwbC0xLjQxLTEuNDFMMTcgMjAuMTdWMmgtMnYxOC4xN2wtNy41OS03LjU4TDYgMTRsMTAgMTB6IiAvPjwvc3ZnPg==", "terminal": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTI2IDQuMDFINmEyIDIgMCAwIDAtMiAydjIwYTIgMiAwIDAgMCAyIDJoMjBhMiAyIDAgMCAwIDItMnYtMjBhMiAyIDAgMCAwLTItMm0wIDJ2NEg2di00Wm0tMjAgMjB2LTE0aDIwdjE0WiIgLz48cGF0aCBkPSJtMTAuNzYgMTYuMThsMi44MiAyLjgzbC0yLjgyIDIuODNsMS40MSAxLjQxbDQuMjQtNC4yNGwtNC4yNC00LjI0eiIgLz48L3N2Zz4=", "bare-metal-server": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PGNpcmNsZSBjeD0iOSIgY3k9IjYiIHI9IjEiIC8+PHBhdGggZD0iTTI2IDEwSDZhMiAyIDAgMCAxLTItMlY0YTIgMiAwIDAgMSAyLTJoMjBhMiAyIDAgMCAxIDIgMnY0YTIgMiAwIDAgMS0yIDJNNiA0djRoMjBWNFoiIC8+PGNpcmNsZSBjeD0iOSIgY3k9IjE2IiByPSIxIiAvPjxwYXRoIGQ9Ik0yNiAyMEg2YTIgMiAwIDAgMS0yLTJ2LTRhMiAyIDAgMCAxIDItMmgyMGEyIDIgMCAwIDEgMiAydjRhMiAyIDAgMCAxLTIgMk02IDE0djRoMjB2LTRaIiAvPjxjaXJjbGUgY3g9IjkiIGN5PSIyNiIgcj0iMSIgLz48cGF0aCBkPSJNMjYgMzBINmEyIDIgMCAwIDEtMi0ydi00YTIgMiAwIDAgMSAyLTJoMjBhMiAyIDAgMCAxIDIgMnY0YTIgMiAwIDAgMS0yIDJNNiAyNHY0aDIwdi00WiIgLz48L3N2Zz4=", "earth": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTE2IDJhMTQgMTQgMCAxIDAgMTQgMTRBMTQuMDE2IDE0LjAxNiAwIDAgMCAxNiAybTUgMy4xMDZhMTIgMTIgMCAwIDEgMi45MTYgMS44OTlMMjMuNTAzIDhIMjFabS03LjYyMiAyMi41OTdBMTEuOTc2IDExLjk3NiAwIDAgMSA4LjExNiA2Ljk3Nkw5LjQ2NSA5aDMuMzQybC0xLjUgNEg3LjI4bC0xLjM4MiA0LjE0OEw4LjQ2NSAyMWg1bDEuNDMyIDIuMTQ4Wk0xNiAyOGMtLjIwMyAwLS40MDItLjAyLS42MDItLjAzbDEuMzk2LTQuMTlhMS45OSAxLjk5IDAgMCAwLS4yMzMtMS43NDFsLTEuNDMyLTIuMTQ4QTIgMiAwIDAgMCAxMy40NjUgMTloLTMuOTNsLTEuNDMyLTIuMTQ4TDguNzIxIDE1SDExdjJoMnYtMi44MTlsMi45MzYtNy44M2wtMS44NzItLjcwMkwxMy41NTcgN2gtMy4wMjJsLS44MDctMS4yMUExMS44IDExLjggMCAwIDEgMTkgNC4zOTRWOGEyLjAwMyAyLjAwMyAwIDAgMCAyIDJoMi41ODZBMiAyIDAgMCAwIDI1IDkuNDE0bC4xNC0uMTRsLjI4Mi0uNjhBMTIgMTIgMCAwIDEgMjcuMyAxMmgtNC43MDFhMS45OSAxLjk5IDAgMCAwLTEuOTcyIDEuNjY1bC0uNTk3IDMuNDQxYTEuOTkgMS45OSAwIDAgMCAuOTkxIDIuMDg2bDIuMTY1IDEuNDY0bDEuNDU4IDMuNjQ2QTExLjk2IDExLjk2IDAgMCAxIDE2IDI4bTguODE1LTguNjU2TDIyLjEgMTcuNTA5bC0uMS0uMDZsLjU5OS0zLjQ0OWg1LjIyYTExLjc0IDExLjc0IDAgMCAxLTEuNzQ0IDguNDk1WiIgLz48L3N2Zz4=", "search": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0ibTI5IDI3LjU4NmwtNy41NTItNy41NTJhMTEuMDE4IDExLjAxOCAwIDEgMC0xLjQxNCAxLjQxNEwyNy41ODYgMjlaTTQgMTNhOSA5IDAgMSAxIDkgOWE5LjAxIDkuMDEgMCAwIDEtOS05IiAvPjwvc3ZnPg==", "time": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTE2IDMwYTE0IDE0IDAgMSAxIDE0LTE0YTE0IDE0IDAgMCAxLTE0IDE0bTAtMjZhMTIgMTIgMCAxIDAgMTIgMTJBMTIgMTIgMCAwIDAgMTYgNCIgLz48cGF0aCBkPSJNMjAuNTkgMjJMMTUgMTYuNDFWN2gydjguNThsNSA1LjAxeiIgLz48L3N2Zz4=", });
 Object.assign(icons,{"chip": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTExIDExdjEwaDEwVjExWm04IDhoLTZ2LTZoNloiLz48cGF0aCBkPSJNMzAgMTN2LTJoLTRWOGEyIDIgMCAwIDAtMi0yaC0zVjJoLTJ2NGgtNlYyaC0ydjRIOGEyIDIgMCAwIDAtMiAydjNIMnYyaDR2NkgydjJoNHYzYTIgMiAwIDAgMCAyIDJoM3Y0aDJ2LTRoNnY0aDJ2LTRoM2EyIDIgMCAwIDAgMi0ydi0zaDR2LTJoLTR2LTZabS02IDExSDhWOGgxNloiLz48L3N2Zz4=", "sim-card": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHBhdGggZD0iTTIxIDlIOGEyIDIgMCAwIDAtMiAydjEwYTIgMiAwIDAgMCAyIDJoMTNhMiAyIDAgMCAwIDItMlYxMWEyIDIgMCAwIDAtMi0ybTAgNGgtM3YtMmgzWm0tMyAyaDN2MmgtM1ptLTItNHYxMGgtM3YtN2ExIDEgMCAwIDAtMS0xSDh2LTJabS01IDZIOHYtMmgzWm0tMyAyaDN2Mkg4Wm0xMCAydi0yaDN2MloiLz48cGF0aCBkPSJNMjMuNTMyIDI3SDRhMiAyIDAgMCAxLTItMlY3YTIgMiAwIDAgMSAyLTJoMjRhMiAyIDAgMCAxIDIgMnYxMi42MzhhMiAyIDAgMCAxLS40NjQgMS4yOGwtNC40NjggNS4zNjJhMiAyIDAgMCAxLTEuNTM2LjcyTTQgN3YxOGgxOS41MzJMMjggMTkuNjM4VjdaIi8+PC9zdmc+"});
 icons.Workloads=icons["bare-metal-server"];icons.Activity=icons.activity;icons.Recovery=icons.activity;icons.Folders="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJjdXJyZW50Q29sb3IiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTMgNmg5bDQgNGgxM3YxNkgzeiIvPjwvc3ZnPg==";icons.Backups="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJjdXJyZW50Q29sb3IiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PHBhdGggZD0iTTE2IDN2MTNtLTYtNiA2IDYgNi02TTQgMjBoMjR2OEg0ek0yMiAyNGgyIi8+PC9zdmc+";
-const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// HTML reads a plain carriage return as a line feed, so an attribute would hold another name.
+const escape=value=>String(value??'').replace(/[&<>"'\r]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','\r':'&#13;'}[c]));
 const icon=name=>`<span class="glyph" aria-hidden="true" style="--glyph:url('${icons[name]||icons.settings}')"></span>`;
 return {escape,icon};
 })();
@@ -4192,6 +4211,17 @@ window.AnimaFolderWords = (() => {
   const last = path => path.slice(path.lastIndexOf('/') + 1);
   const inside = (path, top) => path !== top && (top === '' || path.startsWith(`${top}/`));
 
+  const MARKS = /\\|[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]|^ | $|(?<= ) /gu;
+  const written = {'\\': '\\\\', '\n': '\\n', '\r': '\\r', '\t': '\\t'};
+  /** U+200D joins two pictures to one, and there it changes what a person sees. */
+  const joins = (name, index) => name[index] === '\u200d' && /\p{Extended_Pictographic}\p{M}*\p{Emoji_Modifier}?$/u.test(name.slice(0, index)) && /^\p{Extended_Pictographic}/u.test(name.slice(index + 1));
+  /**
+   * A name or a path as a person sees and types it. A mark that has no look of its own is written out, and so is
+   * a backslash, so that two different names never look the same.
+   */
+  const visible = path => String(path ?? '').split('/').map(name => name.replace(MARKS, (mark, index) =>
+    joins(name, index) ? mark : written[mark] ?? `\\u{${mark.codePointAt(0).toString(16)}}`)).join('/');
+
   const several = (count, one, many) => `${count.toLocaleString()} ${count === 1 ? one : many}`;
   const at = (seconds, missing = 'time not known') => Number.isFinite(seconds) ? when(seconds) : missing;
 
@@ -4210,7 +4240,7 @@ window.AnimaFolderWords = (() => {
     return lastPointAt === undefined ? several(points, 'restore point', 'restore points') : `Last restore point: ${at(lastPointAt)}`;
   }
 
-  return {join, above, last, inside, several, at, filled, lastPoint};
+  return {join, above, last, inside, visible, several, at, filled, lastPoint};
 })();
 </script><script>
 /* The dialogs of the folders: a form that keeps what was typed when it is refused, and the typed name. */
@@ -4243,11 +4273,11 @@ window.AnimaFolderForms = {
     }
 
     const confirmField = label => html`<label>${label}<input name="confirm" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>`;
-    /** One letter can have two codes, and a field holds no line break. Everything else must be the same. */
-    const plain = name => name.normalize('NFC').replace(/[\r\n]/g, '');
+    /** One letter can have two codes, and a keyboard has one space. Everything else must be as it is shown. */
+    const plain = text => text.normalize('NFC').replace(/\p{Zs}/gu, ' ');
     function confirmed(form, name) {
       const field = form.elements.confirm;
-      if (plain(field.value) === plain(name)) return name;
+      if (plain(field.value) === plain(AnimaFolderWords.visible(name))) return name;
       field.focus();
       throw Error('This is not the name. Type it exactly as it is shown.');
     }
@@ -4260,7 +4290,9 @@ window.AnimaFolderForms = {
 window.AnimaFolderFiles = {
   create({call, supports, dialog, forms, sized, changed, done}) {
     const {action, html, icon, notice} = AnimaParts;
-    const {above, at: timeOf, join, last, several} = AnimaFolderWords;
+    const {above, at: timeOf, join, last, several, visible} = AnimaFolderWords;
+    /** Only the sentence of a refusal reaches the page, so this is the one of the session (folders.rs), letter for letter. */
+    const CHANGED = 'This changed since you looked. Look at it again before you remove it.';
     let shown = null;
     let picked = null;
     let target = null;
@@ -4287,7 +4319,7 @@ window.AnimaFolderFiles = {
           if (mine !== turn) return;
           entries.push(...answer.entries);
         } while (answer.next != null && entries.length < least);
-        shown = {folder, path, entries, next: answer.next, unreadable: answer.unreadable};
+        shown = {folder, path, entries, next: answer.next, unreadable: answer.unreadable, hidden: answer.hidden};
       } catch (error) {
         if (mine !== turn) return;
         shown = {...shown, loading: false, problem: error.message};
@@ -4301,7 +4333,7 @@ window.AnimaFolderFiles = {
       const {folder, path, entries, next} = shown;
       const answer = await part(folder, path, next);
       if (mine !== turn) return;
-      shown = {...shown, entries: [...entries, ...answer.entries], next: answer.next, unreadable: answer.unreadable};
+      shown = {...shown, entries: [...entries, ...answer.entries], next: answer.next, unreadable: answer.unreadable, hidden: answer.hidden};
       changed();
       document.querySelectorAll('.page-content .file-row')[entries.length]?.querySelector('button')?.focus();
     }
@@ -4319,16 +4351,16 @@ window.AnimaFolderFiles = {
     function row(entry) {
       const key = join(shown.path, entry.name);
       const folder = entry.kind === 'folder';
-      const name = html`<span><strong>${entry.name}</strong><small>${about(entry)}</small></span>`;
+      const name = html`<span><strong>${visible(entry.name)}</strong><small>${about(entry)}</small></span>`;
       return html`<li class="file-row">${folder
         ? html`<button type="button" class="file-name" data-action="folder-directory" data-key="${key}">${icon('Folders')}${name}</button>`
         : html`<div class="file-name">${icon('document')}${name}</div>`}${
-        supports('folder-move-file') || supports('folder-file-remove') ? button('Change', 'folder-entry', key, 'quiet', `Change ${entry.name}`) : ''}</li>`;
+        supports('folder-move-file') || supports('folder-file-remove') ? button('Change', 'folder-entry', key, 'quiet', `Change ${visible(entry.name)}`) : ''}</li>`;
     }
 
     function place(name) {
       const parts = shown.path ? shown.path.split('/') : [];
-      return html`<div class="crumbs" role="group" aria-label="Open folder" data-files-place tabindex="-1">${[name, ...parts].map((label, index) => {
+      return html`<div class="crumbs" role="group" aria-label="Open folder" data-files-place tabindex="-1">${[name, ...parts].map(visible).map((label, index) => {
         const here = index === parts.length;
         return html`${index ? html`<span aria-hidden="true">/</span>` : ''}${here ? html`<strong aria-current="location">${label}</strong>`
           : button(label, 'folder-directory', parts.slice(0, index).join('/'), 'quiet')}`;
@@ -4341,8 +4373,9 @@ window.AnimaFolderFiles = {
         : html`<p role="status">Reading the files…</p>`;
       const old = shown.problem ? notice({tone: 'warning', live: true, title: 'The last read failed, so this list can be old.', line: shown.problem}) : '';
       const missed = shown.unreadable ? notice({tone: 'warning', title: shown.unreadable === 1 ? 'One name here cannot be shown, because it is not text.' : `${several(shown.unreadable, 'name', 'names')} here cannot be shown, because they are not text.`}) : '';
-      const rows = shown.entries.length ? html`<ul class="file-list">${shown.entries.map(row)}</ul>` : shown.unreadable ? '' : html`<p class="empty-state">Nothing is in here yet.</p>`;
-      return html`${old}${missed}${rows}${shown.next == null ? '' : html`<div class="actions list-more">${action({label: 'Show more', action: 'folder-files-more', glyph: null})}<span class="hint">${shown.entries.length.toLocaleString()} are shown.</span></div>`}`;
+      const rows = shown.entries.length ? html`<ul class="file-list">${shown.entries.map(row)}</ul>` : shown.unreadable || shown.hidden ? '' : html`<p class="empty-state">Nothing is in here yet.</p>`;
+      const system = shown.hidden > 0 ? html`<p class="hint">${shown.hidden === 1 ? 'One system file here is not shown.' : `${several(shown.hidden, 'system file', 'system files')} here are not shown.`}</p>` : '';
+      return html`${old}${missed}${rows}${shown.next == null ? '' : html`<div class="actions list-more">${action({label: 'Show more', action: 'folder-files-more', glyph: null})}<span class="hint">${shown.entries.length.toLocaleString()} are shown.</span></div>`}${system}`;
     }
 
     function render(name) {
@@ -4351,15 +4384,15 @@ window.AnimaFolderFiles = {
         supports('folder-make-directory') && shown.entries ? action({label: 'New folder in here', action: 'folder-directory-new', glyph: 'add'}) : ''}</div>${list()}</div></section>`;
     }
 
-    const named = lead => html`<p>${lead}</p><p class="folder-path"><strong>${picked.name}</strong></p>`;
-    const kindOf = () => picked.kind === 'folder' ? 'folder' : 'file';
+    const named = lead => html`<p>${lead}</p><p class="folder-path"><strong>${visible(picked.name)}</strong></p>`;
+    const kindOf = () => ({folder: 'folder', file: 'file'})[picked.kind] ?? 'link or special file';
 
     function choose(key) {
       const entry = entryOf(key);
       if (!entry) return;
       picked = {...entry, path: key, folder: shown.folder};
       const moves = supports('folder-move-file');
-      dialog.modal(`Change this ${kindOf()}`, html`<p class="folder-path"><strong>${picked.name}</strong><br>${about(entry)}</p>`, html`${
+      dialog.modal(`Change this ${kindOf()}`, html`<p class="folder-path"><strong>${visible(picked.name)}</strong><br>${about(entry)}</p>`, html`${
         moves ? html`${button('Rename', 'folder-entry-rename')}${button('Move', 'folder-entry-move')}` : ''}${
         supports('folder-file-remove') ? button('Remove', 'folder-entry-remove', undefined, 'danger') : ''}${forms.cancel}`);
     }
@@ -4377,9 +4410,9 @@ window.AnimaFolderFiles = {
 
     const rename = () => forms.open({id: 'folder-entry-rename-form', title: `Rename this ${kindOf()}`, lead: named('It has this name now:'), fields: nameField(picked.name), label: 'Rename'});
     const makeNew = () => forms.open({id: 'folder-directory-form', title: 'New folder',
-      lead: html`<p class="folder-path">It goes into ${shown.path ? html`<strong>${shown.path}</strong>` : 'the top of this folder'}.</p>`, fields: nameField(''), label: 'Make the folder'});
+      lead: html`<p class="folder-path">It goes into ${shown.path ? html`<strong>${visible(shown.path)}</strong>` : 'the top of this folder'}.</p>`, fields: nameField(''), label: 'Make the folder'});
     const remove = () => forms.open({id: 'folder-entry-remove-form', title: `Remove this ${kindOf()}?`, tone: 'danger', label: 'Remove',
-      lead: html`${named(picked.kind === 'folder' ? 'This erases the folder and everything in it at once:' : 'This erases the file at once:')}<p>Only a restore point or a backup that has it can bring it back.</p>`,
+      lead: html`${named(picked.kind === 'folder' ? 'This erases the folder and everything in it at once:' : `This erases the ${kindOf()} at once:`)}<p>Only a restore point or a backup that has it can bring it back.</p>`,
       fields: forms.confirmField('Type its name to go on')});
 
     async function change(form, op, args, told) {
@@ -4391,8 +4424,25 @@ window.AnimaFolderFiles = {
       dialog.close(true);
       done(told);
       await again();
+      focusEntry(key);
+    }
+    function focusEntry(key) {
       const page = document.querySelector('.page-content');
       (page?.querySelector(`.file-row [data-key="${CSS.escape(key)}"]`) ?? page?.querySelector('[data-files-place]'))?.focus({preventScroll: true});
+    }
+
+    /** What the person looked at is another thing now, so the dialog goes and the list is read again. Each other refusal keeps the dialog. */
+    async function removeEntry(form) {
+      const {folder, path, kind} = picked;
+      try {
+        await change(form, 'folder-file-remove', {folder, path, kind, confirm: forms.confirmed(form, last(path)), confirmed: true}, `“${visible(picked.name)}” was removed.`);
+      } catch (error) {
+        if (error.message !== CHANGED) throw error;
+        dialog.close(true);
+        await again();
+        focusEntry(path);
+        throw error;
+      }
     }
 
     /** Only the folders of a directory are places to move to. The entry itself is not one of them. */
@@ -4403,9 +4453,9 @@ window.AnimaFolderFiles = {
       const before = after == null ? [] : target.entries;
       target = {path, next: answer.next, entries: [...before, ...answer.entries.filter(entry => entry.kind === 'folder' && join(path, entry.name) !== picked.path)]};
       const same = path === above(picked.path);
-      const rows = target.entries.map(entry => html`<li class="file-row"><div class="file-name">${icon('Folders')}<span><strong>${entry.name}</strong></span></div>${
-        button('Open', 'folder-move-open', join(path, entry.name), 'default', `Open ${entry.name}`)}</li>`);
-      const panel = dialog.modal('Move to', html`${named('Move this:')}<p class="folder-path" data-move-place>To: <strong>${path || 'The top of this folder'}</strong></p>${
+      const rows = target.entries.map(entry => html`<li class="file-row"><div class="file-name">${icon('Folders')}<span><strong>${visible(entry.name)}</strong></span></div>${
+        button('Open', 'folder-move-open', join(path, entry.name), 'default', `Open ${visible(entry.name)}`)}</li>`);
+      const panel = dialog.modal('Move to', html`${named('Move this:')}<p class="folder-path" data-move-place>To: <strong>${visible(path) || 'The top of this folder'}</strong></p>${
         path ? html`<div class="actions dialog-steps">${button('Up one folder', 'folder-move-open', above(path))}</div>` : ''}${
         rows.length ? html`<ul class="file-list">${rows}</ul>` : html`<p>No other folder is in here.</p>`}${
         target.next == null ? '' : html`<div class="actions dialog-steps">${button('Show more', 'folder-move-more')}</div>`}`,
@@ -4415,7 +4465,7 @@ window.AnimaFolderFiles = {
 
     async function move() {
       const to = join(target.path, picked.name);
-      if (await forms.ask(call('folder-move-file', {folder: picked.folder, from: picked.path, to})) !== dialog.superseded) await finish(`“${picked.name}” was moved.`, to);
+      if (await forms.ask(call('folder-move-file', {folder: picked.folder, from: picked.path, to})) !== dialog.superseded) await finish(`“${visible(picked.name)}” was moved.`, to);
     }
 
     return {
@@ -4429,9 +4479,9 @@ window.AnimaFolderFiles = {
         'folder-move-more': () => browse(target.path, target.next), 'folder-move-here': move,
       },
       submits: {
-        'folder-directory-form': form => { const name = oneName(form); return change(form, 'folder-make-directory', {folder: shown.folder, path: join(shown.path, name)}, `“${name}” was made.`); },
-        'folder-entry-rename-form': form => { const name = oneName(form); return change(form, 'folder-move-file', {folder: picked.folder, from: picked.path, to: join(above(picked.path), name)}, `It is now called “${name}”.`); },
-        'folder-entry-remove-form': form => change(form, 'folder-file-remove', {folder: picked.folder, path: picked.path, confirm: forms.confirmed(form, last(picked.path)), confirmed: true}, `“${picked.name}” was removed.`),
+        'folder-directory-form': form => { const name = oneName(form); return change(form, 'folder-make-directory', {folder: shown.folder, path: join(shown.path, name)}, `“${visible(name)}” was made.`); },
+        'folder-entry-rename-form': form => { const name = oneName(form); return change(form, 'folder-move-file', {folder: picked.folder, from: picked.path, to: join(above(picked.path), name)}, `It is now called “${visible(name)}”.`); },
+        'folder-entry-remove-form': removeEntry,
       },
     };
   },
@@ -4441,14 +4491,14 @@ window.AnimaFolderFiles = {
 window.AnimaFolderChanges = {
   create({call, dialog, forms, size, space, folderOf, pointsOf, done}) {
     const {html} = AnimaParts;
-    const {at} = AnimaFolderWords;
+    const {at, visible} = AnimaFolderWords;
     const GIB = 1024 ** 3;
     const REFUSED = '/\\:*?"<>|[];,=+%';
 
     const nameField = (value = '') => html`<label>Name<input name="name" value="${value}" maxlength="64" autocomplete="off" spellcheck="false" required></label>`;
     const limitField = bytes => html`<label>Size limit in GiB<input name="limit" type="number" inputmode="decimal" min="1" step="any" value="${Number.isFinite(bytes) ? Number((bytes / GIB).toFixed(2)) : 100}" aria-describedby="folder-limit-hint" required></label>
       <p class="hint" id="folder-limit-hint">${space() ? `${space()} on the system drive. ` : ''}The limit keeps one folder from filling the drive.</p>`;
-    const named = (lead, folder) => html`<p>${lead}</p><p class="folder-path"><strong>${folder.name}</strong></p>`;
+    const named = (lead, folder) => html`<p>${lead}</p><p class="folder-path"><strong>${visible(folder.name)}</strong></p>`;
 
     /** The same rule as the server has, said before the request, because its refusal does not name the sign. */
     function nameOf(form) {
@@ -4509,7 +4559,7 @@ window.AnimaFolderChanges = {
       clicks: {
         'folder-create': create, 'folder-rename': data => rename(data.key), 'folder-limit': data => limit(data.key),
         'folder-remove': data => remove(data.key), 'folder-purge': data => purge(data.key),
-        'folder-undelete': data => direct('folder-undelete', data.key, `“${folderOf(data.key).name}” is back.`),
+        'folder-undelete': data => direct('folder-undelete', data.key, `“${visible(folderOf(data.key).name)}” is back.`),
         'folder-point-add': data => direct('folder-point-add', data.key, 'The restore point is made.'),
         'folder-point-restore': restore, 'folder-point-remove': forget,
       },
@@ -4517,8 +4567,8 @@ window.AnimaFolderChanges = {
         'folder-create-form': form => { const name = nameOf(form); return change(form, 'folder-create', {name, limitBytes: limitOf(form)}, `“${name}” is ready.`, 'made'); },
         'folder-rename-form': form => { const name = nameOf(form); return change(form, 'folder-rename', {folder: form.dataset.folder, name}, `The folder is now called “${name}”.`); },
         'folder-limit-form': form => change(form, 'folder-set-limit', {folder: form.dataset.folder, limitBytes: limitOf(form)}, 'The limit is changed.'),
-        'folder-remove-form': form => change(form, 'folder-remove', confirmed(form), `“${folderOf(form.dataset.folder).name}” is in Removed.`, 'gone'),
-        'folder-purge-form': form => change(form, 'folder-purge', confirmed(form), `“${folderOf(form.dataset.folder).name}” is erased.`),
+        'folder-remove-form': form => change(form, 'folder-remove', confirmed(form), `“${visible(folderOf(form.dataset.folder).name)}” is in Removed.`, 'gone'),
+        'folder-purge-form': form => change(form, 'folder-purge', confirmed(form), `“${visible(folderOf(form.dataset.folder).name)}” is erased.`),
         'folder-restore-form': form => { const name = nameOf(form); return change(form, 'folder-point-restore', {folder: form.dataset.folder, point: form.dataset.point, name}, `The files are in the new folder “${name}”.`); },
         'folder-point-remove-form': form => change(form, 'folder-point-remove', {...confirmed(form), point: form.dataset.point}, 'The restore point is removed.'),
       },
@@ -4529,7 +4579,7 @@ window.AnimaFolderChanges = {
 /* The Folders page and the page of one folder as markup. It gets the readings and holds no state. */
 window.AnimaFolderPage = (() => {
   const {action, html, icon, linkRow, notice, row, section, trusted} = AnimaParts;
-  const {at, filled, lastPoint, several} = AnimaFolderWords;
+  const {at, filled, lastPoint, several, visible} = AnimaFolderWords;
   const SHOWN = 6;
   const UNSUPPORTED = 'This version of Anima OS does not have shared folders.';
   const button = (label, name, key, tone, data = {}, ariaLabel) => action({label, action: name, glyph: null, data: {key, ...data}, tone, ariaLabel});
@@ -4550,17 +4600,17 @@ window.AnimaFolderPage = (() => {
 
   function folderRow(folder, {can, size}) {
     const used = filled(folder, size);
-    const inner = html`<span class="folder-name">${icon('Folders')}<strong>${folder.name}</strong></span><span class="folder-used">${bar(used)}<small>${used.text}</small></span><small class="folder-point">${lastPoint(folder)}</small>`;
+    const inner = html`<span class="folder-name">${icon('Folders')}<strong>${visible(folder.name)}</strong></span><span class="folder-used">${bar(used)}<small>${used.text}</small></span><small class="folder-point">${lastPoint(folder)}</small>`;
     return html`<li>${can('folder-details') ? html`<button type="button" class="folder-row" data-action="folder-open" data-key="${folder.id}">${inner}${icon('arrow-right')}</button>` : html`<div class="folder-row">${inner}</div>`}</li>`;
   }
 
   function removed(folders, {can, size}) {
     if (!folders.length) return '';
-    const rows = folders.map(folder => row({title: folder.name, attributes: {'data-removed': folder.id}, details: [
+    const rows = folders.map(folder => row({title: visible(folder.name), attributes: {'data-removed': folder.id}, details: [
       Number.isFinite(folder.removed.at) ? `Removed ${at(folder.removed.at)}` : '',
       Number.isFinite(folder.usedBytes) ? `Uses ${AnimaBackupWords.amount(folder.usedBytes, size)}` : 'Used space not known'],
-    actions: html`${can('folder-undelete') ? button('Put back', 'folder-undelete', folder.id, 'default', {}, `Put back ${folder.name}`) : ''}${
-      can('folder-purge') ? button('Erase now', 'folder-purge', folder.id, 'danger', {}, `Erase ${folder.name} now`) : ''}`}));
+    actions: html`${can('folder-undelete') ? button('Put back', 'folder-undelete', folder.id, 'default', {}, `Put back ${visible(folder.name)}`) : ''}${
+      can('folder-purge') ? button('Erase now', 'folder-purge', folder.id, 'danger', {}, `Erase ${visible(folder.name)} now`) : ''}`}));
     return section({title: 'Removed', attributes: {'data-removed-folders': true}, children: html`<div class="card">${rows}<p class="hint">Files in Removed still use space until you erase them.</p></div>`});
   }
 
@@ -4606,15 +4656,16 @@ window.AnimaFolderPage = (() => {
     const change = (label, name, tone) => can(name === 'folder-limit' ? 'folder-set-limit' : name) ? button(label, name, shown.id, tone) : '';
     const side = detail ? html`${space(detail.folder, view)}${points(detail, view)}` : view.problem
       ? notice({tone: 'warning', live: true, title: 'This folder could not be read.', line: view.problem}) : html`<p role="status">Reading the folder…</p>`;
-    return html`${top({title: shown?.name ?? 'Folder', back: true, actions: html`${
+    return html`${top({title: shown ? visible(shown.name) : 'Folder', back: true, actions: html`${
       shown ? html`${change('Rename', 'folder-rename')}${change('Change the limit', 'folder-limit')}` : ''}${refresh(loading)}${shown ? change('Remove', 'folder-remove', 'danger') : ''}`})}${told(view.told)}${
       detail ? old(view) : ''}<div class="home-grid backup-grid"><div class="home-main">${files}</div><div class="home-side">${side}</div></div>`;
   }
 
-  /** Nothing was read yet: a failure says so, and it never looks like an empty list. */
-  function waiting({failed, problem, loading}) {
-    return html`${top({title: 'Folders', actions: refresh(loading)})}${failed
-      ? notice({tone: 'warning', live: true, title: 'The folders could not be read.', line: `${problem} Your files are not changed.`}) : html`<p role="status">Reading the folders…</p>`}`;
+  /** Nothing was read yet: a failure says so, and it never looks like an empty list. A copy goes on without the list. */
+  function waiting({failed, problem, loading, work, can}) {
+    const state = failed
+      ? notice({tone: 'warning', live: true, title: 'The folders could not be read.', line: `${problem} Your files are not changed.`}) : html`<p role="status">Reading the folders…</p>`;
+    return html`${top({title: 'Folders', actions: refresh(loading)})}<div class="home-grid backup-grid"><div class="home-main">${work}${state}</div><div class="home-side">${can('bring-status') ? bringLink() : ''}</div></div>`;
   }
   const unsupported = () => html`${top({title: 'Folders', actions: ''})}<div class="card" data-folders-unsupported><strong>Not on this system</strong><p>${UNSUPPORTED}</p></div>`;
 
@@ -4655,6 +4706,15 @@ window.AnimaBringChoice = (() => {
   const ITEMS = 100;
   const PARTS = 1000;
 
+  /** One request has at most 65,536 bytes (frame.rs in the session). The rest of it, with the longest name and password, needs less than 4,000. */
+  const BYTES = 65_536 - 4_000;
+
+  /** The bytes of a value on its way to the session: the bridge writes UTF-8, with a space after each comma and colon. */
+  function bytes(value) {
+    const text = JSON.stringify(value);
+    return new TextEncoder().encode(text).length + (text.match(/[,:]/g)?.length ?? 0);
+  }
+
   /** Why this choice cannot be sent, or ''. */
   function refusal(items) {
     if (!items.length) return 'Tick at least one folder.';
@@ -4662,7 +4722,8 @@ window.AnimaBringChoice = (() => {
     const parts = items.reduce((sum, entry) => sum + entry.skip.length, 0);
     if (parts > PARTS) return `Leave out at most ${PARTS.toLocaleString()} parts for one copy. You left out ${parts.toLocaleString()}.`;
     const name = clash(items);
-    return name ? `Two ticked folders have the name “${name}”. Bring them over one after the other.` : '';
+    if (name) return `Two ticked folders have the name “${AnimaFolderWords.visible(name)}”. Bring them over one after the other.`;
+    return bytes(items) > BYTES ? 'Choose fewer parts. Their names together are too long for one copy.' : '';
   }
 
   /** Each ticked folder keeps its own name in the folder that receives it, so two with one name cannot come together. */
@@ -4682,7 +4743,7 @@ window.AnimaBringChoice = (() => {
 /* The page "Bring over" as markup: where from, what, into which folder, and the copies. No password ever comes here. */
 window.AnimaBringPage = (() => {
   const {action, choice, html, notice, row, section} = AnimaParts;
-  const {join, last, several} = AnimaFolderWords;
+  const {join, last, several, visible} = AnimaFolderWords;
   const {button, told, top} = AnimaFolderPage;
   const MOVING = ['checking', 'copying'];
   const OPEN = [...MOVING, 'ready', 'paused'];
@@ -4699,15 +4760,18 @@ window.AnimaBringPage = (() => {
   const reasons = {
     link: 'It is a link to another place.', special: 'It is not an ordinary file.', bad_path: 'Its name or its place cannot be used here.',
     name_taken: 'Something in the folder already has this name.', no_access: 'The old drive or server does not let this server read it.', other_drive: 'It is on another drive.',
+    system: 'It belongs to the system of the old drive, such as its bin.', unreadable: 'The old drive could not read this file.', changing: 'This file kept changing while it was read.',
   };
   const known = (map, key) => Object.hasOwn(map, key) ? map[key] : undefined;
-  const reason = code => known(reasons, String(code).replace(/-/g, '_')) ?? (code ? AnimaJobs.words(code) : 'The reason is not known.');
+  const warned = {not_closed_well: 'This drive was not switched off properly. Its newest files can be missing.'};
+  /** The session sends its own words for a code that this page does not know. */
+  const said = (map, code, words) => known(map, String(code).replace(/-/g, '_')) ?? known(words ?? {}, code) ?? (code ? AnimaJobs.words(code) : 'The reason is not known.');
   const count = value => Number.isFinite(value) ? value.toLocaleString() : 'Not known';
 
   /** The actions of each state. The server refuses one that came too late. */
   function controls(job, can) {
     const named = {
-      approve: ['Start copying', 'primary'], pause: ['Pause'], resume: ['Go on', 'primary'],
+      approve: [job.changed ? 'Copy the rest' : 'Start copying', 'primary'], pause: ['Pause'], resume: ['Go on', 'primary'],
       cancel: ['Cancel', 'danger'], dismiss: ['Remove from this list'],
     };
     const offered = {
@@ -4723,14 +4787,53 @@ window.AnimaBringPage = (() => {
   }
 
   function figures(job, sized) {
-    const {check, done, state} = job;
+    const {check, changed, done, state} = job;
+    if (state === 'done') return table([['Files copied', count(done?.files)], ['Size copied', sized(done?.bytes)]]);
     if (!check) return '';
     const moved = done && ['copying', 'paused', 'interrupted'].includes(state);
     const facts = moved ? [['Files copied', `${count(done.files)} of ${count(check.files)}`], ['Size copied', `${sized(done.bytes)} of ${sized(check.bytes)}`]]
-      : [['Files', count(check.files)], ['Size', sized(check.bytes)]];
+      : changed && state === 'ready' ? [] : [['Files', count(check.files)], ['Size', sized(check.bytes)]];
     if (state === 'ready') facts.push(['Free space', sized(check.freeBytes)]);
-    return html`<dl class="figures">${facts.map(([label, value]) => html`<div><dt>${label}</dt><dd>${value}</dd></div>`)}</dl>`;
+    return table(facts);
   }
+  const table = facts => html`<dl class="figures">${facts.map(([label, value]) => html`<div><dt>${label}</dt><dd>${value}</dd></div>`)}</dl>`;
+
+  /** A person can erase the old copy after reading this line, so it first says what is not in the new one. */
+  function ended({check, done}) {
+    const behind = check?.leftCount ?? check?.left?.length ?? 0;
+    const missing = Number.isFinite(done?.files) && check?.files > done.files ? check.files - done.files : 0;
+    const files = missing && several(missing, 'file', 'files');
+    const stayed = behind ? `${several(behind, 'thing', 'things')} stayed behind.` : missing ? `${files} of the check ${missing === 1 ? 'was' : 'were'} not copied.` : '';
+    return stayed ? [`Done. ${stayed} The old copy is still there.`, 'warning'] : titles.done;
+  }
+
+  /** The person agreed to another check than the one that is true now. The new check counts only what is not in the folder yet. */
+  function agreed({state, check, changed, from, placed, done}, sized) {
+    if (state !== 'ready' || !changed || !check) return '';
+    const there = placed?.length ? done ?? {} : {files: 0, bytes: 0};
+    const facts = [['Files', changed.files, check.files + there.files, count], ['Size', changed.bytes, check.bytes + there.bytes, sized], ['Stay behind', changed.leftCount, check.leftCount, count]];
+    const taken = (check.left ?? []).some(({code}) => code === 'name_taken');
+    const same = facts.every(([, before, now]) => before === now);
+    const drive = from?.kind === 'drive';
+    const fewer = !(check.files + there.files < changed.files) ? '' : taken
+      ? notice({tone: 'warning', title: `Fewer files come now. A name in the folder was taken meanwhile, or the old ${drive ? 'drive' : 'server'} shows fewer files.`, line: drive ? 'Check that it is the right drive and that it works.' : 'Check that all its drives are on.'})
+      : notice({tone: 'warning', title: drive ? 'The old drive now shows fewer files. Check that it is the right drive and that it works.' : 'The old server now shows fewer files. Check that all its drives are on.', line: 'Files that it does not show are not copied.'});
+    return html`${notice({tone: 'warning', title: taken || placed?.length ? 'What can come over now is not what you agreed to.' : 'What is on the old drive or server is not what you agreed to.',
+      line: same ? 'The numbers are the same, but the files are not.' : 'Look at the numbers before you go on.'})}${fewer}<table class="changed" data-bring-changed><thead><tr><td></td><th scope="col">Before</th><th scope="col">Now</th></tr></thead><tbody>${
+      facts.map(([label, before, now, words]) => html`<tr><th scope="row">${label}</th><td>${words(before)}</td><td>${words(now)}</td></tr>`)}</tbody></table>`;
+  }
+
+  /** What has its name in the folder already, while the rest does not. */
+  function parts({state, items, placed, cut}) {
+    if (!placed?.length || state === 'done') return '';
+    const rest = cut || items.includes('') ? [] : items.filter(path => !placed.includes(path));
+    const others = rest.length ? rest.map(visible).join(', ') : items.includes('') ? 'The rest of the drive' : 'The rest';
+    return html`<dl class="placed" data-bring-placed><div><dt>In the folder already</dt><dd>${placed.map(visible).join(', ')}</dd></div><div><dt>${
+      ['failed', 'cancelled'].includes(state) ? 'Not there' : 'Not there yet'}</dt><dd>${others}</dd></div></dl>`;
+  }
+
+  const warnings = ({check}) => (check?.warnings ?? []).map(({code, path}) => notice({tone: 'warning', title: code === 'part_not_found'
+    ? `“${visible(path)}” was to stay behind, but nothing there has this name now. If it has another name, it comes over.` : said(warned, code, check.words)}));
 
   function room({state, check}) {
     if (state !== 'ready' || !check) return '';
@@ -4738,32 +4841,33 @@ window.AnimaBringPage = (() => {
     return check.fits === true ? '' : notice({tone: 'warning', title: 'It is not known whether this fits.', line: 'If the space ends, the copy stops.'});
   }
 
-  function left({check}) {
+  function left({check, state, changed}) {
     const total = check?.leftCount ?? check?.left?.length ?? 0;
-    if (!total) return check ? html`<p class="hint">Nothing was left out by the check.</p>` : '';
+    if (!total) return check && state !== 'done' ? html`<p class="hint">Nothing was left out by the check.</p>` : '';
     const shown = check.left ?? [];
-    return html`<details data-left-out><summary>${several(total, 'thing stays behind', 'things stay behind')}</summary><ul class="left-out">${shown.map(({path, code}) =>
-      html`<li><strong>${path}</strong><small>${reason(code)}</small></li>`)}</ul>${total > shown.length ? html`<p class="hint">${count(total - shown.length)} more are not listed.</p>` : ''}</details>`;
+    return html`<details data-left-out${changed ? html` open` : ''}><summary>${several(total, 'thing stays behind', 'things stay behind')}</summary><ul class="left-out">${shown.map(({path, code}) =>
+      html`<li><strong>${visible(path)}</strong><small>${said(reasons, code, check.words)}</small></li>`)}</ul>${total > shown.length ? html`<p class="hint">${count(total - shown.length)} more are not listed.</p>` : ''}</details>`;
   }
 
-  /** The parts that the person left out. The server names the first hundred only, so a full list can be a part of more. */
-  function without(skipped) {
+  /** The parts that the person left out. The server names the first hundred at most, so its list can be a part of more. */
+  function without({skipped, cut}) {
     if (!skipped?.length) return '';
     const rest = skipped.length - NAMED;
-    return html`<small data-bring-skipped>Without ${skipped.slice(0, NAMED).join(', ')}${rest > 0 ? ` and ${skipped.length < LISTED ? '' : 'at least '}${count(rest)} more` : ''}</small>`;
+    return html`<small data-bring-skipped>Without ${skipped.slice(0, NAMED).map(visible).join(', ')}${rest > 0 ? ` and ${skipped.length < LISTED && !cut ? '' : 'at least '}${count(rest)} more` : ''}</small>`;
   }
 
   /** `brief` is for the list of folders, where the copy is one thing of several. */
-  function job(entry, {can, folderName, sized, brief}) {
-    const whole = !brief || entry.state === 'ready';
-    const [title, tone] = known(titles, entry.state) ?? [AnimaJobs.words(entry.state) || 'Not known', 'warning'];
+  function job(entry, {can, folderName, listRead, sized, brief}) {
+    const whole = !brief || ['ready', 'done'].includes(entry.state);
+    const again = entry.state === 'ready' && entry.changed;
+    const [title, tone] = entry.state === 'done' ? ended(entry) : again ? ['This is not what you agreed to. The copy waits for you.', 'warning'] : known(titles, entry.state) ?? [AnimaJobs.words(entry.state) || 'Not known', 'warning'];
     const done = entry.state === 'copying' || entry.state === 'paused' ? percent(entry) : null;
     const into = folderName(entry.folder);
-    const from = entry.from?.name || (entry.from?.kind === 'server' ? 'an old server' : 'a drive');
+    const from = visible(entry.from?.name) || (entry.from?.kind === 'server' ? 'an old server' : 'a drive');
     return html`<article class="card bring-job" data-bring-job="${entry.id}" data-bring-state="${entry.state}"><div class="job-line"><h3><span class="dot tone-${tone}" aria-hidden="true"></span>${title}</h3>${
       done === null ? '' : html`<strong class="job-percent">${done}%</strong>`}</div>${done === null ? '' : html`<progress max="100" value="${done}" aria-label="${title}"></progress>`}
-      <p class="folder-path">From <strong>${from}</strong> into ${into === undefined ? 'a folder that is not there any more' : html`<strong>${into}</strong>`}${entry.items?.length ? html`<small>${entry.items.map(path => path || WHOLE).join(', ')}</small>` : ''}${without(entry.skipped)}</p>${
-      entry.error ? notice({tone: 'warning', title: entry.error.message || 'The reason is not known.'}) : ''}${whole ? figures(entry, sized) : ''}${room(entry)}${
+      <p class="folder-path">From <strong>${from}</strong> into ${into !== undefined ? html`<strong>${visible(into)}</strong>` : listRead ? 'a folder that is not there any more' : 'a folder whose name could not be read'}${entry.items?.length ? html`<small>${entry.items.map(path => visible(path) || WHOLE).join(', ')}</small>` : ''}${without(entry)}</p>${
+      entry.error ? notice({tone: 'warning', title: entry.error.message || 'The reason is not known.'}) : ''}${parts(entry)}${warnings(entry)}${agreed(entry, sized)}${whole ? figures(entry, sized) : ''}${room(entry)}${
       MOVING.includes(entry.state) ? html`<p class="hint">This goes on when you leave this page.</p>` : ''}<div class="actions">${controls(entry, can)}${
       entry.state === 'done' && into !== undefined ? button('Open the folder', 'folder-open', entry.folder, 'primary') : ''}</div>${whole ? left(entry) : ''}</article>`;
   }
@@ -4781,8 +4885,8 @@ window.AnimaBringPage = (() => {
   }
 
   function driveRow(drive, sized) {
-    const name = drive.name || drive.model || 'A drive with no name';
-    const about = [drive.model !== name && drive.model, Number.isFinite(drive.bytes) ? sized(drive.bytes) : 'Size not known', drive.filesystem].filter(Boolean).join(' · ');
+    const name = visible(drive.name || drive.model) || 'A drive with no name';
+    const about = [visible(drive.model) !== name && visible(drive.model), Number.isFinite(drive.bytes) ? sized(drive.bytes) : 'Size not known', drive.filesystem].filter(Boolean).join(' · ');
     return row({title: name, attributes: {'data-source': drive.id}, details: [about, drive.usable ? '' : drive.reason || 'It cannot be used.'],
       actions: drive.usable ? button('Choose', 'bring-drive', drive.id, 'default', {}, `Choose ${name}`) : undefined});
   }
@@ -4801,8 +4905,8 @@ window.AnimaBringPage = (() => {
     const path = join(pick.path, entry.name);
     const {state, partly, left: behind} = AnimaBringChoice.stateOf(pick.items, path);
     const note = state === 'held' ? 'A folder above it stays behind' : behind ? 'Stays behind' : state === 'on' ? (partly ? 'Comes over, without some parts' : 'Comes over') : partly ? 'Some parts of it come over' : '';
-    return html`<li class="file-row"><label class="tick"><input type="checkbox" data-bring-tick data-key="${path}"${state === 'on' ? html` checked` : ''}${state === 'held' ? html` disabled` : ''}><span><strong>${entry.name}</strong>${
-      note ? html`<small>${note}</small>` : ''}</span></label>${behind || state === 'held' ? '' : button('Open', 'bring-directory', path, 'default', {}, `Open ${entry.name}`)}</li>`;
+    return html`<li class="file-row"><label class="tick"><input type="checkbox" data-bring-tick data-key="${path}"${state === 'on' ? html` checked` : ''}${state === 'held' ? html` disabled` : ''}><span><strong>${visible(entry.name)}</strong>${
+      note ? html`<small>${note}</small>` : ''}</span></label>${behind || state === 'held' ? '' : button('Open', 'bring-directory', path, 'default', {}, `Open ${visible(entry.name)}`)}</li>`;
   }
 
   function list(pick) {
@@ -4813,26 +4917,29 @@ window.AnimaBringPage = (() => {
     const all = AnimaBringChoice.stateOf(pick.items, pick.path);
     const whole = top ? html`<li class="file-row"><label class="tick"><input type="checkbox" data-bring-tick data-key=""${all.state === 'on' ? html` checked` : ''}><span><strong>${WHOLE}</strong><small>${
       all.state === 'on' && all.partly ? 'Comes over, without some parts' : 'Also the files that are in no folder'}</small></span></label></li>` : '';
-    const loose = pick.path && all.state === 'off' ? html`<p class="hint">Files that are here and in no folder stay behind. To bring them, tick “${last(pick.path)}” itself.</p>` : '';
+    const loose = pick.path && all.state === 'off' ? html`<p class="hint">Files that are here and in no folder stay behind. To bring them, tick “${visible(last(pick.path))}” itself.</p>` : '';
     const more = pick.next ? html`<div class="actions list-more">${button('Show more', 'bring-more')}</div>` : '';
-    const empty = pick.entries.length ? '' : html`<p class="empty-state">${pick.path ? 'There is no other folder in here.' : 'There is no folder in here.'}</p>`;
-    return html`<ul class="file-list">${whole}${pick.entries.map(entry => choiceRow(entry, pick))}</ul>${empty}${more}${loose}`;
+    const missed = pick.unreadable > 0 ? notice({tone: 'warning', title: pick.unreadable === 1 ? 'One folder here cannot be shown, because its name cannot be used.' : `${several(pick.unreadable, 'folder', 'folders')} here cannot be shown, because their names cannot be used.`, line: pick.unreadable === 1 ? 'It stays behind.' : 'They stay behind.'}) : '';
+    const empty = pick.entries.length || missed ? '' : html`<p class="empty-state">${pick.path ? 'There is no other folder in here.' : 'There is no folder in here.'}</p>`;
+    return html`${missed}<ul class="file-list">${whole}${pick.entries.map(entry => choiceRow(entry, pick))}</ul>${empty}${more}${loose}`;
   }
 
   function place(pick) {
     const parts = pick.path ? pick.path.split('/') : [];
-    return html`<div class="crumbs" role="group" aria-label="Open folder" data-files-place tabindex="-1">${[pick.title, ...parts].map((label, index) => html`${
+    return html`<div class="crumbs" role="group" aria-label="Open folder" data-files-place tabindex="-1">${[pick.title, ...parts].map(visible).map((label, index) => html`${
       index ? html`<span aria-hidden="true">/</span>` : ''}${index === parts.length ? html`<strong aria-current="location">${label}</strong>`
       : button(label, 'bring-directory', parts.slice(0, index).join('/'), 'quiet')}`)}</div>`;
   }
 
   function picking(view) {
-    const {pick, folders, can} = view;
+    const {pick, folders, can, listRead} = view;
     const missing = AnimaBringChoice.refusal(pick.items) || (pick.folder ? '' : 'Choose the folder that receives them.');
-    const summary = pick.items.map(entry => html`<li><strong>${entry.path || WHOLE}</strong>${entry.skip.map(part => html`<small>Without ${part}</small>`)}</li>`);
+    const summary = pick.items.map(entry => html`<li><strong>${visible(entry.path) || WHOLE}</strong>${entry.skip.slice(0, NAMED).map(part => html`<small>Without ${visible(part)}</small>`)}${
+      entry.skip.length > NAMED ? html`<small>And ${count(entry.skip.length - NAMED)} more</small>` : ''}</li>`);
     return html`<div class="home-grid backup-grid"><div class="home-main">${section({title: 'What comes over?', children: html`<div class="card" data-bring-pick>${place(pick)}${list(pick)}</div>`})}</div>
       <div class="home-side">${section({title: 'Into which folder?', children: html`<div class="card" data-bring-into>${
-      choice({label: 'Folder on this server', id: 'bring-folder', options: [['', 'Choose a folder'], ...folders.map(folder => [folder.id, folder.name])], selected: pick.folder ?? '', data: {bringFolder: true}})}${
+      listRead ? '' : notice({tone: 'warning', title: 'The folders could not be read.'})}${
+      choice({label: 'Folder on this server', id: 'bring-folder', options: [['', 'Choose a folder'], ...folders.map(folder => [folder.id, visible(folder.name)])], selected: pick.folder ?? '', data: {bringFolder: true}})}${
       can('folder-create') ? action({label: 'New folder', action: 'folder-create', glyph: 'add'}) : ''}</div>`})}${
       section({title: 'Next: a check', children: html`<div class="card">${summary.length ? html`<ul class="left-out" data-bring-summary>${summary}</ul>` : ''}<p>The check counts the files and looks for space. It copies nothing.</p>${
       missing ? html`<p class="hint" id="bring-missing">${missing}</p>` : ''}${action({label: 'Check now', action: 'bring-check', glyph: null, tone: 'primary', disabled: !!missing})}</div>`})}</div></div>`;
@@ -4906,7 +5013,7 @@ window.AnimaBringOver = {
     const focusPlace = () => document.querySelector('.page-content [data-files-place]')?.focus();
     function start(source, title, read) {
       forget();
-      pick = {source, title, path: '', items: [], folder: null, entries: read?.entries, next: read?.next};
+      pick = {source, title, path: '', items: [], folder: null, entries: read?.entries, next: read?.next, unreadable: read?.unreadable};
     }
 
     async function open(path) {
@@ -4916,7 +5023,7 @@ window.AnimaBringOver = {
       let found;
       try {
         const read = await browse(pick.source, path);
-        found = {entries: read.entries, next: read.next};
+        found = {entries: read.entries, next: read.next, unreadable: read.unreadable};
       } catch (error) {
         found = {problem: error.message};
       }
@@ -4931,7 +5038,7 @@ window.AnimaBringOver = {
       const mine = ++turn;
       const read = await browse(source, path, next);
       if (mine !== turn || !pick) return;
-      Object.assign(pick, {entries: [...entries, ...read.entries], next: read.next});
+      Object.assign(pick, {entries: [...entries, ...read.entries], next: read.next, unreadable: read.unreadable});
       changed();
       if (read.entries.length) document.querySelector(`[data-bring-tick][data-key="${CSS.escape(AnimaFolderWords.join(path, read.entries[0].name))}"]`)?.focus();
     }
@@ -5004,7 +5111,7 @@ window.AnimaBringOver = {
       }
       if (read === dialog.superseded) { source.password = null; return; }
       if (!pick) return use(source, read);
-      Object.assign(pick, {source, path, entries: read.entries, next: read.next, problem: '', request: null});
+      Object.assign(pick, {source, path, entries: read.entries, next: read.next, unreadable: read.unreadable, problem: '', request: null});
       waiting = null;
       dialog.close(true);
       changed();
@@ -5030,14 +5137,19 @@ window.AnimaBringOver = {
       tell(told);
       await settled();
     }
-    const stop = job => dialog.modal('Stop this copy?', html`<p>The old copy is not changed. The files that were copied so far are removed from this server.</p>`,
+    const stop = (job, placed) => dialog.modal('Stop this copy?', html`<p>The old copy is not changed. The files that were copied so far are removed from this server.</p>${
+      placed?.length ? html`<p>What is in the folder already stays there: ${placed.map(AnimaFolderWords.visible).join(', ')}.</p>` : ''}`,
       html`${action({label: 'Go on copying', action: 'close'})}${action({label: 'Stop the copy', action: 'bring-stop', glyph: null, tone: 'danger', data: {key: job}})}`);
     async function stopped(job) {
       if (await forms.ask(call('bring-cancel', {job})) === dialog.superseded) return;
       dialog.close();
       await settled();
     }
-    const cancel = job => ['copying', 'paused', 'interrupted'].includes(status.value?.jobs.find(entry => entry.id === job)?.state) ? stop(job) : stopped(job);
+    /** Only a first check has copied nothing. */
+    function cancel(job) {
+      const {state, changed, placed} = status.value?.jobs.find(entry => entry.id === job) ?? {};
+      return changed || ['copying', 'paused', 'interrupted'].includes(state) ? stop(job, placed) : stopped(job);
+    }
 
     /** A changed choice is another request. */
     function choose(field) {
@@ -5167,7 +5279,7 @@ window.AnimaFolders = {
       if (!supports('folders') || list.failed && !list.value && problem === AnimaFolderPage.UNSUPPORTED) return AnimaFolderPage.unsupported();
       const active = (list.value?.folders ?? []).filter(folder => !folder.removed);
       const shown = {can: op => supports(op) && !(op.startsWith('bring-') && bring.absent()), size, sized, told,
-        folders: active, folderName: id => folderOf(id)?.name, failed: list.failed, readAt: list.observedAt, loading: list.loading || bring.busy()};
+        folders: active, folderName: id => folderOf(id)?.name, listRead: !!list.value, failed: list.failed, readAt: list.observedAt, loading: list.loading || bring.busy()};
       if (view.name === 'bring') return bring.render(shown);
       if (view.name === 'folder') {
         const {reading} = detail;
@@ -5175,8 +5287,9 @@ window.AnimaFolders = {
         return AnimaFolderPage.folder({...shown, detail: reading.value, known, problem: reading.failed ? detail.problem : '', failed: reading.failed, readAt: reading.observedAt,
           all: every, files: files.render(known?.name ?? 'Folder'), loading: reading.loading || files.loading});
       }
-      if (!list.value) return AnimaFolderPage.waiting({failed: list.failed, problem, loading: list.loading});
-      return AnimaFolderPage.folders({...shown, value: list.value, work: shown.can('bring-status') ? bring.jobs(shown) : ''});
+      const work = shown.can('bring-status') ? bring.jobs(shown) : '';
+      if (!list.value) return AnimaFolderPage.waiting({...shown, problem, work});
+      return AnimaFolderPage.folders({...shown, value: list.value, work});
     }
 
     return {

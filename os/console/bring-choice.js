@@ -32,6 +32,15 @@ window.AnimaBringChoice = (() => {
   const ITEMS = 100;
   const PARTS = 1000;
 
+  /** One request has at most 65,536 bytes (frame.rs in the session). The rest of it, with the longest name and password, needs less than 4,000. */
+  const BYTES = 65_536 - 4_000;
+
+  /** The bytes of a value on its way to the session: the bridge writes UTF-8, with a space after each comma and colon. */
+  function bytes(value) {
+    const text = JSON.stringify(value);
+    return new TextEncoder().encode(text).length + (text.match(/[,:]/g)?.length ?? 0);
+  }
+
   /** Why this choice cannot be sent, or ''. */
   function refusal(items) {
     if (!items.length) return 'Tick at least one folder.';
@@ -39,7 +48,8 @@ window.AnimaBringChoice = (() => {
     const parts = items.reduce((sum, entry) => sum + entry.skip.length, 0);
     if (parts > PARTS) return `Leave out at most ${PARTS.toLocaleString()} parts for one copy. You left out ${parts.toLocaleString()}.`;
     const name = clash(items);
-    return name ? `Two ticked folders have the name “${name}”. Bring them over one after the other.` : '';
+    if (name) return `Two ticked folders have the name “${AnimaFolderWords.visible(name)}”. Bring them over one after the other.`;
+    return bytes(items) > BYTES ? 'Choose fewer parts. Their names together are too long for one copy.' : '';
   }
 
   /** Each ticked folder keeps its own name in the folder that receives it, so two with one name cannot come together. */

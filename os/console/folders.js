@@ -93,7 +93,7 @@ window.AnimaFolders = {
       if (!supports('folders') || list.failed && !list.value && problem === AnimaFolderPage.UNSUPPORTED) return AnimaFolderPage.unsupported();
       const active = (list.value?.folders ?? []).filter(folder => !folder.removed);
       const shown = {can: op => supports(op) && !(op.startsWith('bring-') && bring.absent()), size, sized, told,
-        folders: active, folderName: id => folderOf(id)?.name, failed: list.failed, readAt: list.observedAt, loading: list.loading || bring.busy()};
+        folders: active, folderName: id => folderOf(id)?.name, listRead: !!list.value, failed: list.failed, readAt: list.observedAt, loading: list.loading || bring.busy()};
       if (view.name === 'bring') return bring.render(shown);
       if (view.name === 'folder') {
         const {reading} = detail;
@@ -101,8 +101,9 @@ window.AnimaFolders = {
         return AnimaFolderPage.folder({...shown, detail: reading.value, known, problem: reading.failed ? detail.problem : '', failed: reading.failed, readAt: reading.observedAt,
           all: every, files: files.render(known?.name ?? 'Folder'), loading: reading.loading || files.loading});
       }
-      if (!list.value) return AnimaFolderPage.waiting({failed: list.failed, problem, loading: list.loading});
-      return AnimaFolderPage.folders({...shown, value: list.value, work: shown.can('bring-status') ? bring.jobs(shown) : ''});
+      const work = shown.can('bring-status') ? bring.jobs(shown) : '';
+      if (!list.value) return AnimaFolderPage.waiting({...shown, problem, work});
+      return AnimaFolderPage.folders({...shown, value: list.value, work});
     }
 
     return {

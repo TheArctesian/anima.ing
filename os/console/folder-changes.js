@@ -2,14 +2,14 @@
 window.AnimaFolderChanges = {
   create({call, dialog, forms, size, space, folderOf, pointsOf, done}) {
     const {html} = AnimaParts;
-    const {at} = AnimaFolderWords;
+    const {at, visible} = AnimaFolderWords;
     const GIB = 1024 ** 3;
     const REFUSED = '/\\:*?"<>|[];,=+%';
 
     const nameField = (value = '') => html`<label>Name<input name="name" value="${value}" maxlength="64" autocomplete="off" spellcheck="false" required></label>`;
     const limitField = bytes => html`<label>Size limit in GiB<input name="limit" type="number" inputmode="decimal" min="1" step="any" value="${Number.isFinite(bytes) ? Number((bytes / GIB).toFixed(2)) : 100}" aria-describedby="folder-limit-hint" required></label>
       <p class="hint" id="folder-limit-hint">${space() ? `${space()} on the system drive. ` : ''}The limit keeps one folder from filling the drive.</p>`;
-    const named = (lead, folder) => html`<p>${lead}</p><p class="folder-path"><strong>${folder.name}</strong></p>`;
+    const named = (lead, folder) => html`<p>${lead}</p><p class="folder-path"><strong>${visible(folder.name)}</strong></p>`;
 
     /** The same rule as the server has, said before the request, because its refusal does not name the sign. */
     function nameOf(form) {
@@ -70,7 +70,7 @@ window.AnimaFolderChanges = {
       clicks: {
         'folder-create': create, 'folder-rename': data => rename(data.key), 'folder-limit': data => limit(data.key),
         'folder-remove': data => remove(data.key), 'folder-purge': data => purge(data.key),
-        'folder-undelete': data => direct('folder-undelete', data.key, `“${folderOf(data.key).name}” is back.`),
+        'folder-undelete': data => direct('folder-undelete', data.key, `“${visible(folderOf(data.key).name)}” is back.`),
         'folder-point-add': data => direct('folder-point-add', data.key, 'The restore point is made.'),
         'folder-point-restore': restore, 'folder-point-remove': forget,
       },
@@ -78,8 +78,8 @@ window.AnimaFolderChanges = {
         'folder-create-form': form => { const name = nameOf(form); return change(form, 'folder-create', {name, limitBytes: limitOf(form)}, `“${name}” is ready.`, 'made'); },
         'folder-rename-form': form => { const name = nameOf(form); return change(form, 'folder-rename', {folder: form.dataset.folder, name}, `The folder is now called “${name}”.`); },
         'folder-limit-form': form => change(form, 'folder-set-limit', {folder: form.dataset.folder, limitBytes: limitOf(form)}, 'The limit is changed.'),
-        'folder-remove-form': form => change(form, 'folder-remove', confirmed(form), `“${folderOf(form.dataset.folder).name}” is in Removed.`, 'gone'),
-        'folder-purge-form': form => change(form, 'folder-purge', confirmed(form), `“${folderOf(form.dataset.folder).name}” is erased.`),
+        'folder-remove-form': form => change(form, 'folder-remove', confirmed(form), `“${visible(folderOf(form.dataset.folder).name)}” is in Removed.`, 'gone'),
+        'folder-purge-form': form => change(form, 'folder-purge', confirmed(form), `“${visible(folderOf(form.dataset.folder).name)}” is erased.`),
         'folder-restore-form': form => { const name = nameOf(form); return change(form, 'folder-point-restore', {folder: form.dataset.folder, point: form.dataset.point, name}, `The files are in the new folder “${name}”.`); },
         'folder-point-remove-form': form => change(form, 'folder-point-remove', {...confirmed(form), point: form.dataset.point}, 'The restore point is removed.'),
       },

@@ -9,7 +9,7 @@
     'folder-rename': ['folder', 'name'], 'folder-set-limit': ['folder', 'limitBytes'], 'folder-undelete': ['folder'], 'folder-point-add': ['folder'],
     'folder-point-restore': ['folder', 'point', 'name'], 'folder-make-directory': ['folder', 'path'], 'folder-move-file': ['folder', 'from', 'to'],
     'folder-remove': ['folder', 'confirm', 'confirmed'], 'folder-purge': ['folder', 'confirm', 'confirmed'],
-    'folder-point-remove': ['folder', 'point', 'confirm', 'confirmed'], 'folder-file-remove': ['folder', 'path', 'confirm', 'confirmed'],
+    'folder-point-remove': ['folder', 'point', 'confirm', 'confirmed'], 'folder-file-remove': ['folder', 'path', 'kind', 'confirm', 'confirmed'],
     'bring-status': [], 'bring-sources': [], 'bring-probe': ['address'], 'bring-browse': ['source', 'path', 'after'],
     'bring-start': ['requestId', 'source', 'items', 'folder'], 'bring-approve': ['job'], 'bring-pause': ['job'], 'bring-resume': ['job'],
     'bring-cancel': ['job'], 'bring-dismiss': ['job'],
@@ -40,7 +40,7 @@
     const old = folder('Old scans', 100, 14.2, {removed: {at: today(-200), lastDay: null, days: 0}});
     const lists = {few: [...few, old], none: [], busy: [...few, folder('Music', 200, 61.9, {list: [point(-30)]}), old],
       many: Array.from({length: 100}, (_, at) => folder(`Folder ${String(at + 1).padStart(3, '0')}`, 100, at % 7 ? at : null))};
-    fixture.folders = {all: lists[name], calls: [], jobs: [], signIns: [], page: 200, signIn: true, passwordCodes: [],
+    fixture.folders = {all: lists[name], calls: [], jobs: [], signIns: [], page: 200, signIn: true, goes: 0, passwordCodes: [],
       drives: [{id: 'usb-1', name: 'Red drive', filesystem: 'ntfs', bytes: 2000 * GIB, model: 'WD Elements', usable: true, reason: null},
         {id: 'usb-2', name: '', filesystem: 'exfat', bytes: 64 * GIB, model: null, usable: true, reason: null},
         {id: 'usb-3', name: 'Backup', filesystem: 'apfs', bytes: 1000 * GIB, model: 'Samsung T7', usable: false, reason: 'This server cannot read a drive that a Mac formatted this way.'}],
@@ -60,6 +60,8 @@
   const view = ({list, top, ...entry}) => ({...entry, path: `/persist/folders/${entry.id}/data`, filesId: 60600, access: [], points: list.length,
     ...fixture.folders.oldList ? {} : {lastPointAt: list.length ? Math.max(...list.map(entry => entry.createdAt ?? 0)) || null : null}});
   const confirmed = (args, name) => args.confirmed === true && args.confirm === name || refuse('The typed name is not the same. Type it again.');
+  /** A large folder can need more than one go. */
+  const unfinished = () => { if (fixture.folders.goes-- > 0) refuse('Part of it is erased. Remove it again to go on.'); };
   const free = (name, own) => fixture.folders.all.some(entry => entry.id !== own && !entry.removed && entry.name.toLowerCase() === name.toLowerCase()) && refuse('Something else already has this name. Choose another name.');
   const enter = (top, path) => path.split('/').filter(Boolean).reduce((at, name) => at.entries?.[name] ?? refuse('This is no longer there. Refresh the page.'), top);
   const split = path => [path.slice(0, Math.max(0, path.lastIndexOf('/'))), path.slice(path.lastIndexOf('/') + 1)];
@@ -89,7 +91,7 @@
       const all = ordered(at);
       const start = after == null ? 0 : all.findIndex(entry => `at/${entry.name}` === after) + 1;
       const part = all.slice(start, start + fixture.folders.page);
-      return {entries: part.map(listed), next: start + part.length < all.length ? `at/${part.at(-1).name}` : null, unreadable: at.unreadable ?? 0};
+      return {entries: part.map(listed), next: start + part.length < all.length ? `at/${part.at(-1).name}` : null, unreadable: at.unreadable ?? 0, hidden: at.hidden === undefined ? 0 : at.hidden};
     },
     'folder-create': args => add(args.name, args.limitBytes),
     'folder-rename'(args) { free(args.name, args.folder); folderOf(args.folder).name = args.name; return {}; },
@@ -118,9 +120,17 @@
       return {};
     },
     'folder-remove'(args) { confirmed(args, folderOf(args.folder).name); folderOf(args.folder).removed = {at: now(), lastDay: null, days: 0}; return {}; },
-    'folder-purge'(args) { confirmed(args, folderOf(args.folder).name); fixture.folders.all = fixture.folders.all.filter(entry => entry.id !== args.folder); return {}; },
+    'folder-purge'(args) { confirmed(args, folderOf(args.folder).name); unfinished(); fixture.folders.all = fixture.folders.all.filter(entry => entry.id !== args.folder); return {}; },
     'folder-point-remove'(args) { const entry = folderOf(args.folder); confirmed(args, entry.name); entry.list = entry.list.filter(other => other.id !== args.point); return {}; },
-    'folder-file-remove'(args) { const [above, name] = split(args.path); confirmed(args, name); delete enter(folderOf(args.folder).top, above).entries[name]; return {}; },
+    'folder-file-remove'(args) {
+      const [above, name] = split(args.path);
+      confirmed(args, name);
+      const {entries} = enter(folderOf(args.folder).top, above);
+      if (args.kind !== entries[name]?.kind) refuse('This changed since you looked. Look at it again before you remove it.');
+      unfinished();
+      delete entries[name];
+      return {};
+    },
     'bring-status': () => ({jobs: fixture.folders.jobs, ...fixture.folders.lost === undefined ? {} : {unreadable: fixture.folders.lost}}),
     'bring-sources': () => ({drives: fixture.folders.drives}),
     'bring-probe': args => args.address.startsWith('192.168.') ? {address: args.address, services: ['smb']} : refuse('This address is not on your home network. Enter the address that the old server has at home.'),
@@ -128,7 +138,7 @@
       signedIn(args.source);
       const rest = ordered(enter(fixture.folders.source, args.path)).filter(({name}) => !args.after || name > args.after);
       const part = rest.slice(0, fixture.folders.page);
-      return {entries: part.map(({name}) => ({name, kind: 'folder', bytes: null})), next: rest.length > part.length ? part.at(-1).name : null};
+      return {entries: part.map(({name}) => ({name, kind: 'folder', bytes: null})), next: rest.length > part.length ? part.at(-1).name : null, unreadable: enter(fixture.folders.source, args.path).unreadable ?? null};
     },
     'bring-start'(args) {
       signedIn(args.source);
