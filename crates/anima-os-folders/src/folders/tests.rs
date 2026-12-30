@@ -1,6 +1,8 @@
+mod daily;
 mod erase;
 mod erase_began;
 mod files;
+mod low_space;
 mod points;
 mod remove_file;
 mod repeated;

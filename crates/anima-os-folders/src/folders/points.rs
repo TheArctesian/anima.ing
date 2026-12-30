@@ -30,9 +30,12 @@ impl<V: Volumes> Folders<V> {
                 "The folder has 20 restore points of yours. Remove one first.",
             ));
         }
-        // With a point the folder can ask its whole limit again, whatever it holds now.
-        let more = folder.limit_bytes - folder.promised(self.used(id));
-        self.require_room(more)?;
+        // With a point of a person the folder can ask its whole limit again, whatever it holds
+        // now. A daily point goes when space is low, so it takes no room from other folders.
+        if kind == PointKind::Manual {
+            let more = folder.limit_bytes - folder.promised(self.used(id));
+            self.require_room(more)?;
+        }
         let point = Uuid::now_v7();
         self.make_point(PointOf { folder: id, point }, kind, now)?;
         Ok(point)
@@ -156,12 +159,19 @@ impl<V: Volumes> Folders<V> {
         for point in lost {
             self.drop_point(id, point)?;
         }
-        if !retention::made_today(&self.record.folder(id)?.points, now) {
-            self.add_point(id, PointKind::Daily, Some(now))?;
+        self.forget_lost_points()?;
+        let folder = self.record.folder(id)?;
+        if self.is_copied(folder, now)? {
+            return Err(Error::Copying);
+        }
+        if !retention::made_today(&folder.points, now) {
+            self.add_daily_point(id, now)?;
         }
         for point in retention::outdated(&self.record.folder(id)?.points) {
             self.drop_point(id, point)?;
         }
+        self.notes.folders.entry(id).or_default().missed = None;
+        self.save_notes();
         Ok(())
     }
 
@@ -176,7 +186,7 @@ impl<V: Volumes> Folders<V> {
             .snapshot(&self.files(id), &path, Snapshot::ReadOnly)
     }
 
-    fn drop_point(&mut self, id: Uuid, point: Uuid) -> Result<()> {
+    pub(super) fn drop_point(&mut self, id: Uuid, point: Uuid) -> Result<()> {
         self.delete_if_there(&self.point_path(id, point))?;
         self.volumes.commit()?;
         self.change(|record| {

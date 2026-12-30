@@ -53,6 +53,14 @@ pub trait Volumes {
     fn limit(&self, volume: &Path, bytes: u64) -> Result<()>;
     /// The bytes that the volume holds, or `None` when the count is not reliable.
     fn used(&self, volume: &Path) -> Option<u64>;
+    /// The bytes that no other volume holds, or `None` when the count is not reliable. The drive
+    /// gets them back when the volume is deleted.
+    fn alone(&self, volume: &Path) -> Option<u64>;
+    fn number(&self, volume: &Path) -> Result<u64>;
+    /// The numbers of the deleted volumes whose space the drive did not give back yet.
+    fn clearing(&self) -> Result<Vec<u64>>;
+    /// Whether Bring over copies files into some folder now.
+    fn brings_over(&self) -> Result<bool>;
     /// Whether the drive counts what each volume holds right. Without that no limit is reliable.
     fn counts_right(&self) -> Result<bool>;
     /// Give the files account and its group a directory and each new file in it.

@@ -1,6 +1,6 @@
 # Shared folders on a real Btrfs drive: the limit, the files account, restore points, a stop in
-# the middle of a change, the files that a person looks through, and the erase of only what the
-# record knows.
+# the middle of a change, the files that a person looks through, the erase of only what the record
+# knows, and the daily points on a drive that becomes full.
 { pkgs, workspaceRoot }:
 let
   # What an application can do with its own rights: volumes with a hostile name, one inside
@@ -26,16 +26,7 @@ let
     btrfs subvolume create "./$(printf 'd/%.0s' $(seq 100))third"
     btrfs property set -t subvol . ro true
   '';
-  # Set the largest error of the kernel clock, as a time server does. Each change of the date sets
-  # it back to "not synchronized".
-  synchronize = pkgs.writeText "synchronize-clock.py" ''
-    import ctypes
-    class Timex(ctypes.Structure):
-        _fields_ = [("modes", ctypes.c_uint), ("offset", ctypes.c_long), ("freq", ctypes.c_long),
-                    ("maxerror", ctypes.c_long), ("rest", ctypes.c_long * 32)]
-    timex = Timex(modes=4, maxerror=1000)
-    assert ctypes.CDLL(None, use_errno=True).adjtimex(ctypes.byref(timex)) >= 0
-  '';
+  synchronize = import ./synchronize-clock.nix { inherit pkgs; };
   # The two longest paths, with each byte written as six.
   longest = pkgs.writeText "longest-request.py" ''
     import json, sys
@@ -48,7 +39,7 @@ pkgs.testers.runNixOSTest {
   nodes.machine = { lib, ... }: {
     _module.args.workspaceRoot = workspaceRoot;
     imports = [ ../../modules/folders.nix ];
-    virtualisation = { memorySize = 1024; additionalPaths = [ nest synchronize longest ]; emptyDiskImages = [ 40960 ]; };
+    virtualisation = { memorySize = 1024; additionalPaths = [ nest synchronize longest ]; emptyDiskImages = [ 40960 20480 ]; };
     environment.systemPackages = [ pkgs.btrfs-progs pkgs.acl pkgs.python3 pkgs.util-linux ];
     users.users.person = { isNormalUser = true; extraGroups = [ "anima-files" ]; };
     users.users.stranger.isNormalUser = true;
@@ -90,7 +81,7 @@ pkgs.testers.runNixOSTest {
         if machine.execute("mountpoint -q /persist")[0] != 0:
             start()
             return
-        machine.execute("systemctl stop --no-block anima-folders-daily.service")
+        machine.execute("systemctl stop --no-block anima-folders-daily.service anima-folders-room.service")
         machine.execute("systemctl kill -s CONT anima-folders-broker.service")
         machine.execute("umount /persist/folders/*/data/drive")
         machine.succeed("timeout 60 flock /run/anima-os/maintenance.lock true")
@@ -115,9 +106,11 @@ pkgs.testers.runNixOSTest {
     def as_files(command):
         return f"setpriv --reuid=60600 --regid=60600 --clear-groups sh -c '{command}'"
 
-    def start():
+    def start(drive="/dev/vdb"):
         machine.wait_for_unit("multi-user.target")
-        machine.succeed("mkdir -p /persist && mount /dev/vdb /persist")
+        # Each part starts the runs itself. A new date would else start them too.
+        machine.succeed("systemctl stop anima-folders-daily.timer anima-folders-room.timer")
+        machine.succeed(f"mkdir -p /persist && mount {drive} /persist")
         machine.succeed("systemd-tmpfiles --create --prefix=/persist --prefix=/run/anima-os")
         # Started means ready: no wait for the socket.
         machine.succeed("systemctl start anima-folders-broker.service && test -S /run/anima-folders/broker.sock")
@@ -126,16 +119,61 @@ pkgs.testers.runNixOSTest {
         machine.succeed("python3 ${synchronize}")
         machine.succeed("timedatectl show --property=NTPSynchronized | grep yes")
 
+    def on(day):
+        machine.succeed(f"date --set '{day} 12:00'")
+        synchronize()
+
+    def fresh(day):
+        """A new drive of 20 GiB. The server keeps 5 GiB of it free, and makes room up to 6.25."""
+        machine.succeed("systemctl stop anima-folders-broker.service persist-folders.mount anima-workspace-storage.service")
+        machine.succeed("umount /persist && mkfs.btrfs -f /dev/vdc")
+        start("/dev/vdc")
+        on(day)
+
+    def daily():
+        # The unit starts at most six times in half a day.
+        machine.execute("systemctl reset-failed anima-folders-daily.service")
+        machine.succeed("systemctl start anima-folders-daily.service")
+
+    def free():
+        blocks, size = machine.succeed("stat -f -c '%a %S' /persist").split()
+        return int(blocks) * int(size)
+
+    def leave(wanted):
+        """Let one file outside the folders take the drive, so that only `wanted` bytes are free."""
+        machine.succeed("rm -f /persist/other-files && sync && sync")
+        machine.succeed(f"fallocate -l {free() - wanted} /persist/other-files && sync")
+        assert abs(free() - wanted) < 300 * mib, free()
+
+    def points(folder):
+        return [point["id"] for point in ask(f"restore-point list {folder}")["points"]]
+
+    def with_videos(count, size):
+        """A folder with one point of each day. Each point holds a video that nothing else holds."""
+        folder = ask(f"create --name Videos --limit {6 * gib}")["id"]
+        place = ask(f"show {folder}")["path"]
+        for day in range(1, count + 1):
+            on(f"2031-01-0{day}")
+            machine.succeed(as_files(f"rm -f {place}/video") + " && sync")
+            machine.succeed(as_files(f"fallocate -l {size} {place}/video"))
+            daily()
+        assert len(points(folder)) == count
+        return folder
+
     def days(folder):
         return ask(f"show {folder}")["removed"]["days"]
 
     machine.wait_for_unit("multi-user.target")
+    # On by default. Nothing in this test turns them on.
+    for timer in ["daily", "room"]:
+        machine.succeed(f"systemctl is-active anima-folders-{timer}.timer")
     machine.succeed("mkfs.btrfs -f /dev/vdb")
     start()
 
     machine.succeed("findmnt -n -o OPTIONS /persist/folders | grep nosuid | grep nodev")
 
     gib = 1 << 30
+    mib = 1 << 20
     films = ask(f"create --name Films --limit {gib}")["id"]
     path = ask(f"show {films}")["path"]
     machine.succeed(f"test $(stat -c %a:%u:%g {path}) = 2770:60600:60600")
@@ -196,6 +234,9 @@ pkgs.testers.runNixOSTest {
         machine.succeed("flock /run/anima-os/maintenance.lock sleep 10 >/dev/null 2>&1 & sleep 1")
         request("list-files", id=browse, path="Season 1")
         request("make-directory", "busy", id=browse, path="Season 2")
+        # The reason of a missed day is written also then.
+        request("note-missed", id=browse, code="busy")
+        assert ask(f"show {browse}")["daily"]["missed"]["code"] == "busy"
         machine.succeed("flock /run/anima-os/maintenance.lock true")
 
     @part("a person erases a file, a link and a tree, and nothing outside")
@@ -365,7 +406,7 @@ pkgs.testers.runNixOSTest {
         assert ask(f"show {aside}")["removed"]["lastDay"] is None
         assert ask(f"restore-point list {watched}")["points"] == []
         synchronize()
-        machine.wait_until_succeeds("systemctl show -p ActiveState anima-folders-daily.service | grep inactive", timeout=60)
+        machine.wait_until_succeeds("systemctl show -p ActiveState anima-folders-daily.service | grep inactive", timeout=90)
         assert ask(f"restore-point list {watched}")["points"][0]["kind"] == "daily"
         assert days(aside) == 0
 
@@ -387,7 +428,97 @@ pkgs.testers.runNixOSTest {
         machine.succeed("flock /run/anima-os/maintenance.lock sleep 20 >/dev/null 2>&1 & sleep 1")
         machine.succeed("systemctl start anima-folders-daily.service")
         assert days(aside) == 2
-        machine.fail("systemctl is-enabled anima-folders-daily.timer")
+
+    @part("the daily work of a folder waits for a backup and for a copy into it")
+    def waits_for_a_copy():
+        fresh("2031-01-01")
+        busy = ask(f"create --name Busy --limit {gib}")["id"]
+        place = ask(f"show {busy}")["path"]
+        copy = "0199b1c2-9f40-7d11-a2b3-1c2d3e4f5a6d"
+        ask(f"restore-point add {busy} --temporary {copy}")
+        request("daily", "copying", id=busy)
+        ask(f"restore-point remove {busy} {copy} --confirm Busy")
+        machine.succeed(as_files(f"mkdir {place}/.anima-bring-1"))
+        machine.succeed("systemd-run --unit=anima-bring-over@test.service sleep 600")
+        request("daily", "copying", id=busy)
+        assert points(busy) == []
+        # A copy that was interrupted leaves its files, and nothing runs.
+        machine.succeed("systemctl stop anima-bring-over@test.service")
+        request("daily", id=busy)
+        assert len(points(busy)) == 1
+
+    @part("a nearly full drive loses its oldest daily points and nothing else")
+    def makes_room():
+        fresh("2031-01-01")
+        folder = with_videos(5, 2 * gib)
+        before = points(folder)
+        # The same video as the newest point.
+        mine = ask(f"restore-point add {folder}")["id"]
+        leave(6 * gib)
+        machine.succeed("systemctl start anima-folders-room.service")
+        assert points(folder) == [*before, mine], "the part of the server is still free"
+        leave(3 * gib + 512 * mib)
+        machine.succeed("systemctl start anima-folders-room.service")
+        # The run ends only when the drive gave the space back.
+        assert free() >= 6 * gib + 256 * mib, free()
+        assert points(folder) == [*before[2:], mine], "two videos were enough"
+        told = ask(f"show {folder}")["daily"]
+        assert told["removedForSpace"] == 2 and told["removedForSpaceAt"], told
+        assert ask("list")["room"]["state"] == "enough"
+        assert ask("check")["differences"] == []
+
+    @part("a drive full of other files keeps its points and says why")
+    def keeps_points():
+        fresh("2031-01-01")
+        small = ask(f"create --name Small --limit {gib}")["id"]
+        place = ask(f"show {small}")["path"]
+        for day in range(1, 7):
+            on(f"2031-01-0{day}")
+            machine.succeed(as_files(f"echo {day} > {place}/file"))
+            daily()
+        before = points(small)
+        empty = ask(f"create --name Empty --limit {gib}")["id"]
+        leave(3 * gib + 512 * mib)
+        for _ in range(2):
+            machine.succeed("systemctl start anima-folders-room.service")
+            assert ask("list")["room"]["state"] == "other_files", ask("list")["room"]
+            assert points(small) == before[3:], "three points show that more do not help"
+
+        # The new day takes the place of the oldest point, and a folder with no point gets none.
+        on("2031-01-07")
+        machine.execute("systemctl reset-failed anima-folders-daily.service")
+        machine.succeed("systemctl start --no-block anima-folders-daily.service")
+        machine.wait_until_succeeds(f"anima-os-folders show {empty} | grep no_space", timeout=180)
+        now = points(small)
+        assert now[:2] == before[4:] and len(now) == 3, now
+        assert points(empty) == []
+
+        machine.succeed("systemctl stop anima-folders-daily.service")
+        machine.succeed("rm /persist/other-files && sync && sync")
+        daily()
+        assert len(points(empty)) == 1 and ask(f"show {empty}")["daily"]["missed"] is None
+        assert ask("list")["room"]["state"] == "enough"
+
+    @part("a power loss while the server makes room")
+    def loses_power_while_it_makes_room():
+        fresh("2031-01-01")
+        folder = with_videos(7, gib)
+        before = points(folder)
+        for wait in ["0.3", "1.5"]:
+            leave(4 * gib)
+            machine.succeed("systemctl start --no-block anima-folders-room.service")
+            machine.succeed(f"sleep {wait}")
+            machine.crash()
+            machine.start()
+            start("/dev/vdc")
+            on("2031-01-07")
+            machine.succeed("systemctl start anima-folders-room.service")
+            left = points(folder)
+            assert left and left == before[-len(left):], left
+            assert free() >= 6 * gib + 256 * mib, free()
+            told = ask(f"show {folder}")["daily"]
+            assert told["removedForSpace"] == len(before) - len(left), told
+            assert ask("check")["differences"] == []
 
     assert not failed, "These parts failed:\n" + "\n".join(f"{name}: {why}" for name, why in failed.items())
   '';

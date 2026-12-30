@@ -50,7 +50,32 @@ pub fn lost(points: &[Point], now: u64) -> impl Iterator<Item = Uuid> {
     points.iter().filter(old).map(|point| point.id)
 }
 
-fn daily(points: &[Point]) -> impl Iterator<Item = (Uuid, u64)> {
+/// The daily points that may go when space is low. The newest point of the folder stays, whoever
+/// made it. The order of the record tells which one that is, because a date can be wrong.
+pub fn removable(points: &[Point]) -> impl Iterator<Item = (Uuid, u64)> {
+    let newest = newest(points).map(|point| point.id);
+    daily(points).filter(move |(id, _)| Some(*id) != newest)
+}
+
+/// The newest point that a person can restore from.
+pub fn newest(points: &[Point]) -> Option<&Point> {
+    let mut latest = points.iter().rev();
+    latest.find(|point| point.kind != PointKind::Temporary)
+}
+
+/// Whether a backup reads the folder now. After a day its point only waits for `lost`.
+pub fn is_copied(points: &[Point], now: u64) -> bool {
+    let mut copies = points
+        .iter()
+        .filter(|point| point.kind == PointKind::Temporary);
+    copies.any(|point| {
+        point
+            .created_at
+            .is_some_and(|made| now.abs_diff(made) < DAY)
+    })
+}
+
+pub fn daily(points: &[Point]) -> impl Iterator<Item = (Uuid, u64)> {
     let daily = points.iter().filter(|point| point.kind == PointKind::Daily);
     daily.filter_map(|point| Some((point.id, point.created_at?)))
 }

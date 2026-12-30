@@ -41,12 +41,32 @@ pub struct State {
     /// Deletes that a power loss undoes: the volume and where its files wait.
     uncommitted: RefCell<Vec<(PathBuf, PathBuf)>>,
     trash: tempfile::TempDir,
+    /// What one volume holds, in place of `used`.
+    pub holds: RefCell<HashMap<PathBuf, u64>>,
+    /// What only this volume holds. The drive gets it back after the delete.
+    pub alone: RefCell<HashMap<PathBuf, u64>>,
+    /// Whether the counts tell what only one volume holds.
+    pub counts_alone: Cell<bool>,
+    /// So many looks still find a deleted volume.
+    pub slow: Cell<u32>,
+    clearing: RefCell<Vec<Clearing>>,
+    /// Given back, and counted as free after the next commit.
+    given_back: Cell<u64>,
+    /// Deleted volumes of other programs.
+    pub others: RefCell<Vec<u64>>,
+    pub brings_over: Cell<bool>,
     /// A name that comes after each look at its directory.
     pub late: Cell<&'static str>,
     /// No volume can be deleted.
     pub keeps: Cell<bool>,
     /// The step that fails.
     pub fails: Cell<&'static str>,
+}
+
+struct Clearing {
+    volume: u64,
+    bytes: u64,
+    looks: u32,
 }
 
 impl std::ops::Deref for Trial {
@@ -70,6 +90,14 @@ impl Trial {
             locked: RefCell::default(),
             uncommitted: RefCell::default(),
             trash: tempfile::tempdir().unwrap(),
+            holds: RefCell::default(),
+            alone: RefCell::default(),
+            counts_alone: Cell::new(true),
+            slow: Cell::new(0),
+            clearing: RefCell::default(),
+            given_back: Cell::new(0),
+            others: RefCell::default(),
+            brings_over: Cell::new(false),
             late: Cell::new(""),
             keeps: Cell::new(false),
             fails: Cell::new(""),
@@ -89,6 +117,8 @@ impl Trial {
     }
 
     pub fn power_loss(&self) {
+        self.clearing.take();
+        self.given_back.take();
         for (volume, kept) in self.uncommitted.take() {
             fs::create_dir_all(volume.parent().unwrap()).unwrap();
             fs::rename(kept, volume).unwrap();
@@ -161,6 +191,11 @@ impl Volumes for Trial {
         }
         let mut uncommitted = self.uncommitted.borrow_mut();
         let kept = self.trash.path().join(uuid::Uuid::now_v7().to_string());
+        self.clearing.borrow_mut().push(Clearing {
+            volume: fs::metadata(volume)?.ino(),
+            bytes: self.alone.borrow().get(volume).copied().unwrap_or(0),
+            looks: self.slow.get(),
+        });
         fs::rename(volume, &kept)?;
         uncommitted.push((volume.into(), kept));
         Ok(())
@@ -216,6 +251,7 @@ impl Volumes for Trial {
     fn commit(&self) -> Result<()> {
         self.step("commit")?;
         self.uncommitted.take();
+        self.free.set(self.free.get() + self.given_back.take());
         Ok(())
     }
 
@@ -225,8 +261,37 @@ impl Volumes for Trial {
         Ok(())
     }
 
-    fn used(&self, _volume: &Path) -> Option<u64> {
-        self.used.get()
+    fn used(&self, volume: &Path) -> Option<u64> {
+        let holds = self.holds.borrow().get(volume).copied();
+        holds.or(self.used.get())
+    }
+
+    fn alone(&self, volume: &Path) -> Option<u64> {
+        let alone = self.alone.borrow().get(volume).copied();
+        self.counts_alone.get().then(|| alone.unwrap_or(0))
+    }
+
+    fn number(&self, volume: &Path) -> Result<u64> {
+        Ok(fs::metadata(volume)?.ino())
+    }
+
+    fn clearing(&self) -> Result<Vec<u64>> {
+        self.step("clearing")?;
+        let mut clearing = self.clearing.borrow_mut();
+        clearing.retain_mut(|gone| {
+            if gone.looks == 0 {
+                self.given_back.set(self.given_back.get() + gone.bytes);
+                return false;
+            }
+            gone.looks -= 1;
+            true
+        });
+        let ours = clearing.iter().map(|gone| gone.volume);
+        Ok(ours.chain(self.others.borrow().iter().copied()).collect())
+    }
+
+    fn brings_over(&self) -> Result<bool> {
+        Ok(self.brings_over.get())
     }
 
     fn counts_right(&self) -> Result<bool> {

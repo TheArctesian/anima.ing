@@ -7,6 +7,7 @@ mod erase;
 mod files;
 mod nested;
 mod points;
+mod room;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -17,7 +18,8 @@ pub use files::Shown;
 use crate::{
     Error, Result,
     budget::ERASE_TIME,
-    record::{Folder, Record, Removed, Right, Who},
+    record::{Folder, Record, Removed, Right, Who, notes::Notes},
+    reserve::Space,
     volumes::Volumes,
 };
 use nested::NESTED;
@@ -30,12 +32,16 @@ use std::{
 use uuid::Uuid;
 
 const MINIMUM_LIMIT: u64 = 1 << 30;
+/// Beside the record.
+const NOTES: &str = "daily.json";
 const FULL: &str = "The drive has too little free space above the part that the server keeps.";
 
 pub struct Folders<V> {
     root: PathBuf,
     record_path: PathBuf,
     record: Record,
+    notes: Notes,
+    notes_path: PathBuf,
     volumes: V,
     /// For one request.
     erase_time: Duration,
@@ -78,10 +84,13 @@ enum Origin<'a> {
 
 impl<V: Volumes> Folders<V> {
     pub fn open(root: &Path, record_path: &Path, volumes: V) -> Result<Self> {
+        let notes_path = record_path.with_file_name(NOTES);
         Ok(Self {
             root: root.into(),
             record_path: record_path.into(),
             record: Record::load(record_path)?,
+            notes: Notes::load(&notes_path),
+            notes_path,
             volumes,
             erase_time: ERASE_TIME,
         })
@@ -89,6 +98,14 @@ impl<V: Volumes> Folders<V> {
 
     pub fn record(&self) -> &Record {
         &self.record
+    }
+
+    pub fn notes(&self) -> &Notes {
+        &self.notes
+    }
+
+    pub fn space(&self) -> Result<Space> {
+        self.volumes.space()
     }
 
     pub fn files(&self, id: Uuid) -> PathBuf {

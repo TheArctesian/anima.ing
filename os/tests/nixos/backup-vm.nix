@@ -19,6 +19,8 @@ let
     networking.hostName = lib.mkForce "attic";
     # The test makes the drive of the system first and starts each run itself.
     systemd.services.anima-folders-broker.wantedBy = lib.mkForce [ ];
+    # The daily run at night would start the broker while a part keeps it stopped.
+    services.anima-folders.dailyRestorePoints = false;
     systemd.services.anima-backup-recover.wantedBy = lib.mkForce [ ];
     systemd.timers.anima-backup.enable = false;
     systemd.timers.anima-backup-test.enable = false;

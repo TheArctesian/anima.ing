@@ -1,4 +1,4 @@
-use super::{DAY, made_today, outdated};
+use super::{DAY, is_copied, made_today, newest, outdated, removable};
 use crate::record::{Point, PointKind};
 use uuid::Uuid;
 
@@ -39,6 +39,37 @@ fn a_point_that_a_person_made_is_never_outdated() {
 fn a_long_pause_removes_nothing() {
     let points = [point(0, PointKind::Daily), point(400, PointKind::Daily)];
     assert_eq!(outdated(&points), [] as [Uuid; 0]);
+}
+
+#[test]
+fn only_daily_points_may_go_and_never_the_newest_point() {
+    let points = |kinds: &[PointKind]| -> Vec<_> {
+        let kinds = kinds.iter().enumerate();
+        kinds.map(|(day, kind)| point(day as u64, *kind)).collect()
+    };
+    let gone = |points: &[Point]| -> Vec<_> {
+        let day = |(_, created_at)| (created_at - MONDAY) / DAY;
+        removable(points).map(day).collect()
+    };
+    let (daily, manual, copy) = (PointKind::Daily, PointKind::Manual, PointKind::Temporary);
+    assert_eq!(gone(&points(&[daily, manual, daily, daily, copy])), [0, 2]);
+    assert_eq!(gone(&points(&[daily, manual])), [0]);
+    assert_eq!(gone(&points(&[copy, daily, copy])), [] as [u64; 0]);
+
+    // The point of a wrong date in the future is not the newest one.
+    let mut wrong = points(&[daily, daily, daily]);
+    wrong[1].created_at = Some(MONDAY + 9000 * DAY);
+    assert_eq!(gone(&wrong), [0, 9000]);
+    assert_eq!(newest(&wrong), wrong.last());
+}
+
+#[test]
+fn a_backup_uses_its_folder_for_one_day_at_most() {
+    let copy = [point(3, PointKind::Temporary)];
+    let at = |day| MONDAY + day * DAY;
+    assert!(is_copied(&copy, at(3)) && is_copied(&copy, at(4) - 1));
+    assert!(!is_copied(&copy, at(4)));
+    assert!(!is_copied(&[point(3, PointKind::Daily)], at(3)));
 }
 
 #[test]

@@ -52,17 +52,6 @@ fn a_day_makes_one_point_and_keeps_nine() {
 }
 
 #[test]
-fn a_nearly_full_drive_gets_no_new_point_and_loses_none() {
-    let mut server = Server::new();
-    let id = server.films();
-    server.folders.daily(id, TODAY).unwrap();
-    server.drive.free.set(20 * GIB);
-    let answer = server.folders.daily(id, TODAY + DAY);
-    assert!(matches!(answer, Err(Error::NoSpace(_))));
-    assert_eq!(server.folders.record().folder(id).unwrap().points.len(), 1);
-}
-
-#[test]
 fn a_failed_point_is_not_in_the_record() {
     let mut server = Server::new();
     let id = server.films();
@@ -252,7 +241,9 @@ fn a_person_never_meets_the_point_of_a_copy() {
     assert_eq!(shown["points"].as_array().unwrap().len(), 20);
     let restored = server.folders.restore_point(new, "B".into(), NOW);
     assert!(matches!(restored, Err(Error::NotFound)));
-    for day in 0..=7 {
+    let during = server.folders.daily(id, TODAY);
+    assert!(matches!(during, Err(Error::Copying)));
+    for day in 1..=7 {
         server.folders.daily(id, TODAY + day * DAY).unwrap();
         assert!(server.folders.point_path(id, new.point).exists());
     }

@@ -80,7 +80,11 @@ fn act<V: Volumes>(
     if request.only_reads() {
         return answer(folders, request, None);
     }
-    let _maintenance = Admission::configuration().map_err(|_| Error::Busy)?;
+    let _maintenance = if request.only_notes() {
+        None
+    } else {
+        Some(Admission::configuration().map_err(|_| Error::Busy)?)
+    };
     let now = clock::synchronized_now();
     // The clock can take seconds to answer.
     if gave_up(caller)? {

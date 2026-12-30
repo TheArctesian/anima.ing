@@ -35,6 +35,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | --- | --- | --- | --- |
 | HT-542 | Drive health on real drives (OS3-R32) | An Anima OS computer with a SATA drive and a USB drive, and an image that holds OS3-R32 | Open |
 | HT-NEW-serverfolders | Folders and Bring over on an installed Anima OS (OS3-R36, OS3-R37) | An Anima OS computer with a screen and an image that holds OS3-R37, a USB drive with files, and an old server or a computer that shares a folder over SMB 3 with a password | Open |
+| HT-NEW-dailypoints | Daily restore points on a real hard drive (OS3-R39) | An Anima OS computer whose system drive is a hard drive, with an image that holds OS3-R39, and about 100,000 files | Open |
 | HT-544 | Home and Drives on an installed Anima OS (OS3-R35) | An Anima OS computer with a screen and an image that holds OS3-R35 | Open |
 | HT-543 | "Check this machine" on an installed Anima OS (OS3-R30) | An Anima OS computer with an image that holds OS3-R30, its owner password and a screen; one whose Docker check fails on the device page, if there is one | Open |
 | HT-539 | A piece of a workstream follows a real pull request (WK3) | A hub of this change with the GitHub App on a test repository, and `anima` signed in to it | Open |
@@ -15324,6 +15325,21 @@ What the gates do not cover: a real USB drive, a real old server and the package
 5. Start the copy, leave the page and restart the computer in the middle. Expected: the copy goes on and ends with "Done. The old copy is still there."
 6. Bring a folder over from the old server, first with a wrong password. Expected: a plain refusal; with the right password the copy ends as in step 5.
 7. Compare the drive and the old server with their state before. Expected: nothing changed on them.
+
+## HT-NEW-dailypoints — Daily restore points on a real hard drive (OS3-R39)
+
+Status: Open. Task OS3-R39 of [spare-computer-os.md](proposals/spare-computer-os.md).
+
+What the gates do not cover: a real hard drive with many files. The VM test `dailyPoints` limits a fast drive to the speed of a hard drive, with 60,000 small files.
+
+1. Make a folder and copy about 100,000 files into it. Leave the server on for eight days, and use the folder each day. Expected:
+   `sudo anima-os-folders list` shows a time of the last night in `daily.lastAt`, and `missed` is null.
+2. Run `sudo systemctl start anima-folders-daily.service` with `time` in front, and play a film from the server at the same time. Expected:
+   the film does not stop, and the run ends within 15 minutes.
+3. Run `sudo anima-os-folders check`. Expected: no `wrong-counts`.
+4. Run `sudo fallocate -l SIZE /persist/other-files`, with a size that leaves 4 GiB free, and wait 20 minutes. Expected: only the oldest
+   daily points are gone, or `room.state` says `other_files` or `no_more_points`. The newest point of each folder and each point that you
+   made are still there. Then run `sudo rm /persist/other-files`. Expected: after 20 minutes `room.state` is `enough`.
 
 ## HT-544 — Home and Drives on an installed Anima OS (OS3-R35)
 

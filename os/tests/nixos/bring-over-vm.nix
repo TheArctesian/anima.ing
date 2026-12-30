@@ -54,6 +54,8 @@ in pkgs.testers.runNixOSTest {
       ];
       # The test makes the drive of the system first.
       systemd.services.anima-folders-broker.wantedBy = lib.mkForce [ ];
+      # The daily run at night would start the broker while a part keeps it stopped.
+      services.anima-folders.dailyRestorePoints = false;
       systemd.services.anima-bring-over-recover.wantedBy = lib.mkForce [ ];
       systemd.services.anima-workspace-storage = {
         serviceConfig = { Type = "oneshot"; RemainAfterExit = true; };

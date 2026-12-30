@@ -3,6 +3,8 @@ use crate::{
     Error, FILES_ID, Request, Result,
     folders::{By, Folders, PointOf, Shown},
     record::{Folder, PointKind},
+    reserve::Space,
+    retention,
     volumes::Volumes,
 };
 use serde_json::{Value, json};
@@ -46,9 +48,21 @@ fn read<V: Volumes>(folders: &Folders<V>, request: &Request) -> Result<Value> {
         _ => {
             let all = folders.record().folders.iter();
             let all: Vec<_> = all.map(|folder| view(folders, folder)).collect();
-            Ok(json!({ "folders": all }))
+            Ok(json!({ "folders": all, "room": room(folders) }))
         }
     }
+}
+
+/// The free space of the drive that all folders share, and what the server did about it.
+fn room<V: Volumes>(folders: &Folders<V>) -> Value {
+    let (room, space) = (&folders.notes().room, folders.space().ok());
+    json!({
+        "state": room.state,
+        "since": room.since,
+        "freeBytes": space.map(|space| space.free),
+        "lowBelowBytes": space.map(Space::reserve),
+        "enoughAboveBytes": space.map(Space::goal),
+    })
 }
 
 fn change<V: Volumes>(
@@ -91,6 +105,11 @@ fn change<V: Volumes>(
             .ok_or(Error::Clock)
             .and_then(|now| folders.daily(id, now))
             .map(done),
+        Request::MakeRoom {} => now
+            .ok_or(Error::Clock)
+            .and_then(|now| folders.make_room(now))
+            .map(|step| json!({ "step": step })),
+        Request::NoteMissed { id, code } => folders.note_missed(id, code, now).map(done),
         Request::MakeDirectory { id, path } => folders.make_directory(id, &path).map(done),
         Request::MoveFile { id, from, to } => folders.move_file(id, &from, &to).map(done),
         Request::RemoveFile {
@@ -122,6 +141,9 @@ fn view<V: Volumes>(folders: &Folders<V>, folder: &Folder) -> Value {
             "eraseBegan": removed.erase_began,
         })
     });
+    let days = folders.notes().days(folder.id);
+    // In the order of the record, because a date can be wrong.
+    let last_daily = retention::daily(&folder.points).last();
     json!({
         "id": folder.id,
         "name": folder.name,
@@ -134,5 +156,11 @@ fn view<V: Volumes>(folders: &Folders<V>, folder: &Folder) -> Value {
         "access": folder.access,
         "points": folder.kept_points().count(),
         "lastPointAt": folder.kept_points().last().and_then(|point| point.created_at),
+        "daily": {
+            "lastAt": last_daily.map(|(_, created_at)| created_at),
+            "missed": days.missed,
+            "removedForSpace": days.removed_for_space,
+            "removedForSpaceAt": days.removed_for_space_at,
+        },
     })
 }

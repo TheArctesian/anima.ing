@@ -84,9 +84,36 @@ impl Volumes for Btrfs<'_> {
     }
 
     fn used(&self, volume: &Path) -> Option<u64> {
-        let words = ["--format", "json", "qgroup", "show", "-f"];
-        let output = run("btrfs", words.map(OsStr::new).iter().copied(), volume).ok()?;
-        referenced(&output)
+        count(volume, "referenced")
+    }
+
+    fn alone(&self, volume: &Path) -> Option<u64> {
+        count(volume, "exclusive")
+    }
+
+    fn number(&self, volume: &Path) -> Result<u64> {
+        let words = ["inspect-internal", "rootid"];
+        let output = run("btrfs", words.map(OsStr::new).iter().copied(), volume)?;
+        succeeded(&output, "inspect-internal rootid")?;
+        let shown = String::from_utf8_lossy(&output.stdout);
+        let number = shown.trim().parse();
+        number.map_err(|_| Error::Storage("inspect-internal rootid"))
+    }
+
+    fn clearing(&self) -> Result<Vec<u64>> {
+        let words = ["subvolume", "list", "-d"];
+        let output = run("btrfs", words.map(OsStr::new).iter().copied(), self.root)?;
+        succeeded(&output, "subvolume list")?;
+        numbers(&output.stdout).ok_or(Error::Storage("subvolume list"))
+    }
+
+    fn brings_over(&self) -> Result<bool> {
+        let words = ["is-active"].map(OsStr::new);
+        let units = Path::new("anima-bring-over@*.service");
+        // It fails when no copy runs.
+        Ok(says_active(
+            &run("systemctl", words.into_iter(), units)?.stdout,
+        ))
     }
 
     fn counts_right(&self) -> Result<bool> {
@@ -165,7 +192,27 @@ fn inconsistent(output: &Output) -> bool {
     String::from_utf8_lossy(&output.stderr).contains("inconsistent")
 }
 
-fn referenced(output: &Output) -> Option<u64> {
+/// Each line is `ID 300 gen 7 top level 0 path DELETED`.
+fn numbers(shown: &[u8]) -> Option<Vec<u64>> {
+    let shown = String::from_utf8_lossy(shown);
+    let number = |line: &str| line.strip_prefix("ID ")?.split(' ').next()?.parse().ok();
+    shown.lines().map(number).collect()
+}
+
+/// One word for each unit that is loaded.
+fn says_active(shown: &[u8]) -> bool {
+    let shown = String::from_utf8_lossy(shown);
+    let mut words = shown.lines();
+    words.any(|word| ["active", "activating", "reloading", "deactivating"].contains(&word))
+}
+
+fn count(volume: &Path, column: &str) -> Option<u64> {
+    let words = ["--format", "json", "qgroup", "show", "-f"];
+    let output = run("btrfs", words.map(OsStr::new).iter().copied(), volume).ok()?;
+    counted(&output, column)
+}
+
+fn counted(output: &Output, column: &str) -> Option<u64> {
     if inconsistent(output) || !output.status.success() {
         return None;
     }
@@ -176,35 +223,51 @@ fn referenced(output: &Output) -> Option<u64> {
         let id = group["qgroupid"].as_str();
         id.is_some_and(|id| id.starts_with("0/"))
     })?;
-    own["referenced"].as_u64()
+    own[column].as_u64()
 }
 
 #[cfg(test)]
 mod tests {
-    use super::referenced;
+    use super::{counted, numbers, says_active};
     use std::{
         os::unix::process::ExitStatusExt as _,
         process::{ExitStatus, Output},
     };
 
-    fn read(code: i32, warning: &str) -> Option<u64> {
-        let table = r#"{"qgroup-show":[{"qgroupid":"1/0","referenced":9},
-            {"qgroupid":"0/300","path":"folders/a/data","referenced":4096,"max_referenced":"none"}]}"#;
-        referenced(&Output {
+    fn read(code: i32, warning: &str) -> [Option<u64>; 2] {
+        let table = r#"{"qgroup-show":[{"qgroupid":"1/0","referenced":9,"exclusive":9},
+            {"qgroupid":"0/300","path":"folders/a/data","referenced":4096,"exclusive":512,"max_referenced":"none"}]}"#;
+        let output = Output {
             status: ExitStatus::from_raw(code),
             stdout: table.into(),
             stderr: warning.into(),
-        })
+        };
+        ["referenced", "exclusive"].map(|column| counted(&output, column))
     }
 
     #[test]
     fn the_count_of_the_subvolume_is_read() {
-        assert_eq!(read(0, ""), Some(4096));
+        assert_eq!(read(0, ""), [Some(4096), Some(512)]);
     }
 
     #[test]
     fn an_unreliable_count_is_unknown() {
-        assert_eq!(read(256, ""), None);
-        assert_eq!(read(0, "WARNING: qgroup data inconsistent"), None);
+        assert_eq!(read(256, ""), [None; 2]);
+        assert_eq!(read(0, "WARNING: qgroup data inconsistent"), [None; 2]);
+    }
+
+    #[test]
+    fn the_deleted_volumes_are_read_by_number() {
+        let shown =
+            "ID 300 gen 7 top level 0 path DELETED\nID 1301 gen 9 top level 0 path DELETED\n";
+        assert_eq!(numbers(shown.as_bytes()), Some(vec![300, 1301]));
+        assert_eq!(numbers(b""), Some(vec![]));
+        assert_eq!(numbers(b"something new\n"), None);
+    }
+
+    #[test]
+    fn only_a_unit_that_runs_is_a_copy() {
+        assert!(says_active(b"inactive\nactivating\n") && says_active(b"active\n"));
+        assert!(!says_active(b"inactive\nfailed\n") && !says_active(b""));
     }
 }
