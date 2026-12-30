@@ -67,9 +67,20 @@
 
 - Compared: `7954b36aff83af8aedb52bd7c6130653248f16fe` (2026-12-28, DS-11). Rechecked project cards after the accessibility change in WebKit at 1280, 390 and doubled 320 px. The project link stays on a readable line, followed by its repository. At the narrowest width the status and caption wrap before reaching the right edge. Checked separate scrolled captures of the chart and repository area. No changes to the workspace rail or history view.
 - Compared: `74c2b8e483bb2f5621077b7ae8fc6c53cc73f150` (2026-12-28, IT-3), by source, after a merge of the running batch of `dev`. The files that changed after the line above are those of this branch, compared in its own lines above. The batch changed none of them, and the screens that it changed have their own lines.
+- Compared: `58b21da20a4f181d4db4e35da46fe57e71c99d36` (2026-12-29, OS3-R30, AOS-048), by source. The new card "Machine check" is only on the Overview of a device with Anima OS, inside "Device details". This mockup draws no such device and no such card, so it stays the same.
 
 - Compared: `65305319bce8f4bef10c9ef6a3bc7382d5170584` (2026-12-29, HM-T70), by source. The change is in the dialog that opens after "Enroll another device": a choice between the app and the command line, drawn in [computer-install](../computer-install/index.html). This mockup does not draw that dialog, and the page around it is the same.
 
 - Compared: `803236e41512ae91d04ee955816a45801fc6d330` (2026-12-29, H229). The Work heading receives focus after following Review device work settings. Its outline is visible in Firefox, Chromium and WebKit. The two switches stay above the phone navigation bar.
 
 - Compared: `ed48f0e45ee0dbe9f7555bb40ea3f7bcc8720fe2` (2026-12-30, HM-T70), by source, after a merge of `dev`. The layout files that differ from `dev` are those of this branch, compared in its own line above. The changes of `dev` have their own lines.
+
+- Compared: `f61a1cf8c4b551e3bd7d862c5de7cb0e5a8e2617` (2026-12-29, OS3-R30, AOS-048), by source, after a merge of `dev`. The layout files that changed after the line above are those of this branch, compared in its own lines above: the card "Machine check" of a device with Anima OS. It is after the Work card in "Device details", in one column and in two, so its late answer does not move the Work heading that `dev` now brings into view. This mockup does not draw the card. No new picture was made.
+
+- Compared: `7df1cab4e8e9eec6bfb10187f6e1ebe9e1db1f1e` (2026-12-29, HMD-073). Checked the CPU and Memory grouping in the device workspace. The CPU note now reads as separate words. Processor details and the chart series are unchanged.
+
+- Compared: `575004704f72c2856f5612b2081c2ec874e6a7f4` (2026-12-29, HMD-046). Compared the hosted resource grouping by source and checked the synthetic hub. At 320 px with double text, CPU and Memory stack in the same order. The hub has no remote actions.
+
+- Compared: `0decf726ebffb5338583aedc170e7f68e909d255` (2026-12-29, HMD-046). Checked hosted hub readings with current device actions. CPU and Memory retain their order as the time range wraps at 320 px with double text. No remote action appears on the hosted hub.
+
+- Compared: `e6909f8b76c88acd41fe215ec051cf38c9806918` (2026-12-30, OS3-R30, AOS-048), by source, after a merge of `dev`. The layout files that changed after the line above are those of the card "Machine check", compared in its own line above. `dev` changed the wrapping, the note and the focus of the readings inside the Metrics card; the two cards share no file, and neither changes the other. No new picture was made.

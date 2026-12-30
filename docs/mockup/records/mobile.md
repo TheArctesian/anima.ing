@@ -298,6 +298,7 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `4701537f54b852f74dd7479c424893146cbc67a6` (2026-12-29, DS-14). Reviewed Code at doubled text in WebKit. On the 402 px phone the warning stays below Thread during a failed read and below the restored title after retry. The reopened keyboard leaves the final draft line and Send visible. On the 320 by 568 Android layout the last reply line remains visible above Explain changes. Repeated the simulated delayed scroll reset and deliberate wheel scroll six times per engine in Chromium, WebKit and Firefox.
 
 - Compared: `c4aebfadfcfba0e541536f29e29c12cf65421180` (2026-12-29, MOB-010). Rechecked the missing thread, its retry, the last draft line after reopening and the short phone transcript in WebKit after guarding layout observation. At double text the 402 px warning stays readable and Send stays inside the viewport. The 320 px reply still ends above the draft. The earlier iOS 27 simulator run at `4701537f54` used scripted focus and wheel input.
+- Compared: `58b21da20a4f181d4db4e35da46fe57e71c99d36` (2026-12-29, OS3-R30, AOS-048), by source. The new card "Machine check" is only on the Overview of a device with Anima OS, inside "Device details". This mockup draws no such device and no such card, so it stays the same.
 
 - Compared: `e7bdced0f064d8fc98a3be32558e8f941ce6c354` (2026-12-29, MOB-010). Compared Missing thread at double text in Chromium, Firefox and WebKit. At 402 px the retry label matches the notice and sits above navigation. At 320 by 568 the last action starts below the fold. Scrolling the thread reveals the entire button above both rows of navigation. Tapping it brings back the conversation and keeps one draft warning.
 
@@ -307,6 +308,8 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `65305319bce8f4bef10c9ef6a3bc7382d5170584` (2026-12-29, HM-T70), by source. The sheet "Add device" that this mockup draws has the same buttons in the same order. The change is in the sheet that opens after "Create an invite": a choice between the app and the command line, drawn in [computer-install](../computer-install/index.html).
 
+- Compared: `2b2a799c79f58731c4062143ac00fe7d708ead68` (2026-12-29, OS3-R30), by source, after a merge of `dev`. The two layout files of the device page that changed after the line above are those of this branch, compared in its own line above: the card "Machine check", which this mockup does not draw. The screens of the lines above are unchanged by it.
+
 - Compared: `4d3b9c6f81c540a2e6dd9024b973438355de7099` (2026-12-29, MOB-010). Compared Connection recovery after a live interruption with draft storage unavailable. At 402 × 874 and double text in Chromium, Firefox and WebKit, the entire warning, Reconnect, final draft line and Send fit above the simulated keyboard. The header scrolls away. Closing and reopening preserves the draft and returns the caret to its end.
 
 - Compared: `803236e41512ae91d04ee955816a45801fc6d330` (2026-12-29, H229). Compared the scrollable Overview and lower navigation with Frame 5 at 390 px in dark. Tapping the Hosting link reveals Work with an intact outline. Wrapped guidance and both switches clear navigation. The mockup does not depict the Work card.
@@ -314,3 +317,21 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `9b09af88f52b0ba52320bb02701452d3a350f123` (2026-12-29, H229). Compared the Work handoff with the interrupted conversation at double text. Work stays clear of navigation. At 320 px scrolling reveals Reconnect and the complete composer with the last draft line visible. At 402 px the full draft remains visible. Recovery leaves both composers accessible.
 
 - Compared: `ed48f0e45ee0dbe9f7555bb40ea3f7bcc8720fe2` (2026-12-30, HM-T70), by source, after a merge of `dev`. The layout files that differ from `dev` are those of this branch, compared in its own line above. The changes of `dev` have their own lines.
+
+- Compared: `f61a1cf8c4b551e3bd7d862c5de7cb0e5a8e2617` (2026-12-29, OS3-R30, AOS-048), by source, after a merge of `dev`. The layout files that changed after the line above are those of this branch, compared in its own lines above: the card "Machine check" of a device with Anima OS. It is after the Work card in "Device details", in one column and in two, so its late answer does not move the Work heading that `dev` now brings into view. This mockup does not draw the card. No new picture was made.
+
+- Compared: `217b1dfc9866758ba2391a02cbc4cfeb9628c1cf` (2026-12-29, MOB-010). Compared section 6 with missing-thread recovery. At 320 px and double text the input stacks above the actions. The draft and attachment persist through retry and Send has a complete focus ring above navigation in Chromium, Firefox and WebKit. The lower composer border clips and Retry can require scrolling. The 402 px case covers the empty composer.
+
+- Compared: `b2f236f608f8c321c771ad21dd462500c28dd74b` (2026-12-30, OS3-R30, OS3-R35, MOB-010), by source, after a merge of `dev`. The layout files that changed after the two lines above are those that these lines compared: the card "Machine check" of a device and the focus of Send in the message box of a conversation. They are on different screens, and neither screen uses a file of the other. No new picture was made.
+
+- Compared: `7df1cab4e8e9eec6bfb10187f6e1ebe9e1db1f1e` (2026-12-29, HMD-073). Checked the hosted hub at 390 px in all three engines. CPU and its note are separated, and stale capabilities still show no launch actions. At 320 px with enlarged text the readings are outside the initial viewport.
+
+- Compared: `575004704f72c2856f5612b2081c2ec874e6a7f4` (2026-12-29, HMD-046). Compared bottom navigation with Chromium, WebKit and Firefox at 320 px with doubled text. Keyboard focus on CPU clears the bar. The next reading can be below the fold. Native and landscape checks remain open.
+
+- Compared: `0decf726ebffb5338583aedc170e7f68e909d255` (2026-12-29, HMD-046). Compared 39 captures with the earlier phone and location studies. At 320 px and doubled text the CPU outline clears navigation. Location revocation and VNC actions keep their positions. Some charts are still fading at capture time. Native device checks remain open.
+
+- Compared: `217b1dfc9866758ba2391a02cbc4cfeb9628c1cf` (2026-12-29, MOB-010). Compared section 6 with missing-thread recovery. At 320 px and double text the input stacks above the actions. The draft and attachment persist through retry and Send has a complete focus ring above navigation in Chromium, Firefox and WebKit. The lower composer border clips and Retry can require scrolling. The 402 px case covers the empty composer.
+
+- Compared: `ffb665f801f6d27b6be01e6c0572accadc0013d6` (2026-12-29, HMD-046 and MOB-010). Rechecked hosted hub readings and the missing-thread composer together. All 39 captures in Chromium, Firefox and WebKit match the reviewed isolated renders. At 320 px with double text the CPU outline clears the bottom navigation with about a pixel to spare in WebKit. The draft and warning survive retry. Scroll to reach Send with the full outline. The 390 px overview shows the chart and readings. The 402 px empty composer does not demonstrate focused Send.
+
+- Compared: `e6909f8b76c88acd41fe215ec051cf38c9806918` (2026-12-30, OS3-R30, AOS-048), by source, after a merge of `dev`. The layout files that changed after the line above are those of the card "Machine check", compared in its own line above. `dev` changed the wrapping, the note and the focus of the readings inside the Metrics card; the two cards share no file, and neither changes the other. No new picture was made.

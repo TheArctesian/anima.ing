@@ -179,12 +179,12 @@ async fn websocket(proxy: &Arc<Proxy<SwapHub>>) -> (DuplexStream, JoinHandle<()>
 #[tokio::test]
 async fn h183_a_websocket_stays_on_the_replaced_machine_while_the_entry_is_unchanged() {
     let proxy = proxy(SwapHub::new(Shown::Name(Reach::Public)));
-    assert_eq!(proxy.refresh().await.unwrap().0, 1);
+    assert_eq!(proxy.refresh().await.unwrap().serving, 1);
     let (mut open, serving) = websocket(&proxy).await;
     assert_eq!(machine(&mut open).await, Some(*b"old"));
 
     proxy.hub().replace(Shown::Name(Reach::Public), *b"new");
-    assert_eq!(proxy.refresh().await.unwrap().0, 1);
+    assert_eq!(proxy.refresh().await.unwrap().serving, 1);
     let (mut fresh, _) = websocket(&proxy).await;
     assert_eq!(machine(&mut fresh).await, Some(*b"new"));
     assert_eq!(

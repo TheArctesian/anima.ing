@@ -1,5 +1,5 @@
 // A throwaway PostgreSQL 17 server that the harness starts and removes, with the fleet kept as template databases.
-import { existsSync, mkdirSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { homedir, userInfo } from "node:os";
 import { join } from "node:path";
 import { binaryDirs, findTools } from "../gates/postgres.ts";
@@ -24,6 +24,13 @@ export interface Server {
   socketDir: string;
   port: number;
   user: string;
+  /** Only for a server that asks for one; it goes to psql in the environment. */
+  password?: string;
+}
+
+/** The environment of psql for this server. */
+export function clientEnvironment(server: Server): Record<string, string | undefined> {
+  return server.password === undefined ? process.env : { ...process.env, PGPASSWORD: server.password };
 }
 
 function run(argv: string[], quiet = true): void {
@@ -66,6 +73,28 @@ export function stopServer(server: Server): void {
   run([join(server.tools, "pg_ctl"), "-D", join(server.dir, "data"), "-m", "fast", "-w", "stop"]);
 }
 
+/** A copy-on-write copy of a folder (`cp -c` on APFS, `--reflink` on Linux): made in seconds, whatever its size. */
+export function cloneFolder(source: string, copy: string): void {
+  run(["cp", ...(process.platform === "darwin" ? ["-c", "-R", "-p"] : ["--reflink=always", "-a"]), source, copy]);
+}
+
+/** The folder name of a copy-on-write copy of a cluster. */
+export function cloneCluster(name: string): string {
+  const source = join(CLUSTER_DIR, name);
+  if (isRunning(postgresTools(), source)) throw new Error(`bench: stop the cluster ${source} before it is cloned`);
+  const copy = `${name}-copy-${process.pid}`;
+  mkdirSync(join(CLUSTER_DIR, copy), { recursive: true });
+  cloneFolder(join(source, "data"), join(CLUSTER_DIR, copy, "data"));
+  return copy;
+}
+
+/** Stop the server of a cloned cluster and delete its files. */
+export function removeClone(server: Server): void {
+  if (!/-copy-\d+$/.test(server.dir)) throw new Error(`bench: ${server.dir} is not a clone`);
+  if (isRunning(server.tools, server.dir)) run([join(server.tools, "pg_ctl"), "-D", join(server.dir, "data"), "-m", "immediate", "-w", "stop"]);
+  rmSync(server.dir, { recursive: true, force: true });
+}
+
 export function databaseUrl(server: Server, database: string): string {
   return `postgres://${encodeURIComponent(server.user)}@localhost:${server.port}/${database}?host=${encodeURIComponent(server.socketDir)}`;
 }
@@ -74,8 +103,8 @@ export function databaseUrl(server: Server, database: string): string {
 export function psql(server: Server, database: string, sql: string, variables: Record<string, string | number> = {}): string {
   const vars = Object.entries(variables).flatMap(([key, value]) => ["-v", `${key}=${value}`]);
   const done = Bun.spawnSync(
-    [join(server.tools, "psql"), "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", ...vars, "-h", server.socketDir, "-p", String(server.port), "-d", database],
-    { stdin: Buffer.from(sql), stdout: "pipe", stderr: "pipe" },
+    [join(server.tools, "psql"), "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", ...vars, "-h", server.socketDir, "-p", String(server.port), "-U", server.user, "-d", database],
+    { stdin: Buffer.from(sql), stdout: "pipe", stderr: "pipe", env: clientEnvironment(server) },
   );
   if (done.exitCode !== 0) throw new Error(`bench: psql failed: ${done.stderr.toString()}`);
   return done.stdout.toString();

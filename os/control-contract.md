@@ -79,6 +79,37 @@ Retention keeps at most 256 terminal records for seven days; cleanup runs at sta
 
 The diagnostic adapter uses the controller when enabled. The service's retained history and the console's pending request have separate lifetimes. Broader contract requirements below remain future work.
 
+## Machine report: `anima-osd check` (OS3-R30)
+
+`anima-osd check` checks the machine one time and writes one JSON object. It is a command, not a socket operation: the
+socket service is unprivileged and cannot read Docker, the private link or the workspaces. The command needs root and
+refuses other accounts. The console runs it as the operation `machine-check` after the owner unlocks the session. The
+reasons stay on this machine: `anima-osd check --states` gives the identifiers and the states only, and only that part goes to the hub
+(R-986, OD-AOS23 of [the proposal](../docs/proposals/spare-computer-os.md)).
+
+```json
+{"schema":1,"checks":[{"id":"os.docker","title":"Docker","state":"problem",
+  "reason":"Docker is not running, so no application or agent runs. Restart this computer.",
+  "help":"https://www.anima.ing/support#os-docker"}]}
+```
+
+- `id` is stable. A new meaning gets a new identifier. The identifiers are `os.docker`, `os.disk`, `os.memory`, `os.network`,
+  `os.private-link`, `os.updates`, `os.workspace-image`, `os.agent-sign-in`, `os.clock` and `os.watchdog`.
+- `state` is `ok`, `problem` or `could-not-check`. A fact that the command cannot read, or an answer in a form that it does
+  not know, gives `could-not-check`. A reader must treat a state that it does not know in the same way.
+- `reason` is one line of fixed words, with counts and sizes. It never holds the output of a program, a name, an address, a
+  path of a user or a credential. The agent sign-in check reads the type and the size of a sign-in file and does not open it.
+- `help` is made from `id`. The address is the support page; its text for each identifier is not written yet.
+
+`anima-osd check --states` prints `{"schema":1,"checks":[{"id":"os.docker","state":"problem"}]}`. The root-owned socket
+`/run/anima-machine-check.sock` (`os/modules/machine-check.nix`), of the group of the daemon, runs it for each connection and takes no
+request. The daemon reads it one minute after its start and then each 10 minutes, and sends it as `machineCheck` of
+[K8](../contracts/daemon-push.md) Section 4. A new identifier goes into three lists: `check.rs` of `anima-osd`, `MachineCheckId` of
+`daemon-core`, and the titles of the hub (`fleet/machine_checks/model.rs`). Until the last two have it, the hub shows it as unknown.
+
+The command changes nothing. It asks Docker only when Docker runs, because systemd would start a stopped Docker for the
+question. Each program has a fixed path, a cleared environment, a limit on its output and at most ten seconds. The exit code is 0 when the report is complete, also when it holds a problem.
+
 ## Proposed operation extension (OS3-R2; not implemented)
 
 This section is the broader continuation design for C3/C4/C7, not an advertised version-1 capability. Only the diagnostic-job subset specified above is implemented in version 2; the remaining actions and authorization machinery below are not implemented. Review this extension before enabling mutations. Keep version 1 available during migration; add a separately negotiated version 2 only with its implementation and compatibility tests. The renderer decision is independent.
@@ -174,7 +205,9 @@ then updates that receipt with the reported result. An interrupted request
 can retain an unavailable outcome. An accepted reboot request means the
 power owner accepted dispatch. Activity reports unavailable or incomplete
 history if recording fails, while ordinary maintenance and recovery remain
-available.
+available. An action name that this version does not know stays in the
+history as "An action of another version"; versions before this rule cannot
+read a history that has such a name, for example after a rollback.
 
 The authenticated `activity` reply includes the projected records
 alongside service transitions and build receipts. Request arguments,

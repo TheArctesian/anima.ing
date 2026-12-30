@@ -591,6 +591,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "anima-os-backup"
+version = "0.1.0"
+dependencies = [
+ "anima-os-jobs",
+ "chrono",
+ "chrono-tz",
+ "getrandom 0.4.3",
+ "rustix",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "uuid",
+]
+
+[[package]]
+name = "anima-os-disks"
+version = "0.1.0"
+dependencies = [
+ "rustix",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "uuid",
+]
+
+[[package]]
 name = "anima-os-execution"
 version = "0.1.0"
 dependencies = [
@@ -612,6 +640,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "anima-os-folders"
+version = "0.1.0"
+dependencies = [
+ "anima-os-maintenance",
+ "rustix",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "uuid",
+]
+
+[[package]]
 name = "anima-os-hardware"
 version = "0.1.0"
 dependencies = [
@@ -625,6 +666,7 @@ dependencies = [
 name = "anima-os-install"
 version = "0.1.0"
 dependencies = [
+ "anima-os-disks",
  "anima-os-hardware",
  "anima-os-storage",
  "clap",
@@ -635,6 +677,18 @@ dependencies = [
  "thiserror 2.0.21",
  "uuid",
  "zeroize",
+]
+
+[[package]]
+name = "anima-os-jobs"
+version = "0.1.0"
+dependencies = [
+ "rustix",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "uuid",
 ]
 
 [[package]]
@@ -655,7 +709,9 @@ dependencies = [
 name = "anima-os-session"
 version = "0.1.0"
 dependencies = [
+ "anima-os-jobs",
  "anima-os-maintenance",
+ "chrono",
  "nix 0.31.3",
  "remote-login",
  "reqwest 0.12.28",
@@ -672,9 +728,13 @@ dependencies = [
 name = "anima-os-storage"
 version = "0.1.0"
 dependencies = [
+ "anima-os-disks",
+ "anima-os-maintenance",
+ "chrono",
  "rustix",
  "serde",
  "serde_json",
+ "sha2 0.11.1",
  "thiserror 2.0.21",
  "uuid",
 ]
@@ -1684,6 +1744,23 @@ dependencies = [
  "serde_json",
  "sha2 0.11.1",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "catalogue-runner"
+version = "0.1.0"
+dependencies = [
+ "anima-applications",
+ "catalogue",
+ "compose-rules",
+ "getrandom 0.4.3",
+ "rustix",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "uuid",
 ]
 
 [[package]]
@@ -7363,8 +7440,10 @@ version = "0.1.0"
 dependencies = [
  "anima-gateway",
  "ironrdp-acceptor 0.12.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "ironrdp-cliprdr 0.9.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "ironrdp-connector 0.12.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "ironrdp-core 0.3.1 (registry+https://github.com/rust-lang/crates.io-index)",
+ "ironrdp-graphics 0.11.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "ironrdp-pdu 0.11.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "ironrdp-svc 0.10.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "ironrdp-tokio 0.12.0 (registry+https://github.com/rust-lang/crates.io-index)",

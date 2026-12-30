@@ -3,28 +3,39 @@
 import type { Command } from "../command.ts";
 import { numberOf } from "../arguments.ts";
 import { record } from "../run-record.ts";
+import { summarise } from "../samples.ts";
 import { documentOf } from "./documents/frozen.ts";
 import { openSource, pushPoints, type Source } from "./ingest.ts";
 import { SUBSCRIPTION_DOCUMENT } from "./operations.ts";
 import { BenchError, benchContext, eachRun, settle, waitForHealth } from "./runs.ts";
 import type { HubSession } from "./session.ts";
 
-interface Subscription {
+export interface Subscription {
   /** `performance.now()` of the next matching event, or a `BenchError` after `timeoutMs`. */
   nextArrival(timeoutMs: number): Promise<number>;
+  /** Waits for `count` matching events, takes them all and gives the time of the last. */
+  arrivalOf(count: number, timeoutMs: number): Promise<number>;
   discardArrivals(): void;
   close(): void;
 }
-/** The messages of the protocol that matter here (pure): an event of the device, or the fault of the server. */
-export function classify(raw: string, deviceId: string): "ack" | "event" | "other" | { fault: string } {
+/** What to subscribe to, and which of its events count. */
+export interface Watched {
+  query: string;
+  variables?: Record<string, unknown>;
+  wanted(data: unknown): boolean;
+}
+/** The readings of one device, of all that the subscription of the Devices screen gives. */
+export const readingsOf = (deviceId: string) => (data: unknown): boolean =>
+  (data as { metricsAdded?: { deviceId?: string } } | undefined)?.metricsAdded?.deviceId === deviceId;
+/** The messages of the protocol that matter here (pure): a wanted event, or the fault of the server. */
+export function classify(raw: string, wanted: Watched["wanted"]): "ack" | "event" | "other" | { fault: string } {
   const message = JSON.parse(raw) as { type?: string; payload?: unknown };
   if (message.type === "connection_ack") return "ack";
   if (message.type === "error" || message.type === "complete") return { fault: raw.slice(0, 200) };
   if (message.type !== "next") return "other";
-  const data = (message.payload as { data?: { metricsAdded?: { deviceId?: string } } }).data;
-  return data?.metricsAdded?.deviceId === deviceId ? "event" : "other";
+  return wanted((message.payload as { data?: unknown }).data) ? "event" : "other";
 }
-function openSubscription(hub: HubSession, query: string, deviceId: string): Promise<Subscription> {
+export function openSubscription(hub: HubSession, { query, variables, wanted }: Watched): Promise<Subscription> {
   const socket = new WebSocket(`${hub.origin.replace("http", "ws")}/graphql`, "graphql-transport-ws");
   const arrivals: number[] = [];
   return new Promise((resolve, reject) => {
@@ -33,20 +44,22 @@ function openSubscription(hub: HubSession, query: string, deviceId: string): Pro
     socket.onclose = (event) => reject(new BenchError(`the subscription socket closed (${event.code} ${event.reason})`));
     socket.onmessage = (event) => {
       const at = performance.now();
-      const kind = classify(String(event.data), deviceId);
+      const kind = classify(String(event.data), wanted);
       if (typeof kind === "object") reject(new BenchError(`the subscription failed: ${kind.fault}`));
       else if (kind === "event") arrivals.push(at);
       else if (kind === "ack") {
-        socket.send(JSON.stringify({ id: "1", type: "subscribe", payload: { query } }));
+        socket.send(JSON.stringify({ id: "1", type: "subscribe", payload: { query, variables } }));
+        const arrivalOf = async (count: number, timeoutMs: number): Promise<number> => {
+          const waitStart = performance.now();
+          while (arrivals.length < count) {
+            if (performance.now() - waitStart > timeoutMs) throw new BenchError(`${arrivals.length} of ${count} events at the socket in ${timeoutMs} ms`);
+            await Bun.sleep(1);
+          }
+          return arrivals.splice(0, count).at(-1) ?? Number.NaN;
+        };
         resolve({
-          async nextArrival(timeoutMs) {
-            const waitStart = performance.now();
-            while (arrivals.length === 0) {
-              if (performance.now() - waitStart > timeoutMs) throw new BenchError(`no event at the socket in ${timeoutMs} ms`);
-              await Bun.sleep(1);
-            }
-            return arrivals.shift() ?? Number.NaN;
-          },
+          arrivalOf,
+          nextArrival: (timeoutMs) => arrivalOf(1, timeoutMs),
           discardArrivals: () => void arrivals.splice(0),
           close: () => {
             socket.onclose = null;
@@ -90,7 +103,7 @@ export const ingestToSocket: Command = async (root, args) => {
     await waitForHealth(hub);
     await settle(numberOf(args, "--settle-ms", 2000));
     const source = await openSource(hub);
-    const subscription = await openSubscription(hub, documentOf(SUBSCRIPTION_DOCUMENT), source.enrolled.deviceId);
+    const subscription = await openSubscription(hub, { query: documentOf(SUBSCRIPTION_DOCUMENT), wanted: readingsOf(source.enrolled.deviceId) });
     try {
       const rig: Rig = { subscription, source };
       await warmUp(rig, warmups);
@@ -108,7 +121,8 @@ export const ingestToSocket: Command = async (root, args) => {
         counts: { run, fleet: context.fleet, events: requests, warmups, post_p50_ms: Math.round((posts[Math.floor(posts.length / 2)] ?? Number.NaN) * 100) / 100 },
         notes: ["post_p50_ms is the time of the push request alone; the event can arrive before or after the answer of the push"],
       });
-      console.log(`s8-ingest-to-socket run ${run}: ${events.length} events`);
+      console.log(`METRIC PushToEvent.p50 ${summarise(events.map((event) => event.eventMs)).median.toFixed(3)} ms`);
+      console.log(`METRIC PushToEvent.post.p50 ${summarise(posts).median.toFixed(3)} ms`);
     } finally {
       subscription.close();
     }

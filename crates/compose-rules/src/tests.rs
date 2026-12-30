@@ -1,5 +1,6 @@
 //! Tests of the rules of a Compose file from the hub (HOST-028; K10 Section 6.4.4).
 
+mod bench;
 mod filling;
 mod listed;
 mod published;

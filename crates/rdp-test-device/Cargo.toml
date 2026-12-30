@@ -12,8 +12,10 @@ workspace = true
 [dependencies]
 anima-gateway = { path = "../anima-gateway" }
 ironrdp-acceptor = "0.12"
+ironrdp-cliprdr = "0.9"
 ironrdp-connector = "0.12"
 ironrdp-core = "0.3"
+ironrdp-graphics = "0.11"
 ironrdp-pdu = "0.11"
 ironrdp-svc = "0.10"
 ironrdp-tokio = "0.12"

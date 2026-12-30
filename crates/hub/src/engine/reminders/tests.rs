@@ -4,6 +4,7 @@ use chrono::{DateTime, NaiveTime, Utc, Weekday};
 use chrono_tz::Tz;
 use uuid::Uuid;
 
+mod bench;
 mod codec;
 mod given;
 mod places;

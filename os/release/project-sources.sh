@@ -7,6 +7,7 @@ cp "$root"/{Cargo.toml,Cargo.lock,rust-toolchain.toml} "$destination/"
 crates=(
   anima-applications anima-osd anima-os-session anima-os-update anima-os-install
   anima-os-maintenance anima-os-execution anima-os-storage anima-os-hardware
+  anima-os-backup anima-os-disks anima-os-folders anima-os-jobs
   agent-threads anima-applications-wire compose-rules daemon-core oci-artifact
   power redaction remote-login
 )
@@ -16,9 +17,11 @@ for crate in "${crates[@]}"; do
   mkdir -p "$target"
   cp "$source/Cargo.toml" "$target/"
   cp -R "$source/src" "$target/"
-  if [[ -d "$source/tests" ]]; then
-    cp -R "$source/tests" "$target/"
-  fi
+  for folder in tests samples; do
+    if [[ -d "$source/$folder" ]]; then
+      cp -R "$source/$folder" "$target/"
+    fi
+  done
 done
 # The hardware crate's Nix build copies the profile modules for its tests.
 mkdir -p "$destination/os/profiles"

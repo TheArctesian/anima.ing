@@ -6,6 +6,7 @@ mod access;
 mod decisions;
 mod facts;
 mod github;
+mod lead;
 mod links;
 mod pieces;
 mod record;
@@ -40,8 +41,8 @@ use crate::{
 
 const FIELDS: &str = "id revision name state level brief { purpose notPartOfIt finishedWhen \
     openQuestions } projectIds leadBotId merges { repositoryId branch method ownProcedure broken } \
-    atOnce review mergesOwnChecks readsEveryone pieces { id title state wait notes waitsFor \
-    threadIds pullRequestNumber issueNumber mergedSha repositoryId createdByLead } \
+    atOnce review mergesOwnChecks readsEveryone summary summaryAt pieces { id title state wait notes waitsFor \
+    threadIds pullRequestNumber issueNumber mergedSha repositoryId createdByLead serves dropProposed } \
     decisions { id revision question options answer reason byLead pieceIds decidedAt }";
 
 const PIECE: &str = "id title description finishLine state wait notes serves waitsFor repositoryId \
@@ -300,7 +301,7 @@ impl Streams {
             .unwrap();
     }
 
-    /// An open question of the lead about `piece`. No K1 root asks one yet (WK4).
+    /// An open question of the lead about `piece`. It is written as a run of the lead writes it.
     async fn question(&self, workstream: &Value, piece: &Value) -> Uuid {
         let id = Uuid::now_v7();
         sqlx::query(

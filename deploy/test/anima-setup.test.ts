@@ -26,7 +26,7 @@ if [ "$*" = hub ]; then
     sed "s:~:$HOME:" "$HOME/hub"
     exit 0
 fi
-printf '%s\\n' "\${ANIMA_INSTALL_CODE:+with \$ANIMA_INSTALL_CODE: }$*" >> "$HOME/calls"
+printf '%s\\n' "\${ANIMA_INSTALL_CODE:+with $ANIMA_INSTALL_CODE: }$*" >> "$HOME/calls"
 exit 0
 `);
     chmodSync(join(bundle, name), 0o755);

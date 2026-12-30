@@ -1,7 +1,9 @@
 
 (()=>{
 const root=document.getElementById('anima-console'),main=root.querySelector('main'),nav=root.querySelector('nav'),overlay=root.querySelector('.overlay');
-const names=['Overview','Workloads','Activity','Network','Storage','Settings'];
+const names=['Overview','Workloads','Activity','Network','Storage','Backups','Settings'];
+// The first and fifth pages keep the names that saved links and the session use.
+const labels={Overview:'Home',Storage:'Drives'},labelOf=name=>labels[name]??name;
 const settingsPages=['Display','Updates','Recovery'];
 const preference=matchMedia('(prefers-reduced-motion: reduce)');
 const savedMotion=localStorage.getItem('motion');
@@ -27,12 +29,12 @@ const pages=AnimaPages.create({main,...motion});
 
 let page='Overview';
 
-const {action,html,icon,notice,pageHeader,pageLink,row,section,trusted,utility}=AnimaParts;
+const {action,html,icon,notice,row,utility}=AnimaParts;
 const button=(label,name,tone)=>action({label,action:name,tone});
 root.querySelector('.identity').innerHTML='<span>Local session · admin</span>'+utility('Lock screen (Ctrl+Alt+L) — this computer keeps running','lock','locked');
 root.querySelector('footer').innerHTML='<span id="node-label">Anima OS</span><div class="actions">'+utility('Terminal','terminal','terminal',true)+utility('Turn screen off','screen-off','screen',true)+utility('Restart','restart','renew',true)+utility('Shut down','shutdown','power',true)+'</div>';
 
-nav.innerHTML='<small>This computer</small>'+names.map(n=>`<button data-page="${n}" aria-label="${n}" title="${n}">${icon(n)}<span>${n}</span></button>`).join('');
+nav.innerHTML='<small>This computer</small>'+names.map(n=>`<button data-page="${n}" aria-label="${labelOf(n)}" title="${labelOf(n)}">${icon(n)}<span>${labelOf(n)}</span></button>`).join('');
 let state=null,available=[],signedIn=false,email='',locked=true,pending=0,bridge=null,poll=null,selected=null,scanState='not-scanned',scanVersion=0,networkScans=0,refreshFailed=false;
 const dialog=AnimaDialog.create({root,icon,animate,reduced,role,canDismiss:()=>!locked&&!pending});
 const {close,modal}=dialog;
@@ -40,28 +42,21 @@ const waiting=new Map();
 // The local session publishes the kind of each operation in its unlock reply (OS3-R18).
 let operationKinds={};
 let lockEpoch=0,screenOffPending=false;
-const unlocked=()=>!locked;
-const enrollment=AnimaEnrollment.create({modal,busy,refresh});
+const unlocked=()=>!locked,supports=op=>Object.hasOwn(operationKinds,op);
+const enrollment=AnimaEnrollment.create({modal,busy,refresh}),machineCheck=AnimaMachineCheck.create({call});
 const display=AnimaDisplaySettings.create({call,draw,active:()=>!locked&&page==='Display'});
 const maintenance=AnimaMaintenance.create({call,dialog,unlocked,changed:()=>{if(!locked)void refreshPage(page);}});
 const {remoteConnectionText,showConnectionStatus}=AnimaRemoteAccess.connectionIndicator(root);
 const checkRemoteAccess=AnimaRemoteAccess.checks({root,call,dialog,connectionText:remoteConnectionText});
 const workloadDialogs=AnimaWorkloads.dialogs({call,dialog,active:()=>!locked&&['Workloads','Activity'].includes(page),open:(id,name,user)=>bridge.applicationTerminal(id,name,user)});
-const workAdmission=AnimaWorkAdmission.create(call,()=>{
- const panel=main.querySelector('.page-content [data-overview-admission]');
- if(!locked&&page==='Overview'&&panel)panel.innerHTML=workAdmission.render();
-});
-const size=value=>(value/1024**3).toFixed(1)+' GiB';
-const storage=AnimaStorage.create({call,redraw:()=>{if(!locked&&page==='Storage')draw();},size});
+const workAdmission=AnimaWorkAdmission.create(call,()=>drawHome());
+const size=value=>value<1024**4?(value/1024**3).toFixed(1)+' GiB':(value/1024**4).toFixed(1)+' TiB';
+const storage=AnimaStorage.create({call,supports,redraw:()=>{if(!locked&&['Overview','Storage'].includes(page))draw();},size});
+const backups=AnimaBackups.create({call,supports,dialog,unlocked,size,changed:()=>{if(!locked&&page==='Backups')draw();}});
+const drawHome=()=>{if(!locked&&page==='Overview')draw();};
+const home=AnimaHome.create({call,supports,changed:drawHome});
 const updates=AnimaUpdates.create({call,redraw:draw,size,dialog,
  view:()=>({panel:main.querySelector('.page-content #operation-status'),onUpdates:page==='Updates'})});
-const unitLabel=value=>({active:'Running',inactive:'Stopped',failed:'Needs attention',activating:'Starting',deactivating:'Stopping',unknown:'Unavailable'}[value]||'Not yet checked');
-const networkLabel=()=>state?.devices?.find(d=>d.state==='connected')?.connection||'No active connection';
-function connectionPanel(){
- if(state?.enrolled)return html`<section class="connection"><div><h2>Enrollment saved</h2><p>Monitoring is ${unitLabel(state.daemon).toLowerCase()}. Hub reachability has not been verified.</p></div>${button('Connection details','connection-details')}</section>`;
- if(signedIn)return html`<section class="connection"><div><h2>Add this computer</h2><p>Signed in as ${email}. Add ${state?.hostname||'this computer'} to your account’s hub.</p></div><div class="actions">${button('Add this computer','add-computer','primary')}${button('Use another account','switch-account')}</div></section><p class="hint">This connects monitoring, SSH and remote desktop through your private hub. Remote sessions require your admin credentials and the hub’s access permissions.</p>`;
- return html`<section class="connection"><div><h2>Connect this computer to Anima</h2><p>Sign in with your Anima account. You confirm before this computer is added.</p></div><div class="actions">${button('Sign in to Anima','sign-in','primary')}${button('Use your own hub','selfhost','quiet')}</div></section>`;
-}
 const wifiReady=()=>AnimaNetwork.ready(state);
 async function scanNetworks(){
  if(!wifiReady()||scanState==='scanning'||locked)return;
@@ -86,22 +81,18 @@ function draw(){
  root.querySelector('#node-label').textContent=state?.hostname?state.hostname+' · Anima OS':'Anima OS';
  nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.page===(settingsPages.includes(page)?'Settings':page)?'page':'false'));
  const screens={
- Overview:overviewScreen,
+ Overview:()=>home.render({state,connection:AnimaConnection.panel({state,signedIn,email}),drives:storage.summary(state),driveCheck:storage.driveCheck(),admission:workAdmission.overview(),accepted:workAdmission.accepted(),updateReady:updates.ready,stale:refreshFailed}),
  Workloads:()=>AnimaWorkloads.render(),
  Activity:()=>AnimaActivity.render(),
  Network:()=>AnimaNetwork.screen({state,available,scanState}),
  Storage:()=>storage.render(state),
- Settings:()=>html`${pageHeader({title:'Settings',detail:'Display preferences, system updates and local recovery.'})}${row({title:'Private remote access',details:'SSH, RDP and VNC through your enrolled device',value:button('Manage','remote-access-status'),glyph:'activity'})}<div class="settings-list">${pageLink('Display','Display & accessibility','Orientation and reduced motion')}${pageLink('Updates','OS updates','Check, stage or roll back a verified update')}${pageLink('Recovery','Diagnostics & recovery','Check services and find recovery options')}</div>`,
+ Backups:backups.render,
  Display:()=>display.render(motionChoice),
  Updates:updates.render,
- Recovery:()=>html`${pageHeader({title:'Diagnostics & recovery',detail:'Check this computer even when the hub is unavailable.',back:{label:'Settings',action:'settings-back'}})}${row({title:'System diagnostics',details:'Radio, network and monitoring checks',value:button('Run checks','diagnostics'),glyph:'activity'})}${row({title:'Maintenance',details:'Review running work and power readiness',value:button('Review','maintenance-review'),glyph:'activity'})}${pageLink('Updates','OS rollback','Review the previous system and restart deliberately')}${AnimaHardware.render()}<details><summary>Advanced recovery</summary><p>Press Ctrl+Alt+F2 and log in as admin. Return with Ctrl+Alt+F7. OS rollback is also available from the boot menu.</p><p>These options do not restore backups or erase your data.</p></details>`};
+ Settings:AnimaSettings.preferences,
+ Recovery:()=>AnimaSettings.recovery(machineCheck.render())};
  pages.show(page,html`<section id="operation-status" class="operation-status" role="status" hidden></section>${refreshFailed?notice({tone:'warning',title:'The last refresh failed. Shown readings may be out of date.',live:true}):''}${screens[page]()}`);
  AnimaTelemetry.render(motion);updates.renderProgress();
-}
-function overviewScreen(){
- const storageText=state?size(state.storage.available??state.storage.total-state.storage.used)+' available of '+size(state.storage.total):'Not yet checked';
- const attention=(title,detail)=>notice({children:html`${title} ${detail}`});
- return html`${pageHeader({title:state?.hostname||'This computer',detail:'Local management · Anima OS'})}${connectionPanel()}<div data-attention-overview aria-live="polite">${AnimaActivity.overview()}</div><div data-overview-admission>${trusted(workAdmission.render())}</div><div data-hardware-overview>${AnimaHardware.overview()}</div>${state?.daemon==='failed'?notice({tone:'warning',children:html`Monitoring needs attention. ${pageLink('Recovery','Open diagnostics','Check the local service')}`}):''}${updates.ready?attention('An OS update is ready.',pageLink('Updates','Review update','Restart only when you are ready')):''}${section({title:'Local resources',children:html`<div id="telemetry-readings"></div>`})}<div class="summary-grid"><section><h2>Network</h2><p>${networkLabel()}</p>${pageLink('Network','Network settings','Adapters and Wi-Fi')}</section><section><h2>Persistent storage</h2><p>${storageText}</p>${pageLink('Storage','Storage details','Disks and capacity')}</section></div>`;
 }
 function call(op,args={}){
  if(!bridge)return Promise.reject(Error('The local service is starting.'));
@@ -121,6 +112,9 @@ function lock(heroMotion=true){
  AnimaWorkloads.clear();
  workAdmission.clear();
  storage.clear();
+ backups.clear();
+ home.clear();
+ machineCheck.clear();
  AnimaActivity.clear();
  display.clear();
  pages.clear();
@@ -133,13 +127,14 @@ function lock(heroMotion=true){
 const networkSignature=value=>JSON.stringify([value?.radio,value?.supplicant,(value?.devices||[]).filter(d=>d.type==='wifi').map(d=>d.device).sort()]);
 const attentionPage=()=>page==='Overview'||page==='Activity';
 AnimaActivity.connect(call,()=>{
- if(!locked&&attentionPage())AnimaActivity.updateAttention(main);
+ drawHome();
+ if(!locked&&page==='Activity')AnimaActivity.updateAttention(main);
 });
 AnimaWorkloads.connect(call,()=>{if(!locked&&page==='Workloads')draw();});
 const refreshAttention=AnimaActivity.refreshAttention;
 async function refresh(redraw=true){
  if(!locked&&attentionPage())void refreshAttention();
- if(!locked&&page==='Overview')void workAdmission.refresh();
+ if(!locked&&page==='Overview'){void workAdmission.refresh();void home.refresh();void storage.readDrives();}
  try{
   const next=await call('status');if(locked)return;
   if(networkSignature(state)!==networkSignature(next)){scanVersion++;scanState='not-scanned';available=[];}
@@ -156,11 +151,12 @@ async function go(n,focus='h1'){
  if(!locked&&page===n)main.querySelector(focus)?.focus({preventScroll:true});
 }
 async function refreshPage(n){
- if(n==='Overview')await workAdmission.refresh();
+ if(n==='Overview')await Promise.all([workAdmission.refresh(),home.refresh(),storage.readDrives()]);
  if(n==='Workloads')await AnimaWorkloads.refresh();
  if(n==='Activity')await refreshActivity();
  if(n==='Display')await display.refresh();
  if(n==='Storage')await storage.refresh();
+ if(n==='Backups')await backups.refresh({visit:true});
 }
 async function refreshActivity(){
  void refreshAttention();await AnimaActivity.refresh();if(!locked&&page==='Activity')draw();
@@ -217,7 +213,9 @@ const alwaysAvailable=new Map([
 ]);
 const whileBusy=new Map([
  ['terminal',()=>bridge.terminal()],
+ ['job-show',()=>AnimaJobs.show(main)],
  ['storage-refresh',()=>page==='Storage'&&storage.refresh()],
+ ['home-refresh',async()=>{await Promise.all([home.settled(),storage.settled()]);if(!locked&&page==='Overview')await Promise.all([refresh().catch(()=>{}),storage.readDrives()]);}],
  ['workloads-refresh',b=>page==='Workloads'&&b.getAttribute('aria-disabled')!=='true'&&refreshPage('Workloads')],
 ]);
 const clicks=new Map([
@@ -226,14 +224,14 @@ const clicks=new Map([
  ['remote-access-status',()=>checkRemoteAccess()],['remote-access-retry-defaults',()=>checkRemoteAccess({retryDefaults:true})],
  ['remote-access-select',selectAccess],['remote-access-apply',applyAccess],
  ['settings-back',()=>go('Settings',`[data-page="${page}"]`)],
- ['connection-details',()=>checkRemoteAccess({monitoring:unitLabel(state?.daemon)})],
+ ['connection-details',()=>checkRemoteAccess({monitoring:AnimaConnection.monitoring(state?.daemon)})],
  ['scan',scanNetworks],['radio-on',enableRadio],
  ['update-check',()=>updates.check(()=>busy('update-check',{},'Checking for updates'))],
  ['update-download',()=>updates.download()],['update-window-open',()=>updates.scheduleDialog()],
  ['update-window-cancel',()=>updates.cancelDialog()],['update-window-cancel-confirm',()=>updates.cancelWindow()],
  ['selfhost',()=>enrollment.show(false)],['selfhost-direct',()=>enrollment.show(true)],
  ['switch-account',switchAccount],['sign-in',signIn],['cancel-sign-in',cancelSignIn],['add-computer',addComputer],
- ['diagnostics',diagnose],
+ ['diagnostics',diagnose],['machine-check',machineCheck.refresh],
  ['keep-rotation',async()=>{await call('keep-rotation');if(!locked){close();await display.refresh();}}],
  ['revert',async()=>{await call('revert');if(!locked){close();await display.refresh();}}],
 ]);
@@ -245,7 +243,7 @@ root.addEventListener('click',async e=>{
  if(whileBusy.has(name)){await whileBusy.get(name)(b);return;}
  if(pending&&!updates.working()&&!b.dataset.page)return;
  try{
-  const delegated=maintenance.handle(name,b.dataset)||workloadDialogs(name,b.dataset);
+  const delegated=maintenance.handle(name,b.dataset)||workloadDialogs(name,b.dataset)||backups.handle(name,b.dataset);
   if(delegated){await delegated;return;}
   if(b.dataset.page){await go(b.dataset.page);return;}
   if(name?.startsWith('wifi-')){wifiDialog(available[Number(name.slice(5))]);return;}
@@ -269,6 +267,7 @@ root.addEventListener('submit',async e=>{
    return;
   }
   if(locked)return;
+  const step=backups.submit(form);if(step){await step;return;}
   if(form.id==='activation-window-form'){await updates.saveWindow(form);return;}
   if(form.id==='install-code-form'||form.id==='selfhost-form'){await enrollment.submit(form);return;}
   if(form.id==='wifi-form'){
@@ -289,7 +288,7 @@ lock();
 new QWebChannel(qt.webChannelTransport,channel=>{
  bridge=channel.objects.console;
  bridge.telemetryChanged.connect(text=>{const sample=JSON.parse(text);AnimaTelemetry.update(sample,motion);showConnectionStatus(sample?.remoteConnections);});
- bridge.hardwareChanged.connect(text=>AnimaHardware.update(JSON.parse(text)));bridge.telemetry();bridge.hostname(AnimaLockWelcome.nameComputer);
+ bridge.hardwareChanged.connect(text=>{AnimaHardware.update(JSON.parse(text));drawHome();});bridge.telemetry();bridge.hostname(AnimaLockWelcome.nameComputer);
  bridge.answer.connect(text=>{const answer=JSON.parse(text),task=waiting.get(answer.id);if(!task)return;waiting.delete(answer.id);if(!task.quiet)pending=Math.max(0,pending-1);answer.ok?task.resolve(answer.value):task.reject(Error(answer.error));});
  bridge.locked.connect(()=>{
   const heroMotion=!screenOffPending;screenOffPending=false;lockEpoch++;
@@ -299,6 +298,7 @@ new QWebChannel(qt.webChannelTransport,channel=>{
  setInterval(()=>{
   if(locked||(pending&&pending!==networkScans)||!overlay.hidden)return;
   if(page==='Updates')void updates.refresh();
+  void backups.tick(page==='Backups');
   refresh(['Overview','Network','Storage'].includes(page)).catch(()=>{if(!locked)root.querySelector('#node-label').textContent='Status unavailable · retrying';});
  },10000);
 });

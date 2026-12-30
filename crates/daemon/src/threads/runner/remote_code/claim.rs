@@ -16,10 +16,17 @@ pub(super) fn claimed(
     let Answer::Accepted(Claimed::Work(work)) = result else {
         return None;
     };
+    let thread = work["type"] == "agent_thread";
+    let claim = serde_json::from_value(work).inspect_err(|_| {
+        // `member_unknown`: the error can name a value of the hub, so it is not in the line.
+        if thread {
+            tracing::warn!("hub start refused: a member or a value that this daemon does not know");
+        }
+    });
     Some((
         Enrollment::of(delivery.config()),
         delivery.credential_stamp(),
-        serde_json::from_value(work).ok()?,
+        claim.ok()?,
     ))
 }
 

@@ -10832,6 +10832,21 @@ update path for the agent programs, and the updater of Claude Code stays off in 
 
 It does not decide: how agents update on personal computers.
 
+## R-987 — Anima OS servers make their backups with restic
+
+Operator, 2026-12-29, first-hand in the chat of the session of the server home. The question: should Anima OS servers use
+restic for backups instead of the format of our own of R-924 (OD-AOS25)? The session recommended restic and named its costs:
+a program of other people to keep up to date, a taken-over server that can read its own backups, extra protection needed
+against a delete of the copies, and possibly two backup systems. The operator wrote: "yes"
+
+It decides: OD-AOS25 A. On an Anima OS server, the server itself runs restic; the hub is not needed for a backup. This amends
+R-924 for Anima OS servers only: no sealed pieces and no key held by the hub. The choices of R-924 on when applications stop,
+how long copies stay and how a restore works stay. H334 to H337 do not serve Anima OS servers.
+
+The session chose, and lists in its report: version 0.20.0 or later, because 0.20.0 corrects a security defect of `restore`.
+
+It does not decide: backups of other computers (H334 to H337 stay for them), the monthly cleanup on another computer, the
+short stop of a virtual machine, a backup to a friend, or the other tasks of the server home (OS3-R31 to OS3-R33, OS3-R35).
 ## R-980 — A workstream has Full auto: the lead starts its own work, and the work is merged
 
 Operator, 2026-12-28, in chat, after a walk through the open decisions of [workstreams.md](proposals/workstreams.md). The session had
@@ -10864,6 +10879,36 @@ as an argument, because other users of the computer can read arguments (LNK-008)
 code in it works once and for 10 minutes; the dialog covers the code until the person selects "Show code".
 
 It does not decide: a code that adds more than one computer, a code of an API key or of an MCP tool (R-360 stays), or a release.
+## R-988 — The first part of the server home of Anima OS lands
+
+Operator, 2026-12-30, first-hand in the chat of the session of the server home. The session had built OS3-R31 to OS3-R35 on the branch
+`os/server-base` and had said that the work waits for a yes before it goes into `dev`. The operator wrote: "code review and merge all"
+
+It decides: OS3-R31 to OS3-R35 of [spare-computer-os.md](proposals/spare-computer-os.md) are named work and land in `dev` after a code
+review: the record of long work, the reading of drives, folders with limits, backups to a USB drive, and the pages Home, Drives and Backups.
+
+It does not decide: OD-AOS24, sharing on the network, virtual machines, protection with two drives, an erase that runs by itself, the
+backup of applications, a deployment, or a stable release. The tests on an installed system stay open.
+
+## R-986 — The hub gets the checks of an Anima OS device, as identifiers, states and a time
+
+Operator, 2026-12-29, first-hand in the chat of the session that gave out OS3-R30, on OD-AOS23 of
+[spare-computer-os.md](proposals/spare-computer-os.md). The question: "May your servers send check names, results and times to
+your hub, so the app can show them?" The operator wrote: "yes"
+
+It decides, as the ruling of CON-001 for these changes:
+
+- K8: the daemon of Anima OS sends the member `machineCheck`: the identifier and the state of each check of "Check this machine",
+  and the time of the checks. The device sends no reason, name, address, path or other text of its own.
+- K1: `Device.machineCheck`, a read. The `anima` command, the read-only MCP tool and the device page show it (CMD-030). The hub makes the
+  title and the help link from the identifier. The row of OD-AOS23 named the console, the device page, the API and the MCP tool.
+- K2 and K3: the table and the domain that keep the newest report of each device.
+
+The session chose, and the operator can change it: the device checks itself each 10 minutes; a report older than 30 minutes is out of
+date and shows no OK; no history is kept; and no notification is sent.
+
+It does not decide: to send a reason or a log to the hub, a notification for a problem, a repair from the device page, a merge or a
+deployment.
 ## R-984 — The record of how each run of a bot ended is approved
 
 Operator, 2026-12-28, in chat: "yes, approve both and build the command and agent tool". The question named the read `botRuns` of K1 and the
@@ -10909,3 +10954,18 @@ The risk that the operator accepts: an agent on a computer of the operator that 
 itself, can select Full auto. The hub cannot see the difference. The audit entry of the change records it.
 
 It does not change: an API key and a declared agent are refused, and R-771 stays for the bots of Code.
+
+## R-985 — The contract of the tools of a lead is approved
+
+Operator, 2026-12-29, in chat: "yes, approve all three and build the lead's tools". The question named the new route from a computer to the
+hub, the three fields of K1 and the changes of the database, as the draft of WK4 gave them.
+
+It decides, under CON-001: `POST /work/v1/thread-tools` and the member `tools` of an `agent_thread` item go into K10 (Section 6.5 E);
+`Workstream.summary`, `Workstream.summaryAt` and `WorkstreamPiece.dropProposed` go into K1; migration 1221 goes into K2. The six tools read
+the workstream or propose something. No tool starts a piece, asks for a merge, answers a question or changes a level.
+
+The operator read these limits before the answer: a bot that runs on the hub gets no such tools yet, a computer with an older daemon refuses
+to start a lead, and the tools are not a wall (WKS-021).
+
+It does not decide: a change of K12, the start of a lead (WK5) and its two new causes (WKS-011), the result of the security read (THR-285), or
+a release.

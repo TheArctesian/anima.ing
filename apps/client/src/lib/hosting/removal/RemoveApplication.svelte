@@ -22,8 +22,10 @@
   let plan = $state.raw<RemovalPlan | null>(null);
   let planning = $state(false);
   let planProblem = $state('');
+  let outcome = $state<HTMLParagraphElement>();
   let problem = $state('');
   let reading = $state(false);
+  let keyboardReceipt = $state(false);
   let cycle = 0;
 
   const applicationId = $derived(row.managedApplicationId);
@@ -42,7 +44,8 @@
     return () => clearTimeout(timer);
   });
 
-  async function show(target: HTMLElement): Promise<void> {
+  async function show(target: HTMLElement, keyboard: boolean): Promise<void> {
+    keyboardReceipt = keyboard && status !== null;
     opener = target;
     back = target;
     cycle += 1;
@@ -66,6 +69,22 @@
     planning = false;
     if (result.ok) plan = result.value;
     else planProblem = 'The Hub could not read the removal impact for this selection.';
+  }
+
+  // The action stays in the fixed footer while the rejection appears below the form.
+  function revealRejection(alert: HTMLElement): void {
+    if (status !== null) return;
+    requestAnimationFrame(() => {
+      if (opener && alert.isConnected) alert.scrollIntoView({ block: 'end', behavior: 'instant' });
+    });
+  }
+
+  function revealConfirmation(input: HTMLInputElement): void {
+    requestAnimationFrame(() => {
+      if (input === document.activeElement && input.matches(':focus-visible')) {
+        input.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      }
+    });
   }
 
   function close(): void {
@@ -111,24 +130,26 @@
     }
   }
 
-  async function read(id: string): Promise<void> {
+  async function read(id: string, trigger?: HTMLButtonElement): Promise<void> {
     const current = cycle;
     const saved = attempt;
     if (reading || saved?.kind !== 'known' || saved.receipt.id !== id) return;
     reading = true;
     const answer = await store.removal.status(id);
+    if (current === cycle) reading = false;
     if (submissions.get(saved.target.applicationId) === saved && answer.ok && answer.value !== null
       && answer.value.id === id && exact(answer.value, saved.target)) {
-      if (current === cycle) problem = '';
       submissions.set(saved.target.applicationId, { ...saved, receipt: answer.value });
+      if (current !== cycle) return;
+      problem = '';
+      if (trigger === document.activeElement) outcome?.focus();
     } else if (current === cycle) {
       problem = 'The latest state of this receipt is unavailable. Check it again.';
     }
-    if (current === cycle) reading = false;
   }
 </script>
 
-<FormButton size="sm" tone="ghost" aria-label="Remove {row.name}" onclick={(event) => void show(event.currentTarget)}>Remove</FormButton>
+<FormButton size="sm" tone="ghost" aria-label="Remove {row.name}" onclick={(event) => void show(event.currentTarget, event.detail === 0)}>Remove</FormButton>
 
 {#if opener !== null}
   <Modal open solid title="Remove {row.name}" preset={applicationId !== null && attempt?.kind !== 'unverified' && status === null ? 'lg' : 'md'} onClose={close} returnTo={() => back}>
@@ -153,11 +174,11 @@
         <label class="option"><input type="checkbox" bind:checked={images} disabled={sending} /> <span>Also remove its images<small>An image that another container uses stays.</small></span></label>
       </fieldset>
       <label class="name">Type {row.name} to remove it
-        <Input bind:value={typed} autocomplete="off" spellcheck={false} disabled={sending} />
+        <Input bind:value={typed} onfocus={event => revealConfirmation(event.currentTarget)} autocomplete="off" spellcheck={false} disabled={sending} />
       </label>
     {:else}
       {@const storage = storageMessage(status)}
-      <p class="outcome" role="status">{removalMessage(status)}</p>
+      <p class="outcome" role="status" tabindex="-1" bind:this={outcome}>{removalMessage(status)}</p>
       {#if storage !== null}
         {@const unavailable = status.volumes && status.removed?.volumes == null}
         <div class="storage" class:unavailable>
@@ -171,19 +192,36 @@
         <dt>Removal ID</dt><dd><code>{status.id}</code></dd>
       </dl>
     {/if}
-    {#if problem !== ''}<p class="error" role="alert">{problem}</p>{/if}
+    {#if problem !== '' && !reading}<p class="error" role="alert" {@attach revealRejection}>{problem}</p>{/if}
     {#snippet footer()}
-      <FormButton data-autofocus aria-disabled={sending} onclick={close}>{applicationId === null || attempt?.kind === 'unverified' || status !== null ? 'Close' : 'Cancel'}</FormButton>
+      <FormButton data-autofocus data-removal-keyboard={keyboardReceipt ? '' : undefined} aria-disabled={sending} onclick={close}>
+        {applicationId === null || attempt?.kind === 'unverified' || status !== null ? 'Close' : 'Cancel'}
+      </FormButton>
       {#if applicationId !== null && attempt?.kind !== 'unverified' && status === null}
         <FormButton tone="danger" busy={sending} aria-disabled={!ready} onclick={() => void remove()}>Remove {row.name}</FormButton>
       {:else if status !== null && problem !== ''}
-        <FormButton busy={reading} pendingLabel="Reading receipt" onclick={() => void read(status?.id ?? '')}>Check again</FormButton>
+        <FormButton
+          data-removal-retry
+          busy={reading}
+          feedback={reading ? 'pending' : 'idle'}
+          pendingLabel="Reading receipt"
+          onclick={(event) => void read(status?.id ?? '', event.currentTarget)}
+        >Check again</FormButton>
       {/if}
     {/snippet}
   </Modal>
 {/if}
 
 <style>
+  /* Firefox may omit :focus-visible when Enter reopens a receipt and focus moves to Close. */
+  :global(button[data-removal-keyboard]:focus:not(:focus-visible)) {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: var(--border-focus);
+  }
+
+  /* Keep the progress label readable while the retry action is blocked. */
+  :global(button[data-removal-retry][aria-busy='true'][aria-disabled='true']) { opacity: 1; }
+
   p {
     margin: 0 0 var(--space-3);
     line-height: var(--leading-normal);
@@ -214,6 +252,7 @@
   .storage { margin-block-end: var(--space-4); }
   .storage p { margin: 0; }
   .outcome { font-weight: var(--weight-medium); }
+  .outcome:focus { outline: var(--border-focus) solid var(--focus-ring); }
   p, dd, label { overflow-wrap: anywhere; }
 
   dl {
@@ -224,14 +263,9 @@
     font-size: var(--text-sm);
   }
 
-  dt {
-    font-weight: 500;
-  }
+  dt { font-weight: 500; }
 
-  dd {
-    margin: 0;
-    color: var(--text-secondary);
-  }
+  dd { margin: 0; color: var(--text-secondary); }
 
   .option {
     display: flex;
@@ -252,13 +286,14 @@
     font-size: var(--text-sm);
   }
 
+  .name :global(input) { scroll-margin-block: calc(var(--space-6) + 2 * var(--border-focus)); }
+
   .error {
+    scroll-margin-block-end: var(--space-6);
     color: var(--status-down-text);
   }
 
   .machine { display: block; color: var(--text); }
 
-  code {
-    font-family: var(--font-mono);
-  }
+  code { font-family: var(--font-mono); }
 </style>

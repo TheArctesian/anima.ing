@@ -54,7 +54,7 @@ impl WorkstreamTool {
                 Access::Read,
                 Effect::Reads,
                 "One workstream: its brief, its projects, the branches of its merges, its pieces \
-                 in the order of the work and its decisions. The hub sets the state of a piece \
+                 in the order of the work, its decisions and the summary of its lead. The hub sets the state of a piece \
                  from facts (threads and pull requests), never from what an agent says. Only the \
                  person accepts a piece or answers a question: ask the person.",
             )
@@ -70,6 +70,12 @@ impl WorkstreamTool {
                     "decisions",
                     "array",
                     "The open questions first, then the decisions.",
+                ),
+                (
+                    "summary",
+                    "array",
+                    "The last text of the lead, which is an agent: at and body. Empty before the \
+                     first one.",
                 ),
             ]),
         }
@@ -117,6 +123,10 @@ async fn get(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolErro
             .unwrap_or_default()
     };
     let (brief, pieces, decisions) = (take("brief"), take("pieces"), take("decisions"));
+    let summary = match (take("summary"), take("summaryAt")) {
+        (Value::Null, _) => json!([]),
+        (body, at) => json!([{ "at": at, "body": body }]),
+    };
     // `body` keeps its line breaks and the larger limit of the text that an agent reads (MCP-008).
     let brief = (BRIEF.iter()).map(|part| json!({ "part": part, "body": brief[part] }));
     let brief = brief.collect();
@@ -125,6 +135,7 @@ async fn get(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolErro
         ("brief", brief),
         ("pieces", pieces),
         ("decisions", decisions),
+        ("summary", summary),
     ])))
 }
 

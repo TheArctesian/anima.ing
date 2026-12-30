@@ -13,7 +13,7 @@ window.AnimaHardware = (() => {
 
   const render = () => section({title: 'Hardware', attributes: {'data-hardware-section': ''}, children: body()});
   const overview = () => warnings().length
-    ? notice({tone: 'warning', children: html`The hardware check has ${warnings().length === 1 ? 'a warning' : warnings().length + ' warnings'}. ${AnimaParts.pageLink('Recovery', 'Open hardware report', 'Installed and found GPU profiles')}`})
+    ? AnimaParts.pageLink('Recovery', `The hardware check has ${warnings().length === 1 ? 'a warning' : warnings().length + ' warnings'}`, 'Open the hardware report')
     : '';
 
   /** Replace the report; redraw the parts that are on the screen. */

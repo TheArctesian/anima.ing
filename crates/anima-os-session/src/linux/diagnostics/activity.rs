@@ -51,7 +51,7 @@ async fn activity(history: &OperatorActivity) -> Value {
     })
 }
 
-async fn attention() -> Result<Value> {
+pub(in crate::linux) async fn attention() -> Result<Value> {
     let output = command::run(
         "/run/current-system/sw/bin/anima-os-execution",
         &[],

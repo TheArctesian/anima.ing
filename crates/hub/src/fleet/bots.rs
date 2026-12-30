@@ -351,6 +351,19 @@ pub async fn triggers(db: &PgPool, query: &TriggerQuery) -> Result<(Vec<Trigger>
     Ok(page(store::triggers(db, query).await?, query.first))
 }
 
+/// The bot whose run `run` is open on `device`; `None` when it ended or runs elsewhere. The record
+/// stays open until the transaction ends.
+///
+/// # Errors
+/// `Database`.
+pub async fn open_run(
+    conn: &mut PgConnection,
+    run: Uuid,
+    device: DeviceId,
+) -> Result<Option<BotId>, Error> {
+    store::active_run::held_open(conn, run, device).await
+}
+
 /// One page of the runs of a bot, newest first (THR-296).
 #[derive(Clone, Debug)]
 pub struct RunQuery {

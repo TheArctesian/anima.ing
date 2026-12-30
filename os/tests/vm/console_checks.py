@@ -67,7 +67,7 @@ def installed_console(machine, output, password, with_data_volume=False):
     text(output, 'wrong'); key(output, 'ret')
     wait_label(output, 'Authentication failed')
     text(output, password); key(output, 'ret')
-    wait_label(output, 'Local resources')
+    wait_label(output, 'Not checked:')
     screenshot(output, 'console-overview')
     x, y, w, h = locate(output, 'Activity'); click(machine, x+w//2, y+h//2)
     wait_label(output, 'Service events since boot')

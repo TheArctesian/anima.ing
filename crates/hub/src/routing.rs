@@ -1,6 +1,7 @@
 //! Compose the hub routes under the shared network and origin policy.
 mod atlas;
 mod graphql;
+mod lead_tools;
 pub(crate) use graphql::follow::{HttpPost, RawPage};
 #[cfg(unix)]
 mod retained;
@@ -60,6 +61,7 @@ pub fn pushes(dependencies: &schema::Dependencies) -> Router {
         runner: runner.clone(),
     })
         as Arc<dyn fleet::metrics::SignInCopies>))
+    .layer(lead_tools::layer(dependencies))
     .layer(axum::Extension(
         fleet::compute::policy::model_budget as crate::work::jobs::ModelPolicy,
     ))
