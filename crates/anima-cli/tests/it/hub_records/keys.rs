@@ -75,6 +75,7 @@ async fn int_003_key_create_prints_the_secret_once_with_a_note_on_standard_error
         (input["name"].clone(), input["scope"].clone()),
         (json!("ci"), json!("WRITE"))
     );
+    assert_eq!(input["madeFor"], "USER");
     let expires = input["expiresAt"].as_str().expect("a time");
     assert!(expires.ends_with('Z') && expires.len() == 20, "{expires}");
 

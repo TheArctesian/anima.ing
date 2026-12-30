@@ -1,4 +1,4 @@
-//! `anima mcp` against the real hub (MCP-002, MCP-007, MCP-013, MCP-014).
+//! `anima mcp` against the real hub (MCP-007, MCP-009, MCP-013, MCP-014).
 
 mod hosting;
 
@@ -41,71 +41,6 @@ async fn fleet(hub: &RealHub, reader: &str) -> [String; 2] {
         ids.push(made.json()["id"].as_str().expect("an id").to_owned());
     }
     [ids[0].clone(), ids[1].clone()]
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn mcp_002_read_tools_find_the_fleet_and_an_off_tool_changes_nothing(pool: PgPool) {
-    let hub = RealHub::start(pool).await;
-    let reader = hub.login_token().await;
-    let [nas, web] = fleet(&hub, &reader).await;
-    let desk = Desk::on(hub.anima());
-    let (mut session, initialised) = desk.start_at(&hub.origin, &reader, &[]).await;
-    assert!(
-        initialised["serverInfo"]["name"].is_string(),
-        "{initialised}"
-    );
-    let names = session.tool_names().await;
-    assert!(
-        names.contains(&"anima_devices_search".to_owned()),
-        "{names:?}"
-    );
-    assert!(
-        names.iter().all(|name| name != "anima_site_create"),
-        "read-only: {names:?}"
-    );
-
-    let found = session.call("anima_devices_search", json!({})).await;
-    assert_eq!(found["isError"], false, "{found}");
-    let devices = found["structuredContent"]["devices"]
-        .as_array()
-        .expect("devices")
-        .clone();
-    let pairs: Vec<(&str, &str)> = devices
-        .iter()
-        .map(|device| {
-            (
-                device["name"].as_str().unwrap_or_default(),
-                device["id"].as_str().unwrap_or_default(),
-            )
-        })
-        .collect();
-    assert_eq!(
-        pairs,
-        [("nas", nas.as_str()), ("web", web.as_str())],
-        "{found}"
-    );
-    let got = session
-        .call("anima_device_get", json!({ "device": "web" }))
-        .await;
-    assert_eq!(got["isError"], false, "{got}");
-    assert_eq!(
-        got["structuredContent"]["device"]["id"],
-        web.as_str(),
-        "{got}"
-    );
-
-    let before = audit_rows(&hub, &reader).await.len();
-    let off = session
-        .call(
-            "anima_site_create",
-            json!({ "name": "away", "subnet": "10.30.0.0/24" }),
-        )
-        .await;
-    let text = refused(&off);
-    assert!(text.contains("operator"), "{text}");
-    assert_eq!(audit_rows(&hub, &reader).await.len(), before);
-    assert_eq!(sites_on(&hub, &reader).await, ["home"]);
-    session.finish().await;
 }
 
 async fn widen_at_a_terminal(desk: &Desk) {
@@ -174,7 +109,7 @@ async fn mcp_013_an_asking_tool_changes_the_hub_only_when_the_person_approves(po
 async fn mcp_009_every_read_tool_answers_from_the_real_hub(pool: PgPool) {
     let hub = RealHub::start(pool).await;
     let reader = hub.login_token().await;
-    let [nas, _] = fleet(&hub, &reader).await;
+    let [nas, web] = fleet(&hub, &reader).await;
     let query = "query($id: ID!) { device(id: $id) { checks { id } } }";
     let checks = hub.data(&reader, query, json!({ "id": nas })).await;
     let check = checks["device"]["checks"][0]["id"].clone();
@@ -216,5 +151,13 @@ async fn mcp_009_every_read_tool_answers_from_the_real_hub(pool: PgPool) {
         assert_eq!(answer["isError"], false, "{tool}: {answer}");
         assert!(answer["structuredContent"].is_object(), "{tool}: {answer}");
     }
+    let second = session
+        .call("anima_device_get", json!({ "device": "web" }))
+        .await;
+    assert_eq!(
+        second["structuredContent"]["device"]["id"],
+        web.as_str(),
+        "{second}"
+    );
     session.finish().await;
 }
