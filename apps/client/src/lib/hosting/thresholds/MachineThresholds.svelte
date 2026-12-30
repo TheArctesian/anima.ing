@@ -12,14 +12,23 @@
   let pending = $state(false);
   let readProblem = $state(false);
   let sequence = 0;
+  let heading: HTMLHeadingElement;
 
-  async function load(id: string): Promise<void> {
+  function retry(): void {
+    // The retry button disappears during loading. Keep Tab at this panel's actions.
+    heading.focus();
+    void load(deviceId);
+  }
+
+  async function load(id: string, source?: EventTarget | null): Promise<void> {
     const ticket = ++sequence;
     pending = true;
     readProblem = false;
     try {
       const answer = await calls.alerts(id);
       if (ticket !== sequence || id !== deviceId) return;
+      // A failed refresh removes its button. Never take focus back if the operator moved on.
+      if (!answer.ok && source === document.activeElement) heading.focus();
       rows = answer.ok ? answer.value.deviceThresholdAlerts : null;
       readProblem = !answer.ok;
     } finally {
@@ -38,24 +47,24 @@
 
 <section class="thresholds" aria-labelledby={title}>
   <header>
-    <h3 id={title}>CPU &amp; memory thresholds</h3>
+    <h3 id={title} tabindex="-1" bind:this={heading}>CPU &amp; memory thresholds</h3>
     <div class="controls">
       {#if expanded && rows !== null}
-        <FormButton tone="ghost" icon="carbon:renew" disabled={pending} onclick={() => void load(deviceId)}>Refresh</FormButton>
+        <FormButton tone="ghost" icon="carbon:renew" busy={pending} onclick={(event) => void load(deviceId, event.currentTarget)}>Refresh</FormButton>
       {/if}
-      <button class="disclosure" type="button" aria-controls={expanded ? panel : undefined} aria-expanded={expanded} onclick={() => { expanded = !expanded; }}>
+      <FormButton tone="ghost" aria-controls={expanded ? panel : undefined} aria-expanded={expanded} onclick={() => { expanded = !expanded; }}>
         {expanded ? 'Hide thresholds' : 'Read thresholds'}
-      </button>
+      </FormButton>
     </div>
   </header>
 
   {#if expanded}
-    <div id={panel} aria-busy={pending}>
+    <div class="readout" id={panel} aria-busy={pending}>
       {#if pending && rows === null}
         <LoadingState label="Reading threshold observations" />
       {:else if readProblem}
         <p role="status">Threshold observations are unavailable for this device.</p>
-        <FormButton tone="ghost" icon="carbon:renew" onclick={() => void load(deviceId)}>Read again</FormButton>
+        <FormButton tone="ghost" icon="carbon:renew" onclick={retry}>Read again</FormButton>
       {:else if rows?.length === 0}
         <p role="status">No threshold rules for this device.</p>
       {:else}
@@ -124,23 +133,22 @@
     font-family: var(--font-mono);
   }
 
-  .disclosure {
-    min-block-size: 44px;
-    border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-sm);
-    padding: var(--space-2) var(--space-3);
-    color: var(--text-primary);
-    background: transparent;
+  .readout {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-2);
+    margin-block-start: var(--space-3);
   }
 
   .rules {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
     gap: var(--space-3);
-    margin-block-start: var(--space-3);
+    justify-self: stretch;
   }
 
   article {
+    container-type: inline-size;
     min-inline-size: 0;
     border: var(--border-thin) solid var(--border-subtle);
     border-radius: var(--radius-md);
@@ -157,7 +165,7 @@
   }
 
   .above {
-    color: var(--status-warning);
+    color: var(--status-warning-text);
   }
 
   dl {
@@ -165,6 +173,10 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-3);
     margin-block-start: var(--space-4);
+  }
+
+  @container (max-width: 17rem) {
+    dl { grid-template-columns: minmax(0, 1fr); }
   }
 
   dt {

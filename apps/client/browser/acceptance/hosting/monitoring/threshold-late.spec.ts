@@ -91,6 +91,10 @@ for (const [width, theme] of [[390, 'dark'], [1280, 'light']] as const) {
       await expect(rule.getByText('0%', { exact: true })).toBeVisible();
       await expect(rule.getByLabel('Unavailable summary')).toHaveCount(2);
       await expect(retry).toHaveCount(0);
+      const heading = panel.getByRole('heading', { name: 'CPU & memory thresholds' });
+      await expect(heading).toBeFocused();
+      await expect(heading).toHaveCSS('outline-style', 'solid');
+      await expect(heading).toBeInViewport({ ratio: 1 });
       await rule.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
       await page.screenshot({ path: info.outputPath('partial-memory.png'), scale: 'css', animations: 'disabled' });
       expect(reads).toEqual(Array(3).fill({ device: DEVICE_IDS.gpuBox }));
