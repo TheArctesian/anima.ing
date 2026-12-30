@@ -28,6 +28,12 @@ function checkDraft(width: number, height: number, scale: number) {
     const send = page.getByRole('button', { name: 'Send follow-up' });
     const nav = page.getByRole('navigation', { name: 'Main' });
     await expect(send).toBeEnabled();
+    await expect(draft).toBeFocused();
+    await expect.poll(() => draft.evaluate((field: HTMLTextAreaElement) => {
+      const style = getComputedStyle(field);
+      const trailing = parseFloat(style.paddingBottom) + (parseFloat(style.lineHeight) - parseFloat(style.fontSize)) / 2;
+      return field.selectionStart === field.value.length && field.scrollHeight - field.clientHeight - field.scrollTop <= trailing + 1;
+    })).toBe(true);
     await page.screenshot({ path: info.outputPath('draft.png'), animations: 'disabled', scale: 'css' });
     const barTop = await nav.evaluate(node => node.getBoundingClientRect().top);
     expect(await send.evaluate(node => node.getBoundingClientRect().bottom)).toBeLessThanOrEqual(barTop);
