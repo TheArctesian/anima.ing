@@ -2,7 +2,7 @@
   import Odometer from '$lib/motion/odometer/Odometer.svelte';
   import NewProjectButton from './launch/NewProjectButton.svelte';
   import './inbox/dock.css';
-  import { onDestroy, tick, untrack } from 'svelte';
+  import { flushSync, onDestroy, tick, untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import CodeIcon from '$lib/code/icons/CodeIcon.svelte';
   import type { MarkChange } from '$lib/agent-threads/listing/shelf';
@@ -38,6 +38,26 @@
   const { api, remote, scope, connection, machines, onnodes, newProject, compose, startLabel, onopen }: Props = $props();
   let query = $state('');
   let searching = $state(false);
+  let findButton: HTMLButtonElement;
+  let searchInput: HTMLInputElement;
+
+  function toggleSearch(): void {
+    // Focus during the tap so phone browsers can show the software keyboard.
+    flushSync(() => {
+      searching = !searching;
+      query = '';
+    });
+    if (searching) searchInput.focus();
+    else findButton.focus();
+  }
+
+  function dismissSearch(event: KeyboardEvent): void {
+    if (event.key !== 'Escape' || event.isComposing) return;
+    event.preventDefault();
+    event.stopPropagation();
+    toggleSearch();
+  }
+
   const inbox = untrack(() => new PhoneInbox(api));
   const threads = $derived(inbox.threads);
   const found = $derived(threads.filter((thread) => `${threadTitle(thread)} ${thread.repository ?? ''} ${threadPlace(thread, machines)}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())));
@@ -98,7 +118,7 @@
   <header>
     <h1 id="mobile-code-title">Code</h1>
     <div class="utilities">
-      <button type="button" onclick={() => { searching = !searching; query = ''; }} aria-label="Find a conversation" aria-pressed={searching}>
+      <button type="button" bind:this={findButton} onclick={toggleSearch} aria-label="Find a conversation" aria-pressed={searching}>
         <CodeIcon name="search" size="md" />
       </button>
       {#if onnodes}<button type="button" onclick={onnodes} aria-label="Code on a node"><CodeIcon name="laptop" size="md" /></button>{/if}
@@ -112,7 +132,7 @@
     <NewProjectButton {newProject} />
   {/if}
   {#if searching}
-    <label class="search"><CodeIcon name="search" size="md" /><input type="search" bind:value={query} placeholder="Find a conversation" aria-label="Search conversations" /></label>
+    <label class="search"><CodeIcon name="search" size="md" /><input type="search" bind:this={searchInput} bind:value={query} onkeydown={dismissSearch} placeholder="Find a conversation" aria-label="Search conversations" /></label>
   {/if}
   {#if inbox.error !== ''}
     <p class="notice" role="status">{inbox.error}</p>
