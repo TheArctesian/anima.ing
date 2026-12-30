@@ -1,5 +1,5 @@
 import type { Locator } from '@playwright/test';
-import { expect, test } from '../../../test-hub';
+import { expect, test } from '../../test-hub';
 
 // The regular thread Files route is source-only. These interactive surfaces require the specimen build.
 test.skip(process.env['GALLERY_CODE_KIT'] !== '1', 'Build with VITE_ANIMA_SPECIMEN=1 and run the Code kit.');
