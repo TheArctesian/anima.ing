@@ -1,3 +1,4 @@
+import { parseCard, type CardOnFile } from '$lib/hosted/card/card';
 import { formatBytes } from '$lib/metrics/units';
 import { amountText, isCurrency, type Money } from './money';
 import { parseMonthly, type MonthlyUsage } from './monthly';
@@ -22,6 +23,8 @@ export interface AccountUsage {
   /** The monthly usage of the account (R-906, HM-T69); `null` from a pool that gives no `budget`, as with its budget switched off. */
   readonly monthly: MonthlyUsage | null;
   readonly owes: boolean;
+  /** The card on file (HM-T71); `null` when not known, as from an older site or through the door. */
+  readonly card: CardOnFile | null;
   /** Bought in the iPhone or iPad app: Apple charges the plan (mobile plan M5-10). */
   readonly throughApple: boolean;
 }
@@ -111,6 +114,7 @@ export function parseUsage(value: unknown, hubId?: string): AccountUsage | undef
     disk: { limitBytes: hub.limitBytes, usedBytes: hub.usedBytes },
     monthly: parseMonthly(value.budget),
     owes: value.owes === true,
+    card: parseCard(value.card),
     throughApple: value.paid_through === 'apple',
   };
 }

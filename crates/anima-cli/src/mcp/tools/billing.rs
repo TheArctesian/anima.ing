@@ -24,7 +24,7 @@ pub enum BillingTool {
 pub struct PlanInput {}
 
 /// The members of the answer of `anima_billing_plan`, as `view::Summary` gives them.
-const PLAN: [(&str, &str, &str); 13] = [
+const PLAN: [(&str, &str, &str); 14] = [
     (
         "period",
         "string",
@@ -72,6 +72,12 @@ const PLAN: [(&str, &str, &str); 13] = [
     ("billing", "string", "How and when the account is billed."),
     ("owes", "boolean", "True when an earlier month is unpaid."),
     (
+        "cardSaved",
+        "boolean",
+        "Whether a payment card is on file; left out when not known. The tool gives no part \
+         of the card.",
+    ),
+    (
         "accountPage",
         "string",
         "Where the plan and the invoices are.",
@@ -92,7 +98,7 @@ impl BillingTool {
                  `anima billing` show it: each hosted hub with its plan and the price of a \
                  month, the hours awake and asleep this month, the amount so far before tax \
                  (an estimate, not a bill), the monthly usage and extra use when the account \
-                 gives them, and how and when the account is billed. It needs \
+                 gives them, how and when the account is billed, and whether a payment card is saved. It needs \
                  the sign-in of `anima billing login` on this computer; a self-hosted hub has \
                  no plan.",
             )
@@ -111,6 +117,6 @@ impl BillingTool {
         let account = account.ok_or_else(|| failure(CloudError::SignedOut.into()))?;
         let answer = account.figures().await.map_err(failure)?;
         let plan = plan::parse(&answer).ok_or_else(|| failure(CloudError::Unavailable.into()))?;
-        Ok(json(&view::summary(&plan)))
+        Ok(json(&view::summary(&plan).for_tool()))
     }
 }
