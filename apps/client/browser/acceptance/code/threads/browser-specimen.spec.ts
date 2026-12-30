@@ -9,6 +9,11 @@ async function capture(region: Locator, name: string) {
   await region.screenshot({ path: test.info().outputPath(name + '.png'), animations: 'disabled', scale: 'css' });
 }
 
+// macOS WebKit uses Option+Tab to include buttons in keyboard traversal.
+function tabKey() {
+  return test.info().project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+}
+
 async function expectKeyboardFocus(action: Locator) {
   await expect(action).toBeFocused();
   await expect(action).toBeInViewport({ ratio: 1 });
@@ -92,7 +97,7 @@ async function historyAndFailure(page: Page) {
   await expect(page.getByText('Last action: forget http://localhost:8080/health', { exact: true })).toBeVisible();
   const hub = servers.getByRole('button', { name: /anima-hub/ });
   await servers.getByRole('button', { name: /vite/ }).focus();
-  await page.keyboard.press('Tab');
+  await page.keyboard.press(tabKey());
   await expectKeyboardFocus(hub);
   await page.keyboard.press('Enter');
   await expect(page.getByText('Last action: open http://localhost:8080', { exact: true })).toBeVisible();
@@ -105,7 +110,7 @@ async function historyAndFailure(page: Page) {
   await expect(alert.getByRole('heading')).toHaveText("This site can't be reached");
   await expect(reason).toBeHidden();
   await alert.getByRole('button', { name: 'Reload' }).focus();
-  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Shift+' + tabKey());
   await expectKeyboardFocus(alert.getByRole('button', { name: 'Details' }));
   await page.keyboard.press('Enter');
   const hide = alert.getByRole('button', { name: 'Hide details' });
@@ -156,7 +161,7 @@ async function panelTabs(page: Page) {
   const browser = choices.getByRole('button', { name: /^Browser/ });
   await expect(browser).toHaveAttribute('aria-keyshortcuts', 'B');
   await choices.getByRole('button', { name: /^Terminal/ }).focus();
-  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Shift+' + tabKey());
   await expectKeyboardFocus(browser);
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
