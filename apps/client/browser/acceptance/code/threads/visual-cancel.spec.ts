@@ -22,6 +22,7 @@ async function cancelRegion(page: Page, capture: Capture) {
     const thumbnail = button.locator('img');
     await expect(thumbnail).toHaveAttribute('alt', alt);
     const dimensions = await thumbnail.evaluate(async image => {
+      if (!(image instanceof HTMLImageElement)) throw new Error('Expected an image thumbnail');
       await image.decode();
       return [image.naturalWidth, image.naturalHeight];
     });
