@@ -21,6 +21,14 @@ pub(super) fn supports_tree_mcp(version: &str) -> bool {
     matches!(version, "0.174.0" | "0.177.4")
 }
 
+/// The MCP server that a new Codex thread gets on `thread/start`.
+#[derive(Debug)]
+pub(super) struct ThreadMcp {
+    pub config: Value,
+    /// The thread does not start with no server: it is a lead (K10 Section 6.5 E).
+    pub required: bool,
+}
+
 /// What a call of the runner was, so that its answer can be read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Call {
@@ -55,7 +63,7 @@ pub struct Codex {
     mode: Mode,
     model: Option<Model>,
     pub(super) model_provider: Option<String>,
-    pub(super) thread_mcp: Option<serde_json::Value>,
+    pub(super) thread_mcp: Option<ThreadMcp>,
     thread_mcp_sent: bool,
     side_chat: bool,
     fork: Option<side_chat::Fork>,

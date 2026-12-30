@@ -11,7 +11,7 @@ use uuid::Uuid;
 use super::{
     Error, FOREIGN_REPOSITORY, definition,
     model::{Course, Decision, Definition, Outline, Piece, Standing, Workstream},
-    store,
+    store::{self, Author},
 };
 use crate::{
     fleet::agent_threads::{self, Activity},
@@ -165,6 +165,23 @@ pub async fn add_piece(
             made: false,
         });
     }
+    let author = Author::Person { request };
+    let (workstream, piece) = new_piece(conn, &workstream, (outline, project, author), now).await?;
+    Ok(Added {
+        workstream,
+        piece,
+        made: true,
+    })
+}
+
+/// Adds a piece of `author` to the locked `workstream`, when it has room and the outline names only
+/// what is of it. `project` is as for [`add_piece`].
+pub(super) async fn new_piece(
+    conn: &mut PgConnection,
+    workstream: &Workstream,
+    (outline, project, author): (&Outline, Option<ProjectId>, Author<'_>),
+    now: DateTime<Utc>,
+) -> Result<(Workstream, Piece), Error> {
     if workstream.pieces.len() >= PIECES_MAX {
         let full = "The workstream has 500 pieces. Make another workstream.";
         return Err(Error::invalid("workstream", full));
@@ -181,13 +198,8 @@ pub async fn add_piece(
         return Err(Error::invalid("waitsFor", foreign));
     }
     let id = WorkstreamPieceId::from(Uuid::now_v7());
-    store::add_piece(conn, (of, id, request), outline, now).await?;
-    let (workstream, piece) = reread_piece(conn, (of, id)).await?;
-    Ok(Added {
-        workstream,
-        piece,
-        made: true,
-    })
+    store::add_piece(conn, (workstream.id, id, author), outline, now).await?;
+    reread_piece(conn, (workstream.id, id)).await
 }
 
 /// Writes the word of the person on a piece (WKS-006), also after a merge: the hub merges nothing

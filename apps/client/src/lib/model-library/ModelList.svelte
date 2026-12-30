@@ -28,6 +28,7 @@
     <Input type="search" icon="carbon:search" placeholder="Find a model or variant" aria-label="Search library" bind:value={store.query} />
     <Segmented
       label="Show"
+      reflow
       size="sm"
       options={[{ value: 'all', label: 'All', count: store.models.length }, { value: 'fits', label: store.deviceId === undefined ? 'Fits a machine' : 'Fits here', count: fitting }]}
       bind:value={filter}
@@ -68,8 +69,16 @@
 
   .summary { display: flex; flex-wrap: wrap; gap: var(--space-3); color: var(--text-secondary); font-size: var(--text-sm); }
   b { color: var(--text); font-size: var(--text-md); }
-  a { margin-inline-start: auto; color: var(--accent); text-underline-offset: var(--space-1); }
+  a { margin-inline-start: auto; padding: var(--space-1); color: var(--accent); text-underline-offset: var(--space-1); }
   .empty { padding: var(--space-4); font-size: var(--text-sm); color: var(--text-secondary); }
+  a:focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: calc(-1 * var(--border-focus));
+  }
+  @media (max-width: 767.98px), (pointer: coarse) {
+    .summary { align-items: center; }
+    .summary a { display: inline-flex; box-sizing: border-box; align-items: center; min-block-size: var(--target-min-touch); }
+  }
   .tools {
     display: grid;
     gap: var(--space-3);

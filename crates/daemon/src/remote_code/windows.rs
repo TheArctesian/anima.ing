@@ -133,6 +133,7 @@ impl Runner {
             && !p.unattended
             && p.session.is_none()
             && p.local_model.is_none()
+            && p.tools.is_none()
             && self.credential.expires_at > Utc::now()
             && TokenStore::open(&self.home)
                 .load()

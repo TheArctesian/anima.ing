@@ -51,6 +51,9 @@ pub(super) struct Workstream {
     pieces: Vec<WorkstreamPiece>,
     /// The open questions first, then the newest.
     decisions: Vec<WorkstreamDecision>,
+    /// Text of the lead: what was finished, what waits for the person and what is next. At most 8,000 characters. Null before the first one.
+    summary: Option<String>,
+    summary_at: Option<DateTime<Utc>>,
     created_at: DateTime<Utc>,
     changed_at: DateTime<Utc>,
 }
@@ -60,6 +63,9 @@ impl Workstream {
     pub(super) fn shown(workstream: model::Workstream, activity: &HashMap<Uuid, Activity>) -> Self {
         let definition = workstream.definition;
         let level = definition.level;
+        let (summary, summary_at) = (workstream.summary)
+            .map(|summary| (summary.text, summary.at))
+            .unzip();
         Self {
             id: id(workstream.id),
             revision: workstream.revision,
@@ -83,6 +89,8 @@ impl Workstream {
                 .map(|piece| WorkstreamPiece::shown(piece, level, activity))
                 .collect(),
             decisions: workstream.decisions.into_iter().map(Into::into).collect(),
+            summary,
+            summary_at,
             created_at: workstream.created_at,
             changed_at: workstream.changed_at,
         }
@@ -183,6 +191,8 @@ impl From<Note> for WorkstreamNote {
             Note::SaysDone(Missing::Merge) => Self::SaysDoneNotMerged,
             Note::SaysDone(Missing::Result) => Self::SaysDoneNoResult,
             Note::NothingToShow => Self::NothingToShow,
+            Note::DecisionChanged => Self::DecisionChanged,
+            Note::BriefChanged => Self::BriefChanged,
         }
     }
 }
@@ -213,18 +223,9 @@ pub(super) struct WorkstreamPiece {
     /// The merge commit on GitHub of the merge that finished the piece, by the hub or by a person. Null while no merge finished it, and when GitHub gave no commit.
     merged_sha: Option<String>,
     created_by_lead: bool,
+    /// The lead proposes to drop this piece, with this reason of at most 2,000 characters. It drops nothing: each decision of the person on the piece takes it away.
+    drop_proposed: Option<String>,
     changed_at: DateTime<Utc>,
-}
-
-/// A finished piece has no note: nothing is left that a change could touch.
-fn notes(piece: &model::Piece, facts: &pieces::Facts, level: Level) -> Vec<WorkstreamNote> {
-    if matches!(pieces::state(facts, level), State::Done | State::Dropped) {
-        return Vec::new();
-    }
-    let disagrees = pieces::note(facts, level).map(WorkstreamNote::from);
-    let decision = (piece.decision_changed).then_some(WorkstreamNote::DecisionChanged);
-    let brief = (piece.brief_changed).then_some(WorkstreamNote::BriefChanged);
-    disagrees.into_iter().chain(decision).chain(brief).collect()
 }
 
 impl WorkstreamPiece {
@@ -234,7 +235,7 @@ impl WorkstreamPiece {
         activity: &HashMap<Uuid, Activity>,
     ) -> Self {
         let facts = facts::of(&piece, activity);
-        let notes = notes(&piece, &facts, level);
+        let notes = facts::notes(&piece, &facts, level);
         let (state, wait) = match pieces::state(&facts, level) {
             State::Proposed => (WorkstreamPieceState::Proposed, None),
             State::Accepted => (WorkstreamPieceState::Accepted, None),
@@ -252,7 +253,7 @@ impl WorkstreamPiece {
             finish_line: piece.outline.finish_line,
             state,
             wait,
-            notes,
+            notes: notes.into_iter().map(Into::into).collect(),
             serves: piece.serves,
             waits_for: ids(&piece.outline.waits_for),
             repository_id: piece.outline.repository.map(id),
@@ -260,6 +261,7 @@ impl WorkstreamPiece {
             pull_request_number: piece.pull_request.map(|linked| linked.number),
             issue_number: piece.issue,
             created_by_lead: piece.by_lead,
+            drop_proposed: piece.drop_proposed,
             changed_at: piece.changed_at,
         }
     }

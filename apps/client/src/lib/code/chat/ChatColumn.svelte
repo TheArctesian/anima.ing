@@ -77,8 +77,14 @@
     grid-area: changes;
     min-inline-size: 0;
     min-block-size: 0;
-    border-inline-start: var(--border-thin) solid var(--border-subtle);
     overflow: hidden;
+  }
+
+  /* The separator measures the inner panel. Keep its full requested width available to the tabs. */
+  @container code-workspace (width > 46rem) {
+    .with-changes .canvas {
+      border-inline-end: var(--border-thin) solid var(--border-subtle);
+    }
   }
 
   @container code-workspace (max-width: 46rem) {
@@ -92,7 +98,6 @@
     }
 
     .changes {
-      border-inline-start: 0;
       border-block-start: var(--border-thin) solid var(--border-subtle);
     }
   }

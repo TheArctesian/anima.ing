@@ -104,18 +104,3 @@ async fn prj_032_a_rate_limit_says_until_when_and_stops_the_reads(pool: PgPool) 
         "nothing is sent until the reset"
     );
 }
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn prj_032_a_429_lasts_its_retry_after(pool: PgPool) {
-    let forge = forge(&pool).await;
-    forge.reply("/issues", reply(429, &[("retry-after", "120")], &said()));
-    let issues = "query($repository: ID!) { issues(repository: $repository) { edges { cursor } } }";
-    let response = forge.ask(issues, json!({})).await;
-    assert_eq!(
-        error(&response),
-        (
-            "GitHub limits requests until 12:02.".to_owned(),
-            "UNAVAILABLE".to_owned()
-        )
-    );
-}

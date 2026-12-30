@@ -138,6 +138,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
         await page.evaluate(() => document.fonts.ready);
         await page.screenshot({ path: info.outputPath('provider.png'), animations: 'disabled' });
         await checkEnlargedHeader(page);
+        if (viewport.width === 320) await editDraftEnd(page, info.project.name, info.outputPath('edited-draft.png'));
       });
     }
 
@@ -182,4 +183,36 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
       });
     }
   });
+}
+
+async function editDraftEnd(page: Page, engine: string, path: string) {
+  const mac = process.platform === 'darwin';
+  const tab = mac && engine === 'webkit' ? 'Alt+Tab' : 'Tab';
+  const message = page.getByRole('textbox', { name: 'Message' });
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Chat options', exact: true })).toBeFocused();
+  await page.keyboard.press(tab);
+  await expect(message).toBeFocused();
+  await page.keyboard.press(mac ? 'Meta+ArrowUp' : 'Control+Home');
+  await page.keyboard.press(mac ? 'Meta+ArrowDown' : 'Control+End');
+  const visibleEnd = () => message.evaluate(node => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const end = Array.from(range.getClientRects()).filter(rect => rect.width > 0).at(-1);
+    const box = node.getBoundingClientRect();
+    return end && end.top >= box.top - 1 && end.bottom <= box.bottom + 1 &&
+      [end.left + 1, end.right - 1].every(x => node.contains(document.elementFromPoint(x, end.top + end.height / 2)));
+  });
+  await expect.poll(visibleEnd).toBe(true);
+  await page.keyboard.insertText('.');
+  await expect(message).toHaveText(draft + '.');
+  await page.keyboard.press(tab);
+  await expect(page.getByRole('button', { name: 'Attach files' })).toBeFocused();
+  await page.keyboard.press('Shift+' + tab);
+  await expect(message).toBeFocused();
+  await expect(page.getByRole('tooltip')).toHaveCount(0);
+  await expect.poll(visibleEnd).toBe(true);
+  await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('article')).toHaveCount(0);
+  await page.screenshot({ path, animations: 'disabled' });
 }

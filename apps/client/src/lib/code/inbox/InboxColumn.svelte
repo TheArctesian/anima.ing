@@ -225,6 +225,7 @@
   {/if}
   {#if problem !== null || view.nodes.problem !== null}<p class="problem" role="alert">{problem ?? `The other nodes are not read: ${view.nodes.problem ?? ''}`}</p>{/if}
   <InboxFoot
+    showingArchived={store.archived}
     archived={live !== null && (store.archived || store.archivedCount > 0) ? (store.archived ? 'Back to the threads' : `Archived (${String(store.archivedCount)})`) : null}
     onArchived={() => (store.archived = !store.archived)}
   />
@@ -275,6 +276,8 @@
 
 <style>
   .inbox {
+    container: thread-inbox / inline-size;
+    font-size: var(--code-text-body);
     display: flex;
     flex: 1;
     flex-direction: column;

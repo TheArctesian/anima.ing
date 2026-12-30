@@ -41,7 +41,7 @@ impl Pusher {
         let Some(inventory) = self.announced.inventory.clone() else {
             return RHYTHM;
         };
-        let batch = batch::signed(
+        let mut batch = batch::signed(
             Batch::new(
                 self.device,
                 [],
@@ -52,6 +52,7 @@ impl Pusher {
             ),
             self.updater,
         );
+        self.include_os_reports(&mut batch);
         if !fits(&batch) {
             tracing::warn!("inventory exceeds push body limit; retained; metrics continue");
             return RHYTHM;
@@ -76,6 +77,7 @@ impl Pusher {
                 RHYTHM
             }
             Answer::Refused(RefusalCode::Malformed) => {
+                self.os_reports = batch::OsReports::default();
                 self.announced.inventory = None;
                 self.inventory_deferred = false;
                 RHYTHM

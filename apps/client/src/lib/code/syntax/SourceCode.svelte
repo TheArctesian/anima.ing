@@ -29,7 +29,7 @@
 {#if patch && text.length <= 128_000}
   {#snippet row(content: string, kind: string)}
     {#if pinSigns && (kind === 'added' || kind === 'removed')}
-      <span class="sign">{content[0]}</span>{content.slice(1)}
+      <span class="sign">{content[0]}</span><span class="change-text">{content.slice(1)}</span>
     {:else}
       {content}
     {/if}
@@ -54,14 +54,24 @@
 
   /* Keep short and long lines on the same scroll track in unwrapped Markdown. */
   .pinned {
+    isolation: isolate;
     display: inline-block;
     vertical-align: top;
     inline-size: 100%;
     min-inline-size: max-content;
   }
 
+  /* A short change stays beside its sign. The row's end still bounds long
+     changes so their final columns can scroll into view. */
+  .change-text {
+    display: inline-block;
+    position: sticky;
+    inset-inline-start: calc(var(--space-2) + 1.5ch - var(--code-inset));
+  }
+
   .sign {
     position: sticky;
+    z-index: var(--layer-sticky);
     inset-inline-start: calc(-1 * var(--code-inset));
     display: inline-block;
     padding-inline: var(--space-2) 0.5ch;

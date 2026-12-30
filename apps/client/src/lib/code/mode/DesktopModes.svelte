@@ -93,6 +93,16 @@
     background: var(--surface-raised);
   }
 
+  /* Keep all three full targets inside the minimum 208px dock at double text. */
+  @media (width >= 48rem) {
+    .modes.visible { --mode-inset: min(var(--space-3), 12px); }
+    .visible :global(.corner) { inset-inline-start: calc(var(--mode-inset) + var(--border-thin)); }
+    .switch {
+      inset-inline-start: calc(var(--mode-inset) * 2 + var(--control-sm));
+      padding-inline: min(var(--space-1), 4px);
+    }
+  }
+
   .switch :global(button[aria-pressed='true']) {
     box-shadow: inset 0 0 0 var(--border-thin) var(--border-subtle);
   }

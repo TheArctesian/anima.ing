@@ -34,6 +34,11 @@
 {/if}
 
 <style>
+  p[role="status"]:focus-visible, summary:focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: var(--border-thin);
+  }
+
   section {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

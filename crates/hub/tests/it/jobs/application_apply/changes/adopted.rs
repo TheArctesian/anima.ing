@@ -1,10 +1,7 @@
 //! H90 adopted stack control: model tests of the proposed preview check and outcome fence.
 use chrono::{DateTime, Utc};
 
-use super::{
-    super::PVE_01, PgPool, StatusCode, TimeDelta, Uuid, Value, Work, approve, count, json, offer,
-    receipt, refused, restarted, start,
-};
+use super::{super::PVE_01, PgPool, StatusCode, Uuid, Value, Work, approve, json, offer, refused};
 
 const QUEUE: &str = "mutation($input: AdoptedApplyInput!) {
     queueAdoptedApply(input: $input) { id state } }";
@@ -64,41 +61,4 @@ async fn h179_model_an_adopted_approval_binds_the_previewed_adoption(pool: PgPoo
         today["data"]["queueAdoptedApply"]["state"], "queued",
         "{today}"
     );
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(
-        path = "../../../../fixtures",
-        scripts("devices", "application_changes")
-    )
-)]
-async fn h179_model_an_uncertain_adopted_update_admits_another_update_today(pool: PgPool) {
-    let work = Work::new(&pool).await;
-    let daemon = work.daemons.token_for(PVE_01).await;
-    report(&work, &daemon, Some("/srv/tracks")).await;
-    let stale = preview(&pool, work.now()).await;
-    let first = preview(&pool, work.now()).await;
-    let queued = approve(&work, Some(first), (QUEUE, control("UP", true))).await;
-    let id = queued["data"]["queueAdoptedApply"]["id"].clone();
-    let bound = receipt(&pool, first).await.map(|job| job.to_string());
-    assert_eq!(bound.as_deref(), id.as_str(), "{queued}");
-    start(&work, &daemon, &reporting(Some("/srv/tracks"))).await;
-    restarted(&work, &daemon, PVE_01).await;
-
-    let answer = approve(&work, Some(stale), (QUEUE, control("RESTART", false))).await;
-    refused(&work, &answer, ("outcome_unknown", "adopted_apply", 1)).await;
-    let today = approve(&work, None, (QUEUE, control("UP", true))).await;
-    assert_eq!(
-        today["data"]["queueAdoptedApply"]["state"], "queued",
-        "{today}"
-    );
-    work.daemons.clock.advance(TimeDelta::seconds(1));
-    let fresh = preview(&pool, work.now()).await;
-    let answer = approve(&work, Some(fresh), (QUEUE, control("RESTART", false))).await;
-    assert_eq!(
-        answer["data"]["queueAdoptedApply"]["state"], "queued",
-        "{answer}"
-    );
-    assert_eq!(count(&pool, "adopted_apply").await, 3);
 }

@@ -158,10 +158,10 @@
     panel = 'changes';
   }
 
-  function closeWorkspace(): void {
+  function closeWorkspace(keepPreview = false): void {
     reviewingTurn = undefined;
     closeBeside();
-    preview = null;
+    if (!keepPreview) preview = null;
   }
 
   function openBeside(child: string): void {
@@ -301,7 +301,7 @@
   {#if narrow && sheetOpen}<button type="button" class="scrim" aria-label="Close the thread list" tabindex="-1" onclick={() => (sheetOpen = false)}></button>{/if}
   {#if bots?.bot !== undefined}<BotWorkspace {bots} inset={!shown || narrow} />{:else}
   <CodeWorkspace bind:this={workspace} {live} thread={lineageId} {detailed} {details} {mac} {related} onRelated={openRelated} bind:panel fileRow={draft === null && selected ? store.liveThread?.row : undefined} {find} onDetails={toggleDetails} sidePane={sideOpen !== null ? sidePane : undefined} previewPane={previewOpen ? previewPane : undefined}
-    sideThread={sideOpen?.child} {reviewingTurn} onPreview={toggleLocalPreview} onSwitchWorkspace={closeWorkspace}
+    sideThread={sideOpen?.child} {reviewingTurn} onPreview={toggleLocalPreview} onSwitchWorkspace={() => closeWorkspace(true)}
     onContext={contexts.workspace} onSideContext={contexts.sideWorkspace}>
     {#snippet header(toggles)}
       <ChatHeader

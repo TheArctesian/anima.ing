@@ -1,14 +1,21 @@
 #![cfg(target_os = "linux")]
 
 mod arrival;
+mod btrfs;
+mod clock;
 mod command;
+mod drives;
 mod inventory;
 mod mounts;
 mod records;
+mod saved;
+mod usage;
 
+pub use drives::{DriveReport, drives, save_drives, saved_drives};
 pub use inventory::{VolumeObservation, inventory};
 pub use mounts::mount_recorded;
 pub use records::{MAX_VOLUMES, RECORD_NAME, Volume};
+pub use usage::{Usage, save_usage, saved_usage, usage};
 
 const PERSIST: &str = "/persist";
 const VOLUME_MOUNTS: &str = "/persist/volumes";
@@ -21,8 +28,28 @@ pub enum Error {
     Io(#[from] std::io::Error),
     #[error("The recorded volume list or mount inventory is invalid.")]
     Json(#[from] serde_json::Error),
-    #[error("The data volume command {0} failed. Check local storage.")]
+    #[error("The storage command {0} failed. Check local storage.")]
     Command(&'static str),
 }
 
-type Result<T> = std::result::Result<T, Error>;
+pub type Result<T> = std::result::Result<T, Error>;
+
+impl From<anima_os_disks::Error> for Error {
+    fn from(error: anima_os_disks::Error) -> Self {
+        use anima_os_disks::Error as Disks;
+        match error {
+            Disks::Refused(why) => Self::Refused(why),
+            Disks::Io(error) => Self::Io(error),
+            Disks::Json(_) => Self::Refused("The disk inventory is invalid."),
+            Disks::Command(program) | Disks::CommandTimeout(program) => Self::Command(program),
+        }
+    }
+}
+
+fn require_root(refusal: &'static str) -> Result<()> {
+    if rustix::process::geteuid().is_root() {
+        Ok(())
+    } else {
+        Err(Error::Refused(refusal))
+    }
+}

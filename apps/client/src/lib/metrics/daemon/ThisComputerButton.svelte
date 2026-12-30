@@ -15,9 +15,6 @@
   }
 </script>
 
-{#if install.installed}
-  <p role="status">Daemon installed and running.</p>
-{/if}
 {#if install.error !== null}
   <p role="alert">{install.error}</p>
 {/if}

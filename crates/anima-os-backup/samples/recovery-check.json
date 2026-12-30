@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "ok": true,
+  "data": {
+    "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11",
+    "checkedAt": 1798513200,
+    "nextAt": 1798599600,
+    "warning": "If you lose both this server and this key, the copies are lost. Nobody can open them, and Anima cannot help."
+  }
+}

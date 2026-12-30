@@ -1,12 +1,12 @@
 //! Read-only clues for Storage and Review. A label is a hint, never erase authority.
-use super::disks::Disk;
+use anima_os_disks::{disks::Disk, unfinished};
 use std::collections::BTreeSet;
 
 type Hints = BTreeSet<&'static str>;
 
 pub fn describe(disk: &Disk) -> Vec<String> {
     let mut hints = Hints::new();
-    if super::preflight::interrupted::detected(disk) {
+    if unfinished::detected(disk) {
         hints.insert("Possible interrupted installation");
     }
     if disk.labeled() {

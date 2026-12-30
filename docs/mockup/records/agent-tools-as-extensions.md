@@ -32,5 +32,24 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `1c40b01ecf76a7bd41b53a1d9380b08f97ebded3` (2026-12-28, DS-14). Compared the agent tools study by source. The new error association is local to the device agent list. Extension switches and labels are unchanged.
 - Compared: `c1c44664b72d3c6b8ff732ba4dad65e6ba5b9e45` (2026-12-28, IT-3), by source, after a merge of `dev`. The files that changed after the line above are those of this branch, compared in its own lines above. `dev` changed none of them, and the screens that it changed have their own lines.
+- Compared: `58b21da20a4f181d4db4e35da46fe57e71c99d36` (2026-12-29, OS3-R30, AOS-048), by source. The new card "Machine check" is only on the Overview of a device with Anima OS, inside "Device details". This mockup draws no such device and no such card, so it stays the same.
 
 - Compared: `803236e41512ae91d04ee955816a45801fc6d330` (2026-12-29, H229). Compared the scope of the device page change with the agent tools mockup. The adjacent Agents area stays clear of the focused Work heading. This change leaves extension controls untouched. The test did not install tools or grant access.
+
+- Compared: `f61a1cf8c4b551e3bd7d862c5de7cb0e5a8e2617` (2026-12-29, OS3-R30, AOS-048), by source, after a merge of `dev`. The layout files that changed after the line above are those of this branch, compared in its own lines above: the card "Machine check" of a device with Anima OS. It is after the Work card in "Device details", in one column and in two, so its late answer does not move the Work heading that `dev` now brings into view. This mockup does not draw the card. No new picture was made.
+
+- Compared: `7df1cab4e8e9eec6bfb10187f6e1ebe9e1db1f1e` (2026-12-29, HMD-073). Compared the vendor tools study by source. The separator is inside the overview reading label. The tool inventory and extension controls do not use it.
+
+- Compared: `575004704f72c2856f5612b2081c2ec874e6a7f4` (2026-12-29, HMD-046). Compared the grant and tool panes by source. Overview chart buttons now reveal focus on phones. Extension controls do not use the reading grid.
+
+- Compared: `0decf726ebffb5338583aedc170e7f68e909d255` (2026-12-29, HMD-046). Compared the extension study by source after integration. The overview reading grid and Work link focus do not change the extension grant controls.
+
+- Compared: `e6909f8b76c88acd41fe215ec051cf38c9806918` (2026-12-30, OS3-R30, AOS-048), by source, after a merge of `dev`. The layout files that changed after the line above are those of the card "Machine check", compared in its own line above. `dev` changed the wrapping, the note and the focus of the readings inside the Metrics card; the two cards share no file, and neither changes the other. No new picture was made.
+
+- Compared: `c295b77a43282e1439153eedaab99415a6f2e88c` (2026-12-30). The study shows the Agents section of a device and its tool actions. The 320 px dark and 390 px light phone captures show the Checks tab of gpu-box. Opening Container ollama, retrying its history and reading the results stay within Checks. The captures give no evidence for tool switches, grants or agent panes.
+
+- Compared: `0d1719beb26b9d6ed8c4a371bf8842fc94248c58` (2026-12-30, WEB-001). The device study shows Agents and the Hermes grant screen on mac-mini. The shared phone tab strip now uses less padding up to 22 rem. In the mac-mini Web Settings captures at `3715459b4b`, Overview, Checks, the selected Settings tab and More fit at 320 px dark and 390 px light. The tab styles match this merge. These frames do not show an agent grant or tool action.
+
+- Compared: `286dc126d5af8b9ec7e18d13946b540875818e95` (2026-12-30). WebKit domain-expiry.spec.ts at 320 px dark and 390 px light. The shared device route opens Add check over the Checks tab. The solid dialog keeps the list underneath from showing through the fields. Agent grants are outside this comparison.
+
+- Compared: `4bcaaa787b78c80797dde26a3b7dadc79192e78e` (2026-12-30). WebKit, cloud-draft.spec.ts. The device list remains behind the opaque Add device and cloud dialogs. At both phone widths the install code and command stay masked until requested. Grant and agent screens are outside this comparison.

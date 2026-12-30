@@ -3,6 +3,7 @@ let
   cfg = config.services.anima-os-control;
   confine = import ./confinement.nix { inherit lib; };
 in {
+  imports = [ ./machine-check.nix ];
   options.services.anima-os-control = {
     enable = lib.mkEnableOption "experimental read-only Rust host control";
     publishConsoleSnapshot = lib.mkEnableOption "read-only telemetry for the installed console";

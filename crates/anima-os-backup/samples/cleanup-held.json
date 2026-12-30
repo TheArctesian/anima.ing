@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "ok": true,
+  "data": {
+    "place": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c11",
+    "cleanup": {
+      "state": "held",
+      "reason": "changed_a_lot",
+      "lastAt": null,
+      "nextAt": null
+    },
+    "removed": 0
+  }
+}

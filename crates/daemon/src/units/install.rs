@@ -8,67 +8,29 @@ use std::path::{Path, PathBuf};
 use chrono::{DateTime, Utc};
 use daemon_core::unix_accounts::private_group;
 
-use super::folders::{self, FolderError};
-use super::plan::{self, Plan, PlanError, Target};
-use super::ready::{self, NotReady};
-use super::render::{self, Program, RenderError, Unit};
+use super::folders;
+use super::plan::{self, Plan, Target};
+use super::ready;
+use super::render::{self, Program, Unit};
 use super::sandbox;
-use super::session::{self, NoSessionBus};
+use super::session;
 use super::step::Step;
-use super::token_file::{self, SystemTokenError};
+use super::token_file;
 use super::trust::Installer;
 use crate::config::home::Home;
 use crate::keychain_wait;
 use crate::readers::Platform;
 use crate::token_store::{TokenStore, TokenStoreError};
 
+mod error;
+
+pub use error::InstallError;
+
 /// A unit file is public text: the operator and the system manager read it.
 const UNIT_MODE: u32 = 0o644;
 
 const PASSWD: &str = "/etc/passwd";
 const GROUP: &str = "/etc/group";
-
-#[derive(Debug, thiserror::Error)]
-pub enum InstallError {
-    #[error("{0}")]
-    Plan(#[from] PlanError),
-    #[error("{0}")]
-    Program(#[from] RenderError),
-    #[error("the daemon's own file: {0}")]
-    Binary(io::Error),
-    #[error(
-        "{} is under {root}, which the unit's sandbox hides from the daemon: move the binary out of {root} (for example to /usr/local/bin) and install again",
-        program.display()
-    )]
-    Hidden {
-        program: PathBuf,
-        root: &'static str,
-    },
-    #[error("{0}")]
-    Folder(#[from] FolderError),
-    #[error("{0}")]
-    NotReady(#[from] NotReady),
-    #[error("{0}")]
-    NoSessionBus(#[from] NoSessionBus),
-    #[error("{0}")]
-    SystemToken(#[from] SystemTokenError),
-    #[error("the token store: {0}")]
-    Token(#[from] TokenStoreError),
-    #[error("reading {}: {source}", path.display())]
-    Read { path: PathBuf, source: io::Error },
-    #[error("writing {}: {source}", path.display())]
-    Write { path: PathBuf, source: io::Error },
-    #[error("{program} {} did not succeed", args.join(" "))]
-    Step {
-        program: &'static str,
-        args: Vec<String>,
-    },
-    #[error("{program} did not complete: {source}")]
-    Run {
-        program: &'static str,
-        source: io::Error,
-    },
-}
 
 pub struct Host<'a> {
     pub platform: Platform,
@@ -230,6 +192,8 @@ fn tolerate(step: &Step, source: io::Error) -> Result<(), InstallError> {
 
 #[cfg(test)]
 mod tests {
+    use daemon_core::install_fault::InstallFault;
+
     use super::*;
     use crate::units::plan::plan;
 
@@ -259,14 +223,17 @@ mod tests {
         let later = Some(now + chrono::TimeDelta::days(1));
         assert!(token_found(Err(TokenStoreError::KeychainWaits), now).expect("installs"));
         assert!(!token_found(Ok(later), now).expect("usable"));
-        assert!(matches!(
-            token_found(Ok(None), now),
-            Err(InstallError::NotReady(ready::NotReady::NotEnrolled))
-        ));
-        assert!(matches!(
-            token_found(Err(TokenStoreError::Corrupt), now),
-            Err(InstallError::Token(TokenStoreError::Corrupt))
-        ));
+        for (loaded, fault) in [
+            (Ok(None), InstallFault::NoSignIn),
+            (Ok(Some(now)), InstallFault::SignInExpired),
+            (
+                Err(TokenStoreError::Corrupt),
+                InstallFault::SignInUnreadable,
+            ),
+        ] {
+            let error = token_found(loaded, now).expect_err("not ready");
+            assert_eq!(error.fault(), fault, "{error}");
+        }
     }
 
     #[test]

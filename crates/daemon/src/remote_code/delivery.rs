@@ -26,7 +26,9 @@ use super::{
     wire::{ControlUpload, DispatchRequest, LaunchReceipt},
 };
 
+mod lead;
 mod publication;
+pub(crate) use lead::LeadReply;
 
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(35);
 const ERROR_DELAY: Duration = Duration::from_secs(5);

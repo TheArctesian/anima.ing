@@ -4,6 +4,7 @@ use agent_threads::{
 };
 use uuid::Uuid;
 
+use super::super::codex::ThreadMcp;
 use super::{ClaudeInput, Driver, ProgramState, RunState, Step, Thread};
 use crate::remote_code::{
     command::{Action, Offer, Target},
@@ -23,6 +24,22 @@ impl Thread {
             Driver::Codex(codex) => vec![Step::Write(codex.begin())],
             Driver::Grok(_) => Vec::new(),
         }
+    }
+
+    /// Gives a Codex thread that did not start yet the server of the tools of a lead; false for
+    /// any other thread.
+    pub(in crate::threads::runner) fn take_lead_server(
+        &mut self,
+        config: serde_json::Value,
+    ) -> bool {
+        let Driver::Codex(codex) = &mut self.driver else {
+            return false;
+        };
+        codex.thread_mcp = Some(ThreadMcp {
+            config,
+            required: true,
+        });
+        true
     }
 
     pub(in crate::threads::runner) fn remote_ready(&self) -> bool {
