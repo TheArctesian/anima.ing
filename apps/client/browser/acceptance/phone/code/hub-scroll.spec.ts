@@ -34,6 +34,23 @@ async function warningAndLaunch(dialog: Locator) {
   await clearOfFade(launch);
 }
 
+async function toggleConsent(dialog: Locator, capture: (file: string) => Promise<Buffer>) {
+  const keep = dialog.getByRole('checkbox', { name: 'Keep workspace on hub' });
+  const consent = dialog.getByRole('checkbox', { name: /uses the processor and the memory of the hub/ });
+  await expect(keep).toBeChecked();
+  await consent.press('Space');
+  await expect(consent).toBeChecked();
+  await expect(consent).toBeFocused();
+  await expect(consent).toHaveCSS('outline-style', 'solid');
+  await clearOfFade(consent.locator('..'));
+  await expect(dialog.getByRole('button', { name: 'Use hub · Supervised' })).toBeEnabled();
+  await capture('resource-consent.png');
+  await consent.press('Space');
+  await expect(consent).not.toBeChecked();
+  await expect(keep).toBeChecked();
+  await warningAndLaunch(dialog);
+}
+
 async function searchByTouch(dialog: Locator) {
   const search = dialog.getByRole('searchbox', { name: 'Find a project' });
   await search.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
@@ -115,9 +132,13 @@ for (const [width, height, userAgent] of [[320, 568, IPHONE], [360, 800, ANDROID
       expect(watch.pageErrors).toEqual([]);
     });
 
-    for (const screen of hubScreens) {
-      test('DS-14: reach the resource warning and project controls in ' + screen.name, async ({ page, context, watch, hub }, info) => {
-        await context.addInitScript(() => localStorage.setItem('anima.theme', 'dark'));
+    const cases = hubScreens.flatMap(screen => {
+      const themes = screen.name === 'phone-hub' ? ['dark', 'light'] : ['dark'];
+      return themes.map(theme => ({ screen, theme, suffix: theme === 'dark' ? '' : ' in light' }));
+    });
+    for (const { screen, theme, suffix } of cases) {
+      test('DS-14: reach the resource warning and project controls in ' + screen.name + suffix, async ({ page, context, watch, hub }, info) => {
+        await context.addInitScript((value: string) => localStorage.setItem('anima.theme', value), theme);
         await installDesktopShell(context, EVERY_STATE);
         await installCodeAnswers(context);
         const changes = watchSignInWrites(page);
@@ -135,22 +156,7 @@ for (const [width, height, userAgent] of [[320, 568, IPHONE], [360, 800, ANDROID
         const capture = (file: string) => page.screenshot({ path: info.outputPath(file), scale: 'css', animations: 'disabled' });
         await warningAndLaunch(dialog);
         await capture('resource-warning.png');
-        if (!pending) {
-          const keep = dialog.getByRole('checkbox', { name: 'Keep workspace on hub' });
-          const consent = dialog.getByRole('checkbox', { name: /uses the processor and the memory of the hub/ });
-          await expect(keep).toBeChecked();
-          await consent.press('Space');
-          await expect(consent).toBeChecked();
-          await expect(consent).toBeFocused();
-          await expect(consent).toHaveCSS('outline-style', 'solid');
-          await clearOfFade(consent);
-          await expect(dialog.getByRole('button', { name: 'Use hub · Supervised' })).toBeEnabled();
-          await capture('resource-consent.png');
-          await consent.press('Space');
-          await expect(consent).not.toBeChecked();
-          await expect(keep).toBeChecked();
-          await warningAndLaunch(dialog);
-        }
+        if (!pending) await toggleConsent(dialog, capture);
         await searchByTouch(dialog);
         const option = process.platform === 'darwin' && info.project.name === 'webkit';
         await page.keyboard.press(option ? 'Alt+Tab' : 'Tab');

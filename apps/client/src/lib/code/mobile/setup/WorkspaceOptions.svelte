@@ -159,7 +159,8 @@
       inline-size: 1rem;
       block-size: 1rem;
       margin: 0;
-      border: var(--border-thin) solid var(--text-secondary);
+      box-sizing: border-box;
+      border: var(--border-focus) solid var(--text-secondary);
       border-radius: var(--radius-sm);
     }
 
