@@ -64,7 +64,7 @@ for (const [width, theme] of [[390, 'dark'], [1280, 'light']] as const) {
       const field = review.getByRole('textbox', { name: 'DNS zone', exact: true });
       const confirm = review.getByRole('button', { name: 'Confirm manual zone' });
       const ingress = review.getByRole('link', { name: 'Configure ingress' });
-      const alert = review.getByRole('alert');
+      const alert = review.getByRole('alert').filter({ hasText: /\S/ });
       await expect(field).toBeEditable();
       await field.fill(taken);
       if (phone) await confirm.tap();
