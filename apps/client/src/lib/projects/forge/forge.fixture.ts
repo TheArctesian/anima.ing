@@ -154,7 +154,7 @@ export function fakeForgeHub(data: FakeRepository = fakeRepository()): FakeForge
 }
 
 function answer(data: FakeRepository, name: string, variables: Record<string, unknown>): unknown {
-  const v = variables as Record<string, never>;
+  const v = variables;
   const state = v['state'] as string | undefined;
   switch (name) {
     case 'AccountMacTestBuilders':
