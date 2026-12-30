@@ -283,7 +283,7 @@ A job with `cancelling: true` is work in progress with the step `cancelling`, an
 
 ## People and sharing on the home network
 
-`anima-os-sharing request` reads one JSON request on standard input (under 64 KiB) and prints the reply of the sharing broker: `{"version":1,"ok":true,"data":{...}}` or `{"version":1,"ok":false,"error":{"code","message"}}`. Only root can use it. It exits 0 only when `ok` is true. Unknown fields are refused. A password is only in the request, and in the reply to `suggest-password`: it is never in another reply, an error, a log, an argument or the environment.
+`anima-os-sharing request` reads one JSON request on standard input (under 9 MiB, because the people of an earlier server can be in it) and prints the reply of the sharing broker: `{"version":1,"ok":true,"data":{...}}` or `{"version":1,"ok":false,"error":{"code","message"}}`. Only root can use it. It exits 0 only when `ok` is true. Unknown fields are refused. A password is only in the request, and in the reply to `suggest-password`: it is never in another reply, an error, a log, an argument or the environment.
 
 | `action` | Fields | `data` |
 | --- | --- | --- |
@@ -293,10 +293,12 @@ A job with `cancelling: true` is work in progress with the step `cancelling`, an
 | `set-folders` | `id`, `folders` (the whole list), optional `requestId` | `id`, `state` |
 | `remove-person` | `id`, `confirm` (the name of the person), optional `requestId` | `id`, `state` |
 | `set-network` | `network` (`interface` and `router` as `list` showed them, or null, which ends all sharing), optional `requestId` | `id`: null, `state` |
+| `preview-people` | `record`, `folders` (a list of `{"from","to"}`) | `people`, `present` |
+| `restore-people` | `record`, `folders` (a list of `{"from","to"}`), optional `requestId` | `id`: null, `state` |
 | `suggest-password` | none | `password` |
 | `follow` | none; the folder broker sends it after a change of a folder | `state` |
 
-`folders` in a request is a list of `{"id","right"}` with the right `read` or `write`. A request does all of its change or nothing. The same `requestId` (a UUID) again changes nothing more and gives the same `id`; the last 64 changes are kept.
+`folders` in the requests for one person is a list of `{"id","right"}` with the right `read` or `write`. A request does all of its change or nothing. The same `requestId` (a UUID) again changes nothing more and gives the same `id`; the last 64 changes are kept.
 
 In `list`, `network` is null or the chosen `{interface, router}`. An entry of `networks` has `interface`, `kind` (`cable` or `wifi`), `address`, `routerAddress`, `router` (its hardware address, or null when it does not answer) and `home`. A person has `id`, `name` and `folders`. A folder has `id`, `name`, `state` (`ready`, `removed` or `bad_name`) and `people` (how many may open it). It can take 10 seconds, because it asks each router.
 
@@ -310,11 +312,26 @@ Only IPv4 is open. Without a new look the kernel closes the ports after 60 secon
 
 A person has a name of 1 to 32 letters, digits, spaces and `-_.'`. Capital letters make no difference. A password has 12 to 128 characters. One of a few common words, of repeats or rows, or of the name of the person with less than 4 other letters is `weak_password`. A sign-in that failed is in the journal of `anima-samba` with the typed name and the address, never the password. There is no limit on the tries. Nobody can change a password over the network. `suggest-password` makes a new one from the random numbers of the kernel: 16 small letters and digits in groups of four, such as `k7mw-9hqx-t3ra-vd5n`, without `i`, `l`, `o`, `0` and `1`. The server does not keep it, and it counts only when a person sends it back. The hyphens belong to it. There are at most 32 people. A share has the name of its folder; a name of more than 64 characters, one with other ASCII signs than `-_.'()&!@~`, one with the letter `İ` or `ẞ`, or one that Samba uses itself is `bad_name` and is not shared.
 
-Codes: `not_found`, `name_taken`, `bad_name`, `bad_folder_name`, `bad_password`, `weak_password`, `too_many`, `in_use` (the folder is in Removed), `not_confirmed`, `changed` (the server is not on that network now), `still_open`, `not_running`, `bad_request`, `failed`.
+Codes: `not_found`, `name_taken`, `bad_name`, `bad_folder_name`, `bad_password`, `weak_password`, `too_many`, `in_use` (the folder is in Removed), `not_confirmed`, `changed` (the server is not on that network now), `still_open`, `has_people`, `bad_copy`, `not_running`, `bad_request`, `failed`.
 
 A folder that is renamed, removed, put back or erased changes its share before `anima-os-folders` replies. When that cannot be made sure, the change of the folder stays and the reply is `still_shared`. When the sharing broker does not run, only a stopped Samba is proof. A folder made from a restore point is shared with nobody. Wait up to 90 seconds for the reply of a change in either program.
 
-The record `/persist/anima-sharing/people.json` holds the NT key of each password, because SMB needs it. That key opens the shares like the password itself. Only root can read it, and the backup of the server does not copy it. Files in a shared folder belong to `anima-files`, whoever wrote them.
+The record `/persist/anima-sharing/people.json` holds the NT key of each password, because SMB needs it. That key opens the shares like the password itself. Only root can read it. The encrypted backup of the server holds it (R-NEW-sharingbackup), and no other copy: the plan, the lists and the restore of files never show it. Files in a shared folder belong to `anima-files`, whoever wrote them.
+
+### People in the backup of a server
+
+Only `anima-os-backup` sends `preview-people` and `restore-people`. `record` is the text of `people.json` of the earlier server. `folders` says which folder of this server (`to`) came from which folder of the earlier one (`from`). All people come, with new identifiers, or none. A person gets the rights of the earlier server on the folders in that list, and no others; a folder in Removed, or with a name that no share can have, stays closed until that changes. The network, the identifiers, the accounts and the requests of the earlier server do not come. A server that has a person already refuses it with `has_people`, and there is no way to overwrite or mix. A record that is damaged, of another version or not as this program writes it is `bad_copy`, and nobody is added. `preview-people` changes nothing: `people` has a `name` and `folders` of `{"from","right","to"}`, where `to` is null for a folder that did not come back, and `present` is the number of people that the server has now.
+
+`anima-os-backup` has two commands for it. Both take the identifier of a copy of the server settings:
+
+| Command | `data` |
+| --- | --- |
+| `people COPY` | `copy`, `people` (`name` and `folders`), `present`. A folder has the `id` and the `name` of the earlier one, `right`, and `folder`: the `{id, name}` here, or null |
+| `restore-people COPY [--job ID]` | `job`, `copy`, `state` (as above) |
+
+The backup reads `/persist/anima-sharing/people.json` itself. The sharing broker replaces that file as a whole, so the copy is of one moment, and no second file holds the keys. The path is beside the files of the copy, so `files`, `restore COPY server`, the restore of one file and the monthly test on the drive never reach it; the test reads it in the memory only. Only the restore of a whole folder says that a folder came from an earlier one, never its name or a single file; this is so on the earlier server itself too. With more than one, the newest that is not in Removed counts. A copy without people gives `bad_request` ("This copy holds no people of shared folders."), and all other restores of it work as before. A server that has people already gives `needs_person`. The keys go to the sharing broker on standard input, never in an argument, the environment, a file or a log.
+
+A page restores the folders first and then the people, because a folder that comes later gives nobody access by itself. Before the restore it shows each person, and each folder that did not come back. It must say: "Their passwords stay the same. Sharing stays off until you choose the home network on this server." If a person chose it here before, sharing starts at once, and the page says that instead. With `present` above 0 it offers no restore and says that this server has people already.
 
 ## Local console action history
 

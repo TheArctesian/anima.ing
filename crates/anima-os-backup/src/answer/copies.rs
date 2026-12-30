@@ -154,3 +154,42 @@ pub struct AdoptedThing {
     pub bytes: Option<u64>,
     pub complete: bool,
 }
+
+/// The people in a copy of the settings. No password and no key of one is here.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PeopleInCopy {
+    pub copy: CopyId,
+    pub people: Vec<EarlierPerson>,
+    /// How many people this server has now. They come back only to a server with none.
+    pub present: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct EarlierPerson {
+    pub name: String,
+    pub folders: Vec<EarlierFolder>,
+}
+
+/// A folder of the earlier server that a person may open.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct EarlierFolder {
+    pub id: Uuid,
+    /// Its name at the time of the copy, when the copy says it.
+    pub name: Option<String>,
+    /// `read` or `write`.
+    pub right: String,
+    /// The folder here that was restored from it. Without one the person gets no access.
+    pub folder: Option<NewFolder>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PeopleBack {
+    pub job: Uuid,
+    pub copy: CopyId,
+    /// The state of sharing, as `anima-os-sharing` says it.
+    pub state: String,
+}

@@ -4,6 +4,8 @@ mod browse;
 mod config;
 mod copying;
 mod host;
+mod origins;
+mod people;
 mod places;
 mod recovery;
 mod restore;
@@ -33,7 +35,11 @@ use crate::{
 };
 pub use adopt::AdoptAsk;
 use config::Config;
-pub use host::{FoldersProgram, FoundDrive, Host, Linux, Point, Shared, SharedFolder, Space};
+pub use host::{
+    FoldersProgram, FoundDrive, Host, Linux, People, Point, Shared, SharedFolder, SharingProgram,
+    Space,
+};
+pub use people::PeopleAsk;
 pub use running::{Answered, SameJob};
 
 /// One second in all, because the console waits two for a job to start.
@@ -50,6 +56,9 @@ pub struct Paths {
     pub jobs: Folders,
     pub hostname: PathBuf,
     pub time_zone: PathBuf,
+    /// The record of the people of the shared folders. Its program replaces the whole file, so a
+    /// copy of it is always of one moment.
+    pub people: PathBuf,
 }
 
 impl Default for Paths {
@@ -63,6 +72,7 @@ impl Default for Paths {
             },
             hostname: "/etc/hostname".into(),
             time_zone: "/persist/anima-time-zone".into(),
+            people: "/persist/anima-sharing/people.json".into(),
         }
     }
 }
@@ -83,6 +93,10 @@ impl Paths {
 
     fn unfinished(&self) -> PathBuf {
         self.state.join("unfinished.json")
+    }
+
+    fn origins(&self) -> PathBuf {
+        self.state.join("origins.json")
     }
 
     fn copying(&self) -> PathBuf {
@@ -123,6 +137,7 @@ pub struct Backup<'a> {
     pub engine: &'a Engine,
     pub host: &'a dyn Host,
     pub shared: &'a dyn Shared,
+    pub people: &'a dyn People,
     pub clock: &'a dyn Fn() -> Clock,
 }
 

@@ -10,8 +10,9 @@ use std::{
 use anima_os_backup::{
     Failure, Reason,
     answer::Access,
-    work::{FoundDrive, Host, Point, Shared, SharedFolder, Space},
+    work::{FoundDrive, Host, People, Point, Shared, SharedFolder, Space},
 };
+use serde_json::Value;
 use uuid::Uuid;
 
 use super::{GIB, POWER_LOST, World};
@@ -124,6 +125,17 @@ impl Host for World {
 
     fn apps(&self) -> Option<Vec<String>> {
         Some(vec!["jellyfin".into()])
+    }
+}
+
+impl People for World {
+    fn ask(&self, request: &Value) -> Result<Value, Failure> {
+        self.step();
+        self.asked.lock().unwrap().push(request.clone());
+        let answer = self.answer.lock().unwrap().clone();
+        (!answer.is_null())
+            .then_some(answer)
+            .ok_or(Reason::NeedsPerson.into())
     }
 }
 

@@ -38,6 +38,12 @@ pub enum Error {
     Changed,
     #[error("The server could not end the open connections. Restart the server.")]
     StillOpen,
+    #[error("This server has people already. Remove them first, or add the others by hand.")]
+    HasPeople,
+    #[error(
+        "The people in this copy are damaged or from a newer version of Anima OS. Nobody was added."
+    )]
+    BadCopy,
     #[error("Samba left something that this program cannot remove.")]
     Unclean,
     #[error("Sharing does not run on this server.")]
@@ -68,6 +74,8 @@ impl Error {
             Self::NotConfirmed => "not_confirmed",
             Self::Changed => "changed",
             Self::StillOpen => "still_open",
+            Self::HasPeople => "has_people",
+            Self::BadCopy => "bad_copy",
             Self::NotRunning => "not_running",
             Self::BadRequest(_) => "bad_request",
             Self::Command(_) | Self::Unclean | Self::Damaged | Self::Folders(_) | Self::Io(_) => {

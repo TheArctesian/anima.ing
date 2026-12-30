@@ -15,14 +15,14 @@ use crate::{
 };
 
 /// Which change a request asks for, and the identifier for a safe second try.
-struct Asked {
+pub(super) struct Asked {
     request_id: Option<Uuid>,
     action: Action,
     person: Option<Uuid>,
 }
 
 impl Asked {
-    fn new(action: Action, person: Option<Uuid>, request_id: Option<Uuid>) -> Self {
+    pub fn new(action: Action, person: Option<Uuid>, request_id: Option<Uuid>) -> Self {
         Self {
             request_id,
             action,
@@ -77,6 +77,12 @@ impl<H: Host> Sharing<H> {
                 network,
                 request_id,
             } => self.set_network(network, request_id),
+            Request::PreviewPeople { record, folders } => self.preview_people(&record, &folders),
+            Request::RestorePeople {
+                record,
+                folders,
+                request_id,
+            } => self.restore_people(&record, &folders, request_id),
         }
     }
 
@@ -125,7 +131,7 @@ impl<H: Host> Sharing<H> {
 
     /// A new person can get the account of a person who was removed. That one must have no access
     /// left, also when an earlier change could not end it.
-    fn end_earlier_access(&mut self) -> Result<()> {
+    pub(super) fn end_earlier_access(&mut self) -> Result<()> {
         if matches!(self.running, Running::Unknown) {
             self.follow()?;
         }
@@ -134,7 +140,7 @@ impl<H: Host> Sharing<H> {
 
     /// Save one change, and answer when what runs agrees with it. The same request again changes
     /// nothing more, and answers only when that is so.
-    fn change(
+    pub(super) fn change(
         &mut self,
         asked: &Asked,
         edit: impl FnOnce(&mut Self, &mut Record) -> Result<Option<Uuid>>,
@@ -172,7 +178,7 @@ impl<H: Host> Sharing<H> {
     }
 
     /// Folders that a person may get. One that the person has can stay, whatever its state is.
-    fn grants(&self, wanted: Vec<Grant>, had: &[Grant]) -> Result<Vec<Grant>> {
+    pub(super) fn grants(&self, wanted: Vec<Grant>, had: &[Grant]) -> Result<Vec<Grant>> {
         let folders = self.folders()?;
         let mut seen = HashSet::new();
         for grant in &wanted {

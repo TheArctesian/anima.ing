@@ -3,6 +3,7 @@ mod folders;
 mod hostile;
 mod left;
 mod network;
+mod restoring;
 mod stops;
 
 use std::{fs, path::Path};

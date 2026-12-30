@@ -15,6 +15,7 @@ use anima_os_backup::{
     work::{Answered, Backup, FoundDrive, Paths, RunAsk, Shared as _, SharedFolder},
 };
 use chrono::{DateTime, TimeDelta, Utc};
+use serde_json::Value;
 use tempfile::TempDir;
 use uuid::Uuid;
 
@@ -38,6 +39,9 @@ pub struct World {
     drives: Mutex<Vec<FoundDrive>>,
     pub mounts: AtomicUsize,
     folders: Mutex<Vec<SharedFolder>>,
+    /// What the program that shares folders was asked, and what it answers.
+    pub asked: Mutex<Vec<Value>>,
+    pub answer: Mutex<Value>,
     pub nested: AtomicBool,
     /// No point and no folder can be removed.
     pub stuck: AtomicBool,
@@ -62,6 +66,7 @@ impl World {
         let root = folder.path().canonicalize().unwrap();
         for name in [
             "persist/jobs",
+            "persist/anima-sharing",
             "run/jobs",
             "drives",
             "by-uuid",
@@ -84,16 +89,7 @@ impl World {
         fs::write(root.join("bin/behaviour"), script).unwrap();
         fs::write(root.join("persist/hostname"), "attic\n").unwrap();
         fs::write(root.join("persist/time-zone"), "Europe/Amsterdam\n").unwrap();
-        let paths = Paths {
-            state: root.join("persist/backup"),
-            volatile: root.join("run/backup"),
-            jobs: anima_os_jobs::Folders {
-                records: root.join("persist/jobs"),
-                volatile: root.join("run/jobs"),
-            },
-            hostname: root.join("persist/hostname"),
-            time_zone: root.join("persist/time-zone"),
-        };
+        let paths = paths(&root);
         let mounts = Mounts {
             table: root.join("mountinfo"),
             by_uuid: root.join("by-uuid"),
@@ -106,6 +102,8 @@ impl World {
             drives: Mutex::default(),
             mounts: AtomicUsize::new(0),
             folders: Mutex::default(),
+            asked: Mutex::default(),
+            answer: Mutex::default(),
             nested: AtomicBool::new(false),
             stuck: AtomicBool::new(false),
             clock_set: AtomicBool::new(true),
@@ -219,6 +217,7 @@ impl World {
             engine: &self.engine,
             host: self,
             shared: self,
+            people: self,
             clock: &clock,
         })
     }
@@ -301,5 +300,19 @@ impl World {
 
     pub fn arguments(&self) -> String {
         fs::read_to_string(self.root.join("bin/arguments")).unwrap_or_default()
+    }
+}
+
+fn paths(root: &Path) -> Paths {
+    Paths {
+        state: root.join("persist/backup"),
+        volatile: root.join("run/backup"),
+        jobs: anima_os_jobs::Folders {
+            records: root.join("persist/jobs"),
+            volatile: root.join("run/jobs"),
+        },
+        hostname: root.join("persist/hostname"),
+        time_zone: root.join("persist/time-zone"),
+        people: root.join("persist/anima-sharing/people.json"),
     }
 }

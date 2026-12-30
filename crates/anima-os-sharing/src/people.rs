@@ -13,11 +13,11 @@ use anima_os_maintenance::durable;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::{Error, Result, names, network::Home};
+use crate::{Error, Result, names, network::Home, request::EarlierRecord};
 use password::Key;
 
 const SCHEMA: u32 = 1;
-const MAX_BYTES: u64 = 4 << 20;
+pub const MAX_BYTES: u64 = 4 << 20;
 /// The accounts that `os/modules/sharing.nix` declares.
 pub const SLOTS: std::ops::RangeInclusive<u8> = 1..=32;
 /// The changes that a caller can send a second time.
@@ -76,6 +76,7 @@ pub enum Action {
     SetFolders,
     RemovePerson,
     SetNetwork,
+    RestorePeople,
 }
 
 impl Default for Record {
@@ -105,6 +106,24 @@ impl Record {
         } else {
             Err(Error::Damaged)
         }
+    }
+
+    /// The record of another server, from a backup.
+    ///
+    /// # Errors
+    /// One part of it is not as this program writes it. A newer version can mean something else by
+    /// the rest, so nothing of it is used.
+    pub fn earlier(record: &EarlierRecord) -> Result<Self> {
+        let record: Self = serde_json::from_str(&record.0).map_err(|_| Error::BadCopy)?;
+        let mut folders = record.people.iter().map(|person| &person.folders);
+        let once = folders.all(|folders| {
+            let mut ids: Vec<_> = folders.iter().map(|grant| grant.id).collect();
+            ids.sort_unstable();
+            ids.windows(2).all(|two| two[0] != two[1])
+        });
+        (record.is_sound() && once)
+            .then_some(record)
+            .ok_or(Error::BadCopy)
     }
 
     pub fn save(&self, path: &Path) -> Result<()> {

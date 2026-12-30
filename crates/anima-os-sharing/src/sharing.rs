@@ -6,6 +6,7 @@
 mod changes;
 mod keys;
 mod listing;
+mod restoring;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

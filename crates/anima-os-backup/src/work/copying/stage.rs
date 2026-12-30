@@ -5,7 +5,7 @@ use uuid::Uuid;
 
 use super::super::{
     Backup, Point,
-    sources::{Source, left_out},
+    sources::{PEOPLE, Source, left_out},
 };
 use crate::{
     durable,
@@ -20,6 +20,8 @@ pub(in crate::work) const FILES: &str = "files";
 pub(super) struct Staged {
     pub manifest: Manifest,
     pub folder: PathBuf,
+    /// What restic reads.
+    pub paths: Vec<PathBuf>,
 }
 
 impl Backup<'_> {
@@ -28,14 +30,15 @@ impl Backup<'_> {
     pub(super) fn stage(&self, source: &Source) -> Result<Staged, Failure> {
         let folder = self.stage_folder(source);
         let files = folder.join(FILES);
-        let part = Part {
+        let mut paths = vec![files.clone()];
+        let mut parts = vec![Part {
             name: FILES.into(),
             bytes: source
                 .folder
                 .as_ref()
                 .and_then(|folder| folder.used_bytes)
                 .unwrap_or_default(),
-        };
+        }];
         let mut left_out = left_out(&source.thing);
         if let Some(shared) = &source.folder {
             durable::folder(&files)?;
@@ -55,10 +58,19 @@ impl Backup<'_> {
                 .show(&self.shared.point_path(shared, &point), &files)?;
         } else {
             self.write_settings(&files)?;
+            if self.has_people() {
+                // restic reads the record itself, so that no second file holds the keys.
+                paths.push(self.paths.people.clone());
+                parts.push(Part {
+                    name: PEOPLE.into(),
+                    bytes: 0,
+                });
+            }
         }
         Ok(Staged {
-            manifest: Manifest::new(source.thing.clone(), vec![part], left_out),
+            manifest: Manifest::new(source.thing.clone(), parts, left_out),
             folder,
+            paths,
         })
     }
 
