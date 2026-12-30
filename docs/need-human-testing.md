@@ -15324,6 +15324,8 @@ What the gates do not cover: a real USB drive, a real old server and the package
 5. Start the copy, leave the page and restart the computer in the middle. Expected: the copy goes on and ends with "Done. The old copy is still there."
 6. Bring a folder over from the old server, first with a wrong password. Expected: a plain refusal; with the right password the copy ends as in step 5.
 7. Compare the drive and the old server with their state before. Expected: nothing changed on them.
+8. Take the drive of a real Windows computer (NTFS), once pulled out while Windows ran and once after a normal shutdown with fast start on. Expected: each time the check warns that the newest files can be missing. After a full shutdown (hold Shift) there is no warning.
+9. Pull a Linux drive (ext4) out of a running computer. Expected: the server refuses it and says to eject it on that or another Linux computer. After that the copy works.
 
 ## HT-544 — Home and Drives on an installed Anima OS (OS3-R35)
 

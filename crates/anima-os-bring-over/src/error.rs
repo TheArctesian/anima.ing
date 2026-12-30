@@ -36,7 +36,7 @@ pub enum Error {
     #[error("The source went away or cannot be read.")]
     SourceGone,
     #[error(
-        "This drive was not ejected. Connect it to the computer it came from, eject it there, then try again."
+        "This drive was not ejected. Connect it to the computer it came from, or to another Linux computer, eject it there, then try again."
     )]
     NotClosedWell,
     #[error("{0}")]
