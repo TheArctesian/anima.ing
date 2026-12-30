@@ -34,6 +34,7 @@ impl Thread {
             );
             if grok.failed {
                 steps.push(Step::EndProgram);
+                self.end_failed();
             }
         }
         // A new use of tokens goes to the clients with the row when no turn runs: the change of
@@ -208,6 +209,7 @@ impl Thread {
             // Codex did not start its thread: the program ends, and its end stops the thread.
             Err(fault) => {
                 self.last_error = Some(fault.clone());
+                self.end_failed();
                 vec![said(DriveEvent::Notice { text: fault }), Step::EndProgram]
             }
         }

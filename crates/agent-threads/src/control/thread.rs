@@ -22,6 +22,22 @@ pub enum RunState {
     Unknown,
 }
 
+/// How the program of a thread ended (THR-296): the one fact of an end that leaves the computer. It
+/// holds no text of the program and no code of its exit.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ProgramEnd {
+    /// It ended by itself, with no error.
+    Finished,
+    /// It ended with an error, or the runner ended it because it did not work.
+    Error,
+    /// A signal ended it, and nobody asked the runner for the end.
+    Killed,
+    /// Somebody asked the runner to end it. A program that still runs has this word from the
+    /// request on.
+    Asked,
+}
+
 /// The provider route fixed at thread start (TH118). No address or credential is accepted.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -99,6 +115,10 @@ pub struct ThreadRow {
     pub turn_ended: Option<chrono::DateTime<chrono::Utc>>,
     /// Why the thread stopped, in words for the person.
     pub ended: Option<String>,
+    /// How the program ended; absent while it runs with no request to end it, in older records, and
+    /// when the runner does not know.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end: Option<ProgramEnd>,
     /// The requests that wait for the person.
     pub open: Vec<Uuid>,
     /// The prompts that wait for the turn to end, oldest first (TH109, THR-196).

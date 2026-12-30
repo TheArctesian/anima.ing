@@ -44,6 +44,9 @@ export async function checkHome(tools) {
   await shot('home-jobs-mixed', 'main');
   await assert(`document.querySelector('main .tile').dataset.app === 'project:workshop-web'`, 'An app with a problem is the first app');
   await assert(`${text('[data-home-drives]')}.includes('A failed drive loses what is on it')`, 'Home tells what the failure of a drive costs');
+  await js(`Object.assign(fixture.home.jobs.value.active[0], {kind: 'bring-over', step: 'paused', subject: null})`);
+  await click('main [data-action=home-refresh]');
+  await assert(`${text('[data-job-state=queued]')} === 'Bringing files overPaused'`, 'Work that a person paused does not wait to start');
   await checkOneTruth(tools);
   await js('fixture.busyServer()');
   await click('main [data-action=home-refresh]');

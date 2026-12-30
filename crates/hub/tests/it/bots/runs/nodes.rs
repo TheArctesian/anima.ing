@@ -5,6 +5,7 @@
 mod children;
 mod ends;
 mod gaps;
+mod pauses;
 mod results;
 
 use anima_hub::clock::Clock as _;

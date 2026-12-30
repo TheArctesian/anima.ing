@@ -155,6 +155,7 @@ async fn triggers(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, Too
         OutcomeInput::Waiting => bot_triggers::BotTriggerOutcome::WAITING,
         OutcomeInput::Skipped => bot_triggers::BotTriggerOutcome::SKIPPED,
         OutcomeInput::Refused => bot_triggers::BotTriggerOutcome::REFUSED,
+        OutcomeInput::Missed => bot_triggers::BotTriggerOutcome::MISSED,
     });
     let variables = bot_triggers::Variables {
         bot,

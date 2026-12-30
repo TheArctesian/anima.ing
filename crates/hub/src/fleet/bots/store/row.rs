@@ -7,7 +7,8 @@ use uuid::Uuid;
 
 use super::super::Error;
 use super::super::model::{
-    Asker, Bot, Definition, EventKind, Place, Program, Schedule, Terms, Weekday, When,
+    Asker, Bot, Definition, EventKind, HubPause, PauseCause, Place, Program, RunReason, Schedule,
+    Terms, Weekday, When,
 };
 use crate::ids::{BotId, DeviceId};
 
@@ -34,6 +35,9 @@ pub(super) struct Row {
     pub(super) events: Vec<String>,
     pub(super) workers: i32,
     pub(super) paused: bool,
+    pub(super) pause_cause: Option<String>,
+    pub(super) pause_at: Option<DateTime<Utc>>,
+    pub(super) pause_reason: Option<String>,
     pub(super) skipped_while_paused: i32,
     pub(super) active_run: Option<Uuid>,
     pub(super) active_device_id: Option<DeviceId>,
@@ -100,10 +104,26 @@ fn terms(row: &Row) -> Result<Option<Terms>, Error> {
     }))
 }
 
+/// The pause that the hub made. An older release of the hub resumes a bot and leaves the cause, so it
+/// is read only for a bot that is paused.
+fn hub_pause(row: &Row) -> Result<Option<HubPause>, Error> {
+    let Some(cause) = row.pause_cause.as_deref().filter(|_| row.paused) else {
+        return Ok(None);
+    };
+    Ok(Some(HubPause {
+        cause: PauseCause::parse(cause).ok_or(Error::Unreadable)?,
+        last: (row.pause_reason.as_deref())
+            .map(|reason| RunReason::parse(reason).ok_or(Error::Unreadable))
+            .transpose()?,
+        at: row.pause_at.ok_or(Error::Unreadable)?,
+    }))
+}
+
 impl Row {
     pub(super) fn into_bot(self, askers: Vec<Asker>) -> Result<Bot, Error> {
         let schedule = schedule(&self)?;
         let terms = terms(&self)?;
+        let hub_pause = hub_pause(&self)?;
         let events = (self.events.iter())
             .map(|event| EventKind::parse(event).ok_or(Error::Unreadable))
             .collect::<Result<_, _>>()?;
@@ -123,6 +143,7 @@ impl Row {
             },
             askers,
             paused: self.paused,
+            hub_pause,
             skipped_while_paused: self.skipped_while_paused,
             active_run: self.active_run,
             active_device: self.active_device_id,

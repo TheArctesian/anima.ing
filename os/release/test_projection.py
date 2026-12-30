@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CONTROLLERS = (
     'anima-applications', 'anima-osd', 'anima-os-install', 'anima-os-session',
     'anima-os-update', 'anima-os-maintenance', 'anima-os-execution', 'anima-os-hardware',
-    'anima-os-folders', 'anima-os-backup',
+    'anima-os-folders', 'anima-os-backup', 'anima-os-bring-over',
 )
 
 

@@ -13,6 +13,11 @@ import {checkHardware} from './hardware.mjs';
 import {checkDrives} from './drives.mjs';
 import {checkHome} from './home.mjs';
 import {checkBackups} from './backups.mjs';
+import {checkFolders} from './folders.mjs';
+import {checkBringOver} from './bring-over.mjs';
+import {checkFolderEdges} from './folder-edges.mjs';
+import {checkBringEnd} from './bring-end.mjs';
+import {checkFolderAnswers} from './folder-answers.mjs';
 import {checkMachine} from './machine-check.mjs';
 import {checkUpdateProgress,checkUpdateWindow} from './updates.mjs';
 import {checkApplicationTerminal,checkBuildProgress,checkWorkAdmission,checkWorkloadRefresh,checkWorkloadViews} from './workloads.mjs';
@@ -26,7 +31,7 @@ copyFileSync(resolve(import.meta.dir,'../../branding/wordmark.svg'),join(folder,
 copyFileSync(resolve(import.meta.dir,'../../branding/hero.png'),join(folder,'hero.png'));
 copyFileSync(join(import.meta.dir,'fixture.js'),join(folder,'fixture.js'));
 // The session publishes the kinds of its operations at unlock; the fixture answers with the same list.
-appendFileSync(join(folder,'fixture.js'),'\nfixture.backupSamples='+samplesOf('anima-os-backup')+';\nfixture.sessionSamples='+samplesOf('anima-os-session')+';\n'+readFileSync(join(import.meta.dir,'backups-fixture.js'),'utf8'));
+appendFileSync(join(folder,'fixture.js'),'\nfixture.backupSamples='+samplesOf('anima-os-backup')+';\nfixture.sessionSamples='+samplesOf('anima-os-session')+';\n'+readFileSync(join(import.meta.dir,'backups-fixture.js'),'utf8')+readFileSync(join(import.meta.dir,'folders-fixture.js'),'utf8'));
 appendFileSync(join(folder,'fixture.js'),'\nfixture.operations='+readFileSync(join(import.meta.dir,'operations.json'),'utf8')+';\n');
 const fontDirectory=process.env.ANIMA_TEST_FONT_DIRECTORY;
 if(fontDirectory)for(const [weight,name] of [[300,'Light'],[400,'Regular'],[500,'Medium']]){
@@ -84,6 +89,8 @@ try{
  };
  const assert=async(expression,message)=>{if(!await until(expression))throw Error(message);};
  await cmd('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+ // One locale for every computer, so that a time always has the same form. The scripts take it when they load.
+ await cmd('Emulation.setLocaleOverride',{locale:'en-GB'});await cmd('Page.reload');
  await Bun.sleep(300);
  await assert(`!!document.querySelector('.overlay [data-action=screen-off]')?.checkVisibility()`,'Locked console exposes a visible screen-off action without a password');
  await checkFirstRunLock({assert});
@@ -113,7 +120,7 @@ try{
  await assert(`document.querySelector('#telemetry-readings').textContent.includes('Local readings unavailable')&&!document.querySelector('#battery-status .battery')&&document.querySelector('header [data-remote-connections]').textContent.includes('unavailable')`,'An unavailable publication clears readings, battery badges and transport counts');
  await js(`delete fixture.telemetrySnapshot;consoleBridge.telemetry()`);
  await assert(`document.querySelector('#telemetry-readings').textContent.includes('7%')&&document.querySelector('#battery-status .battery')`,'A fresh observation restores the console readings');
- await assert(`JSON.stringify([...document.querySelectorAll('nav [data-page]')].map(e=>e.dataset.page))===JSON.stringify(['Overview','Workloads','Activity','Network','Storage','Backups','Settings'])`,'Console destinations include Activity');
+ await assert(`JSON.stringify([...document.querySelectorAll('nav [data-page]')].map(e=>e.dataset.page))===JSON.stringify(['Overview','Workloads','Activity','Network','Storage','Folders','Backups','Settings'])`,'Console destinations include Activity');
  await click('nav [data-page=Activity]');
  await assert(`fixture.calls.includes('activity')&&document.querySelector('[data-service-events] time')?.dateTime==='2026-11-24T11:00:00.000Z'&&document.querySelector('main').textContent.includes('Private link')`,'Activity presents serialized service transitions with a machine-readable time');
  await assert(`document.querySelector('[data-action-history]')?.textContent.includes('admin · Accepted')&&document.querySelector('[data-action-history] time')?.dateTime==='2026-11-24T11:00:00.001Z'`,'Activity shows the local account and recorded action result');
@@ -194,6 +201,11 @@ try{
  await checkDrives({js,click,assert,cmd,shot});
  const consoleText=[];spoken=text=>consoleText.push(text);
  await checkBackups({js,click,assert,cmd,shot,until,listen,consoleText});
+ await checkFolders({js,click,assert,cmd,shot,until});
+ await checkBringOver({js,click,assert,cmd,shot,until,listen,consoleText});
+ await checkFolderEdges({js,click,assert,cmd,shot,until});
+ await checkBringEnd({js,click,assert,cmd,shot,until});
+ await checkFolderAnswers({js,click,assert,cmd,shot,until});
  await checkMachine({js,click,assert,shot});
  await checkMigration({js,click,assert,shot});
  await checkComponents({js,assert});
@@ -218,7 +230,7 @@ try{
  const records=[];
  for(const [width,height,scale] of [[1280,800,1],[800,600,1],[640,480,1],[800,1280,1],[1920,1080,1],[1366,768,1],[1536,864,2.5]]){
   await cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:scale,mobile:false});await Bun.sleep(100);
-  for(const page of ['Overview','Workloads','Activity','Network','Storage','Backups','Settings']){
+  for(const page of ['Overview','Workloads','Activity','Network','Storage','Folders','Backups','Settings']){
    await click(`nav [data-page=${page}]`);
    const geometry=await js(`({overflow:document.documentElement.scrollWidth>innerWidth,nav:[...document.querySelectorAll('nav button')].map(e=>{const r=e.getBoundingClientRect();return {label:e.textContent,width:r.width,height:r.height,x:r.x,right:r.right};}),footer:document.querySelector('footer').getBoundingClientRect().bottom,main:document.querySelector('main').getBoundingClientRect().height})`);
    if(geometry.overflow||geometry.footer>height+1||geometry.main<50||geometry.nav.some(n=>n.width<24||n.height<24||n.x<0||n.right>width+1))throw Error('Viewport geometry '+JSON.stringify({width,height,page,geometry}));

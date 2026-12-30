@@ -1,7 +1,7 @@
 
 (()=>{
 const root=document.getElementById('anima-console'),main=root.querySelector('main'),nav=root.querySelector('nav'),overlay=root.querySelector('.overlay');
-const names=['Overview','Workloads','Activity','Network','Storage','Backups','Settings'];
+const names=['Overview','Workloads','Activity','Network','Storage','Folders','Backups','Settings'];
 // The first and fifth pages keep the names that saved links and the session use.
 const labels={Overview:'Home',Storage:'Drives'},labelOf=name=>labels[name]??name;
 const settingsPages=['Display','Updates','Recovery'];
@@ -53,6 +53,8 @@ const workAdmission=AnimaWorkAdmission.create(call,()=>drawHome());
 const size=value=>value<1024**4?(value/1024**3).toFixed(1)+' GiB':(value/1024**4).toFixed(1)+' TiB';
 const storage=AnimaStorage.create({call,supports,redraw:()=>{if(!locked&&['Overview','Storage'].includes(page))draw();},size});
 const backups=AnimaBackups.create({call,supports,dialog,unlocked,size,changed:()=>{if(!locked&&page==='Backups')draw();}});
+const folders=AnimaFolders.create({call,supports,dialog,unlocked,onPage:()=>page==='Folders',size,
+ space:()=>state?.storage?size(state.storage.available??state.storage.total-state.storage.used)+' free':'',changed:()=>{if(!locked&&page==='Folders')draw();}});
 const drawHome=()=>{if(!locked&&page==='Overview')draw();};
 const home=AnimaHome.create({call,supports,changed:drawHome});
 const updates=AnimaUpdates.create({call,redraw:draw,size,dialog,
@@ -87,11 +89,12 @@ function draw(){
  Network:()=>AnimaNetwork.screen({state,available,scanState}),
  Storage:()=>storage.render(state),
  Backups:backups.render,
+ Folders:folders.render,
  Display:()=>display.render(motionChoice),
  Updates:updates.render,
  Settings:AnimaSettings.preferences,
  Recovery:()=>AnimaSettings.recovery(machineCheck.render())};
- pages.show(page,html`<section id="operation-status" class="operation-status" role="status" hidden></section>${refreshFailed?notice({tone:'warning',title:'The last refresh failed. Shown readings may be out of date.',live:true}):''}${screens[page]()}`);
+ pages.show(page==='Folders'?folders.place():page,html`<section id="operation-status" class="operation-status" role="status" hidden></section>${refreshFailed?notice({tone:'warning',title:'The last refresh failed. Shown readings may be out of date.',live:true}):''}${screens[page]()}`);
  AnimaTelemetry.render(motion);updates.renderProgress();
 }
 function call(op,args={}){
@@ -110,11 +113,7 @@ function errorMessage(error){
 }
 function lock(heroMotion=true){
  AnimaWorkloads.clear();
- workAdmission.clear();
- storage.clear();
- backups.clear();
- home.clear();
- machineCheck.clear();
+ for(const part of [workAdmission,storage,backups,folders,home,machineCheck])part.clear();
  AnimaActivity.clear();
  display.clear();
  pages.clear();
@@ -143,7 +142,7 @@ async function refresh(redraw=true){
  finally{if(redraw&&!locked){draw();if(page==='Network'&&scanState==='not-scanned')void scanNetworks();}}
 }
 async function go(n,focus='h1'){
- if(!names.includes(n)&&!settingsPages.includes(n))return;page=n;close(true);main.scrollTop=0;draw();
+ if(!names.includes(n)&&!settingsPages.includes(n))return;page=n;folders.leave();close(true);main.scrollTop=0;draw();
  if(n==='Overview')void refreshAttention();
  if(n==='Updates')await updates.refresh();
  if(n==='Network'){await refresh(false);if(!locked&&page===n){draw();if(scanState==='not-scanned')void scanNetworks();}}
@@ -157,6 +156,7 @@ async function refreshPage(n){
  if(n==='Display')await display.refresh();
  if(n==='Storage')await storage.refresh();
  if(n==='Backups')await backups.refresh({visit:true});
+ if(n==='Folders')await folders.refresh({visit:true});
 }
 async function refreshActivity(){
  void refreshAttention();await AnimaActivity.refresh();if(!locked&&page==='Activity')draw();
@@ -241,9 +241,9 @@ root.addEventListener('click',async e=>{
  if(alwaysAvailable.has(name)){alwaysAvailable.get(name)();return;}
  if(locked)return;
  if(whileBusy.has(name)){await whileBusy.get(name)(b);return;}
- if(pending&&!updates.working()&&!b.dataset.page)return;
+ if(pending&&!updates.working()&&!b.dataset.page&&!folders.moves(name))return;
  try{
-  const delegated=maintenance.handle(name,b.dataset)||workloadDialogs(name,b.dataset)||backups.handle(name,b.dataset);
+  const delegated=maintenance.handle(name,b.dataset)||workloadDialogs(name,b.dataset)||backups.handle(name,b.dataset)||folders.handle(name,b.dataset);
   if(delegated){await delegated;return;}
   if(b.dataset.page){await go(b.dataset.page);return;}
   if(name?.startsWith('wifi-')){wifiDialog(available[Number(name.slice(5))]);return;}
@@ -267,7 +267,7 @@ root.addEventListener('submit',async e=>{
    return;
   }
   if(locked)return;
-  const step=backups.submit(form);if(step){await step;return;}
+  const step=backups.submit(form)||folders.submit(form);if(step){await step;return;}
   if(form.id==='activation-window-form'){await updates.saveWindow(form);return;}
   if(form.id==='install-code-form'||form.id==='selfhost-form'){await enrollment.submit(form);return;}
   if(form.id==='wifi-form'){
@@ -279,6 +279,7 @@ root.addEventListener('submit',async e=>{
 });
 document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.altKey&&e.key.toLowerCase()==='l'&&bridge){e.preventDefault();bridge.lock();}});
 root.addEventListener('change',e=>{
+ if(!locked&&page==='Folders')folders.change(e.target);
  if(e.target.dataset.workloadFilter&&!locked&&page==='Workloads'&&AnimaWorkloads.selectFilter(e.target.dataset.workloadFilter,e.target.value))draw();
  if(e.target.matches('#display-form [name=output]'))display.select(e.target.value);
  if(e.target.id==='motion-choice'){motionChoice=e.target.value;localStorage.setItem('motion',motionChoice);syncMotion();}
@@ -298,7 +299,7 @@ new QWebChannel(qt.webChannelTransport,channel=>{
  setInterval(()=>{
   if(locked||(pending&&pending!==networkScans)||!overlay.hidden)return;
   if(page==='Updates')void updates.refresh();
-  void backups.tick(page==='Backups');
+  void backups.tick(page==='Backups');void folders.tick(page==='Folders');
   refresh(['Overview','Network','Storage'].includes(page)).catch(()=>{if(!locked)root.querySelector('#node-label').textContent='Status unavailable · retrying';});
  },10000);
 });

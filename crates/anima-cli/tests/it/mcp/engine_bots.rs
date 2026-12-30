@@ -37,7 +37,7 @@ fn bot(state: &str, revision: i64) -> Value {
         "events": ["MENTION"], "askers": [{ "account": "42", "login": "octocat" }],
         "workers": 2, "workerCaution": 16, "state": state, "reason": null,
         "reasonUntil": null, "nextAt": null, "activeRun": null, "activeWorkers": 0,
-        "skippedWhilePaused": 0, "terms": null, "hubLoadWarning": false,
+        "skippedWhilePaused": 0, "pauseCause": null, "pauseReason": null, "terms": null, "hubLoadWarning": false,
         "revision": revision, "createdAt": "2026-12-08T10:00:00Z",
         "changedAt": "2026-12-08T10:00:00Z",
     })

@@ -1,5 +1,6 @@
 //! The daily retention run gives each domain its own period (HUB-005, D-25).
 
+mod bot_schedule;
 mod link_presence;
 
 use std::sync::Arc;
