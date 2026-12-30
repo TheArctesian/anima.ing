@@ -1,9 +1,42 @@
 //! Text from devices and search text in the MCP tools (MCP-008, LOG-011).
 
-use serde_json::json;
+use serde_json::{Value, json};
 
 use super::session::{API_KEY, Desk, assert_protocol_only, hub};
 use crate::kit::fake_hub::data;
+
+#[tokio::test]
+async fn mcp_008_a_10000_character_event_message_is_capped_with_a_marker() {
+    let hub = hub().await;
+    let event = json!({
+        "id": "0190a000-0000-7000-8009-000000000001", "at": "2026-11-12T10:00:00Z",
+        "severity": "ERROR", "source": "CHECK", "deviceId": null, "deviceName": null,
+        "message": "x".repeat(10_000),
+    });
+    hub.answer(
+        "EventList",
+        data(
+            json!({ "events": { "edges": [{ "cursor": "e1", "node": event }],
+                                 "pageInfo": { "hasNextPage": false, "endCursor": "e1" } } }),
+        ),
+    );
+    let desk = Desk::new();
+    let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
+    let answer = session.call("anima_events_search", json!({})).await;
+    let message = answer["structuredContent"]["events"][0]["message"]
+        .as_str()
+        .unwrap_or_default();
+    assert!(message.len() < 600, "{}", message.len());
+    assert!(
+        message.ends_with("…[cut: 9500 more characters]"),
+        "{message}"
+    );
+    let text: Value =
+        serde_json::from_str(answer["content"][0]["text"].as_str().unwrap_or_default())
+            .expect("the text form is the same JSON");
+    assert_eq!(text, answer["structuredContent"]);
+    session.finish().await;
+}
 
 #[tokio::test]
 async fn log_011_the_events_tool_sends_its_search_text_to_the_hub() {
