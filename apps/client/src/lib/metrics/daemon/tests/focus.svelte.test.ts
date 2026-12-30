@@ -46,16 +46,18 @@ describe('Install daemon: focus, busy, copy and layout (WCAG 2.4.3, MET-019)', (
     await show({ ...ENROLMENT, ...ENROLLED });
     await focusAndClick('Install daemon');
     await focusAndClick('Close');
-    expect(text()).toContain('Metrics are current.');
-    expect(active()).toBe(button('Reinstall daemon'));
+    expect(text()).toContain('Sent every 10 seconds');
+    // The new install waits in the closed foot of the card, so the heading takes the focus.
+    expect(active()).toBe(document.querySelector('#daemon-heading'));
   });
 
   it('MET-011, MET-012: a code that expires after it was used moves focus to the daemon view, not to the page body', async () => {
     await show({ ...ENROLMENT, ...ENROLLED });
     await focusAndClick('Install daemon');
     await pass(15 * 60);
-    expect(text()).toContain('Metrics are current.');
-    expect(active()).toBe(button('Reinstall daemon'));
+    expect(text()).toContain('Sent every 10 seconds');
+    // The new install waits in the closed foot of the card, so the heading takes the focus.
+    expect(active()).toBe(document.querySelector('#daemon-heading'));
   });
 
   it('MET-012: an expiry does not take focus from a control outside the panel', async () => {

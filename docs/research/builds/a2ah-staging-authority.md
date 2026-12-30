@@ -8,6 +8,7 @@
 | Status | Proposed. The contract changes in Section 9 wait for a ruling (CON-001). |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 | Kind | Record. It adds no requirement (PLN-010). |
+| Tests removed | 2026-12-30, by decision of the operator, before the real checks land: the tests of the SQL model (`crates/hub/tests/it/projects/staging.rs` and its folder) and `a2y_reconnect_cannot_reseed_an_uncertain_witness`. This record still cites them as the evidence of its review. Commit `ea201dfb4a` holds them. |
 
 ## 1. Question
 
@@ -34,7 +35,7 @@ also rehearse the restore cases of the plan section "Evidence and refusal cases"
 | --- | --- | --- |
 | A2t | [project_staging.sql](../../../crates/hub/tests/fixtures/project_staging.sql), [schema staging query](../../../crates/hub/src/schema/staging.rs) | One exact review. Inspection by the original browser or a linked CLI with its parent. |
 | A2u, A2y | [staging_confirmation.sql](../../../crates/hub/tests/fixtures/staging_confirmation.sql), [staging_recovery.sql](../../../crates/hub/tests/fixtures/staging_recovery.sql) | One-use five-minute intent, supersession, exact-attempt retry, a tenant witness. |
-| A2h | [staging_fence.sql](../../../crates/hub/tests/fixtures/staging_fence.sql), [staging_restore.sql](../../../crates/hub/tests/fixtures/staging_restore.sql) | A supervised fence, a new epoch and an explicit reopening. |
+| A2h | [staging_fence.sql](../../../crates/hub/tests/fixtures/staging_fence.sql), `staging_restore.sql` | A supervised fence, a new epoch and an explicit reopening. |
 | A2i | [access staging tests](../../../crates/hub/src/fleet/access/tests/staging.rs) | Opt-in with a fresh code, disable with no code, linked inspection. |
 | A2n, A2ad | [registration.rs](../../../crates/hub/src/work/projects/store/staging/registration.rs) | Exact registration of one project service and repository. |
 
@@ -245,9 +246,9 @@ Retirement of a registration and of an orphan is not in A2ai. It needs a separat
 ## 7. Restore rehearsal
 
 The tests are in
-[staging/](../../../crates/hub/tests/it/projects/staging.rs) (`interrupted.rs`, `restores.rs`,
+`staging/` (`interrupted.rs`, `restores.rs`,
 `withdrawal.rs`, with the helpers in `lab.rs`). The fixture is
-[staging_continuity.sql](../../../crates/hub/tests/fixtures/staging_continuity.sql). It reuses
+`staging_continuity.sql`. It reuses
 `staging_source.sql` and `staging_confirmation.sql`. The `staging_lab` tables are the staging
 store. The separate schema `continuity_lab` is the continuity record. Each store commits by itself.
 

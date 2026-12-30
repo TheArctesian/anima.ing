@@ -4,8 +4,9 @@
 use std::borrow::Cow;
 use std::time::SystemTime;
 
+use base64::{Engine as _, engine::general_purpose::STANDARD};
 use rmcp::model::{
-    CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, Implementation,
+    CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, Icon, Implementation,
     InitializeResult, ListToolsResult, PaginatedRequestParams, ProtocolVersion, ServerCapabilities,
 };
 use rmcp::service::RequestContext;
@@ -231,12 +232,20 @@ fn instructions(picture: &str, commands: bool) -> String {
     )
 }
 
+/// The logo for the client's list of servers, inline so that a client fetches nothing (MCP-061).
+/// It gives no `sizes`: some clients refuse the list of the specification and drop the server.
+fn logo() -> Icon {
+    let png = STANDARD.encode(include_bytes!("icon.png"));
+    Icon::new(format!("data:image/png;base64,{png}")).with_mime_type("image/png")
+}
+
 impl ServerHandler for Server {
     fn get_info(&self) -> InitializeResult {
         let capabilities = ServerCapabilities::builder().enable_tools().build();
         let mut info =
             InitializeResult::new(capabilities).with_instructions(self.instructions.clone());
-        info.server_info = Implementation::new("anima", env!("CARGO_PKG_VERSION"));
+        info.server_info =
+            Implementation::new("anima", env!("CARGO_PKG_VERSION")).with_icons(vec![logo()]);
         info
     }
 

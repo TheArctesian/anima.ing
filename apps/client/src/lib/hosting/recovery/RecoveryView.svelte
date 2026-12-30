@@ -254,7 +254,19 @@
 
   li + li { border-block-start: var(--border-thin) solid var(--border-subtle); }
   code, .identity { min-inline-size: 0; overflow-wrap: anywhere; }
-  a { color: var(--accent); }
+  a { color: var(--accent); justify-self: start; }
+  a:focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: var(--space-1);
+  }
+
+  @media (max-width: 767.98px), (pointer: coarse) {
+    a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--target-min-touch);
+    }
+  }
   .empty { padding: var(--space-4); }
 
   @container (max-width: 46rem) {

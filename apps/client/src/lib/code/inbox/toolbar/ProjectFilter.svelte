@@ -252,6 +252,8 @@
 
   li.at {
     background: var(--surface-hover);
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: calc(-1 * var(--border-focus));
   }
 
   .mark {

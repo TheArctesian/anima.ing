@@ -9,8 +9,6 @@
 
 mod clients;
 mod cluster;
-mod partial;
-mod refusals;
 
 use anima_hub::fleet::events::check_runtime_role;
 use sqlx::{Connection as _, PgConnection, PgPool};

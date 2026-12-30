@@ -31,3 +31,12 @@
 <label>Check on return<input type="datetime-local" bind:value={date} /></label>
 <button onclick={schedule} disabled={!date || busy}>Set reminder</button>
 <p role="status">{message}</p>
+
+<style>
+  /* Leave room for the native date, time, day period and calendar button together. */
+  @media (max-width: 22rem) {
+    input[type='datetime-local'] {
+      padding-inline: var(--space-1);
+    }
+  }
+</style>
