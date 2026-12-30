@@ -41,12 +41,39 @@ pub fn take_apart(volumes: &impl Volumes, volume: &Path, apart: &Path) -> Result
             return Err(Error::InUse(IN_USE));
         }
         rounds += 1;
-        if !apart.try_exists()? {
-            fs::create_dir(apart)?;
-            volumes.enclose(apart, false)?;
-        }
+        make_apart(volumes, apart)?;
         move_out(volumes, volume, apart)?;
     }
+    delete_all(volumes, apart)
+}
+
+/// Delete the volumes in one directory of a folder, or the directory when it is a volume itself.
+/// True when it was one.
+pub fn take_out(volumes: &impl Volumes, tree: Place<'_>, apart: &Path) -> Result<bool> {
+    make_apart(volumes, apart)?;
+    let place = open(apart, DIRECTORY, Mode::empty()).map_err(io::Error::from)?;
+    let stat = statat(tree.directory, tree.name, AtFlags::SYMLINK_NOFOLLOW);
+    let whole = volumes.is_volume(&stat.map_err(io::Error::from)?);
+    if whole {
+        take_volume(volumes, tree, &place)?;
+    } else {
+        let top = open_in(tree)?;
+        while pass(volumes, &top, &place)? {}
+    }
+    delete_all(volumes, apart)?;
+    fs::remove_dir(apart)?;
+    Ok(whole)
+}
+
+fn make_apart(volumes: &impl Volumes, apart: &Path) -> Result<()> {
+    if !apart.try_exists()? {
+        fs::create_dir(apart)?;
+        volumes.enclose(apart, false)?;
+    }
+    Ok(())
+}
+
+fn delete_all(volumes: &impl Volumes, apart: &Path) -> Result<()> {
     for _ in 0..LAYERS {
         if !delete_layer(volumes, apart)? {
             return Ok(());
@@ -94,29 +121,34 @@ fn pass(volumes: &impl Volumes, top: &OwnedFd, apart: &OwnedFd) -> Result<bool> 
             continue;
         };
         let directory = directory.fd().map_err(io::Error::from)?;
-        let (here, new) = (
-            Place {
-                directory,
-                name: &name,
-            },
-            fresh_name()?,
-        );
-        let open = || openat(directory, &name, DIRECTORY, Mode::empty()).map_err(io::Error::from);
+        let here = Place {
+            directory,
+            name: &name,
+        };
         if volumes.is_volume(&stat) {
-            volumes.unlock(open()?.as_fd())?;
-            let to = Place {
-                directory: apart.as_fd(),
-                name: &new,
-            };
-            volumes.move_volume(here, to)?;
+            take_volume(volumes, here, apart)?;
         } else if stat.st_dev == device && depth < DEPTH {
-            let child = Dir::read_from(open()?).map_err(io::Error::from)?;
+            let child = Dir::read_from(open_in(here)?).map_err(io::Error::from)?;
             walk.push(child);
         } else if stat.st_dev == device {
-            renameat(directory, &name, top, &new).map_err(io::Error::from)?;
+            renameat(directory, &name, top, fresh_name()?).map_err(io::Error::from)?;
             moved = true;
         }
     }
+}
+
+fn take_volume(volumes: &impl Volumes, from: Place<'_>, apart: &OwnedFd) -> Result<()> {
+    volumes.unlock(open_in(from)?.as_fd())?;
+    let to = Place {
+        directory: apart.as_fd(),
+        name: &fresh_name()?,
+    };
+    volumes.move_volume(from, to)
+}
+
+fn open_in(place: Place<'_>) -> Result<OwnedFd> {
+    let opened = openat(place.directory, place.name, DIRECTORY, Mode::empty());
+    Ok(opened.map_err(io::Error::from)?)
 }
 
 /// The next directory inside `directory`, never through a link.

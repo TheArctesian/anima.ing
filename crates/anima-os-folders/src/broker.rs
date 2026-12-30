@@ -8,6 +8,7 @@ use crate::{
     answer::{answer, reply},
     btrfs::Btrfs,
     folders::Folders,
+    request::MAX_REQUEST,
     volumes::Volumes,
 };
 use anima_os_maintenance::Admission;
@@ -32,7 +33,6 @@ use std::{
 const SOCKET: &str = "/run/anima-folders/broker.sock";
 const ROOT: &str = "/persist/folders";
 const RECORD: &str = "/persist/anima-folders/folders.json";
-const MAX_REQUEST: u64 = 16 << 10;
 const MAX_REPLY: u64 = 1 << 20;
 const WAIT: Duration = Duration::from_secs(5);
 /// Erasing a folder can wait for the drive.

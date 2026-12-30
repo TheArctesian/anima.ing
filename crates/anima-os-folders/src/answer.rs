@@ -38,6 +38,10 @@ fn read<V: Volumes>(folders: &Folders<V>, request: &Request) -> Result<Value> {
             let points: Vec<_> = folders.record().folder(*id)?.kept_points().collect();
             Ok(json!({ "points": points }))
         }
+        Request::ListFiles { id, path, after } => {
+            let page = folders.list_files(*id, path, after.as_deref())?;
+            Ok(serde_json::to_value(page)?)
+        }
         Request::Check {} => Ok(json!({ "differences": folders.differences() })),
         _ => {
             let all = folders.record().folders.iter();
@@ -79,10 +83,16 @@ fn change<V: Volumes>(
             .ok_or(Error::Clock)
             .and_then(|now| folders.daily(id, now))
             .map(done),
+        Request::MakeDirectory { id, path } => folders.make_directory(id, &path).map(done),
+        Request::MoveFile { id, from, to } => folders.move_file(id, &from, &to).map(done),
+        Request::RemoveFile { id, path, confirm } => {
+            folders.remove_file(id, &path, &confirm).map(done)
+        }
         Request::List {}
         | Request::Show { .. }
         | Request::Check {}
-        | Request::ListPoints { .. } => read(folders, &request),
+        | Request::ListPoints { .. }
+        | Request::ListFiles { .. } => read(folders, &request),
     }
 }
 
@@ -98,5 +108,6 @@ fn view<V: Volumes>(folders: &Folders<V>, folder: &Folder) -> Value {
         "removed": folder.removed,
         "access": folder.access,
         "points": folder.kept_points().count(),
+        "lastPointAt": folder.kept_points().last().and_then(|point| point.created_at),
     })
 }

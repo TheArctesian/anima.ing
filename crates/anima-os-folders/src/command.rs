@@ -6,15 +6,31 @@ mod tests;
 use crate::{
     Error, Request, Result,
     record::{Right, Who},
+    request::MAX_REQUEST,
 };
+use std::io::Read;
 use uuid::Uuid;
 
 pub const USAGE: &str = "anima-os-folders broker | list | check | daily | show ID
+  | request (one JSON request on standard input)
   | create --name NAME --limit BYTES | rename ID NAME | set-limit ID BYTES
   | access set ID app:APP|person:PERSON read|write|none
   | remove ID --confirm NAME | undelete ID | purge ID --confirm NAME
   | restore-point add ID | restore-point add ID --temporary POINT | restore-point list ID
   | restore-point remove ID POINT --confirm NAME | restore-point restore ID POINT --name NAME";
+
+/// One request as JSON, for a caller whose names must not be words of a command line.
+///
+/// # Errors
+/// The input is too long, or it is not a request.
+pub fn read(input: impl Read) -> Result<Request> {
+    let mut bytes = Vec::new();
+    input.take(MAX_REQUEST).read_to_end(&mut bytes)?;
+    if bytes.len() as u64 == MAX_REQUEST {
+        return Err(Error::BadRequest("The request is too long."));
+    }
+    Ok(serde_json::from_slice(&bytes)?)
+}
 
 /// # Errors
 /// The words are not a command, or a value in them is not valid.

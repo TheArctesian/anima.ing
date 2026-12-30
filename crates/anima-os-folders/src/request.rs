@@ -3,6 +3,9 @@ use crate::record::{Right, Who};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+/// The most bytes of one request, with its line end.
+pub const MAX_REQUEST: u64 = 16 << 10;
+
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 #[serde(
     tag = "action",
@@ -72,6 +75,27 @@ pub enum Request {
     Daily {
         id: Uuid,
     },
+    /// Each path is relative to the folder. An empty one is its top.
+    ListFiles {
+        id: Uuid,
+        path: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        after: Option<String>,
+    },
+    MakeDirectory {
+        id: Uuid,
+        path: String,
+    },
+    MoveFile {
+        id: Uuid,
+        from: String,
+        to: String,
+    },
+    RemoveFile {
+        id: Uuid,
+        path: String,
+        confirm: String,
+    },
 }
 
 impl Request {
@@ -79,7 +103,11 @@ impl Request {
     pub fn only_reads(&self) -> bool {
         matches!(
             self,
-            Self::List {} | Self::Show { .. } | Self::Check {} | Self::ListPoints { .. }
+            Self::List {}
+                | Self::Show { .. }
+                | Self::Check {}
+                | Self::ListPoints { .. }
+                | Self::ListFiles { .. }
         )
     }
 }

@@ -21,13 +21,21 @@ pub const FILES_ID: u32 = 60600;
 pub enum Error {
     #[error("There is no such folder or restore point.")]
     NotFound,
+    #[error("There is no such file or directory in the folder.")]
+    NoEntry,
     #[error("Another folder has this name.")]
     NameTaken,
+    #[error("Something in the folder has this name already.")]
+    EntryTaken,
+    #[error("{0}")]
+    BadPath(&'static str),
+    #[error("This is a file and not a directory.")]
+    NotAFolder,
     #[error("{0}")]
     NoSpace(&'static str),
     #[error("{0}")]
     InUse(&'static str),
-    #[error("The typed name is not the name of the folder.")]
+    #[error("The typed name is not the right one.")]
     NotConfirmed,
     #[error("The server is busy with maintenance or another change. Try again soon.")]
     Busy,
@@ -48,8 +56,10 @@ pub enum Error {
 impl Error {
     fn code(&self) -> &'static str {
         match self {
-            Self::NotFound => "not_found",
-            Self::NameTaken => "name_taken",
+            Self::NotFound | Self::NoEntry => "not_found",
+            Self::NameTaken | Self::EntryTaken => "name_taken",
+            Self::BadPath(_) => "bad_path",
+            Self::NotAFolder => "not_a_folder",
             Self::NoSpace(_) => "no_space",
             Self::InUse(_) => "in_use",
             Self::NotConfirmed => "not_confirmed",

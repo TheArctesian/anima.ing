@@ -1,5 +1,6 @@
 # Shared folders on a real Btrfs drive: the limit, the files account, restore points, a stop in
-# the middle of a change and the erase of only what the record knows.
+# the middle of a change, the files that a person looks through, and the erase of only what the
+# record knows.
 { pkgs, workspaceRoot }:
 let
   # What an application can do with its own rights: volumes with a hostile name, one inside
@@ -55,9 +56,17 @@ pkgs.testers.runNixOSTest {
   };
   testScript = ''
     import json
+    import shlex
 
     def ask(words, code=None):
-        status, text = machine.execute(f"anima-os-folders {words}")
+        return checked(machine.execute(f"anima-os-folders {words}"), code)
+
+    def request(action, code=None, **fields):
+        sent = shlex.quote(json.dumps({"action": action, **fields}))
+        return checked(machine.execute(f"printf %s {sent} | anima-os-folders request"), code)
+
+    def checked(answer, code):
+        status, text = answer
         reply = json.loads(text)
         if code is None:
             assert status == 0 and reply["ok"], text
@@ -100,6 +109,64 @@ pkgs.testers.runNixOSTest {
         machine.fail(f"su stranger -c 'ls {path}'")
         machine.fail("su person -c 'anima-os-folders list'")
 
+    with subtest("a person looks through the files of a folder and changes them"):
+        browse = ask(f"create --name Browse --limit {gib}")["id"]
+        place = ask(f"show {browse}")["path"]
+        machine.succeed("mkdir /persist/elsewhere && echo keep > /persist/elsewhere/keep")
+        request("make-directory", id=browse, path="Season 1")
+        request("make-directory", "name_taken", id=browse, path="Season 1")
+        season = f"\"{place}/Season 1\""
+        machine.succeed(f"test $(stat -c %a:%u:%g {season}) = 2770:60600:60600")
+        assert machine.succeed(f"getfacl -cp {season}") == machine.succeed(f"getfacl -cp {place}")
+        machine.succeed(as_files(f"umask 022; echo app > {season}/app"))
+        machine.succeed(f"su person -c 'umask 022; echo person > {season}/person'")
+        machine.succeed(as_files(f"ln -s /persist/elsewhere {place}/out"))
+
+        # The file of another account, to a name that no command line would survive.
+        odd = "--a\n'$(id)'"
+        request("move-file", id=browse, **{"from": "Season 1/person", "to": odd})
+        request("move-file", "name_taken", id=browse, **{"from": "Season 1/app", "to": odd})
+        request("move-file", "bad_path", id=browse, **{"from": "Season 1/app", "to": "out/app"})
+        request("move-file", "bad_path", id=browse, **{"from": "Season 1", "to": "Season 1/in"})
+        listed = request("list-files", id=browse, path="")
+        kinds = [(entry["name"], entry["kind"]) for entry in listed["entries"]]
+        assert kinds == [("Season 1", "folder"), (odd, "file"), ("out", "other")], listed
+        request("list-files", "bad_path", id=browse, path="out")
+        request("list-files", "bad_path", id=browse, path="../../..")
+        request("list-files", "not_a_folder", id=browse, path="Season 1/app")
+
+        # A mount is another drive. The broker starts again to be sure that it sees this one.
+        machine.succeed(f"mkdir {place}/drive && mount --bind /persist/elsewhere {place}/drive")
+        machine.succeed("systemctl restart anima-folders-broker.service")
+        request("list-files", "bad_path", id=browse, path="drive")
+        request("remove-file", "bad_path", id=browse, path="drive", confirm="drive")
+        machine.succeed(f"umount {place}/drive && rmdir {place}/drive")
+
+        machine.succeed("flock /run/anima-os/maintenance.lock sleep 10 >/dev/null 2>&1 & sleep 1")
+        request("list-files", id=browse, path="Season 1")
+        request("make-directory", "busy", id=browse, path="Season 2")
+        machine.succeed("flock /run/anima-os/maintenance.lock true")
+
+    with subtest("a person erases a file, a link and a tree, and nothing outside"):
+        request("remove-file", "bad_path", id=browse, path="out/keep", confirm="keep")
+        request("remove-file", "not_confirmed", id=browse, path=odd, confirm="a")
+        request("remove-file", id=browse, path=odd, confirm=odd)
+        request("remove-file", id=browse, path="out", confirm="out")
+        deep = f"{place}/tree/" + "d/" * 100
+        machine.succeed(as_files(f"mkdir -p {deep} && ln -s /persist/elsewhere {deep}out"))
+        machine.succeed(as_files(f"btrfs subvolume create {deep}volume && echo x > {deep}volume/file"))
+        machine.succeed(as_files(f"btrfs property set -t subvol {deep}volume ro true"))
+        machine.succeed(f"su person -c 'mkdir -m 700 {place}/tree/own && echo x > {place}/tree/own/file'")
+        request("remove-file", id=browse, path="tree", confirm="tree")
+        machine.succeed(f"test ! -e {place}/tree && test ! -e /persist/folders/{browse}/nested")
+        machine.succeed("grep keep /persist/elsewhere/keep")
+        left = request("list-files", id=browse, path="")["entries"]
+        assert [entry["name"] for entry in left] == ["Season 1"], left
+        ask(f"remove {browse} --confirm Browse")
+        request("list-files", "in_use", id=browse, path="")
+        request("remove-file", "in_use", id=browse, path="Season 1", confirm="Season 1")
+        ask(f"purge {browse} --confirm Browse")
+
     with subtest("the limit stops the folder and not the server"):
         machine.fail(as_files(f"head -c 1200M /dev/urandom > {path}/big"))
         machine.succeed("head -c 200M /dev/urandom > /persist/other && sync")
@@ -122,6 +189,7 @@ pkgs.testers.runNixOSTest {
         copy = "0199b1c2-9f40-7d11-a2b3-1c2d3e4f5a6b"
         assert ask(f"restore-point add {aside} --temporary {copy}") == {"id": copy, "complete": True}
         assert ask(f"restore-point list {aside}")["points"] == []
+        assert ask(f"show {aside}")["lastPointAt"] is None
         ask(f"remove {aside} --confirm Copied")
         ask(f"restore-point remove {aside} {copy} --confirm Copied")
         machine.succeed(f"test ! -e /persist/folders/{aside}/points/{copy}")

@@ -4,6 +4,7 @@
 //! has committed the erase. So after a power loss each subvolume of ours is in the record, and an unknown one is never ours to delete.
 mod differences;
 mod erase;
+mod files;
 mod nested;
 mod points;
 #[cfg(test)]

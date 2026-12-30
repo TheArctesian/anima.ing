@@ -1,0 +1,152 @@
+//! One page of the names in a directory.
+#[cfg(test)]
+mod tests;
+
+use super::{path::SYSTEM, refused};
+use crate::{Error, Result};
+use rustix::{
+    fs::{AtFlags, Dir, DirEntry, FileType, Stat, statat},
+    io::Errno,
+};
+use serde::Serialize;
+use std::{collections::BinaryHeap, os::fd::OwnedFd};
+
+const PAGE: usize = 200;
+
+#[derive(Debug, Serialize)]
+pub struct Page {
+    entries: Vec<Listed>,
+    /// What to give back for the next page.
+    next: Option<String>,
+    /// The names in the whole directory that are not text.
+    unreadable: usize,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Listed {
+    name: String,
+    kind: Kind,
+    bytes: Option<u64>,
+    changed_at: Option<u64>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "lowercase")]
+enum Kind {
+    Folder,
+    File,
+    Other,
+}
+
+/// The place of an entry in the order: folders first, then by name.
+#[derive(PartialEq, Eq, PartialOrd, Ord)]
+struct Position {
+    after_folders: bool,
+    name: String,
+}
+
+impl Position {
+    fn parse(text: &str) -> Result<Self> {
+        let (after_folders, name) = match text.split_once('/') {
+            Some(("folder", name)) => (false, name),
+            Some(("file", name)) => (true, name),
+            _ => return Err(Error::BadRequest("Give back the \"next\" of a listing.")),
+        };
+        Ok(Self {
+            after_folders,
+            name: name.into(),
+        })
+    }
+
+    fn text(&self) -> String {
+        let group = if self.after_folders { "file" } else { "folder" };
+        format!("{group}/{}", self.name)
+    }
+}
+
+/// Read each name, and keep only those of the page. A directory of more than `most` names is
+/// refused, because a part of it would be in no order.
+pub fn page(directory: &OwnedFd, after: Option<&str>, most: usize) -> Result<Page> {
+    let after = after.map(Position::parse).transpose()?;
+    let mut kept = BinaryHeap::new();
+    let (mut seen, mut unreadable) = (0, 0);
+    for entry in Dir::read_from(directory).map_err(refused)? {
+        let entry = entry.map_err(refused)?;
+        seen += 1;
+        if seen > most {
+            return Err(Error::BadRequest(
+                "The directory holds too many names to list.",
+            ));
+        }
+        let Ok(name) = entry.file_name().to_str() else {
+            unreadable += 1;
+            continue;
+        };
+        if [".", ".."].contains(&name) || name.starts_with(SYSTEM) {
+            continue;
+        }
+        let position = Position {
+            after_folders: !is_folder(directory, &entry)?,
+            name: name.into(),
+        };
+        if after.as_ref().is_none_or(|after| position > *after) {
+            kept.push(position);
+        }
+        if kept.len() > PAGE + 1 {
+            kept.pop();
+        }
+    }
+    let mut kept = kept.into_sorted_vec();
+    let more = kept.len() > PAGE;
+    kept.truncate(PAGE);
+    let next = kept.last().filter(|_| more).map(Position::text);
+    let mut entries = Vec::with_capacity(kept.len());
+    for position in kept {
+        entries.extend(look(directory, position.name)?);
+    }
+    Ok(Page {
+        entries,
+        next,
+        unreadable,
+    })
+}
+
+fn is_folder(directory: &OwnedFd, entry: &DirEntry) -> Result<bool> {
+    let kind = match entry.file_type() {
+        FileType::Unknown => stat(directory, entry.file_name())?.map(|stat| kind_of(&stat)),
+        kind => Some(kind),
+    };
+    Ok(kind == Some(FileType::Directory))
+}
+
+/// Nothing when the entry went away since its name was read.
+fn look(directory: &OwnedFd, name: String) -> Result<Option<Listed>> {
+    let Some(stat) = stat(directory, name.as_str())? else {
+        return Ok(None);
+    };
+    let kind = match kind_of(&stat) {
+        FileType::Directory => Kind::Folder,
+        FileType::RegularFile => Kind::File,
+        _ => Kind::Other,
+    };
+    let bytes = matches!(kind, Kind::File).then_some(stat.st_size);
+    Ok(Some(Listed {
+        name,
+        kind,
+        bytes: bytes.and_then(|bytes| u64::try_from(bytes).ok()),
+        changed_at: u64::try_from(stat.st_mtime).ok(),
+    }))
+}
+
+fn stat(directory: &OwnedFd, name: impl rustix::path::Arg) -> Result<Option<Stat>> {
+    match statat(directory, name, AtFlags::SYMLINK_NOFOLLOW) {
+        Ok(stat) => Ok(Some(stat)),
+        Err(Errno::NOENT) => Ok(None),
+        Err(error) => Err(refused(error)),
+    }
+}
+
+fn kind_of(stat: &Stat) -> FileType {
+    FileType::from_raw_mode(stat.st_mode)
+}

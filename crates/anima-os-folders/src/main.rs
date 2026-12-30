@@ -22,11 +22,8 @@ fn main() -> ExitCode {
                 failed.is_empty()
             })
         }
-        _ => command::parse(&words).and_then(|request| {
-            let reply = broker::ask(&request)?;
-            println!("{reply}");
-            Ok(reply["ok"] == true)
-        }),
+        ["request"] => command::read(std::io::stdin()).and_then(|request| show(&request)),
+        _ => command::parse(&words).and_then(|request| show(&request)),
     };
     match done {
         Ok(true) => ExitCode::SUCCESS,
@@ -36,4 +33,11 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+#[cfg(target_os = "linux")]
+fn show(request: &anima_os_folders::Request) -> Result<bool, anima_os_folders::Error> {
+    let reply = anima_os_folders::broker::ask(request)?;
+    println!("{reply}");
+    Ok(reply["ok"] == true)
 }

@@ -1,4 +1,4 @@
-use super::parse;
+use super::{parse, read};
 use crate::{
     Error, Request,
     record::{Right, Who},
@@ -52,4 +52,25 @@ fn a_path_is_not_an_identifier() {
         parse(&["show", "../../etc"]),
         Err(Error::NotFound)
     ));
+}
+
+#[test]
+fn a_request_on_standard_input_keeps_each_name_as_it_is() {
+    let id = Uuid::now_v7();
+    let sent = serde_json::json!({ "action": "remove-file", "id": id, "path": "--a\n'b", "confirm": "$(c)" });
+    let expected = Request::RemoveFile {
+        id,
+        path: "--a\n'b".into(),
+        confirm: "$(c)".into(),
+    };
+    assert_eq!(read(sent.to_string().as_bytes()).unwrap(), expected);
+
+    let mut long = br#"{"action":"list"}"#.to_vec();
+    assert_eq!(read(&long[..]).unwrap(), Request::List {});
+    long.resize(16 << 10, b' ');
+    let extra =
+        br#"{"action":"list-files","id":"00000000-0000-0000-0000-000000000000","path":"","all":1}"#;
+    for refused in [&long[..], extra, b"", b"{}"] {
+        assert!(read(refused).is_err());
+    }
 }

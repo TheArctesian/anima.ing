@@ -1,5 +1,7 @@
 mod erase;
+mod files;
 mod points;
+mod remove_file;
 
 use super::{
     Folders,

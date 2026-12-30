@@ -25,6 +25,7 @@ pub struct State {
     pub counts_right: Cell<bool>,
     pub free: Cell<u64>,
     pub open: RefCell<HashMap<PathBuf, bool>>,
+    pub shared: RefCell<Vec<PathBuf>>,
     pub writable: RefCell<HashMap<PathBuf, bool>>,
     /// The inodes of the volumes that someone made inside a folder.
     tops: RefCell<HashSet<u64>>,
@@ -52,6 +53,7 @@ impl Trial {
             counts_right: Cell::new(true),
             free: Cell::new(100 * GIB),
             open: RefCell::default(),
+            shared: RefCell::default(),
             writable: RefCell::default(),
             tops: RefCell::default(),
             locked: RefCell::default(),
@@ -192,8 +194,10 @@ impl Volumes for Trial {
         Ok(self.counts_right.get())
     }
 
-    fn share(&self, _volume: &Path) -> Result<()> {
-        self.step("share")
+    fn share(&self, directory: &Path) -> Result<()> {
+        self.step("share")?;
+        self.shared.borrow_mut().push(fs::canonicalize(directory)?);
+        Ok(())
     }
 
     fn enclose(&self, directory: &Path, open: bool) -> Result<()> {
