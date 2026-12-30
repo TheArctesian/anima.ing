@@ -190,6 +190,8 @@ async function guidance(page: Page) {
   await expect(trigger).toBeFocused();
   await page.keyboard.press('Enter');
   const panel = tips.getByRole('status');
+  await expect(button(tips, 'About allowed ports')).toHaveAttribute('aria-expanded', 'false');
+  await expect(panel).toHaveCount(1);
   await expect(panel).toHaveText('This panel is wider than the room to the right, so it moves left.');
   await expect(panel).toBeInViewport({ ratio: 1 });
   await expect(trigger).toHaveAttribute('aria-controls', await panel.evaluate(node => node.id));
