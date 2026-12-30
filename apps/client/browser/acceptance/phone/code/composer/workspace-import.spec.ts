@@ -93,12 +93,18 @@ for (const [width, height, theme, userAgent] of [[320, 740, 'dark', IPHONE], [39
       await capture('supervised-draft.png');
       if (width === 320) {
         await prompt.tap();
-        await prompt.press('Control+End');
+        await prompt.press('ControlOrMeta+a');
+        await prompt.press('ArrowRight');
+        await capture('prompt-end.png');
+        const end = await prompt.evaluate((node: HTMLTextAreaElement) => ({
+          caret: node.selectionStart, length: node.value.length, bottom: node.scrollTop + node.clientHeight,
+          height: node.scrollHeight, padding: getComputedStyle(node).paddingBottom,
+        }));
+        await test.info().attach('draft-scroll', { body: JSON.stringify(end), contentType: 'application/json' });
         await expect.poll(() => prompt.evaluate((node: HTMLTextAreaElement) =>
           node.selectionStart === node.value.length && node.scrollTop + node.clientHeight >= node.scrollHeight - 1,
         )).toBe(true);
         await expect(prompt).toBeInViewport({ ratio: 1 });
-        await capture('prompt-end.png');
       }
       expect(starts).toBe(0);
       expect(hub.recording.foreignRequests).toBe(0);
