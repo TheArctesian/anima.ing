@@ -82,7 +82,7 @@ async function checkList(tools) {
   await assert(`!document.querySelector('[data-untrusted-name]') && ${main}.includes(${JSON.stringify(HOSTILE)})`, 'The name of a folder is text');
   await assert(`${text('[data-removed-folders]')}.includes('Old scans') && ${text('[data-removed-folders]')}.includes('Uses 14.2 GiB') && ${text('[data-removed-folders]')}.includes('Files in Removed still use space')`, 'Removed is apart and says that it uses space');
   await assert(`!/30 days|every day|daily|every night/i.test(${main}) && !/undefined|null|NaN|Invalid/.test(${main})`, 'The page promises no run that is switched off, and has no empty value');
-  await assert(`!/\\b(access|people|share with)\\b/i.test(${main})`, 'The page offers no access that nothing uses yet');
+  await assert(`${text('main [data-action=sharing-open]')}.includes('Nobody can open a folder yet')`, 'The way to Sharing says that nobody can open a folder yet');
   await assert(`!!document.querySelector('[data-bring-jobs] progress') && ${text('[data-bring-jobs]')}.includes('42%')`, 'A copy that runs is on the page');
   await js(`fixture.folders.all[3].name = 'Music'`);
   await visit(tools, 'busy');

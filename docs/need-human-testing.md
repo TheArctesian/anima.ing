@@ -35,6 +35,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | --- | --- | --- | --- |
 | HT-542 | Drive health on real drives (OS3-R32) | An Anima OS computer with a SATA drive and a USB drive, and an image that holds OS3-R32 | Open |
 | HT-NEW-serverfolders | Folders and Bring over on an installed Anima OS (OS3-R36, OS3-R37) | An Anima OS computer with a screen and an image that holds OS3-R37, a USB drive with files, and an old server or a computer that shares a folder over SMB 3 with a password | Open |
+| HT-NEW-homesharing | Sharing on the home network with real computers (OS3-R38) | An Anima OS computer with a screen and an image that holds OS3-R38, a Mac, a Windows computer and a phone on the home network, a second Wi-Fi with another router, and a backup drive | Open |
 | HT-544 | Home and Drives on an installed Anima OS (OS3-R35) | An Anima OS computer with a screen and an image that holds OS3-R35 | Open |
 | HT-543 | "Check this machine" on an installed Anima OS (OS3-R30) | An Anima OS computer with an image that holds OS3-R30, its owner password and a screen; one whose Docker check fails on the device page, if there is one | Open |
 | HT-539 | A piece of a workstream follows a real pull request (WK3) | A hub of this change with the GitHub App on a test repository, and `anima` signed in to it | Open |
@@ -15326,6 +15327,29 @@ What the gates do not cover: a real USB drive, a real old server and the package
 7. Compare the drive and the old server with their state before. Expected: nothing changed on them.
 8. Take the drive of a real Windows computer (NTFS), once pulled out while Windows ran and once after a normal shutdown with fast start on. Expected: each time the check warns that the newest files can be missing. After a full shutdown (hold Shift) there is no warning.
 9. Pull a Linux drive (ext4) out of a running computer. Expected: the server refuses it and says to eject it on that or another Linux computer. After that the copy works.
+
+## HT-NEW-homesharing — Sharing on the home network with real computers (OS3-R38)
+
+Status: Open. Task OS3-R38 of [spare-computer-os.md](proposals/spare-computer-os.md).
+
+What the gates do not cover: a real Mac, Windows computer or phone, a real router, and the packaged console. The browser tests use sample answers.
+
+1. Open Folders, then Sharing. Expected: "Nobody can open a folder yet", and no address to connect to.
+2. Choose Add a person. Write the suggested password on paper with its hyphens. Give one folder "Can open" and another "Can change". Expected: the person is in the list, and the page says that no home network is chosen.
+3. Choose the home network. Expected: a warning not to choose a network of other people, and the kind and the address of each network. After the choice: "Sharing is on", with the address for Mac, Windows and Linux.
+4. On the Mac, in Finder, choose Go, then Connect to Server, and type the address. Sign in with the name and the password. Expected: only the two folders. A file can be saved in one and not in the other.
+5. On the Windows computer, type the address in File Explorer and sign in. Expected: the same as in step 4. Repeat it with a wrong password. Expected: no access.
+6. On the phone, connect to the same address in the file application. Expected: the same two folders. Write down the application and the result; the page does not promise a phone.
+7. Copy a large file from the Mac. In this time, give another person a new password. Expected: the page said before that connections drop. The copy stops or waits, and the Mac connects again.
+8. Take one folder away from the person. Expected: the warning shows before Save. The folder goes from the Mac and the Windows computer.
+9. Rename a shared folder. Expected: the same warning, and the new name on the computers. Then give it a name with `#`. Expected: its page and Sharing say that it cannot be shared and why.
+10. Connect the phone to the other Wi-Fi and try the address. Expected: no answer.
+11. Connect the server to the other Wi-Fi and remove its cable. Wait one minute. Expected: "The server is not on your home network", and nobody can connect. Connect it at home again. Expected: sharing is on again without a choice.
+12. Choose Stop sharing. Expected: no computer can connect, and the people stay in the list.
+13. Make a backup. On a server with no people, bring the folders back, then open People in this copy. Expected: each person, right and folder name of now. After the restore, the page says that sharing stays off. Choose the network and sign in with the old password. Expected: it works.
+14. Do steps 2 and 3 with the keyboard only, and one time with text of 200%. Expected: each control can be reached and nothing is cut.
+
+Result: Open.
 
 ## HT-544 — Home and Drives on an installed Anima OS (OS3-R35)
 

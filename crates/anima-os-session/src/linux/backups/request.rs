@@ -125,6 +125,12 @@ pub struct Copies {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct CopyPeople {
+    pub copy: CopyId,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct CopyPath {
     pub copy: CopyId,
     pub path: InCopy,

@@ -40,7 +40,11 @@ impl Appliance {
         fs::create_dir_all(PROGRAMS).unwrap();
         fs::create_dir_all("/persist").unwrap();
         fs::DirBuilder::new().mode(0o700).create(HISTORY).unwrap();
-        for name in ["anima-os-folders", "anima-os-bring-over"] {
+        for name in [
+            "anima-os-folders",
+            "anima-os-bring-over",
+            "anima-os-sharing",
+        ] {
             let path = format!("{PROGRAMS}/{name}");
             fs::write(&path, QUOTES).unwrap();
             fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
@@ -57,7 +61,7 @@ impl Drop for Appliance {
     }
 }
 
-fn requests() -> [(&'static str, Value); 5] {
+fn requests() -> [(&'static str, Value); 7] {
     let source = json!({"kind":"server","address":"nas","name":NAME,"password":PASSWORD});
     let items = json!([{"path":NAME,"skip":[]}]);
     [
@@ -71,6 +75,14 @@ fn requests() -> [(&'static str, Value); 5] {
             json!({"folder":ID,"path":NAME,"kind":"file","confirm":NAME,"confirmed":true}),
         ),
         ("folder-remove", json!({"folder":ID,"confirm":NAME})),
+        (
+            "sharing-person-add",
+            json!({"name":NAME,"password":PASSWORD,"folders":[]}),
+        ),
+        (
+            "sharing-password-set",
+            json!({"person":ID,"password":PASSWORD}),
+        ),
         ("activity", json!({})),
     ]
 }
@@ -119,6 +131,8 @@ fn a_planted_password_and_planted_names_stay_nowhere() {
         ("start-bring-over", 1),
         ("remove-file", 1),
         ("remove-folder", 1),
+        ("add-person", 1),
+        ("set-person-password", 1),
     ] {
         assert_eq!(history.matches(action).count(), count, "{action}");
     }

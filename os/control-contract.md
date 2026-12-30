@@ -283,6 +283,29 @@ When a change reaches its time limit, the session says that it may still finish 
 
 A job with `cancelling: true` is work in progress with the step `cancelling`, and does not need a person. When it is `interrupted`, the cancel stopped half way: it needs the person, who can cancel again. A `ready` job with the error `not_found` has the step `nothing-left` in place of `ready-to-copy`: the person can only cancel it.
 
+`folder-rename`, `folder-remove` and `folder-undelete` can also change a share, so a change of a folder has 90 seconds and `folder-purge` 150. `still_shared` has its own sentence: the change is saved, and the person must restart the server.
+
+## Sharing and the people of a copy in the console
+
+The console session gives the `sharing-*` operations to `anima-os-sharing request`. They follow the rules of the section above: one JSON object on standard input, the shape and the size checked first, unknown fields refused, a sentence of our own for each code, and no name in the action history.
+
+| Operation | Arguments | Kind |
+| --- | --- | --- |
+| `sharing-list` | none | background, 30 seconds |
+| `sharing-suggest-password` | none | read, 30 seconds |
+| `sharing-person-add` | `name`, `password`, `folders`, optional `requestId` | change |
+| `sharing-password-set` | `person`, `password`, optional `requestId` | change |
+| `sharing-folders-set` | `person`, `folders` (the whole list), optional `requestId` | change |
+| `sharing-person-remove` | `person`, `confirm` (the typed name), `confirmed: true`, optional `requestId` | destructive |
+| `sharing-network-set` | `network` (`interface` and `router`, never null), optional `requestId` | change |
+| `sharing-network-clear` | `confirmed: true`. It sends `set-network` with null | destructive |
+
+A change has 90 seconds. A request for the network that leaves the network out is refused, so it can never end sharing. The answer of a change is made new from `id` and `state`, so nothing else of the program passes. `sharing-list` and each change have `words`: our sentence for the state. A state that this version does not know is `unknown`. A password is only in the request and on the standard input of the program; the session clears its copies. Only `sharing-suggest-password` answers with one.
+
+`backup-people` (`copy`) gives the answer of `anima-os-backup people`. `backup-people-restore` (`copy`) starts `restore-people` with a new job identifier and waits at most 210 seconds; its answer is `state` and `words`.
+
+The page Sharing is a page of Folders. It says before a change that connections drop when a right, a password, a person, or the name of a shared folder is taken away. It shows a suggested password one time, as text that is never in the markup and that goes when the dialog closes.
+
 ## People and sharing on the home network
 
 `anima-os-sharing request` reads one JSON request on standard input (under 64 KiB; `preview-people` and `restore-people` under 9 MiB) and prints the reply of the sharing broker: `{"version":1,"ok":true,"data":{...}}` or `{"version":1,"ok":false,"error":{"code","message"}}`. Only root can use it. It exits 0 only when `ok` is true. Unknown fields are refused. A password is only in the request, and in the reply to `suggest-password`: it is never in another reply, an error, a log, an argument or the environment.
