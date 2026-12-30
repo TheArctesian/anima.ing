@@ -45,8 +45,35 @@ async function capture(target: Locator, name: string) {
 }
 
 async function activate(control: Locator, phone: boolean) {
-  if (phone) await control.tap();
-  else await control.press('Enter');
+  if (phone) return control.tap();
+  const page = control.page();
+  await expect(control).toBeVisible();
+  // Modal traps Tab itself. Outside it, macOS WebKit uses Option-Tab for buttons.
+  const inside = await control.evaluate(node => node.closest('[role="dialog"]') !== null);
+  const option = !inside && process.platform === 'darwin' && test.info().project.name === 'webkit';
+  for (let step = 0; step < (inside ? 18 : 48); step++) {
+    if (await control.evaluate(node => node === document.activeElement)) break;
+    await page.keyboard.press(option ? 'Alt+Tab' : 'Tab');
+  }
+  await expect(control).toBeFocused();
+  await page.keyboard.press('Enter');
+}
+
+async function keyboardRing(target: Locator) {
+  await expect(target).toBeFocused();
+  await expect(target).toBeInViewport({ ratio: 1 });
+  await expect(target).toHaveCSS('outline-style', 'solid');
+  await expect.poll(() => target.evaluate(node => {
+    const style = getComputedStyle(node);
+    const probe = document.createElement('span');
+    probe.hidden = true;
+    probe.style.color = 'var(--focus-ring)';
+    probe.style.backgroundColor = 'transparent';
+    node.append(probe);
+    const { color, backgroundColor } = getComputedStyle(probe);
+    probe.remove();
+    return parseFloat(style.outlineWidth) >= 2 && style.outlineColor === color && color !== backgroundColor;
+  })).toBe(true);
 }
 
 async function reviewUpdate(dialog: Locator, phone: boolean) {
@@ -67,6 +94,7 @@ async function reviewUpdate(dialog: Locator, phone: boolean) {
   await expect(dialog).not.toContainText(environmentFile);
   await expect(dialog.locator('textarea')).toHaveCount(0);
   await dialog.page().evaluate(() => document.fonts.ready);
+  if (!phone) await keyboardRing(review.getByRole('heading'));
   await capture(review.getByRole('heading'), 'review-target');
 }
 
@@ -142,8 +170,15 @@ for (const [width, theme] of [[390, 'dark'], [1280, 'light']] as const) {
         await expect(receipt.getByText('atlas', { exact: true })).toBeVisible();
         await expect(receipt.getByText(id, { exact: true })).toBeVisible();
         await expect(dialog.getByRole('button', { name: 'Queue apply' })).toHaveCount(0);
+        if (!phone) await keyboardRing(message);
         await capture(message, 'queued');
-        await activate(receipt.getByText('Application and device IDs'), phone);
+        const summary = receipt.getByText('Application and device IDs');
+        if (phone) await summary.tap();
+        else {
+          await page.keyboard.press('Tab');
+          await keyboardRing(summary);
+          await page.keyboard.press('Enter');
+        }
         for (const value of [applicationId, deviceId]) await expect(receipt.getByText(value, { exact: true })).toBeVisible();
       } finally {
         feed.release();
@@ -154,6 +189,7 @@ for (const [width, theme] of [[390, 'dark'], [1280, 'light']] as const) {
       await expect(receipt.getByText(deviceId, { exact: true })).toBeVisible();
       await expect(dialog).not.toContainText(environmentFile);
       await expect(dialog.getByRole('button', { name: 'Go back to earlier images' })).toHaveCount(0);
+      if (!phone) await keyboardRing(receipt.getByText('Application and device IDs'));
       await capture(receipt, 'delivery-failed');
       await retryDraft(dialog, phone);
       await expect(dialog).toHaveCount(0);
