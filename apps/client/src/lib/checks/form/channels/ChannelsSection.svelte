@@ -158,7 +158,7 @@
   }
 
   input[aria-invalid='true'] {
-    border-color: var(--status-down);
+    border-color: var(--status-down-text);
   }
 
   input:focus-visible {
@@ -180,6 +180,6 @@
   }
 
   .message small {
-    color: var(--status-down);
+    color: var(--status-down-text);
   }
 </style>
