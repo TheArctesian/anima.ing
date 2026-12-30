@@ -63,6 +63,23 @@ async function capture(area: Locator, name: string) {
   await area.screenshot({ path: test.info().outputPath(name + '.png'), scale: 'css', animations: 'disabled' });
 }
 
+async function visibleFocus(target: Locator) {
+  await expect(target).toBeFocused();
+  await expect(target).toBeInViewport({ ratio: 1 });
+  await expect(target).toHaveCSS('outline-style', 'solid');
+  await expect(target).not.toHaveCSS('outline-width', '0px');
+}
+
+async function activateFrom(from: Locator, target: Locator, backward = false) {
+  const option = test.info().project.name === 'webkit' && process.platform === 'darwin';
+  const key = (option ? 'Alt+' : '') + (backward ? 'Shift+Tab' : 'Tab');
+  await from.focus();
+  await from.page().keyboard.press(key);
+  await visibleFocus(target);
+  await from.page().keyboard.press('Enter');
+  await visibleFocus(target);
+}
+
 async function invalidDraft(page: Page) {
   await page.goto('/builds');
   await page.locator('summary').filter({ hasText: 'New release' }).press('Enter');
@@ -80,29 +97,36 @@ async function invalidDraft(page: Page) {
     await target.press('Space');
     await expect(target).not.toBeChecked();
   }
-  await form.getByRole('button', { name: 'Release 2.4', exact: true }).press('Enter');
+  const lastTarget = targets.getByRole('checkbox', { name: 'windows-x86_64' });
+  const details = page.locator('details').filter({ has: form });
+  const submit = form.getByRole('button', { name: 'Release 2.4', exact: true });
+  await activateFrom(lastTarget, submit);
   await expect(version).toHaveAttribute('aria-invalid', 'true');
   await expect(version).toHaveAccessibleDescription('A version is three numbers with dots between, such as 0.1.12.');
   await expect(commit).toHaveAttribute('aria-invalid', 'true');
   await expect(commit).toHaveAccessibleDescription('Full commit on main: 40 hex digits. A commit is 40 hex digits.');
   await expect(targets.getByRole('status')).toHaveText('Select at least one target.');
-  await capture(form, 'invalid-draft');
+  await visibleFocus(submit);
+  await capture(details, 'invalid-draft');
   await version.fill('2.4.1');
   await targets.getByRole('checkbox', { name: 'darwin-universal' }).press('Space');
-  await form.getByRole('button', { name: 'Release 2.4.1' }).press('Enter');
+  const corrected = form.getByRole('button', { name: 'Release 2.4.1' });
+  await activateFrom(lastTarget, corrected);
   await expect(version).not.toHaveAttribute('aria-invalid', 'true');
   await expect(targets.getByRole('status')).toBeEmpty();
   await expect(commit).toHaveValue('bad-draft');
   await expect(commit).toHaveAttribute('aria-invalid', 'true');
-  await capture(form, 'commit-still-invalid');
+  await visibleFocus(corrected);
+  await capture(details, 'commit-still-invalid');
 }
 
 async function diagnosticLog(page: Page) {
   await page.goto('/builds');
+  await expect(page.getByRole('navigation', { name: 'Choose a release' })).toBeVisible();
   const card = page.getByRole('article', { name: 'Release 2.4.0' });
   const failed = card.getByRole('button', { name: /Show log of linux/ });
   const building = card.getByRole('button', { name: /Show log of darwin/ });
-  await failed.press('Enter');
+  await activateFrom(building, failed, true);
   await expect(failed).toHaveAttribute('aria-pressed', 'true');
   await expect(failed.getByText('Failed', { exact: true })).toBeVisible();
   await expect(building.getByText('Building', { exact: true })).toBeVisible();
@@ -112,6 +136,7 @@ async function diagnosticLog(page: Page) {
   await expect(stages.first().getByText('the gates failed')).toBeVisible();
   await expect(stages.last().getByText('checkout, gates, bundle, notarize')).toBeVisible();
   await expect(stages.last().locator('.label')).toHaveText(['Claim: done', 'Build: in progress', 'Upload: not started', 'Publish: not started']);
+  await visibleFocus(failed);
   await capture(card, 'stage-outcomes');
   const panel = page.getByRole('region', { name: 'Job log' });
   const log = panel.getByRole('log', { name: 'Build log' });
@@ -132,7 +157,7 @@ async function diagnosticLog(page: Page) {
   await search.fill('checking');
   await expect(log).toHaveText('No matching lines.');
   await capture(panel, 'no-matches');
-  await building.press('Enter');
+  await activateFrom(failed, building);
   await expect(search).toHaveValue('');
   await expect(errors).toHaveAttribute('aria-pressed', 'false');
   await expect(lines).toHaveText(['Bundling for macOS']);
@@ -141,6 +166,7 @@ async function diagnosticLog(page: Page) {
 }
 
 async function builderSettings(page: Page) {
+  await page.clock.install();
   await page.goto('/settings#settings-updates');
   const tools = page.getByRole('region', { name: 'App and tools', exact: true });
   await expect(tools.getByRole('button', { name: 'Check for updates' })).toBeVisible();
@@ -153,7 +179,13 @@ async function builderSettings(page: Page) {
   await expect(list.getByRole('listitem').filter({ hasText: 'studio' })).toContainText('macOS, Apple silicon (arm64), online');
   await capture(list, 'builder-availability');
   // The gallery shell rejects unimplemented commands. No OS log folder is opened.
-  await tools.getByRole('button', { name: 'Open log folder' }).press('Enter');
+  // Settle the separate CLI sign-in retries before capturing the tools panel.
+  await expect(tools.getByText('Retrying command-line sign-in…', { exact: false })).toBeVisible();
+  for (const delay of [1_000, 5_000, 15_000]) await page.clock.fastForward(delay);
+  const retry = tools.getByRole('button', { name: 'Retry sign-in' });
+  await expect(retry).toBeVisible();
+  const open = tools.getByRole('button', { name: 'Open log folder' });
+  await activateFrom(retry, open);
   await expect(tools.getByRole('alert').filter({ hasText: 'Could not open the log folder.' })).toBeVisible();
   await expect(list.getByRole('button', { name: 'Revoke studio' })).toBeEnabled();
   await capture(tools, 'tools-unavailable');
