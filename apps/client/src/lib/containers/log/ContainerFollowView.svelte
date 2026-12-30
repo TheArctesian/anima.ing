@@ -18,6 +18,20 @@
   let reading: number | null = null;
   const busy = $derived(phase !== 'idle' && phase !== 'ended');
 
+  let controls = $state<HTMLDivElement>();
+
+  // Restoring the snapshot inserts its heading and filters above the keyboard action.
+  $effect(() => {
+    void busy;
+    const button = controls?.querySelector<HTMLButtonElement>('button:focus-visible');
+    if (!button) return;
+    const frame = requestAnimationFrame(() => {
+      if (document.activeElement !== button || !button.matches(':focus-visible')) return;
+      button.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    });
+    return () => cancelAnimationFrame(frame);
+  });
+
   function current(next: FollowReceipt): boolean {
     return next.deviceId === calls.deviceId && next.containerId === container;
   }
@@ -137,7 +151,7 @@
 </script>
 
 <section class="follow" aria-label="Live container follow">
-  <div class="controls">
+  <div class="controls" bind:this={controls}>
     <FormButton size="sm" tone="secondary" onclick={() => {
       if (busy) finish('Stopped following.');
       else void begin();
@@ -158,6 +172,7 @@
 <style>
   .follow { display: grid; gap: var(--space-2); }
   .controls { display: flex; align-items: center; gap: var(--space-3); }
+  .controls :global(button:focus-visible) { scroll-margin-block: var(--space-2); }
   @media (pointer: coarse), (max-width: 767.98px) {
     .controls { --control-sm: var(--target-min-touch); }
   }
