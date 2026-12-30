@@ -34,13 +34,16 @@ pub const INSTALLED: Owner<'static> = Owner {
 
 /// Every folder, also the removed ones.
 pub async fn list(owner: &Owner<'_>) -> Result<Value> {
-    let ask = Ask {
-        operation: "folders",
-        word: "list",
-        input: b"",
-        limit: LIST,
-    };
-    let answer = owner.ask(ask).await;
+    let answer = read(
+        owner,
+        Ask {
+            operation: "folders",
+            word: "list",
+            input: b"",
+            limit: LIST,
+        },
+    )
+    .await;
     let mut all = answer.map_err(|error| match owner.told(error) {
         told @ Error::Refused(_) => told,
         _ => Error::Refused("The shared folders are unavailable."),
@@ -67,8 +70,8 @@ async fn details(owner: &Owner<'_>, args: &Value) -> Result<Value> {
     let show = request::<Folder>("show", args)?;
     let list = request::<Folder>("list-points", args)?;
     let (mut folder, points) = tokio::try_join!(
-        read(owner, "folder-details", &show),
-        read(owner, "folder-details", &list),
+        read(owner, request_to_read("folder-details", &show)),
+        read(owner, request_to_read("folder-details", &list)),
     )?;
     let mut points = listed(points, "points", MOST_POINTS)?;
     completed(&mut folder);
@@ -77,7 +80,7 @@ async fn details(owner: &Owner<'_>, args: &Value) -> Result<Value> {
 
 async fn files(owner: &Owner<'_>, args: &Value) -> Result<Value> {
     let asked = request::<Files>("list-files", args)?;
-    let mut page = read(owner, "folder-files", &asked).await?;
+    let mut page = read(owner, request_to_read("folder-files", &asked)).await?;
     member_or_null(&mut page, "hidden");
     listed(page, "entries", MOST_ENTRIES)
 }
@@ -133,14 +136,24 @@ async fn changed(
     owner.answer(ask).await
 }
 
-async fn read(owner: &Owner<'_>, operation: &str, input: &[u8]) -> Result<Value> {
-    let ask = Ask {
+const fn request_to_read<'a>(operation: &'a str, input: &'a [u8]) -> Ask<'a> {
+    Ask {
         operation,
         word: "request",
         input,
         limit: READ,
-    };
-    owner.ask(ask).await
+    }
+}
+
+/// The program does one thing at a time, so a read waits behind a long change. The console cannot
+/// see from here whether that is why, and the sentence is true in both cases.
+async fn read(owner: &Owner<'_>, ask: Ask<'_>) -> Result<Value> {
+    owner.ask(ask).await.map_err(|error| match error {
+        Error::TimedOut => Error::Refused(
+            "The folder service does not answer yet. It may still be busy with a change. Try again in a moment.",
+        ),
+        error => error,
+    })
 }
 
 /// An older program does not give all of these.

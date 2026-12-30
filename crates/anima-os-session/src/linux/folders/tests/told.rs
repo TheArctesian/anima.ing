@@ -4,6 +4,8 @@ use super::*;
 const LATE: &str =
     "This takes longer than expected and may still finish. Look at the list before you try again.";
 
+const BUSY: &str = "The folder service does not answer yet. It may still be busy with a change. Try again in a moment.";
+
 async fn words(operation: &str, args: Value, code: &str) -> String {
     let error = ask(&Fake::refuses(code), operation, args).await;
     error.expect_err(code).to_string()
@@ -99,13 +101,12 @@ async fn what_there_is_too_much_of_is_named() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_change_that_is_late_may_still_finish_and_a_read_keeps_its_words() {
+async fn a_change_that_is_late_may_still_finish_and_a_read_may_wait_for_one() {
     let fake = Fake::new("exec sleep 5");
     let erase = || of(json!({"confirm":"Films","confirmed":true}));
-    let read = "The operation timed out. Check its state before retrying.";
     for (operation, args, told) in [
-        ("folder-files", of(json!({"path":""})), read),
-        ("folder-details", of(json!({})), read),
+        ("folder-files", of(json!({"path":""})), BUSY),
+        ("folder-details", of(json!({})), BUSY),
         ("folder-create", json!({"name":"a","limitBytes":5}), LATE),
         ("folder-purge", erase(), LATE),
     ] {
@@ -159,10 +160,10 @@ async fn the_list_is_complete_or_says_why_it_is_not_there() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_list_that_is_late_keeps_its_words() {
+async fn a_list_that_is_late_may_wait_for_a_change() {
     let fake = Fake::new("exec sleep 5");
     let start = tokio::time::Instant::now();
     let error = list(&fake.owner(&INSTALLED)).await.expect_err("late");
-    assert_eq!(error.to_string(), "The shared folders are unavailable.");
+    assert_eq!(error.to_string(), BUSY);
     assert_eq!(start.elapsed().as_secs(), 10);
 }

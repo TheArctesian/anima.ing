@@ -38,6 +38,8 @@ struct Entry {
     created_at: Option<u64>,
     /// A person cancelled it, and it did not end yet. An older program does not say so.
     cancelling: Option<bool>,
+    #[serde(default)]
+    error: Value,
 }
 
 #[derive(Clone, Copy, Deserialize)]
@@ -139,6 +141,10 @@ fn shown(entry: &Entry) -> Option<Job> {
         State::Copying => (JobState::Running, Some("copying")),
         // A person paused it, so it is not work that waits for a decision.
         State::Paused => (JobState::Queued, Some("paused")),
+        // The check found nothing of the choice, so there is nothing to agree to.
+        State::Ready if entry.error["code"] == "not_found" => {
+            (JobState::Waiting, Some("nothing-left"))
+        }
         State::Ready => (JobState::Waiting, Some("ready-to-copy")),
     };
     let bytes = |amount: &Option<Amount>| amount.as_ref().and_then(|amount| amount.bytes);

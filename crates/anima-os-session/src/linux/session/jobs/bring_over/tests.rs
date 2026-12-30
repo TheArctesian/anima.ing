@@ -147,3 +147,28 @@ fn a_job_that_a_person_cancelled_is_in_progress_until_it_ends() {
         assert_eq!(cancelled("ready", not).attention.len(), 1);
     }
 }
+
+#[test]
+fn a_check_that_found_nothing_is_not_ready_to_copy() {
+    let row = |state: &str, error: Value| {
+        let mut entry = entry(1, state);
+        entry["error"] = error;
+        let (jobs, _) = list(Vec::new(), Some(&json!({})), &brought(&[entry]));
+        assert!(jobs.active.is_empty() && jobs.complete);
+        let [job] = &jobs.attention[..] else {
+            panic!("{state}")
+        };
+        (job.state, job.step.clone())
+    };
+    let step = |text: &str| Some(text.to_owned());
+    let gone = || json!({"code":"not_found","message":"x"});
+    assert_eq!(
+        row("ready", gone()),
+        (JobState::Waiting, step("nothing-left"))
+    );
+    assert_eq!(row("failed", gone()), (JobState::Failed, None));
+    for other in [Value::Null, json!({"code":"no_space","message":"x"})] {
+        let ready = (JobState::Waiting, step("ready-to-copy"));
+        assert_eq!(row("ready", other), ready);
+    }
+}

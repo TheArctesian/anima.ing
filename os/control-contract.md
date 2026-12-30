@@ -271,13 +271,13 @@ Folder reads have 15 seconds (the list of all folders 10) and bring-over reads 3
 
 `folders` says that this version has no shared folders when the program is absent. The words for a code can depend on the operation: `name_taken` for `folder-undelete`, `unfinished` for `folder-purge`, and `too_many`. `source_changed` and `not_found` have other words in a failed job than for a refused request.
 
-When a change reaches its time limit, the session says that it may still finish and that the person must look at the list first. A read says that it timed out; `folders` says that the shared folders are unavailable.
+When a change reaches its time limit, the session says that it may still finish and that the person must look at the list first. A late read of the folders says that the folder service does not answer yet and may still be busy with a change. The session does not know which of the two it is. A late read of the bring-over program says that it timed out.
 
 `eraseBegan` in `removed` of a folder and `cancelling` of a job are null when an older program does not give them.
 
 `folder-create` and `folder-point-restore` take an optional `requestId` (a UUID). The same one again gives the folder that the first request made, also when the name or the limit is different now. An older program refuses the field with `bad_request` before it does anything; the session then asks once more without it, and a repeated request can be refused with `name_taken`.
 
-A job with `cancelling: true` is work in progress with the step `cancelling`, and does not need a person. When it is `interrupted`, the cancel stopped half way: it needs the person, who can cancel again.
+A job with `cancelling: true` is work in progress with the step `cancelling`, and does not need a person. When it is `interrupted`, the cancel stopped half way: it needs the person, who can cancel again. A `ready` job with the error `not_found` has the step `nothing-left` in place of `ready-to-copy`: the person can only cancel it.
 
 ## Local console action history
 
