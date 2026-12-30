@@ -40,7 +40,7 @@
 </script>
 
 <!-- A change on GitHub (PRJ-028, OD-E14): what it does, the facts it acts on, then a yes. Nothing is sent before the yes. -->
-<Modal {open} {title} onClose={onCancel} preset="sm">
+<Modal {open} solid {title} onClose={onCancel} preset="sm">
   <p>{body}</p>
   {#if lines.length > 0}
     <ul>
