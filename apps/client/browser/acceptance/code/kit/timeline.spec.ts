@@ -43,7 +43,7 @@ async function liveWork(page: Page) {
   await expect(line).toHaveAttribute('aria-expanded', 'true');
   await checkMotion(page, line);
   await expect(line).toBeFocused();
-  await expect(scene.getByText('Working for 1m 12s', { exact: true })).toBeVisible();
+  await expect(scene.getByText(/^Working for 1m 12s$/)).toBeVisible();
   const tools = scene.getByRole('region', { name: 'Tool calls' });
   const running = button(tools, 'bun run gates:changed');
   await running.press('Space');
@@ -88,7 +88,7 @@ async function inspectTime(page: Page, scene: Locator) {
 
 async function failedWork(page: Page, tab: string) {
   const scene = await timeline(page, 'failed');
-  const fold = button(scene, 'Worked for 4s');
+  const fold = scene.getByRole('button', { name: /^Worked for 4s$/ });
   const stamp = scene.locator('.fold-stamp');
   await expect(stamp).toHaveCSS('opacity', '0');
   await fold.press('Enter');
