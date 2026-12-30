@@ -61,6 +61,8 @@ async function switchComputer(panel: Locator) {
   await manage.tap();
   const reason = panel.getByText(/Managed workspaces need Anima OS, and studio-mac/);
   await expect(reason).toBeVisible();
+  await expect(reason).toContainText('Check another computer above');
+  await expect(reason).not.toContainText('No computer on this hub runs Anima OS yet');
   await expect(panel.getByRole('button', { name: 'New workspace' })).toHaveCount(0);
   await reveal(reason);
   await capture(panel.page(), 'unsupported');
