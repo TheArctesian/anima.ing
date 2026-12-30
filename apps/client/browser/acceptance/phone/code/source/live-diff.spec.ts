@@ -168,8 +168,11 @@ test('DS-10: a late composer keeps an earlier focused patch and its horizontal p
     await expect(last).not.toBeInViewport();
     await expect(page.getByRole('button', { name: /Jump to latest message/u })).toBeVisible();
     await expect(patch).toBeInViewport({ ratio: 1 });
-    await messages.getByRole('button', { name: 'Wrap lines' }).focus();
-    await page.keyboard.press(browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
+    const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+    await patch.focus();
+    await page.keyboard.press('Shift+' + tab);
+    await expect(patch).not.toBeFocused();
+    await page.keyboard.press(tab);
     await expectPatchFocus(patch);
     await page.keyboard.press('ArrowRight');
     await expectPatchFocus(patch);
