@@ -38,7 +38,10 @@ async function toggleConsent(dialog: Locator, capture: (file: string) => Promise
   const keep = dialog.getByRole('checkbox', { name: 'Keep workspace on hub' });
   const consent = dialog.getByRole('checkbox', { name: /uses the processor and the memory of the hub/ });
   await expect(keep).toBeChecked();
-  await consent.press('Space');
+  const option = process.platform === 'darwin' && test.info().project.name === 'webkit';
+  await keep.press(option ? 'Alt+Tab' : 'Tab');
+  await expect(consent).toBeFocused();
+  await dialog.page().keyboard.press('Space');
   await expect(consent).toBeChecked();
   await expect(consent).toBeFocused();
   await expect(consent).toHaveCSS('outline-style', 'solid');
