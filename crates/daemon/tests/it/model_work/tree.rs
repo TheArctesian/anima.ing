@@ -241,4 +241,6 @@ fn each_step_of_the_model_launcher_has_the_exit_code_that_the_daemon_reads() {
         assert_eq!(Some(step.code()), containment.exit_code(), "{step:?}");
     }
     assert_eq!(Step::NotSigned.code(), Containment::NOT_SIGNED_EXIT_CODE);
+    // An installed launcher can be older than the daemon, so the numbers do not change.
+    assert_eq!(Step::ALL.map(Step::code), [120, 121, 122, 123, 124, 125]);
 }
