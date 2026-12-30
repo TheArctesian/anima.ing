@@ -1,13 +1,13 @@
 # The figures of an account for the page of a hosted hub
 
-Status: **proposed**, version 0.9, 2026-12-27. Version 0.9 adds `paid_through` for a plan that Apple is paid for (R-974). Version 0.8 adds `hubs[].included` and `hubs[].paused` for an account with several hubs (R-906, answers 8 and 15; HM-T69). Version 0.7 adds `budget`, the monthly usage of the month of now, and the words that Settings, `anima billing` and the MCP tool give it (R-906, HM-T69; Section 2.1). Version 0.6 adds `hubs[].month_price` (HM-D43, R-846) and the readers of task HM-T68: Settings, `anima billing` and the MCP tool `anima_billing_plan`. HMD-073 in form B of [hosted-mode.md](../docs/proposals/hosted-mode.md) Section 6.11 (approved, R-304) says that the page of the hub takes the figures of the account from the account, "in one form, which the contract defines once". This file is that form, as the sessions of the pool (`anima-cloud`), of the account site (`anima-site`) and of the hub agreed it on 2026-11-20. The body is the answer of the pool for an account and a month; the pool owns its members. It stays proposed until the route and the path are built; it changes only by a ruling after that (CON-001). Task HM-T39 builds the client against it.
+Status: **proposed**, version 0.10, 2026-12-30. Version 0.10 adds `card`, the payment card on file, which only the site gives, and the words that Settings, `anima billing` and the MCP tool give it (HM-T71; Section 2.2). Version 0.9 adds `paid_through` for a plan that Apple is paid for (R-974). Version 0.8 adds `hubs[].included` and `hubs[].paused` for an account with several hubs (R-906, answers 8 and 15; HM-T69). Version 0.7 adds `budget`, the monthly usage of the month of now, and the words that Settings, `anima billing` and the MCP tool give it (R-906, HM-T69; Section 2.1). Version 0.6 adds `hubs[].month_price` (HM-D43, R-846) and the readers of task HM-T68: Settings, `anima billing` and the MCP tool `anima_billing_plan`. HMD-073 in form B of [hosted-mode.md](../docs/proposals/hosted-mode.md) Section 6.11 (approved, R-304) says that the page of the hub takes the figures of the account from the account, "in one form, which the contract defines once". This file is that form, as the sessions of the pool (`anima-cloud`), of the account site (`anima-site`) and of the hub agreed it on 2026-11-20. The body is the answer of the pool for an account and a month; the pool owns its members. It stays proposed until the route and the path are built; it changes only by a ruling after that (CON-001). Task HM-T39 builds the client against it.
 
 ## 1. Who answers, and to whom
 
 | Way in | Request | Who answers | Sign-in |
 | --- | --- | --- | --- |
 | A browser at the address of the hub | `GET /_door/usage` on the origin of the hub, no parameter | The door of the pool, itself. It never passes this path to the hub. | The session of the door (its cookie) |
-| The desktop and phone application | `POST <cloud>/v1/hub/usage`, no body, beside `/v1/hub` and `/v1/hub/access` | The account site, which gives the body of the pool with no change and adds `owes` | The bearer token of the account that the shell holds |
+| The desktop and phone application | `POST <cloud>/v1/hub/usage`, no body, beside `/v1/hub` and `/v1/hub/access` | The account site, which gives the body of the pool with no change and adds `owes` and `card` | The bearer token of the account that the shell holds |
 
 The request names no account, no hub and no month: each way in answers only for the account of its sign-in and for the month of now. The hub takes no part: it holds no figure of the plan, of the hours or of an amount, and it serves no route of this contract.
 
@@ -41,7 +41,8 @@ The request names no account, no hub and no month: each way in answers only for 
     "parts": [{ "part": "compute", "always_on": false, "percent": 42 }],
     "extra": { "on": true, "cap": 2000, "used": 0, "currency": "usd" }
   },
-  "owes": false
+  "owes": false,
+  "card": { "brand": "visa", "last4": "4242", "exp_month": 4, "exp_year": 2028 }
 }
 ```
 
@@ -65,6 +66,7 @@ The request names no account, no hub and no month: each way in answers only for 
 | `budget` | The monthly usage of the account for the month of now (R-906): where it stands, in percent, and the extra use, in the smallest unit of its currency. The pool gives it only while its budget is switched on, and only for the month of now. `null` when the pool cannot read it. | With no `budget`, nothing of the monthly usage is shown, as before version 0.7. Else the rows of Section 2.1. A `null`, a wrong `budget` or a `costs_set` that is not `true` is "Not available just now" for the monthly usage only: the rest of the answer stands. |
 | `owes` | Added by the site only (never by the door or the pool): `true` when the last payment of the account failed. No sum. The door leaves it out: the pool does not know it. | With `true`, the page points to the account page. A missing `owes` is `false`, so a browser shows no pointer. Whether the door adds it (from the claim of the hand-over that it holds) is an open decision. |
 | `paid_through` | Added by the site only: `apple` when the plan was bought in the iPhone or iPad application ([apple-subscription.md](apple-subscription.md)). Missing in each other case. | With `apple`, "Paid through Apple" in the place of the price, and the words of the invoice say that Apple charges the plan. |
+| `card` | Added by the site only (never by the door or the pool): the payment card on file, `null` with no card, missing when not known. | Section 2.2. |
 
 A member that the client does not use (`account`, `lines[].size`, `lines[].hours`, `lines[].amount`, `hubs[].state`, `hubs[].size`, `budget.version`, `budget.account`, `budget.period`, `budget.parts` and any new member) is ignored.
 
@@ -96,9 +98,36 @@ Settings shows two rows after "This month so far": "Monthly usage", and "Extra u
 
 `{n}` is `used_percent`; at 100 or above the value is "All used" in every state. "Open account" stays the one place to change the monthly usage and extra use: the client changes nothing.
 
-`anima billing` gives each row as one row of text, the value and the hint joined as two sentences. The MCP tool gives `monthlyUsage`, left out with no `budget`: `state` (one of the words of `state`, or `unavailable`), `usedPercent` (not with `no_budget` or `unavailable`), `startsAgain` (`YYYY-MM-DD`, not with `unavailable`), `used` and `note` (the value and the hint of "Monthly usage"; no `note` with `unavailable`), and `extra` (not with `no_budget` or `unavailable`): `on`, `cap`, `used`, `currency`, `words` and `note` (the value and the hint of "Extra use").
+`anima billing` gives each row of this section as one row of text, the value and the hint joined as two sentences. The MCP tool gives `monthlyUsage`, left out with no `budget`: `state` (one of the words of `state`, or `unavailable`), `usedPercent` (not with `no_budget` or `unavailable`), `startsAgain` (`YYYY-MM-DD`, not with `unavailable`), `used` and `note` (the value and the hint of "Monthly usage"; no `note` with `unavailable`), and `extra` (not with `no_budget` or `unavailable`): `on`, `cap`, `used`, `currency`, `words` and `note` (the value and the hint of "Extra use").
 
 The command line (`anima billing`) and its MCP tool read the answer of the site, with the sign-in of the account that the command line holds (R-845), and take the hub of their sign-in to the hub by the same rule as the page. They show the same members as Settings, with the same words. A body without a member that the page uses, or with such a member of another kind, is shown as "Not available just now".
+
+### 2.2 The payment card
+
+The site adds `card` to the body, as it adds `owes`. It has three forms:
+
+| Form | Meaning |
+| --- | --- |
+| `{ "brand": "visa", "last4": "4242", "exp_month": 4, "exp_year": 2028 }` | A card is on file. `brand` is the word of the payment processor, `last4` the last four digits as a string. `exp_month` (1 to 12) and `exp_year` (four digits) may be missing. |
+| `null` | No card is on file. |
+| The member is missing | Not known: a browser at the door, or an older site. Nothing new is shown. |
+
+A `card` of another form is taken as missing. It never makes the rest of the answer unavailable.
+
+A person adds or changes a card at `https://cloud.anima.ing/account/billing`. The card number is typed only on the page of the payment processor that this page opens. The application, the command and the MCP tool never take card data, and no member of this contract holds a card number.
+
+Settings shows the row "Payment method" after "Billing":
+
+| Case | Value | Hint | Link to the page of the card |
+| --- | --- | --- | --- |
+| A card | {Brand} ending {last4} | Expires {MM/YYYY}. After the end of that month in UTC: Expired {MM/YYYY}. No hint with no month or no year. | Change card |
+| `null` | No card | None | Add a card |
+
+`{Brand}` is "Visa", "Mastercard", "American Express" (`amex`), "Discover", "Diners Club" (`diners`), "JCB", "UnionPay", "Cartes Bancaires" or "Card" (`unknown`); another word has a capital first letter and a space for each `_`.
+
+Settings leaves the whole row out in the iPhone and iPad application (the rules of the App Store), with `paid_through` `apple`, and when another account pays for the hub of the page (`paid_by_another`). "Open account" stays.
+
+`anima billing` gives the row "Card": "{Brand} ending {last4}, expires {MM/YYYY}" ("expired" when the month ended before `until`), without the second part with no month or year, or "No card". With no `card` it gives no row. The MCP tool `anima_billing_plan` gives only `cardSaved` (`true` or `false`), left out with no `card`: it gives no part of the card.
 
 ## 3. The failures
 

@@ -10953,3 +10953,14 @@ to start a lead, and the tools are not a wall (WKS-021).
 
 It does not decide: a change of K12, the start of a lead (WK5) and its two new causes (WKS-011), the result of the security read (THR-285), or
 a release.
+
+## R-NEW-paymentcard — The application shows the payment card and leads to the page that changes it
+
+Operator, 2026-12-30, in chat: "build it if it isn't already in the app to add in a credit card". The words were relayed to the session that
+built it, not first-hand.
+
+It decides: task HM-T71 of [hosted-mode.md](proposals/hosted-mode.md) can be built (PLN-007). Plan and billing shows the card on file and a
+link to the page of the account where a card is added or changed. The card number is typed only on the page of the payment processor: the
+application, `anima billing` and the MCP tool never take card data.
+
+It does not decide: a different layout of the account panel, the history of charges, or a release.
