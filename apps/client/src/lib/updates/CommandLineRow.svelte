@@ -22,6 +22,7 @@
   const windows = /Windows NT/.test(navigator.userAgent);
 
   const target = $derived(installTarget(tool.status));
+  const showStatus = $derived(tool.status !== null || tool.problem === null);
   const advice = $derived(profileAdvice(tool.status));
 
   async function ask(): Promise<void> {
@@ -44,8 +45,11 @@
         {#if windows}Add <strong>{tool.confirming.folder}</strong> to your user PATH?
         {:else}Install anima at <strong>{tool.confirming.path}</strong>?{/if}
       {:else}
-        {describeCommandLine(tool.status)}
-        {#if adoption !== undefined}<br />{adoptionMessage[adoption.phase]}{/if}
+        {#if showStatus}{describeCommandLine(tool.status)}{/if}
+        {#if adoption !== undefined}
+          {#if showStatus}<br />{/if}
+          {adoptionMessage[adoption.phase]}
+        {/if}
       {/if}
     </p>
     {#if windows}
