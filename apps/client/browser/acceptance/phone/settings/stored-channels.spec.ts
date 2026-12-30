@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../../../test-hub';
 import { ANDROID, expectPhoneFrame, IPHONE } from '../../../gallery/code-phone/phone-frame';
+import { checkAlertContrast } from '../../hosting/recovery/alert-contrast';
 import { onOperations } from '../../../gallery/steps';
 
 const writes = ['CreateNotificationChannel', 'UpdateNotificationChannel', 'DeleteNotificationChannel', 'SendTestNotification', 'SetNotificationSettings'];
@@ -52,13 +53,17 @@ async function changeMail(dialog: Locator) {
   await expect(port).toHaveValue('587');
   await expect(password).toHaveAttribute('type', 'password');
   await expect(password).toHaveValue('');
+  await expect(password).toHaveAccessibleDescription('Stored. Empty keeps it. Optional.');
   await security.selectOption('TLS');
   await expect(port).toHaveValue('465');
   await port.fill('2525');
   await security.selectOption('STARTTLS');
   await expect(port).toHaveValue('2525');
+  await expect(password).toHaveAccessibleDescription('The stored password cannot be reused for this target.');
   await dialog.getByRole('button', { name: 'Save', exact: true }).tap();
   await problem(password, dialog.getByText('New target: enter again or remove.', { exact: true }));
+  await expect(password).toHaveAccessibleDescription('New target: enter again or remove.');
+  await expect(dialog.getByLabel('User name', { exact: true })).toHaveAccessibleDescription('Optional.');
   await expect(dialog.getByRole('checkbox', { name: 'Remove stored password' })).not.toBeChecked();
 }
 
@@ -112,12 +117,22 @@ for (const [width, height, theme, userAgent] of [[320, 740, 'dark', ANDROID], [3
       await expect(page.locator('.channels .stack')).toHaveAttribute('aria-busy', 'false');
       await expectPhoneFrame(page);
       await expect(page.locator('.channels .skeleton')).toHaveCount(0);
-      await center(page.locator('.channels li[aria-label="ops-email"]'));
+      const row = page.locator('.channels li[aria-label="ops-email"]');
+      await center(row);
+      for (const selector of ['.kind', '.mono', '.when', '.reason']) {
+        const detail = row.locator(selector);
+        await exposed(detail);
+        await checkAlertContrast(detail);
+      }
       await capture('stored-channels.png');
 
       const mail = await edit(page, 'ops-email', 'mail.example.net');
       await changeMail(mail);
       await capture('mail-target.png');
+      await mail.getByLabel('Port', { exact: true }).fill('587');
+      const restored = mail.getByLabel('Password', { exact: true });
+      await expect(restored).toHaveAttribute('aria-invalid', 'false');
+      await expect(restored).toHaveAccessibleDescription('Stored. Empty keeps it. Optional.');
       await mail.getByRole('button', { name: 'Cancel', exact: true }).tap();
       await expect(mail).toHaveCount(0);
 
