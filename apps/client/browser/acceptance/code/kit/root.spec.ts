@@ -21,7 +21,7 @@ async function tabTo(action: Locator, tab: string) {
   expect(await action.evaluate(node => node.matches(':focus-visible'))).toBe(true);
 }
 
-async function reader(page: Page, phone: boolean) {
+async function reader(page: Page, phone: boolean, tab: string) {
   const root = page.locator('.kit[data-code-width]');
   const size = root.locator('.sizes li').filter({ hasText: '--code-band' });
   await expect(size).toContainText('Top band, 52 px');
@@ -32,13 +32,23 @@ async function reader(page: Page, phone: boolean) {
   const status = part(page, 'status').getByText('Working', { exact: true });
   const font = () => status.evaluate(node => parseFloat(getComputedStyle(node).fontSize));
   const normal = await font();
+  // Enter the first group by keyboard so Firefox uses its keyboard focus indicator.
+  if (!phone) await root.getByRole('radiogroup', { name: 'Text size' }).getByRole('radio', { checked: true }).focus();
   for (const [label, attribute, option] of [
     ['Chat width', 'width', 'Full'], ['Text size', 'text', 'Larger'], ['Contrast', 'contrast', 'More'],
   ] as const) {
     const group = root.getByRole('radiogroup', { name: label });
     const next = group.getByRole('radio', { name: option, exact: true });
     if (phone) await next.tap();
-    else await group.getByRole('radio', { checked: true }).press('End');
+    else {
+      await tabTo(group.getByRole('radio', { checked: true }), attribute === 'width' ? 'Shift+' + tab : tab);
+      await page.keyboard.press('End');
+      await expect(next).toBeFocused();
+      await expect(next).toBeInViewport({ ratio: 1 });
+      expect(await next.evaluate(node => node.matches(':focus-visible'))).toBe(true);
+      await expect(next).toHaveCSS('outline-style', 'solid');
+      expect(await next.evaluate(node => parseFloat(getComputedStyle(node).outlineWidth))).toBeGreaterThanOrEqual(2);
+    }
     await expect(next).toBeChecked();
     await expect(root).toHaveAttribute('data-code-' + attribute, option.toLowerCase());
   }
@@ -221,7 +231,7 @@ if (process.env['VITE_ANIMA_SPECIMEN'] === '1') {
 
       test('DS-10: change reader settings, toggle the band and navigate status primitives', async ({ page, browserName }) => {
         const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
-        await reader(page, phone);
+        await reader(page, phone, tab);
         await bands(page, tab, phone);
         await statuses(page);
         await actions(page, tab, phone);
