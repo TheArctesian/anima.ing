@@ -25,8 +25,8 @@
       const start = warning.getBoundingClientRect().top;
       const together = box.bottom - start <= limit;
       const gap = together ? Math.min(8, (limit - (box.bottom - start)) / 2) : 0;
-      const shift = together && start < gap ? Math.floor(start - gap) : Math.ceil(box.bottom + gap - limit);
-      if (shift > 0 || (together && start < gap)) window.scrollBy({ top: shift, behavior: 'instant' });
+      const shift = together && start < gap ? Math.floor(start - gap) : Math.max(0, Math.ceil(box.bottom + gap - limit));
+      if (shift !== 0) window.scrollBy({ top: shift, behavior: 'instant' });
     });
     return () => cancelAnimationFrame(frame);
   }
