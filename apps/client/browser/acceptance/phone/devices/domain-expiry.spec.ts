@@ -56,7 +56,10 @@ async function proposeExpiry(dialog: Locator) {
   await reveal(advanced);
   await advanced.tap();
   await expect(advanced).toHaveAttribute('aria-expanded', 'false');
-  await expect(interval).toHaveCount(0);
+  // Disclosure keeps the draft mounted inside a hidden region after the fade.
+  await expect(interval).toBeHidden();
+  await expect(interval).toHaveValue('3599');
+  await expect(dialog.getByRole('textbox', { name: 'Interval (seconds)', exact: true })).toHaveCount(0);
 }
 
 async function rejectAndCorrect(dialog: Locator) {
@@ -66,6 +69,7 @@ async function rejectAndCorrect(dialog: Locator) {
   await reachable(submit);
   await submit.tap();
   await expect(dialog.getByRole('button', { name: 'Advanced settings' })).toHaveAttribute('aria-expanded', 'true');
+  await expect(dialog.getByRole('textbox', { name: 'Interval (seconds)', exact: true })).toBeVisible();
   const reason = 'Enter a domain name such as example.net, not an address.';
   await expect(domain).toHaveAttribute('aria-invalid', 'true');
   await expect(domain).toHaveAccessibleDescription(/^Enter a domain name/);
