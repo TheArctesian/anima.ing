@@ -2,6 +2,7 @@
 //! source then.
 mod blips;
 mod changing;
+mod cut_short;
 mod full;
 mod lists;
 mod nothing;

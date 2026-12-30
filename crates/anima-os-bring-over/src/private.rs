@@ -39,6 +39,17 @@ pub fn remove(path: &Path) -> Result<()> {
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
         other => other.map_err(Error::at_records)?,
     }
+    save_names(path)
+}
+
+/// An empty file that stays after a power loss.
+pub fn mark(path: &Path) -> Result<()> {
+    fs::File::create(path).map_err(Error::at_records)?;
+    save_names(path)
+}
+
+/// Save which files the folder of `path` has.
+fn save_names(path: &Path) -> Result<()> {
     let above = path.parent().unwrap_or(Path::new("."));
     fs::File::open(above)
         .and_then(|above| above.sync_all())

@@ -19,7 +19,7 @@ use rustix::{
 };
 
 use super::{
-    Access, Finished, Pulse, Sum,
+    Access, Finished, Pulse,
     again::{Again, Reading},
     folder,
     skips::Skips,
@@ -30,11 +30,16 @@ use super::{
 use crate::{Error, Result, path::SourcePath};
 use tries::Miss;
 
-/// A file that is safe now.
-struct Safe {
-    sum: Sum,
-    /// Its bytes are in `PART`. If not, the copy from an earlier run has them.
-    is_new: bool,
+/// The SHA-256 of all bytes of a file.
+type Sum = [u8; 32];
+
+/// Where the bytes of a file are that is safe now.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Safe {
+    /// In `PART`.
+    New,
+    /// In the copy from an earlier pass.
+    Staged,
 }
 
 /// The files and folders that one pass met, by a hash of the path.
@@ -136,13 +141,26 @@ impl<'a> Copying<'a> {
         staged.is_some_and(|staged| is_copy(&staged, &found.stat))
     }
 
-    /// Bring the bytes of a file into `PART`, unless an earlier run has the same bytes.
+    /// The hash of the copy from an earlier pass. `None`: the drive does not give it back, so the
+    /// file is copied again.
+    fn staged_sum(&mut self, name: &CStr) -> Result<Option<Sum>> {
+        let flags = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::CLOEXEC;
+        let Ok(open) = openat(self.here(), name, flags, Mode::empty()) else {
+            return Ok(None);
+        };
+        match self.read_back(&mut open.into()) {
+            Err(stop @ Error::Stopped(_)) => Err(stop),
+            other => Ok(other.ok()),
+        }
+    }
+
+    /// Bring the bytes of a file into `PART`, unless the copy from an earlier pass has the same.
     fn copy(&mut self, found: &mut Found<'_>, reading: Reading) -> std::result::Result<Safe, Miss> {
         let was = found.stat;
         if !self.finished.proves(&was) && self.has_copy(found) {
             let sum = self.pour((&mut found.file, &was, reading), None)?;
-            if self.finished.had(found.path, &sum) {
-                return Ok(Safe { sum, is_new: false });
+            if self.staged_sum(found.name)? == Some(sum) {
+                return Ok(Safe::Staged);
             }
         }
         let staging = &self.staging.open;
@@ -161,16 +179,16 @@ impl<'a> Copying<'a> {
         if self.read_back(&mut part)? != sum {
             return Err(Miss::BadChecksum);
         }
-        Ok(Safe { sum, is_new: true })
+        Ok(Safe::New)
     }
 }
 
 impl Copying<'_> {
-    fn keep(&mut self, found: &Found<'_>, safe: &Safe) -> Result<()> {
-        if safe.is_new {
+    fn keep(&mut self, found: &Found<'_>, safe: Safe) -> Result<()> {
+        if safe == Safe::New {
             self.name_part(found)?;
         }
-        self.finished.add(found.path, &found.stat, &safe.sum)
+        self.finished.add(found.path, &found.stat)
     }
 
     fn name_part(&self, found: &Found<'_>) -> Result<()> {
@@ -235,7 +253,7 @@ impl Visit for Copying<'_> {
                     return self.left(found.path, why);
                 }
             }
-            self.keep(&found, &safe)?;
+            self.keep(&found, safe)?;
         }
         self.met.add(found.path);
         self.tally.file(found.path, size(&found.stat))?;

@@ -367,14 +367,22 @@ in pkgs.testers.runNixOSTest {
             name = start(source(label), {kind: []}, family)
             now = wait(name, "ready")
             assert now["check"]["warnings"] == [{"code": "not_closed_well"}], now
-            # Another copy or a look has the drive open at the same time.
+            # Another copy or a look has the drive open at the same time. Like the program, it mounts
+            # where nobody else sees it, because a drive with a visible mount is not offered.
             loop = server.succeed("losetup --read-only --find --show /dev/vdc").strip()
-            server.succeed(f"mount -t {reader} -o {unrepaired} {loop} /mnt")
+            server.succeed(
+                "systemd-run --unit=second-look --property=PrivateMounts=yes --setenv=PATH=$PATH $(command -v bash) -c "
+                f"'mount -t {reader} -o {unrepaired} {loop} /mnt && exec sleep infinity'"
+            )
+            holder = "/proc/$(systemctl show --property=MainPID --value second-look.service)/mountinfo"
+            server.wait_until_succeeds(f"grep -F ' /mnt ' {holder}", timeout=30)
+            server.fail("mountpoint -q /mnt")
             names = [entry["name"] for entry in ask("browse", source=source(label), path="")["entries"]]
             assert kind in names, names
             ask("approve", job=name)
             wait(name, "done")
-            server.succeed(f"umount /mnt && losetup --detach {loop}")
+            server.succeed(f"grep -F ' /mnt ' {holder}")
+            server.succeed(f"systemctl stop second-look.service && losetup --detach {loop}")
             server.succeed(f"grep first {path}/{kind}/first")
             nothing_left(family)
             assert server.succeed("sha256sum < /dev/vdc") == image, "the drive was changed"

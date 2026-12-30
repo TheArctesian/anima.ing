@@ -67,7 +67,10 @@ impl Run<'_> {
         let placed = self.require_no_cancel();
         let placed = match placed.and_then(|()| self.patiently(Self::place)) {
             // What has its name stays, and the rest goes.
-            Err(Error::Stopped(_)) => self.look_after_stop()?,
+            Err(Error::Stopped(_)) => {
+                self.pulse.is_stopping = true;
+                self.patiently(Self::look_after_stop)?
+            }
             other => other?,
         };
         let stops = self.require_no_cancel().is_err();
@@ -104,15 +107,6 @@ impl Run<'_> {
             Ok(Found::Nothing) => {
                 self.record.error = Some(Problem::from(self.why_nothing()));
                 self.ask();
-            }
-            Err(Error::FolderFull) => {
-                // The person sees the new numbers, and `resume` compares with them.
-                if let Some(check) = &mut self.record.check {
-                    let now = self.setting.host.shelf(self.record.folder);
-                    check.free_bytes = now.ok().and_then(|now| now.free);
-                    check.fits = Some(false);
-                }
-                return Err(Error::FolderFull);
             }
             // The copy stopped before it could bring that part under another name.
             Err(Error::PartGone) => self.check_again(self.record.placed_amount),

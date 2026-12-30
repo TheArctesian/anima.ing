@@ -243,11 +243,13 @@ The state `done` means that the last pass found and copied exactly what the pers
 
 `cancelling` is true from an accepted `cancel` until the job ends. `cancel` is accepted in each state before the end; items that have their names stay and are listed in `placed`, and if all have them the job ends `done`. `pause` acts only while files are copied. `resume` continues an interrupted job and each resting job that is not `ready`.
 
-When the folder reaches its limit, the job is `interrupted` with `no_space` and keeps its copy: raise the limit, then `resume`. When the drive of the server is full, the job is `failed` and its copy is removed. When the source has nothing of the choice any more, the job is `ready` with the error `not_found`, and `approve` answers `not_found`.
+A cancel while files get their names is tried again when the folder service does not answer. After that the job is `interrupted` with `cancelling` true; `cancel` is accepted again, and `resume` is not. A restart of the server goes on with the cancel. Only when the drive of the server is too full to keep the wish can a restart lose it.
+
+When the folder reaches its limit, also while files get their names, the job is `interrupted` with `no_space` and keeps its copy. `check.freeBytes` and `check.fits` show the room at that moment, and `resume` answers `no_space` until there is more. When the drive of the server is full while files are copied, the job is `failed` and its copy is removed. While files get their names, the job is `interrupted` with `no_space` and the copy stays. When the source has nothing of the choice any more, the job is `ready` with the error `not_found`, and `approve` answers `not_found`.
 
 Names that start with `.anima-` are not copied and are listed as `bad_path`. A file whose size changes again and again is listed as `changing`.
 
-FAT, exFAT, NTFS and servers give no proof that a file is unchanged, so after an approval, a pause or a restart the copied files are read again at the source. Within one run, a file of a server is known by its size, its times and its number: a program that changes a file and puts back its size and time on a server that keeps no change time is not seen. Windows can also write the time of an open file late. Close the programs at the source before the copy.
+FAT, exFAT, NTFS and servers give no proof that a file is unchanged, so after an approval, a pause or a restart each such file is read again at the source and compared with the copy as the drive of this server gives it back. Within one run, a file of a server is known by its size, its times and its number: a program that changes a file and puts back its size and time on a server that keeps no change time is not seen. Windows can also write the time of an open file late. Close the programs at the source before the copy.
 
 The kernel writes the address and the share name of an old server to the system log, never the user name or the password.
 

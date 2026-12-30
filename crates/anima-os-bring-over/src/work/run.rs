@@ -58,6 +58,7 @@ pub fn run(setting: &Setting<'_>, id: Uuid) -> Result<()> {
             most_files: 0,
             total: 0,
             can_pause: false,
+            is_stopping: false,
         },
     };
     run.go()
@@ -93,13 +94,16 @@ impl Run<'_> {
             }
             Err(Error::Stopped(Wish::Pause)) => {
                 self.record.wanted = false;
-                self.record.save(self.setting)?;
+                self.save()?;
                 private::remove(&self.setting.pause(self.record.id))?;
                 return self.rest("paused");
             }
             Err(Error::Stopped(Wish::Cancel)) => Outcome::Cancelled,
             Err(error) => {
                 self.record.error = Some(Problem::from(error));
+                if error == Error::FolderFull {
+                    self.note_room();
+                }
                 if !self.is_the_end(error) {
                     eprintln!(
                         "anima-os-bring-over: {} is interrupted: {}",
@@ -124,6 +128,15 @@ impl Run<'_> {
                 error.ends_a_copy() || error.tries() == 0
             }
             _ => error.ends_a_copy(),
+        }
+    }
+
+    /// The person sees the new numbers, and `resume` compares with them.
+    fn note_room(&mut self) {
+        if let Some(check) = &mut self.record.check {
+            let now = self.setting.host.shelf(self.record.folder);
+            check.free_bytes = now.ok().and_then(|now| now.free);
+            check.fits = Some(false);
         }
     }
 
@@ -157,8 +170,8 @@ impl Run<'_> {
         self.record.ended_at.get_or_insert_with(now);
         self.record.save(self.setting)?;
         let mut worker = self.pulse.worker;
-        if outcome == Outcome::Cancelled && self.setting.cancel(id).exists() {
-            // The journal could not hold the wish before there was room.
+        if outcome == Outcome::Cancelled && !worker.cancel_requested().unwrap_or(false) {
+            // The journal could not hold the wish before.
             worker
                 .step(name("cancel")?, true, now())
                 .map_err(journal_error)?;
@@ -269,6 +282,8 @@ struct Pulse<'a> {
     total: u64,
     /// Only a copy rests on a wish. A job that rests in another step would not go on.
     can_pause: bool,
+    /// The wish to cancel was heard. What ends the job then is tried again like any other step.
+    is_stopping: bool,
 }
 
 impl Pulse<'_> {
@@ -291,6 +306,9 @@ impl Pulse<'_> {
     }
 
     fn require_no_wish(&self) -> Result<()> {
+        if self.is_stopping {
+            return Ok(());
+        }
         // A record that cannot be read now is read again at the next beat.
         let id = self.worker.record().id;
         if self.worker.cancel_requested().unwrap_or(false) || self.setting.cancel(id).exists() {

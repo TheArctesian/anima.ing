@@ -58,6 +58,10 @@ pub struct Fake {
     pub true_times: Cell<bool>,
     /// Whether the device of the drive still gives bytes.
     pub answers: Cell<bool>,
+    /// The program of the shared folders does not answer.
+    pub shelf_fails: Cell<bool>,
+    /// It does not answer so many times.
+    pub shelf_away_for: Cell<u32>,
     attached: Cell<usize>,
     /// Runs before the source opens for the time that it gets, from 1.
     pub on_attach: RefCell<Hook>,
@@ -78,6 +82,8 @@ impl Fake {
             unclean: Cell::new(false),
             true_times: Cell::new(true),
             answers: Cell::new(true),
+            shelf_fails: Cell::new(false),
+            shelf_away_for: Cell::new(0),
             attached: Cell::new(0),
             on_attach: RefCell::new(Box::new(|_| Ok(()))),
             placed: Cell::new(0),
@@ -137,6 +143,11 @@ impl Host for Fake {
     }
 
     fn shelf(&self, folder: Uuid) -> Result<Shelf> {
+        let away = self.shelf_away_for.get();
+        self.shelf_away_for.set(away.saturating_sub(1));
+        if away > 0 || self.shelf_fails.get() {
+            return Err(Error::FoldersUnavailable);
+        }
         if folder != FOLDER {
             return Err(Error::FolderGone);
         }

@@ -59,11 +59,11 @@ fn world(true_times: bool) -> World {
 }
 
 /// What some programs do with a container or a mail box.
-fn write_in_secret(file: &Path) {
+fn write_in_secret(file: &Path, text: &str) {
     let time = fs::metadata(file).unwrap().modified().unwrap();
     // The clock of the time of a change has steps.
     std::thread::sleep(Duration::from_millis(20));
-    fs::write(file, NEW).unwrap();
+    fs::write(file, text).unwrap();
     let open = File::options().write(true).open(file).unwrap();
     open.set_modified(time).unwrap();
 }
@@ -89,7 +89,7 @@ fn new_bytes_between_two_approvals_are_copied() {
     for true_times in [true, false] {
         let world = world(true_times);
         let job = approved_again(&world, &request(&["share/v"]));
-        write_in_secret(&world.path("source/share/v/vault"));
+        write_in_secret(&world.path("source/share/v/vault"), NEW);
         world.run(job);
         assert_eq!(world.state(job), "done");
         assert_eq!(world.read("shared/v/vault"), NEW, "{true_times}");
@@ -105,7 +105,7 @@ fn new_bytes_after_a_lost_network_are_copied() {
         let vault = world.path("source/share/v/vault");
         world.on_attach(move |time| {
             if time == 2 {
-                write_in_secret(&vault);
+                write_in_secret(&vault, NEW);
                 return Err(Error::NoAnswer);
             }
             Ok(())
@@ -140,6 +140,33 @@ fn a_file_that_is_read_again_and_is_the_same_is_not_written_again() {
     assert_eq!((world.state(job), READ.get()), ("done".into(), 2));
     let after = fs::metadata(world.path("shared/v/vault")).unwrap().ino();
     assert_eq!(before, after);
+}
+
+/// The bytes of the first copy come back after another copy took their place.
+#[test]
+fn old_bytes_that_come_back_are_copied_again() {
+    for (pick, true_times) in [
+        (request(&["share/v"]), false),
+        (drive_request(&["share/v"]), false),
+        (drive_request(&["share/v"]), true),
+    ] {
+        let world = world(true_times);
+        let job = approved_again(&world, &pick);
+        let vault = world.path("source/share/v/vault");
+        write_in_secret(&vault, NEW);
+        symlink("/etc", world.path("source/share/v/another")).unwrap();
+        world.run(job);
+        let staged = format!("shared/.anima-bring-{job}/0/vault");
+        assert_eq!(
+            (world.state(job), world.read(&staged)),
+            ("ready".into(), NEW.into())
+        );
+        write_in_secret(&vault, OLD);
+        world.change("approve", job).unwrap();
+        world.run(job);
+        assert_eq!(world.state(job), "done");
+        assert_eq!(world.read("shared/v/vault"), OLD, "{true_times}");
+    }
 }
 
 /// A person can change a drive at another computer while the job waits for it. A server that comes

@@ -10,10 +10,10 @@ use rustix::{
 };
 use sha2::{Digest as _, Sha256};
 
-use super::{Copying, same, size, tries::Miss};
+use super::{Copying, Sum, same, size, tries::Miss};
 use crate::{
     Error, Result,
-    engine::{Amount, Sum, again::Reading},
+    engine::{Amount, again::Reading},
 };
 
 pub(super) const CHUNK: usize = 1 << 20;

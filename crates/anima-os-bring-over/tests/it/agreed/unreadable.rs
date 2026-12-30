@@ -160,3 +160,28 @@ fn a_new_check_remembers_the_bad_file() {
     ]);
     assert_eq!(left(&world, job), expected);
 }
+
+#[test]
+fn a_pause_does_not_forget_the_bad_files() {
+    let world = world();
+    world.write("source/one/a/ODD", "x");
+    world.write("source/two/b", "x");
+    let job = world.approved(&["one/a", "two"]);
+    let root = world.host.root.clone();
+    // The first connection, the one after the bad file, and then the second share.
+    world.on_attach(move |time| {
+        if time == 3 {
+            World::again(&root).change("pause", job).unwrap();
+            return Err(Error::NoAnswer);
+        }
+        Ok(())
+    });
+    world.run(job);
+    assert_eq!(world.state(job), "paused");
+    let reads = BAD_READS.get();
+    assert!(reads > 0);
+    world.change("resume", job).unwrap();
+    world.run(job);
+    assert_eq!(world.state(job), "ready", "{}", world.job(job));
+    assert_eq!(BAD_READS.get(), reads);
+}

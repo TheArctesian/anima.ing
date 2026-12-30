@@ -1,14 +1,18 @@
 //! After a start of the server: jobs go on where they were, and nothing of ended ones stays.
-use anima_os_jobs::{Error as JournalError, Journal};
+use anima_os_jobs::{Error as JournalError, Journal, State};
 use uuid::Uuid;
 
 use super::{
-    Phase, Record, Setting, desk::has_ended, dismiss::erase, journal_error, now, run::clear,
+    Phase, Record, Setting,
+    desk::{has_ended, stops},
+    dismiss::erase,
+    journal_error, now,
+    run::clear,
 };
 use crate::{Error, Result, private};
 
-const KINDS: [&str; 7] = [
-    "json", "secret", "finished", "pause", "placing", "trouble", "pending",
+const KINDS: [&str; 8] = [
+    "json", "secret", "finished", "pause", "placing", "trouble", "cancel", "pending",
 ];
 
 /// # Errors
@@ -26,13 +30,10 @@ pub fn recover(setting: &Setting<'_>) -> Result<()> {
         let ending = matches!(record.phase, Phase::Ending(_));
         match row {
             Some(row) if !has_ended(&row) => {
-                // One that rests in the middle of a step would wait for ever.
-                let stuck = matches!(record.phase, Phase::Checking | Phase::Placing);
-                if stuck && !record.wanted {
-                    record.wanted = true;
-                    record.save(setting)?;
-                }
-                if record.wanted || row.cancel_requested || ending {
+                settle(setting, &mut record)?;
+                // The unit stopped before the journal knew that the job is ready.
+                let untold = record.phase == Phase::Ready && row.state == State::Interrupted;
+                if record.wanted || stops(setting, &row) || ending || untold {
                     setting.host.launch(record.id)?;
                 }
             }
@@ -61,6 +62,24 @@ pub fn recover(setting: &Setting<'_>) -> Result<()> {
         }
     }
     remove_strays(setting, &damaged)
+}
+
+/// Bring back the wishes of a job that did not end.
+fn settle(setting: &Setting<'_>, record: &mut Record) -> Result<()> {
+    if setting.kept_cancel(record.id).exists() {
+        std::fs::File::create(setting.cancel(record.id)).map_err(Error::at_records)?;
+    }
+    let wanted = match record.phase {
+        // One that rests in the middle of a step would wait for ever.
+        Phase::Checking | Phase::Placing => true,
+        Phase::Ready => false,
+        Phase::Copying | Phase::Ending(_) => record.wanted,
+    };
+    if record.wanted != wanted {
+        record.wanted = wanted;
+        record.save(setting)?;
+    }
+    Ok(())
 }
 
 /// A `start` was killed before the job was in the journal. Its request got no answer, and nobody

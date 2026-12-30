@@ -282,8 +282,11 @@ pub fn resume(setting: &Setting<'_>, id: Uuid) -> Result<()> {
     }
     let _short = setting.host.short_step()?;
     private::remove(&setting.pause(id))?;
-    record.wanted = true;
-    record.error = None;
+    // The unit stopped before the journal knew that the job is ready. It only has to tell it.
+    record.wanted = record.phase != Phase::Ready;
+    if record.wanted {
+        record.error = None;
+    }
     record.save(setting)?;
     setting.host.launch(id)
 }
@@ -306,7 +309,9 @@ pub fn cancel(setting: &Setting<'_>, id: Uuid) -> Result<()> {
         // The drive can be full of this very copy. The unit makes room before it writes.
         Err(anima_os_jobs::Error::Io(_)) => return cancel_by_file(setting, id),
         // The journal takes no wish while files get their names. The unit keeps those that have one.
-        Err(anima_os_jobs::Error::NotAllowed(_)) if record.phase == Phase::Placing => {
+        Err(anima_os_jobs::Error::NotAllowed(_))
+            if matches!(record.phase, Phase::Copying | Phase::Placing) =>
+        {
             return cancel_by_file(setting, id);
         }
         Err(error) => return Err(journal_error(error)),
@@ -320,5 +325,7 @@ pub fn cancel(setting: &Setting<'_>, id: Uuid) -> Result<()> {
 
 fn cancel_by_file(setting: &Setting<'_>, id: Uuid) -> Result<()> {
     std::fs::File::create(setting.cancel(id)).map_err(Error::at_records)?;
+    // A full drive cannot keep it, and the cancel is what makes room there.
+    let _ = private::mark(&setting.kept_cancel(id));
     setting.host.launch(id)
 }

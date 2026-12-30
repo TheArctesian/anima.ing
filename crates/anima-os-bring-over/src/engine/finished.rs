@@ -1,8 +1,8 @@
 //! The files of a copy that are safe on the drive already, so that a copy goes on where it stopped.
 //!
 //! A program can give a file new bytes and its old time. Only the time of the last change shows
-//! this, and not every source keeps a true one. Where it is not sure, a file from an earlier run is
-//! read again at the source, and its hash must be the one from before.
+//! this, and not every source keeps a true one. Where it is not sure, the list does not hold the file:
+//! a later run reads it again at the source and compares it with the copy.
 use std::{
     collections::HashSet,
     fs::{File, OpenOptions},
@@ -17,14 +17,12 @@ use sha2::{Digest as _, Sha256};
 use crate::{Error, Result};
 
 type Mark = [u8; 16];
-/// The SHA-256 of all bytes of a file.
-pub type Sum = [u8; 32];
 /// 32 digits and a line end.
 const LINE: usize = 33;
 const UNSAVED: u32 = 256;
 
-/// One line for each file: a mark of its path with its state at the source, or with its hash. The
-/// list holds no name.
+/// One line for each file: a mark of its path with its state at the source. The list holds
+/// no name.
 pub struct Finished {
     marks: HashSet<Mark>,
     /// What this run read itself, from a source whose times prove nothing.
@@ -84,12 +82,6 @@ impl Finished {
         marks.contains(&mark(path, stat))
     }
 
-    /// This path was safe with these bytes in an earlier run.
-    #[must_use]
-    pub fn had(&self, path: &str, sum: &Sum) -> bool {
-        self.marks.contains(&mark_of_bytes(path, sum))
-    }
-
     /// The source can have been elsewhere since the last pass.
     pub fn forget_this_run(&mut self) {
         self.now.clear();
@@ -99,11 +91,11 @@ impl Finished {
     ///
     /// # Errors
     /// The list cannot be written.
-    pub fn add(&mut self, path: &str, stat: &Stat, sum: &Sum) -> Result<()> {
-        let mut mark = mark(path, stat);
+    pub fn add(&mut self, path: &str, stat: &Stat) -> Result<()> {
+        let mark = mark(path, stat);
         if !self.proves(stat) {
             self.now.insert(mark);
-            mark = mark_of_bytes(path, sum);
+            return Ok(());
         }
         if self.marks.contains(&mark) {
             return Ok(());
@@ -147,19 +139,6 @@ fn mark(path: &str, stat: &Stat) -> Mark {
     hash.update(stat.st_ctime_nsec.to_le_bytes());
     // Two files of one moment can change their names.
     hash.update(stat.st_ino.to_le_bytes());
-    half(hash)
-}
-
-fn mark_of_bytes(path: &str, sum: &Sum) -> Mark {
-    half(
-        Sha256::new()
-            .chain_update(path)
-            .chain_update([1])
-            .chain_update(sum),
-    )
-}
-
-fn half(hash: Sha256) -> Mark {
     let mut mark = [0; 16];
     mark.copy_from_slice(&hash.finalize()[..16]);
     mark
@@ -168,8 +147,6 @@ fn half(hash: Sha256) -> Mark {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    const SUM: Sum = [7; 32];
 
     fn list(path: &Path) -> Finished {
         let mut finished = Finished::open(path).unwrap();
@@ -184,8 +161,8 @@ mod tests {
         std::fs::write(&file, "one").unwrap();
         let stat = rustix::fs::stat(&file).unwrap();
         let mut finished = list(&path);
-        finished.add("a", &stat, &SUM).unwrap();
-        finished.add("b", &stat, &SUM).unwrap();
+        finished.add("a", &stat).unwrap();
+        finished.add("b", &stat).unwrap();
         drop(finished);
 
         let bytes = std::fs::read(&path).unwrap();
@@ -193,7 +170,7 @@ mod tests {
         std::fs::write(&path, &bytes[..LINE + 9]).unwrap();
         let mut finished = list(&path);
         assert!(finished.has("a", &stat) && !finished.has("b", &stat));
-        finished.add("c", &stat, &SUM).unwrap();
+        finished.add("c", &stat).unwrap();
         drop(finished);
         let finished = list(&path);
         assert!(finished.has("a", &stat) && finished.has("c", &stat));
@@ -212,7 +189,7 @@ mod tests {
             stat.st_ctime_nsec = nanoseconds;
             let mut finished = Finished::open(&path).unwrap();
             finished.true_times = true_times;
-            finished.add("a", &stat, &SUM).unwrap();
+            finished.add("a", &stat).unwrap();
             assert!(finished.has("a", &stat));
             finished.forget_this_run();
             assert!(!finished.has("a", &stat));
@@ -220,8 +197,6 @@ mod tests {
             let mut finished = Finished::open(&path).unwrap();
             finished.true_times = true_times;
             assert!(!finished.has("a", &stat));
-            assert!(finished.had("a", &SUM) && !finished.had("a", &[8; 32]));
-            assert!(!finished.had("b", &SUM));
         }
     }
 
@@ -233,7 +208,7 @@ mod tests {
         let mut stat = rustix::fs::stat(folder.path().join("file")).unwrap();
         stat.st_ctime_nsec = 5;
         let mut finished = list(&folder.path().join("list"));
-        finished.add("a", &stat, &SUM).unwrap();
+        finished.add("a", &stat).unwrap();
         assert!(finished.has("a", &stat));
         stat.st_ino += 1;
         assert!(!finished.has("a", &stat));

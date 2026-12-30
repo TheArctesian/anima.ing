@@ -104,18 +104,25 @@ impl<'a> Setting<'a> {
         self.file(job, "trouble")
     }
 
-    /// The wish of a person to cancel, when a full drive cannot hold it.
+    /// The wish of a person to cancel, when the journal cannot hold it. It is in the memory, because
+    /// the drive can be full.
     fn cancel(&self, job: Uuid) -> PathBuf {
         self.volatile.join(format!("{job}.cancel"))
     }
 
+    /// The same wish for the next start of the server, when the drive has room for it.
+    fn kept_cancel(&self, job: Uuid) -> PathBuf {
+        self.file(job, "cancel")
+    }
+
     /// The small files of a job that mean nothing after its end.
-    fn leftovers(&self, job: Uuid) -> [PathBuf; 5] {
+    fn leftovers(&self, job: Uuid) -> [PathBuf; 6] {
         [
             self.finished(job),
             self.pause(job),
             self.placing(job),
             self.trouble(job),
+            self.kept_cancel(job),
             self.progress(job),
         ]
     }
