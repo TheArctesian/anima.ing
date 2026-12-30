@@ -3,9 +3,13 @@ mutation WorkstreamPieceDecide($id: ID!, $decision: WorkstreamPieceDecision!) {
   decideWorkstreamPiece(id: $id, decision: $decision) {
     id
     title
+    description
+    finishLine
     state
     wait
     notes
+    serves
+    createdByLead
     waitsFor
     repositoryId
     threadIds

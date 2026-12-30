@@ -69,6 +69,12 @@ for (const [width, theme] of [[390, 'dark'], [1280, 'light']] as const) {
       await page.keyboard.press('Enter');
       await expect(replies).toHaveCount(1);
       await expect(replies).toContainText(plainChat.reply);
+      // The final text can arrive before the stream ends and the welcome heading leaves.
+      await expect(send).toBeVisible();
+      await expect(send).toBeDisabled();
+      await expect(form.locator('h2')).toHaveCount(0);
+      await expect(replies.getByText(plainChat.model, { exact: true })).toBeVisible();
+      await expect(replies.getByText(/First text in/)).toBeVisible();
       await expect(replies).not.toContainText(/Partial|Late fragment/);
       await expect(alert).toBeHidden();
       await expect(message).toBeEmpty();

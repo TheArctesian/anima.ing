@@ -100,6 +100,17 @@ impl Actor {
         }
     }
 
+    /// An AI agent whose run the hub started, such as the lead of a workstream: it signed in with no
+    /// token of Anima.
+    #[must_use]
+    pub const fn agent() -> Self {
+        Self {
+            kind: ActorKind::Agent,
+            token: None,
+            named: None,
+        }
+    }
+
     /// A request of `kind` signed in with `token`; `api_key_name` is kept only for an API key.
     /// A `Hub` kind gives [`Actor::hub`], which has no token.
     #[must_use]

@@ -132,6 +132,23 @@ pub(in crate::fleet::bots) async fn bind_thread(
     Ok(())
 }
 
+/// The bot of the open record of `run` on `device`, locked against its end.
+pub(in crate::fleet::bots) async fn held_open(
+    conn: &mut PgConnection,
+    run: Uuid,
+    device: DeviceId,
+) -> Result<Option<BotId>, Error> {
+    let bot = sqlx::query_scalar(
+        "SELECT bot_id FROM bots.runs WHERE run = $1 AND device_id = $2 AND ended_at IS NULL \
+         FOR SHARE",
+    )
+    .bind(run)
+    .bind(device)
+    .fetch_optional(conn)
+    .await?;
+    Ok(bot)
+}
+
 /// A bot whose records do not agree with its active run: a record is open for a run that is not
 /// active, or the active run has no record. Only an older release of the hub leaves such a gap.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, FromRow)]

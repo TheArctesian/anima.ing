@@ -19,6 +19,9 @@ use crate::remote_code::{
 const REPORT_LIMIT: usize = 4 * 1024;
 const CONTROL_LIMIT: usize = 64 * 1024;
 const POLL_LIMIT: usize = 17 * 1024 * 1024;
+/// The most bytes of the answer to a call of a lead.
+#[cfg(unix)]
+pub(crate) const MOST_TOOLS_REPLY: usize = 1024 * 1024;
 
 enum Route {
     Dispatch,
@@ -27,6 +30,8 @@ enum Route {
     Poll,
     CommandResult,
     Control,
+    #[cfg(unix)]
+    Tools,
 }
 
 impl Route {
@@ -52,6 +57,13 @@ impl Route {
                 CONTROL_LIMIT,
                 CONTROL_LIMIT,
                 &[204],
+            ),
+            #[cfg(unix)]
+            Self::Tools => (
+                "work/v1/thread-tools",
+                CONTROL_LIMIT,
+                MOST_TOOLS_REPLY,
+                &[200],
             ),
         }
     }
@@ -231,6 +243,22 @@ fn present_authorization<'de, D: serde::Deserializer<'de>>(
 
 #[cfg(unix)]
 impl HubClient {
+    /// One call of the lead that runs in `thread`; nothing of it is logged (LOG-007).
+    pub(crate) async fn thread_tools(
+        &self,
+        token: &DaemonToken,
+        (device, thread): (Uuid, Uuid),
+        call: &agent_threads::lead::LeadCall,
+    ) -> Answer<crate::remote_code::delivery::LeadReply> {
+        let mut asked = call.wire();
+        asked["device"] = json!(device);
+        asked["thread"] = json!(thread);
+        self.remote_post(Route::Tools.call(token, &asked), |_, body| {
+            crate::remote_code::delivery::LeadReply::read(call, body)
+        })
+        .await
+    }
+
     pub(crate) async fn provider_profile(
         &self,
         token: &DaemonToken,

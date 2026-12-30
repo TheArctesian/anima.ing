@@ -273,7 +273,7 @@ impl Runner {
         }
         new.tree.mcp_config = self.claude_tree_config(id, &new);
         let prepared = self.prepared(&new, id, &path);
-        let (row, action) = prepared.inspect_err(|_| self.revoke_tree_mcp(id))?;
+        let (row, action) = prepared.inspect_err(|_| self.revoke_thread_mcp(id))?;
         let daemon = self.dir.parent().unwrap_or(&self.dir);
         let mut notice = crate::threads::notice::before_start(&row.folder, daemon);
         let named = new.program_path.is_some();
@@ -319,7 +319,7 @@ impl Runner {
     }
 
     fn remove_refused_start(&mut self, id: Uuid) {
-        self.revoke_tree_mcp(id);
+        self.revoke_thread_mcp(id);
         self.threads.remove(&id);
         self.rights_now();
     }

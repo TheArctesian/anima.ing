@@ -21,6 +21,8 @@ interface Session {
 const FAILURE = 'Could not summarize the earlier messages. Try again or choose a larger context. Your draft and chat are unchanged.';
 
 export class SummaryReview {
+  // Remember how the request started while the model prepares the review.
+  fromEditor = $state(false);
   review = $state.raw<Summary | null>(null);
   accepted = $state.raw<Summary | null>(null);
   requestId = '';

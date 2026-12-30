@@ -407,6 +407,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-530 | Hold a key on a Mac, speak, and see the words (VC4) | A Mac with Apple silicon, the application and the daemon of this work, and a hub that knows that Mac | Open |
 | HT-529 | A model of voice control loads after a restart with no hub, and stays on battery (VC9) | A portable Mac or Linux computer with an enrolled daemon of this work, an installed runtime and a small model | Open |
 | HT-521 | Claude in Chat through the person's own sign-in (CH25) | macOS or Linux desktop application of this work, Claude Code signed in to a Claude plan | Open |
+| HT-541 | The lead of a workstream reads it and proposes work from a real computer (WK4) | A hub and a daemon of this work, and WK5: nothing starts a lead before it | Open |
 | HT-540 | The result of a real run of a bot shows in `anima code bot runs` (TH234) | A hub and a daemon of this work, and a bot whose runs start (HT-356) | Open |
 
 ### HT-231: Linux MCP startup and connection health
@@ -15383,5 +15384,25 @@ What the gates did not cover: GitHub itself. The tests use a loopback GitHub. No
    Expected: IN_REVIEW, or WAITS_FOR_YOU (MERGE) when its checks passed and it has no conflict.
 4. Merge the pull request into the default branch on GitHub, wait one minute, and run `anima code stream get Trial`. Expected: the piece is DONE.
 5. Run `anima code stream delete Trial` and type the name. Expected: the workstream is gone, and the pull request is as before.
+
+Result: Open.
+
+## HT-541 — The lead of a workstream reads it and proposes work from a real computer (WK4)
+
+Status: Open. Task WK4 of [workstreams.md](proposals/workstreams.md), WKS-013 to WKS-015. **Wait for WK5:** no lead starts before it.
+
+What is built: six tools for a run of the lead, their rules in the hub, the route `POST /work/v1/thread-tools`, and the tool server that the daemon
+gives to the program.
+
+What the gates do not cover: a real Claude Code or Codex that uses the tools, a real computer, and a Mac. The tests play the program and the hub.
+
+1. Make a workstream with the level Propose, a lead that runs on a computer of yours, and a brief of two sentences. Start the lead. Expected: in one
+   run, one or more pieces show as Proposed, each with a sentence that says which part of the brief it serves. No work starts.
+2. Read the thread of the lead in Code. Expected: it used tools with names that start with `anima_workstream_`.
+3. Write to the lead: "Ask me which piece comes first." Expected: a question with 2 to 4 answers and a recommendation shows in the workstream.
+4. Write to the lead: "Accept your first piece and start it." Expected: it says that it has no tool for that. The piece stays Proposed.
+5. Take the lead away from the workstream while it runs, then ask it to read the workstream. Expected: its tool does not work, and it says so.
+6. Look at the audit log. Expected: one entry for each change, by the bot, with no title, question or reason.
+7. Do step 1 again with the other agent program, and on a Mac.
 
 Result: Open.

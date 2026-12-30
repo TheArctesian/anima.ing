@@ -5,6 +5,8 @@ use std::time::Duration;
 use agent_threads::{
     control::{Action, Call, Change, Reply, RunState},
     drive::{DriveEvent, Program},
+    lead::LeadCall,
+    tree::TreeCall,
 };
 use tokio::sync::mpsc;
 use tokio::time::Interval;
@@ -22,7 +24,8 @@ enum Ready {
     Answers(u64, silence::Answers),
     Completed(completed::Completed),
     Worktree(Box<start::WorktreeMade>),
-    TreeMcp(thread_mcp::Request),
+    TreeMcp(thread_mcp::Request<TreeCall>),
+    LeadMcp(thread_mcp::Request<LeadCall>),
     Checked(super::tree_tools::Checked),
     Look,
     Remote(Box<super::remote_code::Event>),
@@ -50,7 +53,8 @@ impl Sources {
                     None => runner.reconnect().await,
                 },
                 Some(call) = self.incoming.recv() => return Ready::Call(call),
-                Some(request) = next_tree_request(runner.tree.broker.as_mut()) => return Ready::TreeMcp(request),
+                Some(request) = next_request(runner.tree.broker.as_mut()) => return Ready::TreeMcp(request),
+                Some(request) = next_request(runner.remote.lead.broker.as_mut()) => return Ready::LeadMcp(request),
                 Some(checked) = runner.tree.checks_done.recv() => return Ready::Checked(checked),
                 Some((id, answers)) = self.asked.recv() => return Ready::Answers(id, answers),
                 result = completed::next(&mut self.listed, &mut self.accounted, &mut runner.project_creations, &mut self.git_reads) => return Ready::Completed(result),
@@ -73,7 +77,7 @@ impl Runner {
                 ..
             }
         ) {
-            self.revoke_tree_mcp(id);
+            self.revoke_thread_mcp(id);
         }
         let Some(thread) = self.threads.get_mut(&id) else {
             return;
@@ -175,9 +179,11 @@ impl Runner {
         stop: impl Future<Output = ()>,
     ) -> Result<(), RunnerError> {
         let listener = socket::bind(&self.dir)?;
-        self.tree.broker = self.open_tree_mcp(owner.is_none());
+        self.tree.broker = self.open_broker(&thread_mcp::TREE, owner.is_none());
+        self.remote.lead.broker = self.open_broker(&thread_mcp::LEAD, owner.is_none());
         self.serve(listener, owner, stop).await;
         self.tree.broker = None;
+        self.remote.lead.close();
         self.project_creations.shutdown().await;
         if let Err(error) = std::fs::remove_file(self.dir.join(agent_threads::control::SOCKET)) {
             tracing::warn!(%error, "the socket of the runner was not removed");
@@ -228,6 +234,7 @@ impl Runner {
                 Ready::Completed(result) => self.completed(result),
                 Ready::Worktree(worktree) => self.worktree_made(*worktree).await,
                 Ready::TreeMcp(request) => self.answer_tree_mcp(request).await,
+                Ready::LeadMcp(request) => self.answer_lead_mcp(request),
                 Ready::Checked(checked) => self.report_checked(checked),
                 Ready::Look => self.look_around().await,
                 Ready::Remote(event) => self.remote_event(*event).await,
@@ -258,7 +265,9 @@ impl Runner {
     }
 }
 
-async fn next_tree_request(broker: Option<&mut thread_mcp::Broker>) -> Option<thread_mcp::Request> {
+async fn next_request<C: Send + 'static>(
+    broker: Option<&mut thread_mcp::Broker<C>>,
+) -> Option<thread_mcp::Request<C>> {
     match broker {
         Some(broker) => broker.next().await,
         None => std::future::pending().await,
@@ -296,4 +305,4 @@ fn accept_connections(
     tasks
 }
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

@@ -40,6 +40,8 @@
 # BotRunReason (THR-296). There is no mutation.
 # R-981 (task WK3) adds the workstreams: the types of the section `workstreams`, 2 queries and 9 mutations.
 # stopWorkstream (WK9) and takeWorkstreamPieceBack (WK10) stay in contracts/proposed/workstreams-k1.graphql.
+# R-985 (operator, 2026-12-29; CON-001; task WK4) adds Workstream.summary, Workstream.summaryAt and
+# WorkstreamPiece.dropProposed. There is no new query and no new mutation: the tools of a lead use K10 Section 6.5 E.
 # Conventions: contracts/conventions.md.
 # A token of the kind command_line (R-383) may do what a login token may do, except issueCommandLineToken.
 # Every operation needs a valid token, except `login`, `signInBrowser`, `hostedDeviceInvite`, `hostedLinkAddress`, `claimDeviceToken`, `hostedBrowserTicket`, `hostedBrowserSignIn` and `claimComputerEnrolment` (API-003, D-4, R-111, R-129, HMD-061, HM-T33).
@@ -7094,6 +7096,9 @@ type Workstream {
   pieces: [WorkstreamPiece!]!
   "The open questions first, then the newest."
   decisions: [WorkstreamDecision!]!
+  "Text of the lead: what was finished, what waits for the person and what is next. At most 8,000 characters. Null before the first one."
+  summary: String
+  summaryAt: DateTime
   createdAt: DateTime!
   changedAt: DateTime!
 }
@@ -7161,6 +7166,8 @@ type WorkstreamPiece {
   "The merge commit on GitHub of the merge that finished the piece, by the hub or by a person. Null while no merge finished it, and when GitHub gave no commit."
   mergedSha: String
   createdByLead: Boolean!
+  "The lead proposes to drop this piece, with this reason of at most 2,000 characters. It drops nothing: each decision of the person on the piece takes it away."
+  dropProposed: String
   changedAt: DateTime!
 }
 

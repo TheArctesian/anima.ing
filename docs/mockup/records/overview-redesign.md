@@ -69,3 +69,9 @@
 - Compared: `803236e41512ae91d04ee955816a45801fc6d330` (2026-12-29, H229). Compared the Device details disclosure in light at 1280 px. Work opens below About in the right column. Focus clears the dividers and both switches remain visible. The specimen shows the disclosure structure only.
 
 - Compared: `f61a1cf8c4b551e3bd7d862c5de7cb0e5a8e2617` (2026-12-29, OS3-R30, AOS-048), by source, after a merge of `dev`. The layout files that changed after the line above are those of this branch, compared in its own lines above: the card "Machine check" of a device with Anima OS. It is after the Work card in "Device details", in one column and in two, so its late answer does not move the Work heading that `dev` now brings into view. Frame 9 of [the overview mockup](../device-overview-v2/index.html) draws the card; this prototype does not. No new picture was made.
+
+- Compared: `7df1cab4e8e9eec6bfb10187f6e1ebe9e1db1f1e` (2026-12-29, HMD-073). Compared the latest CPU and memory readings in Resource trends. Both values remain aligned and the CPU note starts after a visible gap at 390 px.
+
+- Compared: `575004704f72c2856f5612b2081c2ec874e6a7f4` (2026-12-29, HMD-046). Compared selectable readings and period controls by source and checked the hosted CPU button in three browser engines. Moving focus from 7 days reveals the complete CPU outline. This comparison covers CPU only.
+
+- Compared: `0decf726ebffb5338583aedc170e7f68e909d255` (2026-12-29, HMD-046). Checked the period controls and latest readings with all three browser engines. At 320 px the full CPU outline clears navigation. The Memory meter can sit below the fold.

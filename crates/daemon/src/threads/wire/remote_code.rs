@@ -66,6 +66,9 @@ pub(in crate::threads) struct Start {
     pub env: Vec<(String, String)>,
     pub mode: Mode,
     pub candidates: Vec<Target>,
+    /// The file of the MCP configuration of a lead in Claude Code (K10 Section 6.5 E).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mcp_config: Option<std::path::PathBuf>,
 }
 
 #[derive(Serialize, Deserialize)]

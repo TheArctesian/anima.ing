@@ -104,3 +104,9 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `803236e41512ae91d04ee955816a45801fc6d330` (2026-12-29, H229). Compared the pinned device identity and Overview tabs on desktop and the offset focus outline. The review link receives Tab focus and Enter moves the indication to the centered Work heading. The specimen lacks this fragment.
 
 - Compared: `f61a1cf8c4b551e3bd7d862c5de7cb0e5a8e2617` (2026-12-29, OS3-R30, AOS-048), by source, after a merge of `dev`. The layout files that changed after the line above are those of this branch, compared in its own lines above: the card "Machine check" of a device with Anima OS. It is after the Work card in "Device details", in one column and in two, so its late answer does not move the Work heading that `dev` now brings into view. Frame 9 of [the overview mockup](../device-overview-v2/index.html) draws the card; this prototype does not. No new picture was made.
+
+- Compared: `7df1cab4e8e9eec6bfb10187f6e1ebe9e1db1f1e` (2026-12-29, HMD-073). Compared by source. Only the rendered gap before the reading note changed. The metric name, event wording and status colours stay the same.
+
+- Compared: `575004704f72c2856f5612b2081c2ec874e6a7f4` (2026-12-29, HMD-046). Compared the focus and measurement specimens by source. Navigation clearance changes scrolling while preserving the existing ring and selected colour.
+
+- Compared: `0decf726ebffb5338583aedc170e7f68e909d255` (2026-12-29, HMD-046). Compared the focus specimen and device overview by source. Reflow and focus reveal use existing selection and outline colours.

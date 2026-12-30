@@ -19,12 +19,14 @@ fn stream() -> Value {
             "id": "w-1", "title": "Move", "description": "", "finishLine": "",
             "state": "WAITS_FOR_YOU", "wait": "MERGE", "notes": [], "serves": null,
             "waitsFor": [], "repositoryId": null, "threadIds": [], "pullRequestNumber": 7,
-            "issueNumber": null, "mergedSha": null, "createdByLead": false,
+            "issueNumber": null, "mergedSha": null, "createdByLead": true,
+            "dropProposed": "The shop has them.",
             "changedAt": "2026-12-28T10:00:00Z" }],
         "decisions": [{ "id": "q-1", "revision": 1, "question": "Which numbers?",
             "options": ["Keep them", "New ones"], "recommendation": null, "answer": null,
             "reason": null, "byLead": false, "pieceIds": ["w-1"],
             "askedAt": "2026-12-28T10:00:00Z", "decidedAt": null }],
+        "summary": format!("Ready.\n{}", "y".repeat(600)), "summaryAt": "2026-12-28T10:00:00Z",
         "createdAt": "2026-12-28T10:00:00Z", "changedAt": "2026-12-28T10:00:00Z",
     })
 }
@@ -70,6 +72,13 @@ async fn wks_030_the_list_counts_and_the_get_gives_the_brief_with_its_lines() {
     let body = got["brief"][0]["body"].as_str().unwrap();
     assert!(body.starts_with("Move the invoices.\nxxx"), "{body}");
     assert!(body.ends_with('x'), "the whole purpose: {body}");
+    assert_eq!(got["pieces"][0]["dropProposed"], "The shop has them.");
+    let summary = got["summary"][0]["body"].as_str().unwrap();
+    assert!(summary.starts_with("Ready.\nyyy"), "{summary}");
+    assert!(
+        summary.ends_with('y'),
+        "the whole summary of the lead: {summary}"
+    );
     session.finish().await;
 }
 

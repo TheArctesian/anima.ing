@@ -62,6 +62,7 @@ pub(super) struct ClaimDispatch {
     pub(super) policy: Option<jobs::ModelPolicy>,
     pub(super) negotiation: Negotiation,
     pub(super) graphics: Option<jobs::GraphicsClaims>,
+    pub(super) tools: Option<remote_threads::Tools>,
 }
 
 pub(super) struct Negotiation {
@@ -91,6 +92,7 @@ async fn issue(
         policy,
         negotiation,
         graphics,
+        tools,
     }: ClaimDispatch,
 ) -> Result<Response, Error> {
     let mut base: Claim = parse(body.clone())?;
@@ -139,7 +141,8 @@ async fn issue(
         (Claimed::Model(work), _) => refusals::json(StatusCode::OK, &*work),
         (Claimed::Off, _) if !enabled => refusals::answer(RefusalCode::WorkOff),
         (Claimed::Nothing, Some((owner, launch, _))) => {
-            let thread = remote::claim(&mut tx, owner, launch, at).await?;
+            let given = given(&mut tx, tools.as_ref(), launch).await?;
+            let thread = remote::claim(&mut tx, (owner, launch), given, at).await?;
             refusals::json(StatusCode::OK, &thread)
         }
         _ => StatusCode::NO_CONTENT.into_response(),
@@ -151,6 +154,20 @@ async fn issue(
         publish();
     }
     Ok(answer)
+}
+
+/// The tools that the hub gives to the thread of `launch`. A failure stops the claim, and the
+/// launch waits: a lead never starts with no tools.
+async fn given(
+    conn: &mut sqlx::PgConnection,
+    tools: Option<&remote_threads::Tools>,
+    launch: Uuid,
+) -> Result<Option<&'static str>, Error> {
+    let Some(tools) = tools else {
+        return Ok(None);
+    };
+    let given = tools.of_launch(conn, launch).await;
+    given.map_err(|_logged| Error::Refused("UNAVAILABLE"))
 }
 
 impl Negotiation {
