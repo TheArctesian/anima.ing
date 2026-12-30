@@ -213,6 +213,11 @@
     .tiles {
       grid-template-columns: repeat(var(--narrow), minmax(0, 1fr));
     }
+
+    /* The Code tools take a row of their own. */
+    .tiles > :global(:nth-child(3)) {
+      grid-column: 1 / -1;
+    }
   }
 
   @container (inline-size < 19rem) {

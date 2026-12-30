@@ -4,60 +4,48 @@
   interface Props {
     label: string;
     value: string;
-    detail?: string | Snippet;
+    detail: string | Snippet;
     /** A change of what the tile says is read out. */
     live?: boolean;
-    /** Takes the whole row where the card is too narrow for all its tiles. */
-    wide?: boolean;
-    /** The one action of the tile, beside its words. */
+    /** The one action of the tile, a button beside its words. */
     children?: Snippet;
   }
 
-  const { label, value, detail, live = false, wide = false, children }: Props = $props();
+  const { label, value, detail, live = false, children }: Props = $props();
 </script>
 
-<div class="tile" class:wide role={live ? 'status' : undefined}>
-  <div class="words">
-    <span>{label}</span>
-    <span class="value">{value}</span>
-    {#if typeof detail === 'string'}<span>{detail}</span>{:else}{@render detail?.()}{/if}
-  </div>
+<div class="tile" role={live ? 'status' : undefined}>
+  <span>{label}</span>
+  <strong>{value}</strong>
+  {#if typeof detail === 'string'}<span>{detail}</span>{:else}{@render detail()}{/if}
   {@render children?.()}
 </div>
 
 <style>
   .tile {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
-    min-inline-size: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+    gap: var(--space-1) var(--space-2);
     padding: var(--space-3) var(--space-4);
     background: var(--surface-raised);
-    color: var(--text-secondary);
     font-size: var(--text-sm);
     line-height: var(--leading-tight);
-    overflow-wrap: anywhere;
   }
 
-  .words {
-    display: flex;
-    flex-direction: column;
-    align-self: start;
-    gap: var(--space-1);
-    min-inline-size: 0;
+  .tile > :global(span) {
+    grid-column: 1;
+    color: var(--text-secondary);
   }
 
-  .value {
-    color: var(--text);
+  strong {
+    grid-column: 1;
     font-size: var(--text-md);
     font-weight: var(--weight-medium);
-    font-variant-numeric: tabular-nums;
   }
 
-  @container (inline-size < 34rem) {
-    .wide {
-      grid-column: 1 / -1;
-    }
+  .tile > :global(button) {
+    grid-area: 1 / 2 / 4;
+    align-self: center;
   }
 </style>

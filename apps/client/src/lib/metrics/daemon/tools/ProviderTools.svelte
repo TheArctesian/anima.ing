@@ -30,7 +30,7 @@
   }
 </script>
 
-<Tile label="Code tools" value="Codex, Claude Code" detail="For Code sessions" wide>
+<Tile label="Code tools" value="Codex, Claude Code" detail="For Code sessions">
   <FormButton size="sm" aria-expanded={open} aria-controls={id} onclick={() => { open = !open; if (open && !rows) void review(); }}>
     {open ? 'Hide' : 'Review'}
   </FormButton>
