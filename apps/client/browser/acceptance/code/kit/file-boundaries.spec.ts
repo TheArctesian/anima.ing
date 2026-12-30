@@ -80,7 +80,9 @@ async function renderedMarkdown(panel: Locator) {
   await expect(wrap).toHaveAttribute('aria-pressed', 'true');
   await expect(code).toHaveCSS('white-space', 'pre-wrap');
   await expect.poll(() => overflow(code)).toBe(0);
-  await code.evaluate(node => node.scrollIntoView({ block: 'nearest', behavior: 'instant' }));
+  // The fence ends the document. Scroll through its bottom padding so a fractional
+  // line height cannot leave the last row on the scrollport's clipping edge.
+  await rendered.evaluate(node => node.scrollTo({ top: node.scrollHeight, behavior: 'instant' }));
   await expect(code).toBeInViewport({ ratio: 1 });
   await capture(panel, 'wrapped-typescript');
 }
