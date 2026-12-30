@@ -1,5 +1,4 @@
 import type { Page } from '@playwright/test';
-import { aBot, aTrigger } from '../../../../src/lib/code/bots/bots.fixture';
 import { onOperations } from '../../../gallery/steps';
 import { installDesktopShell } from '../../../gallery/threads/desktop-shell';
 import { EVERY_STATE } from '../../../gallery/threads/scenario';
@@ -9,7 +8,17 @@ test.use({ signedIn: true, reducedMotion: 'reduce', viewport: { width: 1440, hei
 
 const visitorId = '2002';
 const allowedId = '1001';
-const paused = aBot({ name: 'Issue triage', state: 'PAUSED', skippedWhilePaused: 1, nextAt: null, upcoming: [] });
+const paused = {
+  id: 'bot-1', name: 'Issue triage', handle: '@anima-triage', program: 'claude_code', localModel: null, projectId: 'p1', repositoryId: 'r1',
+  instructions: 'Read the new issues and label them.', events: ['MENTION'], workers: 2, workerCaution: 16,
+  state: 'PAUSED', reason: null, reasonUntil: null, nextAt: null, upcoming: [],
+  activeRun: null, activeWorkers: 0, skippedWhilePaused: 1, hubLoadWarning: false, revision: 3,
+  createdAt: '2026-12-01T08:00:00Z', changedAt: '2026-12-01T08:00:00Z',
+  place: { anyDevice: false, deviceId: 'dev-1', folder: '/w/anima' },
+  schedule: { time: '09:00', days: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'], everyHours: null, timeZone: 'UTC' },
+  askers: [{ account: '1001', login: 'octo' }],
+  terms: { confirmedAt: '2026-12-01T08:00:00Z', revision: 3, program: 'claude_code', place: { anyDevice: false, deviceId: 'dev-1', folder: '/w/anima' } },
+};
 
 async function installBot(page: Page) {
   const attempts: string[] = [];
@@ -20,9 +29,12 @@ async function installBot(page: Page) {
   });
   const devices = { edges: [{ node: { id: 'dev-1', name: 'studio-mac' } }] };
   await onOperations(page, ['CodeBots'], route => route.fulfill({ json: { data: { bots: [paused], devices } } }));
-  const denied = aTrigger({ author: visitorId, authorLogin: 'visitor', outcome: 'REFUSED', reason: 'NOT_ON_LIST', thread: null });
+  const trigger = {
+    bot: paused.id, kind: 'MENTION', repositoryId: 'r1', at: '2026-12-08T07:30:00Z', thread: null,
+  };
+  const denied = { ...trigger, author: visitorId, authorLogin: 'visitor', outcome: 'REFUSED', reason: 'NOT_ON_LIST' };
   const nodes = [
-    aTrigger({ id: '3', reference: '#73', outcome: 'SKIPPED', reason: 'PAUSED', thread: null }),
+    { ...trigger, author: allowedId, authorLogin: 'octo', id: '3', reference: '#73', outcome: 'SKIPPED', reason: 'PAUSED' },
     { ...denied, id: '2', reference: '#72' },
     { ...denied, id: '1', reference: '#71', authorLogin: 'old-login', at: '2026-12-07T07:30:00Z' },
   ];
