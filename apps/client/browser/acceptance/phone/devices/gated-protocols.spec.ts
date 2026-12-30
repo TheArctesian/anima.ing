@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Locator, Page, TestInfo } from '@playwright/test';
 import { ANDROID, IPHONE, expectPhoneFrame } from '../../../gallery/code-phone/phone-frame';
 import type { Row } from '../../../synthetic/fixtures';
 import { installSyntheticHub } from '../../../synthetic/synthetic-hub';
@@ -52,14 +52,35 @@ async function filteredRow(page: Page, name: string) {
   return row;
 }
 
+async function checkCpuLabel(page: Page) {
+  const readings = page.getByRole('group', { name: 'Latest resource readings' });
+  const label = readings.getByRole('button', { name: /^CPU:/ }).locator(':scope > span');
+  await expect(label).toHaveText('CPU of its processors');
+  const gap = await label.evaluate(async node => {
+    await document.fonts.ready;
+    const text = Array.from(node.childNodes).find(child => child.textContent === 'CPU');
+    const note = node.querySelector('small')?.firstChild;
+    if (!text || !(note instanceof Text)) throw new Error('Missing CPU label or note');
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    const cpu = range.getBoundingClientRect();
+    const start = note.data.indexOf('of');
+    range.setStart(note, start);
+    range.setEnd(note, start + 2);
+    return range.getBoundingClientRect().left - cpu.right;
+  });
+  expect(gap).toBeGreaterThan(1);
+}
+
 async function expectFocusRing(target: Locator) {
   await expect.poll(() => target.evaluate(el => {
     const rect = el.getBoundingClientRect();
     const style = getComputedStyle(el);
     const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
     const nav = document.querySelector('#main-nav')?.getBoundingClientRect();
-    return el.matches(':focus-visible') && style.outlineStyle !== 'none' && ring > 0 && !!nav &&
+    const visible = el.matches(':focus-visible') && style.outlineStyle !== 'none' && ring > 0 && !!nav &&
       rect.top >= ring && rect.bottom + ring <= nav.top && rect.left >= ring && rect.right + ring <= innerWidth;
+    return visible || { rect: rect.toJSON(), ring, navTop: nav?.top, focused: el.matches(':focus-visible') };
   })).toBe(true);
 }
 
@@ -77,6 +98,39 @@ async function displayTarget(display: Locator) {
       scrollY, maxScrollY: root.scrollHeight - innerHeight, scrollPadding: getComputedStyle(root).scrollPaddingBottom,
     };
   });
+}
+
+async function expectOpaque(target: Locator) {
+  await expect(target).toBeVisible();
+  // The tab content cross-fades around the readings. Check the whole chain across a paint.
+  await expect.poll(() => target.evaluate(async el => {
+    for (let frame = 0; frame < 2; frame++) {
+      await new Promise(requestAnimationFrame);
+      for (let node: Element | null = el; node; node = node.parentElement) {
+        if (getComputedStyle(node).opacity !== '1') return false;
+      }
+    }
+    return el.isConnected;
+  })).toBe(true);
+}
+
+async function checkEnlargedMetrics(page: Page, info: TestInfo) {
+  const readings = page.getByRole('group', { name: 'Latest resource readings' });
+  const cpu = readings.getByRole('button', { name: /^CPU:/ });
+  const week = page.getByRole('button', { name: '7 days', exact: true });
+  await week.press(info.project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
+  await expect(cpu).toBeFocused();
+  await expectFocusRing(cpu);
+  await expect.poll(() => displayTarget(cpu)).toBe(true);
+  const memory = readings.getByRole('meter', { name: 'Memory' });
+  for (const item of [week, memory, page.locator('.metrics time').first()]) {
+    expect(await item.evaluate(el => {
+      const card = el.closest('.metrics')?.getBoundingClientRect();
+      const rect = el.getBoundingClientRect();
+      return !!card && rect.left >= card.left && rect.right <= card.right && rect.right <= innerWidth;
+    })).toBe(true);
+  }
+  await page.screenshot({ path: info.outputPath('hub-cpu.png'), scale: 'css' });
 }
 
 for (const [width, height, userAgent, theme] of [[320, 568, ANDROID, 'dark'], [390, 844, IPHONE, 'light']] as const) {
@@ -99,7 +153,11 @@ for (const [width, height, userAgent, theme] of [[320, 568, ANDROID, 'dark'], [3
       await expect(head.getByRole('button', { name: 'Copy address' })).toBeVisible();
       await expect(head.locator('.connect')).toHaveCount(0);
       await expectPhoneFrame(page);
+      await expectOpaque(head);
+      await expectOpaque(page.getByRole('group', { name: 'Latest resource readings' }));
       await page.screenshot({ path: info.outputPath('hub-overview.png'), scale: 'css' });
+      if (width === 320) await checkEnlargedMetrics(page, info);
+      await checkCpuLabel(page);
       expect(hub.recording.where({ operation: 'StartSession' })).toHaveLength(0);
       expect(hub.recording.where({ channel: 'tunnel' })).toHaveLength(0);
       expect(hub.recording.where({ channel: 'terminal' })).toHaveLength(0);
@@ -118,6 +176,10 @@ for (const [width, height, userAgent, theme] of [[320, 568, ANDROID, 'dark'], [3
       await page.screenshot({ path: info.outputPath('vnc-only.png'), scale: 'css' });
       await expect.poll(() => displayTarget(display)).toBe(true);
       await expectFocusRing(display);
+      await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+      await expectFocusRing(display);
+      await page.screenshot({ path: info.outputPath('vnc-settled.png'), scale: 'css' });
+      expect(await displayTarget(display)).toBe(true);
       await expect(row.getByText('Unverified server', { exact: true })).toBeInViewport({ ratio: 1 });
       expect(hub.recording.where({ operation: 'StartSession' })).toHaveLength(0);
       await display.tap();

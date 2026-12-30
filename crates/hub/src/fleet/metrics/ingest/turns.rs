@@ -19,6 +19,12 @@ use crate::ids::DeviceId;
 /// Well under the hub's pool of 10 connections, so the operator's requests and the checks find one.
 pub(super) const DAEMON_REQUESTS: usize = 4;
 
+/// The calls of the tools of a thread that one device may have in progress (K10 Section 6.5 E).
+pub(super) const TOOL_CALLS: usize = 8;
+/// The calls that use the database at one time, for all devices: the other [`DAEMON_REQUESTS`]
+/// stay free for the pushes and the claims, however often the agents call.
+const TOOL_REQUESTS: usize = 2;
+
 /// The node's daemon sends one at a time, and an enrolment may run beside it (MET-012).
 pub(super) const ADDRESS_REQUESTS: usize = 2;
 
@@ -29,6 +35,8 @@ pub(super) struct Turns {
     addresses: InFlight<IpAddr>,
     devices: InFlight<DeviceId>,
     polls: InFlight<DeviceId>,
+    tool_calls: InFlight<DeviceId>,
+    tool_requests: Arc<Semaphore>,
 }
 
 impl Turns {
@@ -39,6 +47,8 @@ impl Turns {
             addresses: InFlight::new(ADDRESS_REQUESTS),
             devices: InFlight::new(1),
             polls: InFlight::new(1),
+            tool_calls: InFlight::new(TOOL_CALLS),
+            tool_requests: Arc::new(Semaphore::new(TOOL_REQUESTS)),
         }
     }
 
@@ -46,6 +56,18 @@ impl Turns {
     pub(super) async fn request(&self) -> Option<OwnedSemaphorePermit> {
         let waited = Arc::clone(&self.requests).acquire_owned();
         tokio::time::timeout(self.wait, waited).await.ok()?.ok()
+    }
+
+    /// As [`Self::request`], for a call of a tool: it first waits for the calls before it.
+    pub(super) async fn tool_request(&self) -> Option<[OwnedSemaphorePermit; 2]> {
+        let waited = Arc::clone(&self.tool_requests).acquire_owned();
+        let own = tokio::time::timeout(self.wait, waited).await.ok()?.ok()?;
+        Some([own, self.request().await?])
+    }
+
+    /// A call of a tool of a thread on `device`; `None` when 8 are in progress.
+    pub(super) fn tool_call(&self, device: DeviceId) -> Option<Turn<DeviceId>> {
+        self.tool_calls.take(device)
     }
 
     /// Limits an address until the credential is known, so one node with junk bearers cannot

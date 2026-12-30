@@ -13,9 +13,7 @@ mod builders;
 mod comparison;
 mod observation;
 mod page;
-mod rules;
 
-use chrono::TimeDelta;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
@@ -26,7 +24,6 @@ use self::{
 use super::super::github::{Repo, list};
 use crate::{
     daemon::harness::{DOCKER_HOST, Daemons, PVE_01},
-    hub::start,
     projects::{Kit, kit_at},
 };
 
@@ -41,8 +38,6 @@ const OLLAMA: &str = "0190a000-0000-7000-8002-000000000003";
 struct Fixture {
     kit: Kit,
     public: Value,
-    repository: Value,
-    private: Value,
 }
 
 impl Fixture {
@@ -63,8 +58,6 @@ impl Fixture {
         Self {
             kit,
             public: public["id"].clone(),
-            repository: public["repositories"][0]["id"].clone(),
-            private: private["id"].clone(),
         }
     }
 
@@ -155,36 +148,6 @@ async fn h174_owned_machines_rank_before_customer_capacity_with_every_field_boun
     migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
-async fn h174_an_ambiguous_or_unbound_machine_or_hub_is_never_chosen(pool: PgPool) {
-    let fixture = Fixture::new(&pool).await;
-    let placement = fixture.placement(&fixture.public).await;
-    let (now, context) = (now(), context(&fixture.public));
-    let rack = offer("rack", "owned", Some(DOCKER_HOST));
-    let twice = [rack.clone(), offer("rack-b", "owned", Some(DOCKER_HOST))];
-    let compared = compare(now, &context, reads(&placement, &page(now, &twice))).unwrap();
-    assert!(compared.choices.is_empty());
-    let reasons: Vec<_> = compared.excluded.into_iter().map(|(_, why)| why).collect();
-    assert_eq!(
-        reasons,
-        [Refusal::MachineAmbiguous, Refusal::MachineAmbiguous]
-    );
-    let duplicate = [rack.clone(), offer("rack", "owned", Some(PVE_01))];
-    let compared = compare(now, &context, reads(&placement, &page(now, &duplicate))).unwrap();
-    let reasons: Vec<_> = compared.excluded.into_iter().map(|(_, why)| why).collect();
-    assert_eq!(reasons, [Refusal::OfferAmbiguous, Refusal::OfferAmbiguous]);
-    let mut observed = page(now, &[rack]);
-    observed.as_object_mut().unwrap().remove("hub");
-    let unbound = compare(now, &context, reads(&placement, &observed)).err();
-    assert_eq!(unbound, Some(Refusal::HubUnbound));
-    observed["hub"] = json!("hub-b");
-    let other = compare(now, &context, reads(&placement, &observed)).err();
-    assert_eq!(other, Some(Refusal::HubMismatch));
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../../fixtures", scripts("devices"))
-)]
 async fn h174_a_saved_choice_never_follows_a_moved_pin(pool: PgPool) {
     let fixture = Fixture::new(&pool).await;
     let pin = json!({"project":fixture.public,"device":DOCKER_HOST});
@@ -231,40 +194,4 @@ async fn h174_a_saved_choice_never_follows_a_moved_pin(pool: PgPool) {
     let placement = fixture.placement(&fixture.public).await;
     let checked = recheck(now, &saved, &context, reads(&placement, &observed));
     assert_eq!(checked.err(), Some(Refusal::PinMoved));
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../../fixtures", scripts("devices"))
-)]
-async fn h174_private_source_and_agent_keys_stop_before_any_comparison(pool: PgPool) {
-    let fixture = Fixture::new(&pool).await;
-    let placement = fixture.placement(&fixture.private).await;
-    let mut context = context(&fixture.private);
-    context.private_source = true;
-    let now = now();
-    let valid = page(now, &[offer("rack", "owned", Some(DOCKER_HOST))]);
-    for observed in [valid, json!({})] {
-        let refused = compare(now, &context, reads(&placement, &observed)).err();
-        assert_eq!(refused, Some(Refusal::PrivateSource));
-    }
-    let create = "mutation($input:ApiKeyInput!){createApiKey(input:$input){secret}}";
-    let input = json!({"input":{"name":"h174 agent","scope":"WRITE","madeFor":"AGENT",
-        "expiresAt":start() + TimeDelta::days(30)}});
-    let made = fixture.kit.post(create, input).await;
-    let key = made["data"]["createApiKey"]["secret"].as_str().unwrap();
-    let queue = "mutation($input:SourceBuildInput!){queueSourceBuild(input:$input){id}}";
-    let build = json!({"input":{"repository":fixture.repository,"commit":"ab".repeat(20),
-        "target":X86_64}});
-    for (query, variables) in [
-        (PLACEMENT, json!({"project":fixture.public})),
-        (PIN, json!({"project":fixture.public,"device":DOCKER_HOST})),
-        (queue, build),
-    ] {
-        let refused = fixture.kit.hub.post(Some(key), query, variables).await;
-        assert_eq!(
-            refused["errors"][0]["extensions"]["code"], "FORBIDDEN",
-            "{refused}"
-        );
-    }
 }

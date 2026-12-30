@@ -273,9 +273,9 @@
     overflow-wrap: anywhere;
   }
 
-  .address:hover span {
-    text-decoration: underline;
-  }
+  .address:hover span { text-decoration: underline; }
+
+  .address:focus-visible { outline: var(--border-focus) solid var(--focus-ring); outline-offset: var(--border-focus); }
 
   .copies { container-type: inline-size; }
 

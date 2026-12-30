@@ -30,6 +30,27 @@ pub struct LaunchParameters {
     /// (OD-THR150 B).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub unattended: bool,
+    /// The tools that the program gets from the hub (K10 Section 6.5 E). A reservation keeps it, so
+    /// a launch that is recovered never starts with no tools.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "present_tools"
+    )]
+    pub tools: Option<ThreadTools>,
+}
+
+/// The tools of the hub that a thread can get. Any other value does not read, so the item is
+/// refused as a whole, as for a member that is not known.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ThreadTools {
+    /// Those of the lead of a workstream.
+    Workstream,
+}
+
+fn present_tools<'de, D: Deserializer<'de>>(decoder: D) -> Result<Option<ThreadTools>, D::Error> {
+    ThreadTools::deserialize(decoder).map(Some)
 }
 
 impl LaunchParameters {

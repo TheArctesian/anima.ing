@@ -224,6 +224,10 @@ impl Policy {
         if launch.session.is_some() && !self.continues(launch) {
             return Err(Refusal::SessionUnknown);
         }
+        // A resumed Codex thread takes no server (TH209), and a lead never starts with no tools.
+        if launch.tools.is_some() && launch.session.is_some() && launch.program == Program::Codex {
+            return Err(Refusal::ProgramNotPermitted);
+        }
         let mode = lower(launch.access, self.ceiling());
         if mode == Mode::Plan && launch.program != Program::ClaudeCode {
             return Err(Refusal::ProgramNotPermitted);

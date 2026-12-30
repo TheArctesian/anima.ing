@@ -111,7 +111,7 @@
   <div class="title">
     <h3>{variant?.tag ?? ''} {store.deviceId === undefined ? 'on the machines' : 'on this machine'}</h3>
     <span class="aside">Context</span>
-    <Segmented label="Context" size="sm" options={CONTEXT_OPTIONS} value={context} onchange={(value) => void store.setContext(contextOf(value))} />
+    <Segmented reflow label="Context" size="sm" options={CONTEXT_OPTIONS} value={context} onchange={(value) => void store.setContext(contextOf(value))} />
   </div>
   {#if store.machines.length === 0}
     <p class="aside empty">{store.deviceId === undefined ? 'No machine sent its hardware values. Start the daemon on a machine and it reports them.' : 'The Hub has no hardware estimate for this machine.'}</p>
@@ -264,8 +264,9 @@
     padding: var(--space-3) var(--space-4) 0;
   }
 
-  .title h3 {
-    flex: 1;
+  .title h3 { flex: 1; }
+  @media (max-width: 767.98px), (pointer: coarse) {
+    .pull :global(button), .variants button { min-block-size: var(--target-min-touch); }
   }
 
   .variants button {
@@ -284,9 +285,7 @@
     cursor: pointer;
   }
 
-  .variants button[aria-checked='true'] {
-    background: var(--surface-selected);
-  }
+  .variants button[aria-checked='true'] { background: var(--surface-selected); }
 
   .dot {
     box-sizing: border-box;

@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "ok": true,
+  "data": {
+    "state": "not_set_up",
+    "schedule": {
+      "at": "03:00",
+      "timeZone": "Europe/Amsterdam",
+      "nextAt": null
+    },
+    "places": [],
+    "things": [
+      {
+        "thing": "folder:0199a0b1-1111-7aaa-8bbb-000000000001",
+        "name": "Family photos",
+        "place": null,
+        "state": "not_set_up",
+        "copiedAt": null,
+        "copy": null,
+        "nextAt": null,
+        "reason": null,
+        "job": null
+      },
+      {
+        "thing": "folder:0199a0b1-2222-7aaa-8bbb-000000000002",
+        "name": "Films",
+        "place": null,
+        "state": "not_set_up",
+        "copiedAt": null,
+        "copy": null,
+        "nextAt": null,
+        "reason": null,
+        "job": null
+      },
+      {
+        "thing": "server",
+        "name": "Server settings",
+        "place": null,
+        "state": "not_set_up",
+        "copiedAt": null,
+        "copy": null,
+        "nextAt": null,
+        "reason": null,
+        "job": null
+      }
+    ],
+    "notCovered": [
+      {
+        "kind": "apps",
+        "why": "not_backed_up_yet",
+        "names": [
+          "Immich",
+          "Jellyfin"
+        ]
+      },
+      {
+        "kind": "workspaces",
+        "why": "not_backed_up_yet",
+        "names": null
+      },
+      {
+        "kind": "folders",
+        "why": "in_removed",
+        "names": [
+          "Old scans"
+        ]
+      }
+    ],
+    "restored": []
+  }
+}

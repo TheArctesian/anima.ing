@@ -7,6 +7,7 @@
   import { shortAge, STATUS_LOOKS } from '../../status/status';
   import type { RowAction } from '../actions';
   import type { InboxRow } from '../inbox';
+  import './reflow.css';
   import RowPin from './RowPin.svelte';
   import BranchToggle from './BranchToggle.svelte';
   import RowActions from './RowActions.svelte';
@@ -157,6 +158,7 @@
   }
 
   .main {
+    box-sizing: border-box;
     display: flex;
     inline-size: 100%;
     margin: 0;
@@ -269,9 +271,9 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* The hover actions sit over the end of the first line: its slot makes room for them only while they show. */
+  /* Pin and action buttons live in child components. A rename input has no actions to reserve. */
   .row:hover .slot,
-  .row:has(:focus-visible) .slot {
+  .row:has(:global(button:focus-visible)) .slot {
     min-inline-size: max(var(--space-8), var(--row-actions-width));
   }
 
@@ -293,7 +295,7 @@
   /* The hover actions take the place of the status or the age (02 section 5.5). Hidden from sight only: the words stay
      in the row's name, so a focused row still says "Approval" or "Failed" (09 finding 5). */
   .row:hover .slot,
-  .row:has(:focus-visible) .slot,
+  .row:has(:global(button:focus-visible)) .slot,
   .woke .slot {
     opacity: 0;
   }

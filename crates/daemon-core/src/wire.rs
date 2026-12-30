@@ -21,6 +21,7 @@ mod inventory;
 #[path = "wire/batch/keep_awake.rs"]
 mod keep_awake;
 mod keys;
+mod machine_check;
 #[path = "wire/batch/network.rs"]
 mod network;
 mod os_update;
@@ -61,6 +62,7 @@ pub use keys::{
     BatchKeys, FetchedKey, KeyFetch, KeyValue, KeyVersion, KeysCurrent, MAX_KEYS, MAX_VALUE_BYTES,
     PushAccepted, is_key_name, versions_fit,
 };
+pub use machine_check::{BatchMachineCheck, MachineCheck, MachineCheckId, MachineCheckState};
 pub use network::{BatchInterface, BatchInterfaceKind};
 pub(crate) use os_update::is_time;
 pub use os_update::{

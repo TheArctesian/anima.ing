@@ -55,6 +55,8 @@
 
   a { color: var(--accent); }
 
+  a:focus-visible { outline: var(--border-focus) solid var(--focus-ring); outline-offset: var(--border-thin); }
+
   ul { padding: 0; margin: 0; list-style: none; }
   .section {
     display: grid;

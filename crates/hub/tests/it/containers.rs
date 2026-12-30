@@ -1,6 +1,7 @@
 //! The container queries through a schema that holds them alone (HOST-001, API-003, K7).
 //! The reads against an SSH server are in the crate (`work/containers/tests`).
 
+pub mod bench;
 mod compose_file;
 mod skips;
 

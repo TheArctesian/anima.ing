@@ -21,13 +21,24 @@ fn text(value: &Value) -> String {
     }
 }
 
-/// `WAITS_FOR_YOU (MERGE)`, or the state alone.
+/// `WAITS_FOR_YOU (MERGE)`, `PROPOSED (by the lead)` or the state alone.
 fn state(piece: &Value) -> String {
+    let state = text(&piece["state"]);
     match &piece["wait"] {
-        Value::String(wait) => format!("{} ({wait})", text(&piece["state"])),
-        _ => text(&piece["state"]),
+        Value::String(wait) => format!("{state} ({wait})"),
+        _ if state == "PROPOSED" && piece["createdByLead"] == true => {
+            format!("{state} (by the lead)")
+        }
+        _ => state,
     }
 }
+
+/// What the person reads before the word on a piece. `serves` is text of the lead.
+const OUTLINE: [(&str, &str); 3] = [
+    ("Description", "description"),
+    ("Finish line", "finishLine"),
+    ("The lead says it serves", "serves"),
+];
 
 fn rows(value: &Value) -> impl Iterator<Item = &Value> {
     value.as_array().into_iter().flatten()
@@ -90,18 +101,33 @@ pub fn stream<T: Serialize>(stream: &T) -> Table {
             table.pair(label, text(&brief[key]));
         }
     }
+    if stream["summary"].is_string() {
+        table.pair("Summary of the lead", text(&stream["summary"]));
+        table.pair("Summary written", text(&stream["summaryAt"]));
+    }
     for piece in rows(&stream["pieces"]) {
         let [id, title] = ["id", "title"].map(|key| text(&piece[key]));
         table.pair("Piece", format!("{}  {title}  {id}", state(piece)));
+        if piece["state"] == "PROPOSED" {
+            for (label, key) in OUTLINE {
+                table.pair(label, text(&piece[key]));
+            }
+        }
+        if piece["dropProposed"].is_string() {
+            table.pair("The lead proposes to drop it", text(&piece["dropProposed"]));
+        }
     }
     for decision in rows(&stream["decisions"]) {
         let [id, question, answer] = ["id", "question", "answer"].map(|key| text(&decision[key]));
         let (label, answer) = if decision["answer"].is_null() {
-            ("Question", text(&decision["options"]))
+            ("The lead asks", text(&decision["options"]))
         } else {
             ("Decision", answer)
         };
         table.pair(label, format!("{question}  {answer}  {id}"));
+        if decision["answer"].is_null() && decision["recommendation"].is_string() {
+            table.pair("The lead recommends", text(&decision["recommendation"]));
+        }
     }
     table
 }
@@ -140,6 +166,13 @@ pub fn piece<T: Serialize>(piece: &T) -> Table {
     table.pair("Title", text(&piece["title"]));
     table.pair("ID", text(&piece["id"]));
     table.pair("State", state(&piece));
+    let lead = piece["createdByLead"] == true;
+    table.pair("Made by", if lead { "the lead" } else { "you" });
+    for (label, key) in OUTLINE {
+        if key != "serves" || lead {
+            table.pair(label, text(&piece[key]));
+        }
+    }
     for (label, key) in [
         ("Notes", "notes"),
         ("Waits for", "waitsFor"),
@@ -173,7 +206,7 @@ pub fn decision<T: Serialize>(decision: &T) -> Table {
     let decision = json(decision);
     let mut table = Table::record();
     for (label, key) in [
-        ("Question", "question"),
+        ("The lead asked", "question"),
         ("ID", "id"),
         ("Answer", "answer"),
         ("Reason", "reason"),

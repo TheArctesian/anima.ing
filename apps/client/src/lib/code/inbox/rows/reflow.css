@@ -1,0 +1,67 @@
+/* In a compact two-line card the Settle label pushes Snooze over the thread's
+   midpoint on hover. Keep its icon, accessible name and tooltip. */
+@container thread-inbox (inline-size < 22em) {
+  .row.card > .acts button:not(.woke) > span[aria-hidden] { display: none; }
+}
+
+/* Measure in Code body text so both Code text scaling and root zoom give narrow titles their own line.
+   The pin, status and keyboard actions share the top line, with the project below the title. */
+@container thread-inbox (inline-size < 16em) {
+  .row.card {
+    --code-card-pad-block: var(--space-1);
+    --code-row-pad-inline: var(--space-1);
+    --meta-row: max(var(--space-6), var(--target-min-touch));
+  }
+
+  .row.card > .main {
+    grid-template-rows: var(--meta-row) auto auto;
+    row-gap: 0;
+    column-gap: var(--space-1);
+  }
+
+  .row.card .main .one { display: contents; }
+  .row.card .main .one .pin-room { display: none; }
+  .row.card .main .one .title { grid-area: 2 / 1 / 3 / -1; }
+  .row.card .main .program { grid-area: 3 / 1; }
+  .row.card .main .two { grid-area: 3 / 2; }
+  .row.card .main .one .waiting { grid-area: 4 / 1 / 5 / -1; }
+  .row.card .main .one .slot {
+    grid-area: 1 / 1 / 2 / -1;
+    min-inline-size: 0;
+  }
+
+  .row.card > .pin {
+    inset-inline-start: calc(var(--lineage-indent) * var(--space-6) + var(--code-row-pad-inline));
+    block-size: var(--meta-row);
+  }
+
+  .row.card > .acts.card {
+    inset-block-start: calc(var(--border-focus) + var(--code-card-pad-block));
+    block-size: var(--meta-row);
+  }
+
+  .row.card > .acts button {
+    min-inline-size: var(--target-min-touch);
+    block-size: var(--meta-row);
+    padding-inline: var(--border-focus);
+  }
+
+  .row.card > .acts button > span[aria-hidden] { display: none; }
+
+  /* Woke is a persistent button. Keep it beside the pin and let the other actions
+     replace the project line on focus, without moving the title or shrinking targets. */
+  .row.card.woke > .main { grid-template-rows: var(--meta-row) auto var(--meta-row); }
+  .row.card.woke > .acts.card {
+    inset-block-end: calc(var(--border-focus) + var(--code-card-pad-block));
+    block-size: auto;
+    align-items: end;
+  }
+
+  .row.card.woke > .acts > .anchor:has(button.woke) {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+  }
+
+  .row.card.woke:is(:hover, :has(:focus-visible)) .main :is(.program, .two) { opacity: 0; }
+}

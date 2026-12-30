@@ -32,6 +32,7 @@ use crate::{
             model::{Device, Site},
             warnings::{AccessWarning, access_warnings},
         },
+        machine_checks,
         metrics::{self, Battery, DaemonNeed, Gpu, MetricRange, MetricSeries, Readings, Storage},
         os_updates, rollout,
         trust::graphql::{ServerCertificatesByDevice, VncCertificateKey},
@@ -368,6 +369,15 @@ impl Device {
     /// NOT-010).
     async fn expected_offline_until(&self, ctx: &Context<'_>) -> Result<Option<DateTime<Utc>>> {
         os_updates::graphql::expected_offline_until(ctx, self).await
+    }
+
+    /// The newest "Check this machine" of the device's Anima OS, when the source is DAEMON
+    /// (AOS-048).
+    async fn machine_check(
+        &self,
+        ctx: &Context<'_>,
+    ) -> Result<Option<machine_checks::DeviceMachineCheck>> {
+        machine_checks::graphql::device_report(ctx, self).await
     }
 
     /// The update history of the device's Anima OS, newest first (AOS-034).

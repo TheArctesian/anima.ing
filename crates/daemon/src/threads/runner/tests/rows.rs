@@ -7,7 +7,7 @@ use agent_threads::drive::{Mode, Program};
 use uuid::Uuid;
 
 /// A new row of `program` in `/w`, starting, with nothing else set.
-pub(super) fn row(program: Program) -> ThreadRow {
+pub(in crate::threads::runner) fn row(program: Program) -> ThreadRow {
     ThreadRow {
         preview_files: false,
         provider_address: None,

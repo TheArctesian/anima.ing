@@ -4,11 +4,12 @@
 //! Pure.
 
 use serde_json::{Map, Value, json};
+use uuid::Uuid;
 
 use super::model::{Course, Decision, Definition, Link, Piece, Standing, Workstream};
 use crate::{
     fleet::events::{AuditAction, AuditTarget, Severity, Source, TrailEntry},
-    ids::WorkstreamId,
+    ids::{WorkstreamDecisionId, WorkstreamId, WorkstreamPieceId},
 };
 
 fn entry(id: WorkstreamId, action: (AuditAction, &str), did: &str, change: Value) -> TrailEntry {
@@ -189,4 +190,57 @@ pub fn question_decided(of: WorkstreamId, decision: &Decision) -> TrailEntry {
     });
     let action = (AuditAction::Accept, "workstream.question.decide");
     entry(of, action, "question decided", change)
+}
+
+/// An entry of a call of the lead, with the run that made it.
+fn by_lead(run: Uuid, mut entry: TrailEntry) -> TrailEntry {
+    if let Value::Object(fields) = &mut entry.change {
+        fields.insert("runId".to_owned(), json!(run.to_string()));
+    }
+    entry
+}
+
+/// `workstream.piece.propose`.
+#[must_use]
+pub fn piece_proposed(run: Uuid, of: WorkstreamId, piece: &Piece) -> TrailEntry {
+    let change = json!({
+        "pieceId": piece.id.to_string(),
+        "repositoryId": piece.outline.repository.map(|id| id.to_string()),
+        "waitsFor": ids(&piece.outline.waits_for),
+    });
+    let action = (AuditAction::Create, "workstream.piece.propose");
+    by_lead(run, entry(of, action, "piece proposed by the lead", change))
+}
+
+/// `workstream.piece.order`, of the lead.
+#[must_use]
+pub fn piece_moved(run: Uuid, workstream: &Workstream) -> TrailEntry {
+    by_lead(run, ordered(workstream))
+}
+
+/// `workstream.piece.propose_drop`: the piece, never the reason.
+#[must_use]
+pub fn drop_proposed(run: Uuid, of: WorkstreamId, piece: WorkstreamPieceId) -> TrailEntry {
+    let change = json!({ "pieceId": piece.to_string() });
+    let action = (AuditAction::Update, "workstream.piece.propose_drop");
+    by_lead(run, entry(of, action, "drop of a piece proposed", change))
+}
+
+/// `workstream.question.ask`: the question and the pieces that wait for it, never the words.
+#[must_use]
+pub fn question_asked(
+    run: Uuid,
+    of: WorkstreamId,
+    (question, pieces): (WorkstreamDecisionId, &[WorkstreamPieceId]),
+) -> TrailEntry {
+    let change = json!({ "decisionId": question.to_string(), "pieces": ids(pieces) });
+    let action = (AuditAction::Create, "workstream.question.ask");
+    by_lead(run, entry(of, action, "question asked by the lead", change))
+}
+
+/// `workstream.summary.write`.
+#[must_use]
+pub fn summarised(run: Uuid, of: WorkstreamId) -> TrailEntry {
+    let action = (AuditAction::Update, "workstream.summary.write");
+    by_lead(run, entry(of, action, "summary written", json!({})))
 }

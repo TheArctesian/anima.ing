@@ -1,5 +1,7 @@
 //! A loopback RDP device for tests; `IronRDP`'s acceptor futures are not `Send`, so it runs on its own thread and runtime.
 
+mod clipboard;
+mod compressed;
 mod connection;
 mod input;
 mod screen;
@@ -15,6 +17,8 @@ use rustls::ServerConfig;
 use rustls::pki_types::{PrivateKeyDer, PrivatePkcs8KeyDer};
 use sha2::{Digest as _, Sha256};
 use tokio::sync::{mpsc, oneshot, watch};
+
+pub use compressed::compressed;
 
 /// How long a test waits for the device, or for the client's side of a session.
 pub const WAIT: Duration = Duration::from_secs(10);
@@ -54,14 +58,15 @@ pub enum Seen {
     },
     /// A Synchronize event: the client's lock keys, as RDP's flag bits.
     Locks(u8),
+    /// The client's clipboard text, from a device with [`Device::start_with_clipboard`].
+    Copied(String),
     Ended,
 }
 
 enum Tell {
-    Paint {
-        area: Area,
-        colour: [u8; 3],
-    },
+    /// Updates of the screen, as they go to the client.
+    Show(Vec<u8>),
+    OfferText,
     Resize {
         width: u16,
         height: u16,
@@ -72,6 +77,8 @@ enum Tell {
 
 struct Served {
     setup: Setup,
+    /// Whether the device speaks the clipboard channel, or has it by name only.
+    clipboard: bool,
     tls: Arc<ServerConfig>,
     /// The key of the certificate, which NLA binds the sign-in to.
     public_key: Vec<u8>,
@@ -96,6 +103,19 @@ impl Device {
     /// When the test's computer gives no port, thread or certificate.
     #[must_use]
     pub fn start(setup: Setup) -> Self {
+        Self::started(setup, false)
+    }
+
+    /// Starts the device with a clipboard: it takes each text of the client at once.
+    ///
+    /// # Panics
+    /// When the test's computer gives no port, thread or certificate.
+    #[must_use]
+    pub fn start_with_clipboard(setup: Setup) -> Self {
+        Self::started(setup, true)
+    }
+
+    fn started(setup: Setup, clipboard: bool) -> Self {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("a port");
         listener
             .set_nonblocking(true)
@@ -123,6 +143,7 @@ impl Device {
         let (stop, stopped) = oneshot::channel();
         let served = Served {
             setup,
+            clipboard,
             tls: Arc::new(tls),
             public_key,
             seen: seen_by_device,
@@ -152,7 +173,17 @@ impl Device {
     /// Fills `area` of its screen with `colour` (red, green, blue) and sends it to the
     /// client of the active session as uncompressed bitmaps.
     pub async fn paint(&mut self, area: Area, colour: [u8; 3]) {
-        self.tell(Tell::Paint { area, colour }).await;
+        self.show(screen::fill(area, colour)).await;
+    }
+
+    /// Sends updates made by [`compressed`] to the client of the active session.
+    pub async fn show(&mut self, updates: Vec<u8>) {
+        self.tell(Tell::Show(updates)).await;
+    }
+
+    /// Offers the last text of the client back to it, as a copy on the device.
+    pub async fn offer_text(&mut self) {
+        self.tell(Tell::OfferText).await;
     }
 
     /// Changes the size of its screen: Deactivate All, then a new capability exchange.

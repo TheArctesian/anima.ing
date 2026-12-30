@@ -8,6 +8,7 @@
 | Status | Review complete with disposable tests only. The proposed contract below is not approved (CON-001). OD-HOST-89 to OD-HOST-94 in the plan hold H118 and H119. Version 1.1 applies the independent review: one operator account, the H116 receipt in the snapshot, and tests for the rows that had none. |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 | Kind | Record. It adds no requirement (PLN-010). |
+| Tests removed | 2026-12-30, by decision of the operator, before the real checks land: the hostname hold model, its fixture and its tests. The test on the H116 and H117 Hub path stays. This record still cites them as the evidence of its review. Commit `ea201dfb4a` holds them. |
 
 ## Scope and approval
 
@@ -85,9 +86,9 @@ The baseline is `ba08c95e1` on `dev`.
 ## Counterexample reproductions
 
 Most of these tests exercise a model of the proposed hold, not Hub code. The model is in
-[ledger.rs](../../../crates/hub/tests/it/browser/hosting_domains/ingress/wildcard/ledger.rs) and
-[recovery.rs](../../../crates/hub/tests/it/browser/hosting_domains/ingress/wildcard/recovery.rs). The
-disposable schema is [hostname_holds.sql](../../../crates/hub/tests/fixtures/hostname_holds.sql). It has
+`ledger.rs` and
+`recovery.rs`. The
+disposable schema is `hostname_holds.sql`. It has
 three schemas. The receipts schema and the recovery schema (holds) are the two stores. The witness
 schema stands for evidence outside both stores. A test restores one or both stores. It never restores
 the witness. The keys, the connections, the overlapping zones, the ingress revisions with their H116
@@ -129,11 +130,11 @@ is uncertain when its witness entry is not sealed, or when its hold or receipt i
 | Restore both stores | Model, hold only | The exact retry of the same attempt gets a second receipt ID. | `h173_restoring_both_stores_lets_an_unguarded_retry_duplicate_the_receipt` |
 | Restore both stores | Model with witness | A new attempt, another requester, a changed snapshot and a changed connection get `NAME_UNCERTAIN`. A sibling stays available. Only the exact retry gets the original receipt. | `h173_outside_evidence_returns_the_original_receipt_only_to_the_exact_retry` |
 | Restore the ingress records and both stores | Model with witness | The Hub confirms a new revision 2 with the same preview digest and a new H116 receipt. The exact retry with the old snapshot gets `STALE_EVIDENCE`. The same attempt with the new receipt, and a new attempt, get `NAME_UNCERTAIN`. A sibling stays available. Nobody gets the original receipt. | `h173_outside_evidence_refuses_the_retry_whose_ingress_receipt_a_restore_replaced` |
-| Interrupt after the hold | Model, hold only | The exact retry is held and no receipt exists. The name is lost. | `h173_an_unguarded_commit_interrupted_after_the_hold_strands_the_name` in [commit.rs](../../../crates/hub/tests/it/browser/hosting_domains/ingress/wildcard/commit.rs) |
+| Interrupt after the hold | Model, hold only | The exact retry is held and no receipt exists. The name is lost. | `h173_an_unguarded_commit_interrupted_after_the_hold_strands_the_name` in `commit.rs` |
 | Interrupt after each step | Model with witness | Only the interrupted name is uncertain. Siblings stay available. The exact retry gets the receipt ID that the witness recorded before the stores. A second retry gets the same ID. | `h173_each_interrupted_step_holds_only_its_name_until_the_exact_retry` |
 | Two uncertain names | Model with witness | All drafts are withheld, also exact retries. The session that prepares a recovery revision cannot confirm it. After a second session of the same operator confirms it, drafts continue. A later interruption needs a fresh revision. | `h173_two_uncertain_names_withhold_all_drafts_until_a_second_session_confirms` |
 | Revoked orphan | Model with witness | Only the confirming session retires the orphan, with a fresh verification, only after revocation, and only under a revision that lists it. A new draft gets a new receipt ID. The orphan's receipt is not returned or transferred. | `h173_only_the_confirming_session_retires_a_listed_revoked_orphan_without_its_receipt` |
-| Retry of a sealed attempt | Model with witness | Only the exact retry gets the receipt. A changed snapshot is held. After a newer ingress revision, the old snapshot is stale and the new snapshot is held. | `h173_only_the_exact_retry_of_a_sealed_attempt_gets_its_receipt` in [retry.rs](../../../crates/hub/tests/it/browser/hosting_domains/ingress/wildcard/retry.rs) |
+| Retry of a sealed attempt | Model with witness | Only the exact retry gets the receipt. A changed snapshot is held. After a newer ingress revision, the old snapshot is stale and the new snapshot is held. | `h173_only_the_exact_retry_of_a_sealed_attempt_gets_its_receipt` in `retry.rs` |
 | Revoked requester | Model with witness | The retries of its sealed attempt and of its uncertain attempt get `UNAUTHENTICATED`. The other key finds the names held and uncertain. | `h173_a_revoked_requester_gets_no_receipt_on_any_retry` |
 | Two machines | Real H109 and H111 Hub path | `photos.apps.example.net` on one machine is checked and proven. `media.apps.example.net` on a second machine keeps `waiting`, generation 0, no consent and no application record. Its H109 receipt stays `REGISTERED` with `waitsFor: PROOF`. A check of media is a separate request on its own machine. The removal of photos keeps media. | `h173_one_observation_proves_only_its_route_and_removal_keeps_the_other_machine` in [two_machines.rs](../../../crates/hub/tests/it/browser/hosting/route_check/two_machines.rs) |
 

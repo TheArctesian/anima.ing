@@ -152,6 +152,8 @@
 
 <style>
   .metrics {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
     gap: var(--space-3);
     padding: var(--space-3);
     border: var(--border-thin) solid var(--border-subtle);
@@ -179,6 +181,7 @@
 
   .range {
     display: flex;
+    flex-wrap: wrap;
     gap: 0;
   }
 

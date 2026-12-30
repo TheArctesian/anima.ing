@@ -21,6 +21,6 @@
   const siblings = $derived(checks.map(siblingOf));
 </script>
 
-<Modal {open} title={check === null ? 'Add check' : `Edit ${check.name}`} {onClose} size="form">
+<Modal {open} title={check === null ? 'Add check' : `Edit ${check.name}`} {onClose} size="form" solid>
   <CheckForm {check} {siblings} {onSave} onDone={onClose} onCancel={onClose} />
 </Modal>

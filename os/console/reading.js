@@ -14,6 +14,7 @@ window.AnimaReading = {
     let failed = false;
     let observedAt = null;
     let generation = 0;
+    let running;
 
     function clear() {
       generation++;
@@ -21,8 +22,13 @@ window.AnimaReading = {
       loading = failed = false;
     }
 
-    async function refresh() {
-      if (loading && !supersede) return;
+    /** A read that is under way is the answer to a second refresh, unless supersede is set. */
+    function refresh() {
+      if (!loading || supersede) running = read();
+      return running;
+    }
+
+    async function read() {
       const request = ++generation;
       loading = true;
       if (notifyStart) changed();

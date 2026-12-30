@@ -4,6 +4,8 @@ use serde_json::{Value, json};
 
 use crate::kit::fake_hub::{FakeHub, data, refusal};
 
+mod lead;
+
 const TOKEN: &str = "login-token-for-stream-tests";
 const STREAM: &str = "0190a000-0000-7000-c000-000000000001";
 const PROJECT: &str = "0190a000-0000-7000-c000-000000000002";
@@ -16,7 +18,8 @@ fn piece(state: &str, wait: &Value) -> Value {
         "id": PIECE, "title": "Move the invoices", "description": "", "finishLine": "",
         "state": state, "wait": wait, "notes": ["BRIEF_CHANGED"], "serves": null, "waitsFor": [],
         "repositoryId": REPOSITORY, "threadIds": [], "pullRequestNumber": 7, "issueNumber": null,
-        "mergedSha": null, "createdByLead": false, "changedAt": "2026-12-28T10:00:00Z",
+        "mergedSha": null, "createdByLead": false,
+        "dropProposed": "The shop has them.", "changedAt": "2026-12-28T10:00:00Z",
     })
 }
 
@@ -34,6 +37,7 @@ fn stream(level: &str) -> Value {
             "options": ["Keep them", "New ones"], "recommendation": null, "answer": null,
             "reason": null, "byLead": false, "pieceIds": [PIECE],
             "askedAt": "2026-12-28T10:00:00Z", "decidedAt": null }],
+        "summary": "The first piece is ready.", "summaryAt": "2026-12-28T10:00:00Z",
         "createdAt": "2026-12-28T10:00:00Z", "changedAt": "2026-12-28T10:00:00Z",
     })
 }
@@ -78,6 +82,8 @@ async fn cmd_030_list_and_get_show_what_waits_for_the_person() {
         "WAITS_FOR_YOU (MERGE)",
         "Which numbers?",
         QUESTION,
+        "The first piece is ready.",
+        "The shop has them.",
     ]);
     assert_eq!(hub.sent("WorkstreamGet")["id"], STREAM);
     let json = operator.run("code stream list --json").await;

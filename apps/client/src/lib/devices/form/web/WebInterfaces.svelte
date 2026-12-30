@@ -23,7 +23,22 @@
 
   const { interfaces, suggestions, calls }: Props = $props();
   let adding = $state(false);
+  let keyboard = $state(false);
+  let keyboardReturn = $state<string>();
   let deleting = $state<WebInterface | null>(null);
+
+  // A person can switch between touch and keys while the confirmation is open.
+  $effect(() => {
+    if (deleting === null && keyboardReturn === undefined) return;
+    const pointer = () => { keyboard = false; keyboardReturn = undefined; };
+    const key = () => { if (deleting !== null) keyboard = true; };
+    document.addEventListener('pointerdown', pointer, true);
+    document.addEventListener('keydown', key, true);
+    return () => {
+      document.removeEventListener('pointerdown', pointer, true);
+      document.removeEventListener('keydown', key, true);
+    };
+  });
 
   async function create(input: WebInterfaceInput): Promise<HubResult<unknown>> {
     const result = await calls.onCreate(input);
@@ -48,14 +63,16 @@
   {/if}
   <ul>
     {#each interfaces as web (web.id)}
-      <li aria-label={web.label}>
+      <li aria-label={web.label} onfocusout={() => { if (keyboardReturn === web.id) keyboardReturn = undefined; }}>
         <!-- Remounted when the hub's stored values change, so the row shows what the hub stored (for example the host as an empty label). -->
         {#key [web.label, web.url, web.openIn].join('\n')}
         <WebInterfaceRow
           saved={web}
+          keyboardReturn={keyboardReturn === web.id}
           rowKey="web-{web.id}"
           onSave={(input) => calls.onUpdate(web.id, input)}
-          onDelete={() => {
+          onDelete={(event) => {
+            keyboard = event.detail === 0;
             deleting = web;
           }}
         />
@@ -73,11 +90,15 @@
 {#key deleting?.id}
   <ConfirmModal
     open={deleting !== null}
+    solid
+    reflow
+    {keyboard}
     title="Delete {deleting?.label ?? ''}?"
     body="Anima.ing stops showing {deleting?.url ?? ''} for this device."
     confirmLabel="Delete {deleting?.label ?? ''}"
     onConfirm={remove}
     onCancel={() => {
+      keyboardReturn = keyboard ? deleting?.id : undefined;
       deleting = null;
     }}
   />

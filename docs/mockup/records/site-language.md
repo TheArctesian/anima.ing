@@ -99,5 +99,34 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `1c40b01ecf76a7bd41b53a1d9380b08f97ebded3` (2026-12-28, DS-14). Compared the Devices study by source and the narrow WebKit card. The provider link and withdrawal status wrap beneath the agent name without changing the surrounding device layout.
 - Compared: `c1c44664b72d3c6b8ff732ba4dad65e6ba5b9e45` (2026-12-28, IT-3), by source, after a merge of `dev`. The files that changed after the line above are those of this branch, compared in its own lines above. `dev` changed none of them, and the screens that it changed have their own lines.
+- Compared: `58b21da20a4f181d4db4e35da46fe57e71c99d36` (2026-12-29, OS3-R30, AOS-048), by source. The new card "Machine check" is only on the Overview of a device with Anima OS, inside "Device details". The card is drawn in Frame 9 of [the overview mockup](../device-overview-v2/index.html). This prototype does not draw it.
 
 - Compared: `803236e41512ae91d04ee955816a45801fc6d330` (2026-12-29, H229). Compared the pinned device identity and Overview tabs on desktop and the offset focus outline. The review link receives Tab focus and Enter moves the indication to the centered Work heading. The specimen lacks this fragment.
+
+- Compared: `f61a1cf8c4b551e3bd7d862c5de7cb0e5a8e2617` (2026-12-29, OS3-R30, AOS-048), by source, after a merge of `dev`. The layout files that changed after the line above are those of this branch, compared in its own lines above: the card "Machine check" of a device with Anima OS. It is after the Work card in "Device details", in one column and in two, so its late answer does not move the Work heading that `dev` now brings into view. Frame 9 of [the overview mockup](../device-overview-v2/index.html) draws the card; this prototype does not. No new picture was made.
+
+- Compared: `7df1cab4e8e9eec6bfb10187f6e1ebe9e1db1f1e` (2026-12-29, HMD-073). Compared by source. Only the rendered gap before the reading note changed. The metric name, event wording and status colours stay the same.
+
+- Compared: `575004704f72c2856f5612b2081c2ec874e6a7f4` (2026-12-29, HMD-046). Compared the focus and measurement specimens by source. Navigation clearance changes scrolling while preserving the existing ring and selected colour.
+
+- Compared: `0decf726ebffb5338583aedc170e7f68e909d255` (2026-12-29, HMD-046). Compared the focus specimen and device overview by source. Reflow and focus reveal use existing selection and outline colours.
+
+- Compared: `e6909f8b76c88acd41fe215ec051cf38c9806918` (2026-12-30, OS3-R30, AOS-048), by source, after a merge of `dev`. The layout files that changed after the line above are those of the card "Machine check", compared in its own line above. `dev` changed the wrapping, the note and the focus of the readings inside the Metrics card; the two cards share no file, and neither changes the other. No new picture was made.
+
+- Compared: `5b5f9f624f7eccbb5d69aea250938bb90d0d74da` (2026-12-30, HMD-055, MET-018), by source. The specimen of the device settings gained only the call that its stand-in of the hub needs. The new card of the panel Daemon uses the existing panel, pill, button and disclosure, with the surface, line and state colours of this page. `Disclosure` gained a form with no frame for the foot of a card; its other uses look the same. The card was looked at in WebKit, dark and light, at 1280 px and 390 px.
+
+- Compared: `c295b77a43282e1439153eedaab99415a6f2e88c` (2026-12-30). The phone device page keeps the active Checks underline and pairs the status dot with Up. The check rows place type, status and latency beneath the name and actions. In the recovered history a missed response has a gap in the chart and a dash in the list. The 320 px dark view shortens the address and the tab scroll arrow covers part of Sessions. The 390 px light view shows both in full. These observations cover Chromium, Firefox and WebKit with simulated touch.
+
+- Compared: `cfee0b9affb38ac3d32b67de2e69f425816b5b2e` (2026-12-30), by source after integrating daemon repair. The installed daemon card uses the shared status, surface and action styles with a frameless disclosure in its footer. The Settings specimen supplies a no-op watch subscription. Checks retains its own responsive rows.
+
+- Compared: `0d1719beb26b9d6ed8c4a371bf8842fc94248c58` (2026-12-30). Device settings puts save feedback beside the field label. In the phone Address example, Not saved appears there and the correction sits under the field. Web interfaces has separate Save and Add web interface actions. An ftp URL leaves the guidance directly below the invalid value in both themes. The desktop section index and successful saves were outside the phone exercise.
+
+- Compared: `8e451a570289320886961fc4ccf71b3b18d04440` (2026-12-30), by source following integration. Field-level web address feedback remains beside the label. The installed daemon uses the card hierarchy separately and the Settings specimen still provides the watch subscription.
+
+- Compared: `286dc126d5af8b9ec7e18d13946b540875818e95` (2026-12-30). WebKit domain-expiry.spec.ts at 320 px dark and 390 px light. The hourly minimum now appears under Interval in the higher contrast error text colour. Both field errors meet the 4.5 to 1 contrast check against the solid dialog in the tested profiles.
+
+- Compared: `455e855d5bbd8a97f2507046caf83a16466207ac` (2026-12-30), by source. The Settings specimen adds an inert watch callback. It leaves the Devices heading and actions in the study unchanged. The earlier phone check validation comparison remains applicable.
+
+- Compared: `4bcaaa787b78c80797dde26a3b7dadc79192e78e` (2026-12-30). WebKit, cloud-draft.spec.ts. The cloud form explains that automatic deletion includes the disk. Choosing to keep the server removes the warning. The invalid name explanation stays associated with the field.
+
+- Compared: `83de7f5646daab0857d487783f38b3f970af40db` (2026-12-30), by source. The incoming Settings specimen adds a watch callback without changing the device list. Larger mobile controls apply only inside cloud setup. Devices keeps its existing navigation and search actions.

@@ -96,6 +96,7 @@
   }
   .review { max-inline-size: 52rem; gap: var(--space-4); }
   form {
+    box-sizing: border-box;
     inline-size: 100%;
     background: var(--surface-raised);
     border: var(--border-thin) solid var(--border-subtle);

@@ -14,6 +14,9 @@ impl Runner {
         if let Some(broker) = &mut self.tree.broker {
             broker.revoke_all();
         }
+        if let Some(broker) = &mut self.remote.lead.broker {
+            broker.revoke_all();
+        }
         self.remote.disconnect();
         self.holder.newer = false;
         // Until the next hello nothing is known of the holder: no Quit goes to a new one.
