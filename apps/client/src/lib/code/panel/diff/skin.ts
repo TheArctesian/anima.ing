@@ -1,3 +1,6 @@
+import type { registerCustomTheme } from '@pierre/diffs';
+import type { ThemeRegistration } from 'shiki';
+
 /**
  * The skin of Anima on the diff library of T3 Code (`@pierre/diffs`). The library draws inside a shadow root and reads
  * its look from CSS variables; the custom properties of the page pass into a shadow root, so each value here is a token
@@ -35,5 +38,23 @@ export const DIFF_SKIN = `
 }
 `;
 
-/** The syntax themes: Nord, the palette of Anima, in the dark; a plain light theme in the light. */
-export const DIFF_THEMES = { dark: 'nord', light: 'github-light' } as const;
+export const DIFF_THEMES = { dark: 'anima-diff-nord', light: 'anima-diff-github-light' } as const;
+
+// Shiki resolves the CSS variable at paint time, including inside the library's shadow root.
+// Keep the bundled rules for every other token and the library's added and deleted line colours.
+function withComments(name: string, base: ThemeRegistration): ThemeRegistration {
+  const scope = ['comment', 'punctuation.definition.comment', 'punctuation.start.definition.comment',
+    'punctuation.end.definition.comment', 'string.comment'];
+  const settings = [...(base.settings ?? base.tokenColors ?? []), { scope, settings: { foreground: 'var(--text-secondary)' } }];
+  return { ...base, name, settings };
+}
+
+let registered = false;
+
+/** All visible files share the library's registry, even when the view switches layout. */
+export function registerDiffThemes(register: typeof registerCustomTheme): void {
+  if (registered) return;
+  register(DIFF_THEMES.dark, async () => withComments(DIFF_THEMES.dark, (await import('shiki/themes/nord.mjs')).default));
+  register(DIFF_THEMES.light, async () => withComments(DIFF_THEMES.light, (await import('shiki/themes/github-light.mjs')).default));
+  registered = true;
+}

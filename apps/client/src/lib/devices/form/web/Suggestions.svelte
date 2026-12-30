@@ -47,6 +47,7 @@
 
 <style>
   section {
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
@@ -75,9 +76,21 @@
   }
 
   .text {
+    display: grid;
+    gap: var(--space-1);
     flex: 1;
     min-inline-size: 0;
     overflow-wrap: anywhere;
+  }
+
+  @container (max-inline-size: 24rem) {
+    li {
+      flex-wrap: wrap;
+    }
+
+    .text {
+      flex-basis: 100%;
+    }
   }
 
   .url {

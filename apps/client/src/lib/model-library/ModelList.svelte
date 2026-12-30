@@ -28,6 +28,7 @@
     <Input type="search" icon="carbon:search" placeholder="Find a model or variant" aria-label="Search library" bind:value={store.query} />
     <Segmented
       label="Show"
+      reflow
       size="sm"
       options={[{ value: 'all', label: 'All', count: store.models.length }, { value: 'fits', label: store.deviceId === undefined ? 'Fits a machine' : 'Fits here', count: fitting }]}
       bind:value={filter}
