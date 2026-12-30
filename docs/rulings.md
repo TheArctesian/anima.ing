@@ -10863,6 +10863,17 @@ merge (WKS-034), so D-23 and R-100 do not change; the cases in which Full auto s
 It does not decide: the approval of WKS-001 to WKS-043, the start of a task, or a change of a contract (CON-001). The security read of
 unattended work stays (THR-285).
 
+## R-NEW-homesharing — An Anima OS server may share folders on the home network
+
+Operator, 2026-12-30, first-hand in the chat of the session of the server home. The question: "May Anima OS servers share folders on the
+home network, off until you share one?" The operator chose: "Yes, allow it"
+
+It decides: OS3-R38 of [spare-computer-os.md](proposals/spare-computer-os.md) is named work. A server may share the folders of OS3-R33 with
+people on the home network. Sharing is off, with no open port, until the operator shares the first folder.
+
+It does not decide: OD-AOS24, restore points that are made each day by default, a share away from home, a guest with no password, a
+deployment, or a stable release.
+
 ## R-988 — The first part of the server home of Anima OS lands
 
 Operator, 2026-12-30, first-hand in the chat of the session of the server home. The session had built OS3-R31 to OS3-R35 on the branch
