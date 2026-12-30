@@ -61,15 +61,24 @@
     const field = event.currentTarget;
     if (expanded || !(field instanceof HTMLTextAreaElement) || (event instanceof InputEvent && event.isComposing)) return;
     const end = field.value.length;
-    if (!end || (event.type !== 'focus' && field.selectionStart !== end)) return;
+    // Focus can arrive before the browser restores the selection.
+    const caret = event.type === 'focus' ? end : field.selectionStart;
+    let following = caret === end;
+    if (!end) return;
+    if (!following && (event.type !== 'input' || caret !== field.selectionEnd ||
+        !document.documentElement.hasAttribute('data-keyboard') || field.value.includes('\n', caret))) return;
     const guard = new AbortController();
     const stop = () => guard.abort();
     const reveal = () => {
       if (guard.signal.aborted) return;
-      if (document.activeElement !== field || field.value.length !== end || field.selectionStart !== end) {
+      if (document.activeElement !== field || field.value.length !== end || field.selectionStart !== caret || field.selectionEnd !== caret) {
         stop();
         return;
       }
+      // A correction before punctuation may still be scrolled offscreen during input.
+      // Only keep the final line visible once the browser has revealed it.
+      if (!following && field.scrollHeight - field.clientHeight - field.scrollTop > parseFloat(getComputedStyle(field).lineHeight) / 2) return;
+      following = true;
       field.scrollTop = field.scrollHeight;
     };
     // A touch fling can continue after typing. Yield immediately to the next user gesture.
@@ -78,7 +87,7 @@
     }
     // After Reconnect the draft can fit until the keyboard reopens. A shorter
     // field need not emit a scroll event when its scroll position stays at zero.
-    if (event.type === 'focus' && typeof ResizeObserver !== 'undefined') {
+    if ((event.type === 'focus' || caret !== end) && typeof ResizeObserver !== 'undefined') {
       const resize = new ResizeObserver(reveal);
       guard.signal.addEventListener('abort', () => resize.disconnect(), { once: true });
       resize.observe(field);
