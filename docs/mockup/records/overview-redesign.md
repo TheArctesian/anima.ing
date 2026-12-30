@@ -81,3 +81,5 @@
 - Compared: `5b5f9f624f7eccbb5d69aea250938bb90d0d74da` (2026-12-30, HMD-055, MET-018), by source. The panel Daemon of the tab Settings became one card. No frame of this mockup draws that tab, and no layout file of the tab Overview changed. No new picture of the tab Overview was made.
 
 - Compared: `c295b77a43282e1439153eedaab99415a6f2e88c` (2026-12-30). The phone Checks tab retains the redesign’s Devices link, Connect SSH and Ways in controls and More menu. At 390 px the address and Sessions label fit. At 320 px the address is shortened and the tab scroll arrow partly covers Sessions, both also visible before the correction. The study selects Overview. These captures do not exercise its health summary or trends.
+
+- Compared: `cfee0b9affb38ac3d32b67de2e69f425816b5b2e` (2026-12-30), by source after integrating daemon repair. Neither the independent Checks layout nor the installed daemon card changes the Overview structure. The previously observed Sessions overlap at 320px remains open.
