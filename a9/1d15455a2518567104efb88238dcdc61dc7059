@@ -1,0 +1,2 @@
+2026-12-30T13:42:42.207Z
+`bun run quality:documents` failed on the merge commit: docs/mockup/records/code-bots.md: screen-changed-after-mockup apps/client/src/lib/code/bots has 1 layout file(s) that changed after 8694fb6542ad37520e2ae005d4e533ac2a72ff23; compare [code-bots/index.html](code-bots/index.html) again
