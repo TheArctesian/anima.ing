@@ -11,6 +11,21 @@
   let busy = $state(false);
 
   let warning = $state<HTMLParagraphElement>();
+
+  function retryScroll(box: DOMRect, start: number, navTop: number) {
+    // The reader may see the receipt while the entire action is behind navigation.
+    // Leave the scroll position alone if they have moved past the receipt and action.
+    if (start >= navTop || box.bottom <= 0 || box.height > navTop) return 0;
+    // WebKit can leave the last line behind the fixed bar with nearest alignment.
+    // Respect any extra clearance for notices without hiding the top of the action.
+    const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0;
+    const limit = Math.max(box.height, Math.min(navTop, window.innerHeight - padding));
+    const together = box.bottom - start <= limit;
+    if (!together && box.top >= navTop) return 0;
+    const gap = together ? Math.min(8, (limit - (box.bottom - start)) / 2) : 0;
+    return together && start < gap ? Math.floor(start - gap) : Math.max(0, Math.ceil(box.bottom + gap - limit));
+  }
+
   // Keep the qualification visible with Retry, without moving keyboard focus.
   function revealRetry(button: HTMLButtonElement) {
     const frame = requestAnimationFrame(() => {
@@ -18,17 +33,7 @@
       if (!warning || !bar?.height || bar.top <= 0) return;
       const box = button.getBoundingClientRect();
       const start = warning.getBoundingClientRect().top;
-      // The reader may see the receipt while the entire action is behind navigation.
-      // Leave the scroll position alone if they have moved past the receipt and action.
-      if (start >= bar.top || box.bottom <= 0 || box.height > bar.top) return;
-      // WebKit can leave the last line behind the fixed bar with nearest alignment.
-      // Respect any extra clearance for notices without hiding the top of the action.
-      const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0;
-      const limit = Math.max(box.height, Math.min(bar.top, window.innerHeight - padding));
-      const together = box.bottom - start <= limit;
-      if (!together && box.top >= bar.top) return;
-      const gap = together ? Math.min(8, (limit - (box.bottom - start)) / 2) : 0;
-      const shift = together && start < gap ? Math.floor(start - gap) : Math.max(0, Math.ceil(box.bottom + gap - limit));
+      const shift = retryScroll(box, start, bar.top);
       if (shift !== 0) window.scrollBy({ top: shift, behavior: 'instant' });
     });
     return () => cancelAnimationFrame(frame);
