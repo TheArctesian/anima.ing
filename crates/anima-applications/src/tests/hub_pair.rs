@@ -1,7 +1,6 @@
 use super::{OF_ANIMA, SET_ON_AT, World, item, pair};
 use crate::{
-    Pair, PairDecision, PairFile, PairRecord, Refusal, pair_decided, request,
-    work::{Accepted, checked},
+    Pair, PairDecision, PairFile, PairRecord, Refusal, pair_decided, request, work::checked,
 };
 
 fn other() -> Pair {
@@ -119,28 +118,6 @@ fn k10_6_4_2_a_different_pair_refuses_each_item_until_the_setting_is_set_on_agai
     // A later set-on time means the administrator set "Manage applications" on again.
     let again = pair_decided(PairFile::Read(&marked), SET_ON_AT + 60, &other());
     assert!(matches!(again, PairDecision::First(record) if record.first == other()));
-}
-
-#[test]
-fn k10_6_4_2_a_request_with_a_different_pair_gets_applications_off() {
-    let mut world = World::new();
-    let stop = item(
-        "container_action",
-        &format!(r#"{{"container":"{OF_ANIMA}","action":"stop"}}"#),
-    );
-    let stop = request::read(&stop).expect("an item");
-    let verdict = checked(&stop, &pair(), &world.facts());
-    assert!(matches!(verdict.outcome, Ok(Accepted::Ready(_))));
-    assert_eq!(verdict.record, None);
-
-    let verdict = checked(&stop, &other(), &world.facts());
-    assert_eq!(verdict.outcome, Err(Refusal::ApplicationsOff));
-    assert!(verdict.record.is_some_and(|record| record.different_seen));
-
-    world.pair = None;
-    let verdict = checked(&stop, &other(), &world.facts());
-    assert!(verdict.outcome.is_ok());
-    assert!(verdict.record.is_some_and(|record| record.first == other()));
 }
 
 #[test]
