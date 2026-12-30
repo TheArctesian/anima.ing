@@ -1,7 +1,7 @@
 //! One request, as a person or a program of the server sends it.
 use std::fmt;
 
-use serde::{Deserialize, Deserializer};
+use serde::{Deserialize, Deserializer, de::IgnoredAny};
 use uuid::Uuid;
 use zeroize::Zeroizing;
 
@@ -11,9 +11,12 @@ use crate::{
     people::{Grant, MAX_BYTES, password::Password},
 };
 
-/// The most bytes of one request. The largest record of an earlier server fits as text in JSON,
-/// with the folders that came back.
+/// The most bytes of a request with the people of an earlier server. The largest record fits as text
+/// in JSON, with the folders that came back.
 pub const MAX_REQUEST: u64 = 2 * MAX_BYTES + (1 << 20);
+/// The most bytes of each other request. Its lists take many times their text in the memory, and the
+/// broker may not use much.
+const MAX_CHANGE: usize = 64 << 10;
 
 /// The file with the people of an earlier server, as its backup holds it. Keys are in it. It is
 /// text, so that only its own strict rules read it.
@@ -81,11 +84,13 @@ pub enum Request {
         request_id: Option<Uuid>,
     },
     /// Who would come with `restore-people`, and into which folders. It changes nothing.
+    #[serde(skip)]
     PreviewPeople {
         record: EarlierRecord,
         folders: Vec<Origin>,
     },
     /// The people of an earlier server, for a server that has none.
+    #[serde(skip)]
     RestorePeople {
         record: EarlierRecord,
         folders: Vec<Origin>,
@@ -93,9 +98,56 @@ pub enum Request {
     },
 }
 
+/// The first look at a request. It keeps nothing of the rest.
+#[derive(Deserialize)]
+struct Asked {
+    action: String,
+}
+
+/// `Request` reads its lists before it knows what may be in them. These two may be long, so they are
+/// read straight into their own form.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Preview {
+    #[serde(rename = "action")]
+    _action: IgnoredAny,
+    record: EarlierRecord,
+    folders: Vec<Origin>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Restore {
+    #[serde(rename = "action")]
+    _action: IgnoredAny,
+    record: EarlierRecord,
+    folders: Vec<Origin>,
+    request_id: Option<Uuid>,
+}
+
 /// # Errors
 /// The bytes are not one request. The error never holds a part of them, because a password can be
 /// among them.
 pub fn parse(bytes: &[u8]) -> Result<Request> {
+    let asked: Asked = strict(bytes)?;
+    match &*asked.action {
+        "preview-people" => strict(bytes).map(|asked: Preview| Request::PreviewPeople {
+            record: asked.record,
+            folders: asked.folders,
+        }),
+        "restore-people" => strict(bytes).map(|asked: Restore| Request::RestorePeople {
+            record: asked.record,
+            folders: asked.folders,
+            request_id: asked.request_id,
+        }),
+        _ if bytes.len() >= MAX_CHANGE => Err(Error::BadRequest("The request is too long.")),
+        _ => strict(bytes),
+    }
+}
+
+fn strict<'a, T: Deserialize<'a>>(bytes: &'a [u8]) -> Result<T> {
     serde_json::from_slice(bytes).map_err(|_| Error::BadRequest("The request is not valid."))
 }
+
+#[cfg(test)]
+mod tests;

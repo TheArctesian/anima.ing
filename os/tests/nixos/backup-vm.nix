@@ -73,9 +73,9 @@ in pkgs.testers.runNixOSTest {
         sharing(machine, "set-network", network={"interface": "eth1", "router": found["router"]})
         retry(lambda _: sharing(machine, "list")["state"] == "on", 60)
 
-    def opens(share, password=PASSWORD):
+    def opens(share, password=PASSWORD, command="ls"):
         login = shlex.quote(f"Anna%{password}")
-        return laptop.execute(f"timeout 20 smbclient {shlex.quote(f'//{HOME}/{share}')} -U {login} -c ls")[0] == 0
+        return laptop.execute(f"timeout 20 smbclient {shlex.quote(f'//{HOME}/{share}')} -U {login} -c {shlex.quote(command)}")[0] == 0
 
     def folders(machine, words):
         return json.loads(machine.succeed(f"anima-os-folders {words}"))["data"]
@@ -216,9 +216,11 @@ in pkgs.testers.runNixOSTest {
         new.fail(f"grep -rqiF -- {nt} /persist /run/anima-backup /run/anima-jobs")
         new.fail(f"journalctl | grep -iF -- {nt}")
         # The drive itself, below the file system.
-        on_drive = f"tr -s '\\0' '\\n' < {stick} | grep -caiF --"
-        new.succeed(f"{on_drive} snapshots")
-        new.fail(f"{on_drive} {nt}")
+        # One pass counts both words. The first one is a folder of restic, so the search works.
+        found = new.succeed(
+            f"tr -s '\\0' '\\n' < {stick} | grep -oaiF -e snapshots -e {nt} | tr a-z A-Z | sort | uniq -c",
+            timeout=1800)
+        assert "SNAPSHOTS" in found and nt.upper() not in found, found
 
     with subtest("the people open what came back, with the same passwords, at home only"):
         # It did not come from the old server.
@@ -232,6 +234,9 @@ in pkgs.testers.runNixOSTest {
         new.succeed("systemctl show -P ActiveState anima-samba.service | grep -x inactive")
         choose_home(new)
         assert opens(came["Photos"]["name"])
+        laptop.succeed("echo from-anna > /tmp/anna")
+        assert opens(came["Photos"]["name"], command="put /tmp/anna anna")
+        new.succeed(f"grep from-anna {back}/anna")
         assert not opens(came["Photos"]["name"], "wrong-horse-4711")
         assert not opens("Films")
         ask(new, f"restore-people {settings}", "needs_person")

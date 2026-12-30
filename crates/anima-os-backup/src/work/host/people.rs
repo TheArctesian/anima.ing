@@ -68,7 +68,7 @@ fn read(answer: &[u8]) -> Result<Value, Failure> {
         ),
         "not_running" => Failure::internal("Sharing does not run on this server."),
         "still_open" => Failure::internal(
-            "The people are here, but the server could not end the open connections. Restart the server.",
+            "The server could not end the open connections. Restart the server, then look at the list of people.",
         ),
         _ => Failure::internal("The program that shares folders refused the change."),
     })
@@ -91,6 +91,13 @@ mod tests {
         assert_eq!(refused("bad_copy"), Reason::BadRequest);
         assert_eq!(refused("not_running"), Reason::Internal);
         assert_eq!(refused("failed"), Reason::Internal);
+        // It can come before anybody was added, so it must not say that they are here.
+        let open = br#"{"ok":false,"error":{"code":"still_open"}}"#;
+        let told = serde_json::to_value(read(open).unwrap_err()).unwrap();
+        assert_eq!(
+            told["message"],
+            "The server could not end the open connections. Restart the server, then look at the list of people."
+        );
         assert!(read(b"").is_err());
     }
 }

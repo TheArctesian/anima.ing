@@ -148,6 +148,7 @@ in pkgs.testers.runNixOSTest {
         if server.execute("mountpoint -q /persist")[0] != 0:
             boot()
         server.execute("systemctl stop other heard; ip link set eth1 up")
+        server.execute(f"ip neigh del {ROUTER} dev eth1")
         server.execute("systemctl kill --signal=CONT anima-sharing-broker.service anima-folders-broker.service")
         server.succeed(f"ip route replace default via {ROUTER} dev eth1 metric 10")
         server.succeed("systemctl start firewall.service")
@@ -364,7 +365,8 @@ in pkgs.testers.runNixOSTest {
         kept = server.succeed("cat /run/anima-sharing/keys/smbpasswd")
         status, text = laptop.execute(f"printf '%s\\n' {ANNA[1]} {new} {new} | timeout 30 smbpasswd -s -r {HOME} -U Anna 2>&1")
         # Samba knew the old password and refused the new one. Another error proves nothing.
-        assert status != 0 and "NT_STATUS_PASSWORD_RESTRICTION" in text, text
+        refusals = ("NT_STATUS_PASSWORD_RESTRICTION", "password update rule has been violated")
+        assert status != 0 and any(refusal in text for refusal in refusals), text
         assert kept == server.succeed("cat /run/anima-sharing/keys/smbpasswd")
         refused(smb("Films", ("Anna", new), "ls"))
         laptop.succeed(smb("Films", ANNA, "ls"))
@@ -414,8 +416,12 @@ in pkgs.testers.runNixOSTest {
                 assert int(told["CapBnd"][0], 16) == allowed, (unit, status)
                 assert unit == "anima-samba" or "0" not in told["Uid"], (unit, status)
         within = f"nsenter --target {main_process('anima-samba')} --mount"
-        assert server.succeed(f"{within} {LS} /run/systemd /run/anima-sharing").split() == [
-            "/run/anima-sharing:", "keys", "samba", "/run/systemd:", "notify"]
+        assert server.succeed(f"{within} {LS} /run/anima-sharing").split() == ["keys", "samba"]
+        # systemd makes the first one in each such unit. Nothing may be in it.
+        seen = server.succeed(f"{within} {LS} -A /run/systemd").split()
+        assert seen in (["incoming", "notify"], ["notify"]), seen
+        if "incoming" in seen:
+            assert server.succeed(f"{within} {LS} -A /run/systemd/incoming") == ""
         # The one file that a program of another account reads.
         apple = f"nsenter --target {main_process('anima-sharing-apple')} --mount"
         assert "eth1" in server.succeed(f"{apple} {CAT} /run/avahi.conf")
@@ -661,6 +667,9 @@ in pkgs.testers.runNixOSTest {
         mounted(ANNA)
         question = f"{ARPING} -c 1 -w 2 -I eth1 {ROUTER}"
         server.succeed(question)
+        # Only the question of the broker stays without an answer. The connection of the laptop needs
+        # its hardware address, which the server would ask for again too.
+        server.succeed(f"ip neigh replace {ROUTER} lladdr {ORIGINAL} dev eth1 nud permanent")
         laptop.succeed("sysctl net.ipv4.conf.eth1.arp_ignore=8")
         began = time.monotonic()
         server.fail(question)
@@ -673,6 +682,7 @@ in pkgs.testers.runNixOSTest {
         ended()
         nothing_listens()
         laptop.succeed("sysctl net.ipv4.conf.eth1.arp_ignore=0")
+        server.succeed(f"ip neigh del {ROUTER} dev eth1")
         state("on")
         laptop.wait_until_succeeds(smb("Films", ANNA, "ls"), timeout=30)
 

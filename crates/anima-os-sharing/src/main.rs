@@ -9,6 +9,17 @@ fn main() -> ExitCode {
 #[cfg(target_os = "linux")]
 fn main() -> ExitCode {
     use anima_os_sharing::broker;
+    use rustix::process::{Resource, Rlimit, setrlimit};
+
+    // A crash must not write the memory, which can hold the keys of passwords, to a file.
+    let no_core = Rlimit {
+        current: Some(0),
+        maximum: Some(0),
+    };
+    if setrlimit(Resource::Core, no_core).is_err() {
+        eprintln!("anima-os-sharing: The limit for a crash cannot be set.");
+        return ExitCode::FAILURE;
+    }
     let words: Vec<String> = std::env::args().skip(1).collect();
     let words: Vec<&str> = words.iter().map(String::as_str).collect();
     let done = match words[..] {

@@ -283,7 +283,7 @@ A job with `cancelling: true` is work in progress with the step `cancelling`, an
 
 ## People and sharing on the home network
 
-`anima-os-sharing request` reads one JSON request on standard input (under 9 MiB, because the people of an earlier server can be in it) and prints the reply of the sharing broker: `{"version":1,"ok":true,"data":{...}}` or `{"version":1,"ok":false,"error":{"code","message"}}`. Only root can use it. It exits 0 only when `ok` is true. Unknown fields are refused. A password is only in the request, and in the reply to `suggest-password`: it is never in another reply, an error, a log, an argument or the environment.
+`anima-os-sharing request` reads one JSON request on standard input (under 64 KiB; `preview-people` and `restore-people` under 9 MiB) and prints the reply of the sharing broker: `{"version":1,"ok":true,"data":{...}}` or `{"version":1,"ok":false,"error":{"code","message"}}`. Only root can use it. It exits 0 only when `ok` is true. Unknown fields are refused. A password is only in the request, and in the reply to `suggest-password`: it is never in another reply, an error, a log, an argument or the environment.
 
 | `action` | Fields | `data` |
 | --- | --- | --- |
@@ -331,7 +331,7 @@ Only `anima-os-backup` sends `preview-people` and `restore-people`. `record` is 
 
 The backup reads `/persist/anima-sharing/people.json` itself. The sharing broker replaces that file as a whole, so the copy is of one moment, and no second file holds the keys. The path is beside the files of the copy, so `files`, `restore COPY server`, the restore of one file and the monthly test on the drive never reach it; the test reads it in the memory only. Only the restore of a whole folder says that a folder came from an earlier one, never its name or a single file; this is so on the earlier server itself too. With more than one, the newest that is not in Removed counts. A copy without people gives `bad_request` ("This copy holds no people of shared folders."), and all other restores of it work as before. A server that has people already gives `needs_person`. The keys go to the sharing broker on standard input, never in an argument, the environment, a file or a log.
 
-A page restores the folders first and then the people, because a folder that comes later gives nobody access by itself. Before the restore it shows each person, and each folder that did not come back. It must say: "Their passwords stay the same. Sharing stays off until you choose the home network on this server." If a person chose it here before, sharing starts at once, and the page says that instead. With `present` above 0 it offers no restore and says that this server has people already.
+A page restores the folders first and then the people, because a folder that comes later gives nobody access by itself. Directly before the restore of the people it shows the reply of `people COPY`: the name of each person, each right, and the name of the folder here that the right is for, also when that is another name than on the earlier server. A folder that did not come back is shown as one that the person cannot open. The restore starts only from this view. It must say: "Their passwords stay the same. Sharing stays off until you choose the home network on this server." If a person chose it here before, sharing starts at once, and the page says that instead. With `present` above 0 it offers no restore and says that this server has people already.
 
 ## Local console action history
 
