@@ -9,6 +9,28 @@
   let retry = $state<(() => void) | null>(null);
   let focusedRetry: HTMLButtonElement | undefined;
   let busy = $state(false);
+
+  let warning: HTMLParagraphElement;
+  // Keep the qualification visible with Retry, without moving keyboard focus.
+  function revealRetry(button: HTMLButtonElement) {
+    const frame = requestAnimationFrame(() => {
+      const bar = document.getElementById('main-nav')?.getBoundingClientRect();
+      if (!bar?.height || bar.top <= 0) return;
+      const box = button.getBoundingClientRect();
+      if (box.top >= bar.top || box.bottom <= 0 || box.height > bar.top) return;
+      // WebKit can leave the last line behind the fixed bar with nearest alignment.
+      // Respect any extra clearance for notices without hiding the top of the action.
+      const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0;
+      const limit = Math.max(box.height, Math.min(bar.top, window.innerHeight - padding));
+      const start = warning.getBoundingClientRect().top;
+      const together = box.bottom - start <= limit;
+      const gap = together ? Math.min(8, (limit - (box.bottom - start)) / 2) : 0;
+      const shift = together && start < gap ? Math.floor(start - gap) : Math.ceil(box.bottom + gap - limit);
+      if (shift > 0 || (together && start < gap)) window.scrollBy({ top: shift, behavior: 'instant' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }
+
   $effect(() => {
     const command = id;
     first = null;
@@ -41,8 +63,8 @@
 </script>
 
 {#if retry}
-  <p role="status">The hub could not confirm whether the first prompt arrived.</p>
-  <FormButton size="lg" reflow {busy} onclick={retry}
+  <p bind:this={warning} role="status">The hub could not confirm whether the first prompt arrived.</p>
+  <FormButton {@attach revealRetry} size="lg" reflow {busy} onclick={retry}
     onfocus={event => { focusedRetry = event.currentTarget; }} onblur={() => { focusedRetry = undefined; }}>Check first prompt</FormButton>
 {:else if first !== null}
   <p role="status">First prompt · {commandMessage(first)}</p>

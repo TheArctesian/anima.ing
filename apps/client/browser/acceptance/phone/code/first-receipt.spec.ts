@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../../../test-hub';
 import { HUB_ORIGIN } from '../../../synthetic/access';
 import { installCodeAnswers } from '../../../gallery/code-phone/answers';
@@ -19,6 +19,27 @@ async function start(page: Page) {
   await page.getByRole('button', { name: 'Start thread' }).tap();
 }
 
+async function delayFirstReceipt(page: Page) {
+  let release!: () => void;
+  const hold = new Promise<void>(resolve => { release = resolve; });
+  const starts: string[] = [], reads: string[] = [];
+  let state = 'unknown';
+  await page.route(address, async route => {
+    const { query, variables } = route.request().postDataJSON() as { query: string; variables: { input: { launch: string }; command: string } };
+    if (query.includes('MobileRemoteStart')) {
+      starts.push(variables.input.launch);
+      const startAgentThread = { launch: variables.input.launch, state: 'started', binding: 'bound', thread: 'attention', firstCommand: 'first' };
+      return route.fulfill({ json: { data: { startAgentThread } } });
+    }
+    if (!query.includes('MobileRemoteCommand')) return route.fallback();
+    reads.push(variables.command);
+    if (reads.length === 1) await hold;
+    const agentThreadCommand = { command: variables.command, state };
+    return route.fulfill({ json: state === 'unknown' ? unavailable : { data: { agentThreadCommand } } });
+  });
+  return { release, starts, reads, setState(next: string) { state = next; } };
+}
+
 async function check(page: Page, text: string, name: string) {
   const status = page.getByRole('status').filter({ hasText: text });
   await expect(status).toBeVisible();
@@ -27,6 +48,22 @@ async function check(page: Page, text: string, name: string) {
   expect(await status.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
   await expectPhoneFrame(page);
   await page.screenshot({ path: test.info().outputPath(name + '.png'), scale: 'css', animations: 'disabled' });
+}
+
+async function checkTouchRetry(page: Page, retry: Locator) {
+  await retry.tap({ trial: true });
+  await expect(retry).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: test.info().outputPath('touch-retry.png'), scale: 'css', animations: 'disabled' });
+  // The status was centered for reading. Check the complete action after scrolling down as well.
+  await retry.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expect(retry).toBeInViewport({ ratio: 1 });
+  const nav = page.getByRole('navigation', { name: 'Main', exact: true });
+  await expect.poll(async () => {
+    const [box, bar] = await Promise.all([retry.boundingBox(), nav.boundingBox()]);
+    return box !== null && bar !== null && box.y + box.height <= bar.y;
+  }).toBe(true);
+  await retry.tap({ trial: true });
+  await page.screenshot({ path: test.info().outputPath('scrolled-retry.png'), scale: 'css', animations: 'disabled' });
 }
 
 for (const [width, height, theme, userAgent] of [
@@ -38,23 +75,7 @@ for (const [width, height, theme, userAgent] of [
       await installDesktopShell(context, EVERY_STATE);
       await installCodeAnswers(context);
       await page.addInitScript(value => localStorage.setItem('anima.theme', value), theme);
-      let release!: () => void;
-      const hold = new Promise<void>(resolve => { release = resolve; });
-      const starts: string[] = [], reads: string[] = [];
-      let state = 'unknown';
-      await page.route(address, async route => {
-        const { query, variables } = route.request().postDataJSON() as { query: string; variables: { input: { launch: string }; command: string } };
-        if (query.includes('MobileRemoteStart')) {
-          starts.push(variables.input.launch);
-          const startAgentThread = { launch: variables.input.launch, state: 'started', binding: 'bound', thread: 'attention', firstCommand: 'first' };
-          return route.fulfill({ json: { data: { startAgentThread } } });
-        }
-        if (!query.includes('MobileRemoteCommand')) return route.fallback();
-        reads.push(variables.command);
-        if (reads.length === 1) await hold;
-        const agentThreadCommand = { command: variables.command, state };
-        return route.fulfill({ json: state === 'unknown' ? unavailable : { data: { agentThreadCommand } } });
-      });
+      const { release, starts, reads, setState } = await delayFirstReceipt(page);
       await start(page);
       const open = page.getByRole('link', { name: 'Open thread' });
       try {
@@ -64,14 +85,16 @@ for (const [width, height, theme, userAgent] of [
       } finally { release(); }
       const retry = page.getByRole('button', { name: 'Check first prompt' });
       await expect(retry).toBeEnabled();
+      await page.screenshot({ path: test.info().outputPath('initial-retry.png'), scale: 'css', animations: 'disabled' });
       await check(page, 'The hub could not confirm whether the first prompt arrived.', 'unavailable');
       expect(await retry.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+      await checkTouchRetry(page, retry);
       await open.focus();
       await page.keyboard.press('Shift+Tab');
       await expect(retry).toBeFocused();
       await expect(retry).toBeInViewport({ ratio: 1 });
       await page.screenshot({ path: test.info().outputPath('retry.png'), scale: 'css', animations: 'disabled' });
-      state = 'waiting';
+      setState('waiting');
       await page.keyboard.press('Enter');
       await check(page, 'First prompt · Waiting for the computer.', 'pending');
       await expect(open).toBeFocused();
@@ -79,7 +102,7 @@ for (const [width, height, theme, userAgent] of [
         ['delivered', 'Sent to the computer. Waiting for its result.'],
         ['recorded', 'The computer confirmed the action.'],
       ] as const) {
-        state = next;
+        setState(next);
         await page.evaluate(() => window.dispatchEvent(new Event('online')));
         await check(page, 'First prompt · ' + message, next);
         await expect(open).toBeFocused();
@@ -90,3 +113,72 @@ for (const [width, height, theme, userAgent] of [
     });
   });
 }
+
+async function retryBounds(retry: Locator, nav: Locator) {
+  const [box, bar] = await Promise.all([retry.boundingBox(), nav.boundingBox()]);
+  if (!box || !bar) throw new Error('Missing first prompt action or navigation');
+  const hits = await retry.evaluate(node => {
+    const rect = node.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    return [rect.top + 2, rect.top + rect.height / 2, rect.bottom - 2].map(y => node.contains(document.elementFromPoint(x, y)));
+  });
+  return { box, navTop: bar.y, clearance: bar.y - box.y - box.height, hits };
+}
+
+test.describe('First receipt on a short Android phone', () => {
+  test.use({
+    signedIn: true, hasTouch: true, reducedMotion: 'reduce', userAgent: ANDROID,
+    viewport: { width: 320, height: 568 }, colorScheme: 'dark',
+  });
+
+  test('DS-14: read the untouched first receipt and scroll to Check first prompt at 200% text', async ({ page, context, watch }, info) => {
+    await installDesktopShell(context, EVERY_STATE);
+    await installCodeAnswers(context);
+    await page.addInitScript(() => localStorage.setItem('anima.theme', 'dark'));
+    const { release, starts, reads, setState } = await delayFirstReceipt(page);
+    const nav = page.getByRole('navigation', { name: 'Main', exact: true });
+    const retry = page.getByRole('button', { name: 'Check first prompt', exact: true });
+    // No status centering, locator action, focus transfer or trial tap between submission and arrival.
+    try {
+      await start(page);
+      await expect(page.getByRole('status').filter({ hasText: 'Checking first prompt delivery' })).toBeVisible();
+      await expect.poll(() => reads.length).toBe(1);
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({ path: info.outputPath('untouched-checking.png'), scale: 'css' });
+    } finally { release(); }
+    const warning = page.getByRole('status').filter({ hasText: 'The hub could not confirm whether the first prompt arrived.' });
+    await expect(warning).toBeVisible();
+    await expect(warning).toBeInViewport({ ratio: 1 });
+    await expect(retry).toBeEnabled();
+    await expectPhoneFrame(page);
+    await expect.poll(async () => {
+      const { box, clearance, hits } = await retryBounds(retry, nav);
+      return box.y >= 0 && clearance >= 0 && hits.every(Boolean);
+    }).toBe(true);
+    await page.screenshot({ path: info.outputPath('untouched-arrival.png'), scale: 'css' });
+    const before = await retryBounds(retry, nav);
+    await info.attach('arrival-bounds', { body: JSON.stringify(before), contentType: 'application/json' });
+    // Keep the action usable when the reader scrolls further.
+    await page.mouse.move(160, Math.floor(before.navTop / 2));
+    await page.mouse.wheel(0, 360);
+    await expect.poll(async () => (await retryBounds(retry, nav)).box.y).toBeLessThan(before.box.y);
+    await expect.poll(async () => {
+      const { box, clearance, hits } = await retryBounds(retry, nav);
+      return box.y >= 0 && clearance >= 0 && hits.every(Boolean);
+    }).toBe(true);
+    await expect(retry).toBeInViewport({ ratio: 1 });
+    const after = await retryBounds(retry, nav);
+    await info.attach('wheel-bounds', { body: JSON.stringify(after), contentType: 'application/json' });
+    expect(after.box.y).toBeLessThanOrEqual(before.box.y);
+    expect(Math.min(after.box.width, after.box.height)).toBeGreaterThanOrEqual(44);
+    await page.screenshot({ path: info.outputPath('wheel-retry.png'), scale: 'css' });
+    expect(reads).toEqual(['first']);
+    setState('waiting');
+    const { x, y, width, height } = after.box;
+    await page.touchscreen.tap(x + width / 2, y + height / 2);
+    await expect(page.getByRole('status').filter({ hasText: 'First prompt · Waiting for the computer.' })).toBeVisible();
+    expect(reads).toEqual(['first', 'first']);
+    expect(starts).toHaveLength(1);
+    expect(watch.pageErrors).toEqual([]);
+  });
+});
