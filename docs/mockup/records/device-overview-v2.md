@@ -91,3 +91,7 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `0d1719beb26b9d6ed8c4a371bf8842fc94248c58` (2026-12-30). Frame 4 illustrates the scroll arrow for an overflowing strip of device tabs. In invalid-host.png at 320 px dark and 390 px light the phone shows Overview, Checks, Settings and More. The active Settings underline and all three labels clear the chevron in Chromium, Firefox and WebKit. The narrower padding applies at up to 22 rem. The 800 px loading view was compared by source only.
 
 - Compared: `8e451a570289320886961fc4ccf71b3b18d04440` (2026-12-30), by source following integration. Frame 4 treats overflow with a tab scroll arrow. The web form and installed daemon tiles remain separate within Settings. Neither changes tab selection.
+
+- Compared: `286dc126d5af8b9ec7e18d13946b540875818e95` (2026-12-30). WebKit domain-expiry.spec.ts at 320 px dark and 390 px light. The Checks destination opens a form with its own scrolling area. After validation the interval remains 3599 and the reopened Advanced settings section shows the hourly minimum. The tab strip is unchanged.
+
+- Compared: `455e855d5bbd8a97f2507046caf83a16466207ac` (2026-12-30), by source. The incoming daemon changes adjust focus restoration and controls in Settings. The Overview study’s resource trends and device hierarchy are unchanged. The phone check validation comparison above still applies.

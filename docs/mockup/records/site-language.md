@@ -122,3 +122,7 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `0d1719beb26b9d6ed8c4a371bf8842fc94248c58` (2026-12-30). Device settings puts save feedback beside the field label. In the phone Address example, Not saved appears there and the correction sits under the field. Web interfaces has separate Save and Add web interface actions. An ftp URL leaves the guidance directly below the invalid value in both themes. The desktop section index and successful saves were outside the phone exercise.
 
 - Compared: `8e451a570289320886961fc4ccf71b3b18d04440` (2026-12-30), by source following integration. Field-level web address feedback remains beside the label. The installed daemon uses the card hierarchy separately and the Settings specimen still provides the watch subscription.
+
+- Compared: `286dc126d5af8b9ec7e18d13946b540875818e95` (2026-12-30). WebKit domain-expiry.spec.ts at 320 px dark and 390 px light. The hourly minimum now appears under Interval in the higher contrast error text colour. Both field errors meet the 4.5 to 1 contrast check against the solid dialog in the tested profiles.
+
+- Compared: `455e855d5bbd8a97f2507046caf83a16466207ac` (2026-12-30), by source. The Settings specimen adds an inert watch callback. It leaves the Devices heading and actions in the study unchanged. The earlier phone check validation comparison remains applicable.
