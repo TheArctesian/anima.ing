@@ -14,6 +14,9 @@ for (const [height, theme] of [[360, 'dark'], [390, 'light']] as const) {
     await expect(page.getByRole('button', { name: 'Add device', exact: true })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     await expect(rail).toHaveCSS('overflow-y', 'auto');
+    await page.screenshot({ path: info.outputPath('expanded.png'), scale: 'css', animations: 'disabled' });
+    await rail.getByRole('button', { name: 'Collapse sidebar' }).tap();
+    await expect(page.locator('html')).toHaveAttribute('data-nav', 'icons');
     await rail.evaluate(node => { node.scrollTop = node.scrollHeight; });
     await expect(settings).toBeInViewport({ ratio: 1 });
     const box = await settings.boundingBox();
