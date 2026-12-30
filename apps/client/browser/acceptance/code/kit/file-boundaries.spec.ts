@@ -118,7 +118,15 @@ async function sourceMarkdown(panel: Locator) {
   await expect.poll(() => overflow(source)).toBeGreaterThan(0);
 }
 
-async function incompleteFiles(page: Page) {
+async function expectRetryFocus(retry: Locator) {
+  await expect(retry).toBeFocused();
+  await expect(retry).toBeInViewport({ ratio: 1 });
+  expect(await retry.evaluate(node => node.matches(':focus-visible'))).toBe(true);
+  await expect(retry).toHaveCSS('outline-style', 'solid');
+  expect(await retry.evaluate(node => parseFloat(getComputedStyle(node).outlineWidth))).toBeGreaterThanOrEqual(2);
+}
+
+async function incompleteFiles(page: Page, tab: string) {
   const missing = file(page, 'read error');
   await resize(missing, 360);
   const error = missing.getByRole('alert');
@@ -126,9 +134,13 @@ async function incompleteFiles(page: Page) {
   await expect(error).toContainText('src/missing.ts');
   await expect(error).toContainText('Workspace folder: /Users/ada/anima.');
   await expect(button(missing, 'Copy contents')).toHaveCount(0);
-  await button(error, 'Try again').press('Enter');
+  const retry = button(error, 'Try again');
+  await button(missing, 'Browse src').focus();
+  await page.keyboard.press(tab);
+  await expectRetryFocus(retry);
+  await page.keyboard.press('Enter');
   await expect(page.getByText(/^Last action: retry\b/)).toHaveCount(1);
-  await expect(button(error, 'Try again')).toBeFocused();
+  await expectRetryFocus(retry);
   await capture(missing, 'retry-requested');
 
   const cut = file(page, 'read-only and cut');
@@ -170,8 +182,8 @@ if (process.env['VITE_ANIMA_SPECIMEN'] === '1') {
         await sourceMarkdown(panel);
       });
 
-      test('DS-10: request the missing file again and prevent copying a truncated preview as the full file', async ({ page }) => {
-        await incompleteFiles(page);
+      test('DS-10: request the missing file again and prevent copying a truncated preview as the full file', async ({ page, browserName }) => {
+        await incompleteFiles(page, browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
       });
     });
   }
