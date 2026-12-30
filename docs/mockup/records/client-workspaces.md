@@ -84,3 +84,5 @@
 - Compared: `0decf726ebffb5338583aedc170e7f68e909d255` (2026-12-29, HMD-046). Checked hosted hub readings with current device actions. CPU and Memory retain their order as the time range wraps at 320 px with double text. No remote action appears on the hosted hub.
 
 - Compared: `e6909f8b76c88acd41fe215ec051cf38c9806918` (2026-12-30, OS3-R30, AOS-048), by source, after a merge of `dev`. The layout files that changed after the line above are those of the card "Machine check", compared in its own line above. `dev` changed the wrapping, the note and the focus of the readings inside the Metrics card; the two cards share no file, and neither changes the other. No new picture was made.
+
+- Compared: `212d3f36a4ddacc1cbe684597544368b7425b1c7` (2026-12-30, HM-T70), by source, after a second merge of `dev`. The layout files that differ from `dev` are those of this branch, compared in its own line above. The changes of `dev` have their own lines.
