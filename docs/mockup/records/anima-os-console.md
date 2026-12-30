@@ -148,4 +148,4 @@ synthetic healthy server, and its answers are the samples of
 `crates/anima-os-backup`. Nothing was compared with an installed system or a
 real drive.
 
-- Compared: `6b9625d745b2566d145c0e9b9274d07fcf40d4a5` (2026-12-30, OS3-R36, OS3-R37). The new pages Folders, one folder and Bring over, and "Paused" in the list of work: `mockup.py` made the reference again from the console files and the browser suite passed, with the pages also at 390 px, at 200% text and with light test colours. The navigation shows icons only below 620 px, on each page.
+- Compared: `3a6a87ed6f1341944bcb74d3b3eca54ea563aa7f` (2026-12-30, OS3-R36, OS3-R37). The new pages Folders, one folder and Bring over, and "Paused" and "Cancelling" in the list of work: `mockup.py` made the reference again from the console files. The browser suite passed on `6b9625d745` in Brave, with the pages also at 390 px, at 200% text and with light test colours. It was not run on this commit: the test browser was missing, so the changes after `6b9625d745` were checked without a browser, and nobody looked at them drawn. The navigation shows icons only below 620 px, on each page.
