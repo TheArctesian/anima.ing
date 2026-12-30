@@ -4,6 +4,7 @@ import { hubScreens } from '../../../gallery/code-phone/hub-screens';
 import { ANDROID, expectPhoneFrame, IPHONE } from '../../../gallery/code-phone/phone-frame';
 import { installDesktopShell } from '../../../gallery/threads/desktop-shell';
 import { EVERY_STATE } from '../../../gallery/threads/scenario';
+import { HUB_ORIGIN } from '../../../synthetic/access';
 import { expect, test } from '../../../test-hub';
 
 // The footer stays fixed and the scroll body fades at both edges. A DOM-visible control can still be unreadable.
@@ -51,6 +52,55 @@ async function searchByTouch(dialog: Locator) {
 for (const [width, height, userAgent] of [[320, 568, IPHONE], [360, 800, ANDROID]] as const) {
   test.describe('Phone hub sheet at ' + String(width) + 'px', () => {
     test.use({ signedIn: true, hasTouch: true, reducedMotion: 'reduce', userAgent, viewport: { width, height } });
+
+    test('DS-14: cancel removal of a copied hub sign-in without changing it', async ({ page, context, watch, hub }, info) => {
+      await context.addInitScript(() => localStorage.setItem('anima.theme', 'dark'));
+      await installDesktopShell(context, EVERY_STATE);
+      await installCodeAnswers(context);
+      const writes: string[] = [];
+      page.on('request', request => {
+        if (request.method() !== 'POST' || !request.url().endsWith('/graphql')) return;
+        const { query } = request.postDataJSON() as { query: string };
+        if (/mutation\s+CodeHubSignIn/.test(query)) writes.push(query);
+      });
+      await page.goto(HUB_ORIGIN + '/code?new');
+      await page.getByRole('button', { name: 'Choose project' }).tap();
+      const dialog = page.getByRole('dialog', { name: 'Project & agent' });
+      await dialog.getByText('Run on the hub', { exact: true }).tap();
+      const account = dialog.getByRole('region', { name: 'Claude Code sign-in' });
+      const toggle = account.getByRole('button', { name: /Sign-in from studio-mac/ });
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await toggle.tap();
+      const remove = account.getByRole('button', { name: 'Remove from hub' });
+      await remove.tap();
+      const warning = account.getByText(/New sessions and bots using Claude Code on the hub will stop working/);
+      await expect(warning).toContainText('The original stays on studio-mac.');
+      await page.evaluate(() => document.fonts.ready);
+      await account.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      const cancel = account.getByRole('button', { name: 'Cancel' });
+      const confirm = account.getByRole('button', { name: 'Remove sign-in' });
+      await expectPhoneFrame(page);
+      await clearOfFade(account);
+      for (const action of [cancel, confirm]) {
+        await expect(action).toBeEnabled();
+        await expect(action).toBeInViewport({ ratio: 1 });
+        expect(await action.evaluate(node => {
+          const box = node.getBoundingClientRect();
+          return box.height >= 44 && box.width >= 44 && node.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+        })).toBe(true);
+      }
+      await page.screenshot({ path: info.outputPath('remove-warning.png'), scale: 'css', animations: 'disabled' });
+      await cancel.tap();
+      await expect(confirm).toHaveCount(0);
+      await expect(warning).toHaveCount(0);
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      await expect(remove).toBeVisible();
+      await clearOfFade(account);
+      await page.screenshot({ path: info.outputPath('removal-cancelled.png'), scale: 'css', animations: 'disabled' });
+      expect(writes).toEqual([]);
+      expect(hub.recording.foreignRequests).toBe(0);
+      expect(watch.pageErrors).toEqual([]);
+    });
 
     for (const screen of hubScreens) {
       test('DS-14: reach the resource warning and project controls in ' + screen.name, async ({ page, context, watch, hub }, info) => {
