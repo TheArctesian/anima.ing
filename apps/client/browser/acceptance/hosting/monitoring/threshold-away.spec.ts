@@ -59,6 +59,11 @@ for (const [width, theme] of [[390, 'dark'], [1280, 'light']] as const) {
         await page.keyboard.press('Enter');
         await expect.poll(() => reads.length).toBe(2);
         await expect(refresh).toHaveAttribute('aria-busy', 'true');
+        await expect(refresh).toHaveAttribute('aria-disabled', 'true');
+        await expect(refresh).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(refresh).toHaveAttribute('aria-busy', 'true');
+        expect(reads).toHaveLength(2);
         await expect(refresh).toBeFocused();
         await page.keyboard.press(tab);
         await captureFocus(hide, 'pending-away');
