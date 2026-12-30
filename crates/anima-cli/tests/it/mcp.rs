@@ -18,4 +18,5 @@ mod reads;
 mod screen_sharing;
 mod secrets;
 pub mod session;
+mod sign_in;
 mod text;

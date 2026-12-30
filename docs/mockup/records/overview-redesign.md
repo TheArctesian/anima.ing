@@ -78,4 +78,6 @@
 
 - Compared: `e6909f8b76c88acd41fe215ec051cf38c9806918` (2026-12-30, OS3-R30, AOS-048), by source, after a merge of `dev`. The layout files that changed after the line above are those of the card "Machine check", compared in its own line above. `dev` changed the wrapping, the note and the focus of the readings inside the Metrics card; the two cards share no file, and neither changes the other. No new picture was made.
 
+- Compared: `5b5f9f624f7eccbb5d69aea250938bb90d0d74da` (2026-12-30, HMD-055, MET-018), by source. The panel Daemon of the tab Settings became one card. No frame of this mockup draws that tab, and no layout file of the tab Overview changed. No new picture of the tab Overview was made.
+
 - Compared: `c295b77a43282e1439153eedaab99415a6f2e88c` (2026-12-30). The phone Checks tab retains the redesign’s Devices link, Connect SSH and Ways in controls and More menu. At 390 px the address and Sessions label fit. At 320 px the address is shortened and the tab scroll arrow partly covers Sessions, both also visible before the correction. The study selects Overview. These captures do not exercise its health summary or trends.

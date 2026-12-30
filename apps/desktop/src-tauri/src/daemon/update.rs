@@ -179,14 +179,14 @@ fn stop_with(swap: &Swap<'_>, program: &Path) -> Result<(), RunError> {
 const BEFORE: &str = "install of the copy of before";
 const NEW: &str = "install of the new copy";
 
-/// Logs one line with the step name and the error code, never a path or an OS text.
+/// Logs one line with the step name, the error code and the fixed reason, never a path or an OS text.
 fn failed_step(name: &str, error: RunError, failed: DaemonError) -> DaemonError {
-    let error = DaemonError::of_run(error, failed);
+    let code = DaemonError::of_run(error, failed);
     log::warn!(
-        "the daemon update: the step `{name}` failed: {}",
-        error.code()
+        "the daemon update: the step `{name}` failed: {} ({error})",
+        code.code()
     );
-    error
+    code
 }
 
 fn real(copy: &Path) -> PathBuf {
@@ -219,16 +219,25 @@ fn started(
         Err(DaemonError::Unhealthy)
     });
     if let Err(error) = begun {
-        if put_back(swap.copy, aside).is_ok() {
-            log::warn!("the daemon update: the copy of before is back; its unit starts again");
-            // The new copy's error is reported; the next start of the app tries again.
-            let _ = restart(swap, installed, BEFORE);
+        // The new copy's error is reported while the copy of before runs; the next start of the app tries again.
+        let runs = before_runs(swap, installed, aside);
+        return Err(if runs || error == DaemonError::SignIn {
+            error
         } else {
-            log::warn!("the daemon update: the copy of before could not be put back");
-        }
-        return Err(error);
+            DaemonError::Down
+        });
     }
     kept::keep(swap.copy, aside, versions.1)
+}
+
+/// Puts the copy of before back and starts it. Returns whether it started.
+fn before_runs(swap: &Swap<'_>, installed: &Path, aside: &Path) -> bool {
+    if put_back(swap.copy, aside).is_err() {
+        log::warn!("the daemon update: the copy of before could not be put back");
+        return false;
+    }
+    log::warn!("the daemon update: the copy of before is back; its unit starts again");
+    restart(swap, installed, BEFORE).is_ok()
 }
 
 /// `install` writes the unit again and starts it with `program`; the token stays.

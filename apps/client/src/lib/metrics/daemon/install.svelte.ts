@@ -2,7 +2,7 @@ import type { HubError, HubResult } from '$lib/hub/hub';
 import type { DaemonEnrolment, DaemonStatusView, metricsApi } from '$lib/metrics/api';
 import { clearTime, secondsLeft } from './countdown';
 
-export type DaemonCalls = Pick<ReturnType<typeof metricsApi>, 'daemonStatus' | 'enrolDaemon' | 'revokeDaemonToken'>;
+export type DaemonCalls = Pick<ReturnType<typeof metricsApi>, 'daemonStatus' | 'enrolDaemon' | 'revokeDaemonToken' | 'watch'>;
 
 export interface ClipboardSink {
   writeText: (text: string) => Promise<void>;
@@ -15,6 +15,8 @@ export interface PanelEnv {
 }
 
 const COPIED_MS = 4000;
+/** One second past the time after which the hub calls the metrics stale (MET-018). */
+const QUIET_MS = 31_000;
 
 /** `count` makes each copy a new announcement. */
 export interface CopyOutcome {
@@ -35,12 +37,16 @@ export class DaemonInstall {
   statusError = $state<HubError | null>(null);
   /** The source stays DAEMON, stale, until it enrols again (R-092 D-7). */
   revoked = $state(false);
+  /** From an install on this computer until its first readings (MET-024). */
+  waiting = $state(false);
 
   private expiresAt: string | null = null;
   private epoch = 0;
   private statusEpoch = 0;
   private copies = 0;
   private cancelCopied: () => void = () => undefined;
+  private cancelQuiet: () => void = () => undefined;
+  private following = false;
 
   constructor(
     private readonly calls: DaemonCalls,
@@ -118,6 +124,45 @@ export class DaemonInstall {
     this.copied = null;
   }
 
+  /** The readings themselves keep the state current, with no polling (MET-024). Returns what stops it. */
+  follow(): () => void {
+    this.following = true;
+    this.awaitQuiet();
+    const stop = this.calls.watch(this.deviceId, {
+      next: ({ at }) => { this.heard(at); },
+      error: () => undefined,
+      complete: () => undefined,
+    });
+    return () => {
+      this.following = false;
+      stop();
+      this.cancelQuiet();
+    };
+  }
+
+  private heard(at: string): void {
+    const came = this.waiting || this.status === null || this.status.metricsStale;
+    this.waiting = false;
+    this.revoked = false;
+    if (this.status !== null) this.status = { ...this.status, metricsStale: false, lastAt: at };
+    this.awaitQuiet();
+    // A daemon that came back can be a different version (R-122).
+    if (came) void this.loadStatus();
+  }
+
+  /** After a silence the hub says whether the metrics are stale: a lost connection of this page is silent too. */
+  private awaitQuiet(): void {
+    this.cancelQuiet();
+    if (!this.following) return;
+    this.cancelQuiet = this.env.later(() => void this.loadStatus(), QUIET_MS);
+  }
+
+  /** The shell installed the daemon; its first readings are on their way. */
+  installedHere(): void {
+    this.waiting = true;
+    void this.loadStatus();
+  }
+
   async loadStatus(): Promise<void> {
     this.statusEpoch += 1;
     const epoch = this.statusEpoch;
@@ -125,7 +170,13 @@ export class DaemonInstall {
     if (epoch !== this.statusEpoch) return;
     this.statusError = result.ok ? null : result.error;
     this.status = result.ok ? result.value : null;
-    if (result.ok && result.value?.metricsStale === false) this.revoked = false;
+    if (!result.ok || result.value === null) return;
+    if (result.value.metricsStale) {
+      this.waiting = false;
+      return;
+    }
+    this.revoked = false;
+    this.awaitQuiet();
   }
 
   /** Revokes the token once the operator confirmed. */
@@ -136,6 +187,7 @@ export class DaemonInstall {
       this.status = result.value;
       this.statusError = null;
       this.revoked = true;
+      this.waiting = false;
     }
     return result;
   }

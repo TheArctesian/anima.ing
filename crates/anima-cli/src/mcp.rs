@@ -19,7 +19,7 @@ pub mod widening;
 
 use crate::auth::documents::{Me, me};
 use crate::failure::Failure;
-use crate::hub::{Token, TokenKind};
+use crate::hub::TokenKind;
 use crate::invocation::Invocation;
 use crate::shortening::commands::ShorteningCommand;
 use crate::shortening::{Shortening, remove_old_of_each_hub};
@@ -93,9 +93,9 @@ impl McpArgs {
 async fn start(flags: StartFlags, invocation: &Invocation) -> Result<(), Failure> {
     let permissions = saved(invocation)?;
     // Every request declares an AI agent, the `me` check too (LOG-016).
-    let hub = invocation.hub()?.declaring_agent();
+    let hub = invocation.lasting_hub()?.declaring_agent();
     hub.run::<Me>(me::Variables).await?;
-    let token = hub.token().map_or(TokenKind::Login, Token::kind);
+    let token = hub.token().map_or(TokenKind::Login, |token| token.kind());
     let held = match token {
         TokenKind::ApiKey => key_permissions::held(&hub).await?,
         TokenKind::Login => Vec::new(),

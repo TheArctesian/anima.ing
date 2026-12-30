@@ -46,7 +46,7 @@
     },
     webInterfaces: { onCreate: () => later(unavailable), onUpdate: () => later(unavailable), onDelete: () => later(unavailable), onAcceptSuggestion: () => later(unavailable), onDismissSuggestion: () => later(unavailable) },
   };
-  const daemonCalls = { daemonStatus: () => later(unavailable), enrolDaemon: () => later(unavailable), revokeDaemonToken: () => later(unavailable) };
+  const daemonCalls = { daemonStatus: () => later(unavailable), enrolDaemon: () => later(unavailable), revokeDaemonToken: () => later(unavailable), watch: () => () => undefined };
   const ignore = (): void => undefined;
 </script>
 
