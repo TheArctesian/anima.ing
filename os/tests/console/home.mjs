@@ -41,7 +41,7 @@ export async function checkHome(tools) {
   await assert(`document.querySelectorAll('[data-jobs] progress').length === 1 && document.querySelector('[data-jobs] progress').value === 62`,
     'Only a measured job has a percentage');
   await assert(`${text('[data-jobs]')}.includes('<img data-untrusted-job>') && !document.querySelector('[data-untrusted-job]')`, 'The subject of a job stays text');
-  await shot('home-jobs-mixed', 'main [data-jobs]');
+  await shot('home-jobs-mixed', 'main');
   await assert(`document.querySelector('main .tile').dataset.app === 'project:workshop-web'`, 'An app with a problem is the first app');
   await assert(`${text('[data-home-drives]')}.includes('A failed drive loses what is on it')`, 'Home tells what the failure of a drive costs');
   await checkOneTruth(tools);
@@ -117,7 +117,7 @@ async function checkEarlierSystem(tools) {
   await js('fixture.failWorkloads = true');
   await click('main [data-action=home-refresh]');
   await assert(`${main}.includes('Apps could not be read.') && !${main}.includes('No apps yet')`, 'A failed inventory is not an empty one');
-  await shot('earlier-home-failed', 'main .home-main [data-page=Workloads]');
+  await shot('earlier-home-failed', 'main');
   await js('delete fixture.failWorkloads; delete fixture.containers');
   await js(`fixture.workloadDelay = 400; fixture.readsBefore = fixture.calls.filter(op => op === 'workloads').length;
     document.querySelector('main [data-action=home-refresh]').click();

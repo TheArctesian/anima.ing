@@ -63,7 +63,8 @@ try{
    const target=document.querySelector(${JSON.stringify(selector)});
    const scroller=target.closest('.dialog,main');
    const previous=scroller.scrollTop;
-   target.scrollIntoView({block:'center',behavior:'instant'});
+   if(target===scroller)scroller.scrollTop=0;
+   else target.scrollIntoView({block:'center',behavior:'instant'});
    return previous;
   })()`);
   try{
@@ -154,7 +155,8 @@ try{
   return ['Enrollment','Monitoring','Local protocol check passed','Service did not respond in time','Private access off']
    .every(text=>dialog.textContent.includes(text));
  })()`,'Connection details exposes partial remote access immediately after enrollment');
- await shot('connection-partial','.dialog [data-remote-access-results]');
+ await shot('connection-partial','.dialog');
+ await shot('connection-partial-actions','.dialog [data-action=remote-access-status]');
  await js('fixture.failRemoteCheck=true');
  await click('.dialog [data-action=remote-access-status]');
  await assert(`document.querySelector('[data-remote-check]').textContent.includes('previous observation')&&
