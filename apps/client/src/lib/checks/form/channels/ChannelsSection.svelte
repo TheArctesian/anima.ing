@@ -158,7 +158,7 @@
   }
 
   input[aria-invalid='true'] {
-    border-color: var(--status-down-text);
+    border-color: var(--status-down);
   }
 
   input:focus-visible {
