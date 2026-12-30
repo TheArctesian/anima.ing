@@ -31,6 +31,7 @@ async function historyAfterRetry(page: Page) {
 
 async function reveal(target: Locator) {
   await target.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  expect(await target.evaluate(node => Math.min(node.clientWidth, node.getBoundingClientRect().height))).toBeGreaterThanOrEqual(44);
   await expect(target).toBeInViewport({ ratio: 1 });
   await expect.poll(() => target.evaluate(node => {
     const box = node.getBoundingClientRect();
@@ -56,6 +57,15 @@ async function verifyResponses(history: Locator) {
   const list = history.locator('ol');
   expect(await list.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
   await expect(beats.nth(1).getByText('Timed out')).toBeInViewport({ ratio: 1 });
+  await expect(beats.nth(1).locator('.ms')).toHaveText('—');
+  const message = beats.nth(1).getByText('Timed out');
+  expect(await message.evaluate(node => {
+    const text = document.createRange();
+    text.selectNodeContents(node);
+    const lines = text.getClientRects();
+    const rect = lines[0];
+    return lines.length === 1 && !!rect && node.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+  })).toBe(true);
 }
 
 for (const [width, height, theme, userAgent] of [[320, 740, 'dark', ANDROID], [390, 844, 'light', IPHONE]] as const) {
