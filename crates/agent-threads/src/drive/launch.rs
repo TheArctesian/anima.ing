@@ -164,8 +164,8 @@ pub struct Launch {
     pub effort: Option<Effort>,
     /// Claude Code only; a Codex thread is named on the pipe.
     pub session: SessionStart,
-    /// Claude Code only: the file of the one MCP server of the tree of this thread (THR-069),
-    /// written by the runner in its private folder. A Codex thread gets its server on
+    /// Claude Code only: the file of the one MCP server of this thread, for its tree (THR-069) or
+    /// for the lead of a workstream (WKS-014), written by the runner in its private folder. A Codex thread gets its server on
     /// `thread/start`.
     pub mcp_config: Option<PathBuf>,
 }
@@ -179,7 +179,7 @@ pub struct Invocation {
 
 impl Launch {
     /// The command line. Claude Code gets only the flags of the closed list of the TH18 record,
-    /// and `--mcp-config` with the file of the tree server of the runner (THR-069); never
+    /// and `--mcp-config` with the file of the one server of the runner (THR-069, WKS-014); never
     /// `--settings`, `--setting-sources`, `--allowedTools`, `--add-dir` or a different MCP flag.
     /// Codex gets `app-server` and nothing else: its mode goes on `thread/start`.
     ///

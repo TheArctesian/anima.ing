@@ -10,7 +10,7 @@ use crate::{
             Error, Level,
             model::{
                 Brief, Course, Decision, Definition, Linked, Merge, Merged, Outline, Piece, Seen,
-                Standing, Workstream,
+                Standing, Summary, Workstream,
             },
         },
     },
@@ -32,6 +32,8 @@ pub(super) struct Head {
     review: bool,
     merges_own_checks: bool,
     reads_everyone: bool,
+    summary: Option<String>,
+    summary_at: Option<DateTime<Utc>>,
     created_at: DateTime<Utc>,
     changed_at: DateTime<Utc>,
 }
@@ -70,6 +72,7 @@ impl Head {
             },
             pieces: parts.pieces,
             decisions: parts.decisions,
+            summary: (self.summary.zip(self.summary_at)).map(|(text, at)| Summary { text, at }),
             created_at: self.created_at,
             changed_at: self.changed_at,
         })
@@ -151,6 +154,7 @@ pub(super) struct PieceRow {
     pull_request: PullRequestRow,
     decision_changed: bool,
     brief_changed: bool,
+    drop_proposed: Option<String>,
     changed_at: DateTime<Utc>,
     waits_for: Vec<WorkstreamPieceId>,
     threads: Vec<uuid::Uuid>,
@@ -175,6 +179,7 @@ impl PieceRow {
             pull_request: self.pull_request.into_linked()?,
             decision_changed: self.decision_changed,
             brief_changed: self.brief_changed,
+            drop_proposed: self.drop_proposed,
             changed_at: self.changed_at,
         })
     }

@@ -4,6 +4,7 @@ mod claim;
 mod control;
 mod files;
 mod launch;
+mod lead;
 mod polling;
 mod profile;
 mod publication;
@@ -34,6 +35,8 @@ pub(super) struct Remote {
     due_claim: Option<Instant>,
     due_poll: Option<Instant>,
     profiles: BTreeMap<Uuid, profile::Profile>,
+    /// The tools of the threads that lead a workstream.
+    pub(super) lead: lead::Lead,
     live: BTreeMap<Uuid, (DispatchRequest, ProcessIdentity)>,
     backed_off: crate::push::pacing::Backoff,
     publications: BTreeMap<Uuid, Instant>,
@@ -61,6 +64,12 @@ pub(super) enum Event {
         connection: u64,
         enrollment: Option<(crate::config::Config, [u8; 32])>,
         result: crate::hub::answer::Answer<Vec<Delivered>>,
+    },
+    /// The copies of the program of a lead said their versions.
+    LeadVersion {
+        connection: u64,
+        request: DispatchRequest,
+        answers: super::silence::Answers,
     },
     Relay {
         connection: u64,

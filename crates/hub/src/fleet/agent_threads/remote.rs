@@ -15,7 +15,9 @@ mod store;
 mod sweep;
 
 pub(in crate::fleet) use admission::{launch_receipt, offered, start, targets, threads_here};
-pub(in crate::fleet) use attempt::{candidate, claim, dispatch, evidence, replace_targets, report};
+pub(in crate::fleet) use attempt::{
+    candidate, claim, dispatch, evidence, launch_of_runner, replace_targets, report,
+};
 pub(in crate::fleet) use audit::Actor;
 pub(in crate::fleet) use commands::{Payload, admit, command_receipt, poll, result, valid_prompt};
 pub(in crate::fleet) use control::{control, upload};
@@ -44,7 +46,7 @@ impl Error {
     }
 }
 
-pub(in crate::fleet::agent_threads) use attempt::published;
+pub(in crate::fleet::agent_threads) use attempt::{may_run, published};
 pub(in crate::fleet) use store::{
     clear_offers, launch_place, launch_thread, local_models, operator, takes_work_now,
 };

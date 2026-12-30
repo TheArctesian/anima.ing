@@ -16,7 +16,7 @@ pub use audit_target::AuditTarget;
 
 use super::actor::{Actor, ActorKind, TokenKind};
 use crate::{
-    ids::{DeviceId, EventId, OperatorId},
+    ids::{BotId, DeviceId, EventId, OperatorId},
     status::Status,
 };
 
@@ -140,7 +140,7 @@ pub(super) struct EventFilter {
 
 /// The operator a recorded action is made for (API-003), and who did it for them (LOG-012).
 /// A request's operator comes only from `access`, which decides `actor` (LOG-014); the hub's
-/// own work uses [`Operator::hub`].
+/// own work uses [`Operator::hub`], and a run of a bot [`Operator::bot`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Operator {
     pub id: OperatorId,
@@ -160,6 +160,16 @@ impl Operator {
             id: OperatorId::from(Uuid::nil()),
             name: Self::HUB_NAME.to_owned(),
             actor: Actor::hub(),
+        }
+    }
+
+    /// The bot that did an action in one of its runs. The entry names it by its ID only.
+    #[must_use]
+    pub fn bot(bot: BotId) -> Self {
+        Self {
+            id: OperatorId::from(Uuid::from(bot)),
+            name: format!("Bot {bot}"),
+            actor: Actor::agent(),
         }
     }
 

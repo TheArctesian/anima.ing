@@ -30,6 +30,7 @@ query WorkstreamGet($id: ID!) {
       issueNumber
       mergedSha
       createdByLead
+      dropProposed
       changedAt
     }
     decisions {
@@ -45,6 +46,8 @@ query WorkstreamGet($id: ID!) {
       askedAt
       decidedAt
     }
+    summary
+    summaryAt
     createdAt
     changedAt
   }

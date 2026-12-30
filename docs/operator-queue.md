@@ -364,7 +364,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) | Proposal | Draft |
 | [proposals/workstreams.md](proposals/workstreams.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (510)
+## 4. Checks that only the operator can do (511)
 
 | Check | What |
 | --- | --- |
@@ -842,6 +842,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-538 | An agent builds, installs and browses in a managed workspace (OS3-R29) |
 | HT-540 | The result of a real run of a bot shows in `anima code bot runs` (TH234) |
 | HT-539 | A piece of a workstream follows a real pull request (WK3) |
+| HT-541 | The lead of a workstream reads it and proposes work from a real computer (WK4) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

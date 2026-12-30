@@ -340,7 +340,7 @@ impl Runner {
     async fn command(&mut self, action: Action) -> Option<u64> {
         if let Action::Stop { thread } = &action {
             if let Ok(thread) = Uuid::parse_str(thread) {
-                self.revoke_tree_mcp(thread);
+                self.revoke_thread_mcp(thread);
             }
             self.link.suppress_git_root(thread);
         }

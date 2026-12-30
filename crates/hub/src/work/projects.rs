@@ -62,10 +62,34 @@ pub fn intake() -> Arc<dyn Intake> {
 /// # Errors
 /// The database error.
 pub(crate) async fn project_of_repository(
-    db: &PgPool,
+    db: impl sqlx::PgExecutor<'_>,
     repository: RepositoryId,
 ) -> Result<Option<ProjectId>, sqlx::Error> {
     store::project_of_repository(db, repository).await
+}
+
+/// A repository with its project, for a caller that lets an agent name one.
+#[derive(Clone, Debug, PartialEq, Eq, sqlx::FromRow)]
+pub(crate) struct ProjectRepository {
+    pub id: RepositoryId,
+    pub project: ProjectId,
+    /// `owner/name`, as GitHub gave it.
+    pub name: String,
+}
+
+/// At most `most` repositories of `projects`: the ones of `first`, then the ones that the source
+/// still lists and that are in use, then the others. It gives each one for which
+/// [`project_of_repository`] gives one of `projects` (the lead of a workstream, WKS-014).
+///
+/// # Errors
+/// The database error.
+pub(crate) async fn repositories_of(
+    db: impl sqlx::PgExecutor<'_>,
+    projects: &[ProjectId],
+    first: &[RepositoryId],
+    most: u32,
+) -> Result<Vec<ProjectRepository>, sqlx::Error> {
+    store::repositories_of(db, projects, first, most).await
 }
 
 /// The project of the repository that a K8 repository name `host/owner/name` names; `None` when

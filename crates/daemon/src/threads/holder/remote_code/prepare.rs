@@ -19,6 +19,9 @@ pub(super) async fn prepare(
     {
         return None;
     }
+    if !server_fits(order, parameters) {
+        return None;
+    }
     let user = user_home(|name| {
         order
             .env
@@ -33,7 +36,7 @@ pub(super) async fn prepare(
         model: None,
         effort: None,
         session: parameters.session_start(order.request.runner)?,
-        mcp_config: None,
+        mcp_config: order.mcp_config.clone(),
     }
     .invocation()
     .ok()?;
@@ -79,3 +82,13 @@ fn available(shared: &Mutex<Shared>, order: &Order) -> bool {
             .threads
             .contains_key(&order.request.runner.to_string())
 }
+
+/// A lead never starts with no tools, and no other thread gets a server. Codex gets its server on
+/// `thread/start`, so its start names none.
+fn server_fits(order: &Order, parameters: &crate::remote_code::wire::LaunchParameters) -> bool {
+    let needs = parameters.tools.is_some() && parameters.program == Program::ClaudeCode;
+    order.mcp_config.is_some() == needs
+}
+
+#[cfg(test)]
+mod tests;

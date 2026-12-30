@@ -3,9 +3,13 @@ mutation WorkstreamPieceAdd($workstream: ID!, $request: ID!, $input: WorkstreamP
   addWorkstreamPiece(workstream: $workstream, request: $request, input: $input) {
     id
     title
+    description
+    finishLine
     state
     wait
     notes
+    serves
+    createdByLead
     waitsFor
     repositoryId
     threadIds

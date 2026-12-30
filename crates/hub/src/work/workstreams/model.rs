@@ -91,8 +91,16 @@ pub struct Workstream {
     pub pieces: Vec<Piece>,
     /// The open questions first, then the newest.
     pub decisions: Vec<Decision>,
+    pub summary: Option<Summary>,
     pub created_at: DateTime<Utc>,
     pub changed_at: DateTime<Utc>,
+}
+
+/// What the lead says of the work: what was finished, what waits and what is next (WKS-014).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Summary {
+    pub text: String,
+    pub at: DateTime<Utc>,
 }
 
 impl Workstream {
@@ -161,6 +169,8 @@ pub struct Piece {
     pub decision_changed: bool,
     /// The person changed the brief after the start of the piece (WKS-032).
     pub brief_changed: bool,
+    /// The lead proposes to drop it, with this reason. Each decision of the person takes it away.
+    pub drop_proposed: Option<String>,
     pub changed_at: DateTime<Utc>,
 }
 
