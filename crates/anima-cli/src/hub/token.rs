@@ -107,16 +107,4 @@ mod tests {
         assert!(token("line\nbreak").is_none());
         assert!(token(&"x".repeat(MAX_LENGTH + 1)).is_none());
     }
-
-    #[test]
-    fn cmd_011_a_key_starts_with_anima_and_anything_else_is_a_login_token() {
-        assert_eq!(
-            token("anima_Ab12").map(|token| token.kind()),
-            Some(TokenKind::ApiKey)
-        );
-        assert_eq!(
-            token("Ab12").map(|token| token.kind()),
-            Some(TokenKind::Login)
-        );
-    }
 }

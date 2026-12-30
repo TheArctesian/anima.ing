@@ -279,19 +279,6 @@ mod tests {
     }
 
     #[test]
-    fn cmd_003_the_token_is_in_the_init_payload() {
-        let token = Token::new(Zeroizing::new("tok-123".to_owned())).expect("token");
-        let Message::Text(text) = init_message(Some(&token), false) else {
-            panic!("a text message");
-        };
-        let value: Value = serde_json::from_str(&text).expect("JSON");
-        assert_eq!(
-            value,
-            json!({ "type": "connection_init", "payload": { "authorization": "Bearer tok-123" } })
-        );
-    }
-
-    #[test]
     fn log_016_an_agent_declares_itself_in_the_init_payload() {
         let token = Token::new(Zeroizing::new("tok-123".to_owned())).expect("token");
         for (token, payload) in [
