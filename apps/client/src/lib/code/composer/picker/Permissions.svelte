@@ -143,7 +143,8 @@
     cursor: not-allowed;
   }
 
-  button:focus-visible {
+  /* Firefox can omit :focus-visible when the chip moves focus here after Enter. */
+  button:focus {
     outline: var(--border-focus) solid var(--focus-ring);
     outline-offset: calc(var(--border-focus) * -1);
   }

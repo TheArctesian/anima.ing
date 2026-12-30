@@ -1,7 +1,28 @@
+import type { Locator } from '@playwright/test';
 import { expect, test } from '../../../test-hub';
 
 // Only SceneEngine implements this specimen's choice. No runner permissions are changed.
 test.use({ signedIn: true, reducedMotion: 'reduce', viewport: { width: 1280, height: 900 } });
+
+async function expectKeyboardRing(row: Locator) {
+  await expect.poll(() => row.evaluate(node => {
+    const probe = document.createElement('span');
+    probe.hidden = true;
+    probe.style.color = 'var(--focus-ring)';
+    probe.style.outline = 'var(--border-focus) solid var(--focus-ring)';
+    node.append(probe);
+    const expected = getComputedStyle(probe);
+    const actual = getComputedStyle(node);
+    const result = {
+      focused: document.activeElement === node,
+      solid: actual.outlineStyle === 'solid',
+      width: parseFloat(actual.outlineWidth) > 0 && actual.outlineWidth === expected.outlineWidth,
+      color: actual.outlineColor === expected.color,
+    };
+    probe.remove();
+    return result;
+  })).toEqual({ focused: true, solid: true, width: true, color: true });
+}
 
 if (process.env['VITE_ANIMA_SPECIMEN'] === '1') {
   for (const theme of ['dark', 'light'] as const) {
@@ -27,11 +48,13 @@ if (process.env['VITE_ANIMA_SPECIMEN'] === '1') {
       await expect(trigger).toHaveAttribute('aria-expanded', 'true');
       await expect(selected).toBeChecked();
       await expect(selected).toBeFocused();
+      await expectKeyboardRing(selected);
       await expect(menu).toBeInViewport({ ratio: 1 });
       await page.screenshot({ path: info.outputPath('permissions.png'), animations: 'disabled', scale: 'css' });
       await page.keyboard.press('ArrowRight');
       await expect(selected).toBeChecked();
       await expect(selected).not.toBeFocused();
+      await expectKeyboardRing(menu.getByRole('radio', { name: 'Auto-accept edits' }));
       await page.keyboard.press('Escape');
       await expect(menu).toBeHidden();
       await expect(trigger).toBeFocused();
@@ -55,6 +78,7 @@ if (process.env['VITE_ANIMA_SPECIMEN'] === '1') {
       await trigger.press('Enter');
       await expect(full).toBeChecked();
       await expect(full).toBeFocused();
+      await expectKeyboardRing(full);
       await page.keyboard.press('Escape');
       await expect(trigger).toBeFocused();
       expect(hub.recording.foreignRequests).toBe(0);
