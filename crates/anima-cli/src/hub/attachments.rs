@@ -47,7 +47,7 @@ impl Hub {
     ) -> Result<reqwest::RequestBuilder, HubError> {
         let mut request = request.timeout(TRANSFER_TIMEOUT);
         if let Some(token) = self.token() {
-            request = request.header(AUTHORIZATION, bearer(token)?);
+            request = request.header(AUTHORIZATION, bearer(&token)?);
         }
         if self.declares_agent() {
             request = request.header(ACTOR_HEADER, AGENT);

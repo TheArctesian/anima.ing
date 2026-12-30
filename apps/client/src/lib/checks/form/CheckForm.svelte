@@ -256,6 +256,12 @@
     gap: var(--space-2);
   }
 
+  @media (max-width: 767.98px) {
+    .actions > :global(button) {
+      min-block-size: var(--target-min-touch);
+    }
+  }
+
   .type {
     margin: 0;
     color: var(--text-secondary);

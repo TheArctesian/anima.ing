@@ -15,10 +15,12 @@
     preference?: MotionPreference;
     level?: 2 | 3 | 4 | 5 | 6;
     icon?: IconName;
+    /** No frame, and only as wide as its label: a quiet action in the foot of a card. */
+    plain?: boolean;
     children: Snippet;
   }
 
-  let { label, open = $bindable(false), preference = motionPreference(), level, icon, children }: Props = $props();
+  let { label, open = $bindable(false), preference = motionPreference(), level, icon, plain = false, children }: Props = $props();
   const id = $props.id();
 
   let root: HTMLElement | undefined = $state();
@@ -28,7 +30,14 @@
   let leaving = $state(false);
 
   $effect(() => {
-    if (open && !present) present = true;
+    // Validation can reopen the mounted region long after the close fade ended.
+    if (open && !present) {
+      present = true;
+      if (region) {
+        region.style.top = '';
+        animate(region, { opacity: 1 }, { type: 'instant' });
+      }
+    }
     if (!open && present && !leaving) present = false;
   });
 
@@ -93,16 +102,11 @@
       await tick();
       flip(moved(first), { spring: 'default', preference });
       if (region) await animate(region, { opacity: 0 }, fade()).finished;
-      // A reopen from outside did not run the open path, so the fade is undone here.
       leaving = false;
       const held = measure(scrollerChildren());
       present = false;
       await tick();
       flip(moved(held), { spring: 'default', preference });
-      if (open && region) {
-        region.style.top = '';
-        animate(region, { opacity: 1 }, { type: 'instant' });
-      }
       return;
     }
     open = true;
@@ -122,6 +126,7 @@
     type="button"
     aria-expanded={open}
     aria-controls={id}
+    class:plain
     onclick={toggle}
     {@attach press(preference)}
   >
@@ -174,6 +179,16 @@
     transition: background-color var(--duration-fast) var(--ease-enter);
   }
 
+  .plain {
+    inline-size: fit-content;
+    gap: var(--space-1);
+    padding-inline: 0;
+    border-color: transparent;
+    background: none;
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+  }
+
   .mark {
     display: inline-flex;
     color: var(--accent);
@@ -190,6 +205,11 @@
 
   button:hover {
     background: var(--surface-hover);
+  }
+
+  button.plain:hover {
+    background: none;
+    color: var(--text);
   }
 
   button:active {

@@ -49,3 +49,28 @@ it('5.7.3 disclosure: opened from outside while it fades out, the content ends v
   expect(region.style.opacity).not.toBe('0');
   expect(region.style.top).toBe('');
 });
+
+it('5.7.3 disclosure: validation reopens the retained fields after the close fade has finished', async () => {
+  const props = $state({ label: 'Advanced', children: content, preference: { reduced: true }, open: true });
+  app = mount(Disclosure, { target: document.body, props });
+  flushSync();
+  const button = document.querySelector('button') as HTMLButtonElement;
+  const region = document.querySelector('.region') as HTMLElement;
+  button.click();
+  await settle();
+  runs.at(-1)?.finish();
+  await settle();
+  expect(region.hidden).toBe(true);
+  const motions = runs.length;
+
+  props.open = true;
+  flushSync();
+
+  expect(button.getAttribute('aria-expanded')).toBe('true');
+  expect(document.getElementById(region.id)).toBe(region);
+  expect(region.hidden).toBe(false);
+  expect(region.inert).toBe(false);
+  expect(region.style.top).toBe('');
+  expect(getComputedStyle(region).opacity).toBe('1');
+  expect(runs).toHaveLength(motions);
+});

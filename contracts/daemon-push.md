@@ -1812,6 +1812,11 @@ The shell installs with that code for the same device. An expired token
 never authenticates a request. The ordinary pre-expiry renewal is unchanged.
 An older hub can refuse recovery without triggering unconditional enrollment.
 
+When the update of the daemon at the start of the application left no daemon
+running (HMD-055), the desktop calls `enrolDaemon` one time for that device. It
+does so only while `Device.daemonVersion` has a value: a revoked daemon has no
+row and no version, so a revoke is never undone by the application.
+
 A signed-in desktop observes the automatic enrollment preference for its
 current hub. Turning it on runs a fresh local check. Turning it off or
 signing out cancels pending retries and prevents later create, code and

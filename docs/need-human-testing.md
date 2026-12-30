@@ -2341,8 +2341,8 @@ On this Mac:
    `ing.anima.daemon.plist`.
 3. Run `ls -l "$HOME/Library/Application Support/anima-daemon/"`. Expected: `link.sock` (its line
    starts with `srw-------`) and `daemon.json`.
-4. Open the device of this Mac, Settings, the panel "Daemon". Expected: "Metrics come from the daemon
-   on ...", with a time of the last report that is less than 2 minutes old.
+4. Open the device of this Mac, Settings, the panel "Daemon". Expected: "Running", and Metrics
+   says "Current".
 5. Quit the application. Wait 5 minutes. Open it again. Expected: the chart of this Mac has no hole
    for those 5 minutes: the link and the daemon ran with the application closed.
 6. Open Agent usage after you used Claude Code or Codex on this Mac. Expected: the page shows counts
@@ -15426,5 +15426,25 @@ What the gates do not cover: a real program that ends with an error, a real noti
 5. Give a bot a schedule of each hour. Stop the hub for three hours and start it again. Expected: one run starts. The Home of the bot shows two
    times as "Missed" under Closed. One notification names the bot and the count.
 6. Look at the bot on the phone. Expected: the same words fit in its row and in its Home.
+
+Result: Open.
+
+## HT-545-repair — A failed update of the daemon repairs itself, and the panel "Daemon" shows it (HMD-055, THR-113)
+
+Status: Open. Branch `fix/daemon-repair-panel`. Use a Mac with a signed Nightly application of this change.
+
+What the gates do not cover: a signed daemon with its item in the real Keychain, the real `launchctl`, and a holder of a real earlier enrolment. The
+tests use stand-in programs.
+
+1. Open the device of this Mac, Settings, the panel "Daemon". Expected: "Running", Metrics "Current", the version of the application, and "Up to date".
+2. Open "Repair or set up by hand" and press "Repair daemon". Expected: "Waiting for the first readings…", then Metrics "Current" within one
+   minute, with no reload of the page.
+3. Press "Repair daemon" again, then start a Code session on this Mac from a different device. Expected: the session starts. The file
+   `~/Library/Application Support/anima-daemon/threads/runner-startup.json` is not there.
+4. Install the next Nightly while the daemon has no usable sign-in: quit the application, run `~/.local/bin/anima-daemon stop`, delete the item
+   `ing.anima.daemon` in Keychain Access, install the newer application and open it. Expected: within two minutes the panel shows "Running" and the new
+   version, and the log of the application has a line "the update left no daemon running, so this computer enrols again".
+5. Revoke the daemon of this Mac from a different computer, then quit and open the application here. Expected: it does not enrol again by itself; the
+   panel offers "Repair daemon".
 
 Result: Open.

@@ -42,18 +42,18 @@ describe('metricsApi', () => {
 
 describe('metricsApi: the daemon', () => {
   it('revokeDaemonToken returns the source and stale flag the hub answers', async () => {
-    const fake = fakeHub({ RevokeDaemonToken: { revokeDaemonToken: { id: 'd1', metricsSource: 'DAEMON', metricsStale: true, daemonVersion: null } } });
+    const fake = fakeHub({ RevokeDaemonToken: { revokeDaemonToken: { id: 'd1', metricsSource: 'DAEMON', metricsStale: true, daemonVersion: null, lastAt: null } } });
     expect(await metricsApi(fake.hub).revokeDaemonToken('d1')).toEqual({
       ok: true,
-      value: { metricsSource: 'DAEMON', metricsStale: true, daemonVersion: null },
+      value: { metricsSource: 'DAEMON', metricsStale: true, daemonVersion: null, lastAt: null },
     });
   });
 
   it('daemonStatus returns the state, or null for an unknown device', async () => {
-    const known = fakeHub({ DaemonStatus: { device: { id: 'd1', metricsSource: 'DAEMON', metricsStale: false, daemonVersion: null } } });
+    const known = fakeHub({ DaemonStatus: { device: { id: 'd1', metricsSource: 'DAEMON', metricsStale: false, daemonVersion: null, lastAt: null } } });
     expect(await metricsApi(known.hub).daemonStatus('d1')).toEqual({
       ok: true,
-      value: { metricsSource: 'DAEMON', metricsStale: false, daemonVersion: null },
+      value: { metricsSource: 'DAEMON', metricsStale: false, daemonVersion: null, lastAt: null },
     });
     expect(await metricsApi(fakeHub({ DaemonStatus: { device: null } }).hub).daemonStatus('x')).toEqual({ ok: true, value: null });
   });
