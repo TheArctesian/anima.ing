@@ -9,6 +9,7 @@ pub(super) fn last_turn(state: &str, outcome: Option<&str>) -> LastTurn {
     LastTurn {
         state: state.to_owned(),
         outcome: outcome.map(str::to_owned),
+        end: None,
         work_after: false,
         child_works: false,
     }

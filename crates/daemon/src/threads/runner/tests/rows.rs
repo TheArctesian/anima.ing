@@ -29,6 +29,7 @@ pub(in crate::threads::runner) fn row(program: Program) -> ThreadRow {
         prompted: None,
         turn_ended: None,
         ended: None,
+        end: None,
         open: Vec::new(),
         queued: Vec::new(),
         queue_paused: false,

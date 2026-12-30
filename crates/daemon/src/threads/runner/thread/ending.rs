@@ -1,0 +1,53 @@
+//! How the program of a thread ended, in one word for the hub (THR-296): the ends that are not an exit
+//! code, and the request of a person that comes before each of them.
+
+use agent_threads::control::{Change, ProgramEnd};
+
+use super::{Step, Thread};
+
+impl Thread {
+    /// The thread was not running when the runner started: its holder ended (THR-049).
+    pub fn lost(&mut self) -> Vec<Step> {
+        self.ended_with(
+            "The holder of the program ended; the thread stopped.".to_owned(),
+            None,
+        )
+    }
+
+    /// The program ended, for a reason that the runner knows better than the exit code.
+    pub fn ended_because(&mut self, why: String) -> Vec<Step> {
+        self.ended_with(why, Some(ProgramEnd::Error))
+    }
+
+    /// The end with the words `why`, and with `end` where nobody asked for it.
+    fn ended_with(&mut self, why: String, end: Option<ProgramEnd>) -> Vec<Step> {
+        let mut steps = self.exited(None, None);
+        self.row.ended = Some(why);
+        self.row.end = self.row.end.or(end);
+        if let Some(Step::Change(Change::State { row, .. })) = steps.last_mut() {
+            row.ended.clone_from(&self.row.ended);
+            row.end = self.row.end;
+        }
+        steps
+    }
+
+    /// Somebody asked the runner to end the program: its end is then no fault of the program.
+    pub const fn end_asked(&mut self) {
+        self.row.end = Some(ProgramEnd::Asked);
+    }
+}
+
+/// How a program with this exit ended. A request to end it comes first: the end of a program that
+/// was asked to end is often a signal.
+pub(super) const fn ended_as(
+    asked: Option<ProgramEnd>,
+    exit: (Option<i32>, Option<i32>),
+) -> Option<ProgramEnd> {
+    match (asked, exit) {
+        (Some(ProgramEnd::Asked), _) => Some(ProgramEnd::Asked),
+        (_, (Some(0), _)) => Some(ProgramEnd::Finished),
+        (_, (Some(_), _)) => Some(ProgramEnd::Error),
+        (_, (None, Some(_))) => Some(ProgramEnd::Killed),
+        (_, (None, None)) => None,
+    }
+}

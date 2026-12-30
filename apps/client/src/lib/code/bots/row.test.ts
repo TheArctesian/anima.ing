@@ -55,3 +55,9 @@ it('THR-291: a bot on any device that no machine can take says so, and its place
   expect(row.attention).toBe(true);
   expect(botRow(aBot({ place: { anyDevice: true, deviceId: null, folder: null } }), FACTS).line).toBe('Next run 09:00 on any device');
 });
+
+it('THR-297: a bot that the hub paused draws the eye, says why and comes before the quiet ones', () => {
+  const paused = aBot({ id: 'p', name: 'zeta', state: 'PAUSED', skippedWhilePaused: 2, pauseCause: 'FAILURES', pauseReason: 'TURN_FAILED' });
+  expect(botRow(paused, FACTS)).toMatchObject({ end: { text: 'Paused' }, line: 'Paused after 5 failures', attention: true, quiet: false });
+  expect(botOrder([aBot({ id: 'a', name: 'alpha' }), paused]).map((bot) => bot.name)).toEqual(['zeta', 'alpha']);
+});

@@ -317,12 +317,14 @@ impl Runner {
             return Err(Refusal::NotRunning);
         }
         thread.stall();
+        thread.end_asked();
         let command = self
             .command(wire::Action::Stop {
                 thread: id.to_string(),
             })
             .await
             .ok_or(Refusal::Holder)?;
+        self.save();
         self.note(Kind::Stop, Some(id), "program stopped");
         self.waits
             .insert(command, self.link.origin(), Waits::Stop { back });

@@ -869,6 +869,12 @@ that skips a sequence is `MALFORMED`. A retry can repeat stored sequences and do
 change their content. After commit, the hub returns the thread `id` and `lastSequence`,
 the highest contiguous stored sequence. An upload does not refresh the device's metrics.
 
+An entry with `"change": "state"` and `"state": "stopped"` can have the member `end` (R-NEW-pauses, THR-296): how the program
+ended, in one fixed word. `finished`: it ended with the code 0. `error`: it ended with a different code, or the daemon ended it
+because it could not work. `killed`: a signal ended it, and nobody asked for the end. `asked`: a person or a command of the hub
+asked for the end. The daemon leaves `end` out when it does not know. It never sends the code, the signal or the text of an
+error. A hub that does not know the member, or the word, ignores it.
+
 ## 5. Renewal (MET-013)
 
 The daemon calls renew with its current token when fewer than 30 days remain, at most once an hour. The body is

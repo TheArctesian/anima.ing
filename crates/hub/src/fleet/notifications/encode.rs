@@ -101,7 +101,10 @@ const fn apprise_type(kind: NotificationKind) -> &'static str {
         | NotificationKind::StillDown
         | NotificationKind::ApplicationFailed => "failure",
         NotificationKind::Up => "success",
-        NotificationKind::CertificateExpiry | NotificationKind::DomainExpiry => "warning",
+        NotificationKind::CertificateExpiry
+        | NotificationKind::DomainExpiry
+        | NotificationKind::BotPaused
+        | NotificationKind::BotMissed => "warning",
         NotificationKind::Test | NotificationKind::Reminder => "info",
     }
 }

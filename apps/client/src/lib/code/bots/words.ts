@@ -4,7 +4,7 @@
  * of GitHub or of a run comes in here except a login, which the caller shows as data (MCP-008).
  */
 import type { Bot } from './api';
-import type { BotEventKind, BotReason, BotState, BotTriggerKind, BotTriggerOutcome, BotWeekday } from '$lib/hub/generated/graphql';
+import type { BotEventKind, BotPauseCause, BotReason, BotRunReason, BotState, BotTriggerKind, BotTriggerOutcome, BotWeekday } from '$lib/hub/generated/graphql';
 
 export const STATE_WORDS: Readonly<Record<BotState, string>> = {
   ACTIVE: 'Active',
@@ -28,6 +28,7 @@ export const OUTCOME_WORDS: Readonly<Record<BotTriggerOutcome, string>> = {
   WAITING: 'Waits',
   SKIPPED: 'Skipped',
   REFUSED: 'Refused',
+  MISSED: 'Missed',
 };
 
 const DAY_WORDS: Readonly<Record<BotWeekday, string>> = {
@@ -88,11 +89,49 @@ const REASONS: Readonly<Record<BotReason, (facts: ReasonFacts) => string>> = {
   REPOSITORY_GONE: () => 'The repository is gone or not connected',
   RUNNER_NOT_READY: ({ place }) => `Waits for the runner of ${place}`,
   EDITED: () => 'Refused: the issue or comment changed after the check',
+  NOT_HANDLED: () => 'Missed: the hub did not start it on time',
 };
 
 /** Why a bot or a trigger waits, was skipped or was refused, or why a bot is broken; the fixed words of each reason. */
 export function reasonWords(reason: BotReason, place: string, until: Date | null, zone: string): string {
   return REASONS[reason]({ place, until, zone });
+}
+
+const PAUSE_WORDS: Readonly<Record<BotPauseCause, string>> = {
+  FAILURES: 'Paused after 5 failures',
+  COMPUTER_OFF: 'Paused: its computer was off for 7 days',
+};
+
+/** Why the hub paused the bot (THR-297, THR-338); null for a pause of the person, and on a hub that does not say it. */
+export function pauseWords(bot: Pick<Bot, 'state' | 'pauseCause'>): string | null {
+  return bot.state === 'PAUSED' && bot.pauseCause ? PAUSE_WORDS[bot.pauseCause] : null;
+}
+
+const FAILURE_WORDS: Readonly<Partial<Record<BotRunReason, string>>> = {
+  STEP_FAILED: 'a step of the run failed',
+  ISOLATION_FAILED: 'the isolation of the run failed',
+  SECRET_FAILED: 'a secret could not be given to it',
+  WORKSPACE_FAILED: 'its workspace could not be made',
+  PROGRAM_MISMATCH: 'the program was not the expected one',
+  TIMED_OUT: 'it took too long',
+  LIMIT_DISK: 'it used too much disk',
+  BUFFER_FULL: 'its output was not taken in time',
+  SIGN_IN_REMOVED: 'the sign-in was removed',
+  TURN_FAILED: 'the last turn failed',
+  START_FAILED: 'the program did not start',
+  PROGRAM_FAILED: 'the program ended with an error',
+  PROGRAM_KILLED: 'something ended the program',
+  NOT_FOLLOWED: 'the hub no longer followed it',
+  RUNNER_LOST: 'the runner no longer had it',
+  ORPHAN: 'the runner lost the hub for too long',
+  UPDATE: 'the runner stopped during it',
+  LAUNCH_UNKNOWN: 'the hub does not know its start',
+  NODE_UNAVAILABLE: 'the machine left the hub',
+};
+
+/** Why the last run failed or was lost, in the words of `anima code bot runs`. */
+export function failureWords(reason: BotRunReason): string {
+  return FAILURE_WORDS[reason] ?? 'a different failure';
 }
 
 /** The short words of each event on its toggle of "Runs when" (THR-293); the long words say what it is. */

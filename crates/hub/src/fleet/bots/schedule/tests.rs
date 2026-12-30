@@ -9,7 +9,7 @@ mod gating;
 
 use super::{
     node::Node,
-    times::{latest_due, next_after, upcoming},
+    times::{came, next_after, upcoming},
 };
 use crate::fleet::bots::model::{Bot, Definition, Place, Program, Schedule, Terms, Weekday, When};
 
@@ -64,6 +64,7 @@ pub(super) fn bot(place: Place, schedule: Schedule) -> Bot {
         },
         askers: Vec::new(),
         paused: false,
+        hub_pause: None,
         skipped_while_paused: 0,
         active_run: None,
         active_device: None,
@@ -182,23 +183,23 @@ fn thr_266_many_missed_times_give_one_time_the_last() {
     let schedule = every(1, "UTC");
     let since = utc("2026-12-08T09:00:00Z");
     assert_eq!(
-        latest_due(&schedule, since, utc("2026-12-08T12:20:00Z")),
+        last_of(&schedule, since, utc("2026-12-08T12:20:00Z")),
         Some(utc("2026-12-08T12:00:00Z")),
         "10:00, 11:00 and 12:00 were missed: one time"
     );
     assert_eq!(
-        latest_due(&schedule, since, utc("2026-12-08T09:59:59Z")),
+        last_of(&schedule, since, utc("2026-12-08T09:59:59Z")),
         None,
         "no time came"
     );
     assert_eq!(
-        latest_due(&schedule, since, utc("2026-12-08T10:00:00Z")),
+        last_of(&schedule, since, utc("2026-12-08T10:00:00Z")),
         Some(utc("2026-12-08T10:00:00Z")),
         "a time comes at its second"
     );
     let month = utc("2026-11-08T09:00:00Z");
     assert_eq!(
-        latest_due(&schedule, month, utc("2026-12-08T12:20:00Z")),
+        last_of(&schedule, month, utc("2026-12-08T12:20:00Z")),
         Some(utc("2026-12-08T12:00:00Z")),
         "a hub that was down for a month"
     );
@@ -207,7 +208,7 @@ fn thr_266_many_missed_times_give_one_time_the_last() {
 #[test]
 fn thr_266_a_weekly_time_missed_for_a_month_is_still_found() {
     let schedule = at("03:30", &[Weekday::Monday], "Europe/Berlin");
-    let due = latest_due(
+    let due = last_of(
         &schedule,
         utc("2026-11-01T00:00:00Z"),
         utc("2026-12-08T12:00:00Z"),
@@ -220,4 +221,13 @@ fn a_time_zone_that_is_not_known_gives_no_time() {
     let schedule = every(1, "Mars/Olympus");
     assert_eq!(next_after(&schedule, utc("2026-12-08T12:00:00Z")), None);
     assert_eq!(upcoming(&schedule, utc("2026-12-08T12:00:00Z"), 5), NONE);
+}
+
+/// The time that gives the one run.
+fn last_of(
+    schedule: &Schedule,
+    since: chrono::DateTime<chrono::Utc>,
+    now: chrono::DateTime<chrono::Utc>,
+) -> Option<chrono::DateTime<chrono::Utc>> {
+    came(schedule, since, now).last().copied()
 }

@@ -134,6 +134,7 @@ words!(
     /// What a trigger did: a wait, a skip or a refusal is not an error (THR-265, THR-266).
     TriggerOutcome as "BotTriggerOutcome" {
         Started = "started", Waiting = "waiting", Skipped = "skipped", Refused = "refused",
+        Missed = "missed",
     }
 );
 
@@ -149,8 +150,24 @@ words!(
         ThreadsOff = "threads_off", HubSignInMissing = "hub_sign_in_missing",
         InstallFailed = "install_failed", RepositoryGone = "repository_gone",
         RunnerNotReady = "runner_not_ready", Edited = "edited",
+        NotHandled = "not_handled",
     }
 );
+
+words!(
+    /// Why the hub paused a bot (THR-297, THR-338). A pause of the person has no cause.
+    PauseCause as "BotPauseCause" {
+        Failures = "failures", ComputerOff = "computer_off",
+    }
+);
+
+/// A pause that the hub made.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct HubPause {
+    pub cause: PauseCause,
+    /// Why the last run failed or was lost, for [`PauseCause::Failures`].
+    pub last: Option<RunReason>,
+}
 
 /// The state of a bot (THR-284).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Enum)]
@@ -219,6 +236,8 @@ pub struct Bot {
     pub definition: Definition,
     pub askers: Vec<Asker>,
     pub paused: bool,
+    /// `None` while the bot is not paused, and for a pause of the person.
+    pub hub_pause: Option<HubPause>,
     pub skipped_while_paused: i32,
     /// The thread of the active run, which the runner sets (TH193).
     pub active_run: Option<Uuid>,
