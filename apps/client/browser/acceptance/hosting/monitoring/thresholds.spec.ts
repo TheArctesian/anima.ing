@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../../../test-hub';
 import { DEVICE_IDS } from '../../screens';
 import { onOperations } from '../../../gallery/steps';
@@ -29,6 +29,14 @@ async function observations(page: Page) {
   return () => reads;
 }
 
+async function tabToDisclosure(page: Page, panel: Locator) {
+  await panel.getByRole('heading').focus();
+  await page.keyboard.press('Tab');
+  const disclosure = panel.getByRole('button', { name: 'Read thresholds' });
+  await expect(disclosure).toBeFocused();
+  await expect(disclosure).toHaveCSS('outline-style', 'solid');
+}
+
 for (const width of [320, 1280]) {
   test('H125: recover unavailable threshold observations and refresh an empty result at ' + String(width) + 'px', async ({ page, watch }) => {
     const phone = width === 320;
@@ -53,13 +61,7 @@ for (const width of [320, 1280]) {
     };
     await expect(panel).toBeVisible();
     expect(reads()).toBe(0);
-    if (!phone) {
-      await panel.getByRole('heading').focus();
-      await page.keyboard.press('Tab');
-      const disclosure = panel.getByRole('button', { name: 'Read thresholds' });
-      await expect(disclosure).toBeFocused();
-      await expect(disclosure).toHaveCSS('outline-style', 'solid');
-    }
+    if (!phone) await tabToDisclosure(page, panel);
     await activate('Read thresholds');
     await expect(panel.getByRole('status')).toHaveText('Threshold observations are unavailable for this device.');
     await capture('retry.png');
