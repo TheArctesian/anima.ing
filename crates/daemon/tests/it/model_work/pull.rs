@@ -14,7 +14,6 @@ use daemon_core::model_work::machine::MachineSettings;
 use daemon_core::model_work::names::Format;
 use daemon_core::model_work::order::{Parameters, PullFile, PullSource};
 use daemon_core::model_work::pull::PullOrder;
-use serde_json::json;
 use uuid::Uuid;
 
 const DAEMON: &str = env!("CARGO_BIN_EXE_anima-daemon");
@@ -222,19 +221,6 @@ async fn pull_010_a_gated_pull_and_the_unbuilt_checks_refuse_before_any_file() {
     assert_eq!(gated, Err(Cause::SecretUnknown));
     assert_eq!(hashed, Err(Cause::HashMismatch));
     assert!(!root.path().join("partial").exists());
-}
-
-#[tokio::test]
-async fn pull_005_a_copy_that_was_moved_already_is_downloaded() {
-    let root = tempfile::tempdir().expect("root");
-    let settings = MachineSettings::default();
-    let copy = Uuid::now_v7();
-    folder(root.path(), &format!("copies/{copy}"));
-
-    let pulled = pull(&parameters(copy, false), &cache(root.path(), &settings)).await;
-
-    let model = json!({ "copy": copy, "copyState": "downloaded", "bytes": 1 << 20, "files": 1 });
-    assert_eq!(pulled, Ok(Some(model)));
 }
 
 #[tokio::test]

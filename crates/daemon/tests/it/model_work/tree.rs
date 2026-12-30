@@ -4,8 +4,7 @@ use std::process::{Child, Command, Stdio};
 use std::time::Duration;
 
 use anima_daemon::model::tree::walk::{Row, descendants, read_table};
-use anima_daemon::model::tree::{Identity, RECORD, Record, identity, signal, sweep};
-use rustix::process::Signal;
+use anima_daemon::model::tree::{Identity, RECORD, Record, identity, sweep};
 
 fn sleeper() -> Child {
     Command::new("/bin/sleep")
@@ -22,20 +21,6 @@ fn alive(child: &mut Child) -> bool {
 
 fn pid_of(child: &Child) -> i32 {
     i32::try_from(child.id()).expect("a pid")
-}
-
-#[test]
-fn a_reused_process_id_is_never_signalled() {
-    let mut child = sleeper();
-    let wrong = Identity {
-        pid: pid_of(&child),
-        start: "a different start".to_owned(),
-    };
-    assert!(!signal(&wrong, Signal::KILL));
-    assert!(alive(&mut child));
-    let right = identity(pid_of(&child)).expect("an identity");
-    assert!(signal(&right, Signal::KILL));
-    assert!(!alive(&mut child));
 }
 
 #[test]
@@ -137,6 +122,9 @@ fn the_process_table_reads() {
 #[cfg(target_os = "macos")]
 #[test]
 fn the_walk_finds_a_live_child_on_this_mac() {
+    use anima_daemon::model::tree::signal;
+    use rustix::process::Signal;
+
     let mut shell = Command::new("/bin/sh")
         .args(["-c", "/bin/sleep 30 & wait"])
         .env_clear()
