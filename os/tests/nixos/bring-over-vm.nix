@@ -49,8 +49,8 @@ in pkgs.testers.runNixOSTest {
         ];
       };
       environment.systemPackages = [
-        pkgs.acl pkgs.btrfs-progs pkgs.e2fsprogs pkgs.iproute2 pkgs.lvm2 pkgs.ntfs3g pkgs.procps
-        pkgs.util-linux pkgs.xfsprogs
+        pkgs.acl pkgs.btrfs-progs pkgs.dosfstools pkgs.e2fsprogs pkgs.exfatprogs pkgs.iproute2
+        pkgs.lvm2 pkgs.ntfs3g pkgs.procps pkgs.util-linux pkgs.xfsprogs
       ];
       # The test makes the drive of the system first.
       systemd.services.anima-folders-broker.wantedBy = lib.mkForce [ ];
@@ -447,18 +447,41 @@ in pkgs.testers.runNixOSTest {
     def bad_xfs():
         bad_block("xfs", "mkfs.xfs -q -f -b size=4096")
 
-    def pulled_out(kind, make, reader, options, unrepaired):
-        # How to make it, what reads it, how it is written, and how it opens without a repair.
-        label = f"Pulled-{kind}"
+    def pull_out(kind, make, reader, options=""):
+        # What the drive holds at this moment is what a person would connect.
+        label = f"OUT-{kind}".upper()
         pulled, path = fresh(label)
         # A mark of the last file system beside the new one would hide both.
         server.succeed(f"wipefs -qa /dev/vdc && {make} {label} /dev/vdc && mount -t {reader} {options} /dev/vdc /mnt")
         server.succeed(f"mkdir /mnt/{kind} && echo first > /mnt/{kind}/first && sync")
         server.succeed(f"echo newest | dd of=/mnt/{kind}/newest conv=fsync")
-        # What the drive holds at this moment is what a person would connect.
         server.succeed("dd if=/dev/vdc of=/persist/pulled bs=1M iflag=direct && umount /mnt")
         server.succeed("dd if=/persist/pulled of=/dev/vdc bs=1M oflag=direct && rm /persist/pulled")
         server.succeed("udevadm trigger --settle /dev/vdc")
+        return label, pulled, path
+
+    def ejected_first(kind, make):
+        label, pulled, path = pull_out(kind, make, kind)
+        image = server.succeed("sha256sum < /dev/vdc")
+        name = start(source(label), {kind: []}, pulled)
+        now = wait(name, "failed")
+        assert now["error"]["code"] == "not_closed_well", now
+        ask("browse", "not_closed_well", source=source(label), path="")
+        server.fail(f"test -e {path}/{kind}")
+        nothing_left(pulled)
+        assert server.succeed("sha256sum < /dev/vdc") == image, "the drive was changed"
+        # The computer that the drive came from brings its log in.
+        server.succeed(f"mount -t {kind} /dev/vdc /mnt && umount /mnt && udevadm trigger --settle /dev/vdc")
+        name = start(source(label), {kind: []}, pulled)
+        now = wait(name, "ready")
+        assert now["check"]["warnings"] == [] and now["check"]["files"] == 2, now
+        ask("approve", job=name)
+        wait(name, "done")
+        server.succeed(f"grep first {path}/{kind}/first && grep newest {path}/{kind}/newest")
+        nothing_left(pulled)
+
+    def warned(kind, reader, unrepaired, drive):
+        label, pulled, path = drive
         image = server.succeed("sha256sum < /dev/vdc")
         name = start(source(label), {kind: []}, pulled)
         now = wait(name, "ready")
@@ -483,22 +506,78 @@ in pkgs.testers.runNixOSTest {
         nothing_left(pulled)
         assert server.succeed("sha256sum < /dev/vdc") == image, "the drive was changed"
 
+    def on_drive(at, count):
+        shown = server.succeed(f"od -An -v -tu1 -j{at} -N{count} /dev/vdc")
+        return bytes(int(byte) for byte in shown.split())
+
+    def mark(at, bit):
+        # Linux takes the mark of these formats away with each sync, so the drive gets it here.
+        byte = on_drive(at, 1)[0] | bit
+        server.succeed(f"printf '\\{byte:03o}' | dd of=/dev/vdc bs=1 seek={at} conv=notrunc,fsync")
+        assert on_drive(at, 1)[0] == byte
+
+    def ntfs_state():
+        # The place of the state in the file $Volume, which is the fourth of 1024 bytes each.
+        first = on_drive(0, 512)
+        at = int.from_bytes(first[48:56], "little") * first[13] * 512 + 3 * 1024
+        file = on_drive(at, 1024)
+        assert file[:4] == b"FILE" and first[64] == 0xF6, file[:64]
+        here = int.from_bytes(file[20:22], "little")
+        while file[here] != 0x70:
+            assert file[here] < 0x70, file
+            here += int.from_bytes(file[here + 4:here + 8], "little")
+        return at + here + int.from_bytes(file[here + 20:here + 22], "little") + 10
+
     @part("a drive with ext4 that was pulled out")
     def pulled_ext4():
-        pulled_out("ext4", "mkfs.ext4 -q -F -L", "ext4", "", "ro,noload")
+        ejected_first("ext4", "mkfs.ext4 -q -F -L")
 
     @part("a drive with XFS that was pulled out")
     def pulled_xfs():
-        pulled_out("xfs", "mkfs.xfs -q -f -L", "xfs", "", "ro,norecovery")
+        ejected_first("xfs", "mkfs.xfs -q -f -L")
 
     @part("a drive with Btrfs that was pulled out")
     def pulled_btrfs():
         # The newest file is then only in the log.
-        pulled_out("btrfs", "mkfs.btrfs -q -f -L", "btrfs", "-o commit=300", "ro,rescue=nologreplay")
+        drive = pull_out("btrfs", "mkfs.btrfs -q -f -L", "btrfs", "-o commit=300")
+        warned("btrfs", "btrfs", "ro,rescue=nologreplay", drive)
 
     @part("a drive with NTFS that was pulled out")
     def pulled_ntfs():
-        pulled_out("ntfs", "mkfs.ntfs -q -F -f -L", "ntfs3", "", "ro")
+        drive = pull_out("ntfs", "mkfs.ntfs -q -F -f -L", "ntfs3")
+        mark(ntfs_state(), 1)
+        warned("ntfs", "ntfs3", "ro", drive)
+
+    @part("a drive with exFAT that was pulled out")
+    def pulled_exfat():
+        drive = pull_out("exfat", "mkfs.exfat -L", "exfat")
+        mark(106, 2)
+        warned("exfat", "exfat", "ro", drive)
+
+    @part("a drive with FAT that was pulled out")
+    def pulled_fat():
+        # Linux keeps the mark of this one as long as the drive is in use.
+        warned("vfat", "vfat", "ro", pull_out("vfat", "mkfs.vfat -I --mbr=n -n", "vfat"))
+
+    @part("drives that were closed well give no warning")
+    def closed_well():
+        kinds = {
+            "ntfs": ("mkfs.ntfs -q -F -f -L", "ntfs3"),
+            "exfat": ("mkfs.exfat -L", "exfat"),
+            "vfat": ("mkfs.vfat -I --mbr=n -n", "vfat"),
+        }
+        target, _ = fresh("Closed")
+        for kind, (make, reader) in kinds.items():
+            label = f"IN-{kind}".upper()
+            server.succeed(f"wipefs -qa /dev/vdc && {make} {label} /dev/vdc && mount -t {reader} /dev/vdc /mnt")
+            server.succeed(f"mkdir /mnt/{kind} && echo first > /mnt/{kind}/first && umount /mnt")
+            server.succeed("udevadm trigger --settle /dev/vdc")
+            name = start(source(label), {kind: []}, target)
+            now = wait(name, "ready")
+            assert now["check"]["warnings"] == [] and now["check"]["files"] == 1, now
+            ask("cancel", job=name)
+            wait(name, "cancelled")
+        nothing_left(target)
 
     @part("pause, go on and cancel")
     def pause_and_cancel():

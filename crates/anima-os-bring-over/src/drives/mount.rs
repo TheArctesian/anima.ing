@@ -2,8 +2,10 @@
 //!
 //! A file system that was not closed well repairs itself when it is opened, also for reading. So
 //! the kernel sees the drive through a loop device that refuses each write. Then ext4, XFS and
-//! Btrfs refuse to open a drive that needs a repair, and only then they get the option that leaves
-//! the repair out: the newest files can be missing, and the person must know it.
+//! Btrfs refuse to open a drive that needs a repair. Without it, ext4 and XFS can show folders that
+//! do not fit together, so their drive must be closed first. Btrfs still has all as it was at one
+//! moment, so it opens without the repair: only the newest files can be missing, and the person must
+//! know it.
 //!
 //! A drive can be open twice, for example for a look into it during a copy. XFS allows that with an
 //! option. Btrfs knows a drive by its identifier and refuses a second device with the same one, so
@@ -22,7 +24,7 @@ use rustix::{
     },
 };
 
-use super::{Drive, device};
+use super::{Drive, device, marks};
 use crate::{Error, Result, host::Attached, server::mount::CLOSED};
 
 type Choice = (&'static str, Option<&'static str>);
@@ -52,15 +54,10 @@ const fn format(
 }
 
 const FORMATS: [Format; 8] = [
-    format("ext2", "ext4", None, Some(("noload", None))),
-    format("ext3", "ext4", None, Some(("noload", None))),
-    format("ext4", "ext4", None, Some(("noload", None))),
-    format(
-        "xfs",
-        "xfs",
-        Some(("nouuid", None)),
-        Some(("norecovery", None)),
-    ),
+    format("ext2", "ext4", None, None),
+    format("ext3", "ext4", None, None),
+    format("ext4", "ext4", None, None),
+    format("xfs", "xfs", Some(("nouuid", None)), None),
     format(
         "btrfs",
         "btrfs",
@@ -69,7 +66,6 @@ const FORMATS: [Format; 8] = [
     ),
     format("vfat", "vfat", Some(("utf8", Some("1"))), None),
     format("exfat", "exfat", Some(("iocharset", Some("utf8"))), None),
-    // It opens an unclean drive for reading and writes nothing; `is_unclean` asks for the mark.
     format("ntfs", "ntfs3", Some(("iocharset", Some("utf8"))), None),
 ];
 
@@ -95,7 +91,7 @@ pub fn open(drive: &Drive) -> Result<Attached> {
         attach(
             format,
             |option| mount(device, format, option),
-            || is_unclean(format, device),
+            |top| marks::is_unclean(format.name, device, top),
         )
     };
     let finish = |attached: Attached| Attached {
@@ -137,11 +133,12 @@ fn losetup(words: &[&str]) -> Result<String> {
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
-/// Open the drive as it is. When the kernel refuses because of the repair, open it without.
+/// Open the drive as it is. When the kernel refuses because of the repair, open it without, or say
+/// that the drive must be closed first.
 fn attach(
     format: &Format,
     mount: impl Fn(Option<Choice>) -> rustix::io::Result<OwnedFd>,
-    is_unclean: impl Fn() -> bool,
+    is_unclean: impl Fn(&OwnedFd) -> bool,
 ) -> Result<Attached> {
     let gone = |errno: Errno| {
         eprintln!("anima-os-bring-over: a drive cannot be opened: {errno}");
@@ -154,34 +151,19 @@ fn attach(
         device: None,
     };
     match mount(None) {
-        Ok(top) => Ok(attached(top, is_unclean())),
-        // ext4 and XFS say that they cannot write. Btrfs gives the error of a bad drive, so only
-        // the second try shows which of the two it was.
+        Ok(top) => {
+            let unclean = is_unclean(&top);
+            Ok(attached(top, unclean))
+        }
+        // Btrfs gives the error of a bad drive, so only the second try shows which of the two it
+        // was.
         Err(errno @ (Errno::ROFS | Errno::IO)) if format.unrepaired.is_some() => {
             let top = mount(format.unrepaired).map_err(|_| gone(errno))?;
             Ok(attached(top, true))
         }
+        Err(Errno::ROFS) => Err(Error::NotClosedWell),
         Err(errno) => Err(gone(errno)),
     }
-}
-
-/// Whether a drive that opened was not closed well. Windows leaves a mark, which only this file of
-/// the kernel shows. Btrfs opens without a word when another use left the repair out. An answer that
-/// cannot be read is a warning too.
-fn is_unclean(format: &Format, device: &str) -> bool {
-    match format.reader {
-        "ntfs3" => {
-            let device = device.trim_start_matches("/dev/");
-            let shown = std::fs::read_to_string(format!("/proc/fs/ntfs3/{device}/volinfo"));
-            shown.map_or(true, |text| says_dirty(&text))
-        }
-        "btrfs" => device::has_btrfs_log(device),
-        _ => false,
-    }
-}
-
-fn says_dirty(text: &str) -> bool {
-    text.lines().any(|line| line.trim() == "dirty")
 }
 
 fn mount(device: &str, format: &Format, unrepaired: Option<Choice>) -> rustix::io::Result<OwnedFd> {
@@ -209,7 +191,7 @@ mod tests {
     }
 
     /// A kernel that gives these errors one after the other, and then opens the drive.
-    fn tried(name: &str, mut errors: Vec<Errno>, dirty: bool) -> (Option<bool>, Vec<bool>) {
+    fn tried(name: &str, mut errors: Vec<Errno>, dirty: bool) -> (Result<bool>, Vec<bool>) {
         errors.reverse();
         let (errors, tries) = (RefCell::new(errors), RefCell::new(Vec::new()));
         let mount = |option: Option<Choice>| {
@@ -217,35 +199,34 @@ mod tests {
             let error = errors.borrow_mut().pop();
             error.map_or_else(|| Ok(std::fs::File::open("/").unwrap().into()), Err)
         };
-        let attached = attach(format(name), mount, || dirty);
-        (attached.ok().map(|found| found.unclean), tries.into_inner())
+        let attached = attach(format(name), mount, |_| dirty);
+        (attached.map(|found| found.unclean), tries.into_inner())
     }
 
     #[test]
-    fn the_repair_is_left_out_only_when_the_drive_needs_one() {
-        assert_eq!(tried("ext4", vec![], false), (Some(false), vec![false]));
-        for (name, errno) in [
-            ("ext4", Errno::ROFS),
-            ("xfs", Errno::ROFS),
-            ("btrfs", Errno::IO),
-        ] {
-            let expected = (Some(true), vec![false, true]);
-            assert_eq!(tried(name, vec![errno], false), expected, "{name}");
+    fn a_drive_that_needs_a_repair_must_be_closed_first() {
+        for name in ["ext3", "ext4", "xfs"] {
+            let refused = (Err(Error::NotClosedWell), vec![false]);
+            assert_eq!(tried(name, vec![Errno::ROFS], false), refused, "{name}");
         }
-        let broken = tried("btrfs", vec![Errno::IO, Errno::IO], false);
-        assert_eq!(broken, (None, vec![false, true]));
-        assert_eq!(
-            tried("ext4", vec![Errno::INVAL], false),
-            (None, vec![false])
-        );
-        assert_eq!(tried("vfat", vec![Errno::IO], false), (None, vec![false]));
-        assert_eq!(tried("ntfs", vec![], true), (Some(true), vec![false]));
     }
 
     #[test]
-    fn a_state_that_cannot_be_read_is_a_warning() {
-        for (name, expected) in [("ntfs", true), ("btrfs", true), ("ext4", false)] {
-            assert_eq!(is_unclean(format(name), "/dev/none"), expected, "{name}");
+    fn only_btrfs_opens_without_its_repair() {
+        let opened = (Ok(true), vec![false, true]);
+        assert_eq!(tried("btrfs", vec![Errno::IO], false), opened);
+        assert_eq!(tried("btrfs", vec![Errno::ROFS], false), opened);
+        let broken = (Err(Error::SourceGone), vec![false, true]);
+        assert_eq!(tried("btrfs", vec![Errno::IO, Errno::IO], false), broken);
+    }
+
+    #[test]
+    fn a_drive_that_opens_says_how_it_was_closed_and_a_bad_one_does_not_open() {
+        for name in ["ext4", "xfs", "ntfs", "vfat"] {
+            assert_eq!(tried(name, vec![], false), (Ok(false), vec![false]));
+            assert_eq!(tried(name, vec![], true), (Ok(true), vec![false]));
+            let bad = (Err(Error::SourceGone), vec![false]);
+            assert_eq!(tried(name, vec![Errno::IO], false), bad);
         }
     }
 
@@ -253,7 +234,7 @@ mod tests {
     fn a_format_says_whether_its_times_are_true_and_xfs_opens_twice() {
         let is_true = |name: &str| {
             let mount = |_| Ok(std::fs::File::open("/").unwrap().into());
-            attach(format(name), mount, || false).unwrap().true_times
+            attach(format(name), mount, |_| false).unwrap().true_times
         };
         assert!(
             ["ext2", "ext3", "ext4", "xfs", "btrfs"]
@@ -262,11 +243,5 @@ mod tests {
         );
         assert!(!["vfat", "exfat", "ntfs"].into_iter().any(is_true));
         assert_eq!(format("xfs").option, Some(("nouuid", None)));
-    }
-
-    #[test]
-    fn the_mark_of_an_unclean_drive_is_read() {
-        assert!(says_dirty("ntfs3.1\n4096\n10\n10\n5\ndirty\nclean\n"));
-        assert!(!says_dirty("ntfs3.1\n4096\n10\n10\n5\nclean\nclean\n"));
     }
 }

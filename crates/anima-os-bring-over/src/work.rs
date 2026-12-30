@@ -131,24 +131,41 @@ impl<'a> Setting<'a> {
         ]
     }
 
-    /// The unit was asked to start and did not begin yet. It is in the memory, because no unit
-    /// starts any more after a power loss.
+    /// The unit was asked to start and did not come yet. It is in the memory, because no unit
+    /// comes any more after a power loss.
     fn launched(&self, job: Uuid) -> PathBuf {
         self.volatile.join(format!("{job}.launched"))
     }
 
-    fn launch(&self, job: Uuid) -> Result<()> {
-        let mark = self.launched(job);
+    fn expect_unit(&self, job: Uuid) {
         // Without the mark, the job only looks interrupted for a moment.
-        let _ = File::create(&mark);
-        self.host.launch(job).inspect_err(|_| {
-            let _ = private::remove(&mark);
+        let _ = File::create(self.launched(job));
+    }
+
+    /// Save `change`, which gives the job work, and start its unit. The mark comes first, so that
+    /// nobody sees the work without a unit.
+    fn launch(&self, job: Uuid, change: impl FnOnce() -> Result<()>) -> Result<()> {
+        self.expect_unit(job);
+        let started = change().and_then(|()| self.host.launch(job));
+        started.inspect_err(|_| {
+            let _ = private::remove(&self.launched(job));
         })
     }
 
+    /// Whether the unit comes in a moment.
     fn is_starting(&self, job: Uuid) -> bool {
         let asked = std::fs::metadata(self.launched(job)).and_then(|mark| mark.modified());
         asked.is_ok_and(|asked| asked.elapsed().is_ok_and(|time| time < START_LIMIT))
+    }
+
+    /// Whether the job has a unit. The unit takes its lock before it removes the mark. A trouble
+    /// here must not call a job interrupted that runs.
+    fn has_unit(&self, job: Uuid) -> bool {
+        self.is_starting(job)
+            || match File::open(self.volatile.join(run_lock(job))) {
+                Ok(lock) => lock.try_lock_shared().is_err(),
+                Err(error) => error.kind() != std::io::ErrorKind::NotFound,
+            }
     }
 
     fn progress(&self, job: Uuid) -> PathBuf {
@@ -157,13 +174,16 @@ impl<'a> Setting<'a> {
 
     /// Only one command changes the list of jobs at a time.
     fn lock(&self) -> Result<File> {
+        let held = self.wait_for_lock("lock")?;
+        held.ok_or(Error::Busy("Another change runs now. Try again soon."))
+    }
+
+    fn wait_for_lock(&self, name: &str) -> Result<Option<File>> {
         let start = Instant::now();
         loop {
-            if let Some(held) = self.try_lock("lock")? {
+            let held = self.try_lock(name)?;
+            if held.is_some() || start.elapsed() > LOCK_LIMIT {
                 return Ok(held);
-            }
-            if start.elapsed() > LOCK_LIMIT {
-                return Err(Error::Busy("Another change runs now. Try again soon."));
             }
             std::thread::sleep(Duration::from_millis(20));
         }
@@ -180,6 +200,11 @@ impl<'a> Setting<'a> {
             Err(std::fs::TryLockError::Error(error)) => Err(Error::at_records(error)),
         }
     }
+}
+
+/// Held for as long as the unit of the job works.
+fn run_lock(job: Uuid) -> String {
+    format!("{job}.run")
 }
 
 fn name(word: &str) -> Result<Name> {

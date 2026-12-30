@@ -59,7 +59,8 @@ in {
   systemd.services."anima-bring-over@" = lib.recursiveUpdate
     (unit { description = "Copy of folders from a drive or an old server"; command = "run %i"; }) {
       # The program ends well when a copy waits, ends or is interrupted. It fails only when it was
-      # killed or could not write its records.
+      # killed or could not use its records. The pause is shorter than START_LIMIT of the program, so
+      # that a copy which only waits for its next try is not shown as interrupted.
       unitConfig = { StartLimitIntervalSec = "1h"; StartLimitBurst = 20; };
       serviceConfig = { Type = "exec"; Restart = "on-failure"; RestartSec = 30; };
     };
