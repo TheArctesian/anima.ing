@@ -15,6 +15,7 @@ use super::codex::Codex;
 
 mod asks;
 mod commands;
+mod ending;
 mod events;
 mod kept;
 mod queue;
@@ -253,6 +254,9 @@ impl Thread {
     pub fn interrupt(&mut self) -> Vec<Step> {
         self.stall();
         let mut steps = self.turn_stop();
+        if steps.contains(&Step::EndProgram) {
+            self.end_asked();
+        }
         steps.extend(self.close_all("the turn was stopped"));
         steps.extend(self.state_change());
         steps
@@ -297,6 +301,7 @@ impl Thread {
             _ => why,
         };
         self.row.ended = Some(why);
+        self.row.end = ending::ended_as(self.row.end, (code, signal));
         self.row.state = RunState::Stopped;
         self.recover_prepared_queue();
         self.row.open.clear();
@@ -304,21 +309,6 @@ impl Thread {
             state: RunState::Stopped,
             row: Box::new(self.row.clone()),
         }));
-        steps
-    }
-
-    /// The thread was not running when the runner started: its holder ended (THR-049).
-    pub fn lost(&mut self) -> Vec<Step> {
-        self.ended_because("The holder of the program ended; the thread stopped.".to_owned())
-    }
-
-    /// The program ended, for a reason that the runner knows better than the exit code.
-    pub fn ended_because(&mut self, why: String) -> Vec<Step> {
-        let mut steps = self.exited(None, None);
-        self.row.ended = Some(why);
-        if let Some(Step::Change(Change::State { row, .. })) = steps.last_mut() {
-            row.ended.clone_from(&self.row.ended);
-        }
         steps
     }
 

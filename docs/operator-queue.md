@@ -39,7 +39,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.13 | A hash chain for the audit log | Operator: HT-023 on the real hub. Agent: nothing |
 | 4.14 | Mobile clients and site operations | Operator: the check in WorkOS that the Apple method is on for the production client (R-702, OD-M10 (a)); HT-055 (the account sign-in on a phone, task M3-4), HT-025 (the join through the link) HT-053 (the iOS archive with a signature) and HT-054 (the sign-in inside the iPhone application, with one address to add in WorkOS) in need-human-testing.md. OD-M9 and OD-M10 of mobile-plan.md Section 3 are decided (R-726: the link now, the gateway later as a second path; R-702: Apple on the account page; R-701: "Delete account" in Settings opens the delete page of the site, task M3-11). Agent: check claims and the owning rows in mobile-plan.md before taking work. M5-1 is In progress: it is built in `dev`, and its device acceptance is open. The claim of M5-7 (2026-11-18, branch `mobile/fdroid-plan`) is stale: the branch has 8 commits that are not in `dev` and no commit after 2026-11-18. The operator decides if the claim stays. M2-8 and the current Code fixes remain with the existing integration owner until their dev merge. M1-3 retains procedure/compile-gate acceptance; an unclaimed In progress row is not free work. Site operations wait for rows 4.4 to 4.8. The mobile launch also needs Code under row 4.24 (R-429). |
 
-## 2. Open decisions (270)
+## 2. Open decisions (268)
 
 | Decision | Question | Recommendation or state | Document |
 | --- | --- | --- | --- |
@@ -178,7 +178,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-THR126 | Should STO-001 name the shared project folder of AXT-054 as a bounded exception, limited by the size of a hosted folder that AXT-054 leaves to the hosted offeri… | Open. Recommendation: yes. STO-001 (R-675) keeps bulk data off the hub's disk; AXT-055 (R-714) needs a live directory on the hub's disk because the hub syncs a… | [proposals/agent-threads.md](proposals/agent-threads.md) |
 | OD-THR127 | Should the last sentence of THR-023 ("Under OD-THR4 option B the hub asks the daemon ... and does not keep them") be marked as not in force, since R-292 decided… | Open. Recommendation: yes, as an editorial fix. It changes no behaviour: THR-012 as changed already governs. | [proposals/agent-threads.md](proposals/agent-threads.md) |
 | OD-THR160 | Is the wall of the daemon around a run on the one-click hub (TH220, R-782) enough, or does the run need an account of its own? | Open. The operator decides. Until then, TH220 is built as A and K12 Section 14 says that it is not a boundary. Both options need administrator rights on Ubuntu… | [proposals/agent-threads.md](proposals/agent-threads.md) |
-| OD-THR163 | After how many failures in a row does the hub pause a bot (THR-297)? | Open | [proposals/agent-threads.md](proposals/agent-threads.md) |
 | OD-THR164 | When does the loop of a pull request run by itself (THR-306 to THR-310)? | Open | [proposals/agent-threads.md](proposals/agent-threads.md) |
 | OD-THR165 | What occurs when a commit seems to have a secret (THR-314)? | Open | [proposals/agent-threads.md](proposals/agent-threads.md) |
 | OD-THR166 | Which agent does a review (THR-328)? | Open | [proposals/agent-threads.md](proposals/agent-threads.md) |
@@ -258,7 +257,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-SHA8 | Part 2: may a relay on the computer change the requests of a subscription sign-in (the terms of the provider) | Open. | [proposals/shortened-answers.md](proposals/shortened-answers.md) |
 | OD-SHA5 | The number of rows kept: fixed (15, plus each row of SHA-001), or Headroom's adaptive number | Open. | [proposals/shortened-answers.md](proposals/shortened-answers.md) |
 | OD-AOS15 | The Apple Silicon and Snapdragon previews (AOS-052, AOS-053), four questions. (1) Kernels and firmware in a signed image. (2) Update selection and fallback with… | Open, in part answered (R-777, operator, 2026-12-09): the operator has an M3 Mac and an M5 Mac and does not test on them, and has no Snapdragon laptop. The oper… | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) |
-| OD-AOS24 | May /persist change from full Btrfs quotas to simple quotas? The limit of a folder (OS3-R33) then also counts nested subvolumes, and many restore points cost le… | Open. A (recommended): yes, as a task of its own with a VM test on an existing installation. B: keep full quotas; an application can pass the limit of its folde… | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) |
 | OD-TMP1 | For which agents is this? | Open | [proposals/temporary-permission.md](proposals/temporary-permission.md) |
 | OD-TMP2 | What is the longest time? | Open | [proposals/temporary-permission.md](proposals/temporary-permission.md) |
 | OD-TMP3 | Can a grant permit a command in a shell? | Open | [proposals/temporary-permission.md](proposals/temporary-permission.md) |
@@ -365,7 +363,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/undo-and-rehearsal.md](proposals/undo-and-rehearsal.md) | Proposal | Draft |
 | [proposals/workstreams.md](proposals/workstreams.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (515)
+## 4. Checks that only the operator can do (517)
 
 | Check | What |
 | --- | --- |
@@ -842,11 +840,13 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-535 | The terms of an agent are confirmed before its first thread (THR-233 to THR-235) |
 | HT-538 | An agent builds, installs and browses in a managed workspace (OS3-R29) |
 | HT-542 | Drive health on real drives (OS3-R32) |
+| HT-547 | Folders and Bring over on an installed Anima OS (OS3-R36, OS3-R37) |
 | HT-544 | Home and Drives on an installed Anima OS (OS3-R35) |
 | HT-543 | "Check this machine" on an installed Anima OS (OS3-R30) |
 | HT-540 | The result of a real run of a bot shows in `anima code bot runs` (TH234) |
 | HT-539 | A piece of a workstream follows a real pull request (WK3) |
 | HT-541 | The lead of a workstream reads it and proposes work from a real computer (WK4) |
+| HT-546 | A bot that keeps failing pauses, and a hub that was off tells what it missed (TH235) |
 | HT-545-repair | A failed update of the daemon repairs itself, and the panel "Daemon" shows it (HMD-055, THR-113) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |

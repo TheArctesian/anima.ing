@@ -170,6 +170,7 @@
       "credentials",
       "devices",
       "events",
+      "notifications",
       "projects",
       "sources"
     ],

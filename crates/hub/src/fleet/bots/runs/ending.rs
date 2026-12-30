@@ -30,8 +30,9 @@ pub fn reason(facts: Facts<'_>) -> RunReason {
         Facts::RunnerRefused(cause) => refused_by_runner(cause),
         Facts::RunnerEnded { outcome, cause } => ended_by_runner(outcome, cause),
         Facts::NodeEnded { state, cause, turn } => {
-            let ended_by_command = cause == Some("thread_ended");
+            let ended_by_command = cause == Some("thread_ended") || asked_at_the_node(turn);
             turn.and_then(|turn| last_turn(turn, ended_by_command))
+                .or_else(|| turn.and_then(|turn| ended_program(turn, ended_by_command)))
                 .unwrap_or_else(|| ended_launch(state, cause, turn.is_some()))
         }
     }
@@ -95,6 +96,23 @@ fn last_turn(turn: &LastTurn, ended_by_command: bool) -> Option<RunReason> {
         "interrupted" => RunReason::Interrupted,
         _ => RunReason::UnknownOutcome,
     })
+}
+
+/// Whether the node says that somebody asked for the end of the program.
+fn asked_at_the_node(turn: Option<&LastTurn>) -> bool {
+    turn.is_some_and(|turn| turn.end.as_deref() == Some("asked"))
+}
+
+/// What the end of the program shows when its last turn did not end (K9 Section 4.2). A command to end
+/// it comes first, however the program then ended. A program that ended with no error, and one of an
+/// older daemon, which names no end, show nothing.
+fn ended_program(turn: &LastTurn, ended_by_command: bool) -> Option<RunReason> {
+    match turn.end.as_deref()? {
+        _ if ended_by_command => Some(RunReason::ThreadEnded),
+        "error" => Some(RunReason::ProgramFailed),
+        "killed" => Some(RunReason::ProgramKilled),
+        _ => None,
+    }
 }
 
 /// What the receipt shows when no last turn does. A retired receipt keeps its cause.

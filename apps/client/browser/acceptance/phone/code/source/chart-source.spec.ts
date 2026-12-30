@@ -17,8 +17,9 @@ const valid = JSON.stringify({
 const broken = '{"title":"Incomplete chart","fallback":"<button>Send results</button>","series":[';
 const text = [valid, broken].map(source => ['```anima-chart-v1', source, '```'].join('\n')).join('\n\n');
 
-async function checkColours(block: Locator) {
-  const samples = await sampleInk(block.locator('.syntax > span'));
+async function checkColours(block: Locator, source: string) {
+  const samples = await sampleInk(block.locator('.syntax:has(> span)'), 'tokens');
+  expect(samples.map(sample => sample.text).join('')).toBe(source);
   expect(new Set(samples.map(sample => sample.foreground.hex)).size).toBeGreaterThan(1);
   for (const { foreground, background, opacity } of samples) {
     expect(opacity).toBe(1);
@@ -56,8 +57,8 @@ for (const [userAgent, width, theme] of [[ANDROID, 320, 'dark'], [IPHONE, 390, '
       await expect(first).toHaveAccessibleDescription('Block 1, anima-chart-v1');
       await expect(second).toHaveAccessibleDescription('Block 2, anima-chart-v1');
       await expect(blocks.locator('.syntax')).toHaveCount(2);
-      await checkColours(first);
-      await checkColours(second);
+      await checkColours(first, valid);
+      await checkColours(second, broken);
       expect(await blocks.allTextContents()).toEqual([valid, broken]);
       await expect(messages.locator('button, a, figure, table, summary')).toHaveCount(0);
       const draft = page.getByRole('textbox', { name: 'Follow-up' });

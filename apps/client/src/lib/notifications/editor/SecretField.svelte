@@ -10,15 +10,21 @@
     /** `hidden` masks the text (passwords, tokens, keys); `lines` is one value per line (Apprise URLs). */
     shape?: 'line' | 'hidden' | 'lines';
     stored?: boolean;
+    targetChanged?: boolean;
     /** Offered for a stored optional secret: checked sends `""`, which removes it (K1). */
     clear?: boolean;
     removable?: boolean;
     hint?: string;
   }
 
-  let { label, value = $bindable(), problem, shape = 'line', stored = false, clear = $bindable(false), removable = false, hint }: Props = $props();
+  let { label, value = $bindable(), problem, shape = 'line', stored = false, targetChanged = false, clear = $bindable(false), removable = false, hint }: Props = $props();
 
-  const shownHint = $derived(stored ? `Stored. Empty keeps it.${hint === undefined ? '' : ` ${hint}`}` : hint);
+  const shownHint = $derived.by(() => {
+    if (!stored) return hint;
+    if (clear) return undefined;
+    if (targetChanged) return problem ? undefined : 'The stored password cannot be reused for this target.';
+    return `Stored. Empty keeps it.${hint === undefined ? '' : ` ${hint}`}`;
+  });
 
   /** A secret leaves the DOM as the field starts to leave, not after the fade (F-8). */
   function drop(node: HTMLInputElement | HTMLTextAreaElement): { duration: number } {

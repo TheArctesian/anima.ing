@@ -50,6 +50,7 @@ pub use self::forge::{Forge, Live, Posted, PushToken, Repository, Unreached, Wan
 use super::{
     Error,
     model::{Bot, Place, Program, Reason, RunReason, TriggerOutcome},
+    pauses,
     runner::channel::Link,
     schedule::{Nodes, WAIT_MOST},
     store::{self, active_run, runs as stored},
@@ -62,7 +63,7 @@ use crate::{
         credentials::Vault,
         events::{Bus, Operator, Trail, TrailEntry},
     },
-    ids::DeviceId,
+    ids::{BotId, DeviceId},
 };
 
 /// How often the hub looks for a trigger that can become a run.
@@ -242,8 +243,7 @@ impl Starter {
         match bot.active_device {
             Some(device) => node::settle(self, bot, (run, device), now).await,
             None if !self.follows(run) => {
-                let pool = &self.running.pool;
-                active_run::release(pool, (bot.id, run), RunReason::NotFollowed, now).await
+                end(&self.running, (bot.id, run), RunReason::NotFollowed, now).await
             }
             None => Ok(false),
         }
@@ -264,6 +264,20 @@ impl Starter {
         tx.commit().await?;
         Ok(references.len())
     }
+}
+
+/// Ends the active run `run` of a bot with `reason` in a transaction of its own ([`pauses::end_run`]).
+/// Returns whether this call ended it.
+async fn end(
+    running: &Running,
+    run: (BotId, Uuid),
+    reason: RunReason,
+    now: DateTime<Utc>,
+) -> Result<bool, Error> {
+    let mut tx = running.pool.begin().await?;
+    let released = pauses::end_run(&mut tx, &running.bus, (run, reason), now).await?;
+    tx.commit().await?;
+    Ok(released)
 }
 
 /// Writes one audit entry of the hub in the transaction of its change.

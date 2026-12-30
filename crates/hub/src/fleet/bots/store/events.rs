@@ -209,10 +209,11 @@ pub(in crate::fleet::bots) async fn forget(
         .bind(keys)
         .execute(&mut *tx)
         .await?;
-    let triggers = sqlx::query("DELETE FROM bots.triggers WHERE outcome = 'refused' AND at < $1")
-        .bind(refused)
-        .execute(&mut *tx)
-        .await?;
+    let triggers =
+        sqlx::query("DELETE FROM bots.triggers WHERE outcome IN ('refused', 'missed') AND at < $1")
+            .bind(refused)
+            .execute(&mut *tx)
+            .await?;
     tx.commit().await?;
     Ok(events.rows_affected() + triggers.rows_affected())
 }

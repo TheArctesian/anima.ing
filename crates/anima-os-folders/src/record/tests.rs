@@ -12,6 +12,7 @@ fn folder(name: &str) -> Folder {
         shares_bytes: false,
         access: Vec::new(),
         points: Vec::new(),
+        request_id: None,
     }
 }
 
@@ -95,4 +96,13 @@ fn a_record_from_before_the_temporary_points_is_read() {
     std::fs::write(&path, text).unwrap();
     let record = Record::load(&path).unwrap();
     assert_eq!(record.folders[0].kept_points().count(), 2);
+}
+
+#[test]
+fn the_folder_after_the_last_one_is_too_many() {
+    let mut record = Record::default();
+    for number in 0..100 {
+        record.add(folder(&format!("F{number}"))).unwrap();
+    }
+    assert_eq!(record.add(folder("G")).unwrap_err().code(), "too_many");
 }

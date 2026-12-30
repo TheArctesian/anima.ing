@@ -10,14 +10,16 @@ window.AnimaPages = {
     }
 
     function restoreFocus(content, previous) {
-      const attributes = ['id', 'name', 'data-action', 'data-page', 'data-container', 'data-attempt', 'data-app'];
+      const attributes = ['id', 'name', 'data-action', 'data-page', 'data-container', 'data-attempt', 'data-app', 'data-key'];
       const identity = attributes.flatMap(attribute => previous.hasAttribute(attribute)
         ? [`[${attribute}="${CSS.escape(previous.getAttribute(attribute))}"]`] : []).join('');
       if (!identity && !previous.matches('h1,summary')) return;
       // Several links can open one page: the same place in the list is the same link.
       const selector = previous.localName + identity;
       const matches = content.querySelectorAll(selector);
-      const target = matches[place(selector, previous)] ?? matches[0];
+      // A button that changed its action, as Pause does, is still the button of the same thing.
+      const target = matches[place(selector, previous)] ?? matches[0]
+        ?? (previous.dataset.key === undefined ? null : content.querySelector(`button[data-key="${CSS.escape(previous.dataset.key)}"]`) ?? content.querySelector('h1'));
       target?.focus({preventScroll: true});
     }
 

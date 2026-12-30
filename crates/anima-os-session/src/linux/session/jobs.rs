@@ -1,13 +1,18 @@
 //! One list of the long work on this machine: the records of every owner and the system update.
 pub(super) mod backups;
+pub(super) mod bring_over;
 
 use super::home::{
     readings::percent,
     shape::{Job, JobState, Jobs, MOST_JOBS, Scope},
     updates,
 };
-use crate::linux::{Error, Result};
+use crate::linux::{
+    Error, Result,
+    bring_over::{INSTALLED, status as bring_status},
+};
 use anima_os_jobs::{Folders, Name, Row, Source, State, Unit, Unreadable};
+use bring_over::BroughtOver;
 use serde::Serialize;
 use serde_json::Value;
 use std::{fs, io, path::Path, time::Duration};
@@ -15,6 +20,7 @@ use std::{fs, io, path::Path, time::Duration};
 const RECORDS: &str = "/persist/anima-jobs";
 const VOLATILE: &str = "/run/anima-jobs";
 const LIMIT: Duration = Duration::from_secs(6);
+const BRING_SECONDS: u64 = 5;
 
 #[derive(Serialize)]
 struct List {
@@ -29,8 +35,8 @@ pub(super) async fn read(args: &Value) -> Result<Value> {
     if !args.as_object().is_some_and(serde_json::Map::is_empty) {
         return Err(Error::Refused("Invalid job list request."));
     }
-    let (rows, status) = tokio::join!(records(), updates::status());
-    let (jobs, unreadable) = list(rows?, status.ok().as_ref());
+    let (rows, status, brought) = tokio::join!(records(), updates::status(), brought_over());
+    let (jobs, unreadable) = list(rows?, status.ok().as_ref(), &brought);
     Ok(serde_json::to_value(List {
         schema: 1,
         jobs,
@@ -40,6 +46,11 @@ pub(super) async fn read(args: &Value) -> Result<Value> {
 
 pub(super) async fn records() -> Result<Vec<Row>> {
     rows_of(sources).await
+}
+
+/// The bring-over work, or that it could not be read, within a limit of its own.
+pub(super) async fn brought_over() -> BroughtOver {
+    BroughtOver::of(bring_status(&INSTALLED, BRING_SECONDS).await)
 }
 
 /// The records of the owners that `find` names. It gets the folder of all records.
@@ -77,12 +88,19 @@ fn sources(records: &Path) -> io::Result<Vec<Source>> {
 }
 
 /// `update` is the answer of the updater, or `None` when it could not be read.
-pub(super) fn list(rows: Vec<Row>, update: Option<&Value>) -> (Jobs, Vec<Unreadable>) {
+pub(super) fn list(
+    rows: Vec<Row>,
+    update: Option<&Value>,
+    brought: &BroughtOver,
+) -> (Jobs, Vec<Unreadable>) {
     let mut jobs: Vec<_> = update.and_then(updates::job).into_iter().collect();
+    jobs.extend_from_slice(brought.jobs());
     let mut unreadable = Vec::new();
-    for row in rows {
+    for row in rows.into_iter().filter(|row| !brought.stands_for(row)) {
         match row {
-            Row::Job(job) if job.active => jobs.extend(shown(&job)),
+            Row::Job(job) if job.active => {
+                jobs.extend(shown(&job).map(|row| bring_over::unnamed(&job, row)));
+            }
             Row::Job(_) => {}
             Row::Unreadable(row) => unreadable.push(row),
         }
@@ -96,7 +114,7 @@ pub(super) fn list(rows: Vec<Row>, update: Option<&Value>) -> (Jobs, Vec<Unreada
     attention.truncate(MOST_JOBS);
     active.truncate(MOST_JOBS - attention.len());
     let more = total - active.len() - attention.len();
-    let complete = update.is_some() && unreadable.is_empty();
+    let complete = update.is_some() && brought.whole() && unreadable.is_empty();
     (
         Jobs {
             active,

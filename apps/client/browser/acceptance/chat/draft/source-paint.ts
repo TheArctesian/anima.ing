@@ -18,24 +18,29 @@ export function holdReply(text: string): void {
   });
 }
 
-export async function sampleInk(nodes: Locator) {
+export async function sampleInk(nodes: Locator, scope: 'lines' | 'tokens' = 'lines') {
   // Firefox can crash on evaluateAll inside an open disclosure. Resolve each line separately.
-  const lines = await nodes.all();
-  const layers = await Promise.all(lines.map(node => node.evaluate(line => {
-    const backgrounds: string[] = [];
-    let opacity = 1;
-    for (let element: Element | null = line; element; element = element.parentElement) {
-      const style = getComputedStyle(element);
-      opacity *= Number(style.opacity);
-      backgrounds.unshift(style.backgroundColor);
-    }
-    const style = getComputedStyle(line);
-    return {
-      kind: ['file', 'hunk', 'removed', 'added'].find(kind => line.classList.contains(kind)),
-      text: line.textContent, ink: style.color, tint: style.backgroundColor, opacity, backgrounds,
-      palette: document.documentElement.dataset['palette'], theme: document.documentElement.dataset['theme'],
-    };
-  })));
+  // A phone transcript can remount while the grammar loads. Resolve the syntax wrapper
+  // and read every token in one browser task instead of enumerating transient spans.
+  const lines = scope === 'tokens' ? [nodes] : await nodes.all();
+  const batches = await Promise.all(lines.map(node => node.evaluate((root, mode) => {
+    const elements = mode === 'tokens' ? Array.from(root.querySelectorAll(':scope > span')) : [root];
+    return elements.map(line => {
+      const backgrounds: string[] = [];
+      let opacity = 1;
+      for (let element: Element | null = line; element; element = element.parentElement) {
+        const style = getComputedStyle(element);
+        opacity *= Number(style.opacity);
+        backgrounds.unshift(style.backgroundColor);
+      }
+      const style = getComputedStyle(line);
+      return {
+        kind: ['file', 'hunk', 'removed', 'added'].find(kind => line.classList.contains(kind)),
+        text: line.textContent, ink: style.color, tint: style.backgroundColor, opacity, backgrounds,
+        palette: document.documentElement.dataset['palette'], theme: document.documentElement.dataset['theme'],
+      };
+    });
+  }, scope)));
   return nodes.page().evaluate(rows => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 1;
@@ -62,5 +67,5 @@ export async function sampleInk(nodes: Locator) {
       paint.fillRect(0, 0, 1, 1);
       return { ...sample, background, foreground: pixel() };
     });
-  }, layers);
+  }, batches.flat());
 }

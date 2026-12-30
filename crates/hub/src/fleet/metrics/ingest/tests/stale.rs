@@ -6,7 +6,10 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 
 use super::{STORED_KEYLESS, database_now, enrolled_pve, push, pve};
-use crate::fleet::{events::Bus, metrics::ingest::stale::mark_stale};
+use crate::fleet::{
+    events::Bus,
+    metrics::{ingest::stale::mark_stale, stale_since},
+};
 
 fn batch(at: DateTime<Utc>, kind: &str) -> Value {
     let at = at.duration_trunc(TimeDelta::seconds(10)).unwrap();
@@ -110,6 +113,7 @@ async fn r_098_a_a_refused_batch_keeps_the_timer_and_an_unknown_kind_resets_it(p
         1,
         "refusals do not count"
     );
+    assert_eq!(stale_since(&pool, pve()).await.unwrap(), Some(stale_at));
 
     let unknown_at = stale_at + TimeDelta::seconds(10);
     let unknown = batch(unknown_at, "fan_rpm");
@@ -118,6 +122,7 @@ async fn r_098_a_a_refused_batch_keeps_the_timer_and_an_unknown_kind_resets_it(p
         STORED_KEYLESS
     );
     assert_eq!(events(&pool).await, [STALE, FRESH]);
+    assert_eq!(stale_since(&pool, pve()).await.unwrap(), None);
     let samples: i64 = sqlx::query_scalar("SELECT count(*) FROM metrics.samples")
         .fetch_one(&pool)
         .await

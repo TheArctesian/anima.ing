@@ -42,7 +42,7 @@ pub(in crate::fleet::agent_threads) async fn last_turn(
                 AND child.runner_id = substring(answer.content #>> '{event,output}'
                     FROM '"thread":"([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})"')::uuid
         )
-        SELECT s.state, ended.outcome,
+        SELECT s.state, ended.outcome, program.ended AS "end",
                EXISTS (SELECT 1 FROM agent_threads.entries later
                    WHERE later.thread_id = s.id AND later.sequence > ended.sequence
                      AND (later.content ->> 'change' = 'prompt'
@@ -55,6 +55,12 @@ pub(in crate::fleet::agent_threads) async fn last_turn(
             WHERE e.thread_id = s.id AND e.content #>> '{event,kind}' = 'turn_ended'
             ORDER BY e.sequence DESC LIMIT 1
         ) ended ON true
+        LEFT JOIN LATERAL (
+            SELECT CASE WHEN e.content ->> 'state' = 'stopped' THEN e.content ->> 'end' END AS ended
+            FROM agent_threads.entries e
+            WHERE e.thread_id = s.id AND e.content ->> 'change' = 'state' AND s.state = 'stopped'
+            ORDER BY e.sequence DESC LIMIT 1
+        ) program ON true
         WHERE s.id = $1 AND s.device_id = $2"#,
     )
     .bind(id)
