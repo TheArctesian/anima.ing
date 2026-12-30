@@ -21,7 +21,7 @@ use crate::threads::thread_mcp::{self, Broker};
 
 pub(super) const ADAPTER: &str = "/opt/anima/anima-daemon";
 /// How long the hub client waits here.
-pub(super) const LIMIT: Duration = Duration::from_millis(400);
+const LIMIT: Duration = Duration::from_secs(1);
 
 pub(super) enum Reply {
     Json(u16, String),
@@ -162,10 +162,17 @@ impl Bench {
                 done = &mut work => return done,
                 request = self.lead.broker.as_mut().unwrap().next() => request.unwrap(),
             };
-            let delivery = Delivery::at(&self.home, self.config.clone(), &self.url, LIMIT);
-            self.lead.relay(request, std::future::ready(Some(delivery)));
+            let (home, config, url) = (self.home.clone(), self.config.clone(), self.url.clone());
+            self.lead.relay(request, delivery(home, config, url));
         }
     }
+}
+
+/// The way to the hub of the test, built away from the loop when the call has its turn, as the runner
+/// does: a Mac needs half a second for it, and a loop that waits so long lets a sent call run out.
+pub(super) async fn delivery(home: Home, config: Config, url: String) -> Option<Delivery> {
+    let built = tokio::task::spawn_blocking(move || Delivery::at(&home, config, &url, LIMIT));
+    Some(built.await.unwrap())
 }
 
 pub(super) fn credential_of(servers: &serde_json::Map<String, Value>) -> PathBuf {

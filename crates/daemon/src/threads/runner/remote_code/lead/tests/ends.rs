@@ -9,7 +9,6 @@ use super::bench::Hub;
 use super::runner::{Kit, kit};
 use super::*;
 use crate::config::{Config, origin::Origin};
-use crate::remote_code::delivery::Delivery;
 use crate::threads::runner::thread::Thread;
 use crate::threads::wire::{Event, Exit, VERSION};
 
@@ -65,8 +64,8 @@ impl Running {
                 replies = &mut asked => return replies[0].clone(),
                 request = lead.broker.as_mut().expect("a broker").next() => request.expect("a call"),
             };
-            let delivery = Delivery::at(&self.kit.home, config.clone(), &self.url, bench::LIMIT);
-            lead.relay(request, std::future::ready(Some(delivery)));
+            let (home, url) = (self.kit.home.clone(), self.url.clone());
+            lead.relay(request, bench::delivery(home, config.clone(), url));
         }
     }
 
