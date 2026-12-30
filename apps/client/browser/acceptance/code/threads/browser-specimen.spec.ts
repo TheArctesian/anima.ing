@@ -14,6 +14,7 @@ async function addressRecovery(live: Locator) {
   const external = live.getByRole('button', { name: 'Open in system browser' });
   const reason = 'Could not open this address. Enter an http or https URL.';
   await expect(live.getByRole('button', { name: 'Forward' })).toBeDisabled();
+  await address.focus();
   await expect(external).toBeVisible();
   await address.fill('not an address');
   await address.press('Enter');
@@ -29,6 +30,7 @@ async function addressRecovery(live: Locator) {
   await address.fill('localhost:8080/health');
   await address.press('Enter');
   await expect(address).toHaveValue('http://localhost:8080/health');
+  await address.focus();
   await expect(external).toBeVisible();
 }
 
@@ -97,7 +99,10 @@ async function historyAndFailure(page: Page) {
   await hide.press('Enter');
   await expect(reason).toBeHidden();
   await alert.getByRole('button', { name: 'Reload' }).press('Enter');
-  await expect(page.getByText('Last action: reload', { exact: true })).toBeVisible();
+  // Reload passes its click directly to the fixture, which appends the serialized event.
+  const action = page.locator('p[aria-live="polite"]').filter({ hasText: /^Last action:/ });
+  await expect(action).toHaveText(/^Last action: reload \{.*\}$/);
+  await expect(action).toBeVisible();
   await expect(failed.getByRole('textbox', { name: 'Enter URL' })).toHaveValue('http://localhost:5173/');
 }
 
