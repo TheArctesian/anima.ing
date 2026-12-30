@@ -46,3 +46,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `0decf726ebffb5338583aedc170e7f68e909d255` (2026-12-29, HMD-046). Compared the voice controls by source after integration. Focus handling on overview readings and the Work heading does not alter the voice request controls.
 
 - Compared: `e6909f8b76c88acd41fe215ec051cf38c9806918` (2026-12-30, OS3-R30, AOS-048), by source, after a merge of `dev`. The layout files that changed after the line above are those of the card "Machine check", compared in its own line above. `dev` changed the wrapping, the note and the focus of the readings inside the Metrics card; the two cards share no file, and neither changes the other. No new picture was made.
+
+- Compared: `c295b77a43282e1439153eedaab99415a6f2e88c` (2026-12-30). The phone study places voice controls on a device page. The reviewed phone sequence shows the Checks tab, a database read error and recovered heartbeat history. Retry and Close appear above the bottom navigation. No voice panel, pairing prompt or microphone indicator appears in these captures, so voice interaction remains outside this comparison.

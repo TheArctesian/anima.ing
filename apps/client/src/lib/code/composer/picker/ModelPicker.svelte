@@ -113,7 +113,7 @@
   }
 
   /* A pick keeps the popup open and moves focus to the levels of the picked model (03 A.2.5, docked). */
-  async function pick(picked: Model): Promise<void> {
+  async function pick(picked: Model, keyboard = false): Promise<void> {
     if (!picked.can.can) return;
     if (chatOnly) {
       close();
@@ -129,12 +129,12 @@
     if (modelKey(picked) !== chosen) onChange(pickModel(value, picked));
     said = `Model: ${picked.label}`;
     await tick();
-    column?.focus();
+    column?.focus(keyboard);
   }
 
-  function activate(row: Row | undefined): void {
+  function activate(row: Row | undefined, keyboard = false): void {
     if (row === undefined) return;
-    if (row.kind === 'model') void pick(row.model);
+    if (row.kind === 'model') void pick(row.model, keyboard);
     else expanded = row.expanded ? expanded.filter((one) => one !== row.provider) : [...expanded, row.provider];
   }
 
@@ -144,14 +144,21 @@
     if (intent.to === 'type') return;
     event.preventDefault();
     if (intent.to === 'move') wanted = nextRow(intent.key, lit, rows);
-    else if (intent.to === 'activate') activate(highlighted);
+    else if (intent.to === 'activate') activate(highlighted, true);
     else if (intent.to === 'rail') rail?.focus();
     else focusOptions(highlighted);
   }
 
+  function retryModels(): void {
+    // Retry disappears during loading. Move focus before asking so a late response cannot steal it.
+    list?.focus();
+    onAsk?.();
+  }
+
   function focusOptions(row: Row | undefined): void {
-    if (!chatOnly && row?.kind === 'model' && row.key !== chosen && row.model.can.can) void pick(row.model);
-    else (actions ?? column)?.focus();
+    if (!chatOnly && row?.kind === 'model' && row.key !== chosen && row.model.can.can) void pick(row.model, true);
+    else if (actions) actions.focus();
+    else column?.focus(true);
   }
 
   function onPopupKey(event: KeyboardEvent): void {
@@ -168,7 +175,7 @@
     else if (intent.to === 'tab') {
       query = '';
       toTab(nextTab(catalogue, tab, intent.direction));
-    } else activate(rows.find((row) => row.key === jumpKeys(rows)[intent.index]));
+    } else activate(rows.find((row) => row.key === jumpKeys(rows)[intent.index]), true);
   }
 
   // A pointer press or a Tab out of the picker dismisses it. Keep it open across internal focus changes.
@@ -256,7 +263,7 @@
         {/if}
       </div>
       <!-- Why the list is short, on a line of its own under the list with the whole reason, never inside a row. -->
-      {#if notice !== undefined}<ModelsNotice {notice} onRetry={onAsk} />{/if}
+      {#if notice !== undefined}<ModelsNotice {notice} onRetry={onAsk && retryModels} />{/if}
       {#if !chatOnly && !local && tab !== 'local'}
         <PickerFooter {model} modes={catalogue.modes} {value} {onChange} />
       {/if}

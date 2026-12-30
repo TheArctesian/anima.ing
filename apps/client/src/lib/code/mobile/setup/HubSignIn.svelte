@@ -113,6 +113,7 @@
   strong { font-weight: var(--weight-medium); flex-shrink: 0; }
   .body { display: grid; gap: var(--space-2); padding-block: var(--space-2) var(--space-3); }
   .actions { display: flex; justify-content: space-between; }
+  .actions button { min-inline-size: var(--target-min-touch); justify-content: center; }
   .source { border-block-start: var(--border-thin) solid var(--border-subtle); }
   p { color: var(--text-secondary); line-height: var(--leading-normal); }
   code { overflow-wrap: anywhere; }
