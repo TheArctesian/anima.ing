@@ -10,12 +10,12 @@
   let focusedRetry: HTMLButtonElement | undefined;
   let busy = $state(false);
 
-  let warning: HTMLParagraphElement;
+  let warning = $state<HTMLParagraphElement>();
   // Keep the qualification visible with Retry, without moving keyboard focus.
   function revealRetry(button: HTMLButtonElement) {
     const frame = requestAnimationFrame(() => {
       const bar = document.getElementById('main-nav')?.getBoundingClientRect();
-      if (!bar?.height || bar.top <= 0) return;
+      if (!warning || !bar?.height || bar.top <= 0) return;
       const box = button.getBoundingClientRect();
       if (box.top >= bar.top || box.bottom <= 0 || box.height > bar.top) return;
       // WebKit can leave the last line behind the fixed bar with nearest alignment.
