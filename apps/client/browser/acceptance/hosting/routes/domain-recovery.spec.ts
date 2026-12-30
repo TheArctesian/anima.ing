@@ -47,8 +47,22 @@ async function reveal(target: Locator, name?: string) {
   if (name) await target.page().screenshot({ path: test.info().outputPath(name + '.png'), scale: 'css', animations: 'disabled' });
 }
 
-async function activate(target: Locator, phone: boolean, capture?: string) {
-  await reveal(target, capture);
+async function checkForm(page: Page, action: string) {
+  const form = page.locator('form').filter({ has: page.getByRole('button', { name: action, exact: true }) });
+  await expect(form).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const fits = await form.evaluate(node => {
+    const parent = node.parentElement?.getBoundingClientRect();
+    const { left, right } = node.getBoundingClientRect();
+    return parent !== undefined && left >= parent.left - 1 && right <= parent.right + 1
+      && left >= 0 && right <= innerWidth && node.scrollWidth <= node.clientWidth + 1;
+  });
+  expect(fits).toBe(true);
+  return form;
+}
+
+async function activate(target: Locator, phone: boolean) {
+  await reveal(target);
   if (phone) await target.tap();
   else await target.press('Enter');
 }
@@ -59,9 +73,12 @@ async function inspectRoute(page: Page, phone: boolean) {
   await expect(row.getByText('No certificate yet', { exact: true })).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   await reveal(row, 'lost-route');
-  await activate(page.getByRole('button', { name: 'Add a route', exact: true }), phone, 'route-toolbar');
+  await activate(page.getByRole('button', { name: 'Add a route', exact: true }), phone);
   await expect(page.getByRole('group', { name: 'Route settings' })).toBeVisible();
-  await page.getByLabel('Name', { exact: true }).fill('draft.example.test');
+  const name = page.getByLabel('Name', { exact: true });
+  await name.fill('draft.example.test');
+  await expect(name).toHaveValue('draft.example.test');
+  await reveal(name, 'route-draft');
   await activate(page.getByRole('button', { name: 'Cancel', exact: true }), phone);
   await expect(row).toBeVisible();
   await expect(page.getByRole('group', { name: 'Route settings' })).toHaveCount(0);
@@ -91,12 +108,14 @@ for (const [width, theme] of [[390, 'dark'], [1280, 'light']] as const) {
         await expect(refresh).toBeFocused();
         await expect(refresh).toHaveCSS('outline-style', 'solid');
       }
+      await checkForm(page, 'Prepare manual connection');
       await reveal(zones, 'zones-failure');
       await activate(refresh, phone);
       await expect(link).toHaveAttribute('href', reviewPath);
       await expect(zones.getByRole('alert')).toHaveCount(0);
       await expect(zones.getByText('Waiting for DNS proof')).toBeVisible();
       if (!phone) await expect(refresh).toBeFocused();
+      await checkForm(page, 'Prepare manual connection');
       await reveal(zones, 'zones-recovered');
       await activate(link, phone);
       const review = page.getByRole('region', { name: 'Domain connection review' });
@@ -110,6 +129,23 @@ for (const [width, theme] of [[390, 'dark'], [1280, 'light']] as const) {
       for (const operation of ['AddApplicationRoute', 'PrepareHostingDomain', 'SelectHostingDomainZone']) {
         expect(hub.recording.where({ operation })).toHaveLength(0);
       }
+      expect(watch.pageErrors).toEqual([]);
+    });
+
+    test('fit the exact proposed DNS zone before confirmation', async ({ page, hub, watch }) => {
+      await onOperations(page, ['HostingDomainStatus'], request => request.fulfill({ json: { data: { hostingDomainStatus: {
+        id, zone: null, proposedZone: zone, state: 'PENDING_REVIEW', reviewPath, selectedAt: null,
+        expiresAt: '2030-05-05T12:30:00Z', lastVerifiedAt: null, account: null, capabilities: [],
+        credentialExpiresAt: null, reconnectReason: null,
+      } } } }));
+      await page.addInitScript(value => localStorage.setItem('anima.theme', value), theme);
+      await page.goto(reviewPath);
+      const field = page.getByRole('textbox', { name: 'DNS zone', exact: true });
+      await expect(field).toHaveValue(zone);
+      await expect(field).toHaveAttribute('readonly', '');
+      const form = await checkForm(page, 'Confirm manual zone');
+      await reveal(form, 'zone-confirmation');
+      expect(hub.recording.where({ operation: 'SelectHostingDomainZone' })).toHaveLength(0);
       expect(watch.pageErrors).toEqual([]);
     });
   });
