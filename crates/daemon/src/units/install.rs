@@ -262,6 +262,13 @@ mod tests {
             token_found(Ok(None), now),
             Err(InstallError::NotReady(ready::NotReady::NotEnrolled))
         ));
+        assert!(
+            matches!(
+                token_found(Ok(Some(now)), now),
+                Err(InstallError::NotReady(ready::NotReady::Expired))
+            ),
+            "a token that expires now is expired"
+        );
         assert!(matches!(
             token_found(Err(TokenStoreError::Corrupt), now),
             Err(InstallError::Token(TokenStoreError::Corrupt))
