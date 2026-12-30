@@ -292,6 +292,16 @@ code { font-family: var(--font-mono); font-size: .92em; }
 .beats i { flex: 1; background: var(--status-up); border-radius: 1px; opacity: .85; }
 .beats i.d { background: var(--status-degraded); opacity: 1; } .beats i.x { background: var(--status-down); opacity: 1; }
 .beatcap { display: flex; justify-content: space-between; margin-top: 10px; color: var(--text-tertiary); font-size: 12px; }
+#device-web-settings .dtabs::after { content: none; }
+#device-web-settings .in { padding-inline: 4px; }
+#device-web-settings .in span { padding-inline: 8px; }
+#device-web-settings .in span:last-child { margin-inline-start: auto; }
+#device-web-settings .field { font-size: 14px; }
+#device-web-settings .web-row { display: grid; gap: 12px; margin-top: 12px; padding: 12px; border: 1px solid var(--border-strong); border-radius: 4px; min-inline-size: 0; grid-template-columns: minmax(0, 1fr); }
+#device-web-settings .web-actions { display: flex; gap: 8px; }
+#device-web-settings .web-row :is(.field, .box, .val) { min-inline-size: 0; }
+#device-web-settings .web-row .val { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#device-web-settings .btn { inline-size: auto; min-block-size: 44px; font-size: 14px; padding-inline: 12px; }
 .dtabs { position: relative; margin: 10px -20px 0; border-bottom: 1px solid var(--border-subtle); }
 .dtabs .in { display: flex; gap: 4px; padding-inline: 8px; overflow: hidden; white-space: nowrap; }
 .dtabs span { display: grid; place-items: center; block-size: 44px; padding: 0 12px; color: var(--text-secondary); font-size: 14px; flex: none; }
@@ -669,6 +679,24 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
         <div class="connect"><button class="btn pri"><svg class="i"><use href="#i-term"/></svg>SSH</button><button class="btn"><svg class="i"><use href="#i-screen"/></svg>VNC</button></div>
       </div></div>
         <figcaption><b>5 · Device page</b><span class="tag">dark, iOS</span><p>Ready connections stay in the dock. Setup is an inline action under the tabs. The name wraps to two lines, at 20 px. Tabs scroll and Metrics leads the Overview. The first way in is filled; the others in the dock are outlined (operator, 2026-12-04).</p></figcaption></figure>
+
+      <figure class="shot" id="device-web-settings"><div class="phone gd android" style="inline-size:340px"><div class="screen" data-tabs="devices" style="inline-size:320px;block-size:740px"><div class="body tabsroom">
+        <div class="dtabs"><div class="in"><span>Overview</span><span>Checks</span><span class="on">Settings</span><span>More ⌄</span></div></div>
+        <h4 class="device-section">Web interfaces</h4>
+        <div class="field">
+          <span class="cap">Suggested from HTTP checks</span>
+          <b>Panel</b>
+          <span class="mono">https://panel.example</span>
+          <div class="web-actions"><span class="btn">Add</span><span class="btn">Dismiss</span></div>
+        </div>
+        <div class="web-row">
+          <div class="field"><span>Label</span><div class="box">Dashboard</div></div>
+          <div class="field"><span>URL</span><div class="box"><span class="val">http://mac-mini.annex.example:3000/status</span></div></div>
+          <div class="field"><span>Open in</span><div class="box">Anima.ing tab</div></div>
+          <div class="web-actions"><span class="btn pri" style="opacity:.5">Save</span><span class="btn danger">Delete</span></div>
+        </div>
+      </div></div></div>
+        <figcaption><b>5 · Web interfaces</b><span class="tag">dark, 320 px</span><p>Keep Settings clear of More. Show the suggested URL below its name, with both actions on the next line. Delete opens a solid confirmation with the full URL. Keyboard focus starts on Cancel and returns to Delete when cancelled.</p></figcaption></figure>
 
       <figure class="shot"><div class="phone gd ios"><div class="screen" data-tabs="settings" data-page="logs"><div class="body tabsroom">
         <div class="logs-top"><div class="chips"><span class="on">All</span><span><i class="dot down"></i>Errors</span><span><i class="dot degraded"></i>Warnings</span><span>Info</span><span>Audit</span></div><button class="iconbtn fill" aria-label="Search logs"><svg class="i"><use href="#i-search"/></svg></button></div>

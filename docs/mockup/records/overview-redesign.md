@@ -83,3 +83,7 @@
 - Compared: `c295b77a43282e1439153eedaab99415a6f2e88c` (2026-12-30). The phone Checks tab retains the redesign’s Devices link, Connect SSH and Ways in controls and More menu. At 390 px the address and Sessions label fit. At 320 px the address is shortened and the tab scroll arrow partly covers Sessions, both also visible before the correction. The study selects Overview. These captures do not exercise its health summary or trends.
 
 - Compared: `cfee0b9affb38ac3d32b67de2e69f425816b5b2e` (2026-12-30), by source after integrating daemon repair. Neither the independent Checks layout nor the installed daemon card changes the Overview structure. The previously observed Sessions overlap at 320px remains open.
+
+- Compared: `0d1719beb26b9d6ed8c4a371bf8842fc94248c58` (2026-12-30, WEB-001). The redesign selects Overview and puts secondary destinations under More on small screens. The phone captures at `3715459b4b` select Settings. At 320 px dark the shorter tab padding leaves all three labels and More legible. At 390 px light the split connection control reads Connect VNC and Ways in. This merge keeps the same tab styles. The Settings captures do not verify the earlier Sessions overflow on Checks, the Overview readings or physical devices.
+
+- Compared: `8e451a570289320886961fc4ccf71b3b18d04440` (2026-12-30), by source following integration. Overview retains its small-screen More destination. The Settings form source matches the prior phone comparison and the daemon settings source matches the integrated daemon review.

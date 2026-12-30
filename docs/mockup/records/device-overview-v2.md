@@ -87,3 +87,7 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `c295b77a43282e1439153eedaab99415a6f2e88c` (2026-12-30). Frame 6 shows Checks at 1000 px. In the 320 px dark and 390 px light captures, Add check stays quiet and Pause, Edit and Delete remain evenly spaced icons. The phone moves type, status and response below the name and actions. Neither sample check has an Expires column. Frame 6 does not draw expanded heartbeat history.
 
 - Compared: `cfee0b9affb38ac3d32b67de2e69f425816b5b2e` (2026-12-30), by source after integrating daemon repair. Frame 6 retains the quiet Add check button and icon actions. Narrow history wraps explanations below readings. Expanded history and daemon settings have no corresponding frame.
+
+- Compared: `0d1719beb26b9d6ed8c4a371bf8842fc94248c58` (2026-12-30). Frame 4 illustrates the scroll arrow for an overflowing strip of device tabs. In invalid-host.png at 320 px dark and 390 px light the phone shows Overview, Checks, Settings and More. The active Settings underline and all three labels clear the chevron in Chromium, Firefox and WebKit. The narrower padding applies at up to 22 rem. The 800 px loading view was compared by source only.
+
+- Compared: `8e451a570289320886961fc4ccf71b3b18d04440` (2026-12-30), by source following integration. Frame 4 treats overflow with a tab scroll arrow. The web form and installed daemon tiles remain separate within Settings. Neither changes tab selection.
