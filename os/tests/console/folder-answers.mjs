@@ -94,6 +94,7 @@ async function checkNothingLeft(tools) {
   }
   await show(tools, 'one item gone');
   await assert(`${buttons} === 'Copy the rest,Cancel' && ${card}.includes('gone1It is not there any more.') && ${card}.includes('fewer files')`, 'With one of two folders the rest can come');
+  await assert(`[...document.querySelectorAll('[data-bring-changed] tbody tr')].some(row => row.cells[0].textContent === 'Size' && row.cells[1].textContent === '2 bytes' && row.cells[2].textContent === '1 byte')`, 'The comparison shows plural bytes before and a single byte now');
   await tools.shot('bring-part-missing', 'main [data-bring-job]');
   await show(tools, 'placed');
   await assert(`${buttons} === 'Copy the rest,Cancel'`, 'A taken name can be made free, so that copy can go on');
