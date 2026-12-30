@@ -50,4 +50,12 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `e6909f8b76c88acd41fe215ec051cf38c9806918` (2026-12-30, OS3-R30, AOS-048), by source, after a merge of `dev`. The layout files that changed after the line above are those of the card "Machine check", compared in its own line above. `dev` changed the wrapping, the note and the focus of the readings inside the Metrics card; the two cards share no file, and neither changes the other. No new picture was made.
 
+- Compared: `c295b77a43282e1439153eedaab99415a6f2e88c` (2026-12-30). The study shows the Agents section of a device and its tool actions. The 320 px dark and 390 px light phone captures show the Checks tab of gpu-box. Opening Container ollama, retrying its history and reading the results stay within Checks. The captures give no evidence for tool switches, grants or agent panes.
+
+- Compared: `0d1719beb26b9d6ed8c4a371bf8842fc94248c58` (2026-12-30, WEB-001). The device study shows Agents and the Hermes grant screen on mac-mini. The shared phone tab strip now uses less padding up to 22 rem. In the mac-mini Web Settings captures at `3715459b4b`, Overview, Checks, the selected Settings tab and More fit at 320 px dark and 390 px light. The tab styles match this merge. These frames do not show an agent grant or tool action.
+
+- Compared: `286dc126d5af8b9ec7e18d13946b540875818e95` (2026-12-30). WebKit domain-expiry.spec.ts at 320 px dark and 390 px light. The shared device route opens Add check over the Checks tab. The solid dialog keeps the list underneath from showing through the fields. Agent grants are outside this comparison.
+
+- Compared: `4bcaaa787b78c80797dde26a3b7dadc79192e78e` (2026-12-30). WebKit, cloud-draft.spec.ts. The device list remains behind the opaque Add device and cloud dialogs. At both phone widths the install code and command stay masked until requested. Grant and agent screens are outside this comparison.
+
 - Compared: `212d3f36a4ddacc1cbe684597544368b7425b1c7` (2026-12-30, HM-T70), by source, after a second merge of `dev`. The layout files that differ from `dev` are those of this branch, compared in its own line above. The changes of `dev` have their own lines.

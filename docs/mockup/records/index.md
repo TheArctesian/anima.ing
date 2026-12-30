@@ -56,4 +56,12 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `e6909f8b76c88acd41fe215ec051cf38c9806918` (2026-12-30, OS3-R30, AOS-048), by source, after a merge of `dev`. The layout files that changed after the line above are those of the card "Machine check", compared in its own line above. `dev` changed the wrapping, the note and the focus of the readings inside the Metrics card; the two cards share no file, and neither changes the other. No new picture was made.
 
+- Compared: `c295b77a43282e1439153eedaab99415a6f2e88c` (2026-12-30). The superseded Checks study places a response chart below 100 heartbeats and lists recent failures and slow responses. The phone shows 50 heartbeats, a response chart and a scrolling list including successful readings. In the recovered panel the latest 24 ms is fully readable at both widths. The missed response has a dash and Timed out on its own line. The earlier WebKit panel lost the reason at both widths and clipped milliseconds at 320 px.
+
+- Compared: `0d1719beb26b9d6ed8c4a371bf8842fc94248c58` (2026-12-30). The Web interfaces editor offers HTTP check suggestions beside Add web interface and removes a draft row with a trash icon. On the phone the Panel label, URL and Add and Dismiss actions occupy three lines. The saved Dashboard has its own Delete button. The confirmation wraps the complete address, including the path beyond the visible end of the URL input. Cancel leaves Dashboard in place. The desktop editor and completed deletion were outside this comparison.
+
+- Compared: `286dc126d5af8b9ec7e18d13946b540875818e95` (2026-12-30). WebKit domain-expiry.spec.ts at 320 px dark and 390 px light. The device check editor reports an invalid domain next to its field. An invalid hidden interval now reopens Advanced settings visibly. Cancel discards the draft and leaves the device intact.
+
+- Compared: `4bcaaa787b78c80797dde26a3b7dadc79192e78e` (2026-12-30). WebKit, cloud-draft.spec.ts. From Add device, Server in your own cloud opens an opaque form. The 40 GB disk capacity fits in both phone profiles. Back leaves the order without placing it.
+
 - Compared: `212d3f36a4ddacc1cbe684597544368b7425b1c7` (2026-12-30, HM-T70), by source, after a second merge of `dev`. The layout files that differ from `dev` are those of this branch, compared in its own line above. The changes of `dev` have their own lines.

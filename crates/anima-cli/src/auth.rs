@@ -16,7 +16,7 @@ pub mod token_store;
 use serde::Serialize;
 
 use crate::failure::Failure;
-use crate::hub::{Code, HubError, Origin, Token, TokenKind};
+use crate::hub::{Code, HubError, Origin, TokenKind};
 use crate::invocation::{Invocation, TokenSource};
 use crate::output::{Cell, Phrase, Table};
 use crate::prompt::{Answer, Choice, Prompter};
@@ -271,7 +271,7 @@ async fn status(invocation: &Invocation) -> Result<(), Failure> {
     let status = Status {
         hub: hub.origin().as_text(),
         operator: answer.me,
-        token_kind: hub.token().map_or(TokenKind::Login, Token::kind),
+        token_kind: hub.token().map_or(TokenKind::Login, |token| token.kind()),
         token_source: source,
     };
     invocation.output.data(&status, |status| {

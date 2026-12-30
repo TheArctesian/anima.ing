@@ -104,6 +104,7 @@
   h3 { font-size: var(--text-md); }
   p, span { font-size: var(--text-sm); }
   form {
+    box-sizing: border-box;
     padding: var(--space-5);
     border: var(--border-thin) solid var(--border-subtle);
     border-radius: var(--radius-lg);

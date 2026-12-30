@@ -12,6 +12,8 @@ use std::{
     time::{Duration, Instant},
 };
 
+use daemon_core::install_fault::InstallFault;
+
 /// The user session bus that `systemctl --user` needs.
 #[cfg(unix)]
 const PASSED_ON: [&str; 2] = ["XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS"];
@@ -52,6 +54,8 @@ pub enum RunError {
     Input,
     #[error("the daemon exited with a failure")]
     Failed,
+    #[error("the daemon was not installed: {0}")]
+    NotInstalled(InstallFault),
     #[error("the daemon ran past its deadline")]
     TimedOut,
     #[error("the app stopped the daemon as it exited")]
@@ -132,7 +136,10 @@ fn finish(daemon_run: &Run<'_>, capture: bool) -> Result<Child, RunError> {
     loop {
         match child.try_wait() {
             Ok(Some(status)) if status.success() => return Ok(child),
-            Ok(Some(_)) => return Err(RunError::Failed),
+            Ok(Some(status)) => {
+                let fault = status.code().and_then(InstallFault::of_status);
+                return Err(fault.map_or(RunError::Failed, RunError::NotInstalled));
+            }
             Ok(None) if daemon_run.stop.load(Ordering::Acquire) => {
                 reap(child);
                 return Err(RunError::Stopped);

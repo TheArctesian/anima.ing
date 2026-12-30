@@ -10,6 +10,7 @@
 | Needs of the row | H79 inventory (the ordinary summary of `ab5099b7b`: no mounts), H88 preview (`anima applications remove-plan`: volume ownership `UNKNOWN`), the machine owner. The machine owner has not read this record. That read is a need of the follow-up tasks T1, T2, T3, T5 and T6 (Section 10). |
 | Scope | R-906 and R-907: review and disposable tests. No Docker, no live operation, no contract change, no migration. |
 | Language | ASD-STE100 Simplified Technical English (STE) |
+| Tests removed | 2026-12-30, by decision of the operator, before the real checks land: the tests of `attaching.rs` with the check P1, `h182_a_purge_refuses_a_volume_set_that_changed_after_the_preview_and_changes_nothing` and `h182_a_shared_volume_retained_by_a_second_installation_is_not_counted`. This record still cites them as the evidence of its review. Commit `ea201dfb4a` holds them. |
 
 The session that made this record approved nothing. It changed no contract, no migration, no
 product code and no screen. It ran no Docker command. The new tests are disposable: most of them

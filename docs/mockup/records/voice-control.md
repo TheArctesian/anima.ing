@@ -51,4 +51,12 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `e6909f8b76c88acd41fe215ec051cf38c9806918` (2026-12-30, OS3-R30, AOS-048), by source, after a merge of `dev`. The layout files that changed after the line above are those of the card "Machine check", compared in its own line above. `dev` changed the wrapping, the note and the focus of the readings inside the Metrics card; the two cards share no file, and neither changes the other. No new picture was made.
 
+- Compared: `c295b77a43282e1439153eedaab99415a6f2e88c` (2026-12-30). The phone study places voice controls on a device page. The reviewed phone sequence shows the Checks tab, a database read error and recovered heartbeat history. Retry and Close appear above the bottom navigation. No voice panel, pairing prompt or microphone indicator appears in these captures, so voice interaction remains outside this comparison.
+
+- Compared: `0d1719beb26b9d6ed8c4a371bf8842fc94248c58` (2026-12-30, WEB-001). The phone study includes voice actions on a device page. The shared phone tab change was checked on the device Settings page at `3715459b4b`. The web interface suggestion and its Add and Dismiss actions clear bottom navigation. Cancelling Delete Dashboard restores a visible outline to Delete at 320 px dark and 390 px light in all three engines. The merge preserves these control and tab sources. Voice activation, pairing and session controls were outside the captures.
+
+- Compared: `286dc126d5af8b9ec7e18d13946b540875818e95` (2026-12-30). WebKit domain-expiry.spec.ts at 320 px dark and 390 px light. The device screen keeps its navigation behind the check editor. The larger Cancel and Add check targets fit side by side at both widths. This comparison covers touch input only.
+
+- Compared: `4bcaaa787b78c80797dde26a3b7dadc79192e78e` (2026-12-30). WebKit, cloud-draft.spec.ts. The phone Add device control opens the cloud flow over the list without text showing through. The comparison covers touch and cancellation. Voice interaction remains untested.
+
 - Compared: `212d3f36a4ddacc1cbe684597544368b7425b1c7` (2026-12-30, HM-T70), by source, after a second merge of `dev`. The layout files that differ from `dev` are those of this branch, compared in its own line above. The changes of `dev` have their own lines.

@@ -5,6 +5,7 @@ pub mod agent_usage;
 pub mod agents;
 pub mod device_screen;
 pub mod hardware;
+pub mod install_fault;
 pub mod inventory;
 pub mod machine_check_status;
 pub mod model_work;

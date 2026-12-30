@@ -1,16 +1,7 @@
-//! H184: manual verification stays available after each provider refusal. The H115 and H116
-//! refusals, the manual ingress and the H117 preview are real Hub calls. The refused attestation is
-//! the model of `review.rs`.
+//! H184: manual verification stays available while the provider modes are refused. The H115 and
+//! H116 refusals, the manual ingress and the H117 preview are real Hub calls.
 
-use super::{
-    Fixture, INSPECT, PREPARE, PgPool, Value,
-    attestation::{ACCOUNT, DNS_READ, Resource, Verifier, ZONE_READ, allow},
-    challenged,
-    checks::Refusal,
-    code, enrolled, fixture, json, manual, post,
-    review::Mode,
-    start,
-};
+use super::{Fixture, INSPECT, PREPARE, PgPool, Value, code, fixture, json, manual, post};
 
 const INGRESS: &str = "mutation($input: HostingDomainIngressInput!) {
     prepareHostingDomainIngress(input: $input) { id }
@@ -57,20 +48,10 @@ async fn assert_provider_modes_refused(hub: &Fixture) {
     );
 }
 
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../../../../fixtures", scripts("provider_evidence"))
-)]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn h184_manual_verification_stays_available_after_each_provider_refusal(pool: PgPool) {
     let hub = fixture(&pool).await;
     assert_provider_modes_refused(&hub).await;
-    let verifier = Verifier::new("verifier-1");
-    let review = enrolled(&pool, &hub, Mode::Tunnel, &verifier).await;
-    let mut broad = challenged(&review, &hub, 1, start()).await.with_connector();
-    let account = Resource::AccountZones(ACCOUNT.into());
-    broad.policy = Some(vec![allow(&[ZONE_READ, DNS_READ], account)]);
-    let refused = review.submit(&verifier.sign(&broad), start()).await;
-    assert_eq!(refused, Err(Refusal::BroadResource));
 
     hub.confirm_ingress(None).await;
     let preview = hub.preview(1).await;

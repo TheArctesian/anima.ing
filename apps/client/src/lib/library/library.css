@@ -16,7 +16,11 @@
   gap: var(--space-3);
   margin-block: var(--space-4);
 }
-.library header :is(h1, h2),
+.library dialog header h2 {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.library header h1,
 .library input[type='search'] {
   flex: 1 1 13rem;
 }
@@ -246,23 +250,6 @@
   color: var(--text);
   opacity: var(--opacity-disabled);
 }
-.library .chronology button {
-  display: grid;
-  width: 100%;
-  grid-template-columns: minmax(5rem, 16%) minmax(6rem, 22%) 1fr;
-  gap: var(--space-2);
-  padding: var(--space-4) var(--space-2);
-  text-align: left;
-  border: none;
-  border-bottom: var(--border-thin) solid var(--border-subtle);
-}
-.library .chronology strong {
-  color: var(--accent);
-}
-.library .chronology span:first-of-type {
-  color: var(--text-secondary);
-}
-
 .library .jacket img {
   position: absolute;
   inset: 0;

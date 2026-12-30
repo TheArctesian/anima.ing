@@ -8,6 +8,7 @@
 | Status | Review complete. Disposable model tests only. No ruling, no contract change. Four open decisions wait for the operator. Version 2 corrects the model after the independent review: a reused revision must return the whole page, and the account binding is a gap (G10). |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 | Kind | Record. It adds no requirement (PLN-010). |
+| Tests removed | 2026-12-30, by decision of the operator, before the real checks land: the tests of `rules.rs`, `h174_an_ambiguous_or_unbound_machine_or_hub_is_never_chosen` and `h174_private_source_and_agent_keys_stop_before_any_comparison`. Two tests on the real placement read stay, with the comparison model. This record still cites them as the evidence of its review. Commit `ea201dfb4a` holds them. |
 
 ## 1. Question
 
@@ -298,7 +299,7 @@ off (`restrict_source_image` in `crates/hub/src/fleet/metrics/ingest/work/thread
 | `h174_an_ambiguous_or_unbound_machine_or_hub_is_never_chosen` | Model and disposable Hub | same |
 | `h174_a_saved_choice_never_follows_a_moved_pin` | Model and disposable Hub | same |
 | `h174_private_source_and_agent_keys_stop_before_any_comparison` | Model and disposable Hub | same |
-| `h174_future_expired_and_long_lived_observations_are_refused` | Model only | [rules.rs](../../../crates/hub/tests/it/projects/builds/discovery/rules.rs) |
+| `h174_future_expired_and_long_lived_observations_are_refused` | Model only | `rules.rs` |
 | `h174_a_reused_revision_with_any_changed_field_or_timestamp_is_refused` | Model only | same |
 | `h174_a_stale_choice_is_refreshed_and_chosen_again_before_comparison` | Model only | same |
 | `h174_stock_workload_target_and_order_authority_grant_nothing` | Model only | same |
