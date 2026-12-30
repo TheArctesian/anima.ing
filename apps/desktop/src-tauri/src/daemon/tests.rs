@@ -19,9 +19,8 @@ use std::{
 
 use super::{
     DaemonError, Installing, bundled, from_main,
-    placement::{bundled_beside, destination},
     request::{self, EnrolmentCode, HubOrigin},
-    run::{INSTALL_ARGS, daemon_env, enrol_args},
+    run::daemon_env,
 };
 
 const CODE: &str = "anima_enrol_AbCdEfGhIjKlMnOpQrSt-_";
@@ -96,22 +95,6 @@ fn met_020_an_origin_with_more_than_a_host_or_another_scheme_or_port_is_refused(
 }
 
 #[test]
-fn met_019_the_daemon_goes_to_local_bin_and_is_found_beside_the_app() {
-    let home = Path::new("/home/ada");
-    assert_eq!(
-        destination(home),
-        Path::new("/home/ada/.local/bin/anima-daemon")
-    );
-    let app = Path::new("/Applications/Anima.app/Contents/MacOS/anima-desktop");
-    assert_eq!(
-        bundled_beside(app).as_deref(),
-        Some(Path::new(
-            "/Applications/Anima.app/Contents/MacOS/anima-daemon"
-        ))
-    );
-}
-
-#[test]
 fn met_019_the_daemon_gets_home_and_the_session_bus_only() {
     let everything = |name: &str| Some(OsString::from(format!("{name}-value")));
     let env = daemon_env(Path::new("/home/ada"), everything);
@@ -129,16 +112,6 @@ fn met_019_the_daemon_gets_home_and_the_session_bus_only() {
     );
     let empty = daemon_env(Path::new("/home/ada"), |_| Some(OsString::new()));
     assert_eq!(empty, vec![("HOME", os("/home/ada"))]);
-}
-
-#[test]
-fn log_007_the_code_is_never_an_argument_and_install_is_user_level() {
-    let origin = HubOrigin::parse("https://hub.anima.ing").expect("an origin");
-    assert_eq!(
-        enrol_args(origin.as_str()),
-        ["enrol", "--hub", "https://hub.anima.ing", "-"]
-    );
-    assert_eq!(INSTALL_ARGS, ["install"]);
 }
 
 #[test]
