@@ -91,6 +91,15 @@ for (const [width, height, theme, userAgent] of [[320, 740, 'dark', IPHONE], [39
       await reveal(start);
       expect(await start.evaluate(node => Math.min(node.getBoundingClientRect().height, node.getBoundingClientRect().width))).toBeGreaterThanOrEqual(44);
       await capture('supervised-draft.png');
+      if (width === 320) {
+        await prompt.tap();
+        await prompt.press('Control+End');
+        await expect.poll(() => prompt.evaluate((node: HTMLTextAreaElement) =>
+          node.selectionStart === node.value.length && node.scrollTop + node.clientHeight >= node.scrollHeight - 1,
+        )).toBe(true);
+        await expect(prompt).toBeInViewport({ ratio: 1 });
+        await capture('prompt-end.png');
+      }
       expect(starts).toBe(0);
       expect(hub.recording.foreignRequests).toBe(0);
       expect(watch.pageErrors).toEqual([]);
