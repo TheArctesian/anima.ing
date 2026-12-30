@@ -20,6 +20,7 @@ fn a_day_with_low_space_puts_the_new_point_in_the_place_of_the_oldest() {
     let now = server.points(id);
     assert_eq!((now.len(), now[0]), (2, points[1]));
     assert!(!server.folders.point_path(id, points[0]).exists());
+    server.step();
     let daily = server.told(Request::Show { id })["daily"].take();
     assert_eq!(daily["removedForSpace"], 1);
 
@@ -112,7 +113,8 @@ fn a_folder_that_is_away_keeps_its_points_in_the_record() {
     );
     fs::rename(&directory, &away).unwrap();
     server.step();
-    assert_eq!(server.points(id), points);
+    let kept = &server.folders.record().folder(id).unwrap().points;
+    assert_eq!(kept.len(), points.len());
     fs::rename(&away, &directory).unwrap();
     assert_eq!(server.folders.differences(), SAME);
 }
@@ -259,4 +261,17 @@ fn a_question_that_failed_is_not_an_answer_about_copies() {
     server.folders.make_room(now).unwrap_err();
     server.folders.daily(id, now).unwrap_err();
     assert_eq!(server.points(id), points);
+}
+
+#[test]
+fn a_replaced_point_counts_as_one_that_was_tried() {
+    let mut server = Server::new();
+    let (id, _) = server.with_points("A", 3);
+    server.drive.free.set(10 * GIB);
+    assert_eq!((server.run(), server.state()), (2, "no_more_points".into()));
+    let now = TODAY + LAST * DAY;
+    server.folders.daily(id, now).unwrap();
+    assert_eq!((server.run(), server.state()), (0, "other_files".into()));
+    let later = server.folders.daily(id, now + 3 * DAY);
+    assert!(matches!(later, Err(Error::NoSpace(_))));
 }

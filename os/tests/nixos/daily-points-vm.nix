@@ -248,17 +248,29 @@ pkgs.testers.runNixOSTest {
     # What took too long, in words.
     too_slow: list[str] = []
 
+    def stopped_commands():
+        shown = machine.succeed("journalctl --no-pager -o cat -u anima-folders-broker")
+        return shown.count("did not end in time")
+
     def measured(drive, day):
         """Print what a day costs with this drive, each number as soon as it is known."""
+        # A step that ran out of time can leave its file and its run.
+        machine.succeed("systemctl stop anima-folders-daily.service; rm -f /persist/other-files; sync", timeout=left(600))
         on(day)
         longest: dict[str, float] = {}
         for step in ["reads", "quiet", "make", "remove", "whole_day", "little_space"]:
             most = left(1500 if step == "whole_day" else 600)
+            stopped = stopped_commands()
             status, shown = machine.execute(f"python3 ${measure} {step}", timeout=most)
             if status == 124:
                 too_slow.append(f"{drive}: {step} did not end in {most} s")
                 print(f"MEASURED {too_slow[-1]}", flush=True)
                 return longest
+            if stopped_commands() > stopped:
+                too_slow.append(f"{drive}: {step}: a command of the folder service did not end in two minutes")
+                print(f"MEASURED {too_slow[-1]}", flush=True)
+                if status != 0:
+                    return longest
             assert status == 0, f"{step} failed, so it measured nothing: {shown}"
             for name, median, most_time, count in map(json.loads, shown.splitlines()):
                 limit = f"limit {limits[name]} s" if name in limits else "to compare"
@@ -267,50 +279,60 @@ pkgs.testers.runNixOSTest {
         too_slow.extend(f"{drive}: {name}" for name, limit in limits.items() if longest[name] > limit)
         return longest
 
-    machine.wait_for_unit("multi-user.target")
-    machine.succeed("mkfs.btrfs -f /dev/vdb && mkdir -p /persist && mount /dev/vdb /persist")
-    machine.succeed("systemd-tmpfiles --create --prefix=/persist --prefix=/run/anima-os")
-    machine.succeed("systemctl start anima-folders-broker.service")
+    def everything():
+        machine.wait_for_unit("multi-user.target")
+        machine.succeed("mkfs.btrfs -f /dev/vdb && mkdir -p /persist && mount /dev/vdb /persist")
+        machine.succeed("systemd-tmpfiles --create --prefix=/persist --prefix=/run/anima-os")
+        machine.succeed("systemctl start anima-folders-broker.service")
 
-    with subtest("twelve folders of 5000 small files, with eleven points each"):
-        on(1)
-        machine.succeed("python3 ${measure} build", timeout=left(900))
-        # Three Sundays, and then each day of the week that ends on Sunday 27 January.
-        for day in [6, 13, 20, 21, 22, 23, 24, 25, 26, 27]:
-            on(day)
-            machine.succeed("python3 ${measure} change", timeout=left(300))
-            daily()
-        folders = json.loads(machine.succeed("anima-os-folders list"))["data"]["folders"]
-        assert [folder["points"] for folder in folders] == [10] * 12, folders
-        for folder in folders:
-            machine.succeed(f"anima-os-folders restore-point add {folder['id']}")
+        with subtest("twelve folders of 5000 small files, with eleven points each"):
+            on(1)
+            machine.succeed("python3 ${measure} build", timeout=left(900))
+            # Three Sundays, and then each day of the week that ends on Sunday 27 January.
+            for day in [6, 13, 20, 21, 22, 23, 24, 25, 26, 27]:
+                on(day)
+                machine.succeed("python3 ${measure} change", timeout=left(300))
+                daily()
+            folders = json.loads(machine.succeed("anima-os-folders list"))["data"]["folders"]
+            assert [folder["points"] for folder in folders] == [10] * 12, folders
+            for folder in folders:
+                machine.succeed(f"anima-os-folders restore-point add {folder['id']}")
 
-    print("MEASURED on:", machine.succeed("uname -r; btrfs --version").split())
-    print("MEASURED with:", machine.succeed("btrfs filesystem df /persist"))
-    print("MEASURED quotas:", machine.succeed(
-        "cd /sys/fs/btrfs/*-*/qgroups && for name in enabled inconsistent mode drop_subtree_threshold; "
-        "do echo $name $(cat $name || true); done; echo groups $(btrfs qgroup show /persist | wc -l)"))
-    # Else this measures something else: simple quotas, which cost less, or none.
-    machine.succeed("grep -x qgroup /sys/fs/btrfs/*/qgroups/mode")
+        print("MEASURED on:", machine.succeed("uname -r; btrfs --version").split())
+        print("MEASURED with:", machine.succeed("btrfs filesystem df /persist"))
+        print("MEASURED quotas:", machine.succeed(
+            "cd /sys/fs/btrfs/*-*/qgroups && for name in enabled inconsistent mode drop_subtree_threshold; "
+            "do echo $name $(cat $name || true); done; echo groups $(btrfs qgroup show /persist | wc -l)"))
+        # Else this measures something else: simple quotas, which cost less, or none.
+        machine.succeed("grep -x qgroup /sys/fs/btrfs/*/qgroups/mode")
 
-    with subtest("the fast drive of this machine"):
-        fast = measured("fast drive", 28)
+        with subtest("the fast drive of this machine"):
+            fast = measured("fast drive", 28)
 
-    with subtest("a drive about as slow as a hard drive"):
-        machine.send_monitor_command(f"block_set_io_throttle drive2 {120 << 20} 0 0 120 0 0")
-        shown = machine.send_monitor_command("info block drive2")
-        assert "iops=120 " in shown, shown
-        hard = measured("120 operations each second", 29)
-        reads = "240 random reads"
-        assert hard[reads] > 1.5 > fast[reads], "the limit of the drive does not work"
+        with subtest("a drive about as slow as a hard drive"):
+            machine.send_monitor_command(f"block_set_io_throttle drive2 {120 << 20} 0 0 120 0 0")
+            shown = machine.send_monitor_command("info block drive2")
+            assert "iops=120 " in shown, shown
+            hard = measured("120 operations each second", 29)
+            reads = "240 random reads"
+            assert hard.get(reads, 9) > 1.5 > fast.get(reads, 0), "the limit of the drive does not work"
 
-    answer = f"NO, too slow: {too_slow}" if too_slow else "YES"
-    print(f"MEASURED ANSWER, daily points with full quotas: {answer}", flush=True)
+        with subtest("the counts are still right"):
+            checked = json.loads(machine.succeed("anima-os-folders check"))["data"]["differences"]
+            assert checked == [], checked
 
-    with subtest("the counts are still right"):
-        checked = json.loads(machine.succeed("anima-os-folders check"))["data"]["differences"]
-        assert checked == [], checked
-
-    assert not too_slow, answer
+    answer = "NONE, the test failed before the end"
+    try:
+        everything()
+        answer = "YES"
+    except Exception:
+        if not too_slow and stopped_commands():
+            too_slow.append("a command of the folder service did not end in two minutes")
+        raise
+    finally:
+        if too_slow:
+            answer = f"NO, too slow: {too_slow}"
+        print(f"MEASURED ANSWER, daily points with full quotas: {answer}", flush=True)
+    assert answer == "YES", answer
   '';
 }

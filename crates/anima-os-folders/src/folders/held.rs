@@ -1,7 +1,7 @@
 //! What the restore points hold that no present file does, from the counts of the drive.
 //!
-//! The counts tell what one volume holds, and not which others hold the same. So each answer here is
-//! at least so much, and nothing when it is not sure.
+//! The counts tell what one volume holds, and not which others hold the same. When it is not sure,
+//! no point goes for it, and nobody is told that the points hold nothing.
 use super::Folders;
 use crate::{
     record::{Folder, Point},
@@ -12,9 +12,9 @@ use std::{collections::HashMap, path::PathBuf};
 
 #[derive(Default)]
 pub(super) struct Held {
-    /// Bytes that come back when all daily points go that may go.
+    /// At least so many bytes come back when all daily points go that may go.
     pub may_go: u64,
-    /// Bytes that are in restore points and in no present file.
+    /// So many bytes can be in restore points and in no present file. All when it is not known.
     pub stays: u64,
 }
 
@@ -22,10 +22,9 @@ type Counts = HashMap<PathBuf, Count>;
 
 impl<V: Volumes> Folders<V> {
     pub(super) fn held(&self, now: u64) -> Held {
-        let free = |folder: &&Folder| {
-            !folder.erase_began() && !self.is_copied(folder, now).unwrap_or(true)
-        };
-        let folders: Vec<_> = self.record.folders.iter().filter(free).collect();
+        let folders = self.record.folders.iter();
+        let folders = folders.filter(|folder| !folder.erase_began() && !folder.points.is_empty());
+        let folders: Vec<_> = folders.collect();
         let volumes = folders.iter().flat_map(|folder| {
             let points = folder.points.iter();
             let points = points.map(|point| self.point_path(folder.id, point.id));
@@ -42,7 +41,10 @@ impl<V: Volumes> Folders<V> {
     }
 
     fn held_in(&self, folder: &Folder, counts: &Counts, now: u64) -> Held {
-        let go = retention::removable(&folder.points, now);
+        let go = match self.is_copied(folder, now) {
+            Ok(false) => retention::removable(&folder.points, now),
+            _ => Vec::new(),
+        };
         let of = |point: &Point| Volume {
             count: counts.get(&self.point_path(folder.id, point.id)).copied(),
             goes: go.iter().any(|(id, _)| *id == point.id),
@@ -54,16 +56,16 @@ impl<V: Volumes> Folders<V> {
         };
         let mut held = Held {
             may_go: alone(&mut points.iter().filter(|point| point.goes)),
-            stays: alone(&mut points.iter()),
+            stays: u64::MAX,
         };
+        let known: Option<Vec<_>> = points.iter().map(Volume::used).collect();
+        if let (Some(files), Some(known)) = (counts.get(&self.files(folder.id)), known) {
+            let largest = known.into_iter().max().unwrap_or(0);
+            held.stays = alone(&mut points.iter()).max(largest.saturating_sub(files.used));
+        }
         // Another folder can hold the same bytes, and nothing tells which.
         if folder.shares_bytes {
             return held;
-        }
-        if let Some(files) = counts.get(&self.files(folder.id)) {
-            let largest = points.iter().filter_map(Volume::used).max();
-            let gone = largest.unwrap_or(0).saturating_sub(files.used);
-            held.stays = held.stays.max(gone);
         }
         let only = (0..points.len()).filter_map(|place| only_in_going(&points, place));
         held.may_go = held.may_go.max(only.max().unwrap_or(0));

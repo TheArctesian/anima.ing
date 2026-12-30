@@ -38,17 +38,10 @@ pub enum Step {
 
 impl<V: Volumes> Folders<V> {
     pub fn make_room(&mut self, now: u64) -> Result<Step> {
-        if self.still_clearing(now)? {
+        let Some(space) = self.measure(now)? else {
             return Ok(Step::Waiting);
-        }
-        let mut space = self.volumes.space()?;
-        if self.notes.room.removing.is_some() || space.missing() > 0 {
-            // The drive counts the space of a deleted point as free only after this.
-            self.volumes.commit()?;
-            space = self.volumes.space()?;
-        }
+        };
         self.heal(space);
-        self.finish_removal(space);
         self.forget_lost_points()?;
         let next = self.next_to_go(now)?;
         let state = match self.judge(space, now) {
@@ -88,13 +81,15 @@ impl<V: Volumes> Folders<V> {
     /// must not count as the point of its day, or as the newest one.
     pub(super) fn forget_lost_points(&mut self) -> Result<()> {
         let mut lost = Vec::new();
+        let going = self.notes.room.removing.as_ref().map(|gone| gone.point);
         for folder in &self.record.folders {
             // Without the files, the whole folder is away and not only a point.
             if folder.erase_began() || !self.files(folder.id).try_exists()? {
                 continue;
             }
             for (point, _) in retention::daily(&folder.points) {
-                if !self.point_path(folder.id, point).try_exists()? {
+                // The point that goes now is forgotten when its delete is written.
+                if Some(point) != going && !self.point_path(folder.id, point).try_exists()? {
                     lost.push(point);
                 }
             }
@@ -119,19 +114,33 @@ impl<V: Volumes> Folders<V> {
         }
     }
 
-    fn still_clearing(&mut self, now: u64) -> Result<bool> {
+    /// The space of the drive, after the last removal is written and counted. `None` while the drive
+    /// still gives space back.
+    fn measure(&mut self, now: u64) -> Result<Option<Space>> {
         let clearing = self.volumes.clearing()?;
-        let room = &mut self.notes.room;
-        let ours = room.removing.as_ref().map(|removing| removing.volume);
-        if ours.is_some_and(|ours| clearing.contains(&ours)) {
-            return Ok(true);
+        if let Some(gone) = &self.notes.room.removing
+            && (clearing.contains(&gone.volume) || !self.is_written())
+        {
+            return Ok(None);
         }
+        let space = self.volumes.space()?;
+        self.finish_removal(space);
+        let room = &mut self.notes.room;
         if clearing.is_empty() {
             room.others_since = None;
-            return Ok(false);
+            return Ok(Some(space));
         }
         let since = *room.others_since.get_or_insert(now);
-        Ok(now.abs_diff(since) < OTHERS)
+        Ok((now.abs_diff(since) >= OTHERS).then_some(space))
+    }
+
+    /// The drive counts the space of a deleted point as free only after this. A drive that is busy
+    /// or refuses is asked again at the next look, so that no other request waits for it.
+    fn is_written(&self) -> bool {
+        self.volumes.flush().unwrap_or_else(|error| {
+            eprintln!("anima-os-folders: a removed point is not written yet: {error}");
+            false
+        })
     }
 
     /// Count the point that went last, also when a stop came after it.
@@ -143,6 +152,8 @@ impl<V: Volumes> Folders<V> {
         if there.unwrap_or(true) {
             return;
         }
+        // The delete is written, so no power loss brings back a point that the record does not know.
+        self.forget_points(&[gone.point]);
         // Other programs write at the same time, so the free space alone can hide the help.
         let measured = space.free.saturating_sub(gone.free_before);
         let freed = &mut self.notes.room.freed;
@@ -162,9 +173,9 @@ impl<V: Volumes> Folders<V> {
             return State::Enough;
         }
         match room.state {
-            State::Removing if self.goes_on(space) => State::Removing,
             state if state != State::Removing && !space.is_low() => state,
-            State::Enough | State::NoMorePoints => State::Removing,
+            State::Enough => State::Removing,
+            State::Removing | State::NoMorePoints if self.goes_on(space) => State::Removing,
             _ => {
                 let (held, worth) = (self.held(now), space.missing() / 10);
                 if held.may_go >= worth {
@@ -209,7 +220,10 @@ impl<V: Volumes> Folders<V> {
         if room.state != state {
             room.state = state;
             room.since = Some(now);
-            room.freed.clear();
+            // A new daily point is a new one to try, and no new reason to try.
+            if ![State::Removing, State::NoMorePoints].contains(&state) {
+                room.freed.clear();
+            }
             self.save_notes();
         }
     }
@@ -225,7 +239,7 @@ impl<V: Volumes> Folders<V> {
             alone: self.volumes.alone(&path),
         });
         self.save_notes();
-        self.drop_point(next.folder, next.point)?;
+        self.volumes.delete(&path)?;
         Ok(Step::Removed)
     }
 
@@ -233,22 +247,23 @@ impl<V: Volumes> Folders<V> {
     /// later. So on a drive with low space it takes the place of the oldest one that is not young.
     /// Without that, the newest point would hold deleted files for as long as space is low.
     pub(super) fn add_daily_point(&mut self, id: Uuid, now: u64) -> Result<()> {
-        if !self.volumes.space()?.is_low() {
+        let mut space = self.volumes.space()?;
+        if space.is_low() {
+            space = self.measure(now)?.ok_or(Error::Busy)?;
+        }
+        if !space.is_low() {
             self.add_point(id, PointKind::Daily, Some(now))?;
             return Ok(());
         }
         let settled = retention::settled(&self.record.folder(id)?.points, now);
         // When other files fill the drive, a new point in place of an old one gives nothing back.
         let helps = self.notes.room.state != State::OtherFiles;
-        let Some((oldest, _)) = settled.first().filter(|_| helps) else {
+        let Some((point, _)) = settled.first().filter(|_| helps) else {
             return Err(Error::NoSpace(FULL));
         };
-        if self.still_clearing(now)? {
-            return Err(Error::Busy);
-        }
+        let (folder, point) = (id, *point);
         self.add_point(id, PointKind::Daily, Some(now))?;
-        self.drop_point(id, *oldest)?;
-        self.notes.count_removed(id, now);
+        self.remove_for_space(PointOf { folder, point }, space, now)?;
         Ok(())
     }
 }

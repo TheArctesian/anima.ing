@@ -537,9 +537,22 @@ pkgs.testers.runNixOSTest {
         on("2031-01-10")
         leave(3 * gib + 512 * mib)
         machine.succeed("systemctl start anima-folders-room.service")
-        # Three removals give nothing. Only the counts of all points tell that the next two help.
-        assert points(folder) == before[5:], ask("list")["room"]
+        # Seven days are kept, so the points are of the days 2 to 8, and four of them hold the film.
+        # Three removals give nothing. Only the counts of all points tell that the fourth one helps.
+        assert len(before) == 7 and points(folder) == before[4:], ask("list")["room"]
         assert free() >= 6 * gib + 256 * mib, free()
+
+    def with_a_long_record():
+        """Btrfs keeps a small file beside its name, where a full drive still has space. The record of
+        20 more folders is too long for that. In Removed they promise no space."""
+        for number in range(20):
+            other = ask(f"create --name Other-{number} --limit {gib}")["id"]
+            ask(f"remove {other} --confirm Other-{number}")
+        assert int(machine.succeed("stat -c %s /persist/anima-folders/folders.json")) > 4096
+
+    def spare_uses():
+        shown = machine.succeed("journalctl --no-pager -o cat -u anima-folders-broker")
+        return shown.count("the record needs the spare space")
 
     def fill():
         """Take each free byte, also the small ones."""
@@ -551,6 +564,7 @@ pkgs.testers.runNixOSTest {
     @part("a drive with no free byte gets room again")
     def makes_room_on_a_full_drive():
         fresh("2031-01-01")
+        with_a_long_record()
         folder = with_videos(5, 2 * gib)
         before = points(folder)
         machine.succeed("systemctl start anima-folders-room.service")
@@ -567,15 +581,20 @@ pkgs.testers.runNixOSTest {
     def replaces_the_only_point():
         fresh("2031-01-01")
         folder = ask(f"create --name Films --limit {10 * gib}")["id"]
+        with_a_long_record()
         place = ask(f"show {folder}")["path"]
         machine.succeed(as_files(f"fallocate -l {8 * gib} {place}/film"))
         daily()
         before = points(folder)
         machine.succeed(as_files(f"rm {place}/film"))
         machine.succeed("systemctl start anima-folders-room.service")
+        machine.succeed("test -s /persist/anima-folders/spare")
         fill()
+        uses = spare_uses()
         on("2031-01-04")
         daily()
+        # The new point is in the record before the old one goes, so nothing else made this space.
+        assert spare_uses() > uses, "the record did not need the spare space, so this shows nothing"
         assert len(points(folder)) == 1 and points(folder) != before
         machine.succeed("systemctl start anima-folders-room.service")
         assert free() >= 6 * gib + 256 * mib, free()

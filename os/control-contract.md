@@ -230,6 +230,8 @@ On a day with low space the new point of a folder takes the place of its oldest 
 
 Which daily points are the newest is the order in which they were made, not their dates: after a clock that was ahead, the new points stay and the wrong ones go in their turn. The point of a copy goes by itself only when the daily work saw it on more than seven days and no backup runs.
 
+The record names a point until its delete is written to the drive, so `list` can show a point for some seconds after `make-room` removed it.
+
 A removed point counts as gone also when the drive has no space to write the folder record; the record is written later. For this the server keeps a file of 16 MiB (`/persist/anima-folders/spare`), which it gives up when a write of the record fails, and makes again when enough is free. Another program can take that space first; then a person must delete something.
 
 A daily point does not count in the space that folders promise, because it goes when space is low. A point of a person does.
@@ -244,7 +246,7 @@ A daily point does not count in the space that folders promise, because it goes 
 
 `list` and `show` give for each folder `daily`: `lastAt` (the time of the newest daily point, or null), `missed` (null, or `code` and `at`), `removedForSpace` (how many points went because space was low) and `removedForSpaceAt` (the last time, or null). `missed.code` is `busy` (maintenance), `copying`, `clock_not_set`, `no_space`, `missing` (the files are not on the drive) or `failed`; `missed.at` is null when the clock was not set. The next daily work that succeeds clears `missed`.
 
-`list` also gives `room` for the drive of all folders: `state`, `since` (when the state began, or null), `freeBytes`, `lowBelowBytes` and `enoughAboveBytes` (null when they cannot be read). `state` is `enough`, `removing`, `other_files` (space is low, and the restore points do not hold what fills the drive, so they are kept), `kept_points` (space is low, and what fills the drive is in points that the server keeps: the newest ones or those of a person) or `no_more_points` (space is low, and only points are left that the server does not remove). It is the state at the last look, and `freeBytes` is of this moment.
+`list` also gives `room` for the drive of all folders: `state`, `since` (when the state began, or null), `freeBytes`, `lowBelowBytes` and `enoughAboveBytes` (null when they cannot be read). `state` is `enough`, `removing`, `other_files` (space is low, and the restore points do not hold what fills the drive, so they are kept), `kept_points` (space is low, and what fills the drive is in points that the server keeps, the newest ones or those of a person, or the counts of the drive do not tell it) or `no_more_points` (space is low, and only points are left that the server does not remove). It is the state at the last look, and `freeBytes` is of this moment.
 
 These facts are in `/persist/anima-folders/daily.json`, beside the folder record. An older version ignores the file, and a damaged one starts again empty.
 

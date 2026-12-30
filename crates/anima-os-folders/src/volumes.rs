@@ -58,6 +58,9 @@ pub trait Volumes {
     /// Write all earlier changes to the drive. Until then a power loss can bring back a deleted
     /// volume.
     fn commit(&self) -> Result<()>;
+    /// Like `commit`, but false when the drive needs more than some seconds. It goes on with the
+    /// write, and the next call waits for the same one.
+    fn flush(&self) -> Result<bool>;
     /// Set the most bytes that the files of the volume may hold.
     fn limit(&self, volume: &Path, bytes: u64) -> Result<()>;
     /// The bytes that the volume holds, or `None` when the count is not reliable.

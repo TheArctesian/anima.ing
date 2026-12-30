@@ -24,7 +24,11 @@ impl Server {
 
     pub(super) fn points(&self, id: Uuid) -> Vec<Uuid> {
         let points = &self.folders.record().folder(id).unwrap().points;
-        points.iter().map(|point| point.id).collect()
+        // A point that goes now stays in the record until its delete is written.
+        let points = points.iter().map(|point| point.id);
+        points
+            .filter(|point| self.folders.point_path(id, *point).exists())
+            .collect()
     }
 
     /// Each of these points holds so much that nothing else holds.
@@ -173,6 +177,18 @@ fn points_that_do_not_help_are_kept() {
 }
 
 #[test]
+fn points_are_tried_again_after_a_time_with_enough_space() {
+    let mut server = Server::new();
+    server.with_points("A", 7);
+    for _ in 0..2 {
+        server.drive.free.set(10 * GIB);
+        assert_eq!(server.run(), 3);
+        server.drive.free.set(30 * GIB);
+        assert_eq!((server.run(), server.state()), (0, "enough".into()));
+    }
+}
+
+#[test]
 fn small_help_goes_on_and_other_writes_do_not_hide_it() {
     let mut server = Server::new();
     let (id, points) = server.with_points("A", 7);
@@ -252,8 +268,10 @@ fn a_stop_at_each_step_of_a_removal_loses_no_other_point_and_no_fact() {
             fs::create_dir(&block).unwrap();
         }
         server.drive.fails.set(step);
-        let stopped = server.folders.make_room(TODAY + LAST * DAY);
-        assert_eq!(stopped.is_err(), step != "record", "{step}");
+        let mut looks = (0..3).map(|_| server.folders.make_room(TODAY + LAST * DAY));
+        let stopped = looks.any(|look| look.is_err());
+        // What fails after the delete is only asked for again.
+        assert_eq!(stopped, ["clearing", "delete"].contains(&step), "{step}");
         server.drive.fails.set("");
         if step == "record" {
             fs::remove_dir(&block).unwrap();
@@ -294,4 +312,20 @@ fn notes_that_cannot_be_written_do_not_stop_the_removal() {
     server.hold(id, &points, 10 * GIB);
     server.drive.free.set(19 * GIB);
     assert_eq!((server.run(), server.points(id)), (1, points[1..].to_vec()));
+}
+
+#[test]
+fn a_folder_with_few_points_is_not_tried_again_and_again() {
+    let mut server = Server::new();
+    let (id, _) = server.with_points("A", 3);
+    server.drive.free.set(10 * GIB);
+    assert_eq!((server.run(), server.state()), (2, "no_more_points".into()));
+    // Not low, and not enough: new points come, and the state stays.
+    server.drive.free.set(22 * GIB);
+    for day in 3..8 {
+        server.folders.daily(id, TODAY + day * DAY).unwrap();
+    }
+    assert_eq!(server.points(id).len(), 6);
+    server.drive.free.set(10 * GIB);
+    assert_eq!((server.run(), server.state()), (1, "other_files".into()));
 }

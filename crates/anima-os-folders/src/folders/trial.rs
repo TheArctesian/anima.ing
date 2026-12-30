@@ -1,13 +1,15 @@
 //! Plain directories in place of subvolumes, with a drive size and a chosen failure.
+mod state;
+
 use crate::{
     Error, Result,
     reserve::Space,
     volumes::{Count, Names, Place, Snapshot, Volumes, path_of},
 };
 use rustix::fs::{AtFlags, Stat, renameat, statat};
+use state::{Clearing, State};
 use std::{
-    cell::{Cell, RefCell},
-    collections::{HashMap, HashSet},
+    collections::HashMap,
     ffi::CString,
     fs, io,
     os::{
@@ -26,55 +28,6 @@ pub const GIB: u64 = 1 << 30;
 #[derive(Clone)]
 pub struct Trial(Rc<State>);
 
-pub struct State {
-    pub limits: RefCell<HashMap<PathBuf, u64>>,
-    pub used: Cell<Option<u64>>,
-    pub counts_right: Cell<bool>,
-    pub free: Cell<u64>,
-    pub open: RefCell<HashMap<PathBuf, bool>>,
-    pub shared: RefCell<Vec<PathBuf>>,
-    pub writable: RefCell<HashMap<PathBuf, bool>>,
-    /// The inodes of the volumes that someone made inside a folder.
-    tops: RefCell<HashSet<u64>>,
-    /// The inodes of the volumes that their owner made read-only.
-    locked: RefCell<HashSet<u64>>,
-    /// Deletes that a power loss undoes: the volume and where its files wait.
-    uncommitted: RefCell<Vec<(PathBuf, PathBuf)>>,
-    trash: tempfile::TempDir,
-    /// What one volume holds, in place of `used`.
-    pub holds: RefCell<HashMap<PathBuf, u64>>,
-    /// What only this volume holds. The drive gets it back after the delete.
-    pub alone: RefCell<HashMap<PathBuf, u64>>,
-    /// Whether the counts tell what only one volume holds.
-    pub counts_alone: Cell<bool>,
-    /// So many looks still find a deleted volume.
-    pub slow: Cell<u32>,
-    clearing: RefCell<Vec<Clearing>>,
-    /// Given back, and counted as free after the next commit.
-    given_back: Cell<u64>,
-    /// Deleted volumes of other programs.
-    pub others: RefCell<Vec<u64>>,
-    pub brings_over: Cell<bool>,
-    pub backs_up: Cell<bool>,
-    /// How many times all counts were read.
-    pub looks: Cell<u32>,
-    /// What cannot be written while this file holds the last space: the file, and what is in the
-    /// place of the new record.
-    pub full: RefCell<Option<(PathBuf, PathBuf)>>,
-    /// A name that comes after each look at its directory.
-    pub late: Cell<&'static str>,
-    /// No volume can be deleted.
-    pub keeps: Cell<bool>,
-    /// The step that fails.
-    pub fails: Cell<&'static str>,
-}
-
-struct Clearing {
-    volume: u64,
-    bytes: u64,
-    looks: u32,
-}
-
 impl std::ops::Deref for Trial {
     type Target = State;
     fn deref(&self) -> &State {
@@ -83,36 +36,6 @@ impl std::ops::Deref for Trial {
 }
 
 impl Trial {
-    pub fn new() -> Self {
-        Self(Rc::new(State {
-            limits: RefCell::default(),
-            used: Cell::new(Some(0)),
-            counts_right: Cell::new(true),
-            free: Cell::new(100 * GIB),
-            open: RefCell::default(),
-            shared: RefCell::default(),
-            writable: RefCell::default(),
-            tops: RefCell::default(),
-            locked: RefCell::default(),
-            uncommitted: RefCell::default(),
-            trash: tempfile::tempdir().unwrap(),
-            holds: RefCell::default(),
-            alone: RefCell::default(),
-            counts_alone: Cell::new(true),
-            slow: Cell::new(0),
-            clearing: RefCell::default(),
-            given_back: Cell::new(0),
-            others: RefCell::default(),
-            brings_over: Cell::new(false),
-            backs_up: Cell::new(false),
-            looks: Cell::new(0),
-            full: RefCell::default(),
-            late: Cell::new(""),
-            keeps: Cell::new(false),
-            fails: Cell::new(""),
-        }))
-    }
-
     /// What an application does with one system call.
     pub fn nest(&self, volume: &Path) {
         fs::create_dir(volume).unwrap();
@@ -260,6 +183,16 @@ impl Volumes for Trial {
         Ok(())
     }
 
+    fn flush(&self) -> Result<bool> {
+        self.step("flush")?;
+        self.flushes.set(self.flushes.get() + 1);
+        if let Some(left) = self.writes.get().checked_sub(1) {
+            self.writes.set(left);
+            return Ok(false);
+        }
+        self.commit().map(|()| true)
+    }
+
     fn commit(&self) -> Result<()> {
         self.step("commit")?;
         self.uncommitted.take();
@@ -280,6 +213,9 @@ impl Volumes for Trial {
     }
 
     fn used(&self, volume: &Path) -> Option<u64> {
+        if self.uncounted.borrow().as_deref() == Some(volume) {
+            return None;
+        }
         let holds = self.holds.borrow().get(volume).copied();
         holds.or(self.used.get())
     }

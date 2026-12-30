@@ -1,4 +1,4 @@
-//! A drive with no free byte, where also the record cannot be written.
+//! A drive with no free byte, where also the record cannot be written, and one that writes slowly.
 use super::{DAY, SAME, Server, TODAY, low_space::LAST};
 use crate::{
     Error,
@@ -82,4 +82,50 @@ fn the_spare_space_is_not_held_while_space_is_low() {
     server.fill();
     let refused = server.folders.daily(id, NOON);
     assert!(matches!(refused, Err(Error::Io(_))));
+}
+
+#[test]
+fn a_drive_that_writes_slowly_keeps_nobody_waiting() {
+    let mut server = Server::new();
+    let (id, points) = server.with_points("A", 4);
+    server.hold(id, &points, 10 * GIB);
+    server.drive.free.set(19 * GIB);
+    assert_eq!(server.step(), Step::Removed);
+    server.drive.writes.set(2);
+    for _ in 0..2 {
+        assert_eq!(server.step(), Step::Waiting);
+    }
+    // A write that fails is asked for again.
+    server.drive.fails.set("flush");
+    assert_eq!(server.step(), Step::Waiting);
+    server.drive.fails.set("");
+    assert_eq!((server.run(), server.state()), (0, "enough".into()));
+    assert_eq!(server.points(id), points[1..]);
+}
+
+#[test]
+fn a_look_that_removed_nothing_writes_nothing_to_the_drive() {
+    let mut server = Server::new();
+    server.with_points("A", 7);
+    server.drive.free.set(10 * GIB);
+    assert_eq!(server.run(), 3);
+    let before = server.drive.flushes.get();
+    assert_eq!(server.step(), Step::Kept);
+    assert_eq!(server.drive.flushes.get(), before);
+}
+
+#[test]
+fn a_delete_that_a_power_loss_undoes_leaves_no_point_that_nobody_knows() {
+    let mut server = Server::new();
+    let (id, points) = server.with_points("A", 4);
+    let (other, _) = server.with_points("B", 1);
+    server.drive.free.set(19 * GIB);
+    assert_eq!(server.step(), Step::Removed);
+    server.drive.free.set(100 * GIB);
+    // Another request writes the record before the drive wrote the delete.
+    server.folders.daily(other, NOON).unwrap();
+    server.drive.power_loss();
+    server.restart();
+    assert_eq!(server.folders.differences(), SAME);
+    assert_eq!(server.points(id), points);
 }

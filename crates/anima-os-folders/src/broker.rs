@@ -45,7 +45,7 @@ const WORK: Duration = Duration::from_mins(30);
 /// The record is damaged, or the socket cannot be opened.
 pub fn serve() -> Result<()> {
     let root = Path::new(ROOT);
-    let mut folders = Folders::open(root, Path::new(RECORD), Btrfs { root })?;
+    let mut folders = Folders::open(root, Path::new(RECORD), Btrfs::new(root))?;
     match std::fs::remove_file(SOCKET) {
         Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error.into()),
         _ => (),

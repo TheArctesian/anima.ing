@@ -1,4 +1,5 @@
 //! The drive through the Btrfs and access-list programs.
+mod background;
 mod counts;
 
 use crate::{
@@ -6,6 +7,7 @@ use crate::{
     reserve::Space,
     volumes::{Count, Names, Place, Snapshot, Volumes, path_of},
 };
+use background::Background;
 use rustix::fs::{Dir, Stat, renameat};
 use std::{
     collections::HashMap,
@@ -16,13 +18,25 @@ use std::{
     os::unix::fs::{PermissionsExt as _, chown},
     path::{Path, PathBuf},
     process::{Command, Output, Stdio},
+    time::Duration,
 };
 
 /// The inode number of the top of each volume. No other directory has it.
 const VOLUME_TOP: u64 = 256;
+/// The console waits 10 seconds for an answer, and this is only a part of one look.
+const FLUSH: Duration = Duration::from_secs(4);
 
 pub struct Btrfs<'a> {
-    pub root: &'a Path,
+    root: &'a Path,
+    /// The write that `flush` waits for.
+    writing: Background,
+}
+
+impl<'a> Btrfs<'a> {
+    pub fn new(root: &'a Path) -> Self {
+        let writing = Background::default();
+        Self { root, writing }
+    }
 }
 
 impl Volumes for Btrfs<'_> {
@@ -79,6 +93,16 @@ impl Volumes for Btrfs<'_> {
 
     fn commit(&self) -> Result<()> {
         btrfs("filesystem sync", &[self.root.as_os_str()])
+    }
+
+    fn flush(&self) -> Result<bool> {
+        let mut sync = Command::new("btrfs");
+        sync.args(["filesystem", "sync"]).arg(self.root);
+        match self.writing.wait(sync, FLUSH)? {
+            None => Ok(false),
+            Some(true) => Ok(true),
+            Some(false) => Err(Error::Storage("filesystem sync")),
+        }
     }
 
     fn limit(&self, volume: &Path, bytes: u64) -> Result<()> {
@@ -177,6 +201,9 @@ fn succeeded(output: &Output, action: &'static str) -> Result<()> {
         "anima-os-folders: {action}: {}",
         String::from_utf8_lossy(&output.stderr).trim()
     );
+    if [124, 137].map(Some).contains(&output.status.code()) {
+        eprintln!("anima-os-folders: {action} did not end in time");
+    }
     Err(Error::Storage(action))
 }
 
