@@ -26,8 +26,10 @@ async function reveal(field: Locator) {
   await expect(field).toBeInViewport({ ratio: 1 });
   await expect.poll(() => field.evaluate(node => {
     const box = node.getBoundingClientRect();
-    return node.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
-  })).toBe(true);
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    if (node.contains(hit)) return 'reachable';
+    return { top: box.top, bottom: box.bottom, blocker: hit?.tagName, id: hit?.id, classes: hit?.getAttribute('class') };
+  })).toBe('reachable');
 }
 
 async function capture(page: Page, state: string) {
@@ -60,6 +62,7 @@ async function preserveTags(page: Page) {
   await capture(page, 'empty-name');
   await name.fill(stored);
   await name.press('Tab');
+  await expect(device.getByRole('textbox', { name: 'Address', exact: true })).toBeFocused();
   await expect(name).not.toHaveAttribute('aria-invalid', 'true');
   await expect(device.getByText('Not saved')).toHaveCount(0);
 }
@@ -77,6 +80,10 @@ for (const width of [320, 390]) {
       await preserveTags(page);
       const ssh = page.locator('[data-connection="ssh"]');
       const advanced = ssh.getByRole('button', { name: 'Advanced settings' });
+      // Monitoring and Power resolve above SSH. Wait for both rows and a stable target before centering.
+      await expect(page.getByText('Reading daemon state.', { exact: true })).toHaveCount(0);
+      await expect(page.getByText('Install or update the Anima daemon on this device to use this.', { exact: true })).toBeVisible();
+      await advanced.scrollIntoViewIfNeeded();
       await reveal(advanced);
       await advanced.tap();
       await expect(advanced).toHaveCount(0);
