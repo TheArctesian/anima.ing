@@ -9,6 +9,14 @@ async function capture(region: Locator, name: string) {
   await region.screenshot({ path: test.info().outputPath(name + '.png'), animations: 'disabled', scale: 'css' });
 }
 
+async function expectKeyboardFocus(action: Locator) {
+  await expect(action).toBeFocused();
+  await expect(action).toBeInViewport({ ratio: 1 });
+  expect(await action.evaluate(el => el.matches(':focus-visible'))).toBe(true);
+  await expect(action).toHaveCSS('outline-style', 'solid');
+  expect(await action.evaluate(el => parseFloat(getComputedStyle(el).outlineWidth))).toBeGreaterThan(0);
+}
+
 async function addressRecovery(live: Locator) {
   const address = live.getByRole('textbox', { name: 'Enter URL' });
   const external = live.getByRole('button', { name: 'Open in system browser' });
@@ -82,8 +90,13 @@ async function historyAndFailure(page: Page) {
   await expect(servers.getByRole('listitem')).toHaveCount(2);
   await recent.getByRole('button', { name: 'Remove http://localhost:8080/health from history' }).press('Enter');
   await expect(page.getByText('Last action: forget http://localhost:8080/health', { exact: true })).toBeVisible();
-  await servers.getByRole('button', { name: /anima-hub/ }).press('Enter');
+  const hub = servers.getByRole('button', { name: /anima-hub/ });
+  await servers.getByRole('button', { name: /vite/ }).focus();
+  await page.keyboard.press('Tab');
+  await expectKeyboardFocus(hub);
+  await page.keyboard.press('Enter');
   await expect(page.getByText('Last action: open http://localhost:8080', { exact: true })).toBeVisible();
+  await expectKeyboardFocus(hub);
   await capture(start, 'local-server');
 
   const failed = page.locator('[data-kit="browser-unreachable"]');
@@ -91,10 +104,14 @@ async function historyAndFailure(page: Page) {
   const reason = alert.getByText('ERR_CONNECTION_REFUSED at http://localhost:5173/');
   await expect(alert.getByRole('heading')).toHaveText("This site can't be reached");
   await expect(reason).toBeHidden();
-  await alert.getByRole('button', { name: 'Details' }).press('Enter');
+  await alert.getByRole('button', { name: 'Reload' }).focus();
+  await page.keyboard.press('Shift+Tab');
+  await expectKeyboardFocus(alert.getByRole('button', { name: 'Details' }));
+  await page.keyboard.press('Enter');
   const hide = alert.getByRole('button', { name: 'Hide details' });
   await expect(hide).toHaveAttribute('aria-expanded', 'true');
   await expect(reason).toBeVisible();
+  await expectKeyboardFocus(hide);
   await capture(failed, 'connection-details');
   await hide.press('Enter');
   await expect(reason).toBeHidden();
@@ -138,11 +155,16 @@ async function panelTabs(page: Page) {
   const choices = panel.getByRole('list', { name: 'Open a surface' });
   const browser = choices.getByRole('button', { name: /^Browser/ });
   await expect(browser).toHaveAttribute('aria-keyshortcuts', 'B');
-  await browser.press('ArrowDown');
+  await choices.getByRole('button', { name: /^Terminal/ }).focus();
+  await page.keyboard.press('Shift+Tab');
+  await expectKeyboardFocus(browser);
+  await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(page.getByText('Last action: open surface terminal', { exact: true })).toBeVisible();
-  await browser.press('b');
+  await page.keyboard.press('b');
   await expect(page.getByText('Last action: open surface browser', { exact: true })).toBeVisible();
+  await page.keyboard.press('ArrowUp');
+  await expectKeyboardFocus(browser);
   await capture(panel, 'empty-panel');
 }
 
