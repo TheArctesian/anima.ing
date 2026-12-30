@@ -10,6 +10,8 @@ pub const ROOT: &str = "/persist/folders";
 pub const RECORD: &str = "/persist/anima-folders/folders.json";
 /// Where `anima-os-sharing` takes requests.
 pub const SHARING_SOCKET: &str = "/run/anima-sharing/broker.sock";
+/// The unit that has the shares open.
+pub const SAMBA: &str = "anima-samba.service";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Known {

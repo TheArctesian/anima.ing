@@ -6,7 +6,6 @@ mod samba;
 use std::{
     cell::{Cell, RefCell},
     collections::{HashMap, HashSet},
-    net::IpAddr,
     path::PathBuf,
     rc::Rc,
 };
@@ -36,6 +35,8 @@ pub struct Server {
     /// The steps before the server stops.
     pub steps: Cell<Option<u32>>,
     pub asked: Cell<u32>,
+    /// Seconds since the rules were loaded.
+    pub age: Cell<u32>,
 }
 
 /// A computer that asks.
@@ -75,6 +76,7 @@ impl World {
             broken: RefCell::default(),
             steps: Cell::default(),
             asked: Cell::default(),
+            age: Cell::default(),
         }))
     }
 
@@ -88,12 +90,19 @@ impl World {
     }
 
     fn passes(&self, caller: Caller) -> bool {
-        let address: IpAddr = caller.address.parse().unwrap();
+        let cards = self.cards.borrow();
+        let own = cards.first().map_or("192.168.1.10", |(_, own, _)| own);
+        let packet = gate::Packet {
+            card: caller.card,
+            from: caller.address.parse().unwrap(),
+            to: own.parse().unwrap(),
+            port: 445,
+        };
         let rules = self.rules.borrow();
         // Without a table the packet passes: that is why no Samba may run then.
         rules
             .as_ref()
-            .is_none_or(|rules| gate::passes(rules, caller.card, address, 445))
+            .is_none_or(|rules| gate::passes(rules, self.age.get(), &packet))
     }
 
     pub fn open(
@@ -163,6 +172,7 @@ impl Host for World {
     fn load_gate(&self, rules: &str) -> Result<()> {
         self.step("nft")?;
         *self.rules.borrow_mut() = Some(rules.to_owned());
+        self.age.set(0);
         Ok(())
     }
 

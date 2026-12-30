@@ -1,8 +1,8 @@
 //! The files of Samba, `wsdd` and Avahi, made from a plan.
 //!
-//! Only four things in them are not fixed: the name of a network card (`network::links`), the name
-//! of a folder and of a person (`names`), and the path of a folder, which holds only its
-//! identifier. Each passed its check before it is in a plan.
+//! Only these things in them are not fixed: the name and the address of a network card
+//! (`network::links`), the name of a folder and of a person (`names`), and the path of a folder,
+//! which holds only its identifier. Each passed its check before it is in a plan.
 use std::fmt::Write as _;
 
 use zeroize::Zeroizing;
@@ -13,6 +13,11 @@ use crate::people::Right;
 /// The first of the accounts in `os/modules/sharing.nix`.
 const FIRST_ACCOUNT: u32 = 60700;
 
+/// - `check password script`: nobody changes a password over the network, because the record is the
+///   only truth. The shell ends with an error for each password.
+/// - `oplocks` and the two after it: applications of this server change the same files, and Samba
+///   does not see that. So no computer may keep a file to itself.
+/// - `log level`: a sign-in that failed leaves its name and address in the journal.
 const GLOBAL: &str = "
 server role = standalone server
 security = user
@@ -20,6 +25,7 @@ map to guest = Never
 restrict anonymous = 2
 invalid users = root
 ntlm auth = ntlmv2-only
+check password script = exit 1
 server min protocol = SMB3_00
 server signing = mandatory
 server smb encrypt = required
@@ -38,6 +44,9 @@ allow insecure wide links = no
 smb3 unix extensions = no
 nt acl support = no
 durable handles = no
+oplocks = no
+level2 oplocks = no
+smb2 leases = no
 access based share enum = yes
 mangled names = no
 veto files = /.anima-*/
@@ -51,7 +60,7 @@ fruit:nfs_aces = no
 fruit:wipe_intentionally_left_blank_rfork = yes
 fruit:delete_empty_adfiles = yes
 max smbd processes = 200
-log level = 0
+log level = 0 auth_audit:2
 state directory = /var/lib/anima-samba
 private dir = /var/lib/anima-samba
 cache directory = /var/lib/anima-samba
@@ -80,9 +89,9 @@ pub fn account(slot: u8) -> String {
 
 /// `smb.conf`. `keys` and `people` are the paths of the two files below.
 pub fn configuration(plan: &Plan, keys: &str, people: &str) -> String {
-    let card = &plan.place.interface;
+    let own = plan.place.address;
     let mut text = format!(
-        "[global]{GLOBAL}interfaces = {card}\npassdb backend = smbpasswd:{keys}\nusername map = {people}\n"
+        "[global]{GLOBAL}interfaces = {own}\npassdb backend = smbpasswd:{keys}\nusername map = {people}\n"
     );
     for share in &plan.shares {
         text.push_str(&section(share));
@@ -127,6 +136,18 @@ fn user(slot: u8) -> u32 {
     FIRST_ACCOUNT + u32::from(slot) - 1
 }
 
+/// Whether the file still has these keys. Samba can write in it, and the last part, a time, may
+/// change.
+pub fn has_keys(file: &str, accounts: &[Account]) -> bool {
+    let known = |text: &str| {
+        let lines = text
+            .lines()
+            .map(|line| line.rsplit_once(":[").map(|(key, _)| key.to_owned()));
+        lines.collect::<Vec<_>>()
+    };
+    known(file) == known(&keys(accounts))
+}
+
 /// The account of each typed name. Samba stops at the first line that fits.
 pub fn people(accounts: &[Account]) -> String {
     let lines = accounts.iter();
@@ -141,9 +162,9 @@ pub fn windows_discovery(plan: &Plan) -> String {
 
 pub fn apple_discovery(plan: &Plan) -> String {
     format!(
-        "[server]\nallow-interfaces={}\nuse-ipv4=yes\nuse-ipv6=yes\nenable-dbus=no\n\
+        "[server]\nallow-interfaces={}\nuse-ipv4=yes\nuse-ipv6=no\nenable-dbus=no\n\
          [wide-area]\nenable-wide-area=no\n\
-         [publish]\npublish-hinfo=no\npublish-workstation=no\n\
+         [publish]\npublish-hinfo=no\npublish-workstation=no\npublish-aaaa-on-ipv4=no\n\
          [reflector]\nenable-reflector=no\n",
         plan.place.interface
     )

@@ -6,13 +6,13 @@ use std::{
     process::{Command, Output, Stdio},
 };
 
+use anima_os_folders::known::SAMBA;
+
 use crate::{
     Error, Result,
     network::{self, Hardware, Link},
     plan::gate::TABLE,
 };
-
-const SAMBA: &str = "anima-samba.service";
 
 pub trait Host {
     fn links(&self) -> Result<Vec<Link>>;

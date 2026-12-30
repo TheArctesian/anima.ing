@@ -11,14 +11,20 @@ let
     # FIRST_ACCOUNT and SLOTS in anima-os-sharing.
     uid = 60700 + number;
   }) 32;
-  private = [ "10.0.0.0/8" "172.16.0.0/12" "192.168.0.0/16" "fc00::/7" "fe80::/10" ];
+  # Only IPv4: a public address is never open, and the program knows a home by its IPv4 router.
+  private = [ "10.0.0.0/8" "172.16.0.0/12" "192.168.0.0/16" ];
   # What Samba and its announcers have in common: they end with the unit that they stand on.
   network = { on, description }: {
     inherit description;
     bindsTo = [ on ];
     after = [ on ];
   };
+  #
+  # A fault in one of them must not become the whole server. /run holds the sockets of systemd, of
+  # D-Bus, of Docker and of our brokers, which do what root asks. So each unit gets an empty /run, and
+  # in it only what it names. The same for /persist and /var/lib.
   atHome = {
+    TemporaryFileSystem = [ "/run:ro" "/persist:ro" "/var/lib:ro" ];
     IPAddressDeny = "any";
     PrivateDevices = true;
     ProtectClock = true;
@@ -26,8 +32,8 @@ let
     MemoryDenyWriteExecute = true;
     SystemCallFilter = [ "@system-service" ];
     SystemCallErrorNumber = "EPERM";
-    # Each program reads other secrets of the server neither by a fault nor for a stranger.
-    InaccessiblePaths = [ "-/var/lib/anima-link" "-/var/lib/anima-daemon" "-/var/lib/docker" ];
+    ProtectProc = "invisible";
+    InaccessiblePaths = [ "-/etc/shadow" "-/etc/NetworkManager" "-/etc/ssh" "-/etc/anima" "-/boot" ];
   };
 in {
   assertions = [ {
@@ -55,8 +61,11 @@ in {
 
   systemd.tmpfiles.rules = [
     "d /persist/anima-sharing 0700 root root -"
-    "d /run/avahi-daemon 0755 avahi avahi -"
   ];
+
+  # Avahi answers for the name of this server. A second program that does so makes it take another
+  # name, and tells each address, also a public one.
+  services.resolved.settings.Resolve.MulticastDNS = false;
 
   # The first check: only private addresses, and never a network of containers, agents or a tunnel.
   # The second one knows which card is the home network. Without a share nothing listens here, and
@@ -70,12 +79,6 @@ in {
       iptables -A nixos-fw -s "$network" -p tcp -m multiport --dports 445,5357 -j nixos-fw-accept
       iptables -A nixos-fw -s "$network" -p udp -m multiport --dports 3702,5353 -j nixos-fw-accept
     done
-    ${lib.optionalString config.networking.enableIPv6 ''
-      for network in fc00::/7 fe80::/10; do
-        ip6tables -A nixos-fw -s "$network" -p tcp -m multiport --dports 445,5357 -j nixos-fw-accept
-        ip6tables -A nixos-fw -s "$network" -p udp -m multiport --dports 3702,5353 -j nixos-fw-accept
-      done
-    ''}
   '';
 
   systemd.services.anima-sharing-broker = {
@@ -93,7 +96,7 @@ in {
       # Ready when its socket is open. Samba starts only after that.
       Type = "notify";
       # The files of Samba, with the keys of the passwords. They go when this unit ends.
-      RuntimeDirectory = "anima-sharing";
+      RuntimeDirectory = [ "anima-sharing" "anima-sharing/samba" "anima-sharing/keys" ];
       RuntimeDirectoryMode = "0700";
       Restart = "always";
       RestartSec = 2;
@@ -114,7 +117,7 @@ in {
       StartLimitIntervalSec = 0;
     };
     serviceConfig = confine {
-      writable = [ "/persist/folders" ];
+      writable = [ "/persist/folders" "/run/anima-sharing/keys" ];
       # Become the files account for each person, and listen at port 445. Without the right to pass
       # the modes of files, a fault in Samba reaches what anima-files and root own.
       capabilities = [ "CAP_SETUID" "CAP_SETGID" "CAP_NET_BIND_SERVICE" ];
@@ -122,15 +125,17 @@ in {
     } // atHome // {
       # No table, no Samba. "+": Samba itself may not read the table.
       ExecStartPre = "+${sharing}/bin/anima-os-sharing require-gate";
-      ExecStart = "${pkgs.samba}/sbin/smbd --foreground --no-process-group --debug-stdout --configfile=/run/anima-sharing/smb.conf";
+      ExecStart = "${pkgs.samba}/sbin/smbd --foreground --no-process-group --debug-stdout --configfile=/run/anima-sharing/samba/smb.conf";
       ExecReload = "${pkgs.coreutils}/bin/kill -HUP $MAINPID";
       Type = "notify";
-      # A change that takes access away waits for this.
+      # A change that takes access away waits for this, and for the two units below.
       TimeoutStopSec = 5;
       IPAddressAllow = private;
-      # Of /persist it sees only the folders: not the people, the records and the applications.
-      TemporaryFileSystem = "/persist:ro";
-      BindPaths = "/persist/folders";
+      # Directories, because a new file takes the name of an old one. Samba sets the mode of the file
+      # of the passwords each time that it reads it, so that directory cannot be read-only. What it
+      # writes there does not count: anima-os-sharing compares the file with its record.
+      BindPaths = [ "/persist/folders" "/run/anima-sharing/keys" "/run/anima-samba" "/var/lib/anima-samba" ];
+      BindReadOnlyPaths = [ "/run/anima-sharing/samba" "/run/systemd/notify" ];
       StateDirectory = "anima-samba";
       StateDirectoryMode = "0700";
       RuntimeDirectory = "anima-samba";
@@ -154,10 +159,11 @@ in {
     } // atHome // {
       DynamicUser = true;
       EnvironmentFile = "/run/anima-sharing/wsdd.env";
-      ExecStart = "${pkgs.wsdd}/bin/wsdd --shortlog --workgroup WORKGROUP --interface \${INTERFACE}";
+      ExecStart = "${pkgs.wsdd}/bin/wsdd --shortlog --workgroup WORKGROUP --ipv4only --interface \${INTERFACE}";
       IPAddressAllow = private ++ [ "multicast" ];
       Restart = "on-failure";
       RestartSec = 10;
+      TimeoutStopSec = 2;
       MemoryMax = "128M";
       TasksMax = 16;
     };
@@ -178,16 +184,22 @@ in {
     description = "Show this server to Apple and Linux computers at home";
   } // {
     serviceConfig = confine {
-      writable = [ "/run/avahi-daemon" ];
-      # It becomes the account avahi and closes itself in a directory (avahi-daemon/caps.c).
-      capabilities = [ "CAP_SETUID" "CAP_SETGID" "CAP_SYS_CHROOT" ];
       addressFamilies = [ "AF_UNIX" "AF_INET" "AF_INET6" "AF_NETLINK" ];
+      unprivileged = true;
     } // atHome // {
-      ExecStart = "${pkgs.avahi}/sbin/avahi-daemon --file=/run/anima-sharing/avahi.conf";
-      SystemCallFilter = [ "@system-service" "chroot" ];
+      User = "avahi";
+      Group = "avahi";
+      # It is never root, so it cannot and need not give that up or close itself in a directory.
+      ExecStart = "${pkgs.avahi}/sbin/avahi-daemon --no-drop-root --no-chroot --file=/run/avahi.conf";
+      RuntimeDirectory = "avahi-daemon";
+      BindPaths = "/run/avahi-daemon";
+      # The directory of the file is only for root. Its text is new only when Samba starts again, and
+      # then this unit does too.
+      BindReadOnlyPaths = "/run/anima-sharing/avahi.conf:/run/avahi.conf";
       IPAddressAllow = private ++ [ "multicast" ];
       Restart = "on-failure";
       RestartSec = 10;
+      TimeoutStopSec = 2;
       MemoryMax = "64M";
       TasksMax = 16;
     };

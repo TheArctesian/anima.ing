@@ -37,7 +37,10 @@ fn plain(name: &str, longest: usize, signs: &str) -> bool {
         if letter.is_ascii() {
             letter.is_ascii_alphanumeric() || letter == ' ' || signs.contains(letter)
         } else {
-            !letter.is_control() && !letter.is_whitespace() && !is_invisible(letter)
+            !letter.is_control()
+                && !letter.is_whitespace()
+                && !is_invisible(letter)
+                && !UNSURE.contains(&letter)
         }
     };
     (1..=longest).contains(&name.chars().count())
@@ -48,6 +51,10 @@ fn plain(name: &str, longest: usize, signs: &str) -> bool {
         // Samba reads two spaces as one.
         && !name.contains("  ")
 }
+
+/// The two letters whose small letter is one that Samba takes for another name than `key` does. Each
+/// other pair of letters that Samba takes for the same has one key, as a test shows for all letters.
+const UNSURE: [char; 2] = ['\u{130}', '\u{1e9e}'];
 
 /// Letters that make two names look the same, or that turn the direction of the text.
 fn is_invisible(letter: char) -> bool {

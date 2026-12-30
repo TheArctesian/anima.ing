@@ -12,6 +12,7 @@ mod record;
 mod request;
 mod reserve;
 mod retention;
+pub mod socket;
 mod volumes;
 
 pub use request::Request;

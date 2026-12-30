@@ -39,11 +39,7 @@ impl<H: Host> Sharing<H> {
     }
 
     fn show(&self, link: &Link) -> Result<Value> {
-        let judged = self.judged.as_ref().filter(|(seen, _)| seen == link);
-        let router = match judged {
-            Some((_, router)) => Some(router.clone()),
-            None => self.host.router(link)?,
-        };
+        let router = self.host.router(link)?;
         let card = &link.place.interface;
         let home = self.record.home.as_ref();
         let is_home = home

@@ -1,5 +1,3 @@
-use std::net::IpAddr;
-
 use serde_json::{Value, json};
 
 use super::{Hardware, Link, Net, hardware_address, links};
@@ -55,7 +53,7 @@ fn a_card_with_a_private_address_and_a_router_is_a_network() {
     let place = &found[0].place;
     assert_eq!(place.interface, "enp1s0");
     assert_eq!(place.address.to_string(), "192.168.1.10");
-    assert_eq!(place.networks, [net("192.168.1.0/24"), net("fd12::/64")]);
+    assert_eq!(place.network, net("192.168.1.0/24"));
     assert_eq!(found[0].router.to_string(), "192.168.1.1");
 }
 
@@ -71,6 +69,8 @@ fn nothing_else_can_be_home() {
         ("eth0", "192.168.1.10", 8, "192.1.1.1"),
         ("eth0", "0.0.0.1", 0, "10.0.0.1"),
         ("eth0", "10.0.0.10", 7, "11.0.0.1"),
+        ("eth0", "192.168.1.10", 33, "192.168.1.10"),
+        ("eth0", "fd12::5", 64, "192.168.1.1"),
         // The router is not at the card.
         ("eth0", "192.168.1.10", 24, "192.168.2.1"),
         ("eth0\" accept", "192.168.1.10", 24, "192.168.1.1"),
@@ -102,8 +102,8 @@ fn another_card_with_the_same_name_is_a_change() {
 #[test]
 fn a_network_holds_only_its_own_addresses() {
     let home = net("192.168.1.0/24");
-    let holds = |text: &str| home.holds(text.parse::<IpAddr>().unwrap());
-    assert!(holds("192.168.1.255") && !holds("192.168.2.1") && !holds("fe80::1"));
+    let holds = |text: &str| home.holds(text.parse().unwrap());
+    assert!(holds("192.168.1.255") && !holds("192.168.2.1"));
 }
 
 #[test]

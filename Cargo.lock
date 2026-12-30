@@ -746,6 +746,7 @@ version = "0.1.0"
 dependencies = [
  "anima-os-folders",
  "anima-os-maintenance",
+ "md4",
  "rustix",
  "serde",
  "serde_json",

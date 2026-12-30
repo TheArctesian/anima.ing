@@ -6,7 +6,7 @@
 #[cfg(test)]
 mod tests;
 
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+use std::net::{IpAddr, Ipv4Addr};
 
 use serde::{Deserialize, Serialize};
 
@@ -35,8 +35,9 @@ pub struct Link {
 pub struct Place {
     pub interface: String,
     pub address: Ipv4Addr,
-    /// The private networks that are directly at the card.
-    pub networks: Vec<Net>,
+    /// The private network of that address. IPv6 has no part here: each network has the same
+    /// addresses on the link, and the others can be public.
+    pub network: Net,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -47,9 +48,9 @@ pub struct Hardware {
     pub changes: u64,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Net {
-    pub base: IpAddr,
+    pub base: Ipv4Addr,
     pub prefix: u8,
 }
 
@@ -80,42 +81,30 @@ struct Way {
 }
 
 impl Net {
-    const PRIVATE: [Self; 4] = [
-        Self::new(IpAddr::V4(Ipv4Addr::new(10, 0, 0, 0)), 8),
-        Self::new(IpAddr::V4(Ipv4Addr::new(172, 16, 0, 0)), 12),
-        Self::new(IpAddr::V4(Ipv4Addr::new(192, 168, 0, 0)), 16),
-        Self::new(IpAddr::V6(Ipv6Addr::new(0xfc00, 0, 0, 0, 0, 0, 0, 0)), 7),
+    const PRIVATE: [Self; 3] = [
+        Self::new(Ipv4Addr::new(10, 0, 0, 0), 8),
+        Self::new(Ipv4Addr::new(172, 16, 0, 0), 12),
+        Self::new(Ipv4Addr::new(192, 168, 0, 0), 16),
     ];
 
-    pub const fn new(base: IpAddr, prefix: u8) -> Self {
+    pub const fn new(base: Ipv4Addr, prefix: u8) -> Self {
         Self { base, prefix }
     }
 
-    fn of(address: IpAddr, prefix: u8) -> Option<Self> {
-        let base = match address {
-            IpAddr::V4(address) if prefix <= 32 => {
-                let mask = u32::MAX.checked_shl(32 - u32::from(prefix)).unwrap_or(0);
-                Ipv4Addr::from(u32::from(address) & mask).into()
-            }
-            IpAddr::V6(address) if prefix <= 128 => {
-                let mask = u128::MAX.checked_shl(128 - u32::from(prefix)).unwrap_or(0);
-                Ipv6Addr::from(u128::from(address) & mask).into()
-            }
-            _ => return None,
-        };
-        Some(Self::new(base, prefix))
+    fn of(address: Ipv4Addr, prefix: u8) -> Self {
+        let rest = 32_u32.saturating_sub(prefix.into());
+        let mask = u32::MAX.checked_shl(rest).unwrap_or(0);
+        Self::new((u32::from(address) & mask).into(), prefix)
     }
 
-    pub fn holds(self, address: IpAddr) -> bool {
-        address.is_ipv4() == self.base.is_ipv4() && Self::of(address, self.prefix) == Some(self)
+    pub fn holds(self, address: Ipv4Addr) -> bool {
+        Self::of(address, self.prefix) == self
     }
 
     /// The whole network is private, not only the address in it.
     fn is_private(self) -> bool {
-        let private = Self::PRIVATE.iter();
-        private
-            .into_iter()
-            .any(|class| self.prefix >= class.prefix && class.holds(self.base))
+        let mut classes = Self::PRIVATE.iter();
+        classes.any(|class| self.prefix >= class.prefix && class.holds(self.base))
     }
 }
 
@@ -140,7 +129,7 @@ pub fn links(
         let mut ways = ways.iter();
         let way = ways.find(|way| way.dev.as_deref() == Some(&interface.ifname))?;
         Some(Link {
-            place: interface.place(way.gateway?.into())?,
+            place: interface.place(way.gateway?)?,
             hardware,
             router: way.gateway?,
             number: interface.ifindex,
@@ -151,27 +140,20 @@ pub fn links(
 
 impl Interface {
     /// The place at this card, when `router` is in a private network that the card is in too.
-    fn place(&self, router: IpAddr) -> Option<Place> {
-        let own: Vec<_> = self.addr_info.iter().filter_map(private).collect();
-        let near = own.iter().find(|(_, net)| net.holds(router));
-        let Some((IpAddr::V4(address), _)) = near else {
-            return None;
-        };
-        let mut networks: Vec<_> = own.iter().map(|(_, net)| *net).collect();
-        networks.sort_unstable();
-        networks.dedup();
+    fn place(&self, router: Ipv4Addr) -> Option<Place> {
+        let mut own = self.addr_info.iter().filter_map(|own| {
+            let (IpAddr::V4(address), prefix @ 0..=32) = (own.local?, own.prefixlen?) else {
+                return None;
+            };
+            Some((address, Net::of(address, prefix)))
+        });
+        let (address, network) = own.find(|(_, net)| net.is_private() && net.holds(router))?;
         Some(Place {
             interface: self.ifname.clone(),
-            address: *address,
-            networks,
+            address,
+            network,
         })
     }
-}
-
-fn private(address: &Address) -> Option<(IpAddr, Net)> {
-    let own = address.local?;
-    let net = Net::of(own, address.prefixlen?)?;
-    net.is_private().then_some((own, net))
 }
 
 /// The name goes into the rules of the gate, the configuration of Samba and a command. The kernel

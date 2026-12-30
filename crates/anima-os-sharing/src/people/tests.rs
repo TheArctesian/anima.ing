@@ -13,7 +13,7 @@ fn password(text: &str) -> Password {
 fn with_people(count: usize) -> Record {
     let mut record = Record::default();
     for number in 0..count {
-        let key = password("correct horse").key().unwrap();
+        let key = password("correct horse").key("Person").unwrap();
         record
             .add(format!("Person {number}"), key, Vec::new())
             .unwrap();
@@ -30,15 +30,52 @@ fn a_weak_password_is_refused() {
         "twelve chars\n",
         "a\0bcdefghijklm",
     ] {
-        assert!(matches!(password(text).key(), Err(Error::BadPassword)));
+        assert!(matches!(
+            password(text).key("Anna"),
+            Err(Error::BadPassword)
+        ));
     }
-    assert!(password("éééééééééééé").key().is_ok());
+    assert!(password("éèéèàùçôéèîû").key("Anna").is_ok());
+}
+
+#[test]
+fn a_password_that_is_guessed_first_is_refused() {
+    for text in [
+        "password1234",
+        "Password!2026",
+        "123456789012",
+        "098765432109",
+        "abcdefghijkl",
+        "aabbccddeeff",
+        "aaaaaaaaaaaa",
+        "abababababab",
+        "7a7aa7z7zza7",
+        "horse7horse7",
+        "qwertyuiop12",
+        "Zoë-O'Neil-2026",
+        "zoëzoëzoë 1987",
+        "O'Neil password",
+        "monkey dragon 7",
+    ] {
+        let refused = password(text).key("Zoë O'Neil");
+        assert!(matches!(refused, Err(Error::WeakPassword)), "{text}");
+    }
+    for text in [
+        "correct horse",
+        "zoë likes green tea",
+        "482019375624",
+        "another password",
+        "kV9#mm2!xTq0",
+        "小明喜欢吃苹果和香蕉也喝茶",
+    ] {
+        assert!(password(text).key("Zoë O'Neil").is_ok(), "{text}");
+    }
 }
 
 #[test]
 fn a_password_and_its_key_are_not_in_a_debug_text() {
     let secret = password("correct horse");
-    let key = secret.key().unwrap();
+    let key = secret.key("Anna").unwrap();
     let text = format!("{secret:?} {key:?}");
     assert_eq!(text, "Password(hidden) Key(hidden)");
     let person = format!("{:?}", with_people(1));

@@ -18,13 +18,13 @@ pub struct Samba {
 impl Samba {
     pub fn read(files: &Path) -> Self {
         let text = |name: &str| fs::read_to_string(files.join(name)).unwrap();
-        let keys = text("keys");
+        let keys = text("keys/smbpasswd");
         let keys = keys.lines().map(|line| {
             let parts: Vec<_> = line.split(':').collect();
             assert_eq!(parts.len(), 7, "{line}");
             (parts[0].to_owned(), parts[3].to_owned())
         });
-        let people = text("people");
+        let people = text("samba/people");
         let names = people.lines().map(|line| {
             let (account, name) = line.split_once('=').unwrap();
             let account = account.trim().trim_start_matches('!');
@@ -37,7 +37,7 @@ impl Samba {
             (upper(name), account.to_owned())
         });
         Self {
-            sections: sections(&text("smb.conf")),
+            sections: sections(&text("samba/smb.conf")),
             keys: keys.collect(),
             names: names.collect(),
         }
@@ -46,7 +46,7 @@ impl Samba {
     pub fn open(&self, (name, password): (&str, &str), share: &str) -> Option<Right> {
         let known = self.names.iter().find(|(known, _)| *known == upper(name));
         let account = known.map_or(name, |(_, account)| account);
-        if self.keys.get(account)? != &key(password)? {
+        if self.keys.get(account)? != &key(password, name)? {
             return None;
         }
         let share = upper(share);
@@ -89,7 +89,7 @@ fn upper(name: &str) -> String {
     name.to_uppercase()
 }
 
-fn key(password: &str) -> Option<String> {
+fn key(password: &str, name: &str) -> Option<String> {
     let password: Password = serde_json::from_value(json!(password)).unwrap();
-    Some(password.key().ok()?.text().to_string())
+    Some(password.key(name).ok()?.text().to_string())
 }

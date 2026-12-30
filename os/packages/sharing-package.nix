@@ -3,7 +3,7 @@ let
   binary = import ./rust-package.nix {
     inherit pkgs workspaceRoot;
     name = "anima-os-sharing";
-    workspaceDependencies = [ "serde" "serde_json" "tempfile" "thiserror" "tokio" "uuid" "zeroize" ];
+    workspaceDependencies = [ "md4" "serde" "serde_json" "tempfile" "thiserror" "tokio" "uuid" "zeroize" ];
   };
 in pkgs.writeShellApplication {
   name = "anima-os-sharing";

@@ -26,6 +26,8 @@ pub enum Error {
     BadFolderName,
     #[error("Choose a password of 12 to 128 characters.")]
     BadPassword,
+    #[error("This password is easy to guess. Take several words that do not belong together.")]
+    WeakPassword,
     #[error("The server holds at most 32 people.")]
     TooMany,
     #[error("The folder is in Removed. Put it back first.")]
@@ -58,6 +60,7 @@ impl Error {
             Self::BadName => "bad_name",
             Self::BadFolderName => "bad_folder_name",
             Self::BadPassword => "bad_password",
+            Self::WeakPassword => "weak_password",
             Self::TooMany => "too_many",
             Self::InUse => "in_use",
             Self::NotConfirmed => "not_confirmed",

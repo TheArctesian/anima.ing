@@ -15,21 +15,57 @@ let
             told.write(str(count))
         time.sleep(0.1)
   '';
-  # Ask the network for file servers, as an Apple computer does. The answer comes to this socket.
+  # Ask the network for a name, as an Apple computer does. The answer comes to this socket.
   look = pkgs.writeText "look.py" ''
     import socket, sys
+    own, name, kind = sys.argv[1], sys.argv[2], int(sys.argv[3])
     asker = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    asker.bind((sys.argv[1], 0))
+    asker.bind((own, 0))
     asker.settimeout(3)
-    name = b"".join(bytes([len(part)]) + part for part in (b"_smb", b"_tcp", b"local")) + b"\0"
-    asker.sendto(b"\0\1\0\0\0\1\0\0\0\0\0\0" + name + b"\0\x0c\0\1", ("224.0.0.251", 5353))
-    assert b"_smb" in asker.recv(4096)
+    name = b"".join(bytes([len(part)]) + part.encode() for part in name.split(".")) + b"\0"
+    asker.sendto(b"\0\1\0\0\0\1\0\0\0\0\0\0" + name + kind.to_bytes(2) + b"\0\1", ("224.0.0.251", 5353))
+    assert int.from_bytes(asker.recv(4096)[6:8]) > 0
+  '';
+  # Open names as they are. The tools of Samba take ".." out of a name before they send it.
+  raw = pkgs.writeText "raw.py" ''
+    import sys, uuid
+    from smbprotocol.connection import Connection
+    from smbprotocol.exceptions import SMBResponseException
+    from smbprotocol.open import CreateDisposition, FileAttributes, FilePipePrinterAccessMask, ImpersonationLevel, Open, ShareAccess
+    from smbprotocol.session import Session
+    from smbprotocol.tree import TreeConnect
+    address, name, password, point = sys.argv[1:]
+    connection = Connection(uuid.uuid4(), address, 445)
+    connection.connect()
+    session = Session(connection, name, password)
+    session.connect()
+    tree = TreeConnect(session, rf"\\{address}\Films")
+    tree.connect()
+    def opens(path, how=CreateDisposition.FILE_OPEN):
+        try:
+            Open(tree, path).create(
+                ImpersonationLevel.Impersonation, FilePipePrinterAccessMask.FILE_READ_DATA,
+                FileAttributes.FILE_ATTRIBUTE_NORMAL, ShareAccess.FILE_SHARE_READ, how, 0)
+        except SMBResponseException as error:
+            print(path, error)
+            return False
+        return True
+    assert opens("anna") and opens("season\\one")
+    wrong = [path for path in (
+        "..", r"..\data\anna", rf"..\points\{point}\anna", r"..\..\..\..\etc\hostname", "../../../../etc/hostname",
+        r"season\..\..\data\anna", r"season\..\..\..\..\anima-sharing\people.json", r"\..\..\..\..\etc\hostname",
+        r".anima-bring-x\file", r".anima-bring-x\deep\er\file", r"season\.anima-inner\file", r".anima-bring-x\deep:note",
+        r"passwd", r"etc\hostname", r"inside\one",
+    ) if opens(path)]
+    wrong += [path for path in (r"..\new", r"season\..\..\new", r".anima-new", "season/.anima-new")
+              if opens(path, CreateDisposition.FILE_OPEN_IF)]
+    assert not wrong, wrong
   '';
   computer = network: {
     virtualisation.vlans = [ network ];
     networking.firewall.enable = false;
     boot.supportedFilesystems = [ "cifs" ];
-    environment.systemPackages = [ pkgs.cifs-utils pkgs.netcat pkgs.python3 pkgs.samba pkgs.tcpdump ];
+    environment.systemPackages = [ pkgs.cifs-utils pkgs.netcat (pkgs.python3.withPackages (python: [ python.smbprotocol ])) pkgs.samba pkgs.tcpdump ];
   };
 in pkgs.testers.runNixOSTest {
   name = "anima-os-sharing";
@@ -40,10 +76,12 @@ in pkgs.testers.runNixOSTest {
       _module.args.workspaceRoot = workspaceRoot;
       imports = [ ../../modules/folders.nix ../../modules/sharing.nix ];
       virtualisation = { memorySize = 2048; vlans = [ 1 2 ]; emptyDiskImages = [ 20480 ]; };
+      # The appliance has it too. It can use the port of Avahi.
+      services.resolved.enable = true;
       users.mutableUsers = false;
       users.users.root.hashedPassword = "!";
       users.allowNoPasswordLogin = true;
-      environment.systemPackages = [ pkgs.btrfs-progs pkgs.iproute2 pkgs.netcat pkgs.nftables pkgs.python3 pkgs.samba ];
+      environment.systemPackages = [ pkgs.btrfs-progs pkgs.iproute2 pkgs.jq pkgs.netcat pkgs.nftables pkgs.python3 pkgs.samba ];
       # The test makes the drive of the system first.
       systemd.services.anima-folders-broker.wantedBy = lib.mkForce [ ];
       systemd.services.anima-sharing-broker.wantedBy = lib.mkForce [ ];
@@ -64,7 +102,63 @@ in pkgs.testers.runNixOSTest {
     ROUTER = "${(pkgs.lib.head nodes.laptop.networking.interfaces.eth1.ipv4.addresses).address}"
     STRANGER = "${(pkgs.lib.head nodes.stranger.networking.interfaces.eth1.ipv4.addresses).address}"
     ANNA = ("Anna", "correct-horse-4711")
+    BEN = ("Ben", "green-tea-and-rain")
+    EVE = ("Eve", "seven-grey-stones")
     ZOE = ("Zoë O'Neil", "battery-staple-0815")
+
+    # The parts that did not pass, and why. The others still run, so that one run shows everything.
+    failed: dict[str, str] = {}
+
+    def part(name, *needs):
+        def run(body):
+            missing = [need for need in needs if need in failed]
+            if missing:
+                failed[name] = f"did not run, because it needs: {missing}"
+                return
+            try:
+                with subtest(name):
+                    body()
+            except Exception as error:
+                failed[name] = f"{type(error).__name__}: {error}"
+                print(f"FAILED PART: {name}: {failed[name]}")
+                recover()
+        return run
+
+    def recover():
+        """End what a failed part can leave, and make the people, the folders and the network of the start."""
+        print(server.execute("journalctl --no-pager -n 80 -u 'anima-shar*' -u anima-samba -u anima-folders-broker")[1])
+        print(server.execute("nft list table inet anima_shares; ss -Hltnp; cat /run/anima-sharing/samba/smb.conf")[1])
+        laptop.execute("systemctl stop hold tap; umount -fl /mnt")
+        laptop.execute(f"ip link set eth1 address {ORIGINAL}")
+        server.start()
+        server.wait_for_unit("multi-user.target")
+        if server.execute("mountpoint -q /persist")[0] != 0:
+            boot()
+        server.execute("systemctl stop other; ip link set eth1 up")
+        server.execute("systemctl kill --signal=CONT anima-sharing-broker.service anima-folders-broker.service")
+        server.succeed(f"ip route replace default via {ROUTER} dev eth1 metric 10")
+        server.succeed("systemctl start firewall.service")
+        server.succeed("systemctl restart anima-folders-broker.service anima-sharing-broker.service")
+        settle()
+
+    def settle():
+        server.execute(f"anima-os-folders undelete {films}")
+        server.execute(f"anima-os-folders rename {films} Films")
+        ask("set-network", network=home)
+        known = {person["name"]: person["id"] for person in ask("list")["people"]}
+        for who, wanted in ((ANNA, {films: "write", photos: "read"}), (ZOE, {films: "read", photos: "write"})):
+            if who[0] in known:
+                ask("set-password", id=known[who[0]], password=who[1])
+                ask("set-folders", id=known[who[0]], folders=rights(wanted))
+            else:
+                person(who, wanted)
+        state("on")
+
+    def rights(grants):
+        return [{"id": folder, "right": right} for folder, right in grants.items()]
+
+    def identity(who):
+        return {person["name"]: person["id"] for person in ask("list")["people"]}[who[0]]
 
     def told(answer, code):
         status, text = answer
@@ -82,8 +176,7 @@ in pkgs.testers.runNixOSTest {
         return told(server.execute(f"anima-os-folders {words}"), code)
 
     def person(who, grants, code=None):
-        wanted = [{"id": folder, "right": right} for folder, right in grants.items()]
-        return ask("add-person", code, name=who[0], password=who[1], folders=wanted, requestId=str(uuid.uuid4()))
+        return ask("add-person", code, name=who[0], password=who[1], folders=rights(grants), requestId=str(uuid.uuid4()))
 
     def smb(share, who, command, address=HOME, more=""):
         login = "-N" if who is None else "-U " + shlex.quote(f"{who[0]}%{who[1]}")
@@ -96,7 +189,7 @@ in pkgs.testers.runNixOSTest {
 
     def nothing_listens():
         server.fail("ss -Hltn '( sport = :445 or sport = :139 or sport = :5357 )' | grep .")
-        server.fail("ss -Hlun '( sport = :3702 or sport = :5353 )' | grep -v 127.0.0. | grep .")
+        server.fail("ss -Hlunp '( sport = :3702 or sport = :5353 )' | grep -v systemd-resolve | grep .")
         server.fail("systemctl is-active anima-samba.service")
         closed(laptop, HOME)
 
@@ -141,6 +234,7 @@ in pkgs.testers.runNixOSTest {
     laptop.start()
     stranger.start()
     laptop.wait_for_unit("multi-user.target")
+    ORIGINAL = laptop.succeed("cat /sys/class/net/eth1/address").strip()
     stranger.wait_for_unit("multi-user.target")
     # The network of the stranger is not at the home card. It gets a way there through the server.
     stranger.succeed(f"ip route replace {HOME}/32 via {OTHER} dev eth1")
@@ -149,29 +243,46 @@ in pkgs.testers.runNixOSTest {
     photos = folders(f"create --name Photos --limit {GIB}")["id"]
     path = folders(f"show {films}")["path"]
 
-    with subtest("no port is open before the first share"):
+    @part("no port is open before the first share")
+    def before():
         nothing_listens()
         assert ask("list")["state"] == "off"
         ask("set-folders", "not_found", id=str(uuid.uuid4()), folders=[])
 
-    with subtest("a person chooses the home network, and only one that the server is on"):
-        cards = {card["interface"]: card for card in ask("list")["networks"]}
+    # What all parts need: Anna, who may change Films, and the home network that a person chose.
+    cards = {card["interface"]: card for card in ask("list")["networks"]}
+    home = {"interface": "eth1", "router": cards["eth1"]["router"]}
+    assert home["router"] == ORIGINAL, cards
+    ask("set-network", "changed", network={**home, "router": "52:54:00:00:00:99"})
+    answer = person(ANNA, {films: "write"})
+    assert answer["state"] == "no_network", answer
+    nothing_listens()
+    answer = ask("set-network", network=home)
+    print(server.execute("journalctl --no-pager -n 80 -u 'anima-shar*' -u anima-samba")[1])
+    assert answer["state"] == "on", answer
+    assert person(ZOE, {films: "read", photos: "write"})["state"] == "on"
+    laptop.succeed("echo from-anna > /tmp/anna && echo from-zoe > /tmp/zoe")
+
+    @part("only a real network card can be home")
+    def candidates():
         assert not {"anaw0", "docker0", "lo"} & cards.keys(), cards
-        home = {"interface": "eth1", "router": cards["eth1"]["router"]}
-        assert home["router"] in laptop.succeed("cat /sys/class/net/eth1/address")
-        ask("set-network", "changed", network={**home, "router": "52:54:00:00:00:99"})
-        anna = person(ANNA, {films: "write"})
-        assert anna["state"] == "no_network", anna
-        nothing_listens()
-        assert ask("set-network", network=home)["state"] == "on"
-        # Samba knows each word of its configuration.
-        words = server.succeed("testparm -s /run/anima-sharing/smb.conf 2>&1")
+
+    @part("Samba knows each word of its configuration")
+    def words():
+        words = server.succeed("testparm -s /run/anima-sharing/samba/smb.conf 2>&1")
         assert "nknown" not in words and "gnoring" not in words, words
 
-    with subtest("a name and a password open the own folders, and nothing else does"):
-        assert person(ZOE, {films: "read", photos: "write"})["state"] == "on"
-        laptop.succeed("echo from-anna > /tmp/anna && echo from-zoe > /tmp/zoe")
-        laptop.succeed(smb("Films", ANNA, "put /tmp/anna anna; mkdir season; put /tmp/anna season/one; get anna /tmp/back"))
+    laptop.succeed(smb("Films", ANNA, "put /tmp/anna anna; mkdir season; put /tmp/anna season/one"))
+    laptop.succeed(smb("Photos", ZOE, "put /tmp/zoe zoe"))
+    laptop.succeed("yes nobody-may-read-this-line | head -c 100000 > /tmp/marked")
+    laptop.succeed(smb("Films", ANNA, "put /tmp/marked marked"))
+    point = folders(f"restore-point add {films}")["id"]
+
+    SIGNS_IN = "a name and a password open the own folders, and nothing else does"
+
+    @part("a name and a password open the own folders, and nothing else does")
+    def signs_in():
+        laptop.succeed(smb("Films", ANNA, "put /tmp/anna anna; put /tmp/anna season/one; get anna /tmp/back"))
         laptop.succeed("grep from-anna /tmp/back")
         laptop.succeed(smb("films", ("ANNA", ANNA[1]), "ls anna"))
         laptop.succeed(smb("Films", ZOE, "get anna /tmp/back"))
@@ -188,8 +299,47 @@ in pkgs.testers.runNixOSTest {
         assert "Disk|Films|" in listed and "Photos" not in listed, listed
         for name in ("homes", "global", "printers", "print$", "anima-person-01", "root"):
             laptop.fail(smb(name, ANNA, "ls"))
+        person(("Max", "Max-password-2026"), {films: "read"}, "weak_password")
 
-    with subtest("each file belongs to the account of the folders"):
+    @part("a sign-in that failed leaves its name and address, and no password")
+    def trace():
+        wrong = "a-wrong-one-that-is-not-told"
+        laptop.fail(smb("Films", ("Anna", wrong), "ls"))
+        server.wait_until_succeeds(f"journalctl -u anima-samba.service | grep -i 'anna.*wrong_password.*{ROUTER}'", timeout=20)
+        server.fail(f"journalctl --no-pager | grep -F -- {wrong}")
+
+    @part("nobody changes a password over the network")
+    def no_change_of_password():
+        new = "a-new-one-from-the-laptop"
+        kept = server.succeed("cat /run/anima-sharing/keys/smbpasswd")
+        laptop.fail(f"printf '%s\\n' {ANNA[1]} {new} {new} | timeout 30 smbpasswd -s -r {HOME} -U Anna")
+        assert kept == server.succeed("cat /run/anima-sharing/keys/smbpasswd")
+        laptop.fail(smb("Films", ("Anna", new), "ls"))
+        laptop.succeed(smb("Films", ANNA, "ls"))
+        # What gets into that file in another way does not stay.
+        server.succeed("sed -i s/^anima-person-01:/anima-person-09:/ /run/anima-sharing/keys/smbpasswd")
+        server.wait_until_succeeds("grep ^anima-person-01: /run/anima-sharing/keys/smbpasswd", timeout=40)
+        laptop.wait_until_succeeds(smb("Films", ANNA, "ls"), timeout=30)
+
+    @part("a fault in a program at the network does not reach the server")
+    def sandbox():
+        for unit, wanted in (("anima-samba", "anima-samba anima-sharing systemd"), ("anima-sharing-windows", ""), ("anima-sharing-apple", "avahi-daemon avahi.conf")):
+            server.wait_for_unit(f"{unit}.service")
+            process = server.succeed(f"systemctl show -P MainPID {unit}.service").strip()
+            seen = server.succeed(f"nsenter --target {process} --mount ls /run").split()
+            assert seen == wanted.split(), (unit, seen)
+            server.succeed(f"test -z \"$(nsenter --target {process} --mount ls /persist | grep -v ^folders$)\"")
+            server.fail(f"nsenter --target {process} --mount cat /etc/shadow | grep .")
+            # Set the user and the group, and listen at a low port.
+            allowed = "4c0" if unit == "anima-samba" else "0"
+            assert server.succeed(f"grep CapBnd /proc/{process}/status").split()[1].lstrip("0") == allowed.lstrip("0"), unit
+        server.fail("ps -o user= -C avahi-daemon,wsdd | grep root")
+        process = server.succeed("systemctl show -P MainPID anima-samba.service").strip()
+        assert server.succeed(f"nsenter --target {process} --mount ls /run/systemd /run/anima-sharing").split() == [
+            "/run/anima-sharing:", "keys", "samba", "/run/systemd:", "notify"]
+
+    @part("each file belongs to the account of the folders", SIGNS_IN)
+    def owner():
         server.succeed(f"test $(stat -c %a:%u:%g {path}/anna) = 660:60600:60600")
         server.succeed(f"test $(stat -c %a:%u:%g {path}/season) = 2770:60600:60600")
         server.succeed(f"test $(stat -c %a:%u:%g {path}/season/one) = 660:60600:60600")
@@ -198,13 +348,13 @@ in pkgs.testers.runNixOSTest {
         assert len(accounts) == 32 and all(line.split(":")[1] == "!" for line in accounts), accounts
         server.succeed("test $(getent passwd | grep ^anima-person- | grep -c /nologin$) = 32")
 
-    with subtest("only SMB 3, and nothing of a file can be read on the way"):
+    @part("only SMB 3, and nothing of a file can be read on the way")
+    def protocol():
         for version in ("SMB3_00", "SMB3_11"):
             laptop.succeed(smb("Films", ANNA, "ls", more=f"--option='client max protocol={version}'"))
         for version in ("SMB2_10", "SMB2_02", "NT1"):
             laptop.fail(smb("Films", ANNA, "ls", more=f"--option='client min protocol={version}' --option='client max protocol={version}'"))
         marker = "nobody-may-read-this-line"
-        laptop.succeed(f"yes {marker} | head -c 100000 > /tmp/marked")
         laptop.succeed("systemd-run --unit=tap tcpdump -i eth1 -U -s 0 -w /tmp/tap port 445 && sleep 2")
         # The client asks for no protection. The server gives it all the same.
         laptop.succeed(smb("Films", ANNA, "put /tmp/marked marked; get marked /tmp/marked2", more="--client-protection=off"))
@@ -213,29 +363,57 @@ in pkgs.testers.runNixOSTest {
         laptop.succeed("grep -aqP '\\xfdSMB' /tmp/tap")
         laptop.fail(f"grep -aq {marker} /tmp/tap")
 
-    with subtest("nothing leads out of a folder"):
-        point = folders(f"restore-point add {films}")["id"]
+    @part("nothing leads out of a folder", SIGNS_IN)
+    def inside():
         server.succeed(
             f"ln -s /etc {path}/etc && ln -s /etc/passwd {path}/passwd",
             f"ln -s ../points/{point} {path}/point && ln -s {path}/season {path}/inside",
-            f"mkdir {path}/.anima-bring-x && echo hidden > {path}/.anima-bring-x/file",
+            f"mkdir -p {path}/.anima-bring-x/deep/er {path}/season/.anima-inner",
+            f"tee {path}/.anima-bring-x/file {path}/.anima-bring-x/deep/er/file {path}/season/.anima-inner/file <<< hidden",
             f"chown -hR 60600:60600 {path}",
         )
         for command in ("get passwd /tmp/out", "ls etc/*", "get etc/hostname /tmp/out", "ls point/*", "ls inside/*",
                         f"ls ../points/{point}/*", "get ../../../anima-sharing/people.json /tmp/out",
                         "ls .anima-bring-x/*", "get .anima-bring-x/file /tmp/out", "get .ANIMA-bring-x/file /tmp/out",
+                        "get .anima-bring-x/deep/er/file /tmp/out", "ls .anima-bring-x/deep/*", "get season/.anima-inner/file /tmp/out",
                         "put /tmp/anna .anima-new", "mkdir .anima-new", "rename anna .anima-new", "rename .anima-bring-x seen"):
             laptop.fail(smb("Films", ANNA, command))
         assert ".anima" not in laptop.succeed(smb("Films", ANNA, "ls"))
         server.succeed(f"test -f {path}/anna && grep hidden {path}/.anima-bring-x/file")
-        server.fail(f"ls -A {path} | grep anima-new")
+        laptop.succeed("python3 ${raw} " + shlex.join([HOME, *ANNA, point]) + " >&2")
+        server.fail("find /persist/folders | grep -E 'anima-new|/new$'")
 
-    with subtest("the home network passes, and no other"):
+    @part("a stream beside a file has the rights of the file", SIGNS_IN)
+    def streams():
+        laptop.succeed(smb("Films", ANNA, "put /tmp/zoe anna:note; get anna:note /tmp/back") + " && grep from-zoe /tmp/back")
+        laptop.succeed(smb("Films", ANNA, "get anna /tmp/back") + " && grep from-anna /tmp/back")
+        laptop.succeed(smb("Films", ZOE, "get anna:note /tmp/back"))
+        laptop.fail(smb("Films", ZOE, "put /tmp/anna anna:note"))
+        laptop.fail(smb("Films", ZOE, "put /tmp/anna anna:other"))
+        laptop.fail(smb("Films", ANNA, "put /tmp/anna .anima-bring-x/file:note"))
+        server.succeed(f"test $(stat -c %u {path}/anna) = 60600")
+
+    @part("the home network passes, and no other")
+    def networks():
         only_home()
         rules = server.succeed("nft list table inet anima_shares")
         assert "eth1" in rules and "eth2" not in rules, rules
 
-    with subtest("each of the two checks holds alone"):
+    @part("no address of IPv6 is open or announced")
+    def no_ipv6():
+        server.succeed("ip addr add 2001:db8::2/64 dev eth1 nodad")
+        laptop.succeed("ip addr replace 2001:db8::1/64 dev eth1 nodad && ping -c 1 -W 5 2001:db8::2")
+        local = server.succeed("ip -6 -o addr show dev eth1 scope link").split()[3].split("/")[0]
+        laptop.succeed(f"ping -c 1 -W 5 {local}%eth1")
+        for address in ("2001:db8::2", f"{local}%eth1"):
+            closed(laptop, address)
+        laptop.wait_until_succeeds(f"python3 ${look} {ROUTER} server.local 1", timeout=60)
+        laptop.fail(f"python3 ${look} {ROUTER} server.local 28")
+        server.succeed("ip addr del 2001:db8::2/64 dev eth1")
+        state("on")
+
+    @part("each of the two checks holds alone", "the home network passes, and no other")
+    def checks():
         # Without the firewall of NixOS the table still stands.
         server.succeed("systemctl stop firewall.service && iptables -P INPUT ACCEPT")
         only_home()
@@ -253,7 +431,8 @@ in pkgs.testers.runNixOSTest {
         state("on")
         only_home()
 
-    with subtest("no table, no Samba"):
+    @part("no table, no Samba")
+    def table():
         server.succeed("systemctl kill --signal=STOP --kill-whom=main anima-sharing-broker.service")
         server.succeed("systemctl stop anima-samba.service && nft delete table inet anima_shares")
         server.fail("systemctl start anima-samba.service")
@@ -267,9 +446,14 @@ in pkgs.testers.runNixOSTest {
         assert first != server.succeed("systemctl show -P MainPID anima-samba.service")
         only_home()
 
-    with subtest("computers at home find the server, and others do not"):
-        laptop.wait_until_succeeds(f"python3 ${look} {ROUTER}", timeout=60)
-        stranger.fail(f"python3 ${look} {STRANGER}")
+    @part("computers at home find the server, and others do not")
+    def discovery():
+        server.succeed("systemctl is-active systemd-resolved.service")
+        laptop.wait_until_succeeds(f"python3 ${look} {ROUTER} _smb._tcp.local 12", timeout=60)
+        server.succeed("systemctl restart systemd-resolved.service")
+        laptop.wait_until_succeeds(f"python3 ${look} {ROUTER} _smb._tcp.local 12", timeout=60)
+        server.succeed("systemctl is-active anima-sharing-apple.service")
+        stranger.fail(f"python3 ${look} {STRANGER} _smb._tcp.local 12")
         laptop.wait_until_succeeds(f"nc -z -w 3 {HOME} 5357", timeout=60)
 
     def mounted(who, share="Films", file="marked"):
@@ -286,36 +470,39 @@ in pkgs.testers.runNixOSTest {
         assert reads == laptop.succeed("cat /tmp/reads")
         laptop.execute("systemctl stop hold; umount -fl /mnt")
 
-    everything = {films: "write", photos: "read"}
-    grants = [{"id": folder, "right": right} for folder, right in everything.items()]
+    grants = rights({films: "write", photos: "read"})
 
-    with subtest("what is added ends no connection"):
+    @part("what is added ends no connection")
+    def added():
         mounted(ANNA)
-        ben = person(("Ben", "ben-has-a-password"), {photos: "read"})["id"]
-        ask("set-folders", id=anna["id"], folders=grants)
+        person(BEN, {photos: "read"})
+        ask("set-folders", id=identity(ANNA), folders=grants)
         reads = int(laptop.succeed("cat /tmp/reads"))
         laptop.wait_until_succeeds(f"test $(cat /tmp/reads) -gt {reads + 20}", timeout=30)
         laptop.succeed(smb("Photos", ANNA, "ls zoe"))
-        laptop.succeed(smb("Photos", ("Ben", "ben-has-a-password"), "ls zoe"))
+        laptop.succeed(smb("Photos", BEN, "ls zoe"))
 
-    with subtest("a folder that is taken away ends an open connection"):
-        ask("set-folders", id=anna["id"], folders=grants[1:])
+    @part("a folder that is taken away ends an open connection")
+    def taken():
+        ask("set-folders", id=identity(ANNA), folders=grants[1:])
         ended()
         laptop.fail(smb("Films", ANNA, "ls"))
         laptop.succeed(smb("Photos", ANNA, "ls"))
-        ask("set-folders", id=anna["id"], folders=grants)
+        ask("set-folders", id=identity(ANNA), folders=grants)
 
-    with subtest("a folder in Removed ends an open connection, and comes back when it is put back"):
+    @part("a folder in Removed ends an open connection, and comes back when it is put back")
+    def removed():
         mounted(ANNA)
         folders(f"remove {films} --confirm Films")
         ended()
         laptop.fail(smb("Films", ANNA, "ls"))
         folders(f"undelete {films}")
         laptop.succeed(smb("Films", ANNA, "ls anna"))
-        copy = folders(f"restore-point restore {films} {point} --name Copy")["id"]
+        folders(f"restore-point restore {films} {point} --name Copy")
         laptop.fail(smb("Copy", ANNA, "ls"))
 
-    with subtest("the share has the name of the folder, but never a name of Samba"):
+    @part("the share has the name of the folder, but never a name of Samba")
+    def names():
         folders(f"rename {films} Cinema")
         laptop.fail(smb("Films", ANNA, "ls"))
         laptop.succeed(smb("Cinema", ANNA, "ls anna"))
@@ -323,20 +510,22 @@ in pkgs.testers.runNixOSTest {
         for name in ("homes", "Cinema", "anima-person-01"):
             laptop.fail(smb(name, ANNA, "ls"))
         shown = {folder["id"]: folder["state"] for folder in ask("list")["folders"]}
-        assert shown == {films: "bad_name", photos: "ready", copy: "ready"}, shown
-        person(("Eve", "eve-has-a-password"), {films: "read"}, "bad_folder_name")
+        assert shown[films] == "bad_name" and shown[photos] == "ready", shown
+        person(EVE, {films: "read"}, "bad_folder_name")
         folders(f"rename {films} Films")
 
-    with subtest("a new password ends the old one"):
+    @part("a new password ends the old one")
+    def password():
+        global ANNA
         mounted(ANNA)
-        ask("set-password", id=anna["id"], password="another-password-1")
+        ask("set-password", id=identity(ANNA), password="nine-blue-lamps-42")
         ended()
         laptop.fail(smb("Films", ANNA, "ls"))
-        ANNA = (ANNA[0], "another-password-1")
+        ANNA = (ANNA[0], "nine-blue-lamps-42")
         laptop.succeed(smb("Films", ANNA, "ls"))
 
-    with subtest("a strange network gets nothing, and the way home needs no person"):
-        original = laptop.succeed("cat /sys/class/net/eth1/address").strip()
+    @part("a strange network gets nothing, and the way home needs no person")
+    def strange():
         def move(address):
             # Another router with the same address: the cable goes out, and in again.
             server.succeed("ip link set eth1 down")
@@ -346,11 +535,33 @@ in pkgs.testers.runNixOSTest {
         move("52:54:00:aa:bb:cc")
         state("away")
         nothing_listens()
-        move(original)
+        move(ORIGINAL)
         state("on")
         laptop.succeed(smb("Films", ANNA, "ls"))
 
-    with subtest("a restart opens the same shares"):
+    @part("another router with no change of the link closes all")
+    def another_router():
+        mounted(ANNA)
+        laptop.succeed("ip link set eth1 address 52:54:00:aa:bb:cd")
+        state("away")
+        nothing_listens()
+        ended()
+        # One wrong answer does not stay.
+        laptop.succeed(f"ip link set eth1 address {ORIGINAL}")
+        state("on")
+        laptop.wait_until_succeeds(smb("Films", ANNA, "ls"), timeout=30)
+
+    @part("a folder is never told to be closed while that is not known")
+    def not_known():
+        server.succeed("systemctl kill --signal=STOP --kill-whom=main anima-sharing-broker.service")
+        folders(f"rename {films} Cinema", "still_shared")
+        server.succeed("systemctl kill --signal=CONT --kill-whom=main anima-sharing-broker.service")
+        state("on")
+        laptop.wait_until_succeeds(smb("Cinema", ANNA, "ls"), timeout=30)
+        folders(f"rename {films} Films")
+
+    @part("a restart opens the same shares")
+    def restart():
         server.shutdown()
         boot()
         state("on")
@@ -358,7 +569,8 @@ in pkgs.testers.runNixOSTest {
         laptop.fail(smb("Films", (ANNA[0], "correct-horse-4711"), "ls"))
         only_home()
 
-    with subtest("a broker that is killed takes Samba with it, and both come back"):
+    @part("a broker that is killed takes Samba with it, and both come back")
+    def killed():
         first = server.succeed("systemctl show -P MainPID anima-samba.service")
         server.succeed("systemctl kill --signal=KILL --kill-whom=main anima-sharing-broker.service")
         server.wait_until_succeeds(
@@ -367,30 +579,33 @@ in pkgs.testers.runNixOSTest {
         state("on")
         laptop.succeed(smb("Films", ANNA, "ls"))
 
-    with subtest("a person who is removed has nothing left, and the next one inherits nothing"):
+    @part("a person who is removed has nothing left, and the next one inherits nothing")
+    def leaves():
         mounted(ANNA)
-        ask("remove-person", "not_confirmed", id=anna["id"], confirm="anna")
-        ask("remove-person", id=anna["id"], confirm="Anna")
+        ask("remove-person", "not_confirmed", id=identity(ANNA), confirm="anna")
+        ask("remove-person", id=identity(ANNA), confirm="Anna")
         ended()
         laptop.fail(smb("Films", ANNA, "ls"))
-        eve = ("Eve", "eve-has-a-password")
-        person(eve, {photos: "read"})
+        person(EVE, {photos: "read"})
         # Eve has the account that Anna had.
-        server.succeed("grep '^!anima-person-01 = \"Eve\"$' /run/anima-sharing/people")
-        laptop.succeed(smb("Photos", eve, "ls"))
-        laptop.fail(smb("Films", eve, "ls"))
+        server.succeed("grep '^!anima-person-01 = \"Eve\"$' /run/anima-sharing/samba/people")
+        laptop.succeed(smb("Photos", EVE, "ls"))
+        laptop.fail(smb("Films", EVE, "ls"))
 
-    with subtest("no port is open after the last share"):
+    @part("no port is open after the last share")
+    def after():
         for known in ask("list")["people"]:
             ask("set-folders", id=known["id"], folders=[])
         assert ask("list")["state"] == "off"
         nothing_listens()
 
-    with subtest("no password is anywhere"):
-        for password in (ANNA[1], ZOE[1], "correct-horse-4711"):
+    @part("no password is anywhere")
+    def secrets():
+        for password in (ANNA[1], ZOE[1], BEN[1], "correct-horse-4711"):
             server.fail(f"grep -rqF -- {password} /persist /run /tmp /var/log /var/lib/anima-samba")
             server.fail(f"journalctl --no-pager | grep -F -- {password}")
         assert "key" not in json.dumps(ask("list"))
-        assert ben
+
+    assert not failed, "These parts failed:\n" + "\n".join(f"{name}: {why}" for name, why in failed.items())
   '';
 }

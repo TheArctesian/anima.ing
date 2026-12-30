@@ -24,11 +24,6 @@ fn the_old_ports_of_windows_are_closed_for_everybody() {
 fn only_a_computer_at_the_home_network_passes() {
     let (house, _) = House::with_anna();
     assert_eq!(house.right(ANNA, "Films"), Some(Right::Write));
-    assert!(
-        house
-            .right_from(from("eth0", "fe80::20"), ANNA, "Films")
-            .is_some()
-    );
     for caller in [
         from("eth1", "192.168.1.20"),
         from("docker0", "172.17.0.2"),
@@ -42,6 +37,8 @@ fn only_a_computer_at_the_home_network_passes() {
         from("eth0", "10.0.0.9"),
         from("eth0", "192.168.2.20"),
         from("eth0", "2001:db8::9"),
+        // Each network has these addresses, also a strange one.
+        from("eth0", "fe80::20"),
     ] {
         let who = (caller.card, caller.address);
         assert_eq!(house.right_from(caller, ANNA, "Films"), None, "{who:?}");
@@ -83,11 +80,6 @@ fn a_strange_network_gets_nothing() {
     assert_eq!(house.sharing.follow().unwrap(), State::Away);
     assert!(!house.world.is_open(&connection) && !house.world.has_samba());
     assert_eq!(house.right(ANNA, "Films"), None);
-    // Nobody asks the same strange router again and again.
-    let asked = house.world.asked.get();
-    house.sharing.follow().unwrap();
-    assert_eq!(house.world.asked.get(), asked);
-
     house.world.cards.borrow_mut()[0].2 += 2;
     house.world.routers.borrow_mut().insert("eth0", ROUTER);
     assert_eq!(house.sharing.follow().unwrap(), State::On);
@@ -155,6 +147,11 @@ fn a_new_address_of_the_server_starts_samba_again() {
 #[test]
 fn a_missing_table_ends_samba_and_comes_back_first() {
     let (mut house, _) = House::with_anna();
+    // Whoever came while there was no table goes, so each connection ends.
+    let (_, connection) = house.world.open(HOME, ANNA, "Films").unwrap();
+    *house.world.rules.borrow_mut() = None;
+    assert_eq!(house.sharing.follow().unwrap(), State::On);
+    assert!(house.world.has_samba() && !house.world.is_open(&connection));
     *house.world.rules.borrow_mut() = None;
     house.world.broken.borrow_mut().insert("nft");
     assert_eq!(house.sharing.follow().unwrap(), State::Failed);
@@ -165,4 +162,102 @@ fn a_missing_table_ends_samba_and_comes_back_first() {
         house.right_from(from("eth1", "192.168.1.20"), ANNA, "Films"),
         None
     );
+}
+
+/// Another network behind the same switch: the link does not change.
+#[test]
+fn a_strange_router_with_no_change_of_the_link_closes_all() {
+    let (mut house, _) = House::with_anna();
+    let (_, connection) = house.world.open(HOME, ANNA, "Films").unwrap();
+    let mut routers = house.world.routers.borrow_mut();
+    routers.insert("eth0", "bb:bb:bb:bb:bb:01");
+    drop(routers);
+    assert_eq!(house.sharing.follow().unwrap(), State::Away);
+    assert!(!house.world.is_open(&connection) && !house.world.has_samba());
+    let list = house.ask(&json!({"action": "list"})).unwrap();
+    assert_eq!(list["networks"][0]["home"], false);
+    // One wrong answer does not stay.
+    house.world.routers.borrow_mut().insert("eth0", ROUTER);
+    assert_eq!(house.sharing.follow().unwrap(), State::On);
+    assert_eq!(house.right(ANNA, "Films"), Some(Right::Write));
+}
+
+#[test]
+fn a_silent_router_is_borne_for_a_few_looks_only() {
+    let (mut house, _) = House::with_anna();
+    let (_, connection) = house.world.open(HOME, ANNA, "Films").unwrap();
+    for _ in 0..2 {
+        house.world.routers.borrow_mut().clear();
+        for _ in 0..3 {
+            assert_eq!(house.sharing.follow().unwrap(), State::On);
+        }
+        // One answer, and the count begins again.
+        house.world.routers.borrow_mut().insert("eth0", ROUTER);
+        assert_eq!(house.sharing.follow().unwrap(), State::On);
+    }
+    assert!(house.world.is_open(&connection));
+    house.world.routers.borrow_mut().clear();
+    for _ in 0..3 {
+        assert_eq!(house.sharing.follow().unwrap(), State::On);
+    }
+    assert_eq!(house.sharing.follow().unwrap(), State::Away);
+    assert!(!house.world.is_open(&connection) && !house.world.has_samba());
+}
+
+/// Nothing of an earlier answer counts, also when the person takes the same network again.
+#[test]
+fn a_chosen_network_is_asked_anew() {
+    let (mut house, _) = House::with_anna();
+    house.world.routers.borrow_mut().clear();
+    house.sharing.follow().unwrap();
+    house.world.routers.borrow_mut().insert("eth0", ROUTER);
+    let network = json!({"interface": "eth0", "router": ROUTER});
+    // The card twice, the question for the choice, and the closed gate before the next question.
+    house.world.steps.set(Some(4));
+    let choose = json!({"action": "set-network", "network": network});
+    let choose = std::panic::AssertUnwindSafe(|| drop(house.ask(&choose)));
+    assert!(std::panic::catch_unwind(choose).is_err());
+    assert_eq!(house.right(ANNA, "Films"), None);
+}
+
+/// The time in which the server is on another network and the program did not look yet.
+#[test]
+fn the_kernel_closes_the_gate_without_the_program() {
+    let (mut house, _) = House::with_anna();
+    let (_, connection) = house.world.open(HOME, ANNA, "Films").unwrap();
+    house.world.age.set(59);
+    assert!(house.world.is_open(&connection));
+    house.world.age.set(60);
+    assert!(!house.world.is_open(&connection));
+    // Each look opens it for the next while, with no new start of Samba.
+    house.sharing.follow().unwrap();
+    assert!(house.world.is_open(&connection));
+    // Another address of the server is another network.
+    house.world.cards.borrow_mut()[0].1 = "192.168.1.99";
+    assert!(!house.world.is_open(&connection));
+}
+
+/// Something wrote into the file of the passwords, such as Samba for a computer that asked it to.
+#[test]
+fn a_password_that_is_not_from_the_record_goes() {
+    let (mut house, _) = House::with_anna();
+    let path = house.path("run/keys/smbpasswd");
+    let good = std::fs::read_to_string(&path).unwrap();
+    let (_, connection) = house.world.open(HOME, ANNA, "Films").unwrap();
+    // Only the time.
+    std::fs::write(&path, good.replace("LCT-60000000", "LCT-61000000")).unwrap();
+    house.sharing.follow().unwrap();
+    assert!(house.world.is_open(&connection));
+    let key = good.split(':').nth(3).unwrap();
+    for wrong in [
+        good.replace(key, &"0".repeat(32)),
+        String::new(),
+        good.replace(":60700:", ":0:"),
+    ] {
+        std::fs::write(&path, wrong).unwrap();
+        house.sharing.follow().unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), good);
+    }
+    assert!(!house.world.is_open(&connection));
+    assert_eq!(house.right(ANNA, "Films"), Some(Right::Write));
 }

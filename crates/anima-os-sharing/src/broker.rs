@@ -5,27 +5,18 @@ mod events;
 mod tests;
 
 use std::{
-    fs::Permissions,
     io::{self, Read, Write as _},
     net::Shutdown,
-    os::{
-        fd::AsFd as _,
-        linux::net::SocketAddrExt as _,
-        unix::{
-            ffi::OsStrExt as _,
-            fs::PermissionsExt as _,
-            net::{SocketAddr, UnixDatagram, UnixListener, UnixStream},
-        },
-    },
+    os::{fd::AsFd as _, unix::net::UnixStream},
     path::Path,
     time::Duration,
 };
 
-use anima_os_folders::known;
-use rustix::{
-    event::{PollFd, PollFlags, Timespec, poll},
-    net::sockopt::socket_peercred,
+use anima_os_folders::{
+    known,
+    socket::{gave_up, is_from, listen, tell_ready},
 };
+use rustix::event::{PollFd, PollFlags, Timespec, poll};
 use serde_json::Value;
 use zeroize::Zeroizing;
 
@@ -44,7 +35,7 @@ const RECORD: &str = "/persist/anima-sharing/people.json";
 const WAIT: Duration = Duration::from_secs(5);
 /// Samba has 5 seconds to stop, and the router 3 to answer.
 const WORK: Duration = Duration::from_mins(2);
-/// Between two looks at the gate, Samba and the folders when nothing happens.
+/// Between two looks at the router, the gate, Samba and the folders when nothing happens.
 const LOOK: Timespec = Timespec {
     tv_sec: 15,
     tv_nsec: 0,
@@ -63,14 +54,9 @@ pub fn serve() -> Result<()> {
     let mut sharing = Sharing::open(paths, Linux)?;
     // Before the first look, so that no change falls between the two.
     let events = events::open()?;
-    match std::fs::remove_file(SOCKET) {
-        Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error.into()),
-        _ => (),
-    }
-    let listener = UnixListener::bind(SOCKET)?;
-    std::fs::set_permissions(SOCKET, Permissions::from_mode(0o600))?;
+    let listener = listen(Path::new(SOCKET))?;
     // Samba waits for this unit, so systemd must hear this before Samba starts.
-    tell_ready()?;
+    tell_ready(std::env::var_os("NOTIFY_SOCKET").as_deref())?;
     loop {
         if let Err(error) = sharing.follow() {
             eprintln!("anima-os-sharing: {error}");
@@ -146,8 +132,7 @@ fn serve_one(
     owner: u32,
     act: impl FnOnce(Request) -> Result<Value>,
 ) -> Result<()> {
-    let peer = socket_peercred(stream).map_err(io::Error::from)?;
-    if peer.uid.as_raw() != owner {
+    if !is_from(stream, owner)? {
         return Err(Error::BadRequest("The caller may not change the people."));
     }
     stream.set_read_timeout(Some(WAIT))?;
@@ -159,24 +144,4 @@ fn serve_one(
     }
     let result = bytes.and_then(|bytes| request::parse(&bytes)).and_then(act);
     Ok(stream.write_all(format!("{}\n", reply(result)).as_bytes())?)
-}
-
-/// Whether the caller closed both directions. One that only ended its request still waits.
-fn gave_up(caller: &UnixStream) -> Result<bool> {
-    let mut ends = [PollFd::new(caller, PollFlags::empty())];
-    poll(&mut ends, Some(&Timespec::default())).map_err(io::Error::from)?;
-    let closed = PollFlags::HUP | PollFlags::ERR;
-    Ok(ends[0].revents().intersects(closed))
-}
-
-fn tell_ready() -> Result<()> {
-    let Some(socket) = std::env::var_os("NOTIFY_SOCKET") else {
-        return Ok(());
-    };
-    let address = match socket.as_bytes().strip_prefix(b"@") {
-        Some(name) => SocketAddr::from_abstract_name(name)?,
-        None => SocketAddr::from_pathname(Path::new(&socket))?,
-    };
-    UnixDatagram::unbound()?.send_to_addr(b"READY=1", &address)?;
-    Ok(())
 }

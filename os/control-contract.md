@@ -303,13 +303,15 @@ In `list`, `network` is null or the chosen `{interface, router}`. An entry of `n
 
 A reply comes after access has ended: a password, right, folder or person that is taken away ends each open connection, also those of other people, and their computers connect again. What only adds access ends no connection. `still_open` means that the change is saved but the server could not end the connections.
 
-Sharing runs only on a real network card with a private address and a router, and only while the router has the hardware address that it had when a person chose the network. On any other network, and until the router has answered, all is closed. A new router must be chosen again.
+Sharing runs only on a real network card with a private address and a router, and only while the router has the hardware address that it had when a person chose the network. On any other network, and until the router has answered, all is closed. The router is asked at each look, every 15 seconds. Another address closes all at once; three looks in a row without an answer are borne. After a wrong answer the next look opens again. A new router must be chosen again.
 
-A person has a name of 1 to 32 letters, digits, spaces and `-_.'`. Capital letters make no difference. A password has 12 to 128 characters. There are at most 32 people. A share has the name of its folder; a name of more than 64 characters, one with other ASCII signs than `-_.'()&!@~`, or one that Samba uses itself is `bad_name` and is not shared.
+Only IPv4 is open. Without a new look the kernel closes the ports after 60 seconds, and at once when the server has another address.
 
-Codes: `not_found`, `name_taken`, `bad_name`, `bad_folder_name`, `bad_password`, `too_many`, `in_use` (the folder is in Removed), `not_confirmed`, `changed` (the server is not on that network now), `still_open`, `not_running`, `bad_request`, `failed`.
+A person has a name of 1 to 32 letters, digits, spaces and `-_.'`. Capital letters make no difference. A password has 12 to 128 characters. One of a few common words, of repeats or rows, or of the name of the person with less than 4 other letters is `weak_password`. A sign-in that failed is in the journal of `anima-samba` with the typed name and the address, never the password. There is no limit on the tries. Nobody can change a password over the network. There are at most 32 people. A share has the name of its folder; a name of more than 64 characters, one with other ASCII signs than `-_.'()&!@~`, one with the letter `İ` or `ẞ`, or one that Samba uses itself is `bad_name` and is not shared.
 
-A folder that is renamed, removed, put back or erased changes its share before `anima-os-folders` replies. When that cannot be made sure, the change of the folder stays and the reply is `still_shared`. A folder made from a restore point is shared with nobody. Wait up to 90 seconds for the reply of a change in either program.
+Codes: `not_found`, `name_taken`, `bad_name`, `bad_folder_name`, `bad_password`, `weak_password`, `too_many`, `in_use` (the folder is in Removed), `not_confirmed`, `changed` (the server is not on that network now), `still_open`, `not_running`, `bad_request`, `failed`.
+
+A folder that is renamed, removed, put back or erased changes its share before `anima-os-folders` replies. When that cannot be made sure, the change of the folder stays and the reply is `still_shared`. When the sharing broker does not run, only a stopped Samba is proof. A folder made from a restore point is shared with nobody. Wait up to 90 seconds for the reply of a change in either program.
 
 The record `/persist/anima-sharing/people.json` holds the NT key of each password, because SMB needs it. That key opens the shares like the password itself. Only root can read it, and the backup of the server does not copy it. Files in a shared folder belong to `anima-files`, whoever wrote them.
 

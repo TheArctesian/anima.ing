@@ -18,7 +18,7 @@ const NAMES: [&str; 8] = [
 #[test]
 fn a_hostile_name_of_a_folder_is_never_in_the_configuration() {
     let (mut house, anna) = House::with_anna();
-    let read = |house: &House| std::fs::read_to_string(house.path("run/smb.conf")).unwrap();
+    let read = |house: &House| std::fs::read_to_string(house.path("run/samba/smb.conf")).unwrap();
     let before = read(&house);
     for name in NAMES {
         house.folders(&[(house.films, "Films", false), (house.photos, name, false)]);
@@ -70,10 +70,10 @@ fn the_files_are_exactly_these() {
     let (mut house, _) = House::with_anna();
     house.add(("Zoë O'Neil", "battery staple"), &[(house.films, "read")]);
     let read = |name: &str| std::fs::read_to_string(house.path("run").join(name)).unwrap();
-    let configuration = read("smb.conf");
+    let configuration = read("samba/smb.conf");
     let run = house.path("run");
     let end = format!(
-        "interfaces = eth0\npassdb backend = smbpasswd:{run}/keys\nusername map = {run}/people\n
+        "interfaces = 192.168.1.10\npassdb backend = smbpasswd:{run}/keys/smbpasswd\nusername map = {run}/samba/people\n
 [Films]
 path = /persist/folders/{films}/data
 force user = anima-files
@@ -94,11 +94,11 @@ write list = anima-person-01
     assert!(configuration.ends_with(&end), "{configuration}");
     assert!(!configuration.contains("[homes]") && !configuration.contains("include"));
     assert_eq!(
-        read("people"),
+        read("samba/people"),
         "!anima-person-01 = \"Anna\"\n!anima-person-02 = \"Zoë O'Neil\"\n"
     );
     let none = "X".repeat(32);
-    let keys = read("keys");
+    let keys = read("keys/smbpasswd");
     let mut lines = keys.lines();
     let first = lines.next().unwrap();
     assert!(
@@ -108,14 +108,21 @@ write list = anima-person-01
     assert!(first.ends_with(":[U          ]:LCT-60000000:"), "{first}");
     assert!(lines.next().unwrap().starts_with("anima-person-02:60701:"));
     assert_eq!(read("wsdd.env"), "INTERFACE=eth0\n");
-    assert!(read("avahi.conf").contains("\nallow-interfaces=eth0\n"));
+    let apple = read("avahi.conf");
+    for line in [
+        "allow-interfaces=eth0",
+        "use-ipv6=no",
+        "publish-aaaa-on-ipv4=no",
+    ] {
+        assert!(apple.lines().any(|known| known == line), "{line}");
+    }
 }
 
 /// Each of these closes a way around the rules. A line that is missing opens it again.
 #[test]
 fn the_options_that_close_a_way_are_there() {
     let (house, _) = House::with_anna();
-    let configuration = std::fs::read_to_string(house.path("run/smb.conf")).unwrap();
+    let configuration = std::fs::read_to_string(house.path("run/samba/smb.conf")).unwrap();
     for option in [
         "map to guest = Never",
         "invalid users = root",
@@ -141,6 +148,11 @@ fn the_options_that_close_a_way_are_there() {
         "disable netbios = yes",
         "disable spoolss = yes",
         "delete veto files = no",
+        "check password script = exit 1",
+        "oplocks = no",
+        "level2 oplocks = no",
+        "smb2 leases = no",
+        "log level = 0 auth_audit:2",
     ] {
         let lines = configuration.lines().filter(|line| *line == option);
         assert_eq!(lines.count(), 1, "{option}");
@@ -151,7 +163,12 @@ fn the_options_that_close_a_way_are_there() {
 fn the_files_with_passwords_are_only_for_root() {
     use std::os::unix::fs::PermissionsExt as _;
     let (house, _) = House::with_anna();
-    for name in ["people.json", "run/keys", "run/smb.conf", "run/people"] {
+    for name in [
+        "people.json",
+        "run/keys/smbpasswd",
+        "run/samba/smb.conf",
+        "run/samba/people",
+    ] {
         let mode = std::fs::metadata(house.path(name))
             .unwrap()
             .permissions()

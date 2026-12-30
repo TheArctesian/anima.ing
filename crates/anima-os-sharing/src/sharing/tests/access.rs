@@ -32,7 +32,7 @@ fn a_person_opens_only_the_own_folders_with_the_own_password() {
 fn a_person_with_no_folder_has_no_password_in_samba() {
     let (mut house, _) = House::with_anna();
     house.add(BEN, &[]);
-    let keys = std::fs::read_to_string(house.path("run/keys")).unwrap();
+    let keys = std::fs::read_to_string(house.path("run/keys/smbpasswd")).unwrap();
     assert_eq!(keys.lines().count(), 1, "{keys}");
 }
 

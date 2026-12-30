@@ -46,7 +46,8 @@ impl<H: Host> Sharing<H> {
                 self.change(&asked, |now, next| {
                     now.end_earlier_access()?;
                     let folders = now.grants(folders, &[])?;
-                    next.add(name, password.key()?, folders).map(Some)
+                    let key = password.key(&name)?;
+                    next.add(name, key, folders).map(Some)
                 })
             }
             Request::SetPassword {
@@ -56,7 +57,8 @@ impl<H: Host> Sharing<H> {
             } => {
                 let asked = Asked::new(Action::SetPassword, Some(id), request_id);
                 self.change(&asked, |_, next| {
-                    next.person_mut(id)?.key = password.key()?;
+                    let person = next.person_mut(id)?;
+                    person.key = password.key(&person.name)?;
                     Ok(Some(id))
                 })
             }
@@ -114,6 +116,8 @@ impl<H: Host> Sharing<H> {
                 now.require_here(home)?;
             }
             next.home = network;
+            // What the router said before counts no more.
+            now.at_home = None;
             Ok(None)
         })
     }

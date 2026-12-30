@@ -31,7 +31,9 @@ pub struct House {
 impl House {
     pub fn new() -> Self {
         let place = tempfile::tempdir().unwrap();
-        fs::create_dir(place.path().join("run")).unwrap();
+        for name in ["samba", "keys"] {
+            fs::create_dir_all(place.path().join("run").join(name)).unwrap();
+        }
         let world = World::new(place.path().join("run"));
         let (films, photos) = (Uuid::now_v7(), Uuid::now_v7());
         write_folders(
@@ -180,6 +182,10 @@ fn a_person_is_added_with_all_folders_or_not_at_all() {
         (
             add_request(("Anna", "short"), &[(films, "read")]),
             "bad_password",
+        ),
+        (
+            add_request(("Anna", "Anna-password-2026"), &[(films, "read")]),
+            "weak_password",
         ),
         (add_request(("a/b", ANNA.1), &[(films, "read")]), "bad_name"),
     ] {

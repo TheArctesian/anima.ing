@@ -15,6 +15,7 @@ use std::path::PathBuf;
 use anima_os_folders::known::{self, Known};
 use anima_os_maintenance::durable;
 use serde::Serialize;
+use zeroize::Zeroizing;
 
 use crate::{
     Error, Result,
@@ -24,11 +25,18 @@ use crate::{
     plan::{self, Plan, gate, samba},
 };
 
+/// Samba sets the mode of this file each time that it opens it, so its unit can write in this
+/// directory, and in none of the others.
+const KEYS: &str = "keys/smbpasswd";
+/// Looks at a silent router before the server is no more at home. With the look after them that is
+/// a minute.
+const MAX_UNANSWERED: u32 = 3;
+
 pub struct Paths {
     pub record: PathBuf,
     /// The record of the folders, and the directory that holds them.
     pub folders: (PathBuf, PathBuf),
-    /// The files of Samba. They are gone after a stop.
+    /// The files of Samba, with the directories `samba` and `keys`. They are gone after a stop.
     pub run: PathBuf,
 }
 
@@ -55,8 +63,15 @@ pub struct Sharing<H> {
     running: Running,
     /// The rules that are loaded.
     gate: Option<String>,
-    /// The last network at the chosen card, and its router. A change of the link asks again.
-    judged: Option<(Link, String)>,
+    /// Only while the router of the home network answers.
+    at_home: Option<AtHome>,
+}
+
+/// The server is at the network that a person chose.
+struct AtHome {
+    link: Link,
+    /// The looks since the router answered.
+    unanswered: u32,
 }
 
 enum Running {
@@ -76,7 +91,7 @@ impl<H: Host> Sharing<H> {
             state: State::Off,
             running: Running::Unknown,
             gate: None,
-            judged: None,
+            at_home: None,
         })
     }
 
@@ -127,28 +142,33 @@ impl<H: Host> Sharing<H> {
         Ok(known::read(record, root)?)
     }
 
-    /// The place to share at, only when the server is at home now.
+    /// The place to share at, only when the server is at home now. Each look asks the router, since
+    /// behind a switch another network can come with no change of the link.
     fn place_at(&mut self, home: &Home) -> Result<Option<Place>> {
+        let before = self.at_home.take();
         let links = self.host.links()?;
         let mut links = links.into_iter();
         let Some(link) = links.find(|link| link.place.interface == home.interface) else {
-            self.judged = None;
             return Ok(None);
         };
-        if self.judged.as_ref().is_none_or(|(seen, _)| *seen != link) {
+        let before = before.filter(|at| at.link == link);
+        let unanswered = if let Some(at) = before {
+            match self.host.router(&link)? {
+                Some(router) if router == home.router => 0,
+                None if at.unanswered < MAX_UNANSWERED => at.unanswered + 1,
+                _ => return Ok(None),
+            }
+        } else {
             // Nothing passes until the router said who it is. Connections wait for that moment.
             self.load_gate(gate::rules(None))?;
-            self.judged = None;
-            let Some(router) = self.ask_router(&link)? else {
+            if self.ask_router(&link)?.as_ref() != Some(&home.router) {
                 return Ok(None);
-            };
-            self.judged = Some((link, router));
-        }
-        let at_home = self
-            .judged
-            .as_ref()
-            .filter(|(_, router)| *router == home.router);
-        Ok(at_home.map(|(link, _)| link.place.clone()))
+            }
+            0
+        };
+        let place = link.place.clone();
+        self.at_home = Some(AtHome { link, unanswered });
+        Ok(Some(place))
     }
 
     /// One lost packet on a Wi-Fi must not end each connection.
@@ -164,7 +184,7 @@ impl<H: Host> Sharing<H> {
     fn run(&mut self, plan: Plan) -> Result<()> {
         let rules = gate::rules(Some(&plan.place));
         // Without our table only the firewall of NixOS is in front of Samba.
-        let stands = self.host.has_gate() && self.host.runs();
+        let stands = self.host.has_gate() && self.host.runs() && self.has_own_keys();
         let old = match &self.running {
             Running::Plan(old) if stands => Some(old),
             _ => None,
@@ -175,6 +195,8 @@ impl<H: Host> Sharing<H> {
                 self.host.reload()?;
                 self.running = Running::Plan(plan);
             }
+            // Also when it is open already, because it closes by itself.
+            self.gate = None;
             return self.load_gate(rules);
         }
         // What was taken away can be open in a connection, so each connection ends.
@@ -185,6 +207,15 @@ impl<H: Host> Sharing<H> {
         self.host.start()?;
         self.running = Running::Plan(plan);
         Ok(())
+    }
+
+    /// Whether the passwords of Samba are still the ones of the record.
+    fn has_own_keys(&self) -> bool {
+        let Running::Plan(plan) = &self.running else {
+            return false;
+        };
+        let file = std::fs::read_to_string(self.paths.run.join(KEYS)).map(Zeroizing::new);
+        file.is_ok_and(|file| samba::has_keys(&file, &plan.accounts))
     }
 
     /// Close the gate and end Samba. One of the two is enough to end each connection.
@@ -216,18 +247,19 @@ impl<H: Host> Sharing<H> {
 
     fn write(&self, plan: &Plan) -> Result<()> {
         let at = |name: &str| self.paths.run.join(name);
-        let (keys, people) = (at("keys"), at("people"));
+        let (keys, people) = (at(KEYS), at("samba/people"));
         let configuration =
             samba::configuration(plan, &keys.to_string_lossy(), &people.to_string_lossy());
         // The configuration comes last: a share never names an account that has no password yet.
-        for (path, text) in [
-            (&keys, samba::keys(&plan.accounts).as_str()),
-            (&people, &samba::people(&plan.accounts)),
-            (&at("wsdd.env"), &samba::windows_discovery(plan)),
-            (&at("avahi.conf"), &samba::apple_discovery(plan)),
-            (&at("smb.conf"), &configuration),
+        // Avahi reads its file as an account of its own.
+        for (path, text, mode) in [
+            (&keys, samba::keys(&plan.accounts).as_str(), 0o600),
+            (&people, &samba::people(&plan.accounts), 0o600),
+            (&at("wsdd.env"), &samba::windows_discovery(plan), 0o600),
+            (&at("avahi.conf"), &samba::apple_discovery(plan), 0o644),
+            (&at("samba/smb.conf"), &configuration, 0o600),
         ] {
-            durable::replace(path, text.as_bytes(), 0o600)?;
+            durable::replace(path, text.as_bytes(), mode)?;
         }
         Ok(())
     }
