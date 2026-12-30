@@ -98,11 +98,15 @@ for (const theme of ['light', 'dark']) {
   test('Resize the worktree terminal and recover a local preview draft in ' + theme, async ({ page, browserName, watch }, info) => {
     await openWorktree(page, theme);
     const panel = await terminalPanel(page);
-    await resize(panel);
     const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
     const tabs = page.getByRole('tablist', { name: 'Workspace panel' });
     const terminal = tabs.getByRole('tab', { name: 'Terminal' });
     const browser = tabs.getByRole('tab', { name: 'Browser' });
+    // Enter the separator through keyboard navigation so Firefox uses focus-visible.
+    await terminal.focus();
+    await page.keyboard.press('Shift+' + tab);
+    await expect(page.getByRole('separator', { name: 'Resize the panel' })).toBeFocused();
+    await resize(panel);
     await page.keyboard.press(tab);
     await ring(terminal);
     await page.screenshot({ path: info.outputPath('terminal.png'), scale: 'css', animations: 'disabled' });
