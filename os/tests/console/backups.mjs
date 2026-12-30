@@ -362,7 +362,7 @@ async function checkNames(tools) {
 }
 
 async function checkRestore(tools) {
-  const {js, click, assert} = tools;
+  const {js, click, assert, shot} = tools;
   await visit(tools, 'healthy', `fixture.backups.files.entries[1].name = '<img data-untrusted-file>'; fixture.backups.copies.away = ['${PLACE}']; fixture.backups.copies.copies.push({...fixture.backups.copies.copies[0], thing: 'server'})`);
   await click('.page-top [data-action=backup-restore]');
   await assert(`${text('.dialog .notice')}.startsWith('Blue drive is not plugged in') && ${text('.dialog')}.includes('Your current files do not change.')`, 'Copies that cannot be read are named');
@@ -378,6 +378,7 @@ async function checkRestore(tools) {
   await assert(`${text('.backup-path')}.includes('/2026') && !document.querySelector('[data-untrusted-file]') && ${text('.dialog')}.includes('<img data-untrusted-file>4.0 MiB')`, 'A folder opens, and the name of a file is text');
   await click('.dialog [data-action=backup-restore-pick]');
   await assert(`${text('[data-restore-target]')}.includes('It goes into a new shared folder. ') && !${text('.dialog')}.includes('(restored') && ${text('.dialog')}.includes('This copy is not complete') && !/replace/i.test(${text('.dialog')}) && !${calls('backup-restore')}.length`, 'The last step says where the files go and offers no replacement');
+  await shot('backup-restore-incomplete', '.dialog [data-restore-target]');
   await click('.dialog [data-action=backup-restore-start]');
   await assert(`JSON.stringify(Object.keys(${calls('backup-restore')}[0]?.args ?? {}).sort()) === '["copy","path","thing"]' && ${calls('backup-restore')}[0].args.path === '/2026/beach.jpg'`, 'The request names the copy and the file');
   await click('.dialog [data-action=close]');
