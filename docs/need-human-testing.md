@@ -34,8 +34,9 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
 | HT-542 | Drive health on real drives (OS3-R32) | An Anima OS computer with a SATA drive and a USB drive, and an image that holds OS3-R32 | Open |
-| HT-NEW-serverfolders | Folders and Bring over on an installed Anima OS (OS3-R36, OS3-R37) | An Anima OS computer with a screen and an image that holds OS3-R37, a USB drive with files, and an old server or a computer that shares a folder over SMB 3 with a password | Open |
+| HT-547 | Folders and Bring over on an installed Anima OS (OS3-R36, OS3-R37) | An Anima OS computer with a screen and an image that holds OS3-R37, a USB drive with files, and an old server or a computer that shares a folder over SMB 3 with a password | Open |
 | HT-NEW-homesharing | Sharing on the home network with real computers (OS3-R38) | An Anima OS computer with a screen and an image that holds OS3-R38, a Mac, a Windows computer and a phone on the home network, a second Wi-Fi with another router, and a backup drive | Open |
+| HT-547 | Folders and Bring over on an installed Anima OS (OS3-R36, OS3-R37) | An Anima OS computer with a screen and an image that holds OS3-R37, a USB drive with files, and an old server or a computer that shares a folder over SMB 3 with a password | Open |
 | HT-544 | Home and Drives on an installed Anima OS (OS3-R35) | An Anima OS computer with a screen and an image that holds OS3-R35 | Open |
 | HT-543 | "Check this machine" on an installed Anima OS (OS3-R30) | An Anima OS computer with an image that holds OS3-R30, its owner password and a screen; one whose Docker check fails on the device page, if there is one | Open |
 | HT-539 | A piece of a workstream follows a real pull request (WK3) | A hub of this change with the GitHub App on a test repository, and `anima` signed in to it | Open |
@@ -409,6 +410,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-530 | Hold a key on a Mac, speak, and see the words (VC4) | A Mac with Apple silicon, the application and the daemon of this work, and a hub that knows that Mac | Open |
 | HT-529 | A model of voice control loads after a restart with no hub, and stays on battery (VC9) | A portable Mac or Linux computer with an enrolled daemon of this work, an installed runtime and a small model | Open |
 | HT-521 | Claude in Chat through the person's own sign-in (CH25) | macOS or Linux desktop application of this work, Claude Code signed in to a Claude plan | Open |
+| HT-546 | A bot that keeps failing pauses, and a hub that was off tells what it missed (TH235) | A hub and a daemon of this work, a bot whose runs start (HT-356), and a notification channel | Open |
 | HT-541 | The lead of a workstream reads it and proposes work from a real computer (WK4) | A hub and a daemon of this work, and WK5: nothing starts a lead before it | Open |
 | HT-540 | The result of a real run of a bot shows in `anima code bot runs` (TH234) | A hub and a daemon of this work, and a bot whose runs start (HT-356) | Open |
 
@@ -15312,7 +15314,7 @@ What the gates do not cover: a real drive. The tests use recorded and invented o
 
 Result: Open.
 
-## HT-NEW-serverfolders — Folders and Bring over on an installed Anima OS (OS3-R36, OS3-R37)
+## HT-547 — Folders and Bring over on an installed Anima OS (OS3-R36, OS3-R37)
 
 Status: Open. Tasks OS3-R36 and OS3-R37 of [spare-computer-os.md](proposals/spare-computer-os.md).
 
@@ -15445,6 +15447,27 @@ What the gates do not cover: a real Claude Code or Codex that uses the tools, a 
 5. Take the lead away from the workstream while it runs, then ask it to read the workstream. Expected: its tool does not work, and it says so.
 6. Look at the audit log. Expected: one entry for each change, by the bot, with no title, question or reason.
 7. Do step 1 again with the other agent program, and on a Mac.
+
+Result: Open.
+
+## HT-546 — A bot that keeps failing pauses, and a hub that was off tells what it missed (TH235)
+
+Status: Open. Task TH235 of [agent-threads.md](proposals/agent-threads.md), THR-296 to THR-298 and THR-338.
+
+What is built: a computer says how the program of a run ended. The hub pauses a bot after five runs in a row that failed or were lost, and
+after seven days with its computer off. It marks the planned runs that it missed, and it tells them in one notification for each day.
+
+What the gates do not cover: a real program that ends with an error, a real notification, and a hub that is really off.
+
+1. Start a run of a bot on a computer of yours. During its work, end the process of the agent program in a terminal of that computer
+   (`kill -9` and its process number). Run `anima code bot runs <name>`. Expected: the run says `failed`, "something ended the program".
+2. Start it again and stop its thread in Code during its work. Expected: the run says `stopped`.
+3. Do step 1 until five runs in a row failed. Expected: the bot says Paused. Its Home shows "Paused after 5 failures" under "Needs you", with
+   the last reason. One notification comes, with the name of the bot and no text of the work.
+4. Wait for its next planned time. Expected: no run starts. Click Resume. Expected: the bot is active, and one more failure does not pause it.
+5. Give a bot a schedule of each hour. Stop the hub for three hours and start it again. Expected: one run starts. The Home of the bot shows two
+   times as "Missed" under Closed. One notification names the bot and the count.
+6. Look at the bot on the phone. Expected: the same words fit in its row and in its Home.
 
 Result: Open.
 

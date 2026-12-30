@@ -57,6 +57,7 @@ pub(super) fn to_graphql(error: Error) -> GraphQlError {
         | Error::Devices(_)
         | Error::Audit(_)
         | Error::Database(_)
-        | Error::Sealing(_) => internal(error),
+        | Error::Sealing(_)
+        | Error::Notice(_) => internal(error),
     }
 }

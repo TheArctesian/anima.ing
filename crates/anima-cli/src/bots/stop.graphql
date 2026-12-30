@@ -12,6 +12,8 @@ mutation BotStop($id: ID!) {
     revision
     activeRun
     skippedWhilePaused
+    pauseCause
+    pauseReason
     askers { account login }
     terms { confirmedAt revision }
   }

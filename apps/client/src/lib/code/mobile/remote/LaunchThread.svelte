@@ -31,6 +31,7 @@
   import { transferStatus, holdFirst } from '../files/transfers.svelte';
   import { childNames, dedicated, targetKey, discover, locations, preferredNode, projectRoots } from '../launch/targets';
 
+  let openThread = $state<HTMLAnchorElement>();
   let offline = $state(typeof navigator !== 'undefined' && !navigator.onLine);
 
   interface Props {
@@ -269,8 +270,8 @@
 
   {#if thread !== null}
     <p role="status">Thread started on the {hubTarget ? 'hub' : 'computer'}.</p>
-    {#if launch.receipt?.firstCommand}<FirstCommand {api} {scope} id={launch.receipt.firstCommand} />{/if}
-    <a href={resolve(`/code?thread=${encodeURIComponent(thread)}`)} class="remote-link" onclick={() => { launch.acknowledge(); }}>Open thread</a>
+    {#if launch.receipt?.firstCommand}<FirstCommand focusThread={() => openThread?.focus()} {api} {scope} id={launch.receipt.firstCommand} />{/if}
+    <a bind:this={openThread} href={resolve(`/code?thread=${encodeURIComponent(thread)}`)} class="remote-link" onclick={() => { launch.acknowledge(); }}>Open thread</a>
   {:else if launch.completed && launch.receipt !== null}
     <p role="status">{launchMessage(launch.receipt)}</p>
     <FormButton size="lg" onclick={differentThread}>Start a different thread</FormButton>

@@ -6,6 +6,8 @@
   interface Props {
     open: boolean;
     solid?: boolean;
+    /** Preserve the keyboard cue when focus moves from the initiating button to Cancel. */
+    keyboard?: boolean;
     reflow?: boolean;
     title: string;
     body: string;
@@ -16,7 +18,7 @@
     onCancel: () => void;
   }
 
-  const { open, solid = false, reflow = false, title, body, lines = [], confirmLabel, onConfirm, onCancel }: Props = $props();
+  const { open, solid = false, keyboard = false, reflow = false, title, body, lines = [], confirmLabel, onConfirm, onCancel }: Props = $props();
   const descriptionId = $props.id();
   let busy = $state(false);
   let done = $state(false);
@@ -55,7 +57,7 @@
     <p class="failure" role="alert">{failure.message}</p>
   {/if}
   {#snippet footer()}
-    <FormButton {reflow} data-autofocus onclick={onCancel}>Cancel</FormButton>
+    <FormButton {reflow} data-autofocus data-confirm-keyboard={keyboard ? '' : undefined} onclick={onCancel}>Cancel</FormButton>
     <!-- The label stays while busy, so the button keeps its width and Cancel does not move (MOT-007); aria-busy says it works. -->
     <FormButton {reflow} tone="danger" onclick={confirm} aria-disabled={busy || done} aria-busy={busy}>
       {confirmLabel}
@@ -64,6 +66,12 @@
 </Modal>
 
 <style>
+  /* Firefox may drop :focus-visible on a dialog opened with Enter. */
+  :global(button[data-confirm-keyboard]:focus:not(:focus-visible)) {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: var(--border-focus);
+  }
+
   p {
     margin: 0;
     line-height: var(--leading-normal);

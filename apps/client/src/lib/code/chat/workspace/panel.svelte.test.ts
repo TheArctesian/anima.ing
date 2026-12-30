@@ -172,6 +172,33 @@ it('TH184 keeps the terminal and the files as they were when the person switches
   expect(document.querySelector('[role="tabpanel"][aria-label="Terminal"]')?.hasAttribute('hidden')).toBe(false);
 });
 
+it('TH184 keeps a local preview draft across tab changes only in the owning thread', async () => {
+  const { store } = await openPage(IDLE);
+  button('Toggle local preview').click();
+  flushSync();
+  const port = document.querySelector<HTMLInputElement>('input[name="port"]') ?? expect.fail('Missing port');
+  port.value = '5173';
+  port.dispatchEvent(new Event('input', { bubbles: true }));
+  flushSync();
+  for (const name of ['Terminal', 'Files', 'Changes']) {
+    tab(name).click();
+    flushSync();
+    expect(selected()).toBe(name);
+    expect(port.isConnected).toBe(true);
+    expect(port.closest('[role="tabpanel"]')?.hasAttribute('hidden')).toBe(true);
+    tab('Browser').click();
+    flushSync();
+    expect(selected()).toBe('Browser');
+    expect(document.querySelector('input[name="port"]')).toBe(port);
+    expect(port.value).toBe('5173');
+    expect(port.closest('[role="tabpanel"]')?.textContent).toContain('http://127.0.0.1:5173/');
+  }
+  await store.open(OTHER);
+  flushSync();
+  expect(document.querySelector('input[name="port"]')).toBeNull();
+  expect(openSystemBrowser).not.toHaveBeenCalled();
+});
+
 it('TH184 closes the panel with its key and returns the focus to what opened it', async () => {
   await openPage(IDLE);
   const toggle = button('Toggle changes');

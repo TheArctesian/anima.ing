@@ -27,8 +27,9 @@ use zeroize::Zeroizing;
 use super::super::{
     Error,
     model::{RunReason, RunResult},
+    pauses,
     runner::channel::RunReport,
-    store::{active_run, runs as stored},
+    store::runs as stored,
 };
 use super::{
     Running, choice,
@@ -205,7 +206,8 @@ async fn settle(running: &Running, run: &Followed, end: RunReason) -> Result<boo
     if end.result() == RunResult::Refused {
         stored::unstarted(&mut tx, run.trigger).await?;
     }
-    let released = active_run::release(&mut *tx, (run.bot, run.run), end, now).await?;
+    let ended = ((run.bot, run.run), end);
+    let released = pauses::end_run(&mut tx, &running.bus, ended, now).await?;
     tx.commit().await?;
     Ok(released)
 }

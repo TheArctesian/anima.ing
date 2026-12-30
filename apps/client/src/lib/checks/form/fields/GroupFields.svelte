@@ -56,4 +56,8 @@
     font-size: var(--text-xs);
     color: var(--status-down);
   }
+
+  @media (max-width: 767.98px) {
+    label { min-block-size: var(--target-min-touch); }
+  }
 </style>

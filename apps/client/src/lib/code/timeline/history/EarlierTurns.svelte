@@ -18,11 +18,11 @@
   }
 
   const { more, loading, problem, retry = true, load }: Props = $props();
-  let mark = $state<HTMLElement>();
+  let mark = $state<HTMLElement | null>(null);
 
   /** Holds the turn that the reader sees in its place while earlier ones come in above it. */
   function keepPlace(): void {
-    if (mark === undefined) return;
+    if (!more || mark === null) return;
     const lists = listsOf(mark);
     const places = new Map(lists.map((list) => [list, rememberEarlierPlace(list)] as const));
     void tick().then(() => {
@@ -33,7 +33,7 @@
   }
 
   $effect(() => {
-    if (mark === undefined || loading || problem !== null) return;
+    if (!more || mark === null || loading || problem !== null) return;
     return whenNearTop(mark, () => {
       untrack(() => {
         load(keepPlace);

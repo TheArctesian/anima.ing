@@ -48,6 +48,7 @@ fn bot(events: Vec<EventKind>) -> Bot {
             login: Some("octo".to_owned()),
         }],
         paused: false,
+        hub_pause: None,
         skipped_while_paused: 0,
         active_run: None,
         active_device: None,

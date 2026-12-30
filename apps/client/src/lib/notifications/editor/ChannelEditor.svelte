@@ -48,7 +48,10 @@
     problems = checked.ok ? [] : checked.problems;
     if (!checked.ok) {
       flushSync();
-      form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+      const invalid = form.querySelector<HTMLElement>('[aria-invalid="true"]');
+      invalid?.focus({ preventScroll: true });
+      // Keep the field and its validation message together, clear of both scroll fades.
+      invalid?.scrollIntoView?.({ block: 'center', behavior: 'instant' });
       return;
     }
     busy = true;
@@ -71,6 +74,6 @@
   }
 </script>
 
-<Modal open title={channel === null ? 'Add channel' : `Edit ${channel.name}`} size="form" closeOnScrim={false} onClose={close}>
+<Modal open solid title={channel === null ? 'Add channel' : `Edit ${channel.name}`} size="form" closeOnScrim={false} onClose={close}>
   <ChannelForm bind:draft {stored} {problemOf} {failure} {busy} {placeholders} onsubmit={submit} onCancel={close} />
 </Modal>

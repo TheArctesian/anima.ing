@@ -244,6 +244,7 @@ pub fn dependencies(pool: &PgPool, clock: Arc<dyn Clock>, bus: Bus) -> Dependenc
                 up: true,
                 takes_work: Some(true),
                 threads_here: Some(true),
+                silent_since: None,
             },
             Vec::new(),
         )),
