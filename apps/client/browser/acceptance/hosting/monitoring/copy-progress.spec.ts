@@ -67,6 +67,11 @@ async function closeCopy(page: Page, phone: boolean) {
   await page.keyboard.press('Enter');
 }
 
+async function checkDetail(detail: Locator) {
+  await expect(detail).toHaveRole('region');
+  await expect(detail).toHaveAccessibleName(active.address + ' on ' + active.place.name);
+}
+
 async function checkReason(row: Locator, selected: boolean) {
   await expect(row).toHaveClass(/\bwash\b/);
   if (selected) await expect(row).toHaveClass(/\bchosen\b/);
@@ -110,8 +115,9 @@ for (const [width, theme] of [[390, 'dark'], [1440, 'light']] as const) {
       await capture(row, 'downloading');
       await openCopy(opener, other, phone);
 
-      const detail = page.getByRole('region', { name: active.address + ' on ' + active.place.name, exact: true });
+      const detail = page.locator('section[id$="-copy-details-overview"]');
       const identity = detail.getByText(active.id, { exact: true });
+      await checkDetail(detail);
       await expect(identity).toBeVisible();
       await expect(detail).toContainText(active.repository);
       await expect(detail).toContainText('2.0 GiB of 5.0 GiB');
@@ -122,6 +128,7 @@ for (const [width, theme] of [[390, 'dark'], [1440, 'light']] as const) {
       // Leave the inspector open and let CopiesPage issue its own quiet refresh.
       await expect(detail.getByText('Failed', { exact: true })).toBeVisible();
       expect(feed.reads()).toBeGreaterThan(initial);
+      await checkDetail(detail);
       await expect(identity).toBeVisible();
       await expect(detail).not.toContainText(peer.id);
       await expect(detail).not.toContainText('Transferred');
