@@ -16,6 +16,8 @@ class PublishedReads(unittest.TestCase):
         self.assertIn('displays', allowed)
         self.assertNotIn('update-download', allowed)
         self.assertNotIn('restart', allowed)
+        self.assertLessEqual({'folder-details', 'folder-files', 'bring-status', 'bring-browse'}, allowed)
+        self.assertTrue(allowed.isdisjoint({'folder-create', 'folder-file-remove', 'bring-start'}))
 
     def test_without_a_valid_list_every_operation_waits_its_turn(self):
         for value in (None, {}, {'operations': None}, {'operations': ['status']}, 'status'):

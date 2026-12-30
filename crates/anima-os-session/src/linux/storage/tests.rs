@@ -62,6 +62,12 @@ fn a_report_of_another_form_is_refused() {
 fn a_refusal_of_the_folder_owner_is_not_an_empty_list() {
     let listed = json!({"version":1,"ok":true,"data":{"folders":[]}});
     assert_eq!(folders(listed).expect("list"), json!({"folders":[]}));
+    let entries = json!([{"id":"a","lastPointAt":7},{"id":"b"}]);
+    let listed = json!({"version":1,"ok":true,"data":{"folders":entries}});
+    assert_eq!(
+        folders(listed).expect("list")["folders"],
+        json!([{"id":"a","lastPointAt":7},{"id":"b","lastPointAt":null}])
+    );
     let refused = json!({"version":1,"ok":false,"data":{"folders":[]}});
     assert!(folders(refused).is_err());
 }

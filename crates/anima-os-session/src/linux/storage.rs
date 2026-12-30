@@ -1,6 +1,6 @@
 //! What the owners of the drives and the folders keep. The readings come from their timers, so no
 //! read here wakes a drive.
-use super::{Error, Result, command, session::DiskHealth};
+use super::{Error, Result, command, owner::or_null, session::DiskHealth};
 use chrono::{TimeDelta, Utc};
 use serde::Deserialize;
 use serde_json::Value;
@@ -132,7 +132,9 @@ fn folders(mut reply: Value) -> Result<Value> {
     if reply["version"] != 1 || reply["ok"] != true || !reply["data"]["folders"].is_array() {
         return Err(UNAVAILABLE_FOLDERS);
     }
-    Ok(reply["data"].take())
+    let mut data = reply["data"].take();
+    or_null(&mut data["folders"], "lastPointAt");
+    Ok(data)
 }
 
 const UNKNOWN_READING: Error =

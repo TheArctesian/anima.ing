@@ -1,0 +1,147 @@
+//! One request to a program that owns a part of this server: JSON on its standard input, and one
+//! versioned answer. What a person typed is in no argument, and no text of the program is shown.
+use super::{Error, Result, command};
+use serde::{Deserialize, Deserializer, Serialize, de::Error as _};
+use serde_json::Value;
+use std::io;
+use zeroize::Zeroizing;
+
+const MOST_PATH: usize = 4_096;
+/// A name of a file has at most 255 bytes, and one of a folder 64 characters.
+const MOST_TYPED: usize = 256;
+const MOST_AFTER: usize = 512;
+/// More than a whole frame of the console, so that no text moves to a larger buffer and leaves a
+/// copy behind.
+const MOST_INPUT: usize = 128 * 1_024;
+
+pub struct Owner<'a> {
+    pub program: &'a str,
+    /// Our own sentence for a code of the program, and a general one for a code that is new.
+    pub refusal: fn(&str) -> &'static str,
+    /// What a system without the program says.
+    pub absent: &'static str,
+}
+
+impl Owner<'_> {
+    /// The `data` of the one answer.
+    pub async fn ask(&self, word: &str, input: &[u8], seconds: u64) -> Result<Value> {
+        let mut reply = command::json_answer(self.program, &[word], Some(input), seconds).await?;
+        if reply["version"] != 1 {
+            return Err(UNKNOWN);
+        }
+        if reply["ok"] == true && reply["data"].is_object() {
+            return Ok(reply["data"].take());
+        }
+        let code = reply["error"]["code"].as_str().unwrap_or_default();
+        Err(Error::Refused((self.refusal)(code)))
+    }
+
+    /// An older system does not have the program, and says so.
+    pub fn told(&self, error: Error) -> Error {
+        if absent(&error) {
+            Error::Refused(self.absent)
+        } else {
+            error
+        }
+    }
+}
+
+pub const UNKNOWN: Error =
+    Error::Refused("This part of the server gave an answer that this console does not know.");
+
+pub fn absent(error: &Error) -> bool {
+    matches!(error, Error::Io(cause) if cause.kind() == io::ErrorKind::NotFound)
+}
+
+/// `data`, when its `member` is a list of at most `most`.
+pub fn listed(data: Value, member: &str, most: usize) -> Result<Value> {
+    match data[member].as_array() {
+        Some(rows) if rows.len() <= most => Ok(data),
+        _ => Err(UNKNOWN),
+    }
+}
+
+/// Every row has `member`. A program from before it gives null.
+pub fn or_null(rows: &mut Value, member: &str) {
+    for row in rows.as_array_mut().into_iter().flatten() {
+        member_or_null(row, member);
+    }
+}
+
+pub fn member_or_null(row: &mut Value, member: &str) {
+    if let Some(members) = row.as_object_mut() {
+        members.entry(member).or_insert(Value::Null);
+    }
+}
+
+/// The error never says what was wrong, because a text of the decoder can quote the request.
+pub fn parsed<'de, T: Deserialize<'de>>(args: &'de Value, invalid: &'static str) -> Result<T> {
+    T::deserialize(args).map_err(|_| Error::Refused(invalid))
+}
+
+pub fn input(request: &impl Serialize) -> Result<Zeroizing<Vec<u8>>> {
+    let mut bytes = Zeroizing::new(Vec::with_capacity(MOST_INPUT));
+    serde_json::to_writer(&mut *bytes, request)?;
+    Ok(bytes)
+}
+
+/// `{}`, for a request without arguments.
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Nothing {}
+
+/// `confirmed: true`, and nothing else.
+#[derive(Deserialize)]
+#[serde(try_from = "bool")]
+pub struct Agreed;
+
+impl TryFrom<bool> for Agreed {
+    type Error = &'static str;
+
+    fn try_from(agreed: bool) -> std::result::Result<Self, Self::Error> {
+        agreed.then_some(Self).ok_or("not confirmed")
+    }
+}
+
+/// Text that `accepts` allows, for a field of a request.
+pub fn checked<'de, D: Deserializer<'de>>(
+    from: D,
+    accepts: fn(&str) -> bool,
+) -> std::result::Result<String, D::Error> {
+    let text = String::deserialize(from)?;
+    if accepts(&text) {
+        Ok(text)
+    } else {
+        Err(D::Error::custom("invalid text"))
+    }
+}
+
+/// A path below the top of what the request names. Only its owner can say what is there.
+pub fn path<'de, D: Deserializer<'de>>(from: D) -> std::result::Result<String, D::Error> {
+    checked(from, |text| {
+        text.len() <= MOST_PATH
+            && !text.contains('\0')
+            && !text.split('/').any(|part| part == ".." || part == ".")
+    })
+}
+
+/// The name that a person types to confirm. The owner compares it.
+pub fn typed<'de, D: Deserializer<'de>>(from: D) -> std::result::Result<String, D::Error> {
+    checked(from, |text| {
+        (1..=MOST_TYPED).contains(&text.len()) && !text.contains('\0')
+    })
+}
+
+/// The `next` of the page before, which only the owner understands.
+pub fn after<'de, D: Deserializer<'de>>(from: D) -> std::result::Result<Option<String>, D::Error> {
+    let text = Option::<String>::deserialize(from)?;
+    let accepted = |text: &str| text.len() <= MOST_AFTER && !text.contains('\0');
+    if text.as_deref().is_none_or(accepted) {
+        Ok(text)
+    } else {
+        Err(D::Error::custom("invalid text"))
+    }
+}
+
+#[cfg(test)]
+pub mod fake;

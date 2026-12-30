@@ -1,0 +1,95 @@
+use super::*;
+use crate::linux::{
+    Error,
+    session::jobs::{list, tests::row_of},
+};
+use anima_os_jobs::State as Recorded;
+use serde_json::json;
+
+const AT: u64 = 1_800_000_000;
+
+fn entry(number: u8, state: &str) -> Value {
+    json!({"id":format!("0199b1c2-9f40-7d11-a2b3-0000000000{number:02}"),"state":state,
+        "from":{"kind":"server","name":"private-nas"},"folder":"Private folder",
+        "items":[{"path":"private/path","skip":[]}],"check":{"files":10,"bytes":200},
+        "done":{"files":5,"bytes":50},"error":null,"createdAt":AT,"endedAt":null})
+}
+
+fn brought(entries: &[Value]) -> BroughtOver {
+    BroughtOver::of(Ok(json!({ "jobs": entries })))
+}
+
+#[test]
+fn running_work_is_in_progress_and_work_that_stopped_needs_a_person() {
+    let states = [
+        "checking",
+        "copying",
+        "paused",
+        "ready",
+        "failed",
+        "interrupted",
+        "done",
+        "cancelled",
+    ];
+    let entries: Vec<_> = (0..)
+        .zip(states)
+        .map(|(at, state)| entry(at, state))
+        .collect();
+    let (jobs, unreadable) = list(Vec::new(), Some(&json!({})), &brought(&entries));
+    let rows = |jobs: &[Job]| -> Vec<_> {
+        let row = |job: &Job| (job.state, job.step.clone(), job.percent);
+        jobs.iter().map(row).collect()
+    };
+    let step = |text: &str| Some(text.to_owned());
+    assert_eq!(
+        rows(&jobs.active),
+        [
+            (JobState::Running, step("checking"), None),
+            (JobState::Running, step("copying"), Some(25.0)),
+            (JobState::Queued, step("paused"), Some(25.0)),
+        ]
+    );
+    assert_eq!(
+        rows(&jobs.attention),
+        [
+            (JobState::Waiting, step("ready-to-copy"), None),
+            (JobState::Failed, None, None),
+            (JobState::Interrupted, None, None),
+        ]
+    );
+    assert!(jobs.complete && unreadable.is_empty());
+    let sent = serde_json::to_string(&jobs).expect("jobs");
+    assert!(!sent.to_lowercase().contains("private"), "{sent}");
+}
+
+#[test]
+fn a_status_that_cannot_be_read_leaves_the_list_incomplete() {
+    let complete = |brought: &BroughtOver| list(Vec::new(), Some(&json!({})), brought).0.complete;
+    let refused = BroughtOver::of(Err(Error::Refused("The operation timed out.")));
+    assert!(!complete(&refused));
+    assert!(!complete(&BroughtOver::of(Ok(json!({"jobs":null})))));
+    let odd = brought(&[entry(1, "failed"), entry(2, "splendid")]);
+    assert!(!complete(&odd));
+    assert_eq!(odd.jobs().len(), 1);
+    let absent = std::io::Error::from(std::io::ErrorKind::NotFound);
+    assert!(complete(&BroughtOver::of(Err(Error::Io(absent)))));
+}
+
+#[test]
+fn a_record_is_not_a_second_row_and_one_that_is_left_out_stays_without_its_name() {
+    let row = row_of("bring-over", AT, Recorded::Failed);
+    let Row::Job(job) = &row else {
+        panic!("not a job")
+    };
+    let mut same = entry(1, "failed");
+    same["id"] = json!(job.record.id);
+    let rows = |brought: &BroughtOver| {
+        let (jobs, _) = list(vec![row.clone()], Some(&json!({})), brought);
+        assert!(jobs.attention.iter().all(|job| job.subject.is_none()));
+        assert!(jobs.attention.iter().all(|job| job.kind == KIND));
+        jobs.attention.len()
+    };
+    assert_eq!(rows(&brought(&[same])), 1);
+    assert_eq!(rows(&brought(&[])), 1);
+    assert_eq!(rows(&BroughtOver::Unread), 1);
+}

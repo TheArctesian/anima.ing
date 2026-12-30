@@ -9,6 +9,10 @@ fn name(text: &str) -> Name {
 }
 
 fn row(at: u64, state: State) -> Row {
+    row_of("drives", at, state)
+}
+
+pub fn row_of(owner: &str, at: u64, state: State) -> Row {
     let draft = Draft {
         id: uuid::Uuid::now_v7(),
         kind: name("replace"),
@@ -22,7 +26,7 @@ fn row(at: u64, state: State) -> Row {
     };
     fs::create_dir(&folders.records).expect("records");
     fs::create_dir(&folders.volatile).expect("volatile");
-    let journal = Journal::open(&folders, name("drives")).expect("journal");
+    let journal = Journal::open(&folders, name(owner)).expect("journal");
     let record = Record {
         state,
         ..journal.create(draft, at).expect("record")
@@ -38,7 +42,7 @@ fn row(at: u64, state: State) -> Row {
 fn work_that_needs_a_person_is_never_hidden_by_running_work() {
     let mut rows: Vec<_> = (0..40).map(|at| row(NOW + at, State::Running)).collect();
     rows.push(row(NOW + 50, State::Failed));
-    let (jobs, unreadable) = list(rows, Some(&json!({})));
+    let (jobs, unreadable) = list(rows, Some(&json!({})), &BroughtOver::Absent);
     assert_eq!((jobs.active.len(), jobs.attention.len()), (31, 1));
     assert_eq!(jobs.more, 9);
     assert!(jobs.complete && unreadable.is_empty());
@@ -51,10 +55,14 @@ fn a_damaged_record_or_an_unread_updater_leaves_the_list_incomplete() {
         owner: name("drives"),
         id: None,
     });
-    let (jobs, unreadable) = list(vec![damaged, row(NOW, State::Running)], Some(&json!({})));
+    let (jobs, unreadable) = list(
+        vec![damaged, row(NOW, State::Running)],
+        Some(&json!({})),
+        &BroughtOver::Absent,
+    );
     assert_eq!((jobs.active.len(), unreadable.len()), (1, 1));
     assert!(!jobs.complete);
-    assert!(!list(Vec::new(), None).0.complete);
+    assert!(!list(Vec::new(), None, &BroughtOver::Absent).0.complete);
 }
 
 #[test]
