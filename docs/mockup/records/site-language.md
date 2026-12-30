@@ -132,3 +132,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `83de7f5646daab0857d487783f38b3f970af40db` (2026-12-30), by source. The incoming Settings specimen adds a watch callback without changing the device list. Larger mobile controls apply only inside cloud setup. Devices keeps its existing navigation and search actions.
 
 - Compared: `84cc7f6b2a3cdf5be3a8dad357ef7fcb5110d9a1` (2026-12-30). The wide recording specimen follows the raised surface and right-aligned actions by analogy. Its opaque panel keeps 24 lines and both actions visible. Compact dialogs retain their material. Phone revoke confirmation is opaque at both touch widths, with keyboard focus restored on cancellation. The specimen earns no production coverage.
+
+- Compared: `157264ba9eafc88702af9b0133a9c86cdd73e1c8` (2026-12-30), by source. The large recording example uses the solid dialog surface for scrolling text. The incoming Settings specimen adds a watch callback without changing that hierarchy, the action alignment or the Devices route. This comparison covers the example only.
