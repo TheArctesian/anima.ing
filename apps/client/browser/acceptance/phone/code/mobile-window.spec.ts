@@ -42,7 +42,10 @@ for (const [device, width, theme, userAgent] of devices) {
       await settings.tap({ trial: true });
       await page.screenshot({ path: info.outputPath('landscape-rail.png'), scale: 'css', animations: 'disabled' });
       await history.tap();
-      await expect(page.getByRole('dialog', { name: 'History' })).toBeVisible();
+      const drawer = page.getByRole('dialog', { name: 'History' });
+      await expect(drawer).toBeVisible();
+      await expect(drawer).toHaveCSS('opacity', '1');
+      await expect(drawer.getByRole('link', { name: /Review checkout changes/ })).toBeVisible();
       await expectPhoneFrame(page);
       await page.screenshot({ path: info.outputPath('landscape-history.png'), scale: 'css', animations: 'disabled' });
       expect(watch.pageErrors).toEqual([]);
