@@ -118,6 +118,8 @@
     margin: 0;
   }
 
+  h3:focus-visible { outline: var(--border-focus) solid var(--focus-ring); }
+
   h3 {
     font-size: var(--text-lg);
     font-weight: var(--weight-medium);
