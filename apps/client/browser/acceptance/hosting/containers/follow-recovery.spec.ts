@@ -125,7 +125,7 @@ async function recover(pane: Locator, follow: Locator, phone: boolean, calls: Aw
   } finally {
     calls.release();
   }
-  await expect(follow.getByRole('status')).toHaveText('The follow is unavailable.', { timeout: 10_000 });
+  await expect(follow.getByRole('status')).toHaveText(['The follow is unavailable.'], { timeout: 10_000 });
   await expect(follow.getByRole('listitem')).toHaveCount(0);
   await expect(pane.getByText('Unrelated container output')).toHaveCount(0);
   await expect(start).toBeEnabled();

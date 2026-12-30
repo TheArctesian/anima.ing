@@ -52,7 +52,7 @@ async function previewPlaces(page: Page) {
   // The node only offers Codex folders. The new session still uses the Claude Code default.
   await expect(list.getByRole('option', { name: /studio-mac.*No folder/ })).toBeDisabled();
   await page.keyboard.press('End');
-  await expect(list.getByRole('option', { name: 'The hub' })).toBeFocused();
+  await expect(list.getByRole('option', { name: 'The hub', exact: true })).toBeFocused();
   await expect(chosen).toBeVisible();
   await capture(list, 'places');
   await page.keyboard.press('Escape');
