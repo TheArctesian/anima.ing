@@ -35,3 +35,9 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `c1c44664b72d3c6b8ff732ba4dad65e6ba5b9e45` (2026-12-28, IT-3), by source, after a merge of `dev`. The files that changed after the line above are those of this branch, compared in its own lines above. `dev` changed none of them, and the screens that it changed have their own lines.
 
 - Compared: `803236e41512ae91d04ee955816a45801fc6d330` (2026-12-29, H229). Compared the Linux device Overview route with the voice control mockup. Only the Work fragment changes focus. Voice setup, pairing and microphone controls are outside this handoff and were not exercised.
+
+- Compared: `7df1cab4e8e9eec6bfb10187f6e1ebe9e1db1f1e` (2026-12-29, HMD-073). Compared the voice request mockup by source. The changed markup is confined to an overview reading. It does not change request playback, controls or spoken commands.
+
+- Compared: `575004704f72c2856f5612b2081c2ec874e6a7f4` (2026-12-29, HMD-046). Compared the request controls by source. The overview changes affect time ranges and chart readings. The voice controls have no change.
+
+- Compared: `0decf726ebffb5338583aedc170e7f68e909d255` (2026-12-29, HMD-046). Compared the voice controls by source after integration. Focus handling on overview readings and the Work heading does not alter the voice request controls.

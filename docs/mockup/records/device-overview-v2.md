@@ -70,3 +70,9 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `c1c44664b72d3c6b8ff732ba4dad65e6ba5b9e45` (2026-12-28, IT-3), by source, after a merge of `dev`. The files that changed after the line above are those of this branch, compared in its own lines above. `dev` changed none of them, and the screens that it changed have their own lines.
 
 - Compared: `803236e41512ae91d04ee955816a45801fc6d330` (2026-12-29, H229). Compared the expanded details layout with Frame 7. The Work heading stays visible after metrics load. Takes work remains off at 1280 px with keyboard navigation and 390 px with touch.
+
+- Compared: `7df1cab4e8e9eec6bfb10187f6e1ebe9e1db1f1e` (2026-12-29, HMD-073). Compared Resources with the 390 px hosted hub overview in Chromium, Firefox and WebKit. CPU and its processor note have a visible word space. The 19% CPU and 41% memory readings remain legible.
+
+- Compared: `575004704f72c2856f5612b2081c2ec874e6a7f4` (2026-12-29, HMD-046). Compared Resources against the narrow hub view. The range wraps and the timestamp stays within the card. CPU keeps the 19% reading and its context on two lines at double text size.
+
+- Compared: `0decf726ebffb5338583aedc170e7f68e909d255` (2026-12-29, HMD-046). Compared Resources with keyboard navigation in the integrated phone overview. The date wraps within the card and CPU stays above navigation. Chart contrast during entry remains unverified.

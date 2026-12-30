@@ -311,4 +311,12 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `9b09af88f52b0ba52320bb02701452d3a350f123` (2026-12-29, H229). Compared the Work handoff with the interrupted conversation at double text. Work stays clear of navigation. At 320 px scrolling reveals Reconnect and the complete composer with the last draft line visible. At 402 px the full draft remains visible. Recovery leaves both composers accessible.
 
+- Compared: `7df1cab4e8e9eec6bfb10187f6e1ebe9e1db1f1e` (2026-12-29, HMD-073). Checked the hosted hub at 390 px in all three engines. CPU and its note are separated, and stale capabilities still show no launch actions. At 320 px with enlarged text the readings are outside the initial viewport.
+
+- Compared: `575004704f72c2856f5612b2081c2ec874e6a7f4` (2026-12-29, HMD-046). Compared bottom navigation with Chromium, WebKit and Firefox at 320 px with doubled text. Keyboard focus on CPU clears the bar. The next reading can be below the fold. Native and landscape checks remain open.
+
+- Compared: `0decf726ebffb5338583aedc170e7f68e909d255` (2026-12-29, HMD-046). Compared 39 captures with the earlier phone and location studies. At 320 px and doubled text the CPU outline clears navigation. Location revocation and VNC actions keep their positions. Some charts are still fading at capture time. Native device checks remain open.
+
 - Compared: `217b1dfc9866758ba2391a02cbc4cfeb9628c1cf` (2026-12-29, MOB-010). Compared section 6 with missing-thread recovery. At 320 px and double text the input stacks above the actions. The draft and attachment persist through retry and Send has a complete focus ring above navigation in Chromium, Firefox and WebKit. The lower composer border clips and Retry can require scrolling. The 402 px case covers the empty composer.
+
+- Compared: `ffb665f801f6d27b6be01e6c0572accadc0013d6` (2026-12-29, HMD-046 and MOB-010). Rechecked hosted hub readings and the missing-thread composer together. All 39 captures in Chromium, Firefox and WebKit match the reviewed isolated renders. At 320 px with double text the CPU outline clears the bottom navigation with about a pixel to spare in WebKit. The draft and warning survive retry. Scroll to reach Send with the full outline. The 390 px overview shows the chart and readings. The 402 px empty composer does not demonstrate focused Send.

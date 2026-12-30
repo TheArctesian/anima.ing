@@ -69,3 +69,9 @@
 - Compared: `74c2b8e483bb2f5621077b7ae8fc6c53cc73f150` (2026-12-28, IT-3), by source, after a merge of the running batch of `dev`. The files that changed after the line above are those of this branch, compared in its own lines above. The batch changed none of them, and the screens that it changed have their own lines.
 
 - Compared: `803236e41512ae91d04ee955816a45801fc6d330` (2026-12-29, H229). The Work heading receives focus after following Review device work settings. Its outline is visible in Firefox, Chromium and WebKit. The two switches stay above the phone navigation bar.
+
+- Compared: `7df1cab4e8e9eec6bfb10187f6e1ebe9e1db1f1e` (2026-12-29, HMD-073). Checked the CPU and Memory grouping in the device workspace. The CPU note now reads as separate words. Processor details and the chart series are unchanged.
+
+- Compared: `575004704f72c2856f5612b2081c2ec874e6a7f4` (2026-12-29, HMD-046). Compared the hosted resource grouping by source and checked the synthetic hub. At 320 px with double text, CPU and Memory stack in the same order. The hub has no remote actions.
+
+- Compared: `0decf726ebffb5338583aedc170e7f68e909d255` (2026-12-29, HMD-046). Checked hosted hub readings with current device actions. CPU and Memory retain their order as the time range wraps at 320 px with double text. No remote action appears on the hosted hub.
