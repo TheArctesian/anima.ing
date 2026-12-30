@@ -54,3 +54,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `286dc126d5af8b9ec7e18d13946b540875818e95` (2026-12-30). WebKit domain-expiry.spec.ts at 320 px dark and 390 px light. The device screen keeps its navigation behind the check editor. The larger Cancel and Add check targets fit side by side at both widths. This comparison covers touch input only.
 
 - Compared: `4bcaaa787b78c80797dde26a3b7dadc79192e78e` (2026-12-30). WebKit, cloud-draft.spec.ts. The phone Add device control opens the cloud flow over the list without text showing through. The comparison covers touch and cancellation. Voice interaction remains untested.
+
+- Compared: `7d4760d9d5740978e907bc504a505ae011a2ee89` (2026-12-30). Voice commands and their permission prompts are unchanged. At 320 and 390 px the cloud setup title clears the 44 px Close target. Tapping its edge dismisses the draft and reopening starts with a fresh form.

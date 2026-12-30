@@ -88,3 +88,5 @@
 - Compared: `286dc126d5af8b9ec7e18d13946b540875818e95` (2026-12-30). WebKit domain-expiry.spec.ts at 320 px dark and 390 px light. The device tab layout stays in place when the Checks tab opens its editor. At 320 px the dialog uses the available width with a narrow margin and keeps both footer actions visible.
 
 - Compared: `4bcaaa787b78c80797dde26a3b7dadc79192e78e` (2026-12-30). WebKit, cloud-draft.spec.ts. The device list launch point now opens an opaque cloud form. Size text including the disk capacity wraps within the phone width. The resulting import preview uses a synthetic server.
+
+- Compared: `7d4760d9d5740978e907bc504a505ae011a2ee89` (2026-12-30). The device workspace keeps the cloud form in the existing overlay. At 320 and 390 px the cloud setup title clears the 44 px Close target. Tapping its edge dismisses the draft and reopening starts with a fresh form.

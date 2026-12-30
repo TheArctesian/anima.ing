@@ -59,3 +59,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `286dc126d5af8b9ec7e18d13946b540875818e95` (2026-12-30). WebKit domain-expiry.spec.ts at 320 px dark and 390 px light. The device check editor reports an invalid domain next to its field. An invalid hidden interval now reopens Advanced settings visibly. Cancel discards the draft and leaves the device intact.
 
 - Compared: `4bcaaa787b78c80797dde26a3b7dadc79192e78e` (2026-12-30). WebKit, cloud-draft.spec.ts. From Add device, Server in your own cloud opens an opaque form. The 40 GB disk capacity fits in both phone profiles. Back leaves the order without placing it.
+
+- Compared: `7d4760d9d5740978e907bc504a505ae011a2ee89` (2026-12-30). The device list retains its add action and separate setup dialog. At 320 and 390 px the cloud setup title clears the 44 px Close target. Tapping its edge dismisses the draft and reopening starts with a fresh form.

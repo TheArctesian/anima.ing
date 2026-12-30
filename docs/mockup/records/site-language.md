@@ -134,3 +134,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `84cc7f6b2a3cdf5be3a8dad357ef7fcb5110d9a1` (2026-12-30). The wide recording specimen follows the raised surface and right-aligned actions by analogy. Its opaque panel keeps 24 lines and both actions visible. Compact dialogs retain their material. Phone revoke confirmation is opaque at both touch widths, with keyboard focus restored on cancellation. The specimen earns no production coverage.
 
 - Compared: `157264ba9eafc88702af9b0133a9c86cdd73e1c8` (2026-12-30), by source. The large recording example uses the solid dialog surface for scrolling text. The incoming Settings specimen adds a watch callback without changing that hierarchy, the action alignment or the Devices route. This comparison covers the example only.
+
+- Compared: `7d4760d9d5740978e907bc504a505ae011a2ee89` (2026-12-30). The Close icon retains its size inside the larger phone touch area. At 320 and 390 px the cloud setup title clears the 44 px Close target. Tapping its edge dismisses the draft and reopening starts with a fresh form.

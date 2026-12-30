@@ -53,3 +53,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `286dc126d5af8b9ec7e18d13946b540875818e95` (2026-12-30). WebKit domain-expiry.spec.ts at 320 px dark and 390 px light. The shared device route opens Add check over the Checks tab. The solid dialog keeps the list underneath from showing through the fields. Agent grants are outside this comparison.
 
 - Compared: `4bcaaa787b78c80797dde26a3b7dadc79192e78e` (2026-12-30). WebKit, cloud-draft.spec.ts. The device list remains behind the opaque Add device and cloud dialogs. At both phone widths the install code and command stay masked until requested. Grant and agent screens are outside this comparison.
+
+- Compared: `7d4760d9d5740978e907bc504a505ae011a2ee89` (2026-12-30). The extension switch and grant controls are unchanged. At 320 and 390 px the cloud setup title clears the 44 px Close target. Tapping its edge dismisses the draft and reopening starts with a fresh form.
