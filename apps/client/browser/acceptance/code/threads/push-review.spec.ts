@@ -66,6 +66,21 @@ async function previewOnly(page: Page) {
   return () => page.evaluate(() => Reflect.get(window, 'pushReviewCalls') as unknown[]);
 }
 
+async function solidDialog(dialog: Locator) {
+  await expect(dialog).toHaveCSS('opacity', '1');
+  const layer = dialog.locator(':scope > .glass-layer[data-solid]');
+  await expect(layer).toHaveCSS('opacity', '1');
+  await expect.poll(() => layer.evaluate(node => {
+    const probe = document.createElement('span');
+    probe.hidden = true;
+    probe.style.backgroundColor = 'var(--surface-overlay)';
+    node.append(probe);
+    const expected = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return getComputedStyle(node).backgroundColor === expected;
+  })).toBe(true);
+}
+
 async function ring(control: Locator) {
   await expect(control).toBeFocused();
   await expect(control).toBeInViewport({ ratio: 1 });
@@ -100,13 +115,15 @@ for (const theme of ['dark', 'light']) {
     await page.screenshot({ path: info.outputPath('no-remote.png'), animations: 'disabled', scale: 'css' });
 
     await page.keyboard.press('Enter');
-    await expect(dialog).toHaveCSS('opacity', '1');
+    await solidDialog(dialog);
     await expect(dialog.getByText(url, { exact: true })).toBeVisible();
     await expect(dialog.getByText(branch, { exact: true })).toBeVisible();
     await expect(dialog.getByText(commit, { exact: true })).toBeInViewport({ ratio: 1 });
     await expect(dialog.getByText('Git LFS transfers are not verified by Anima.')).toBeVisible();
     const cancel = dialog.getByRole('button', { name: 'Cancel', exact: true });
     const push = dialog.getByRole('button', { name: 'Push reviewed commit' });
+    await expect(push).not.toBeFocused();
+    await expect(cancel).toBeEnabled();
     await ring(cancel);
     await page.keyboard.press('Tab');
     await ring(push);
