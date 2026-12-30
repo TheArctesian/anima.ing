@@ -248,6 +248,7 @@
   .choices p { margin: 0; }
   @media (max-width: 767.98px) {
     :global(.surface:has(.cloud-setup) > [data-dismiss]) {
+      border-radius: var(--radius-control);
       min-inline-size: var(--target-min-touch);
       min-block-size: var(--target-min-touch);
       inset-inline-end: var(--space-3);
