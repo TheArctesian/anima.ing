@@ -183,6 +183,22 @@ pkgs.testers.runNixOSTest {
         request("remove-file", "in_use", id=browse, path="Season 1", kind="folder", confirm="Season 1")
         ask(f"purge {browse} --confirm Browse")
 
+    with subtest("a repeated request, a wrong one and a broker that does not run"):
+        again = {"name": "Again", "limitBytes": gib, "requestId": "0199b1c2-9f40-7d11-a2b3-1c2d3e4f5a6c"}
+        made = request("create", **again)["id"]
+        assert request("create", **again)["id"] == made
+        ask(f"create --name Again --limit {gib}", "name_taken")
+        longest = "\\u0001" * 4096
+        machine.succeed(f"printf '%s' '{{\"action\":\"move-file\",\"id\":\"{made}\",\"from\":\"{longest}\",\"to\":\"{longest}\"}}' > /tmp/long")
+        checked(machine.execute("anima-os-folders request < /tmp/long"), "bad_path")
+        checked(machine.execute("head -c 70000 /dev/zero | anima-os-folders request"), "bad_request")
+        machine.succeed("systemctl stop anima-folders-broker.service")
+        request("list", "not_running")
+        machine.succeed("systemctl start anima-folders-broker.service")
+        ask(f"remove {made} --confirm Again")
+        assert ask(f"show {made}")["removed"]["eraseBegan"] is False
+        ask(f"purge {made} --confirm Again")
+
     with subtest("the limit stops the folder and not the server"):
         machine.fail(as_files(f"head -c 1200M /dev/urandom > {path}/big"))
         machine.succeed("head -c 200M /dev/urandom > /persist/other && sync")

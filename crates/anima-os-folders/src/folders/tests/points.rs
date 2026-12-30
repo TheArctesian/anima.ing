@@ -101,7 +101,7 @@ fn a_person_removes_a_point_by_the_name_of_its_folder() {
     let id = server.films();
     let mut add = || server.folders.add_point(id, PointKind::Manual, NOW);
     let points: Vec<_> = (0..20).map(|_| add().unwrap()).collect();
-    assert!(matches!(add(), Err(Error::BadRequest(_))));
+    assert!(matches!(add(), Err(Error::TooMany(_))));
     let answer = server.folders.remove_point(id, points[0], "films");
     assert!(matches!(answer, Err(Error::NotConfirmed)));
     server.folders.remove_point(id, points[0], "Films").unwrap();

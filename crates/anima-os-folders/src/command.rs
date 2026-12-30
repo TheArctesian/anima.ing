@@ -5,9 +5,11 @@ mod tests;
 
 use crate::{
     Error, Request, Result,
+    answer::reply,
     record::{Right, Who},
     request::MAX_REQUEST,
 };
+use serde_json::Value;
 use std::io::Read;
 use uuid::Uuid;
 
@@ -19,11 +21,14 @@ pub const USAGE: &str = "anima-os-folders broker | list | check | daily | show I
   | restore-point add ID | restore-point add ID --temporary POINT | restore-point list ID
   | restore-point remove ID POINT --confirm NAME | restore-point restore ID POINT --name NAME";
 
-/// One request as JSON, for a caller whose names must not be words of a command line.
-///
-/// # Errors
-/// The input is too long, or it is not a request.
-pub fn read(input: impl Read) -> Result<Request> {
+/// Ask one request that comes as JSON, for a caller whose names must not be words of a command
+/// line. Each outcome is one answer as JSON.
+pub fn request(input: impl Read, ask: impl FnOnce(&Request) -> Result<Value>) -> Value {
+    let answer = read(input).and_then(|request| ask(&request));
+    answer.unwrap_or_else(|error| reply(Err(error)))
+}
+
+fn read(input: impl Read) -> Result<Request> {
     let mut bytes = Vec::new();
     input.take(MAX_REQUEST).read_to_end(&mut bytes)?;
     if bytes.len() as u64 == MAX_REQUEST {
@@ -43,6 +48,7 @@ pub fn parse(words: &[&str]) -> Result<Request> {
         ["create", "--name", name, "--limit", limit] => Request::Create {
             name: text(name),
             limit_bytes: bytes(limit)?,
+            request_id: None,
         },
         ["rename", folder, name] => Request::Rename {
             id: id(folder)?,
@@ -88,6 +94,7 @@ fn restore_point(words: &[&str]) -> Result<Request> {
             id: id(folder)?,
             point: id(point)?,
             name: (*name).to_owned(),
+            request_id: None,
         },
         _ => return Err(Error::BadRequest(USAGE)),
     })

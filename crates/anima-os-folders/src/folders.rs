@@ -48,10 +48,26 @@ pub struct PointOf {
     pub point: Uuid,
 }
 
+/// The request that makes a folder, and its time when that is known.
+#[derive(Clone, Copy)]
+pub struct By {
+    pub request_id: Option<Uuid>,
+    pub now: Option<u64>,
+}
+
+impl From<Option<u64>> for By {
+    fn from(now: Option<u64>) -> Self {
+        Self {
+            request_id: None,
+            now,
+        }
+    }
+}
+
 struct Wanted {
     name: String,
     limit_bytes: u64,
-    created_at: Option<u64>,
+    by: By,
 }
 
 /// Where the files of a new folder come from.
@@ -83,11 +99,15 @@ impl<V: Volumes> Folders<V> {
         self.volumes.used(&self.files(id))
     }
 
-    pub fn create(&mut self, name: String, limit_bytes: u64, now: Option<u64>) -> Result<Uuid> {
+    pub fn create(&mut self, name: String, limit_bytes: u64, by: impl Into<By>) -> Result<Uuid> {
+        let by = by.into();
+        if let Some(made) = self.made_before(by) {
+            return made;
+        }
         let wanted = Wanted {
             name,
             limit_bytes,
-            created_at: now,
+            by,
         };
         self.build(wanted, &Origin::Empty)
     }
@@ -107,7 +127,7 @@ impl<V: Volumes> Folders<V> {
         require_limit(limit_bytes)?;
         let used = self.used(id);
         if used.is_some_and(|used| used > limit_bytes) {
-            return Err(Error::NoSpace("The folder already holds more than this."));
+            return Err(Error::LimitBelowUse);
         }
         if limit_bytes > old {
             self.require_room(limit_bytes - old)?;
@@ -150,6 +170,9 @@ impl<V: Volumes> Folders<V> {
 
     pub fn undelete(&mut self, id: Uuid) -> Result<()> {
         let folder = self.record.removed(id)?;
+        if folder.erase_began() {
+            return Err(Error::EraseBegan);
+        }
         self.require_files(id)?;
         self.record.require_free_name(&folder.name, id)?;
         self.require_room(folder.promised(self.used(id)))?;
@@ -173,6 +196,15 @@ impl<V: Volumes> Folders<V> {
         Ok(())
     }
 
+    /// What an earlier request with the same identifier made.
+    fn made_before(&self, by: By) -> Option<Result<Uuid>> {
+        let request = by.request_id?;
+        let mut folders = self.record.folders.iter();
+        let made =
+            folders.find(|folder| folder.request_id == Some(request) && !folder.erase_began())?;
+        Some(self.require_files(made.id).map(|()| made.id))
+    }
+
     fn build(&mut self, wanted: Wanted, origin: &Origin<'_>) -> Result<Uuid> {
         require_limit(wanted.limit_bytes)?;
         self.require_room(wanted.limit_bytes)?;
@@ -182,7 +214,8 @@ impl<V: Volumes> Folders<V> {
                 id,
                 name: wanted.name,
                 limit_bytes: wanted.limit_bytes,
-                created_at: wanted.created_at,
+                created_at: wanted.by.now,
+                request_id: wanted.by.request_id,
                 removed: None,
                 shares_bytes: matches!(origin, Origin::Point(_)),
                 access: Vec::new(),
@@ -190,7 +223,7 @@ impl<V: Volumes> Folders<V> {
             })
         })?;
         if let Err(error) = self.lay_out(id, origin) {
-            // When this fails too, the folder stays in the record and the check reports it.
+            // When this fails too, the folder is in Removed, and its erase goes on later.
             self.erase(id)?;
             return Err(error);
         }

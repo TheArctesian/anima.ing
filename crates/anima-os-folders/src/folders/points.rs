@@ -1,6 +1,6 @@
 //! Restore points: read-only copies on the same drive, so they are not a backup.
 use super::{
-    FULL, Folders, Origin, PointOf, Wanted,
+    By, FULL, Folders, Origin, PointOf, Wanted,
     files::{partial, tree::fresh_name},
     nested::{self, NESTED},
 };
@@ -26,7 +26,7 @@ impl<V: Volumes> Folders<V> {
         self.require_files(id)?;
         let manual = |point: &&Point| point.kind == PointKind::Manual;
         if kind == PointKind::Manual && folder.points.iter().filter(manual).count() >= MAX_MANUAL {
-            return Err(Error::BadRequest(
+            return Err(Error::TooMany(
                 "The folder has 20 restore points of yours. Remove one first.",
             ));
         }
@@ -91,7 +91,16 @@ impl<V: Volumes> Folders<V> {
 
     /// Make a new folder from a point. No application or person may open it yet, and the present
     /// files do not change.
-    pub fn restore_point(&mut self, from: PointOf, name: String, now: Option<u64>) -> Result<Uuid> {
+    pub fn restore_point(
+        &mut self,
+        from: PointOf,
+        name: String,
+        by: impl Into<By>,
+    ) -> Result<Uuid> {
+        let by = by.into();
+        if let Some(made) = self.made_before(by) {
+            return made;
+        }
         let (id, point) = (from.folder, from.point);
         let folder = self.record.active(id)?;
         if folder.point(point)?.kind == PointKind::Temporary {
@@ -105,7 +114,7 @@ impl<V: Volumes> Folders<V> {
         let wanted = Wanted {
             name,
             limit_bytes: limit,
-            created_at: now,
+            by,
         };
         let new = self.build(wanted, &Origin::Point(&path))?;
         self.change(|record| {

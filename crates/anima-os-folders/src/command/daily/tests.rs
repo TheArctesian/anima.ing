@@ -22,12 +22,13 @@ fn a_short_refusal_does_not_lose_the_day() {
         Ok(refused("busy")),
         Ok(refused("unfinished")),
         Ok(listed(&[folder])),
-        Err(Error::Io(std::io::ErrorKind::ConnectionRefused.into())),
+        Err(Error::Io(std::io::ErrorKind::UnexpectedEof.into())),
+        Err(Error::NotRunning),
     ];
     let waited = Cell::new(0);
     let ask = |_: &Request| answers.pop().unwrap();
     let failed = run(ask, || waited.set(waited.get() + 1)).unwrap();
-    assert_eq!((failed.len(), waited.get()), (0, 4));
+    assert_eq!((failed.len(), waited.get()), (0, 5));
 }
 
 #[test]

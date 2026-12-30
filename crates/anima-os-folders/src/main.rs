@@ -22,8 +22,10 @@ fn main() -> ExitCode {
                 failed.is_empty()
             })
         }
-        ["request"] => command::read(std::io::stdin()).and_then(|request| show(&request)),
-        _ => command::parse(&words).and_then(|request| show(&request)),
+        ["request"] => Ok(show(&command::request(std::io::stdin(), broker::ask))),
+        _ => command::parse(&words)
+            .and_then(|request| broker::ask(&request))
+            .map(|reply| show(&reply)),
     };
     match done {
         Ok(true) => ExitCode::SUCCESS,
@@ -36,8 +38,7 @@ fn main() -> ExitCode {
 }
 
 #[cfg(target_os = "linux")]
-fn show(request: &anima_os_folders::Request) -> Result<bool, anima_os_folders::Error> {
-    let reply = anima_os_folders::broker::ask(request)?;
+fn show(reply: &serde_json::Value) -> bool {
     println!("{reply}");
-    Ok(reply["ok"] == true)
+    reply["ok"] == true
 }

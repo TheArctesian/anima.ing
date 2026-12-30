@@ -12,6 +12,8 @@ use serde::Serialize;
 use std::{collections::BinaryHeap, os::fd::OwnedFd};
 
 const PAGE: usize = 200;
+/// The last second that a date of JavaScript can hold.
+const LAST_TIME: u64 = 8_640_000_000_000;
 
 #[derive(Debug, Serialize)]
 pub struct Page {
@@ -69,7 +71,7 @@ pub fn page(directory: &OwnedFd, after: Option<&str>, most: usize) -> Result<Pag
         let entry = entry.map_err(refused)?;
         seen += 1;
         if seen > most {
-            return Err(Error::BadRequest(
+            return Err(Error::TooMany(
                 "The directory holds too many names to list.",
             ));
         }
@@ -130,7 +132,7 @@ fn look(directory: &OwnedFd, name: String) -> Result<Option<Listed>> {
         name,
         kind,
         bytes: bytes.and_then(|bytes| u64::try_from(bytes).ok()),
-        changed_at: u64::try_from(stat.st_mtime).ok(),
+        changed_at: shown_time(stat.st_mtime),
     }))
 }
 
@@ -140,6 +142,12 @@ fn stat(directory: &OwnedFd, name: impl rustix::path::Arg) -> Result<Option<Stat
         Err(Errno::NOENT) => Ok(None),
         Err(error) => Err(refused(error)),
     }
+}
+
+/// An application can set any time.
+fn shown_time(changed: i64) -> Option<u64> {
+    let changed = u64::try_from(changed).ok();
+    changed.filter(|changed| *changed <= LAST_TIME)
 }
 
 pub fn kind_of(stat: &Stat) -> Kind {

@@ -189,7 +189,7 @@ The Qt/Python graphical presentation and Calamares binding remain. This does not
 
 ## Files in a shared folder
 
-`anima-os-folders request` reads one JSON request on standard input (at most 16 KiB with its line end) and prints the reply of the folder broker: `{"version":1,"ok":true,"data":{...}}` or `{"version":1,"ok":false,"error":{"code","message"}}`. It exits 0 only when `ok` is true. Input that is not a valid request gives no reply, only text on standard error and exit 1. File names never pass through the command line. Unknown fields are refused.
+`anima-os-folders request` reads one JSON request on standard input (under 64 KiB with its line end) and prints the reply of the folder broker: `{"version":1,"ok":true,"data":{...}}` or `{"version":1,"ok":false,"error":{"code","message"}}`. It exits 0 only when `ok` is true. A request that is too long or not valid gives `bad_request`, and a broker that does not run gives `not_running`. File names never pass through the command line. Unknown fields are refused.
 
 | `action` | Fields | `data` |
 | --- | --- | --- |
@@ -200,7 +200,7 @@ The Qt/Python graphical presentation and Calamares binding remain. This does not
 
 A path is relative to the folder, with parts joined by `/`; an empty path is the top. Empty parts, `.`, `..`, NUL, parts over 255 bytes and names that start with `.anima-` are refused. The kernel resolves each path below the open folder, through no link and no mount. A link is `other`: it can be moved or erased itself, and it is never followed.
 
-A page has at most 200 entries, folders first, then by name. Give `next` back unchanged as `after`. `unreadable` counts the names in the whole directory that are not UTF-8. `hidden` counts the names in the whole directory that start with `.anima-`; a directory with one is not empty. A directory of more than 200,000 names is refused with `bad_request`. A listing does not wait for maintenance; the other three requests do.
+A page has at most 200 entries, folders first, then by name. Give `next` back unchanged as `after`. `unreadable` counts the names in the whole directory that are not UTF-8. `hidden` counts the names in the whole directory that start with `.anima-`; a directory with one is not empty. A directory of more than 200,000 names is refused with `too_many`. A listing does not wait for maintenance; the other three requests do.
 
 `move-file` stays inside one folder and never replaces. `remove-file` erases for good, a directory with all that it holds; restore points keep their copy. When the thing at the path is of another kind now, it answers `changed` and erases nothing. A folder in Removed answers `in_use`.
 
@@ -210,7 +210,13 @@ The broker does not carry out a request whose caller closed the connection befor
 
 A folder made from a restore point does not get the `.anima-bring-*` names at the top of that point: they are copies that were not complete. The point keeps them.
 
-Codes beside the existing ones: `bad_path`, `not_a_folder`, `changed` and `unfinished`. `not_found` and `name_taken` are also used for files.
+`create` (`name`, `limitBytes`) and `restore-point` (`id`, `point`, `name`) take an optional `requestId`, a UUID. The same `requestId` again gives the `id` of the folder that the first request made.
+
+`removed` in `list` and `show` is null or `{at, lastDay, days, eraseBegan}`. When `eraseBegan` is true, the folder cannot come back, and the server finishes the erase at the daily run or the next start of the broker. `purge` can be sent again.
+
+`changedAt` is null when the time is before 1970 or after 8,640,000,000,000 seconds.
+
+Codes beside the existing ones: `bad_path`, `not_a_folder`, `changed`, `unfinished`, `erase_began` (`undelete` of a partly erased folder), `not_running`, `too_many` (20 restore points made by hand, 100 folders, 200,000 names in a directory) and `limit_below_use` (`set-limit` below the used space). `not_found` and `name_taken` are also used for files.
 
 `list` and `show` also give `lastPointAt`: the time of the newest restore point in Unix seconds, or null when there is none or its time is not known. Points of a running copy do not count.
 

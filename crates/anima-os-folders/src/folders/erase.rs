@@ -20,21 +20,41 @@ impl<V: Volumes> Folders<V> {
             Ok(())
         })?;
         let removed = self.record.removed(id)?.removed.as_ref();
-        if removed.is_some_and(crate::record::Removed::is_over) {
+        // A person confirmed an erase that began.
+        if removed.is_some_and(|removed| removed.is_over() || removed.erase_began) {
             self.erase(id)?;
         }
         Ok(())
     }
 
+    /// Go on with the erases that began. The first one that needs more time ends this, so that the
+    /// start of the server does not wait for all.
+    pub fn finish_erases(&mut self) {
+        let began = self.record.folders.iter();
+        let began = began.filter(|folder| folder.erase_began());
+        for id in began.map(|folder| folder.id).collect::<Vec<_>>() {
+            match self.erase(id) {
+                Ok(()) => (),
+                Err(Error::Unfinished) => return,
+                Err(error) => eprintln!("anima-os-folders: folder {id}: {error}"),
+            }
+        }
+    }
+
     /// The restore points go last, so a refusal on the way loses none. The folder stays in the
     /// record until all is gone, so that the same request goes on after a stop.
     pub(super) fn erase(&mut self, id: Uuid) -> Result<()> {
-        let folder = self.record.folder(id)?;
-        if self.has_strangers(folder)? {
+        if self.has_strangers(self.record.folder(id)?)? {
             return Err(Error::InUse(
                 "The folder holds something that Anima did not make. Run the folder check.",
             ));
         }
+        self.change(|record| {
+            let removed = &mut record.folder_mut(id)?.removed;
+            removed.get_or_insert_default().erase_began = true;
+            Ok(())
+        })?;
+        let folder = self.record.folder(id)?;
         let (files, apart) = (self.files(id), self.directory(id).join(nested::NESTED));
         let budget = Budget::new(self.erase_time);
         match nested::take_apart(&self.volumes, &files, &apart, budget.half()) {

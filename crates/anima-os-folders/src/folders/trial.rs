@@ -40,6 +40,8 @@ pub struct State {
     /// Deletes that a power loss undoes: the volume and where its files wait.
     uncommitted: RefCell<Vec<(PathBuf, PathBuf)>>,
     trash: tempfile::TempDir,
+    /// No volume can be deleted.
+    pub keeps: Cell<bool>,
     /// The step that fails.
     pub fails: Cell<&'static str>,
 }
@@ -65,6 +67,7 @@ impl Trial {
             locked: RefCell::default(),
             uncommitted: RefCell::default(),
             trash: tempfile::tempdir().unwrap(),
+            keeps: Cell::new(false),
             fails: Cell::new(""),
         }))
     }
@@ -149,7 +152,7 @@ impl Volumes for Trial {
 
     fn delete(&self, volume: &Path) -> Result<()> {
         self.step("delete")?;
-        if self.holds_volume(volume)? {
+        if self.keeps.get() || self.holds_volume(volume)? {
             return Err(Error::Storage("delete"));
         }
         let mut uncommitted = self.uncommitted.borrow_mut();

@@ -55,7 +55,12 @@ pub fn serve() -> Result<()> {
     tell_ready(std::env::var_os("NOTIFY_SOCKET").as_deref())?;
     // After the word to systemd: a drive that answers slowly for many folders would else pass the
     // time limit of the start, at each start again. Requests wait at the socket until this ends.
-    for difference in folders.settle().iter().chain(&folders.differences()) {
+    let unsettled = folders.settle();
+    // During maintenance the daily run or the next start does this.
+    if let Ok(_maintenance) = Admission::configuration() {
+        folders.finish_erases();
+    }
+    for difference in unsettled.iter().chain(&folders.differences()) {
         eprintln!("anima-os-folders: {difference:?}");
     }
     loop {
@@ -135,12 +140,24 @@ fn serve_one(
 /// # Errors
 /// The broker does not run, or its reply is not complete.
 pub fn ask(request: &Request) -> Result<Value> {
-    let mut stream = UnixStream::connect(SOCKET)?;
+    let stream = UnixStream::connect(SOCKET).map_err(|error| match error.kind() {
+        io::ErrorKind::NotFound | io::ErrorKind::ConnectionRefused => Error::NotRunning,
+        _ => Error::Io(error),
+    })?;
+    exchange(&stream, request)
+}
+
+fn exchange(mut stream: &UnixStream, request: &Request) -> Result<Value> {
     stream.set_read_timeout(Some(WORK))?;
     let mut bytes = serde_json::to_vec(request)?;
     bytes.push(b'\n');
     stream.write_all(&bytes)?;
-    Ok(serde_json::from_slice(&read_line(&stream, MAX_REPLY)?)?)
+    let line = read_line(stream, MAX_REPLY).map_err(|error| match error {
+        // The broker stopped during its work. It is not known what is done.
+        Error::BadRequest(_) => Error::Io(io::ErrorKind::UnexpectedEof.into()),
+        error => error,
+    })?;
+    Ok(serde_json::from_slice(&line)?)
 }
 
 fn read_line(stream: &UnixStream, limit: u64) -> Result<Vec<u8>> {

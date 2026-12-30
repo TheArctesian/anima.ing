@@ -3,8 +3,9 @@ use crate::record::{Right, Who};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-/// The most bytes of one request, with its line end.
-pub const MAX_REQUEST: u64 = 16 << 10;
+/// The most bytes of one request, with its line end. Two of the longest paths fit, also when JSON
+/// writes each byte as six.
+pub const MAX_REQUEST: u64 = 64 << 10;
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 #[serde(
@@ -20,9 +21,12 @@ pub enum Request {
         id: Uuid,
     },
     Check {},
+    /// With the same `request_id` again, the answer is the folder that the first one made.
     Create {
         name: String,
         limit_bytes: u64,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        request_id: Option<Uuid>,
     },
     Rename {
         id: Uuid,
@@ -66,10 +70,13 @@ pub enum Request {
         point: Uuid,
         confirm: String,
     },
+    /// `request_id` is as in `Create`.
     RestorePoint {
         id: Uuid,
         point: Uuid,
         name: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        request_id: Option<Uuid>,
     },
     /// The daily work of one folder, so that no other change waits for all folders.
     Daily {
