@@ -93,3 +93,5 @@
 - Compared: `455e855d5bbd8a97f2507046caf83a16466207ac` (2026-12-30), by source. The incoming daemon changes adjust focus restoration and controls in Settings. The Overview study’s resource trends and device hierarchy are unchanged. The phone check validation comparison above still applies.
 
 - Compared: `4bcaaa787b78c80797dde26a3b7dadc79192e78e` (2026-12-30). WebKit, cloud-draft.spec.ts. Device cards stay behind both cloud dialogs. The location and size controls use a single column on the narrow profile, and the unavailable location disables creation.
+
+- Compared: `83de7f5646daab0857d487783f38b3f970af40db` (2026-12-30), by source. The mobile cloud setup dialog uses touch sizing below 768px. The incoming daemon controls are confined to Settings. Neither changes the metric cards or resource trend hierarchy in Overview.

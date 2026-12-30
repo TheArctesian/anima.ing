@@ -128,3 +128,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `455e855d5bbd8a97f2507046caf83a16466207ac` (2026-12-30), by source. The Settings specimen adds an inert watch callback. It leaves the Devices heading and actions in the study unchanged. The earlier phone check validation comparison remains applicable.
 
 - Compared: `4bcaaa787b78c80797dde26a3b7dadc79192e78e` (2026-12-30). WebKit, cloud-draft.spec.ts. The cloud form explains that automatic deletion includes the disk. Choosing to keep the server removes the warning. The invalid name explanation stays associated with the field.
+
+- Compared: `83de7f5646daab0857d487783f38b3f970af40db` (2026-12-30), by source. The incoming Settings specimen adds a watch callback without changing the device list. Larger mobile controls apply only inside cloud setup. Devices keeps its existing navigation and search actions.
