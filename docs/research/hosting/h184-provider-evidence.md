@@ -10,6 +10,7 @@
 | Reviewed | Branch `hosted/h184-provider-evidence` from `origin/hosted/h178-delivery-revalidation` at `8ea4e6c44`: the H115 connection ([graphql.rs](../../../crates/hub/src/work/domains/graphql.rs), [store.rs](../../../crates/hub/src/work/domains/store.rs), [credentials.rs](../../../crates/hub/src/work/domains/credentials.rs), migration [1121](../../../crates/hub/migrations/1121_hosting_domain_requests.sql)), the H116 receipt ([ingress.rs](../../../crates/hub/src/work/domains/graphql/ingress.rs), [view.rs](../../../crates/hub/src/work/domains/graphql/ingress/view.rs), [ingress/store.rs](../../../crates/hub/src/work/domains/ingress/store.rs), migration [1122](../../../crates/hub/migrations/1122_hosting_domain_ingress.sql)), the H117 preview ([preview.rs](../../../crates/hub/src/work/domains/graphql/ingress/preview.rs), [store/preview.rs](../../../crates/hub/src/work/domains/ingress/store/preview.rs)), the H22 issuer token ([certificates.rs](../../../crates/hub/src/config/routes/certificates.rs), [cloudflare.rs](../../../crates/hub/src/work/routes/certificates/cloudflare.rs)), the `anima domain` commands ([domains.rs](../../../crates/anima-cli/src/domains.rs)), the MCP tools ([tools/domains.rs](../../../crates/anima-cli/src/mcp/tools/domains.rs)) and the client ([domains/api.ts](../../../apps/client/src/lib/hosting/domains/api.ts), [IngressPanel.svelte](../../../apps/client/src/lib/hosting/domain-ingress/IngressPanel.svelte)) |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 | Kind | Record. It adds no requirement (PLN-010). |
+| Tests removed | 2026-12-30, by decision of the operator, before the real checks land: the provider review model, its fixture and its tests. The real-path test of `manual.rs` stays. This record still cites them as the evidence of its review. Commit `ea201dfb4a` holds them. |
 
 The session that made this record approved nothing. It changed no contract, no migration, no
 product code and no screen. It called no provider, read no real token, read no provider
@@ -231,11 +232,11 @@ operator, as the handoff says. The H117 digest never authorizes a change (F6).
 ## 6. The model and its assumptions
 
 The model is a test device, not the proposed implementation. It is in
-[review.rs](../../../crates/hub/tests/it/browser/hosting_domains/ingress/provider/review.rs) (storage and
-order), [checks.rs](../../../crates/hub/tests/it/browser/hosting_domains/ingress/provider/checks.rs) (pure
-checks) and [attestation.rs](../../../crates/hub/tests/it/browser/hosting_domains/ingress/provider/attestation.rs)
+`review.rs` (storage and
+order), `checks.rs` (pure
+checks) and `attestation.rs`
 (synthetic evidence and the verifier), with the disposable schema
-[provider_evidence.sql](../../../crates/hub/tests/fixtures/provider_evidence.sql). The keys, the connection,
+`provider_evidence.sql`. The keys, the connection,
 the selected zone, the requester revocation, the H116 receipt, the H117 preview and the provider refusals are
 real Hub calls.
 

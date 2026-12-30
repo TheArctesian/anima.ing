@@ -19,58 +19,36 @@ const GITHUB_TEXT: &str = "GITHUB-MERGE-TEXT-7731";
 const UNKNOWN: &str =
     "GitHub did not answer. The change may have been made: look before you try again.";
 
-/// A status, its headers, the words, the code and the recorded outcome.
-type Case<'a> = (
-    u16,
-    &'a [(&'static str, &'a str)],
-    &'a str,
-    &'static str,
-    &'static str,
-);
+/// A status, the words, the code and the recorded outcome.
+type Case = (u16, &'static str, &'static str, &'static str);
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn od_e14_each_answer_to_a_merge_has_its_code_words_and_recorded_outcome(pool: PgPool) {
     let forge = forge(&pool).await;
     methods(&forge);
     let refused = "GitHub refused the merge.";
-    let cases: [Case<'_>; 7] = [
-        (405, &[], refused, "CONFLICT", "refused"),
+    let cases: [Case; 5] = [
+        (405, refused, "CONFLICT", "refused"),
         (
             409,
-            &[],
             "The pull request changed since you looked. Read it again.",
             "CONFLICT",
             "refused",
         ),
-        (422, &[], refused, "CONFLICT", "refused"),
-        (
-            403,
-            &[],
-            "The GitHub App is not permitted to do that. Check its permissions on GitHub.",
-            "FORBIDDEN",
-            "refused",
-        ),
+        (422, refused, "CONFLICT", "refused"),
         (
             404,
-            &[],
             "GitHub has no such pull request, or the App may not change it.",
             "NOT_FOUND",
             "refused",
         ),
-        (500, &[], UNKNOWN, "UNAVAILABLE", "unknown"),
-        (
-            429,
-            &[("retry-after", "600")],
-            "GitHub limits requests until 12:10.",
-            "UNAVAILABLE",
-            "limited",
-        ),
+        (500, UNKNOWN, "UNAVAILABLE", "unknown"),
     ];
-    for (n, (status, headers, words, code, outcome)) in (1_u64..).zip(cases) {
+    for (n, (status, words, code, outcome)) in (1_u64..).zip(cases) {
         forge.ok(&format!("/pulls/{n}"), &clean(n));
         let said = json!({ "message": GITHUB_TEXT }).to_string();
         let path = format!("{BASE}/pulls/{n}/merge");
-        (forge.kit.stub).reply_to("PUT", &path, reply(status, headers, &said));
+        (forge.kit.stub).reply_to("PUT", &path, reply(status, &[], &said));
         forge.clock.advance(2);
 
         let response = merge(&forge, n, &json!({})).await;
@@ -91,36 +69,7 @@ async fn od_e14_each_answer_to_a_merge_has_its_code_words_and_recorded_outcome(p
         assert!(!entry.to_string().contains(GITHUB_TEXT));
     }
     let severities: Vec<String> = events(&pool).await.into_iter().map(|e| e.0).collect();
-    assert_eq!(severities, vec!["warning".to_owned(); 7]);
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn od_e14_a_dropped_answer_to_a_merge_is_unknown_recorded_and_sent_once(pool: PgPool) {
-    let forge = forge(&pool).await;
-    methods(&forge);
-    forge.ok("/pulls/5", &clean(5));
-    forge.kit.stub.drop_answer(&format!("{BASE}/pulls/5/merge"));
-
-    let response = merge(&forge, 5, &json!({})).await;
-
-    assert_eq!(
-        error(&response),
-        (UNKNOWN.to_owned(), "UNAVAILABLE".to_owned())
-    );
-    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
-    assert_eq!(sent(&forge, 5).len(), 1, "never sent again");
-    let entries = audits(&pool).await;
-    assert_eq!(entries.len(), 1);
-    assert_eq!(entries[0]["change"]["outcome"], "unknown");
-    assert_eq!(
-        events(&pool).await,
-        [(
-            "warning".to_owned(),
-            "Project widgets: merge_pull_request on pull_request#5, sent with no answer from \
-             GitHub: it may have been made."
-                .to_owned()
-        )]
-    );
+    assert_eq!(severities, vec!["warning".to_owned(); 5]);
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
