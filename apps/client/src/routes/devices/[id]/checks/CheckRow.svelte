@@ -272,6 +272,11 @@
     white-space: nowrap;
   }
 
+  @media (max-width: 767.98px) {
+    button { min-block-size: var(--target-min-touch); }
+    .actions button { min-inline-size: var(--target-min-touch); }
+  }
+
   button:focus-visible {
     outline: var(--border-focus) solid var(--accent);
     outline-offset: var(--border-focus);
