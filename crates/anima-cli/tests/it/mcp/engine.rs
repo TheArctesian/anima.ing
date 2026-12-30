@@ -71,14 +71,16 @@ async fn mcp_017_extension_set_says_which_other_extensions_it_turned_on() {
         "ExtensionList",
         data(
             json!({ "extensions": [extension("projects", false, &["github"]),
-                                    extension("github", false, &[])] }),
+                                    extension("github", false, &[]),
+                                    extension("vault", true, &[])] }),
         ),
     );
     hub.answer(
         "ExtensionSet",
         data(
             json!({ "setExtension": [extension("projects", true, &["github"]),
-                                      extension("github", true, &[])] }),
+                                      extension("github", true, &[]),
+                                      extension("vault", true, &[])] }),
         ),
     );
     let mut session = writing(&hub, &Desk::new()).await;

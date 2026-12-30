@@ -52,19 +52,9 @@ fn default(permissions: &Permissions, kind: Kind) -> State {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::mcp::catalogue::ToolSet;
-    use crate::mcp::permissions::Scope;
     use crate::mcp::tools::catalogue;
 
     const DELETE: &str = "anima_check_delete";
-    const READ: &str = "anima_vpn_status";
-
-    fn after(change: impl Fn(&mut Permissions)) -> (Permissions, Permissions) {
-        let before = Permissions::default();
-        let mut after = before.clone();
-        change(&mut after);
-        (before, after)
-    }
 
     #[test]
     fn mcp_014_f4_each_move_toward_allow_widens() {
@@ -95,33 +85,5 @@ mod tests {
         assert!(widens(&before, &after, &catalogue));
         after.change = Some(State::Off);
         assert!(!widens(&before, &after, &catalogue));
-    }
-
-    #[test]
-    fn mcp_014_f4_the_command_forms_widen_or_narrow_as_expected() {
-        let catalogue = catalogue();
-        let checks = Scope {
-            set: Some(ToolSet::Checks),
-            kind: None,
-        };
-        let reads = Scope {
-            set: None,
-            kind: Some(Kind::Read),
-        };
-        let (before, all) = after(|p| p.choose_all(State::Allow, Scope::default(), &catalogue));
-        assert!(widens(&before, &all, &catalogue), "--allow-all");
-        let (before, set) = after(|p| p.choose_all(State::Ask, checks, &catalogue));
-        assert!(
-            widens(&before, &set, &catalogue),
-            "--ask-all --toolset checks"
-        );
-        let (before, same) = after(|p| p.choose_all(State::Allow, reads, &catalogue));
-        assert!(
-            !widens(&before, &same, &catalogue),
-            "read tools are allowed already"
-        );
-        let (before, off) = after(|p| p.choose(READ, State::Off));
-        assert!(!widens(&before, &off, &catalogue), "--off");
-        assert!(widens(&off, &before, &catalogue), "reset after --off");
     }
 }

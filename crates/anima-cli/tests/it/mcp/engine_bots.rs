@@ -95,6 +95,12 @@ async fn thr_281_no_tool_answers_a_run_changes_who_may_ask_or_touches_a_sign_in(
             "{name} is on the list of exclusions of THR-281"
         );
     }
+    for name in &names {
+        assert!(
+            !name.contains("sign_in") && !name.contains("signin"),
+            "{name} touches a sign-in"
+        );
+    }
     let hub_roots = [
         "setBotAskers",
         "copyAgentSignInToHub",
