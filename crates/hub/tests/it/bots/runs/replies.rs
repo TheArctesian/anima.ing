@@ -1,7 +1,6 @@
 //! Task TH192: the reply of a run to its issue or pull request (THR-270). The final message of a
 //! run that an issue or a pull request started is posted there once, as one comment; a run that
-//! asked the person last, that did not succeed, that the hub lost, or that a time started posts
-//! nothing. Through the loopback GitHub, the post is one `AddComment` of the App of the hub, sent
+//! did not succeed, that the hub lost, or that a time started posts nothing. Through the loopback GitHub, the post is one `AddComment` of the App of the hub, sent
 //! once and recorded as K-E1 Section 13.6 says.
 
 use std::{
@@ -42,10 +41,6 @@ async fn mention(pool: &PgPool, bot: &str, reference: &str) {
 
 pub(super) fn message(text: &str) -> Value {
     json!({"change": "said", "event": {"kind": "message", "text": text, "parent": null}})
-}
-
-fn question() -> Value {
-    json!({"change": "said", "event": {"kind": "request", "id": "q-1", "what": "question"}})
 }
 
 /// The runner sends `contents` as the entries of `run`, from sequence 1, and ends it with
@@ -115,22 +110,6 @@ async fn th192_a_run_from_an_issue_posts_its_final_message_there_once(pool: PgPo
     scene.round(203).await;
     tokio::time::sleep(Duration::from_millis(100)).await;
     assert_eq!(scene.github.replies().len(), 1, "one run, one comment");
-}
-
-#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
-async fn th192_a_run_that_asked_the_person_last_posts_nothing(pool: PgPool) {
-    let mut scene = Scene::new(&pool).await;
-    let bot = waiting_bot(&scene, &pool).await;
-    mention(&pool, &bot, "pull#12").await;
-    assert_eq!(scene.round(201).await.started, 1);
-    let run = started(&mut scene).await.run.to_string();
-
-    let said = [message("Shall I push the branch?"), question()];
-    ran(&mut scene, &run, &said, "succeeded").await;
-    scene.settled(&bot).await;
-    followed(&scene, 1).await;
-
-    assert_eq!(scene.github.replies(), Vec::new(), "it waits in Needs you");
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]

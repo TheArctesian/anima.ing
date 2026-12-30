@@ -31,8 +31,8 @@ const TRIGGERS: &str = "query($bot: ID!) { botTriggers(bot: $bot, first: 100) { 
 const PLANNED: &str =
     "query($id: ID!) { bot(id: $id) { state nextAt upcoming skippedWhilePaused } }";
 
-/// The facts that the test gives for each node, and the limit windows of each account.
-pub(super) struct Facts(pub(super) Node, pub(super) Vec<Window>);
+/// The facts that the test gives for each node; no account has a limit window.
+pub(super) struct Facts(pub(super) Node);
 
 #[async_trait]
 impl Nodes for Facts {
@@ -41,7 +41,7 @@ impl Nodes for Facts {
     }
 
     async fn windows(&self, _: DeviceId, _: Program) -> Result<Vec<Window>, NodeUnreadable> {
-        Ok(self.1.clone())
+        Ok(Vec::new())
     }
 }
 
@@ -55,7 +55,7 @@ pub(super) fn ticking(pool: &PgPool, bots: &Bots, node: Node) -> Ticking {
     Ticking {
         pool: pool.clone(),
         bus: bots.hub.bus.clone(),
-        nodes: Arc::new(Facts(node, Vec::new())),
+        nodes: Arc::new(Facts(node)),
     }
 }
 
