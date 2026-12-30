@@ -10,6 +10,22 @@ const draft = 'Review the README first.';
 const instruction = 'Clone https://github.com/acme/_demo.git into the current directory only if it is empty. '
   + 'If it contains files, stop and ask me. Do not overwrite anything or run setup scripts.';
 
+async function checkDraftEnd(prompt: Locator, capture: (name: string) => Promise<unknown>) {
+  await prompt.tap();
+  await prompt.press('ControlOrMeta+a');
+  await prompt.press('ArrowRight');
+  await capture('prompt-end.png');
+  const end = await prompt.evaluate((node: HTMLTextAreaElement) => ({
+    caret: node.selectionStart, length: node.value.length, bottom: node.scrollTop + node.clientHeight,
+    height: node.scrollHeight, padding: getComputedStyle(node).paddingBottom,
+  }));
+  await test.info().attach('draft-scroll', { body: JSON.stringify(end), contentType: 'application/json' });
+  await expect.poll(() => prompt.evaluate((node: HTMLTextAreaElement) =>
+    node.selectionStart === node.value.length && node.scrollTop + node.clientHeight >= node.scrollHeight - 1,
+  )).toBe(true);
+  await expect(prompt).toBeInViewport({ ratio: 1 });
+}
+
 async function reveal(item: Locator) {
   await item.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await expect(item).toBeInViewport({ ratio: 1 });
@@ -91,21 +107,7 @@ for (const [width, height, theme, userAgent] of [[320, 740, 'dark', IPHONE], [39
       await reveal(start);
       expect(await start.evaluate(node => Math.min(node.getBoundingClientRect().height, node.getBoundingClientRect().width))).toBeGreaterThanOrEqual(44);
       await capture('supervised-draft.png');
-      if (width === 320) {
-        await prompt.tap();
-        await prompt.press('ControlOrMeta+a');
-        await prompt.press('ArrowRight');
-        await capture('prompt-end.png');
-        const end = await prompt.evaluate((node: HTMLTextAreaElement) => ({
-          caret: node.selectionStart, length: node.value.length, bottom: node.scrollTop + node.clientHeight,
-          height: node.scrollHeight, padding: getComputedStyle(node).paddingBottom,
-        }));
-        await test.info().attach('draft-scroll', { body: JSON.stringify(end), contentType: 'application/json' });
-        await expect.poll(() => prompt.evaluate((node: HTMLTextAreaElement) =>
-          node.selectionStart === node.value.length && node.scrollTop + node.clientHeight >= node.scrollHeight - 1,
-        )).toBe(true);
-        await expect(prompt).toBeInViewport({ ratio: 1 });
-      }
+      if (width === 320) await checkDraftEnd(prompt, capture);
       expect(starts).toBe(0);
       expect(hub.recording.foreignRequests).toBe(0);
       expect(watch.pageErrors).toEqual([]);
