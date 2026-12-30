@@ -151,6 +151,37 @@ async function checkPreview(dialog: Locator) {
   await expect(code).toHaveCount(0);
 }
 
+async function closeDraftByTouch(dialog: Locator, add: Locator) {
+  const page = dialog.page();
+  const choice = page.getByRole('dialog', { name: 'Add device' });
+  await add.tap();
+  await button(choice, 'Server in your own cloud').tap();
+  await button(dialog, 'New server').tap();
+  const name = dialog.getByRole('textbox', { name: 'Name', exact: true });
+  await name.fill('discard-me');
+  await expect(button(dialog, 'Make server')).toBeEnabled();
+  const close = button(dialog, 'Close');
+  await expect(close).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => close.evaluate(node => {
+    const box = node.getBoundingClientRect();
+    return Math.min(box.width, box.height) >= 44 && [0.1, 0.9].every(x => [0.1, 0.9].every(y =>
+      node.contains(document.elementFromPoint(box.x + box.width * x, box.y + box.height * y))));
+  })).toBe(true);
+  await capture(dialog, 'close-draft');
+  // Tap inside the enlarged button but outside its former 32px target.
+  await close.tap({ position: { x: 3, y: 22 } });
+  await expect(dialog).toBeHidden();
+  await expect(choice).toBeHidden();
+  await expect(add).toBeInViewport({ ratio: 1 });
+  await add.tap();
+  await button(choice, 'Server in your own cloud').tap();
+  await button(dialog, 'New server').tap();
+  await expect(name).toHaveValue('');
+  await expect(button(dialog, 'Make server')).toBeDisabled();
+  await button(dialog, 'Close').tap();
+  await expect(dialog).toBeHidden();
+}
+
 for (const [width, height, theme, userAgent] of [[320, 740, 'dark', ANDROID], [390, 844, 'light', IPHONE]] as const) {
   test.describe('Phone cloud drafts at ' + String(width) + 'px', () => {
     test.use({ signedIn: true, hasTouch: true, reducedMotion: 'reduce', userAgent, viewport: { width, height } });
@@ -171,6 +202,7 @@ for (const [width, height, theme, userAgent] of [[320, 740, 'dark', ANDROID], [3
       await checkPreview(dialog);
       await page.keyboard.press('Escape');
       await expect(dialog).toBeHidden();
+      await closeDraftByTouch(dialog, add);
       for (const operation of ['CreateCloudServer', 'DeleteCloudServer', 'ConnectCloudAccount', 'SetCloudServerEnd', 'ImportCloudServer']) {
         expect(hub.recording.where({ operation })).toHaveLength(0);
       }
