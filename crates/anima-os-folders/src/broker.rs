@@ -1,5 +1,6 @@
 //! The only writer of the folders: one bounded request from root on each connection.
 mod clock;
+mod sharing;
 #[cfg(test)]
 mod tests;
 
@@ -8,6 +9,7 @@ use crate::{
     answer::{answer, reply},
     btrfs::Btrfs,
     folders::Folders,
+    known::{self, RECORD, ROOT},
     request::MAX_REQUEST,
     volumes::Volumes,
 };
@@ -34,8 +36,6 @@ use std::{
 };
 
 const SOCKET: &str = "/run/anima-folders/broker.sock";
-const ROOT: &str = "/persist/folders";
-const RECORD: &str = "/persist/anima-folders/folders.json";
 const MAX_REPLY: u64 = 1 << 20;
 const WAIT: Duration = Duration::from_secs(5);
 /// Erasing a folder can wait for the drive.
@@ -63,12 +63,33 @@ pub fn serve() -> Result<()> {
     for difference in unsettled.iter().chain(&folders.differences()) {
         eprintln!("anima-os-folders: {difference:?}");
     }
+    // A stop can fall between a change and the word about it.
+    let sharing = Path::new(known::SHARING_SOCKET);
+    if let Err(error) = sharing::follow(sharing) {
+        eprintln!("anima-os-folders: {error}");
+    }
     loop {
         let (stream, _) = listener.accept()?;
-        if let Err(error) = serve_one(&stream, 0, |request| act(&mut folders, request, &stream)) {
+        let act = |request| {
+            let before = folders.known();
+            let answered = act(&mut folders, request, &stream);
+            // Also after an error: the record can have changed before it.
+            tell(sharing, answered, before != folders.known())
+        };
+        if let Err(error) = serve_one(&stream, 0, act) {
             eprintln!("anima-os-folders: a request ended early: {error}");
         }
     }
+}
+
+/// A caller hears of a folder that is removed or has another name only when the network agrees.
+fn tell(sharing: &Path, answered: Result<Value>, changed: bool) -> Result<Value> {
+    let told = if changed {
+        sharing::follow(sharing)
+    } else {
+        Ok(())
+    };
+    answered.and_then(|answer| told.map(|()| answer))
 }
 
 /// Changes wait outside maintenance; the lock is held only for this one change.

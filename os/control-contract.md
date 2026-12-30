@@ -281,6 +281,38 @@ When a change reaches its time limit, the session says that it may still finish 
 
 A job with `cancelling: true` is work in progress with the step `cancelling`, and does not need a person. When it is `interrupted`, the cancel stopped half way: it needs the person, who can cancel again. A `ready` job with the error `not_found` has the step `nothing-left` in place of `ready-to-copy`: the person can only cancel it.
 
+## People and sharing on the home network
+
+`anima-os-sharing request` reads one JSON request on standard input (under 64 KiB) and prints the reply of the sharing broker: `{"version":1,"ok":true,"data":{...}}` or `{"version":1,"ok":false,"error":{"code","message"}}`. Only root can use it. It exits 0 only when `ok` is true. Unknown fields are refused. A password is only in the request: it is never in a reply, an error, a log, an argument or the environment.
+
+| `action` | Fields | `data` |
+| --- | --- | --- |
+| `list` | none | `state`, `network`, `networks`, `people`, `folders` |
+| `add-person` | `name`, `password`, `folders`, optional `requestId` | `id`, `state` |
+| `set-password` | `id`, `password`, optional `requestId` | `id`, `state` |
+| `set-folders` | `id`, `folders` (the whole list), optional `requestId` | `id`, `state` |
+| `remove-person` | `id`, `confirm` (the name of the person), optional `requestId` | `id`, `state` |
+| `set-network` | `network` (`interface` and `router` as `list` showed them, or null, which ends all sharing), optional `requestId` | `id`: null, `state` |
+| `follow` | none; the folder broker sends it after a change of a folder | `state` |
+
+`folders` in a request is a list of `{"id","right"}` with the right `read` or `write`. A request does all of its change or nothing. The same `requestId` (a UUID) again changes nothing more and gives the same `id`; the last 64 changes are kept.
+
+In `list`, `network` is null or the chosen `{interface, router}`. An entry of `networks` has `interface`, `kind` (`cable` or `wifi`), `address`, `routerAddress`, `router` (its hardware address, or null when it does not answer) and `home`. A person has `id`, `name` and `folders`. A folder has `id`, `name`, `state` (`ready`, `removed` or `bad_name`) and `people` (how many may open it). It can take 10 seconds, because it asks each router.
+
+`state` is `off` (nothing is shared with anybody), `no_network` (nobody chose the home network), `away` (the server is not at home now, or the router does not answer), `on`, or `failed` (nothing is shared; the server tries again every 15 seconds). A change is saved in each of these states, so a caller must show the state too.
+
+A reply comes after access has ended: a password, right, folder or person that is taken away ends each open connection, also those of other people, and their computers connect again. What only adds access ends no connection. `still_open` means that the change is saved but the server could not end the connections.
+
+Sharing runs only on a real network card with a private address and a router, and only while the router has the hardware address that it had when a person chose the network. On any other network, and until the router has answered, all is closed. A new router must be chosen again.
+
+A person has a name of 1 to 32 letters, digits, spaces and `-_.'`. Capital letters make no difference. A password has 12 to 128 characters. There are at most 32 people. A share has the name of its folder; a name of more than 64 characters, one with other ASCII signs than `-_.'()&!@~`, or one that Samba uses itself is `bad_name` and is not shared.
+
+Codes: `not_found`, `name_taken`, `bad_name`, `bad_folder_name`, `bad_password`, `too_many`, `in_use` (the folder is in Removed), `not_confirmed`, `changed` (the server is not on that network now), `still_open`, `not_running`, `bad_request`, `failed`.
+
+A folder that is renamed, removed, put back or erased changes its share before `anima-os-folders` replies. When that cannot be made sure, the change of the folder stays and the reply is `still_shared`. A folder made from a restore point is shared with nobody. Wait up to 90 seconds for the reply of a change in either program.
+
+The record `/persist/anima-sharing/people.json` holds the NT key of each password, because SMB needs it. That key opens the shares like the password itself. Only root can read it, and the backup of the server does not copy it. Files in a shared folder belong to `anima-files`, whoever wrote them.
+
 ## Local console action history
 
 The privileged Rust console session records recent local management actions

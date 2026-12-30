@@ -43,6 +43,7 @@ members = [
     "crates/anima-os-folders",
     "crates/anima-os-backup",
     "crates/anima-os-bring-over",
+    "crates/anima-os-sharing",
     "crates/anima-cli",
     "crates/anima-database",
     "crates/anima-local-hub",

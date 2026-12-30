@@ -17,6 +17,7 @@ pub use files::Shown;
 use crate::{
     Error, Result,
     budget::ERASE_TIME,
+    known::{self, Known},
     record::{Folder, Record, Removed, Right, Who},
     volumes::Volumes,
 };
@@ -91,8 +92,12 @@ impl<V: Volumes> Folders<V> {
         &self.record
     }
 
+    pub fn known(&self) -> Vec<Known> {
+        known::all(&self.record, &self.root)
+    }
+
     pub fn files(&self, id: Uuid) -> PathBuf {
-        self.directory(id).join("data")
+        known::files(&self.root, id)
     }
 
     pub fn used(&self, id: Uuid) -> Option<u64> {

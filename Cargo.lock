@@ -741,6 +741,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "anima-os-sharing"
+version = "0.1.0"
+dependencies = [
+ "anima-os-folders",
+ "anima-os-maintenance",
+ "rustix",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "uuid",
+ "zeroize",
+]
+
+[[package]]
 name = "anima-os-storage"
 version = "0.1.0"
 dependencies = [
