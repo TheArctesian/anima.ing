@@ -9,7 +9,6 @@ import { isValidPort } from '../values';
 import {
   DEFAULT_RDP_PORT,
   DEFAULT_VNC_PORT,
-  defaultRemoteValues,
   normalizedRemote,
   type RemoteSecrets,
   type RemoteValues,
@@ -57,19 +56,6 @@ function transferInput(transfer: Transfer): TransferPolicyInput {
 
 function sameJson(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
-}
-
-/** D-2, create: only the K1 additions that differ from the K1 default, so an untouched form is the Phase 1 input. */
-export function createAdditions(values: RemoteValues): DeviceAdditions {
-  const now = normalizedRemote(values);
-  const everyFlagOn = sameJson(now.transfer, defaultRemoteValues().transfer);
-  return {
-    ...(now.rdp.enabled ? { rdp: rdpInput(now.rdp) } : {}),
-    ...(now.vnc.enabled ? { vnc: vncInput(now.vnc) } : {}),
-    ...(now.macAddress === '' ? {} : { macAddress: now.macAddress }),
-    ...(now.metricsSource === 'NONE' || now.metricsSource === 'DAEMON' ? {} : { metricsSource: now.metricsSource }),
-    ...(everyFlagOn ? {} : { transfer: transferInput(now.transfer) }),
-  };
 }
 
 /** D-2, update: only the K1 additions that differ from the saved ones; RDP and VNC go whole. An emptied address sends "". */

@@ -1,7 +1,5 @@
-import type { CreateDeviceInput, SshCredentialInput, SshSettingsInput, UpdateDeviceInput } from '$lib/hub/generated/graphql';
-import { createAdditions, updateAdditions } from './remote/input';
-import { createPolicyInput } from './policy/policy';
-import { isVpnAddress } from './site';
+import type { SshCredentialInput, SshSettingsInput, UpdateDeviceInput } from '$lib/hub/generated/graphql';
+import { updateAdditions } from './remote/input';
 import { normalizedValues, portToSend, type DeviceFormValues } from './values';
 
 type NormalizedSsh = ReturnType<typeof normalizedValues>['ssh'];
@@ -18,30 +16,6 @@ export function sameSsh(initial: NormalizedSsh, now: NormalizedSsh): boolean {
 
 function sameTags(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((tag, index) => tag === b[index]);
-}
-
-/** A VPN address is reached only on its grant's TCP ports (R-061, R-063) and macOS drops pings, so SSH replaces ICMP; null keeps the hub's default. */
-export function tcpDefaultCheckPort(values: DeviceFormValues): number | null {
-  const now = normalizedValues(values);
-  if (!now.ssh.enabled || !isVpnAddress(now.host)) return null;
-  return portToSend(now.ssh, undefined);
-}
-
-/** DEV-010: the hub adds the default ICMP check (Section 6.2) unless R-063 applies. */
-export function createInput(values: DeviceFormValues, siteId: string): CreateDeviceInput {
-  const now = normalizedValues(values);
-  return {
-    siteId,
-    name: now.name,
-    host: now.host,
-    kind: now.kind,
-    os: now.os,
-    tags: [...now.tags],
-    ...(now.ssh.enabled ? { ssh: sshInput(now.ssh) } : {}),
-    ...createAdditions(values),
-    ...(values.policy === undefined ? {} : createPolicyInput(values.policy)),
-    addDefaultCheck: tcpDefaultCheckPort(values) === null,
-  };
 }
 
 /** DEV-010: only the fields that differ from `initial`; an unchanged form gives `{}`. SSH goes whole, as the hub input needs all its parts. */
