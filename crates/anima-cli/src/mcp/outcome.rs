@@ -113,7 +113,9 @@ fn hub_sentence(error: &HubError, message: &str, token: TokenKind) -> String {
 }
 
 const SIGN_IN: &str = "The hub no longer accepts this server's token. The operator must sign \
-                       in again (`anima auth login`, or a new ANIMA_TOKEN) and restart the server.";
+                       in again with `anima auth login`; then call again. If it is still \
+                       refused, or the server runs with an API key or ANIMA_TOKEN, the \
+                       operator must also restart the server.";
 
 #[cfg(test)]
 mod tests {
