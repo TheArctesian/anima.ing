@@ -87,7 +87,10 @@ fn a_very_deep_and_wide_tree_is_erased_whole() {
     for number in 0..2000 {
         fs::write(files.join(format!("tree/d/{number}")), "").unwrap();
     }
-    fs::set_permissions(&deep, fs::Permissions::from_mode(0o500)).unwrap();
+    // The broker is root, which such a mode does not stop. The build of the package is not root.
+    if rustix::process::geteuid().is_root() {
+        fs::set_permissions(&deep, fs::Permissions::from_mode(0o500)).unwrap();
+    }
     server
         .folders
         .remove_file(id, "tree", shown(Folder, "tree"))
