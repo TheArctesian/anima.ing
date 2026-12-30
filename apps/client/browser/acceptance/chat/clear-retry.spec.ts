@@ -79,6 +79,11 @@ for (const width of [320, 1024]) test.describe('Clear chat conflict at ' + width
     await page.getByRole('button', { name: 'Chat mode' }).press('Enter');
     const message = page.getByRole('form', { name: 'Chat composer' }).getByRole('textbox');
     await message.fill(prompt);
+    const savedDraft = () => page.evaluate(() => {
+      const key = Object.keys(localStorage).find(name => name.startsWith('anima.plain-chat.conversation.v1:'));
+      return key ? localStorage.getItem(key) : null;
+    });
+    await expect.poll(savedDraft).toContain(JSON.stringify(prompt));
     const other = await context.newPage();
     await other.goto('/code');
     await other.getByRole('button', { name: 'Chat mode' }).press('Enter');
@@ -89,6 +94,9 @@ for (const width of [320, 1024]) test.describe('Clear chat conflict at ' + width
     const dialog = page.getByRole('dialog', { name: 'Clear this chat?' });
     await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
     await draft.fill(updated);
+    // The other page's input can settle before WebKit propagates its write to the clearing page.
+    await expect.poll(savedDraft).toContain(JSON.stringify(updated));
+    await expect(message).toHaveText(prompt);
     const clear = dialog.getByRole('button', { name: 'Clear chat' });
     if (phone) {
       await page.evaluate(() => { document.documentElement.style.fontSize = '150%'; });

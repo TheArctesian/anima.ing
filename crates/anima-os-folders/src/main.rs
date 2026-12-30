@@ -22,11 +22,10 @@ fn main() -> ExitCode {
                 failed.is_empty()
             })
         }
-        _ => command::parse(&words).and_then(|request| {
-            let reply = broker::ask(&request)?;
-            println!("{reply}");
-            Ok(reply["ok"] == true)
-        }),
+        ["request"] => Ok(show(&command::request(std::io::stdin(), broker::ask))),
+        _ => command::parse(&words)
+            .and_then(|request| broker::ask(&request))
+            .map(|reply| show(&reply)),
     };
     match done {
         Ok(true) => ExitCode::SUCCESS,
@@ -36,4 +35,10 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+#[cfg(target_os = "linux")]
+fn show(reply: &serde_json::Value) -> bool {
+    println!("{reply}");
+    reply["ok"] == true
 }

@@ -76,14 +76,17 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: var(--space-2);
   }
 
   h3 {
+    overflow-wrap: anywhere;
     margin: 0;
     font-size: var(--text-md);
   }
 
   .beats {
+    container-type: inline-size;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -109,6 +112,24 @@
     color: var(--text-secondary);
   }
 
+  /* When four columns no longer fit, give the explanation the width of the reading. */
+  @container (width < 30rem) {
+    .beats li {
+      grid-template-columns: minmax(0, 1.6fr) repeat(2, minmax(0, 1fr));
+      row-gap: var(--space-1);
+      overflow-wrap: anywhere;
+    }
+
+    .ms { text-align: end; }
+    .message { grid-column: 1 / -1; }
+    .message:empty { display: none; }
+  }
+
+  @container (width < 14rem) {
+    .beats li { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    time { grid-column: 1 / -1; }
+  }
+
   .notice p {
     margin: 0;
   }
@@ -123,6 +144,10 @@
     background: var(--surface-overlay);
     color: var(--text);
     font: inherit;
+  }
+
+  @media (pointer: coarse), (max-width: 767.98px) {
+    button { min-block-size: var(--target-min-touch); }
   }
 
   button:focus-visible {

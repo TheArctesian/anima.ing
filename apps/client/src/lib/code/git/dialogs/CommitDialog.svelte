@@ -58,7 +58,7 @@
 </script>
 
 <!-- T3 Code's commit dialog (`GitActionsControl.tsx:1788-1989`): the folder and the branch, the files, the message. -->
-<Modal {open} title="Commit changes" onClose={onCancel} preset="md" describedBy="commit-about">
+<Modal {open} solid title="Commit changes" onClose={onCancel} preset="md" describedBy="commit-about">
   <p id="commit-about" class="about">Review and confirm your commit.</p>
   <dl class="facts">
     <dt>Folder</dt>

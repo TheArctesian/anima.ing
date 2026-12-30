@@ -276,6 +276,8 @@
   }
 
   @media (min-width: 768px) and (pointer: coarse) {
+    /* Keep the divider inside the gutter so the icon target gets the full rail width. */
+    :global(:root[data-nav='icons']) nav { padding-inline-end: calc(var(--space-3) - var(--border-thin)); }
     .item { min-block-size: var(--target-min-touch); }
   }
 </style>

@@ -38,7 +38,7 @@
 # Device.machineCheck (AOS-048; task OS3-R30 of docs/proposals/spare-computer-os.md).
 # R-984 (operator, 2026-12-28; CON-001; task TH234) adds botRuns, BotRun, BotRunPage, BotRunResult and
 # BotRunReason (THR-296). There is no mutation.
-# R-NEW-pauses (operator, 2026-12-30; CON-001; task TH235) adds Bot.pauseCause, Bot.pauseReason, BotPauseCause,
+# R-989 (operator, 2026-12-30; CON-001; task TH235) adds Bot.pauseCause, Bot.pauseReason, BotPauseCause,
 # BotTriggerOutcome.MISSED, BotReason.NOT_HANDLED, BotRunReason.PROGRAM_FAILED and PROGRAM_KILLED, and
 # NotificationKind.BOT_PAUSED and BOT_MISSED (THR-296 to THR-298, THR-338).
 # R-981 (task WK3) adds the workstreams: the types of the section `workstreams`, 2 queries and 9 mutations.

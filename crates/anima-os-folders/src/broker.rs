@@ -8,10 +8,14 @@ use crate::{
     answer::{answer, reply},
     btrfs::Btrfs,
     folders::Folders,
+    request::MAX_REQUEST,
     volumes::Volumes,
 };
 use anima_os_maintenance::Admission;
-use rustix::net::sockopt::socket_peercred;
+use rustix::{
+    event::{PollFd, PollFlags, Timespec, poll},
+    net::sockopt::socket_peercred,
+};
 use serde_json::Value;
 use std::{
     ffi::OsStr,
@@ -32,7 +36,6 @@ use std::{
 const SOCKET: &str = "/run/anima-folders/broker.sock";
 const ROOT: &str = "/persist/folders";
 const RECORD: &str = "/persist/anima-folders/folders.json";
-const MAX_REQUEST: u64 = 16 << 10;
 const MAX_REPLY: u64 = 1 << 20;
 const WAIT: Duration = Duration::from_secs(5);
 /// Erasing a folder can wait for the drive.
@@ -52,24 +55,46 @@ pub fn serve() -> Result<()> {
     tell_ready(std::env::var_os("NOTIFY_SOCKET").as_deref())?;
     // After the word to systemd: a drive that answers slowly for many folders would else pass the
     // time limit of the start, at each start again. Requests wait at the socket until this ends.
-    for difference in folders.settle().iter().chain(&folders.differences()) {
+    let unsettled = folders.settle();
+    // During maintenance the daily run or the next start does this.
+    if let Ok(_maintenance) = Admission::configuration() {
+        folders.finish_erases();
+    }
+    for difference in unsettled.iter().chain(&folders.differences()) {
         eprintln!("anima-os-folders: {difference:?}");
     }
     loop {
         let (stream, _) = listener.accept()?;
-        if let Err(error) = serve_one(&stream, 0, |request| act(&mut folders, request)) {
+        if let Err(error) = serve_one(&stream, 0, |request| act(&mut folders, request, &stream)) {
             eprintln!("anima-os-folders: a request ended early: {error}");
         }
     }
 }
 
 /// Changes wait outside maintenance; the lock is held only for this one change.
-fn act<V: Volumes>(folders: &mut Folders<V>, request: Request) -> Result<Value> {
+fn act<V: Volumes>(
+    folders: &mut Folders<V>,
+    request: Request,
+    caller: &UnixStream,
+) -> Result<Value> {
     if request.only_reads() {
         return answer(folders, request, None);
     }
     let _maintenance = Admission::configuration().map_err(|_| Error::Busy)?;
-    answer(folders, request, clock::synchronized_now())
+    let now = clock::synchronized_now();
+    // The clock can take seconds to answer.
+    if gave_up(caller)? {
+        return Err(Error::BadRequest("The caller did not wait."));
+    }
+    answer(folders, request, now)
+}
+
+/// Whether the caller closed its end. One that only sent its last byte still waits.
+fn gave_up(caller: &UnixStream) -> Result<bool> {
+    let mut ends = [PollFd::new(caller, PollFlags::empty())];
+    poll(&mut ends, Some(&Timespec::default())).map_err(io::Error::from)?;
+    let closed = PollFlags::HUP | PollFlags::ERR;
+    Ok(ends[0].revents().intersects(closed))
 }
 
 /// Tell systemd that the socket is open, so that a unit after this one finds it.
@@ -96,7 +121,13 @@ fn serve_one(
     }
     stream.set_read_timeout(Some(WAIT))?;
     stream.set_write_timeout(Some(WAIT))?;
-    let result = read_line(stream, MAX_REQUEST)
+    let line = read_line(stream, MAX_REQUEST);
+    // The request can have waited here for minutes. Its caller told a person that it failed, and
+    // something new can have the same name now.
+    if gave_up(stream)? {
+        return Ok(());
+    }
+    let result = line
         .and_then(|line| Ok(serde_json::from_slice(&line)?))
         .and_then(act);
     let mut bytes = serde_json::to_vec(&reply(result))?;
@@ -109,12 +140,24 @@ fn serve_one(
 /// # Errors
 /// The broker does not run, or its reply is not complete.
 pub fn ask(request: &Request) -> Result<Value> {
-    let mut stream = UnixStream::connect(SOCKET)?;
+    let stream = UnixStream::connect(SOCKET).map_err(|error| match error.kind() {
+        io::ErrorKind::NotFound | io::ErrorKind::ConnectionRefused => Error::NotRunning,
+        _ => Error::Io(error),
+    })?;
+    exchange(&stream, request)
+}
+
+fn exchange(mut stream: &UnixStream, request: &Request) -> Result<Value> {
     stream.set_read_timeout(Some(WORK))?;
     let mut bytes = serde_json::to_vec(request)?;
     bytes.push(b'\n');
     stream.write_all(&bytes)?;
-    Ok(serde_json::from_slice(&read_line(&stream, MAX_REPLY)?)?)
+    let line = read_line(stream, MAX_REPLY).map_err(|error| match error {
+        // The broker stopped during its work. It is not known what is done.
+        Error::BadRequest(_) => Error::Io(io::ErrorKind::UnexpectedEof.into()),
+        error => error,
+    })?;
+    Ok(serde_json::from_slice(&line)?)
 }
 
 fn read_line(stream: &UnixStream, limit: u64) -> Result<Vec<u8>> {

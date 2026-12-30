@@ -869,7 +869,7 @@ that skips a sequence is `MALFORMED`. A retry can repeat stored sequences and do
 change their content. After commit, the hub returns the thread `id` and `lastSequence`,
 the highest contiguous stored sequence. An upload does not refresh the device's metrics.
 
-An entry with `"change": "state"` and `"state": "stopped"` can have the member `end` (R-NEW-pauses, THR-296): how the program
+An entry with `"change": "state"` and `"state": "stopped"` can have the member `end` (R-989, THR-296): how the program
 ended, in one fixed word. `finished`: it ended with the code 0. `error`: it ended with a different code, or the daemon ended it
 because it could not work. `killed`: a signal ended it, and nobody asked for the end. `asked`: a person or a command of the hub
 asked for the end. The daemon leaves `end` out when it does not know. It never sends the code, the signal or the text of an
@@ -1811,6 +1811,11 @@ issues the ordinary one-use enrollment code with the same audit entry.
 The shell installs with that code for the same device. An expired token
 never authenticates a request. The ordinary pre-expiry renewal is unchanged.
 An older hub can refuse recovery without triggering unconditional enrollment.
+
+When the update of the daemon at the start of the application left no daemon
+running (HMD-055), the desktop calls `enrolDaemon` one time for that device. It
+does so only while `Device.daemonVersion` has a value: a revoked daemon has no
+row and no version, so a revoke is never undone by the application.
 
 A signed-in desktop observes the automatic enrollment preference for its
 current hub. Turning it on runs a fresh local check. Turning it off or

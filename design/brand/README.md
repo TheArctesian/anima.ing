@@ -8,7 +8,8 @@ onto charcoal. It replaces the temporary circular desktop mark (UI-001).
 GitHub's repository social preview, preserving the square logo's proportions.
 
 The client uses `apps/client/static/logo.png`, `favicon.png` and
-`apple-touch-icon.png`. The desktop bundle uses `apps/desktop/src-tauri/icons/`.
+`apple-touch-icon.png`. `anima mcp` gives a copy of `favicon.png` to MCP clients
+(`crates/anima-cli/src/mcp/icon.png`). The desktop bundle uses `apps/desktop/src-tauri/icons/`.
 The former `apps/desktop/icon-source.svg` was a placeholder and is retired.
 
 `app-icon.png` is the desktop app icon: the logo on the macOS 824 px rounded square

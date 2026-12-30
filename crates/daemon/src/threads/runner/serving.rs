@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use agent_threads::{
-    control::{Action, Call, Change, ProgramEnd, Reply, RunState},
+    control::{Action, Call, Change, Reply, RunState},
     drive::{DriveEvent, Program},
     lead::LeadCall,
     tree::TreeCall,
@@ -142,7 +142,7 @@ impl Runner {
             if self.stop(id, back).await.is_ok()
                 && let Some(thread) = self.threads.get_mut(&id)
             {
-                thread.row.end = Some(ProgramEnd::Error);
+                thread.row.end = Some(agent_threads::control::ProgramEnd::Error);
             }
         }
     }

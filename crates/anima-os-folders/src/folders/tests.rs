@@ -1,14 +1,20 @@
 mod erase;
+mod erase_began;
+mod files;
 mod points;
+mod remove_file;
+mod repeated;
+mod restore;
 
 use super::{
-    Folders,
+    Folders, Shown,
     differences::Difference,
     trial::{GIB, Trial},
 };
 use crate::{
     Error,
     record::{PointKind, Right, Who},
+    request::Kind,
 };
 use std::fs;
 use tempfile::TempDir;
@@ -18,6 +24,10 @@ const TODAY: u64 = 1_800_000_000;
 const NOW: Option<u64> = Some(TODAY);
 const DAY: u64 = 86_400;
 const SAME: [Difference; 0] = [];
+
+fn shown(kind: Kind, name: &str) -> Shown<'_> {
+    Shown { kind, name }
+}
 
 struct Server {
     place: TempDir,
@@ -106,7 +116,7 @@ fn a_limit_cannot_go_below_the_files() {
     let id = server.films();
     server.drive.used.set(Some(5 * GIB));
     let answer = server.folders.set_limit(id, 4 * GIB);
-    assert!(matches!(answer, Err(Error::NoSpace(_))));
+    assert_eq!(answer.unwrap_err().code(), "limit_below_use");
     server.folders.set_limit(id, 6 * GIB).unwrap();
     assert_eq!(
         server.drive.limits.borrow()[&server.folders.files(id)],

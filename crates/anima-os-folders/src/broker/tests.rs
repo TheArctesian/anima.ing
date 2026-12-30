@@ -72,3 +72,35 @@ fn systemd_hears_that_the_socket_is_open() {
     assert_eq!(&heard[..length], b"READY=1");
     tell_ready(None).unwrap();
 }
+
+#[test]
+fn a_request_whose_caller_gave_up_is_not_carried_out() {
+    for sent in [&b"{\"action\":\"list\"}\n"[..], b"{}\n"] {
+        let (mut near, far) = UnixStream::pair().unwrap();
+        near.write_all(sent).unwrap();
+        drop(near);
+        let mut asked = false;
+        let served = serve_one(&far, own(), |_| {
+            asked = true;
+            Ok(json!({}))
+        });
+        assert!(!asked && served.is_ok());
+    }
+}
+
+#[test]
+fn a_broker_that_does_not_run_is_told_apart() {
+    assert!(!std::path::Path::new(super::SOCKET).exists());
+    assert_eq!(
+        super::ask(&Request::List {}).unwrap_err().code(),
+        "not_running"
+    );
+}
+
+#[test]
+fn a_broker_that_stops_during_its_work_is_not_a_wrong_request() {
+    let (near, far) = UnixStream::pair().unwrap();
+    far.shutdown(std::net::Shutdown::Write).unwrap();
+    let answer = super::exchange(&near, &Request::List {});
+    assert_eq!(answer.unwrap_err().code(), "failed");
+}
