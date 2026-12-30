@@ -10863,6 +10863,66 @@ merge (WKS-034), so D-23 and R-100 do not change; the cases in which Full auto s
 It does not decide: the approval of WKS-001 to WKS-043, the start of a task, or a change of a contract (CON-001). The security read of
 unattended work stays (THR-285).
 
+## R-994 — /persist of an Anima OS server moves to simple quotas
+
+Operator, 2026-12-30, first-hand in the chat of the session of the server home, on OD-AOS24 of
+[spare-computer-os.md](proposals/spare-computer-os.md). The question: "May Anima OS servers switch to the lighter way of counting used
+space?" The session had said: the server can no longer show how much space a folder shares with its restore points, the count of an existing
+server starts again at the change, and the change is a task of its own with a VM test on an existing installation. The operator chose:
+"Yes, switch"
+
+It decides OD-AOS24 as A: /persist changes from full Btrfs quotas to simple quotas, and the workspace limits of OS3 move with it. No server
+gets the change before a VM test on an existing installation passes.
+
+It does not decide: a change of a running server, a deployment, or a stable release.
+
+## R-992 — The change to simple quotas waits for the kernel
+
+Operator, 2026-12-30, first-hand in the chat of the session of the server home. After R-994 the session had found that the
+locked kernel, 6.18, lacks two corrections of simple quotas: one fault can turn the whole drive read-only until a person repairs it, and the
+change cannot be undone in practice. The question: "May I put the counting switch on hold until the standard kernel has both fixes?" The other
+choice was to carry the two corrections ourselves. The operator chose: "Yes, wait"
+
+It decides: OS3-R40 of [spare-computer-os.md](proposals/spare-computer-os.md) starts when the kernel that NixOS gives us holds both
+corrections (`f13342e15dea` and `99aacd195141`). Until then servers keep full quotas. OS3-R39 does not wait for OS3-R40: daily points come on
+with full quotas if a VM test shows that the server stays fast enough.
+
+It does not decide: a kernel of our own, a change of a running server, a deployment, or a stable release.
+
+## R-990 — An Anima OS server makes a restore point of each folder every day
+
+Operator, 2026-12-30, first-hand in the chat of the session of the server home. The question: "May servers make a daily restore point of every
+folder, removing the oldest when space is low?" The session had said: 7 daily and 4 weekly points are kept, erased files use space until the
+last point that holds them is gone, and a restore point is on the same drive, so it is not a backup. The operator chose: "Yes, every day"
+
+It decides: OS3-R39 of [spare-computer-os.md](proposals/spare-computer-os.md) is named work. The daily run of OS3-R33 is on by default and
+keeps 7 daily and 4 weekly points of each folder. When space is low, the server removes the oldest point first, by itself.
+
+It does not decide: OD-AOS24, restore points of applications, a deployment, or a stable release.
+
+## R-991 — An Anima OS server may share folders on the home network
+
+Operator, 2026-12-30, first-hand in the chat of the session of the server home. The question: "May Anima OS servers share folders on the
+home network, off until you share one?" The operator chose: "Yes, allow it"
+
+It decides: OS3-R38 of [spare-computer-os.md](proposals/spare-computer-os.md) is named work. A server may share the folders of OS3-R33 with
+people on the home network. Sharing is off, with no open port, until the operator shares the first folder.
+
+It does not decide: OD-AOS24, restore points that are made each day by default, a share away from home, a guest with no password, a
+deployment, or a stable release.
+
+## R-993 — Folders and Bring over of Anima OS land
+
+Operator, 2026-12-31, first-hand in the chat of the session of the server home. The session had built OS3-R36 and OS3-R37 on the branch
+`os/server-stage-2`, had said that every check passed on the test branch, and had asked: "May I merge Folders and Bring over into dev?"
+The operator wrote: "yes"
+
+It decides: OS3-R36 and OS3-R37 of [spare-computer-os.md](proposals/spare-computer-os.md) are named work and land in `dev`: the page
+Folders with the files of a folder, and Bring over from a drive or from an old server.
+
+It does not decide: that sharing on the home network (OS3-R38) or daily restore points (OS3-R39) land, a deployment, or a stable release.
+The tests by hand of HT-547 stay open.
+
 ## R-988 — The first part of the server home of Anima OS lands
 
 Operator, 2026-12-30, first-hand in the chat of the session of the server home. The session had built OS3-R31 to OS3-R35 on the branch

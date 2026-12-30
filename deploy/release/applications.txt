@@ -48,6 +48,7 @@ cli out crates/anima-os-session/
 cli out crates/anima-os-hardware/
 cli out crates/anima-os-storage/
 cli out crates/anima-os-backup/
+cli out crates/anima-os-bring-over/
 cli out crates/anima-os-disks/
 cli out crates/anima-os-folders/
 cli out crates/anima-os-jobs/
@@ -110,6 +111,7 @@ ios out crates/anima-os-session/
 ios out crates/anima-os-hardware/
 ios out crates/anima-os-storage/
 ios out crates/anima-os-backup/
+ios out crates/anima-os-bring-over/
 ios out crates/anima-os-disks/
 ios out crates/anima-os-folders/
 ios out crates/anima-os-jobs/

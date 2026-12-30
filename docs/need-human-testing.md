@@ -34,6 +34,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
 | HT-542 | Drive health on real drives (OS3-R32) | An Anima OS computer with a SATA drive and a USB drive, and an image that holds OS3-R32 | Open |
+| HT-547 | Folders and Bring over on an installed Anima OS (OS3-R36, OS3-R37) | An Anima OS computer with a screen and an image that holds OS3-R37, a USB drive with files, and an old server or a computer that shares a folder over SMB 3 with a password | Open |
 | HT-544 | Home and Drives on an installed Anima OS (OS3-R35) | An Anima OS computer with a screen and an image that holds OS3-R35 | Open |
 | HT-543 | "Check this machine" on an installed Anima OS (OS3-R30) | An Anima OS computer with an image that holds OS3-R30, its owner password and a screen; one whose Docker check fails on the device page, if there is one | Open |
 | HT-539 | A piece of a workstream follows a real pull request (WK3) | A hub of this change with the GitHub App on a test repository, and `anima` signed in to it | Open |
@@ -15310,6 +15311,22 @@ What the gates do not cover: a real drive. The tests use recorded and invented o
 4. Remove the USB drive and repeat step 1. Expected: the other drives are still read.
 
 Result: Open.
+
+## HT-547 — Folders and Bring over on an installed Anima OS (OS3-R36, OS3-R37)
+
+Status: Open. Tasks OS3-R36 and OS3-R37 of [spare-computer-os.md](proposals/spare-computer-os.md).
+
+What the gates do not cover: a real USB drive, a real old server and the packaged console. The browser tests use sample answers.
+
+1. Open Folders and choose New folder. Give a name and a limit. Expected: the folder is in the list with its limit.
+2. Open the folder, make a folder in it, rename it and remove it. Expected: each change shows at once, and a removal asks for the name.
+3. Add a restore point, then restore it as a new folder. Expected: a new folder with the same files; the first folder did not change.
+4. Connect the USB drive. Choose Bring over, tick a folder and leave one part out. Expected: the check shows the files, the size and the free space, and nothing is copied yet.
+5. Start the copy, leave the page and restart the computer in the middle. Expected: the copy goes on and ends with "Done. The old copy is still there."
+6. Bring a folder over from the old server, first with a wrong password. Expected: a plain refusal; with the right password the copy ends as in step 5.
+7. Compare the drive and the old server with their state before. Expected: nothing changed on them.
+8. Take the drive of a real Windows computer (NTFS), once pulled out while Windows ran and once after a normal shutdown with fast start on. Expected: each time the check warns that the newest files can be missing. After a full shutdown (hold Shift) there is no warning.
+9. Pull a Linux drive (ext4) out of a running computer. Expected: the server refuses it and says to eject it on that or another Linux computer. After that the copy works.
 
 ## HT-544 — Home and Drives on an installed Anima OS (OS3-R35)
 

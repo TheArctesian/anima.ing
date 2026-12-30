@@ -47,7 +47,7 @@ window.AnimaHome = (() => {
   }
   /** Compose names a managed app after its application ID. */
   const appName = name => /^anima-[0-9a-f]{32}$/.test(name) ? `App ${name.slice(6, 14)}` : name;
-  const clock = seconds => new Date(seconds * 1000).toLocaleTimeString([], {timeStyle: 'short'});
+  const clock = seconds => AnimaBackupWords.dated(seconds) ? new Date(seconds * 1000).toLocaleTimeString([], {timeStyle: 'short'}) : 'an unknown time';
   const aged = part => part.state === 'stale' ? html`<p class="hint">Last read at ${clock(part.at)}</p>` : '';
 
   /** One list part: its value, or one plain line when there is none. */

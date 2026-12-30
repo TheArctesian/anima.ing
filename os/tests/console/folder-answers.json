@@ -1,0 +1,1063 @@
+{
+ "folder": {
+  "access": [],
+  "createdAt": 1798627089,
+  "filesId": 60600,
+  "id": "01a2c687-5c03-747c-a4a5-1cca25fbd271",
+  "lastPointAt": 1798627093,
+  "limitBytes": 1073741824,
+  "name": "Zoë's $HOME & `x`",
+  "path": "/persist/folders/01a2c687-5c03-747c-a4a5-1cca25fbd271/data",
+  "points": 1,
+  "removed": null,
+  "usedBytes": 4096
+ },
+ "removed": {
+  "access": [],
+  "createdAt": 1798627089,
+  "filesId": 60600,
+  "id": "01a2c687-5bf5-7703-946a-fa323fb4199e",
+  "lastPointAt": 1798627093,
+  "limitBytes": 21474836480,
+  "name": "Family photos",
+  "path": "/persist/folders/01a2c687-5bf5-7703-946a-fa323fb4199e/data",
+  "points": 2,
+  "removed": {
+   "at": 1798627093,
+   "days": 0,
+   "lastDay": null
+  },
+  "usedBytes": 4096
+ },
+ "details": {
+  "folder": {
+   "access": [],
+   "createdAt": null,
+   "filesId": 60600,
+   "id": "01a2c687-5c34-727a-846b-b8bb7ffa4071",
+   "lastPointAt": null,
+   "limitBytes": 1073741824,
+   "name": "No clock",
+   "path": "/persist/folders/01a2c687-5c34-727a-846b-b8bb7ffa4071/data",
+   "points": 1,
+   "removed": null,
+   "usedBytes": 4096
+  },
+  "points": [
+   {
+    "complete": true,
+    "createdAt": null,
+    "id": "01a2c687-5c3b-7593-8474-1ea09043b18b",
+    "kind": "manual"
+   }
+  ]
+ },
+ "files": {
+  "entries": [
+   {
+    "bytes": null,
+    "changedAt": 1798627453,
+    "kind": "folder",
+    "name": "Private \"2\""
+   },
+   {
+    "bytes": 5,
+    "changedAt": 1798627453,
+    "kind": "file",
+    "name": "letter.txt"
+   }
+  ],
+  "hidden": 1,
+  "next": null,
+  "unreadable": 0
+ },
+ "sources": {
+  "drives": [
+   {
+    "bytes": 2147483648000,
+    "filesystem": "ntfs",
+    "id": "1C6E99AA6E9980B2",
+    "model": "WD Elements",
+    "name": "Red <b>\"drive\"",
+    "reason": null,
+    "usable": true
+   },
+   {
+    "bytes": 68719476736,
+    "filesystem": "exfat",
+    "id": "AA11-BB22",
+    "model": null,
+    "name": "Drive",
+    "reason": null,
+    "usable": true
+   },
+   {
+    "bytes": 10737418240,
+    "filesystem": "apfs",
+    "id": "0199b1c2-7a10-7c3e-8f21-5d0e6a9b4c55",
+    "model": "Samsung T7",
+    "name": "Mac",
+    "reason": "This server cannot read this format.",
+    "usable": false
+   },
+   {
+    "bytes": 5368709120,
+    "filesystem": null,
+    "id": null,
+    "model": "Empty",
+    "name": "Empty",
+    "reason": "The drive has no files that this server can read.",
+    "usable": false
+   },
+   {
+    "bytes": 5368709120,
+    "filesystem": "crypto_LUKS",
+    "id": "ENC1",
+    "model": null,
+    "name": "Диск",
+    "reason": "The drive is encrypted.",
+    "usable": false
+   }
+  ]
+ },
+ "browse": {
+  "entries": [
+   {
+    "bytes": null,
+    "kind": "folder",
+    "name": "$RECYCLE.BIN"
+   },
+   {
+    "bytes": null,
+    "kind": "folder",
+    "name": ".anima-cache"
+   },
+   {
+    "bytes": null,
+    "kind": "folder",
+    "name": "Docs"
+   },
+   {
+    "bytes": null,
+    "kind": "folder",
+    "name": "System Volume Information"
+   }
+  ],
+  "next": null,
+  "unreadable": 0
+ },
+ "start": {
+  "requestId": "9444d6f9-ca5b-4616-93c5-2e847d4134e9",
+  "value": {
+   "job": "9444d6f9-ca5b-4616-93c5-2e847d4134e9"
+  }
+ },
+ "jobs": {
+  "checking": {
+   "changed": null,
+   "check": null,
+   "createdAt": 1798627473,
+   "cut": false,
+   "done": null,
+   "endedAt": null,
+   "error": null,
+   "folder": "01a2c68c-eb05-70d7-ae5f-a13e0a3d09b6",
+   "from": {
+    "kind": "server",
+    "name": "192.168.1.20"
+   },
+   "id": "9444d6f9-ca5b-4616-93c5-2e847d4134e9",
+   "items": [
+    "photos",
+    "films"
+   ],
+   "placed": [],
+   "skipped": [
+    "photos/2020"
+   ],
+   "state": "checking"
+  },
+  "ready": {
+   "changed": null,
+   "check": {
+    "bytes": 2000110,
+    "files": 12,
+    "fits": true,
+    "freeBytes": 21474832384,
+    "left": [
+     {
+      "code": "bad_path",
+      "path": "photos/tab\t"
+     },
+     {
+      "code": "bad_path",
+      "path": "photos/.anima-bring-x"
+     },
+     {
+      "code": "bad_path",
+      "path": "photos/bad�"
+     },
+     {
+      "code": "bad_path",
+      "path": "photos/new\nline.txt"
+     }
+    ],
+    "leftCount": 8,
+    "warnings": [],
+    "words": {
+     "bad_path": "Its name or its place cannot be used here.",
+     "link": "It is a link to another place.",
+     "special": "It is not an ordinary file."
+    }
+   },
+   "createdAt": 1798627473,
+   "cut": false,
+   "done": null,
+   "endedAt": null,
+   "error": null,
+   "folder": "01a2c68c-eb05-70d7-ae5f-a13e0a3d09b6",
+   "from": {
+    "kind": "server",
+    "name": "192.168.1.20"
+   },
+   "id": "9444d6f9-ca5b-4616-93c5-2e847d4134e9",
+   "items": [
+    "photos",
+    "films"
+   ],
+   "placed": [],
+   "skipped": [
+    "photos/2020"
+   ],
+   "state": "ready"
+  },
+  "space not known": {
+   "changed": null,
+   "check": {
+    "bytes": 100,
+    "files": 1,
+    "fits": null,
+    "freeBytes": null,
+    "left": [],
+    "leftCount": 0,
+    "warnings": [],
+    "words": {}
+   },
+   "createdAt": 1798627473,
+   "cut": false,
+   "done": null,
+   "endedAt": null,
+   "error": null,
+   "folder": "01a2c68c-eb05-70d7-ae5f-a13e0a3d09b6",
+   "from": {
+    "kind": "server",
+    "name": "192.168.1.20"
+   },
+   "id": "ee45f4ad-7809-4edf-a955-376d1db6eb4a",
+   "items": [
+    "films"
+   ],
+   "placed": [],
+   "skipped": [],
+   "state": "ready"
+  },
+  "copying": {
+   "changed": null,
+   "check": {
+    "bytes": 2000110,
+    "files": 12,
+    "fits": true,
+    "freeBytes": 21474832384,
+    "left": [
+     {
+      "code": "bad_path",
+      "path": "photos/tab\t"
+     },
+     {
+      "code": "bad_path",
+      "path": "photos/.anima-bring-x"
+     },
+     {
+      "code": "bad_path",
+      "path": "photos/bad�"
+     },
+     {
+      "code": "bad_path",
+      "path": "photos/new\nline.txt"
+     }
+    ],
+    "leftCount": 8,
+    "warnings": [],
+    "words": {
+     "bad_path": "Its name or its place cannot be used here.",
+     "link": "It is a link to another place.",
+     "special": "It is not an ordinary file."
+    }
+   },
+   "createdAt": 1798627473,
+   "cut": false,
+   "done": {
+    "bytes": 393217,
+    "files": 1
+   },
+   "endedAt": null,
+   "error": null,
+   "folder": "01a2c68c-eb05-70d7-ae5f-a13e0a3d09b6",
+   "from": {
+    "kind": "server",
+    "name": "192.168.1.20"
+   },
+   "id": "9444d6f9-ca5b-4616-93c5-2e847d4134e9",
+   "items": [
+    "photos",
+    "films"
+   ],
+   "placed": [],
+   "skipped": [
+    "photos/2020"
+   ],
+   "state": "copying"
+  },
+  "paused": {
+   "changed": null,
+   "check": {
+    "bytes": 2000110,
+    "files": 12,
+    "fits": true,
+    "freeBytes": 21474832384,
+    "left": [
+     {
+      "code": "bad_path",
+      "path": "photos/tab\t"
+     },
+     {
+      "code": "bad_path",
+      "path": "photos/.anima-bring-x"
+     },
+     {
+      "code": "bad_path",
+      "path": "photos/bad�"
+     },
+     {
+      "code": "bad_path",
+      "path": "photos/new\nline.txt"
+     }
+    ],
+    "leftCount": 8,
+    "warnings": [],
+    "words": {
+     "bad_path": "Its name or its place cannot be used here.",
+     "link": "It is a link to another place.",
+     "special": "It is not an ordinary file."
+    }
+   },
+   "createdAt": 1798627473,
+   "cut": false,
+   "done": {
+    "bytes": 524289,
+    "files": 1
+   },
+   "endedAt": null,
+   "error": null,
+   "folder": "01a2c68c-eb05-70d7-ae5f-a13e0a3d09b6",
+   "from": {
+    "kind": "server",
+    "name": "192.168.1.20"
+   },
+   "id": "9444d6f9-ca5b-4616-93c5-2e847d4134e9",
+   "items": [
+    "photos",
+    "films"
+   ],
+   "placed": [],
+   "skipped": [
+    "photos/2020"
+   ],
+   "state": "paused"
+  },
+  "interrupted": {
+   "changed": null,
+   "check": {
+    "bytes": 2000110,
+    "files": 12,
+    "fits": true,
+    "freeBytes": 21474832384,
+    "left": [
+     {
+      "code": "bad_path",
+      "path": "photos/tab\t"
+     },
+     {
+      "code": "bad_path",
+      "path": "photos/.anima-bring-x"
+     },
+     {
+      "code": "bad_path",
+      "path": "photos/bad�"
+     },
+     {
+      "code": "bad_path",
+      "path": "photos/new\nline.txt"
+     }
+    ],
+    "leftCount": 8,
+    "warnings": [],
+    "words": {
+     "bad_path": "Its name or its place cannot be used here.",
+     "link": "It is a link to another place.",
+     "special": "It is not an ordinary file."
+    }
+   },
+   "createdAt": 1798627473,
+   "cut": false,
+   "done": {
+    "bytes": 524289,
+    "files": 1
+   },
+   "endedAt": null,
+   "error": null,
+   "folder": "01a2c68c-eb05-70d7-ae5f-a13e0a3d09b6",
+   "from": {
+    "kind": "server",
+    "name": "192.168.1.20"
+   },
+   "id": "9444d6f9-ca5b-4616-93c5-2e847d4134e9",
+   "items": [
+    "photos",
+    "films"
+   ],
+   "placed": [],
+   "skipped": [
+    "photos/2020"
+   ],
+   "state": "interrupted"
+  },
+  "changed": {
+   "changed": {
+    "bytes": 2000110,
+    "files": 12,
+    "leftCount": 8
+   },
+   "check": {
+    "bytes": 5000110,
+    "files": 13,
+    "fits": true,
+    "freeBytes": 21474832384,
+    "left": [
+     {
+      "code": "bad_path",
+      "path": "photos/tab\t"
+     },
+     {
+      "code": "bad_path",
+      "path": "photos/.anima-bring-x"
+     },
+     {
+      "code": "bad_path",
+      "path": "photos/bad�"
+     },
+     {
+      "code": "bad_path",
+      "path": "photos/new\nline.txt"
+     }
+    ],
+    "leftCount": 8,
+    "warnings": [],
+    "words": {
+     "bad_path": "Its name or its place cannot be used here.",
+     "link": "It is a link to another place.",
+     "special": "It is not an ordinary file."
+    }
+   },
+   "createdAt": 1798627473,
+   "cut": false,
+   "done": {
+    "bytes": 5000110,
+    "files": 13
+   },
+   "endedAt": null,
+   "error": null,
+   "folder": "01a2c68c-eb05-70d7-ae5f-a13e0a3d09b6",
+   "from": {
+    "kind": "server",
+    "name": "192.168.1.20"
+   },
+   "id": "9444d6f9-ca5b-4616-93c5-2e847d4134e9",
+   "items": [
+    "photos",
+    "films"
+   ],
+   "placed": [],
+   "skipped": [
+    "photos/2020"
+   ],
+   "state": "ready"
+  },
+  "done": {
+   "changed": null,
+   "check": {
+    "bytes": 5000110,
+    "files": 13,
+    "fits": true,
+    "freeBytes": 21474832384,
+    "left": [
+     {
+      "code": "bad_path",
+      "path": "photos/tab\t"
+     },
+     {
+      "code": "bad_path",
+      "path": "photos/.anima-bring-x"
+     },
+     {
+      "code": "bad_path",
+      "path": "photos/bad�"
+     },
+     {
+      "code": "bad_path",
+      "path": "photos/new\nline.txt"
+     }
+    ],
+    "leftCount": 8,
+    "warnings": [],
+    "words": {
+     "bad_path": "Its name or its place cannot be used here.",
+     "link": "It is a link to another place.",
+     "special": "It is not an ordinary file."
+    }
+   },
+   "createdAt": 1798627473,
+   "cut": false,
+   "done": {
+    "bytes": 5000110,
+    "files": 13
+   },
+   "endedAt": 1798627478,
+   "error": null,
+   "folder": "01a2c68c-eb05-70d7-ae5f-a13e0a3d09b6",
+   "from": {
+    "kind": "server",
+    "name": "192.168.1.20"
+   },
+   "id": "9444d6f9-ca5b-4616-93c5-2e847d4134e9",
+   "items": [
+    "photos",
+    "films"
+   ],
+   "placed": [],
+   "skipped": [
+    "photos/2020"
+   ],
+   "state": "done"
+  },
+  "cancel asked": {
+   "changed": null,
+   "check": {
+    "bytes": 3000001,
+    "files": 2,
+    "fits": true,
+    "freeBytes": 21474832384,
+    "left": [],
+    "leftCount": 0,
+    "warnings": [],
+    "words": {}
+   },
+   "createdAt": 1798627478,
+   "cut": false,
+   "done": {
+    "bytes": 131073,
+    "files": 1
+   },
+   "endedAt": null,
+   "error": null,
+   "folder": "01a2c68c-eb05-70d7-ae5f-a13e0a3d09b6",
+   "from": {
+    "kind": "server",
+    "name": "192.168.1.20"
+   },
+   "id": "0b2814a0-dd53-4c97-896b-363b4cf69a7b",
+   "items": [
+    "big"
+   ],
+   "placed": [],
+   "skipped": [],
+   "state": "copying"
+  },
+  "cancelled": {
+   "changed": null,
+   "check": {
+    "bytes": 3000001,
+    "files": 2,
+    "fits": true,
+    "freeBytes": 21474832384,
+    "left": [],
+    "leftCount": 0,
+    "warnings": [],
+    "words": {}
+   },
+   "createdAt": 1798627478,
+   "cut": false,
+   "done": null,
+   "endedAt": 1798627480,
+   "error": null,
+   "folder": "01a2c68c-eb05-70d7-ae5f-a13e0a3d09b6",
+   "from": {
+    "kind": "server",
+    "name": "192.168.1.20"
+   },
+   "id": "0b2814a0-dd53-4c97-896b-363b4cf69a7b",
+   "items": [
+    "big"
+   ],
+   "placed": [],
+   "skipped": [],
+   "state": "cancelled"
+  },
+  "placed": {
+   "changed": {
+    "bytes": 3,
+    "files": 2,
+    "leftCount": 0
+   },
+   "check": {
+    "bytes": 0,
+    "files": 0,
+    "fits": true,
+    "freeBytes": 21474832384,
+    "left": [
+     {
+      "code": "name_taken",
+      "path": "pb"
+     }
+    ],
+    "leftCount": 1,
+    "warnings": [],
+    "words": {
+     "name_taken": "Something in the folder already has this name."
+    }
+   },
+   "createdAt": 1798627482,
+   "cut": false,
+   "done": {
+    "bytes": 1,
+    "files": 1
+   },
+   "endedAt": null,
+   "error": null,
+   "folder": "01a2c68c-eb05-70d7-ae5f-a13e0a3d09b6",
+   "from": {
+    "kind": "server",
+    "name": "192.168.1.20"
+   },
+   "id": "81b6e4a3-18fd-4b45-80dd-7d945c3d2d49",
+   "items": [
+    "pa",
+    "pb"
+   ],
+   "placed": [
+    "pa"
+   ],
+   "skipped": [],
+   "state": "ready"
+  },
+  "cancelled with placed": {
+   "changed": {
+    "bytes": 3,
+    "files": 2,
+    "leftCount": 0
+   },
+   "check": {
+    "bytes": 0,
+    "files": 0,
+    "fits": true,
+    "freeBytes": 21474832384,
+    "left": [
+     {
+      "code": "name_taken",
+      "path": "pb"
+     }
+    ],
+    "leftCount": 1,
+    "warnings": [],
+    "words": {
+     "name_taken": "Something in the folder already has this name."
+    }
+   },
+   "createdAt": 1798627482,
+   "cut": false,
+   "done": {
+    "bytes": 1,
+    "files": 1
+   },
+   "endedAt": 1798627482,
+   "error": null,
+   "folder": "01a2c68c-eb05-70d7-ae5f-a13e0a3d09b6",
+   "from": {
+    "kind": "server",
+    "name": "192.168.1.20"
+   },
+   "id": "81b6e4a3-18fd-4b45-80dd-7d945c3d2d49",
+   "items": [
+    "pa",
+    "pb"
+   ],
+   "placed": [
+    "pa"
+   ],
+   "skipped": [],
+   "state": "cancelled"
+  },
+  "drive not closed well": {
+   "changed": null,
+   "check": {
+    "bytes": 8,
+    "files": 4,
+    "fits": true,
+    "freeBytes": 21474832384,
+    "left": [
+     {
+      "code": "system",
+      "path": "System Volume Information"
+     },
+     {
+      "code": "system",
+      "path": "$RECYCLE.BIN"
+     }
+    ],
+    "leftCount": 2,
+    "warnings": [
+     {
+      "code": "not_closed_well"
+     }
+    ],
+    "words": {
+     "not_closed_well": "This drive was not removed safely the last time. Its newest changes may be missing.",
+     "system": "The old computer keeps it for itself."
+    }
+   },
+   "createdAt": 1798627482,
+   "cut": false,
+   "done": null,
+   "endedAt": null,
+   "error": null,
+   "folder": "01a2c68c-eb05-70d7-ae5f-a13e0a3d09b6",
+   "from": {
+    "kind": "drive",
+    "name": "Drive"
+   },
+   "id": "1026208d-80e2-4d15-9df7-73e83a3dc1ef",
+   "items": [
+    ""
+   ],
+   "placed": [],
+   "skipped": [
+    "Docs/private"
+   ],
+   "state": "ready"
+  },
+  "part not found": {
+   "changed": {
+    "bytes": 8,
+    "files": 4,
+    "leftCount": 2
+   },
+   "check": {
+    "bytes": 9,
+    "files": 5,
+    "fits": true,
+    "freeBytes": 21474832384,
+    "left": [
+     {
+      "code": "system",
+      "path": "System Volume Information"
+     },
+     {
+      "code": "system",
+      "path": "$RECYCLE.BIN"
+     }
+    ],
+    "leftCount": 2,
+    "warnings": [
+     {
+      "code": "not_closed_well"
+     },
+     {
+      "code": "part_not_found",
+      "path": "Docs/private"
+     }
+    ],
+    "words": {
+     "not_closed_well": "This drive was not removed safely the last time. Its newest changes may be missing.",
+     "part_not_found": "A part that you left out is not there any more.",
+     "system": "The old computer keeps it for itself."
+    }
+   },
+   "createdAt": 1798627482,
+   "cut": false,
+   "done": {
+    "bytes": 2,
+    "files": 2
+   },
+   "endedAt": null,
+   "error": null,
+   "folder": "01a2c68c-eb05-70d7-ae5f-a13e0a3d09b6",
+   "from": {
+    "kind": "drive",
+    "name": "Drive"
+   },
+   "id": "1026208d-80e2-4d15-9df7-73e83a3dc1ef",
+   "items": [
+    ""
+   ],
+   "placed": [],
+   "skipped": [
+    "Docs/private"
+   ],
+   "state": "ready"
+  },
+  "unreadable and changing": {
+   "changed": {
+    "bytes": 21,
+    "files": 3,
+    "leftCount": 1
+   },
+   "check": {
+    "bytes": 1,
+    "files": 1,
+    "fits": true,
+    "freeBytes": 21474832384,
+    "left": [
+     {
+      "code": "unreadable",
+      "path": "worn/BADFOLDER"
+     },
+     {
+      "code": "changing",
+      "path": "worn/GROWS.log"
+     },
+     {
+      "code": "unreadable",
+      "path": "worn/BAD.jpg"
+     }
+    ],
+    "leftCount": 3,
+    "warnings": [],
+    "words": {
+     "changing": "It changed again and again while it was read.",
+     "unreadable": "The old drive or server could not read it."
+    }
+   },
+   "createdAt": 1798627482,
+   "cut": false,
+   "done": {
+    "bytes": 1,
+    "files": 1
+   },
+   "endedAt": null,
+   "error": null,
+   "folder": "01a2c68c-eb05-70d7-ae5f-a13e0a3d09b6",
+   "from": {
+    "kind": "server",
+    "name": "192.168.1.20"
+   },
+   "id": "ece36dd6-a9d6-4f6e-a83f-7f51310b433b",
+   "items": [
+    "worn"
+   ],
+   "placed": [],
+   "skipped": [],
+   "state": "ready"
+  },
+  "one item gone": {
+   "changed": {
+    "bytes": 2,
+    "files": 2,
+    "leftCount": 0
+   },
+   "check": {
+    "bytes": 1,
+    "files": 1,
+    "fits": true,
+    "freeBytes": 21474832384,
+    "left": [
+     {
+      "code": "not_found",
+      "path": "gone1"
+     }
+    ],
+    "leftCount": 1,
+    "warnings": [],
+    "words": {
+     "not_found": "It is not there any more."
+    }
+   },
+   "createdAt": 1798627482,
+   "cut": false,
+   "done": {
+    "bytes": 1,
+    "files": 1
+   },
+   "endedAt": null,
+   "error": null,
+   "folder": "01a2c68c-eb05-70d7-ae5f-a13e0a3d09b6",
+   "from": {
+    "kind": "server",
+    "name": "192.168.1.20"
+   },
+   "id": "bc5ff2c4-91d6-4f44-aa49-536212ad0723",
+   "items": [
+    "gone1",
+    "gone2"
+   ],
+   "placed": [],
+   "skipped": [],
+   "state": "ready"
+  },
+  "all items gone": {
+   "changed": {
+    "bytes": 1,
+    "files": 1,
+    "leftCount": 1
+   },
+   "check": {
+    "bytes": 0,
+    "files": 0,
+    "fits": true,
+    "freeBytes": 21474832384,
+    "left": [
+     {
+      "code": "not_found",
+      "path": "gone1"
+     },
+     {
+      "code": "not_found",
+      "path": "gone2"
+     }
+    ],
+    "leftCount": 2,
+    "warnings": [],
+    "words": {
+     "not_found": "It is not there any more."
+    }
+   },
+   "createdAt": 1798627482,
+   "cut": false,
+   "done": {
+    "bytes": 0,
+    "files": 0
+   },
+   "endedAt": null,
+   "error": null,
+   "folder": "01a2c68c-eb05-70d7-ae5f-a13e0a3d09b6",
+   "from": {
+    "kind": "server",
+    "name": "192.168.1.20"
+   },
+   "id": "bc5ff2c4-91d6-4f44-aa49-536212ad0723",
+   "items": [
+    "gone1",
+    "gone2"
+   ],
+   "placed": [],
+   "skipped": [],
+   "state": "ready"
+  },
+  "nothing left": {
+   "changed": null,
+   "check": {
+    "bytes": 0,
+    "files": 0,
+    "fits": true,
+    "freeBytes": 21474832384,
+    "left": [
+     {
+      "code": "not_found",
+      "path": "gone1"
+     },
+     {
+      "code": "not_found",
+      "path": "gone2"
+     }
+    ],
+    "leftCount": 2,
+    "warnings": [],
+    "words": {
+     "not_found": "It is not there any more."
+    }
+   },
+   "createdAt": 1798627482,
+   "cut": false,
+   "done": {
+    "bytes": 0,
+    "files": 0
+   },
+   "endedAt": null,
+   "error": {
+    "code": "not_found",
+    "message": "This is no longer there. Refresh the page."
+   },
+   "folder": "01a2c68c-eb05-70d7-ae5f-a13e0a3d09b6",
+   "from": {
+    "kind": "server",
+    "name": "192.168.1.20"
+   },
+   "id": "bc5ff2c4-91d6-4f44-aa49-536212ad0723",
+   "items": [
+    "gone1",
+    "gone2"
+   ],
+   "placed": [],
+   "skipped": [],
+   "state": "ready"
+  },
+  "cut": {
+   "changed": null,
+   "check": {
+    "bytes": 1,
+    "files": 1,
+    "fits": true,
+    "freeBytes": 21474832384,
+    "left": [
+     {
+      "code": "bad_path",
+      "path": "long/ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ/ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ/ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ/ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ/ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ/ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ/ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ/ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ/bad088\nx"
+     },
+     {
+      "code": "bad_path",
+      "path": "long/ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ/ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ/ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ/ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ/ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ/ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ/ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ/ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ/bad048\nx"
+     },
+     {
+      "code": "bad_path",
+      "path": "long/ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ/ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ/ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ/ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ/ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ/ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ/ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ/ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ/bad039\nx"
+     },
+     {
+      "code": "bad_path",
+      "path": "long/ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ/ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ/ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ/ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ/ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ/ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ/ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ/ЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖЖ/bad091\nx"
+     }
+    ],
+    "leftCount": 130,
+    "warnings": [],
+    "words": {
+     "bad_path": "Its name or its place cannot be used here."
+    }
+   },
+   "createdAt": 1798627518,
+   "cut": true,
+   "done": null,
+   "endedAt": null,
+   "error": null,
+   "folder": "01a2c68c-eb05-70d7-ae5f-a13e0a3d09b6",
+   "from": {
+    "kind": "server",
+    "name": "192.168.1.20"
+   },
+   "id": "43f8873b-52ed-4eb3-aeaa-1c5e8d8c4c5f",
+   "items": [
+    "long"
+   ],
+   "placed": [],
+   "skipped": [],
+   "state": "ready"
+  }
+ }
+}

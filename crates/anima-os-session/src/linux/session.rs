@@ -6,9 +6,9 @@ mod updates;
 use super::{
     Error, Result,
     account::Account,
-    backups,
+    backups, bring_over,
     command::run,
-    diagnostics, display, enrollment, network,
+    diagnostics, display, enrollment, folders, network,
     operator_activity::{Action, OperatorActivity},
 };
 pub(super) use home::shape::{DiskHealth, plain};
@@ -103,10 +103,7 @@ impl Session {
             | "update-rollback"
             | "update-schedule-activation"
             | "update-cancel-activation" => updates::dispatch(operation, &args).await,
-            _ => {
-                let program = backups::Program::INSTALLED;
-                Box::pin(backups::dispatch(&program, operation, args)).await
-            }
+            _ => Box::pin(owned(operation, args)).await,
         }
     }
 
@@ -191,6 +188,15 @@ fn confirmed(args: &Value, message: &'static str) -> Result<()> {
         return Err(Error::Refused(message));
     }
     Ok(())
+}
+
+/// The operations of the programs that own the backups, the shared folders and the bring-over.
+async fn owned(operation: &str, args: Value) -> Result<Value> {
+    match operation.split_once('-') {
+        Some(("folder", _)) => folders::dispatch(&folders::INSTALLED, operation, &args).await,
+        Some(("bring", _)) => bring_over::dispatch(&bring_over::INSTALLED, operation, args).await,
+        _ => backups::dispatch(&backups::Program::INSTALLED, operation, args).await,
+    }
 }
 
 async fn diagnosis(operation: &str) -> Result<Value> {

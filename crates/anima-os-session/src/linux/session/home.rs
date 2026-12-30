@@ -77,7 +77,7 @@ fn or_last((parts, mut seen): (Parts, Seen), last: Option<&(Parts, Seen)>) -> (P
 }
 
 async fn read_parts() -> (Parts, Seen) {
-    let (readings, apps, drives, agents, records, status, backups) = tokio::join!(
+    let (readings, apps, drives, agents, records, status, backups, brought) = tokio::join!(
         within(async { readings::read(Path::new(readings::SOURCE), SystemTime::now()) }),
         within(async { Ok(known(apps::apps(&workloads::applications().await?))) }),
         within(drives::read()),
@@ -85,6 +85,7 @@ async fn read_parts() -> (Parts, Seen) {
         within(async { Ok(known(jobs::records().await?)) }),
         within(async { Ok(known(updates::status().await?)) }),
         Box::pin(backup_status(&Program::INSTALLED, BACKUP_SECONDS)),
+        Box::pin(jobs::brought_over()),
     );
     let waiting_counted = matches!(
         &agents,
@@ -100,7 +101,7 @@ async fn read_parts() -> (Parts, Seen) {
         apps,
         drives,
         agents: agents.map(|(agents, _)| agents),
-        jobs: records.map(|rows| jobs::list(rows, update).0),
+        jobs: records.map(|rows| jobs::list(rows, update, &brought).0),
         work: anima_os_maintenance::work_admission().map_or(failed(), |admission| {
             known(Work {
                 admission: match admission {
