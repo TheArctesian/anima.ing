@@ -162,3 +162,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `0d1719beb26b9d6ed8c4a371bf8842fc94248c58` (2026-12-30). The mac-mini card pairs Up and 10.40.0.13 with VNC, Web and Wake. The 390 px light phone capture shows that address, Up and Connect VNC above the device Settings tab. The change affects Web interfaces inside Settings. The grid and the Web launch action are unchanged by source and outside these captures.
 
 - Compared: `4bcaaa787b78c80797dde26a3b7dadc79192e78e` (2026-12-30). WebKit, cloud-draft.spec.ts. Compared the phone Add device entry and cloud order form. At 320 px dark and 390 px light, the full 40 GB capacity remains readable. A location without available sizes hides the size field and disables creation.
+
+- Compared: `9191676485394df0250c2884fbfdc5dbcfbb629e` (2026-12-31), by source. Nine layout files of the old device form are deleted; no screen opened that form. `RemoteLoginButton.svelte` lost the state "SSH is off", which only that form set; its use in the SSH connection of the device Settings is the same. This mockup draws neither, so it stays the same. No new picture was made.
