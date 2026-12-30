@@ -38,8 +38,8 @@
   const { api, remote, scope, connection, machines, onnodes, newProject, compose, startLabel, onopen }: Props = $props();
   let query = $state('');
   let searching = $state(false);
-  let findButton: HTMLButtonElement;
-  let searchInput: HTMLInputElement;
+  let findButton = $state<HTMLButtonElement>();
+  let searchInput = $state<HTMLInputElement>();
 
   function toggleSearch(): void {
     // Focus during the tap so phone browsers can show the software keyboard.
@@ -47,8 +47,8 @@
       searching = !searching;
       query = '';
     });
-    if (searching) searchInput.focus();
-    else findButton.focus();
+    if (searching) searchInput?.focus();
+    else findButton?.focus();
   }
 
   function dismissSearch(event: KeyboardEvent): void {
