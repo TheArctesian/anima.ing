@@ -56,6 +56,15 @@
     };
   }
 
+  // A browser can expose the caret while clipping the last line and its padding at large text sizes.
+  function showLastLine(event: KeyboardEvent): void {
+    if (!expanded || event.isComposing || !['End', 'ArrowRight', 'ArrowDown'].includes(event.key)) return;
+    const field = event.currentTarget;
+    if (field instanceof HTMLTextAreaElement && field.selectionStart === field.value.length) {
+      field.scrollTop = field.scrollHeight;
+    }
+  }
+
   // Chromium can reset a one-line textarea to its first row after a wrapped edit.
   function revealEnd(event: Event): void {
     const field = event.currentTarget;
@@ -91,7 +100,7 @@
 <form class="composer" class:expanded class:stacked={!expanded && (!!files || leading !== undefined)} class:with-leading={leading !== undefined} onsubmit={submit}>
   <label>
     <span class="sr-only">{label}</span>
-    <textarea {@attach followKeyboard} onclick={revealEnd} oninput={revealEnd} onpaste={(event) => files?.paste(event)} bind:value rows="1" disabled={locked} {placeholder} aria-label={label}></textarea>
+    <textarea {@attach followKeyboard} onkeyup={showLastLine} onclick={revealEnd} oninput={revealEnd} onpaste={(event) => files?.paste(event)} bind:value rows="1" disabled={locked} {placeholder} aria-label={label}></textarea>
   </label>
   <div class="composer-footer">
     {#if leading}<div class="leading">{@render leading()}</div>{/if}
