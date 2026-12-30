@@ -149,6 +149,12 @@
     else focusOptions(highlighted);
   }
 
+  function retryModels(): void {
+    // Retry disappears during loading. Move focus before asking so a late response cannot steal it.
+    list?.focus();
+    onAsk?.();
+  }
+
   function focusOptions(row: Row | undefined): void {
     if (!chatOnly && row?.kind === 'model' && row.key !== chosen && row.model.can.can) void pick(row.model, true);
     else if (actions) actions.focus();
@@ -257,7 +263,7 @@
         {/if}
       </div>
       <!-- Why the list is short, on a line of its own under the list with the whole reason, never inside a row. -->
-      {#if notice !== undefined}<ModelsNotice {notice} onRetry={onAsk} />{/if}
+      {#if notice !== undefined}<ModelsNotice {notice} onRetry={onAsk && retryModels} />{/if}
       {#if !chatOnly && !local && tab !== 'local'}
         <PickerFooter {model} modes={catalogue.modes} {value} {onChange} />
       {/if}
