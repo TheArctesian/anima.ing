@@ -16,6 +16,17 @@ function action(page: Page, words: string) {
   return page.getByText('Last action: ' + words, { exact: true });
 }
 
+// The empty-state button passes its click directly to the specimen's action reporter.
+// The toolbar calls onnew() without the event, so its action remains an exact string.
+async function expectEmptyAction(page: Page, name: 'new terminal' | 'new terminal tab') {
+  const report = page.locator('p[aria-live="polite"]').filter({ hasText: /^Last action:/ });
+  const prefix = 'Last action: ' + name + ' ';
+  await expect(report).toBeVisible();
+  await expect(report).toHaveText(new RegExp('^' + prefix + '\\{.*\\}$'));
+  const payload: unknown = JSON.parse((await report.innerText()).slice(prefix.length));
+  expect(payload).toEqual(expect.any(Object));
+}
+
 async function capture(region: Locator, name: string) {
   await region.screenshot({ path: test.info().outputPath(name + '.png'), animations: 'disabled', scale: 'css' });
 }
@@ -88,7 +99,7 @@ async function splitAndClose(page: Page) {
   await expect(live.getByText('No terminal sessions for this thread yet.')).toBeVisible();
   await expect(toolbar).toHaveCount(0);
   await button(live, 'New Terminal (⌘N)').press('Enter');
-  await expect(action(page, 'new terminal tab')).toBeVisible();
+  await expectEmptyAction(page, 'new terminal tab');
   await capture(live, 'closed-group');
 }
 
@@ -135,7 +146,7 @@ async function limits(page: Page) {
   await expect(empty.getByText('No terminal sessions for this thread yet.')).toBeVisible();
   await advance(button(empty, 'New Terminal (⌘N)'));
   await page.keyboard.press('Space');
-  await expect(action(page, 'new terminal')).toBeVisible();
+  await expectEmptyAction(page, 'new terminal');
   await capture(empty, 'empty');
 }
 
