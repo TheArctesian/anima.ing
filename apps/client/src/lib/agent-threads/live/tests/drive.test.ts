@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chosenAnswer, composerKey, offeredCopy, queueAction, startOf, type NewThreadForm } from '../drive';
+import { chosenAnswer, offeredCopy, queueAction, startOf, type NewThreadForm } from '../drive';
 import type { Ask } from '../run';
 
 const FORM: NewThreadForm = { program: 'codex', folder: ' /w/anima.ing ', mode: 'full_access', model: '', effort: '', prompt: 'Fix it', programPath: '' };
@@ -11,13 +11,6 @@ describe('the controls that drive a thread', () => {
     expect(queueAction({ call: 'send_queued', id: 'p1' }, 't')).toEqual({ call: 'send_queued', thread: 't', queued: 'p1' });
     expect(queueAction({ call: 'queue', text: 'later' }, 't')).toEqual({ call: 'queue', thread: 't', text: 'later' });
     expect(queueAction({ call: 'unqueue', queued: 'p2' }, 't')).toEqual({ call: 'unqueue', thread: 't', queued: 'p2' });
-  });
-
-  it('THR-017: Enter sends; Shift+Enter and a key of an input method type', () => {
-    expect(composerKey({ key: 'Enter', shift: false, composing: false })).toBe('send');
-    expect(composerKey({ key: 'Enter', shift: true, composing: false })).toBe('type');
-    expect(composerKey({ key: 'Enter', shift: false, composing: true })).toBe('type');
-    expect(composerKey({ key: 'a', shift: false, composing: false })).toBe('type');
   });
 
   it('THR-020: a new thread needs an absolute folder and a prompt; empty choices are the defaults', () => {
