@@ -114,3 +114,36 @@ fn a_record_is_not_a_second_row_and_one_that_is_left_out_stays_without_its_name(
     assert_eq!(rows(&brought(&[])), 1);
     assert_eq!(rows(&BroughtOver::Unread), 1);
 }
+
+#[test]
+fn a_job_that_a_person_cancelled_is_in_progress_until_it_ends() {
+    let cancelled = |state: &str, cancelling: Value| {
+        let mut entry = entry(1, state);
+        entry["cancelling"] = cancelling;
+        list(Vec::new(), Some(&json!({})), &brought(&[entry])).0
+    };
+    for state in [
+        "checking",
+        "copying",
+        "paused",
+        "ready",
+        "failed",
+        "interrupted",
+    ] {
+        let jobs = cancelled(state, json!(true));
+        assert!(jobs.attention.is_empty() && jobs.complete, "{state}");
+        let [job] = &jobs.active[..] else {
+            panic!("{state}")
+        };
+        assert_eq!(job.state, JobState::Running, "{state}");
+        assert_eq!(job.step.as_deref(), Some("cancelling"), "{state}");
+        assert_eq!(job.percent, None, "{state}");
+    }
+    for state in ["done", "cancelled"] {
+        let jobs = cancelled(state, json!(true));
+        assert!(jobs.active.is_empty() && jobs.attention.is_empty());
+    }
+    for not in [json!(false), Value::Null] {
+        assert_eq!(cancelled("ready", not).attention.len(), 1);
+    }
+}

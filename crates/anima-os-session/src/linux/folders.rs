@@ -67,8 +67,8 @@ async fn details(owner: &Owner<'_>, args: &Value) -> Result<Value> {
     let show = request::<Folder>("show", args)?;
     let list = request::<Folder>("list-points", args)?;
     let (mut folder, points) = tokio::try_join!(
-        requested(owner, "folder-details", &show, READ),
-        requested(owner, "folder-details", &list, READ),
+        read(owner, "folder-details", &show),
+        read(owner, "folder-details", &list),
     )?;
     let mut points = listed(points, "points", MOST_POINTS)?;
     completed(&mut folder);
@@ -77,12 +77,34 @@ async fn details(owner: &Owner<'_>, args: &Value) -> Result<Value> {
 
 async fn files(owner: &Owner<'_>, args: &Value) -> Result<Value> {
     let asked = request::<Files>("list-files", args)?;
-    let mut page = requested(owner, "folder-files", &asked, READ).await?;
+    let mut page = read(owner, "folder-files", &asked).await?;
     member_or_null(&mut page, "hidden");
     listed(page, "entries", MOST_ENTRIES)
 }
 
 async fn change(owner: &Owner<'_>, operation: &str, args: &Value) -> Result<Value> {
+    let mut answer = changed(owner, operation, args).await?;
+    // An older program refuses a field that it does not know before it does anything.
+    if answer.as_ref().is_err_and(|code| code == "bad_request")
+        && let Some(older) = without_identity(args)
+    {
+        answer = changed(owner, operation, &older).await?;
+    }
+    answer.map_err(|code| owner.refused(operation, &code))
+}
+
+fn without_identity(args: &Value) -> Option<Value> {
+    let mut members = args.as_object()?.clone();
+    members.remove("requestId")?;
+    Some(Value::Object(members))
+}
+
+/// The answer of the program, or the code of its refusal.
+async fn changed(
+    owner: &Owner<'_>,
+    operation: &str,
+    args: &Value,
+) -> Result<std::result::Result<Value, String>> {
     let asked = match operation {
         "folder-create" => request::<Create>("create", args),
         "folder-rename" => request::<Rename>("rename", args),
@@ -102,20 +124,21 @@ async fn change(owner: &Owner<'_>, operation: &str, args: &Value) -> Result<Valu
         "folder-purge" | "folder-point-remove" | "folder-file-remove" => ERASE,
         _ => CHANGE,
     };
-    requested(owner, operation, &asked, limit).await
+    let ask = Ask {
+        operation,
+        word: "request",
+        input: &asked,
+        limit,
+    };
+    owner.answer(ask).await
 }
 
-async fn requested(
-    owner: &Owner<'_>,
-    operation: &str,
-    input: &[u8],
-    limit: Limit,
-) -> Result<Value> {
+async fn read(owner: &Owner<'_>, operation: &str, input: &[u8]) -> Result<Value> {
     let ask = Ask {
         operation,
         word: "request",
         input,
-        limit,
+        limit: READ,
     };
     owner.ask(ask).await
 }

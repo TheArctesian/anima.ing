@@ -36,6 +36,8 @@ struct Entry {
     check: Option<Amount>,
     done: Option<Amount>,
     created_at: Option<u64>,
+    /// A person cancelled it, and it did not end yet. An older program does not say so.
+    cancelling: Option<bool>,
 }
 
 #[derive(Clone, Copy, Deserialize)]
@@ -125,7 +127,11 @@ fn recorded(job: &anima_os_jobs::Job) -> bool {
 }
 
 fn shown(entry: &Entry) -> Option<Job> {
+    let cancelling = entry.cancelling == Some(true);
     let (state, step) = match entry.state {
+        State::Done | State::Cancelled => return None,
+        // The person has decided already, whatever the work waited for.
+        _ if cancelling => (JobState::Running, Some("cancelling")),
         State::Checking => (JobState::Running, Some("checking")),
         State::Copying => (JobState::Running, Some("copying")),
         // A person paused it, so it is not work that waits for a decision.
@@ -133,7 +139,6 @@ fn shown(entry: &Entry) -> Option<Job> {
         State::Ready => (JobState::Waiting, Some("ready-to-copy")),
         State::Failed => (JobState::Failed, None),
         State::Interrupted => (JobState::Interrupted, None),
-        State::Done | State::Cancelled => return None,
     };
     let bytes = |amount: &Option<Amount>| amount.as_ref().and_then(|amount| amount.bytes);
     let amounts = bytes(&entry.done).zip(bytes(&entry.check));
@@ -144,7 +149,7 @@ fn shown(entry: &Entry) -> Option<Job> {
         state,
         step: step.map(str::to_owned),
         percent: amounts
-            .filter(|_| matches!(entry.state, State::Copying | State::Paused))
+            .filter(|_| !cancelling && matches!(entry.state, State::Copying | State::Paused))
             .and_then(|(done, total)| percent(done, total)),
         since: entry.created_at,
     })

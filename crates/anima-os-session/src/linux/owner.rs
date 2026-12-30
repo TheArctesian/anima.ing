@@ -59,6 +59,17 @@ pub struct Ask<'a> {
 impl Owner<'_> {
     /// The `data` of the one answer.
     pub async fn ask(&self, ask: Ask<'_>) -> Result<Value> {
+        let operation = ask.operation;
+        let answer = self.answer(ask).await?;
+        answer.map_err(|code| self.refused(operation, &code))
+    }
+
+    pub fn refused(&self, operation: &str, code: &str) -> Error {
+        Error::Refused((self.refusal)(operation, code))
+    }
+
+    /// As `ask`, with the code of a refusal for a caller that can still do something about it.
+    pub async fn answer(&self, ask: Ask<'_>) -> Result<std::result::Result<Value, String>> {
         let seconds = ask.limit.seconds();
         let mut reply = command::json_answer(self.program, &[ask.word], Some(ask.input), seconds)
             .await
@@ -67,10 +78,10 @@ impl Owner<'_> {
             return Err(UNKNOWN);
         }
         if reply["ok"] == true && reply["data"].is_object() {
-            return Ok(reply["data"].take());
+            return Ok(Ok(reply["data"].take()));
         }
         let code = reply["error"]["code"].as_str().unwrap_or_default();
-        Err(Error::Refused((self.refusal)(ask.operation, code)))
+        Ok(Err(code.to_owned()))
     }
 
     /// An older system does not have the program, and says so.

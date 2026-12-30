@@ -59,6 +59,9 @@ pub struct Create {
     #[serde(deserialize_with = "name")]
     name: String,
     limit_bytes: u64,
+    /// The same request again gives the same folder.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    request_id: Option<Uuid>,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -79,13 +82,16 @@ pub struct SetLimit {
 }
 
 #[derive(Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct RestorePoint {
     #[serde(rename(deserialize = "folder"))]
     id: Uuid,
     point: Uuid,
     #[serde(deserialize_with = "name")]
     name: String,
+    /// As in `Create`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    request_id: Option<Uuid>,
 }
 
 #[derive(Deserialize, Serialize)]

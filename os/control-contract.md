@@ -265,6 +265,10 @@ When a change reaches its time limit, the session says that it may still finish 
 
 `eraseBegan` in `removed` of a folder and `cancelling` of a job are null when an older program does not give them.
 
+`folder-create` and `folder-point-restore` take an optional `requestId` (a UUID). The same one again gives the folder that the first request made, also when the name or the limit is different now. An older program refuses the field with `bad_request` before it does anything; the session then asks once more without it, and a repeated request can be refused with `name_taken`.
+
+A job with `cancelling: true` is work in progress with the step `cancelling` until it ends, whatever its state. It does not need a person.
+
 ## Local console action history
 
 The privileged Rust console session records recent local management actions
