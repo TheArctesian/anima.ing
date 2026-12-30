@@ -46,8 +46,6 @@ use std::{
     time::Duration,
 };
 
-#[cfg(unix)]
-use tauri::Manager as _;
 use tauri::{Runtime, State, Webview};
 use tauri_plugin_log::log;
 use zeroize::Zeroizing;
@@ -126,10 +124,7 @@ fn install_here(
         deadline: limits.install,
         stop: limits.stop,
     };
-    run::run(&install).map_err(|error| {
-        log::warn!("the daemon install: the step `install` failed: {error}");
-        DaemonError::of_run(error, DaemonError::Install)
-    })?;
+    run::run(&install).map_err(DaemonError::of_install)?;
     Ok(installed)
 }
 
@@ -334,7 +329,7 @@ pub async fn daemon_install<R: Runtime>(
         Ok(()) => {
             log::info!("the daemon was installed on this computer");
             #[cfg(unix)]
-            at_start::repaired(webview.app_handle());
+            at_start::repaired(&webview);
         }
         Err(error) => log::warn!("the daemon was not installed: {}", error.code()),
     }

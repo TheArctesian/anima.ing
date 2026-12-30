@@ -226,7 +226,8 @@ fn read_kept(file: &Path) -> Option<Kept> {
 
 /// An install by hand or a new enrolment repaired the daemon: a failed update that the page did
 /// not say yet becomes the update that it is now.
-pub fn repaired<R: Runtime>(app: &AppHandle<R>) {
+pub fn repaired<R: Runtime>(webview: &Webview<R>) {
+    let app = webview.app_handle();
     app.state::<Notices>().set(None);
     let Some(file) = notice_file(app) else {
         return;

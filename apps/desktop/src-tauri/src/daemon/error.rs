@@ -1,6 +1,7 @@
 //! Daemon install errors as the client sees them: a stable code and fixed text, never the enrolment code, a path or an OS error (LOG-007).
 
 use serde::{Serialize, Serializer, ser::SerializeStruct};
+use tauri_plugin_log::log;
 
 use super::{placement::PlacementError, run::RunError};
 
@@ -127,6 +128,12 @@ impl DaemonError {
             PlacementError::Write => Self::Copy,
             PlacementError::Refused => Self::Unchecked,
         }
+    }
+
+    /// The log keeps the fixed reason, which `code` alone does not say.
+    pub fn of_install(error: RunError) -> Self {
+        log::warn!("the daemon install: the step `install` failed: {error}");
+        Self::of_run(error, Self::Install)
     }
 
     pub fn of_run(error: RunError, failed: Self) -> Self {
