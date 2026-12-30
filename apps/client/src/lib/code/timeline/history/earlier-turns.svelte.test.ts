@@ -83,3 +83,23 @@ it('waits for the reader after a failure, and shows nothing at the start of the 
   flushSync();
   expect(list.children).toHaveLength(0);
 });
+
+it('stops watching the removed marker when the last page returns without an error', async () => {
+  const { props, load } = open(0);
+  await frame();
+  expect(load).toHaveBeenCalledTimes(1);
+  props.loading = true;
+  flushSync();
+  props.more = false;
+  props.loading = false;
+  flushSync();
+  expect(list.children).toHaveLength(0);
+  scrollTo(0);
+  await frame();
+  expect(load).toHaveBeenCalledTimes(1);
+
+  props.more = true;
+  flushSync();
+  await frame();
+  expect(load).toHaveBeenCalledTimes(2);
+});
