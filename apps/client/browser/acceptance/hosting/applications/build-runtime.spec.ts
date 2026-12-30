@@ -124,7 +124,14 @@ async function checkRuntime(page: Page, phone: boolean) {
   await expect(placement).toContainText('Selection ID');
   await expect(placement.locator('code')).toHaveText(application);
   await expect(placement).not.toContainText(buildId);
-  if (!phone) await ring(open);
+  if (!phone) {
+    await ring(open);
+    const clearance = await open.evaluate(button => {
+      const style = getComputedStyle(button);
+      return parseFloat(style.paddingInlineEnd) + parseFloat(style.outlineOffset);
+    });
+    expect(clearance).toBeGreaterThanOrEqual(2);
+  }
   await capture(placement, 'runtime-identity');
 }
 
