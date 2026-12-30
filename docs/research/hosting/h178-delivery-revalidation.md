@@ -200,9 +200,8 @@ Each row is one change between the receipt and the delivery. "Today" is the exis
 model, from the code review. The mutant run of Section 10 (version 1.0 of the model) also shows
 that the existing Hub refuses none of the eight changes that the model then refused. "Proposed" is the model. Each refusal leaves no job row
 (queue point), or no released file and no other queued job (release point). The test audit of
-2026-12 removed five of the model tests named here: the queue test of expiry, enrollment and
-requester, and the release tests of a replaced owner, a withdrawn requester, a replaced
-installation and a lost handoff stamp. Commit `c3dfd8ad8` holds them.
+2026-12 removed eight of the model tests named here: the queue test of expiry, enrollment and
+requester, and the seven `h178_release_refuses_` tests. Commit `c3dfd8ad8` holds them.
 
 | Change | Point | Today | Proposed reason and answer | Retry rule | Test |
 | --- | --- | --- | --- | --- | --- |
