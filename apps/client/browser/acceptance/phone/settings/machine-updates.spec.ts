@@ -81,12 +81,19 @@ async function review(page: Page) {
   await capture(page, 'machines');
 }
 
+async function solidReview(dialog: Locator) {
+  await expect(dialog).toHaveCSS('opacity', '1');
+  const backing = dialog.locator(':scope > .glass-layer[data-solid]');
+  await expect(backing).toHaveCSS('opacity', '1');
+  await expect(backing).toHaveCSS('background-color', /^rgb\(\d+, \d+, \d+\)$/);
+}
+
 async function preview(page: Page) {
   const opener = page.getByRole('button', { name: 'Update machines', exact: true });
   await center(opener);
   await opener.tap();
   const dialog = page.getByRole('dialog', { name: 'Update machines to 0.2.5' });
-  await expect(dialog).toHaveCSS('opacity', '1');
+  await solidReview(dialog);
   const first = dialog.getByRole('combobox', { name: 'First machine' });
   const remaining = dialog.getByRole('list', { name: 'Remaining steps' });
   const cancel = dialog.getByRole('button', { name: 'Cancel', exact: true });
@@ -101,6 +108,7 @@ async function preview(page: Page) {
   const reason = dialog.getByRole('status').filter({ hasText: 'This machine cannot go first.' });
   await expect(remaining).toHaveCount(0);
   await expect(dialog.getByText('Atlas updates first.')).toHaveCount(0);
+  await solidReview(dialog);
   await exposed(reason);
   await exposed(cancel);
   await capture(page, 'refused');

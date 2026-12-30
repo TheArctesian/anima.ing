@@ -46,7 +46,7 @@
 </script>
 
 <!-- The sessions of each computer that Code can import (THR-286): Claude Code and Codex, also those that Anima did not start. -->
-<Modal open={sessions.dialog === 'import'} title="Import a session" onClose={() => (sessions.dialog = null)} preset="lg" size="form">
+<Modal solid open={sessions.dialog === 'import'} title="Import a session" onClose={() => (sessions.dialog = null)} preset="lg" size="form">
   <p class="about">An imported session shows in Code with its computer. The hub keeps a reference only: the content stays on the computer, and Code reads it from there when the computer is up.</p>
   {#if problem !== null}<p class="problem" role="alert">{problem}</p>{/if}
   {#if groups.length === 0 && !busy}

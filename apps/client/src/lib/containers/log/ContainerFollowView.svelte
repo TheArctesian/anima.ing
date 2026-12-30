@@ -138,11 +138,10 @@
 
 <section class="follow" aria-label="Live container follow">
   <div class="controls">
-    {#if busy}
-      <FormButton size="sm" tone="secondary" onclick={() => { finish('Stopped following.'); }}>Stop follow</FormButton>
-    {:else}
-      <FormButton size="sm" tone="secondary" onclick={() => { void begin(); }}>Follow live</FormButton>
-    {/if}
+    <FormButton size="sm" tone="secondary" onclick={() => {
+      if (busy) finish('Stopped following.');
+      else void begin();
+    }}>{busy ? 'Stop follow' : 'Follow live'}</FormButton>
     <span role="status">{phase === 'starting' || phase === 'pending' ? 'Waiting for the machine' : phase === 'following' ? 'Following live' : phase === 'reconnecting' ? 'Reconnecting' : notice}</span>
   </div>
   {#if notice !== '' && busy}<p role="status">{notice}</p>{/if}
@@ -159,6 +158,9 @@
 <style>
   .follow { display: grid; gap: var(--space-2); }
   .controls { display: flex; align-items: center; gap: var(--space-3); }
+  @media (pointer: coarse), (max-width: 767.98px) {
+    .controls { --control-sm: var(--target-min-touch); }
+  }
   .controls span, p, small { margin: 0; color: var(--text-secondary); font-size: var(--text-sm); }
   ol {
     max-block-size: 42vh;

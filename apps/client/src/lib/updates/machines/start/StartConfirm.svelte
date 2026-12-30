@@ -57,7 +57,7 @@
   }
 </script>
 
-<Modal {open} title="Update machines to {offer.version}" {onClose} preset="md">
+<Modal {open} solid title="Update machines to {offer.version}" {onClose} preset="md">
   <p>{takeLine(offer)}</p>
   <div class="first">
     <label for="{id}-first">First machine</label>

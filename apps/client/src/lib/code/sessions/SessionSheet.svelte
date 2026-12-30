@@ -59,7 +59,7 @@
   down, or that does not share its sessions, says so, and no content shows. The content is data from a computer: it is
   drawn as text.
 -->
-<Modal open={session !== undefined} title={session === undefined ? 'Session' : sessionTitle(session)} onClose={() => (sessions.chosen = null)} preset="lg" size="form">
+<Modal solid open={session !== undefined} title={session === undefined ? 'Session' : sessionTitle(session)} onClose={() => (sessions.chosen = null)} preset="lg" size="form">
   {#if session !== undefined}
     <p class="meta">{programWords(session.program)} on {node}{session.repository === null ? '' : ` · ${session.repository}`}</p>
     {#if !session.listed}<p class="meta">{node} no longer lists this session. The reference stays until you forget it.</p>{/if}

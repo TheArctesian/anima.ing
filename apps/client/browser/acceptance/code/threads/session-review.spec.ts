@@ -61,11 +61,27 @@ async function previewPlaces(page: Page) {
   await expect(place).toHaveAttribute('aria-expanded', 'false');
 }
 
+async function solidDialog(dialog: Locator) {
+  await expect(dialog).toHaveCSS('opacity', '1');
+  const layer = dialog.locator(':scope > .glass-layer[data-solid]');
+  await expect(layer).toHaveCSS('opacity', '1');
+  await expect(layer).toHaveCSS('background-image', 'none');
+  await expect.poll(() => layer.evaluate(node => {
+    const probe = document.createElement('span');
+    probe.hidden = true;
+    probe.style.backgroundColor = 'var(--surface-overlay)';
+    node.append(probe);
+    const expected = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return getComputedStyle(node).backgroundColor === expected;
+  })).toBe(true);
+}
+
 async function previewImport(page: Page) {
   const opener = page.getByRole('button', { name: 'Import a session of a computer' });
   await opener.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Import a session' });
-  await expect(dialog).toHaveCSS('opacity', '1');
+  await solidDialog(dialog);
   await expect(dialog).toContainText('the content stays on the computer');
   await expect(dialog).not.toContainText(saved.title);
   const group = dialog.getByRole('region', { name: 'studio-mac' });
@@ -85,10 +101,16 @@ async function reviewFolders(dialog: Locator, tab: string) {
   const resume = region.getByRole('button', { name: 'Resume session' });
   await expect(folder.getByRole('option', { includeHidden: true })).toHaveCount(3);
   await expect(folder).toHaveValue('');
+  await expect(folder).toBeInViewport({ ratio: 1 });
+  expect(await folder.evaluate(node => {
+    const { x, y, width, height } = node.getBoundingClientRect();
+    return width >= 44 && height >= 44 && node.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+  })).toBe(true);
   await prompt.fill('Explain the validation.');
   await expect(resume).toBeDisabled();
   await capture(region, 'folder-required');
   await folder.selectOption('/work/web');
+  await expect(folder).toHaveValue('/work/web');
   await expect(resume).toBeEnabled();
   await prompt.press(tab);
   await expect(resume).toBeFocused();
@@ -103,7 +125,7 @@ async function readSession(page: Page, tab: string) {
   const row = page.getByRole('button', { name: /Review login.*studio-mac/ });
   await row.press('Enter');
   const dialog = page.getByRole('dialog', { name: saved.title, exact: true });
-  await expect(dialog).toHaveCSS('opacity', '1');
+  await solidDialog(dialog);
   await expect(dialog).toContainText('Codex on studio-mac · github.com/acme/web');
   const transcript = dialog.getByRole('list', { name: 'Content of the session' });
   const messages = transcript.getByRole('listitem');

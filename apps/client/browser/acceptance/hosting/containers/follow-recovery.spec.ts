@@ -99,9 +99,25 @@ async function openLog(page: Page, phone: boolean) {
   return pane;
 }
 
+async function expectFollowTarget(button: Locator, phone: boolean) {
+  if (phone) {
+    await expect.poll(() => button.evaluate(node => {
+      const box = node.getBoundingClientRect();
+      return Math.min(box.width, box.height);
+    })).toBeGreaterThanOrEqual(44);
+    return;
+  }
+  await expect(button).toBeFocused();
+  await expect(button).toHaveCSS('outline-style', 'solid');
+  await expect(button).toBeInViewport({ ratio: 1 });
+}
+
 async function startFollowing(button: Locator, phone: boolean) {
   await reveal(button);
-  if (phone) return button.tap();
+  if (phone) {
+    await expectFollowTarget(button, phone);
+    return button.tap();
+  }
   const tab = test.info().project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
   await button.press(tab);
   await button.page().keyboard.press('Shift+' + tab);
@@ -120,6 +136,7 @@ async function recover(pane: Locator, follow: Locator, phone: boolean, calls: Aw
     const list = follow.getByRole('list', { name: 'Live log lines, oldest first' });
     await expect(list).toHaveAttribute('tabindex', '0');
     await expect(list.getByRole('listitem')).toHaveText(['Model ready', /Loading context\s*Line cut/u]);
+    await expectFollowTarget(follow.getByRole('button', { name: 'Stop follow' }), phone);
     await capture(follow, 'retention');
     await expect(follow.getByRole('button', { name: 'Stop follow' })).toBeInViewport({ ratio: 1 });
   } finally {
@@ -131,6 +148,7 @@ async function recover(pane: Locator, follow: Locator, phone: boolean, calls: Aw
   await expect(start).toBeEnabled();
   await expect(pane.getByText(snapshot)).toBeVisible();
   await expect(pane.getByRole('listitem')).toHaveCount(12);
+  await expectFollowTarget(start, phone);
   await capture(follow, 'snapshot-restored');
   await expect.poll(() => calls.stops).toEqual([{ followId }]);
   expect(calls.starts).toHaveLength(1);

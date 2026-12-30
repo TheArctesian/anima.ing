@@ -1,10 +1,12 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
+  import Select from '$lib/forms/input/Select.svelte';
   import type { SessionReference, SessionsApi } from './api';
   import { startedWords } from './start/start';
 
   const { session, api }: { session: SessionReference; api: SessionsApi } = $props();
+  const folderId = $props.id();
   let prompt = $state('');
   let busy = $state(false);
   let done = $state(false);
@@ -52,11 +54,11 @@
     <p>To resume, this computer needs to share the project repository.</p>
   {:else if !done}
     {#if folders.length > 1}
-      <label>Original project folder
-        <select bind:value={folder} disabled={busy}>
+      <label for={folderId}>Original project folder
+        <Select id={folderId} wrap bind:value={folder} disabled={busy}>
           <option value="">Select a folder</option>
           {#each folders as path (path)}<option value={path}>{path}</option>{/each}
-        </select>
+        </Select>
       </label>
     {/if}
     <textarea aria-label="Next prompt" placeholder="Continue this session…" bind:value={prompt} disabled={busy}></textarea>
@@ -68,11 +70,22 @@
 <style>
   section {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
     justify-items: start;
     overflow-wrap: anywhere;
     color: var(--code-quiet-text);
     font-size: var(--code-text-meta);
+  }
+
+  label {
+    --control-md: max(var(--control-lg), var(--target-min-touch));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+    inline-size: 100%;
+    container-type: inline-size;
+    font-size: var(--code-text-body);
   }
 
   textarea {
