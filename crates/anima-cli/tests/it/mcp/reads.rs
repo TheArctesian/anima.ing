@@ -300,6 +300,10 @@ async fn mcp_017_capability_list_filters_and_gives_device_text_cleaned_and_cappe
         version.ends_with("…[cut: 4500 more characters]"),
         "{version}"
     );
+    let text: Value =
+        serde_json::from_str(called["content"][0]["text"].as_str().unwrap_or_default())
+            .expect("the text form is the same JSON");
+    assert_eq!(&text, found);
     let sent = hub.seen().pop().expect("a list");
     assert_eq!(sent.variables["tool"], "cargo");
     assert_eq!(sent.variables["buildTarget"], "aarch64-apple-darwin");
