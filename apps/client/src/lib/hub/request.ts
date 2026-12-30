@@ -15,6 +15,8 @@ interface HttpTransport {
   readonly address: HubAddress;
   readonly fetch: typeof fetch;
   readonly token: TokenProvider;
+  /** Whether a person uses the page now (K7 `Anima-Attended`); absent where no session ends without use. */
+  readonly attended?: (() => boolean) | undefined;
   readonly signal: (signal: StatusSignal) => void;
   /** The wait for a complete answer before the hub counts as unreachable (NET-004). */
   readonly timeoutMs: number;
@@ -30,12 +32,13 @@ export async function readToken(token: TokenProvider, address: HubAddress): Prom
   }
 }
 
-function headersFor(token: string | null): Record<string, string> {
+function headersFor(token: string | null, attended: boolean | undefined): Record<string, string> {
   const headers: Record<string, string> = {
     'content-type': 'application/json',
     accept: 'application/graphql-response+json, application/json',
   };
   if (token !== null) headers.authorization = `Bearer ${token}`;
+  if (attended !== undefined) headers['anima-attended'] = attended ? 'yes' : 'no';
   return headers;
 }
 
@@ -46,7 +49,7 @@ async function attempt(transport: HttpTransport, token: string | null, body: str
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), transport.timeoutMs);
   try {
-    const init = { method: 'POST', headers: headersFor(token), body, signal: abort.signal };
+    const init = { method: 'POST', headers: headersFor(token, transport.attended?.()), body, signal: abort.signal };
     const response = await transport.fetch(transport.address.http, init);
     return { kind: 'answered', text: await response.text(), status: response.status };
   } catch {

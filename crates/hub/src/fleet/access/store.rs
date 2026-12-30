@@ -25,9 +25,9 @@ pub(super) use command_line::{
 pub(super) use keys::{KEY_NAME_INDEX, NewKey, StoredKey, delete_key, insert_key, keys_of};
 pub(super) use permitted::{permitted_networks, replace_labelled_networks};
 pub(super) use tokens::{
-    NewToken, delete_builder_token, delete_operator_tokens, delete_token, fail_token_totp,
-    insert_token, insert_token_with_idle, lock_token_totp, pass_token_totp, token_by_hash,
-    token_exists, touch_token,
+    NewToken, Open, delete_builder_token, delete_operator_tokens, delete_token,
+    delete_token_of_ticket, fail_token_totp, insert_token, insert_token_with_idle,
+    keep_browser_ticket, lock_token_totp, open_token, pass_token_totp, token_by_hash, touch_token,
 };
 
 use crate::ids::OperatorId;

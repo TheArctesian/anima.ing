@@ -1,7 +1,9 @@
 //! The open browser tickets of a hosted hub (hosted-mode.md HMD-061). The Anima.ing cloud asks
 //! for one ticket for a browser of its account; the gateway trades it at once for the session
 //! cookie of the hub. The hub keeps only the hash of a ticket, never the ticket (LOG-007). A
-//! ticket works once and for a short time, and a restart of the hub drops them all.
+//! ticket works once and for a short time, and a restart of the hub drops them all. The hash of
+//! a spent one stays with the session that it gave, so that the gateway can end that session
+//! with it, and do nothing else (HMD-062, SF-236).
 
 use std::{
     collections::HashSet,
@@ -21,10 +23,16 @@ const MOST_OPEN: usize = 1024;
 
 /// The open tickets, by hash, with the time each ends.
 #[derive(Default)]
-pub struct BrowserTickets(Mutex<HashSet<([u8; 32], DateTime<Utc>)>>);
+pub struct BrowserTickets(Mutex<HashSet<(TicketHash, DateTime<Utc>)>>);
 
-fn hash(ticket: &str) -> [u8; 32] {
-    Sha256::digest(ticket.as_bytes()).into()
+/// The SHA-256 hash of a ticket: the only form in which the hub keeps one. No `Debug`.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub(in crate::fleet::access) struct TicketHash(pub [u8; 32]);
+
+impl TicketHash {
+    pub(super) fn of(ticket: &str) -> Self {
+        Self(Sha256::digest(ticket.as_bytes()).into())
+    }
 }
 
 impl BrowserTickets {
@@ -37,13 +45,13 @@ impl BrowserTickets {
             return None;
         }
         let ends = now + TICKET_LIFE;
-        book.insert((hash(ticket), ends));
+        book.insert((TicketHash::of(ticket), ends));
         Some(ends)
     }
 
     /// Ends the ticket. `true` only for the first use of a ticket that is open and not expired.
     pub fn use_ticket(&self, ticket: &str, now: DateTime<Utc>) -> bool {
-        let wanted = hash(ticket);
+        let wanted = TicketHash::of(ticket);
         let mut book = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         let found = book.iter().find(|(kept, _)| *kept == wanted).copied();
         found.is_some_and(|entry| {

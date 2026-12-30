@@ -79,7 +79,7 @@ impl Gate {
             return Ok(false);
         };
         let now = self.clock.now();
-        let identity = identity::resolve(&self.db, token, Transport::Bearer, now).await?;
+        let identity = identity::resolve(&self.db, token, Transport::Bearer, now.into()).await?;
         Ok(identity.is_some_and(|identity| covers(identity.scope(), self.scope)))
     }
 }

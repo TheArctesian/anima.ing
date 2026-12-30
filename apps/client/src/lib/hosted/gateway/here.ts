@@ -1,11 +1,13 @@
 import { capabilities } from '$lib/platform/platform';
 import { GATEWAY_ENTER_PATH, gatewayInFront, gatewaySignOut, mayEnterGatewayNow } from '$lib/hub/hub';
 import { markHosted } from '../mark';
+import { createAttendance, hearActs } from './attendance';
 
 const ENTERED_KEY = 'anima.gatewayEntered';
 const LEFT_KEY = 'anima.gatewayLeft';
 
 let asked: Promise<boolean> | undefined;
+const person = createAttendance();
 
 function session(): Storage | null {
   try {
@@ -36,9 +38,29 @@ export function leftGateway(): boolean {
   return session()?.getItem(LEFT_KEY) === '1';
 }
 
-/** Whether the browser may go to the entry by itself: not after a sign-out, and not right after an entry (no loop). */
+/** What each request of a browser's page says of the person at it (SF-239). */
+export const personHere = (): boolean => person.attended();
+
+/** Hears the person at this page; behind the gateway, `tell` sends a request when the page itself sends none. */
+export function watchPerson(tell: () => void): () => void {
+  return hearActs(window, (event) => {
+    person.saw(event, () => void behindGateway().then((behind) => {
+      if (behind) tell();
+    }));
+  });
+}
+
+/** Whether no person used this page for a while: its session ended for that, or is about to. */
+export function unusedPage(now: number = Date.now()): boolean {
+  return person.unused(now);
+}
+
+/**
+ * Whether the browser may go to the entry by itself: not after a sign-out, not right after an entry (no loop), and not
+ * when no person uses the page, since the account site may still know the browser and would sign it in again (SF-239).
+ */
 export function mayEnterByItself(now: number = Date.now()): boolean {
-  if (leftGateway()) return false;
+  if (leftGateway() || unusedPage(now)) return false;
   const last = Number(session()?.getItem(ENTERED_KEY) ?? Number.NaN);
   return mayEnterGatewayNow(Number.isFinite(last) ? last : null, now);
 }

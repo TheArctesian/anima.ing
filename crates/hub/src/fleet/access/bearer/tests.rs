@@ -76,12 +76,12 @@ async fn r_092_a_daemon_secret_is_no_identity_and_never_looked_up() {
     let db = failing_pool();
     let now = Utc.with_ymd_and_hms(2030, 5, 5, 12, 0, 0).unwrap();
     // The control: a token that is looked up fails on this pool.
-    let looked_up = resolve(&db, &plain_token(), Transport::Bearer, now).await;
+    let looked_up = resolve(&db, &plain_token(), Transport::Bearer, now.into()).await;
     assert!(matches!(looked_up, Err(Error::Unreachable(_))));
 
     for secret in [daemon_token(), enrolment_code()] {
         for transport in [Transport::Bearer, Transport::Cookie] {
-            let resolved = resolve(&db, &secret, transport, now).await;
+            let resolved = resolve(&db, &secret, transport, now.into()).await;
             assert!(matches!(resolved, Ok(None)), "{transport:?}");
         }
         let header = identify(&db, &bearer_headers(&secret), None, now).await;

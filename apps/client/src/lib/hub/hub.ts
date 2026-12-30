@@ -67,6 +67,8 @@ export interface HubOptions {
   readonly token: TokenProvider;
   /** The socket reconnects by itself, so a reader that checks the address each time (F-10) goes here; `token` when absent. */
   readonly socketToken?: TokenProvider;
+  /** Whether a person uses the page now: a page of a browser says it with each request (HMD-062). */
+  readonly attended?: () => boolean;
   readonly fetch?: typeof fetch;
   readonly WebSocket?: typeof WebSocket;
   readonly now?: () => Date;
@@ -91,6 +93,7 @@ export function createHub(options: HubOptions): Hub {
     address,
     fetch: options.fetch ?? globalThis.fetch.bind(globalThis),
     token,
+    attended: options.attended,
     signal: connection.signal,
     timeoutMs,
   };
@@ -128,6 +131,7 @@ export function createRequestHub(options: Omit<HubOptions, 'WebSocket' | 'now' |
     address,
     fetch: options.fetch ?? globalThis.fetch.bind(globalThis),
     token: options.token,
+    attended: options.attended,
     signal: () => undefined,
     timeoutMs: options.timeoutMs ?? HUB_TIMEOUT_MS,
   };

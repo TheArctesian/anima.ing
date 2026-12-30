@@ -54,7 +54,7 @@ pub use keys::Permission;
 pub(crate) use keys::device_threshold;
 pub use layer::{Edge, permitted_networks_layer};
 pub use login::browser_ticket::{BrowserTickets, TICKET_BYTES};
-pub use login::hosted::{BrowserSession, HostedDevice, sign_in_hosted, sign_in_hosted_browser};
+pub use login::hosted::{BrowserSession, HostedBrowser, HostedDevice, sign_in_hosted};
 pub use login::remote_sessions::{RemoteAuthPayload, sign_in_remote};
 pub use origin::{CLIENT_ORIGINS, PublicOrigin};
 pub use password::Password;

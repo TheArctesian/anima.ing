@@ -42,9 +42,10 @@
 # stopWorkstream (WK9) and takeWorkstreamPieceBack (WK10) stay in contracts/proposed/workstreams-k1.graphql.
 # R-985 (operator, 2026-12-29; CON-001; task WK4) adds Workstream.summary, Workstream.summaryAt and
 # WorkstreamPiece.dropProposed. There is no new query and no new mutation: the tools of a lead use K10 Section 6.5 E.
+# SF-236 (HMD-062, CON-001) adds endHostedBrowserSession. The rule of use of HostedBrowserSignIn.expiresAt is SF-239.
 # Conventions: contracts/conventions.md.
 # A token of the kind command_line (R-383) may do what a login token may do, except issueCommandLineToken.
-# Every operation needs a valid token, except `login`, `signInBrowser`, `hostedDeviceInvite`, `hostedLinkAddress`, `claimDeviceToken`, `hostedBrowserTicket`, `hostedBrowserSignIn` and `claimComputerEnrolment` (API-003, D-4, R-111, R-129, HMD-061, HM-T33).
+# Every operation needs a valid token, except `login`, `signInBrowser`, `hostedDeviceInvite`, `hostedLinkAddress`, `claimDeviceToken`, `hostedBrowserTicket`, `hostedBrowserSignIn`, `endHostedBrowserSession` and `claimComputerEnrolment` (API-003, D-4, R-111, R-129, HMD-061, HM-T33).
 
 scalar DateTime # RFC 3339, UTC
 scalar IpAddr # "10.10.0.12" or an IPv6 address
@@ -4643,7 +4644,7 @@ type HostedBrowserTicket {
 
 """What hostedBrowserSignIn answers (hosted-mode.md HMD-061, HMD-062). The token is only in the Set-Cookie of the answer, never in its body."""
 type HostedBrowserSignIn {
-  "When the session ends at the latest: 12 hours after the sign-in. It ends sooner after 30 minutes with no request; an open socket counts as a request."
+  "When the session ends at the latest: 12 hours after the sign-in. It ends sooner after 30 minutes with no use. A request with the header Anima-Attended: no, and an open socket, are no use (conventions.md; SF-239)."
   expiresAt: DateTime!
 }
 
@@ -8035,8 +8036,10 @@ type Mutation {
   claimDeviceToken(claim: String!): AuthPayload!
   "A one-time ticket for a browser of the account, for the Anima.ing cloud only: cloudKey is the key of ANIMA_HOSTED_CLOUD_KEY_FILE. Needs no token. FORBIDDEN on a hub that is not hosted, UNAUTHENTICATED for a wrong key, UNAVAILABLE when too many tickets are open. Writes nothing to a log or an entry (LOG-007; HMD-061)."
   hostedBrowserTicket(cloudKey: String!): HostedBrowserTicket!
-  "The browser session of this hub in trade for ticket: the answer sets the __Host-anima cookie (Secure, HttpOnly, SameSite=Strict, Path=/, Max-Age 12 hours). The gateway of the pool sends it for the browser, with Origin of the public origin of the hub, and passes the Set-Cookie on; the ticket is never in an address. The ticket works once. Needs no token. FORBIDDEN on a hub that is not hosted and for a request that does not come from the public origin; UNAUTHENTICATED for a ticket that is used, expired or wrong. Writes an audit entry and an event (HMD-061, HMD-062)."
+  "The browser session of this hub in trade for ticket: the answer sets the __Host-anima cookie (Secure, HttpOnly, SameSite=Strict, Path=/, Max-Age 12 hours). The gateway of the pool sends it for the browser, with Origin of the public origin of the hub, and passes the Set-Cookie on; the ticket is never in an address. The ticket works once. The browser session of the __Host-anima cookie that the request carries ends, since the new cookie replaces it (SEC-002). Needs no token. FORBIDDEN on a hub that is not hosted and for a request that does not come from the public origin; UNAUTHENTICATED for a ticket that is used, expired or wrong. Writes an audit entry and an event (HMD-061, HMD-062)."
   hostedBrowserSignIn(ticket: String!): HostedBrowserSignIn!
+  "Ends the browser session that hostedBrowserSignIn gave for ticket. The gateway of the pool sends it when its own session ends, with Origin of the public origin of the hub. The spent ticket can do only this. True when the session was there; false when it had ended, and for a ticket that gave no session. Needs no token. FORBIDDEN on a hub that is not hosted and for a request that does not come from the public origin. Writes an audit entry without the ticket (LOG-007). The response is no-store (HMD-062, SF-236)."
+  endHostedBrowserSession(ticket: String!): Boolean!
 
   # A computer with no application (hosted-mode.md HM-T33, R-240 c)
   "An invite and a one-time claim for the computer named name (1 to 64 visible characters), which has no application. A device already on the link gets a claim and no invite. A new claim for a name ends the open claim of that name. The claim works once, until its invite expires. The response is no-store. Writes an audit entry without the invite or the claim (LOG-007). Login or browser token only (D-23)."

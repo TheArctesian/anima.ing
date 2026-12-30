@@ -17,7 +17,7 @@ use super::{
     actor::{self, Declaration, MadeFor, Signals},
     browser::{self, SameOrigin},
     store,
-    tokens::{self, Scope, TokenKind, Transport},
+    tokens::{self, Scope, Seen, TokenKind, Transport},
 };
 use crate::{
     fleet::events::{ActorKind, ToolCall},
@@ -271,10 +271,10 @@ pub async fn identify(
         from.and_then(|from| browser::cookie_token(headers, from))
             .map(|token| (token, Transport::Cookie))
     };
-    let identity = match presented {
-        Some((token, transport)) => resolve(db, token, transport, now).await?,
-        None => None,
+    let Some((token, transport)) = presented else {
+        return Ok(None);
     };
+    let identity = resolve(db, token, transport, Seen::of_headers(headers, now)).await?;
     let declaration = Declaration::of_headers(headers);
     let call = ToolCall::of_headers(headers);
     Ok(identity.map(|identity| {
@@ -303,7 +303,7 @@ pub async fn identify_connection(
         .get("authorization")
         .and_then(serde_json::Value::as_str);
     let identity = match authorization.and_then(bearer_token) {
-        Some(token) => resolve(db, token, Transport::Bearer, now).await?,
+        Some(token) => resolve(db, token, Transport::Bearer, now.into()).await?,
         None => None,
     };
     let declaration = Declaration::of_payload(payload);
@@ -327,12 +327,13 @@ pub(super) fn bearer_token(authorization: &str) -> Option<&str> {
 }
 
 /// The identity a presented token stands for at `now`, when its kind may come from
-/// `transport` (A-3), writing `last_used_at` at most once a minute.
+/// `transport` (A-3), writing `last_used_at` at most once a minute, and not for what a page
+/// asks by itself with a token that ends without use (HMD-062).
 pub(super) async fn resolve(
     db: &PgPool,
     presented: &str,
     transport: Transport,
-    now: DateTime<Utc>,
+    seen @ Seen { at: now, .. }: Seen,
 ) -> Result<Option<Identity>, Error> {
     let Some((hash, spelling)) = tokens::read_presented(presented) else {
         return Ok(None);
@@ -355,7 +356,7 @@ pub(super) async fn resolve(
     {
         return Ok(None);
     }
-    if tokens::touch_due(row.last_used_at, now) {
+    if seen.is_use(row.idle_seconds) && tokens::touch_due(row.last_used_at, now) {
         store::touch_token(db, row.id, now).await?;
     }
     let made_for = MadeFor::from_stored(row.made_for.as_deref());
@@ -370,7 +371,6 @@ pub(super) async fn resolve(
     let grant = Grant {
         token: row.id,
         kind,
-
         linked_command_line: kind == TokenKind::CommandLine && row.has_parent,
         scope,
         expires_at: row.expires_at,
@@ -398,7 +398,7 @@ pub async fn operator_for_token(
     token: &str,
     now: DateTime<Utc>,
 ) -> Result<Operator, Error> {
-    let identity = resolve(db, token, Transport::Bearer, now)
+    let identity = resolve(db, token, Transport::Bearer, now.into())
         .await?
         .filter(|identity| matches!(identity.kind(), TokenKind::Login | TokenKind::CommandLine))
         .ok_or(Error::Unauthenticated)?;

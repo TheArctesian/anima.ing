@@ -5,10 +5,11 @@ import Page from './+page.svelte';
 
 // The sign-in page of a hosted hub in a browser (HMD-059, HMD-063): no form and no password.
 
-const mocks = vi.hoisted(() => ({ left: false, mayEnter: true, enterGateway: vi.fn() }));
+const mocks = vi.hoisted(() => ({ left: false, unused: false, mayEnter: true, enterGateway: vi.fn() }));
 
 vi.mock('$lib/hosted/gateway/here', () => ({
   leftGateway: () => mocks.left,
+  unusedPage: () => mocks.unused,
   mayEnterByItself: () => mocks.mayEnter,
   enterGateway: mocks.enterGateway,
 }));
@@ -25,6 +26,7 @@ function shown(): HTMLElement {
 
 beforeEach(() => {
   mocks.left = false;
+  mocks.unused = false;
   mocks.mayEnter = true;
   mocks.enterGateway.mockReset();
 });
@@ -62,4 +64,14 @@ it('HMD-063: when an entry just failed, the page says so in plain words and offe
   expect(mocks.enterGateway).not.toHaveBeenCalled();
   expect(target.querySelector('p')?.textContent).toBe('Your hub could not open a session for this browser.');
   expect(target.querySelector('button')?.textContent).toBe('Try again');
+});
+
+it('SF-239: a page that was signed out because no person used it says so, and waits for the person', () => {
+  mocks.unused = true;
+  mocks.mayEnter = false;
+  const target = shown();
+  expect(mocks.enterGateway).not.toHaveBeenCalled();
+  expect(target.querySelector('h1')?.textContent).toBe('Signed out');
+  expect(target.querySelector('p')?.textContent).toBe('This browser was signed out because the page was not in use.');
+  expect(target.querySelector('button')?.textContent).toBe('Sign in');
 });

@@ -33,6 +33,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-NEW-hostedend | A sign-out and 30 minutes with no person end the browser session of a hosted hub (SF-236, SF-239; HMD-062) | A test hub of the pool whose image has this build, and a gateway of the pool with its half of the change | Open |
 | HT-542 | Drive health on real drives (OS3-R32) | An Anima OS computer with a SATA drive and a USB drive, and an image that holds OS3-R32 | Open |
 | HT-544 | Home and Drives on an installed Anima OS (OS3-R35) | An Anima OS computer with a screen and an image that holds OS3-R35 | Open |
 | HT-543 | "Check this machine" on an installed Anima OS (OS3-R30) | An Anima OS computer with an image that holds OS3-R30, its owner password and a screen; one whose Docker check fails on the device page, if there is one | Open |
@@ -1093,8 +1094,8 @@ for the time when both exist.
 3. Leave the tab with no page that updates (for example a settings page) for 31 minutes. Press a
    link. Expected: the gateway asks the hub for a new session with no question, or the sign-in of
    the account shows; no page of the hub shows with the old session.
-4. Open a terminal session to a device and leave it open for 40 minutes with no key pressed. Press
-   a key. Expected: the session still works.
+4. Changed by SF-239: an open terminal keeps no session open. Do HT-NEW-hostedend in place of this
+   step when the hub and the gateway have that change.
 5. In a second browser profile, open `https://hub.anima.ing/graphql` with no session. Expected: no
    data of a hub.
 
@@ -15424,5 +15425,26 @@ tests use stand-in programs.
    version, and the log of the application has a line "the update left no daemon running, so this computer enrols again".
 5. Revoke the daemon of this Mac from a different computer, then quit and open the application here. Expected: it does not enrol again by itself; the
    panel offers "Repair daemon".
+
+Result: Open.
+
+## HT-NEW-hostedend — A sign-out and 30 minutes with no person end the browser session of a hosted hub (SF-236, SF-239)
+
+Status: Open. Branch `fix/hosted-session-end`. Use a test hub, not the hub of a customer.
+
+What is built: the gateway tells the hub to end its session at a sign-out and at a new entry. Only a key, a click, a touch, a scroll or a pointer
+that moves keeps a session from its end after 30 minutes.
+
+What the gates do not cover: a real browser with a real gateway, the real account site, and a real wait of 30 minutes.
+
+1. Sign in to the hub in a browser. Copy the value of the cookie `__Host-anima` in the tools of the browser. Press "Sign out". On the server of the
+   hub, send `{ me { username } }` to the hub with that cookie and with the `Origin` of the hub. Expected: `UNAUTHENTICATED`.
+2. Sign in again. Open the list of devices and a terminal in a second tab. Do not touch the computer for 32 minutes, and keep its screen on.
+   Expected: both tabs show "Signed out", with "This browser was signed out because the page was not in use." No tab signs itself in again.
+3. Press "Sign in". Expected: the sign-in of the account, or, when the account site is still signed in, the hub with no question. Write which of the
+   two you saw.
+4. Work only in a terminal for 35 minutes: press a key at least one time in 5 minutes, and open no other page. Expected: you stay signed in.
+5. Read a long page for 35 minutes and only scroll it. Expected: you stay signed in.
+6. Do step 4 on a phone in its browser, with the keyboard of the screen. Expected: you stay signed in.
 
 Result: Open.

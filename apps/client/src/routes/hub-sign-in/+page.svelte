@@ -1,10 +1,12 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { enterGateway, leftGateway, mayEnterByItself } from '$lib/hosted/gateway/here';
+  import { enterGateway, leftGateway, mayEnterByItself, unusedPage } from '$lib/hosted/gateway/here';
   import { press } from '$lib/motion/roles/press';
 
   // A hosted hub has no password that a person knows (HMD-038), so this sign-in page has no form (HMD-059, HMD-063).
   const left = leftGateway();
+  // An open page that no person used waits for the person too (SF-239).
+  const unused = !left && unusedPage();
   let going = $state(false);
 
   function enter(): void {
@@ -24,6 +26,9 @@
     {#if left}
       <h1>Signed out</h1>
       <p>This browser is signed out of your hub.</p>
+    {:else if unused && !going}
+      <h1>Signed out</h1>
+      <p>This browser was signed out because the page was not in use.</p>
     {:else if going}
       <h1>Signing in</h1>
       <p>Your hub is opening.</p>
@@ -31,7 +36,7 @@
       <h1>Sign in again</h1>
       <p>Your hub could not open a session for this browser.</p>
     {/if}
-    <button type="button" tabindex="0" disabled={going} onclick={enter} {@attach press()}>{left ? 'Sign in' : 'Try again'}</button>
+    <button type="button" tabindex="0" disabled={going} onclick={enter} {@attach press()}>{left || unused ? 'Sign in' : 'Try again'}</button>
   </div>
 </main>
 

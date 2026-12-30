@@ -19,19 +19,19 @@ use super::{
 };
 use crate::hub::start;
 
-const OWN_HOST: &str = "h0123456789abcdefghij.hub.anima.ing";
-const OWN: &str = "https://h0123456789abcdefghij.hub.anima.ing";
+pub(super) const OWN_HOST: &str = "h0123456789abcdefghij.hub.anima.ing";
+pub(super) const OWN: &str = "https://h0123456789abcdefghij.hub.anima.ing";
 /// The hub of a different account.
-const SIBLING: &str = "https://h9876543210zyxwvutsrq.hub.anima.ing";
+pub(super) const SIBLING: &str = "https://h9876543210zyxwvutsrq.hub.anima.ing";
 /// The one address of every hub before the move (AC-D45 of anima-cloud).
 const SHARED: &str = "https://hub.anima.ing";
 const ME: &str = "{ me { username } }";
 
 /// A clock that a test moves on.
-struct Moving(Mutex<DateTime<Utc>>);
+pub(super) struct Moving(pub(super) Mutex<DateTime<Utc>>);
 
 impl Moving {
-    fn pass(&self, time: TimeDelta) {
+    pub(super) fn pass(&self, time: TimeDelta) {
         *self.0.lock().unwrap_or_else(PoisonError::into_inner) += time;
     }
 }
@@ -43,10 +43,14 @@ impl Clock for Moving {
 }
 
 /// What a test keeps while it runs: the fake link and the folder of the cloud key.
-type Kept = (FakeLink, tempfile::TempDir);
+pub(super) type Kept = (FakeLink, tempfile::TempDir);
 
 /// A hosted hub with the public origin `origin`, or with none, as the pool gives it.
-async fn hub_at(pool: &PgPool, origin: Option<&str>, clock: Arc<dyn Clock>) -> (Router, Kept) {
+pub(super) async fn hub_at(
+    pool: &PgPool,
+    origin: Option<&str>,
+    clock: Arc<dyn Clock>,
+) -> (Router, Kept) {
     let (link, folder) = (
         FakeLink::start(|_| ok(&json!([]))),
         tempfile::tempdir().unwrap(),
@@ -61,12 +65,12 @@ async fn hub_at(pool: &PgPool, origin: Option<&str>, clock: Arc<dyn Clock>) -> (
     )
 }
 
-fn fixed() -> Arc<dyn Clock> {
+pub(super) fn fixed() -> Arc<dyn Clock> {
     Arc::new(FixedClock(start()))
 }
 
 /// The `Cookie` header of a browser that the gateway signed in at `origin` with `host`.
-async fn signed_in(hub: &Router, origin: &str, host: &str) -> Option<String> {
+pub(super) async fn signed_in(hub: &Router, origin: &str, host: &str) -> Option<String> {
     let ticket = ticket(hub).await;
     let from = [("origin", origin), ("host", host)];
     let (headers, _) = post(hub, &from, SIGN_IN_CALL, json!({ "t": ticket })).await;
@@ -74,7 +78,7 @@ async fn signed_in(hub: &Router, origin: &str, host: &str) -> Option<String> {
 }
 
 /// `{ me }` with the cookie, from the hub's own origin and name.
-async fn me(hub: &Router, cookie: &str) -> Value {
+pub(super) async fn me(hub: &Router, cookie: &str) -> Value {
     let from = [("origin", OWN), ("host", OWN_HOST), ("cookie", cookie)];
     post(hub, &from, ME, json!({})).await.1
 }

@@ -202,10 +202,15 @@ async fn a_3_on_a_socket_the_payload_bearer_wins_and_must_not_be_a_browser_token
 
 /// Only the WebSocket route at the public origin, re-checking every 100 ms.
 pub(crate) async fn serve_watched(pool: &PgPool, clock: Arc<dyn Clock>) -> Served {
+    serve_at(pool, clock, PUBLIC).await
+}
+
+/// The route of [`serve_watched`] of a hub whose public origin is `origin`.
+pub(crate) async fn serve_at(pool: &PgPool, clock: Arc<dyn Clock>, origin: &str) -> Served {
     let schema = build_schema(crate::hub::dependencies(pool, clock.clone(), Bus::new(16)));
     let access = access::SocketAccess::new(pool.clone(), clock, None)
         .with_timings(Duration::from_millis(100), DEADLINE);
-    let origin = PublicOrigin::new(PUBLIC.to_owned());
+    let origin = PublicOrigin::new(origin.to_owned());
     let route = get(move |headers: HeaderMap, upgrade: WebSocketUpgrade| {
         let access = access.clone().with_upgrade(&headers, &origin);
         let schema = schema.clone();

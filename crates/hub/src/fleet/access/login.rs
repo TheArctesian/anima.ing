@@ -11,7 +11,6 @@ mod sign_out;
 use chrono::{DateTime, TimeDelta, Utc};
 use sqlx::PgPool;
 use tokio::sync::Semaphore;
-use uuid::Uuid;
 
 use super::{
     ClientAddr, Error, Identity, Operator,
@@ -24,7 +23,7 @@ use super::{
     totp::{self, SecondFactor},
 };
 pub(super) use sign_out::logout;
-use sign_out::retire;
+use sign_out::{Replaced, retire};
 
 use crate::fleet::{
     credentials::Vault,
@@ -90,28 +89,13 @@ impl Issue {
     /// `signInBrowser`: a browser token for 7 days, with no refresh (D-3). It replaces the
     /// browser token of `cookie`, the identity the request's `__Host-anima` cookie gave, since
     /// the new cookie overwrites that one in the browser and nothing else holds it.
-    ///
-    /// Only a `browser` identity is replaced, whichever operator it names: a request carries
-    /// one only when its cookie came from the public origin with no `Authorization` header
-    /// (A-3, A-4), so the browser that sent it held the token and could have deleted it with
-    /// `logout` instead. A bearer identity is never replaced.
     pub(super) fn browser(cookie: Option<&Identity>) -> Self {
-        let replaces = cookie
-            .filter(|identity| identity.kind() == TokenKind::Browser)
-            .and_then(|identity| Some((identity.token(), identity.operator()?.clone())))
-            .map(|(token, operator)| Replaced { token, operator });
         Self {
             kind: TokenKind::Browser,
             lifetime: BROWSER_LIFETIME,
-            replaces,
+            replaces: Replaced::of(cookie),
         }
     }
-}
-
-/// A browser token that a successful sign-in deletes, and its operator.
-struct Replaced {
-    token: Uuid,
-    operator: Operator,
 }
 
 /// A successful sign-in: the new token, shown once, and the account.

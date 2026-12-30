@@ -7,6 +7,7 @@ pub(crate) mod control;
 mod devices;
 mod hosted;
 mod hosted_browser;
+mod hosted_end;
 mod hosted_origin;
 mod hub_device;
 mod invites;

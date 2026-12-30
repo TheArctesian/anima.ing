@@ -303,8 +303,8 @@ that owns the area.
 | SF-177 | On macOS the access lists of the folders of the copy and of the socket are not read. Low | The daemon on a computer of a person (task HM-T23) | Open |
 | SF-176 | On Linux the token and the key cache are plain files that each program of the user and each backup of the home folder can read. Low | The daemon on a computer of a person (task HM-T23) | Open |
 | SF-238 | A hosted hub that the pool gave no public origin took browsers at the old shared address. Medium | The browser session of a hosted hub (task HM-T32) | Open (built) |
-| SF-239 | An open page keeps the browser session from its end after 30 minutes with no request. Medium | The browser session of a hosted hub (task HM-T32) | Open |
-| SF-236 | A browser session of a hosted hub cannot be ended from outside the browser, and each entry leaves the token of before usable. Medium | The browser session of a hosted hub (task HM-T32) | Open |
+| SF-239 | An open page keeps the browser session from its end after 30 minutes with no request. Medium | The browser session of a hosted hub (task HM-T32) | Open (built) |
+| SF-236 | A browser session of a hosted hub cannot be ended from outside the browser, and each entry leaves the token of before usable. Medium | The browser session of a hosted hub (task HM-T32) | Open (built) |
 | SF-237 | A browser session can make an API key that lasts longer than the session. Low | The browser session of a hosted hub (task HM-T32) | Open |
 | SF-241 | A remote session that a browser opened stays open after the browser session of the hub ends. Low | The browser session of a hosted hub (task HM-T32) | Open |
 | SF-240 | Behind the gateway each browser has the loopback address of the container. Low | The browser session of a hosted hub (task HM-T32) | Open |
@@ -3977,9 +3977,18 @@ Effect, and who can cause it: a person who finds an open page on a computer that
 
 Mitigation now: the 12 hours; "Sign out"; the end of the session of the gateway at the account page.
 
-The fix (not built; it needs the reading of HMD-062 by the operator): count only requests and messages that the client sends as use, not the check of the hub. The web client then sends a sign of use only after an act of the person (a key, a click, a visible page), and the terminal and the desktop count their own input. The gateway must do the same for its session.
+The fix (built on the branch `fix/hosted-session-end`; the operator did not yet confirm the reading of HMD-062 in it): only an act of a person is use. A page that is open, or a terminal or a remote desktop that a person only looks at, is no use.
 
-State: Open. Found in the review HM-T32 on 2026-11-21.
+- The web client in a browser hears a key, a click, a touch, a scroll and a pointer that moves (`apps/client/src/lib/hosted/gateway/attendance.ts`; one function decides what is an act). Each request carries the header `Anima-Attended`: `yes` for one minute after an act, and `no` after that. When a person works where the page sends no request, as in a terminal, the page sends one request in a minute.
+- The hub answers a request that says `no`, but does not write it as a use of a token with an idle rule. The check of an open socket and a new socket are no use of such a token. The hub closes the socket when the token had no use for 30 minutes. A login token, an API key and the browser token of a hub that is not hosted do not change.
+- The gateway reads the same header for its own session, and counts a page that a person opens.
+- The web client does not go to the entry of the gateway by itself when no person used the page for 5 minutes. Without this rule, the account site, which can still know the browser, signs the open page in again. The page then says "Signed out" and has the button "Sign in".
+
+A client of before sends no header, and all that it does is use, as before. Thus the finding is closed for a hub only when the image of the hub (with its web client) and the gateway are both new. The tests with `sf_239` and `hmd_062` in their names failed before the fix (`crates/hub/tests/it/link/hosted_end.rs`, `apps/client/src/lib/hosted/gateway/`).
+
+What stays: a person at the computer can press "Sign in". If the session of the account site is still open in that browser, the account site does not ask for the password. That session is a matter of the account site. The remote session that a page opened is SF-241; the gateway ends its connection within 60 seconds after its own session ends.
+
+State: Open (built). Found in the review HM-T32 on 2026-11-21. The check with a real gateway is HT-NEW-hostedend.
 
 ### SF-236: A browser session of a hosted hub cannot be ended from outside the browser, and each entry leaves the token of before usable. Medium
 
@@ -3993,9 +4002,19 @@ Effect, and who can cause it: a person who has a copy of the cookie (a backup of
 
 Mitigation now: the gateway passes a request to a hub only with an open session of its own; the token is `HttpOnly`.
 
-The fix (not built; a change of contract K1 and of the gateway): a call of the cloud, `endHostedBrowserSessions(cloudKey)`, that deletes each browser token of the hub, called by the gateway at each sign-out and at each end from the account page; and, for each entry, the gateway sends the cookie of the hub that the browser has, so that `hostedBrowserSignIn` deletes its token as `signInBrowser` does.
+The fix that this entry proposed first: a call of the cloud, `endHostedBrowserSessions(cloudKey)`, that deletes each browser token of the hub. It was not built, for two reasons: the gateway does not hold the cloud key, and the call would sign out each other browser of the account too.
 
-State: Open. Found in the review HM-T32 on 2026-11-21.
+The fix (built on the branch `fix/hosted-session-end`; a change of contract K1 and of the gateway):
+
+- The new mutation `endHostedBrowserSession(ticket)` ends the one browser token that the hub gave for that ticket. The hub keeps the SHA-256 of the spent ticket with the token (migration 0046), never the ticket. The ticket opens nothing after its one trade; it can only end that session. The hub takes the call only from its own public origin.
+- The gateway keeps the spent ticket in memory with its own session. It sends the call when a person signs out, when a new entry takes the place of an entry of before, and when it ends the oldest session of an account to make room.
+- The trade carries the hub cookie that the browser has, and `hostedBrowserSignIn` ends that session, as `signInBrowser` does (SEC-002).
+
+Each order of release works. A hub of before refuses the new call and does not look at the cookie; the gateway writes that in its log and ends its own session as before. A gateway of before never sends the call, and the hub then does what it did. The tests are `crates/hub/tests/it/link/hosted_end.rs`; they failed before the fix.
+
+What stays: the account page cannot end a session of the gateway yet (the gateway has no such call; HMD-062 asks for it). When it can, that end must send the same call. A session of the gateway that ends by its own limits, or by a restart of the gateway, sends no call. The token of the hub then ends by its 30 minutes with no use, or by its 12 hours. The gateway passes no request for it in that time.
+
+State: Open (built). Found in the review HM-T32 on 2026-11-21. The check with a real gateway is HT-NEW-hostedend.
 
 ### SF-237: A browser session can make an API key that lasts longer than the session. Low
 
@@ -4047,7 +4066,7 @@ State: Open. Found in the review HM-T32 on 2026-11-21.
 
 ### What gates the opening to other people (HMD-067)
 
-On the side of this repository, no entry of this review is of the class "must correct" on its own. Before a person other than the operator uses `hub.anima.ing`: SF-238 must be merged and in the image of the hub; the operator decides SF-239 (it is the reading of "30 minutes with no request" in HMD-062) and SF-236 (HMD-062 asks that the account page ends a session; today the hub token outlives that end). The findings of the gateway, which are recorded in the private repository, gate the opening too.
+On the side of this repository, no entry of this review is of the class "must correct" on its own. Before a person other than the operator uses `hub.anima.ing`: SF-238 must be merged and in the image of the hub; the operator decides SF-239 (it is the reading of "30 minutes with no request" in HMD-062) and SF-236 (HMD-062 asks that the account page ends a session; today the hub token outlives that end). Both are built on the branch `fix/hosted-session-end` and are not released. The findings of the gateway, which are recorded in the private repository, gate the opening too.
 ### SF-251: A command, an entrypoint or a health check could run a shell, a download or a variable, and an exception applied to each service. Low
 
 Requirements: HOST-047, HOST-049, tasks H36 and H39; R-300.

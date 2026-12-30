@@ -19,7 +19,7 @@ use crate::{
     clock::Clock,
     config::{Config, LINK_DEVICES},
     fleet::{
-        access::{self, AuthPayload, BrowserTickets, SameOrigin, TICKET_BYTES},
+        access::{self, AuthPayload, BrowserTickets, Identity, SameOrigin, TICKET_BYTES},
         events::{self, ActorKind, Bus, ClientAddr, NewEvent, Severity, Source},
     },
 };
@@ -55,7 +55,8 @@ pub struct HostedBrowserTicket {
 /// K1 `HostedBrowserSignIn`: the token is only in the cookie of the answer, never in its body.
 #[derive(SimpleObject)]
 pub struct HostedBrowserSignIn {
-    /// When the session ends at the latest; it ends sooner after 30 minutes with no request.
+    /// When the session ends at the latest; it ends sooner after 30 minutes with no
+    /// use: a page that asks by itself and an open socket are no use (K7 `Anima-Attended`).
     expires_at: DateTime<Utc>,
 }
 
@@ -136,7 +137,8 @@ impl HostedMutation {
     /// The session cookie of this hub for the browser that the gateway serves, in trade for
     /// `ticket`. The gateway sends it from the public origin and gives the `Set-Cookie` of the
     /// answer to the browser; the ticket is never in an address and never in the browser. The
-    /// ticket works once. Needs no token (HMD-061, HMD-062).
+    /// ticket works once. A session whose cookie the request carries ends, since the new cookie
+    /// replaces it. Needs no token (HMD-061, HMD-062).
     async fn hosted_browser_sign_in(
         &self,
         ctx: &Context<'_>,
@@ -152,12 +154,33 @@ impl HostedMutation {
         }
         let client = *schema_dependency::<ClientAddr>(ctx)?;
         let (db, bus) = (pool(ctx)?, schema_dependency::<Bus>(ctx)?);
-        let session = access::sign_in_hosted_browser(db, bus, client, now).await?;
+        let browser = access::HostedBrowser {
+            client,
+            at: now,
+            ticket: &ticket,
+            had: ctx.data_opt::<Identity>(),
+        };
+        let session = browser.sign_in(db, bus).await?;
         ctx.insert_http_header("cache-control", "no-store");
         ctx.append_http_header(SET_COOKIE, session.set_cookie);
         Ok(HostedBrowserSignIn {
             expires_at: session.expires_at,
         })
+    }
+
+    /// Ends the session that `hostedBrowserSignIn` gave for `ticket`, for the gateway: it sends
+    /// this from the public origin when its own session ends. The spent ticket can do only this.
+    /// True when the session was there; false when it had ended, or for a ticket that gave none.
+    /// Needs no token (HMD-062).
+    async fn end_hosted_browser_session(&self, ctx: &Context<'_>, ticket: String) -> Result<bool> {
+        cloud_key_file(ctx)?;
+        if ctx.data_opt::<SameOrigin>().is_none() {
+            return Err(access::other_origin());
+        }
+        let now = schema_dependency::<Arc<dyn Clock>>(ctx)?.now();
+        let client = *schema_dependency::<ClientAddr>(ctx)?;
+        ctx.insert_http_header("cache-control", "no-store");
+        access::BrowserSession::end(pool(ctx)?, client, now, &ticket).await
     }
 
     /// The token of the device that sends this, when it joined the link with the invite of

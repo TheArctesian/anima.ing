@@ -6,7 +6,10 @@ use sqlx::{FromRow, PgConnection, PgExecutor};
 use uuid::Uuid;
 
 use crate::{
-    fleet::access::tokens::{Scope, TokenHash, TokenKind},
+    fleet::access::{
+        login::browser_ticket::TicketHash,
+        tokens::{Scope, TokenHash, TokenKind},
+    },
     ids::OperatorId,
 };
 
@@ -116,15 +119,57 @@ pub(in crate::fleet::access) async fn touch_token(
     Ok(())
 }
 
-/// Whether the token is still stored: `logout`, `operator set` and `prune` delete tokens.
-pub(in crate::fleet::access) async fn token_exists(
+/// A token that an open connection still holds.
+#[derive(FromRow)]
+pub(in crate::fleet::access) struct Open {
+    /// Whether it ends after a time with no use (HMD-062).
+    pub idles: bool,
+}
+
+/// The token while it is stored and, with an idle rule, used in that time before `now`:
+/// `logout`, `operator set` and `prune` delete tokens.
+pub(in crate::fleet::access) async fn open_token(
     db: impl PgExecutor<'_>,
     id: Uuid,
-) -> Result<bool, sqlx::Error> {
-    sqlx::query_scalar("select exists (select from access.api_tokens where id = $1)")
+    now: DateTime<Utc>,
+) -> Result<Option<Open>, sqlx::Error> {
+    sqlx::query_as(
+        "select idle_seconds is not null as idles from access.api_tokens where id = $1 and \
+         (idle_seconds is null or last_used_at + idle_seconds * interval '1 second' > $2)",
+    )
+    .bind(id)
+    .bind(now)
+    .fetch_optional(db)
+    .await
+}
+
+/// Keeps the hash of the spent browser ticket that the token was given for (HMD-062).
+pub(in crate::fleet::access) async fn keep_browser_ticket(
+    conn: &mut PgConnection,
+    id: Uuid,
+    ticket: TicketHash,
+) -> Result<(), sqlx::Error> {
+    sqlx::query("update access.api_tokens set browser_ticket_hash = $2 where id = $1")
         .bind(id)
-        .fetch_one(db)
-        .await
+        .bind(&ticket.0[..])
+        .execute(conn)
+        .await?;
+    Ok(())
+}
+
+/// Deletes the token that was given for the ticket, and returns its operator; `None` when there
+/// is no such token any more.
+pub(in crate::fleet::access) async fn delete_token_of_ticket(
+    conn: &mut PgConnection,
+    ticket: TicketHash,
+) -> Result<Option<(OperatorId, String)>, sqlx::Error> {
+    sqlx::query_as(
+        "delete from access.api_tokens t using access.operators o \
+         where t.browser_ticket_hash = $1 and o.id = t.operator_id returning o.id, o.username",
+    )
+    .bind(&ticket.0[..])
+    .fetch_optional(conn)
+    .await
 }
 
 /// Deletes the token. Returns false if it was already gone.

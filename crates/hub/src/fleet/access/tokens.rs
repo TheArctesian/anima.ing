@@ -3,10 +3,14 @@
 //!
 //! Pure: the random bytes and the time are parameters.
 
+mod seen;
+
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use chrono::{DateTime, TimeDelta, Utc};
 use sha2::{Digest as _, Sha256};
 use zeroize::Zeroizing;
+
+pub(super) use seen::Seen;
 
 /// Random bytes in a token.
 pub(super) const TOKEN_BYTES: usize = 32;
@@ -31,7 +35,7 @@ pub(super) const LOGIN_LIFETIME: TimeDelta = TimeDelta::days(30);
 pub(super) const BROWSER_LIFETIME: TimeDelta = TimeDelta::days(7);
 
 /// The browser session of a hosted hub ends at the latest this long after the sign-in, and
-/// after this long with no request (HMD-062). An open socket counts as a request.
+/// after this long with no use (HMD-062, [`Seen`]).
 pub(super) const HOSTED_BROWSER_LIFETIME: TimeDelta = TimeDelta::hours(12);
 pub(super) const HOSTED_BROWSER_IDLE: TimeDelta = TimeDelta::minutes(30);
 

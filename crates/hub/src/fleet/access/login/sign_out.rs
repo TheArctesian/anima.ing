@@ -3,13 +3,14 @@
 
 use chrono::{DateTime, Utc};
 use sqlx::{PgConnection, PgPool};
+use uuid::Uuid;
 
 use super::{
-    Replaced, audit_entry,
+    audit_entry,
     command_line::{Change, end_linked},
 };
 use crate::fleet::{
-    access::{ClientAddr, Error, Identity, store},
+    access::{ClientAddr, Error, Identity, Operator, TokenKind, store},
     events::{self, AuditAction},
 };
 
@@ -36,6 +37,28 @@ pub(in crate::fleet::access) async fn logout(
     events::audit(&mut tx, now, entry).await?;
     tx.commit().await?;
     Ok(())
+}
+
+/// A browser token that a successful sign-in deletes, and its operator.
+pub(super) struct Replaced {
+    pub token: Uuid,
+    pub operator: Operator,
+}
+
+impl Replaced {
+    /// The browser token of `cookie`, the identity that the request's `__Host-anima` cookie gave.
+    ///
+    /// Only a `browser` identity is replaced, whichever operator it names: a request carries
+    /// one only when its cookie came from the public origin with no `Authorization` header
+    /// (A-3, A-4), so the browser that sent it held the token and could have deleted it with
+    /// `logout` instead. A bearer identity is never replaced.
+    pub(super) fn of(cookie: Option<&Identity>) -> Option<Self> {
+        let identity = cookie.filter(|identity| identity.kind() == TokenKind::Browser)?;
+        Some(Self {
+            token: identity.token(),
+            operator: identity.operator()?.clone(),
+        })
+    }
 }
 
 /// Deletes the replaced browser token and audits it as a sign-out of its operator, as

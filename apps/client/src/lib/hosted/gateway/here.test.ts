@@ -98,3 +98,29 @@ it('HMD-063: the entry is a new page at the entry of the gateway, and the next o
   expect(here.mayEnterByItself(20_000)).toBe(false);
   expect(here.mayEnterByItself(70_000)).toBe(true);
 });
+
+it('SF-239: a page that no person used does not enter by itself, so an open page cannot sign itself in again', async () => {
+  const here = await page();
+  expect(here.unusedPage(Date.now() + 4 * 60_000)).toBe(false);
+  expect(here.mayEnterByItself(Date.now() + 4 * 60_000)).toBe(true);
+  expect(here.unusedPage(Date.now() + 6 * 60_000)).toBe(true);
+  expect(here.mayEnterByItself(Date.now() + 6 * 60_000)).toBe(false);
+});
+
+it.each([[true, 1], [false, 0]])('SF-239: with a gateway in front (%s), a person who acts is told to the hub, and each request says so', async (inFront, times) => {
+  mocks.gateway.inFront = inFront;
+  const listen = vi.spyOn(window, 'addEventListener');
+  const here = await page();
+  const tell = vi.fn();
+  const stop = here.watchPerson(tell);
+  expect(here.personHere()).toBe(false);
+  const heard = listen.mock.calls.find(([type]) => type === 'keydown')?.[1];
+  // The browser marks an event of a person; a test cannot make one, so it hands over the parts that decide.
+  if (typeof heard === 'function') heard.call(window, { type: 'keydown', isTrusted: true } as KeyboardEvent);
+  await here.behindGateway();
+  await Promise.resolve();
+  expect(tell).toHaveBeenCalledTimes(times);
+  expect(here.personHere()).toBe(true);
+  stop();
+  listen.mockRestore();
+});

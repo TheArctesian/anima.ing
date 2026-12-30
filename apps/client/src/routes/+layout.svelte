@@ -6,6 +6,8 @@
   import '../styles/global.css';
   import { tokenFor } from '$lib/access/listener/check';
   import { watchAccessConnection } from '$lib/access/listener/lifecycle.svelte';
+  import { accessApi } from '$lib/access/api';
+  import { personHere, watchPerson } from '$lib/hosted/gateway/here';
   import { guardStart, showsSignedOutPage, startAt } from '$lib/access/navigation';
   import { provideDesktopBuilder } from '$lib/builds/desktop.svelte';
   import { providePublishing, ReleasePublishing } from '$lib/builds/publishing.svelte';
@@ -81,8 +83,11 @@
       token: tokenFor(address, desktop),
       socketToken: tokenFor(address, desktop, { fresh: true }),
       ...(recent === undefined ? {} : { recent }),
+      ...(desktop ? {} : { attended: personHere }),
     });
     provideHub(hub);
+    // Only a person keeps the session of a hosted hub open in a browser (HMD-062).
+    if (!desktop) $effect(() => watchPerson(() => void accessApi(hub).me()));
     $effect(() => signedOut ? undefined : watchExit(hub));
     // On each hub the app installs the daemon of this computer with no question (R-382, HMD-053).
     if (capabilities().thisMachine) $effect(() => signedOut ? undefined : watchEnrollment(hub, showDaemonHere));

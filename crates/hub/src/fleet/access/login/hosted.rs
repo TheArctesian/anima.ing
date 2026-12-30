@@ -5,26 +5,31 @@
 
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use chrono::{DateTime, Utc};
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
+use uuid::Uuid;
 
 use super::{
     super::{
-        ClientAddr, Error, Operator,
+        ClientAddr, Error, Identity, Operator,
         actor::{self, Declaration, Signals},
         browser,
         graphql::AuthPayload,
         hash_password,
         password::Password,
-        store::{self, Account, NewToken},
+        store::{self, NewToken},
         tokens::{
             HOSTED_BROWSER_IDLE, HOSTED_BROWSER_LIFETIME, LOGIN_LIFETIME, Scope, TOKEN_BYTES,
             Token, TokenKind,
         },
     },
-    SignedIn, command_line, random,
+    SignedIn, audit_entry,
+    browser_ticket::TicketHash,
+    command_line, random,
+    sign_out::{Replaced, retire},
 };
-use crate::fleet::events::{
-    self, AuditAction, AuditTarget, Bus, NewAudit, NewEvent, Severity, Source,
+use crate::{
+    fleet::events::{self, AuditAction, AuditTarget, Bus, NewAudit, NewEvent, Severity, Source},
+    ids::OperatorId,
 };
 
 /// The device that signs in: where its request came from, its name on the link, and when.
@@ -50,7 +55,7 @@ pub async fn sign_in_hosted(
         client: device.client,
         at: device.at,
         token: TokenKind::Login,
-        device: Some(device.name),
+        way: Way::Device(device.name),
         change: serde_json::json!({ "device": device.name, "through": "account" }),
         message: format!(
             "The device {} signed in with the Anima.ing account.",
@@ -63,32 +68,42 @@ pub async fn sign_in_hosted(
         .map_err(Error::into_graphql)
 }
 
-/// Gives a browser the session of a hosted hub (HMD-061, HMD-062): a browser token for at most
-/// 12 hours that ends after 30 minutes with no request, with its audit entry and event in one
-/// transaction. The caller has used the one-time ticket that the Anima.ing cloud asked for.
-///
-/// # Errors
-///
-/// `INTERNAL` (K7) when the token cannot be made or kept; the process log gets the fault.
-pub async fn sign_in_hosted_browser(
-    db: &PgPool,
-    bus: &Bus,
-    client: ClientAddr,
-    at: DateTime<Utc>,
-) -> async_graphql::Result<BrowserSession> {
-    let entry = Entry {
-        client,
-        at,
-        token: TokenKind::Browser,
-        device: None,
-        change: serde_json::json!({ "browser": true, "through": "account" }),
-        message: "A browser signed in with the Anima.ing account.".to_owned(),
-    };
-    let signed_in = issue(db, bus, entry).await.map_err(Error::into_graphql)?;
-    Ok(BrowserSession {
-        set_cookie: browser::signed_in_for(&signed_in.token, HOSTED_BROWSER_LIFETIME),
-        expires_at: signed_in.expires_at,
-    })
+/// The browser that the gateway signs in: where its request came from, when, the one-time ticket
+/// that the caller has used, and the session that the browser had, from its cookie.
+pub struct HostedBrowser<'a> {
+    pub client: ClientAddr,
+    pub at: DateTime<Utc>,
+    pub ticket: &'a str,
+    pub had: Option<&'a Identity>,
+}
+
+impl HostedBrowser<'_> {
+    /// Gives the browser the session of a hosted hub (HMD-061, HMD-062): a browser token for at most
+    /// 12 hours that ends after 30 minutes with no use, with its audit entry and event in one
+    /// transaction. The session that the browser had ends in it too: the new cookie overwrites that
+    /// one, and nothing else could end it (SEC-002).
+    ///
+    /// # Errors
+    ///
+    /// `INTERNAL` (K7) when the token cannot be made or kept; the process log gets the fault.
+    pub async fn sign_in(self, db: &PgPool, bus: &Bus) -> async_graphql::Result<BrowserSession> {
+        let entry = Entry {
+            client: self.client,
+            at: self.at,
+            token: TokenKind::Browser,
+            way: Way::Browser {
+                ticket: TicketHash::of(self.ticket),
+                had: Replaced::of(self.had),
+            },
+            change: serde_json::json!({ "browser": true, "through": "account" }),
+            message: "A browser signed in with the Anima.ing account.".to_owned(),
+        };
+        let signed_in = issue(db, bus, entry).await.map_err(Error::into_graphql)?;
+        Ok(BrowserSession {
+            set_cookie: browser::signed_in_for(&signed_in.token, HOSTED_BROWSER_LIFETIME),
+            expires_at: signed_in.expires_at,
+        })
+    }
 }
 
 /// The browser session of a hosted hub, as the answer carries it: the `Set-Cookie` value, which
@@ -98,13 +113,53 @@ pub struct BrowserSession {
     pub expires_at: DateTime<Utc>,
 }
 
-/// One way in by the account: who asks, when, which token it gets, the device on the link for a
-/// device's sign-in, and what the trail says.
+impl BrowserSession {
+    /// Ends the browser session that was given for `ticket`, with its audit entry in one transaction
+    /// (HMD-062, SF-236). `false` when that session is over, or when `ticket` never gave one. The
+    /// ticket is the right to do it: only the gateway that traded it holds it, and it opens nothing.
+    ///
+    /// # Errors
+    ///
+    /// `INTERNAL` (K7) when the token cannot be deleted; the process log gets the fault.
+    pub async fn end(
+        db: &PgPool,
+        client: ClientAddr,
+        at: DateTime<Utc>,
+        ticket: &str,
+    ) -> async_graphql::Result<bool> {
+        let end = async {
+            let mut tx = db.begin().await?;
+            let ended = store::delete_token_of_ticket(&mut tx, TicketHash::of(ticket)).await?;
+            let Some((id, name)) = ended else {
+                return Ok(false);
+            };
+            let operator = operator_of(id, name, TokenKind::Browser);
+            let entry = audit_entry(operator, AuditAction::Logout, client);
+            events::audit(&mut tx, at, entry).await?;
+            tx.commit().await?;
+            Ok(true)
+        };
+        end.await.map_err(Error::into_graphql)
+    }
+}
+
+/// Who comes in by the account.
+enum Way<'a> {
+    /// The device with this name on the link.
+    Device(&'a str),
+    /// A browser of the gateway: the ticket it was let in for, and the session it had.
+    Browser {
+        ticket: TicketHash,
+        had: Option<Replaced>,
+    },
+}
+
+/// One way in by the account: who asks, when, which token it gets, and what the trail says.
 struct Entry<'a> {
     client: ClientAddr,
     at: DateTime<Utc>,
     token: TokenKind,
-    device: Option<&'a str>,
+    way: Way<'a>,
     change: serde_json::Value,
     message: String,
 }
@@ -120,27 +175,49 @@ fn terms(kind: TokenKind) -> (chrono::TimeDelta, Option<chrono::TimeDelta>) {
 }
 
 /// The operator of the hub as a request with a token of `kind` and no declaration acts.
-fn operator_of(account: &Account, kind: TokenKind) -> Operator {
+fn operator_of(id: OperatorId, name: String, kind: TokenKind) -> Operator {
     let signals = Signals {
         token: kind,
         made_for: None,
         declared: Declaration::default(),
     };
     Operator {
-        id: account.id,
-        name: account.username.clone(),
+        id,
+        name,
         actor: actor::actor(signals, None),
     }
 }
 
-/// Gives the token of `entry`. A device's new sign-in replaces its earlier ones and keeps their
-/// command-line token (R-383, SGN-NEW-linked), in the same transaction.
+/// Ends what the new token `(id, expires_at)` replaces. A device's new sign-in replaces its
+/// earlier ones and keeps their command-line token (R-383, SGN-NEW-linked); a browser's replaces
+/// the session it had, and keeps its ticket with the new one (HMD-062).
+async fn replace(
+    tx: &mut PgConnection,
+    way: Way<'_>,
+    new: (Uuid, DateTime<Utc>),
+    change: &command_line::Change<'_>,
+) -> Result<(), Error> {
+    match way {
+        Way::Device(name) => command_line::renew(tx, name, new, change).await,
+        Way::Browser { ticket, had } => {
+            store::keep_browser_ticket(tx, new.0, ticket).await?;
+            if let Some(mut had) = had {
+                // This sign-in deletes the old token, so its sign-out is this request's (LOG-014).
+                had.operator.actor = change.operator.actor.clone();
+                retire(tx, had, change.client, change.at).await?;
+            }
+            Ok(())
+        }
+    }
+}
+
+/// Gives the token of `entry`, and ends what it replaces in the same transaction.
 async fn issue(db: &PgPool, bus: &Bus, entry: Entry<'_>) -> Result<SignedIn, Error> {
     let Entry {
         client,
         at: now,
         token: kind,
-        device,
+        way,
         change,
         message,
     } = entry;
@@ -160,15 +237,13 @@ async fn issue(db: &PgPool, bus: &Bus, entry: Entry<'_>) -> Result<SignedIn, Err
         expires_at,
     };
     let id = store::insert_token_with_idle(&mut tx, &new_token, now, idle).await?;
-    let operator = operator_of(&account, kind);
-    if let Some(device) = device.filter(|_| kind == TokenKind::Login) {
-        let change = command_line::Change {
-            operator: &operator,
-            client,
-            at: now,
-        };
-        command_line::renew(&mut tx, device, (id, expires_at), &change).await?;
-    }
+    let operator = operator_of(account.id, account.username.clone(), kind);
+    let by = command_line::Change {
+        operator: &operator,
+        client,
+        at: now,
+    };
+    replace(&mut tx, way, (id, expires_at), &by).await?;
     let actor = operator.actor.kind();
     let audit = NewAudit {
         target: AuditTarget::Operator(operator.id),

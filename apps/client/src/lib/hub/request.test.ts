@@ -226,3 +226,19 @@ it('H128: only returned answer text has a length, including the negotiated beare
   await expect(read(null, [reply])).resolves.toMatchObject({ ok: true });
   expect(lengths).toEqual([reply.length, reply.length]);
 });
+
+it('SF-239: a page of a browser says with each request whether a person is there; an app says nothing', async () => {
+  const sent: (string | null)[] = [];
+  let there = true;
+  const send: typeof fetch = (_input, init) => {
+    sent.push(new Headers(init?.headers).get('anima-attended'));
+    return graphQLAnswer({ data: { me: { username: 'op' } } })();
+  };
+  const options = { address: NO_HUB_ADDRESS, token: () => Promise.resolve(null), fetch: send };
+  const page = createRequestHub({ ...options, attended: () => there });
+  await page.request(ME, {});
+  there = false;
+  await page.request(ME, {});
+  await createRequestHub(options).request(ME, {});
+  expect(sent).toEqual(['yes', 'no', null]);
+});

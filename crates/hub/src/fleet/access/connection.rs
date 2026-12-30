@@ -7,8 +7,9 @@
 //! or invalid token closes the socket with 4403. After sign-in
 //! the socket closes with 4403 at the token's `expires_at` by the hub clock, and at the next
 //! re-check (every 15 seconds) after the token is deleted by `logout`, `operator set` or
-//! `prune`. Re-checking the stored token, rather than a bus signal, also sees `operator set`,
-//! which runs in another process, and needs no new `events::Signal` (K3).
+//! `prune`, or had no use for its idle time (HMD-062). Re-checking the stored token, rather than
+//! a bus signal, also sees `operator set`, which runs in another process, and needs no new
+//! `events::Signal` (K3).
 //!
 //! Every write is bounded: it gives way to the sign-in deadline or the lease's end, and a write
 //! that takes longer than [`WRITE_TIMEOUT`] closes the socket, so a client that stops reading
@@ -43,7 +44,11 @@ use self::{
     intake::Intake,
     sign_in::{CookieToken, sign_in},
 };
-use super::{ClientAddr, Error, PublicOrigin, store, tokens};
+use super::{
+    ClientAddr, Error, PublicOrigin,
+    store::{self, Open},
+    tokens,
+};
 use crate::clock::Clock;
 
 /// The only WebSocket subprotocol served (API-002).
@@ -314,8 +319,8 @@ async fn deliver<S: Sink<Message> + Unpin>(
     }
 }
 
-/// Resolves when the lease ends: at its expiry by the clock, when its token is gone, or when
-/// the token cannot be checked.
+/// Resolves when the lease ends: at its expiry by the clock, when its token is gone or had no
+/// use for its idle time, or when the token cannot be checked.
 async fn lapse(access: &SocketAccess, lease: Lease) -> Closing {
     loop {
         let Some(wait) = lease.expires_at.map_or(Some(access.recheck), |expiry| {
@@ -330,13 +335,15 @@ async fn lapse(access: &SocketAccess, lease: Lease) -> Closing {
         {
             return Closing::Forbidden;
         }
-        match store::token_exists(&access.db, lease.token).await {
-            // An open socket is use of its token: a session with an idle rule (HMD-062) does
-            // not end under a person who watches a terminal. A failed write changes nothing.
-            Ok(true) => {
-                let _ = store::touch_token(&access.db, lease.token, access.clock.now()).await;
+        let now = access.clock.now();
+        match store::open_token(&access.db, lease.token, now).await {
+            // A page keeps its socket open with no person at it, so a socket is no use of a
+            // token that ends without use (HMD-062). A failed write changes nothing.
+            Ok(Some(Open { idles: true })) => {}
+            Ok(Some(Open { idles: false })) => {
+                let _ = store::touch_token(&access.db, lease.token, now).await;
             }
-            Ok(false) => return Closing::Forbidden,
+            Ok(None) => return Closing::Forbidden,
             Err(error) => {
                 Error::from(error).log();
                 return Closing::Unavailable;

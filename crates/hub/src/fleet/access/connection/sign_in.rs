@@ -10,7 +10,7 @@ use super::{Lease, SocketAccess, Verdict};
 use crate::fleet::access::{
     Declaration, Error, Identity, PublicOrigin, SameOrigin, browser,
     identity::{identify_connection, resolve},
-    tokens::Transport,
+    tokens::{Seen, Transport},
 };
 
 /// The `__Host-anima` value of an upgrade from the public origin, kept until `connection_init`.
@@ -70,7 +70,9 @@ async fn identify_socket(
     let now = access.clock.now();
     match &access.cookie {
         Some(cookie) if payload.get("authorization").is_none() => {
-            let identity = resolve(&access.db, &cookie.0, Transport::Cookie, now).await?;
+            // A page opens its socket again by itself, so that shows no person (HMD-062).
+            let seen = Seen::by_page(now);
+            let identity = resolve(&access.db, &cookie.0, Transport::Cookie, seen).await?;
             let declaration = Declaration::of_payload(payload);
             Ok(identity.map(|identity| identity.declared(declaration)))
         }

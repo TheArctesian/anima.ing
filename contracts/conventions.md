@@ -75,6 +75,17 @@ Status: **frozen for Phase 3** (change only through a programme ruling, CON-001)
     or `HUB`. An API key made for `AGENT` is `AGENT` with or without it. `anima mcp` sends it on every request.
   - CORS (`CLIENT_ORIGINS`) does not allow the header: the clients have no use for it.
 
+(SF-239, HMD-062) **Attendance**: the header `Anima-Attended` on `POST /graphql`.
+  - The web client in a browser sends it with each request: `yes` when a person used the page in the last minute
+    (a key, a click, a touch, a scroll or a pointer that moves), `no` when the page asks by itself. The applications
+    for a computer and a phone send nothing, and CORS (`CLIENT_ORIGINS`) does not allow the header.
+  - The hub reads only the value `no`, and only for a token with an idle rule (the browser session of a hosted hub):
+    that request is answered and is no use of the token. Each other value, and no header, is use, so a client of
+    before works as before. An open socket and each check of its lease are never use of such a token; the hub closes
+    the socket with 4403 when the token had no use for its idle time.
+  - The gateway of the pool reads the same header for its own session.
+  - The header gives no right. A client that always says `yes` keeps its own session at most until `expiresAt`.
+
 (R-120, MCP-026) **Tool call**: the header `Anima-Tool-Call` on `POST /graphql`.
   - `anima mcp` sends it with each request of a destructive tool that runs without a question. The value is
     base64url with no padding of the JSON `{ "tool", "client", "arguments" }`: the name of the tool, the name that the
