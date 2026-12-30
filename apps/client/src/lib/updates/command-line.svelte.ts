@@ -47,8 +47,18 @@ export class CommandLineTool {
     if (result.ok) this.status = result.status;
   }
 
-  load(): Promise<void> {
-    return this.run(() => this.shell.read(), null);
+  async load(): Promise<void> {
+    this.busy = true;
+    this.problem = null;
+    let result = await this.shell.read();
+    if (!result.ok && result.problem !== 'caller') result = await this.shell.read();
+    this.busy = false;
+    this.status = result.ok ? result.status : null;
+    if (!result.ok) {
+      this.problem = result.problem === 'failed'
+        ? 'Could not check the command line tool.'
+        : refusalText(result.problem, result.occupant, null);
+    }
   }
 
   askInstall(): void {
