@@ -10910,6 +10910,20 @@ service, so that no open connection stays.
 
 It does not decide: a limit on wrong passwords, the backup of people, a deployment, or a stable release.
 
+## R-NEW-sharingbackup — The backup of an Anima OS server holds the people of its shares, with their passwords
+
+Operator, 2026-12-30, first-hand in the chat of the session of the server home. The question: "Should backups include people's names and
+folders, but not their passwords?" The session had recommended yes, and had said of the other choice: everyone can sign in again straight
+away, but the backup then holds keys that open the shares, protected only by the encryption of the backup. The operator chose: "Include
+passwords too"
+
+It decides: the encrypted backup of a server (R-987) also holds the people of OS3-R38 of
+[spare-computer-os.md](proposals/spare-computer-os.md), their folders and the stored keys of their passwords. After a restore onto a
+replacement server they sign in with the same passwords.
+
+It does not decide: a copy of these keys outside the encrypted backup, sharing that starts by itself on a network that the operator did not
+choose on that server, a deployment, or a stable release.
+
 ## R-988 — The first part of the server home of Anima OS lands
 
 Operator, 2026-12-30, first-hand in the chat of the session of the server home. The session had built OS3-R31 to OS3-R35 on the branch
