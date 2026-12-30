@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { copy, GIB } from '../../../../src/lib/model-copies/fixtures/copies';
 import { onOperations } from '../../../gallery/steps';
 import { expect, test } from '../../../test-hub';
+import { checkAlertContrast } from '../recovery/alert-contrast';
 
 test.use({ signedIn: true, reducedMotion: 'reduce' });
 
@@ -66,6 +67,15 @@ async function closeCopy(page: Page, phone: boolean) {
   await page.keyboard.press('Enter');
 }
 
+async function checkReason(row: Locator, selected: boolean) {
+  await expect(row).toHaveClass(/\bwash\b/);
+  if (selected) await expect(row).toHaveClass(/\bchosen\b/);
+  else await expect(row).not.toHaveClass(/\bchosen\b/);
+  const reason = row.getByText(issue, { exact: true });
+  await expect(reason).toBeVisible();
+  await checkAlertContrast(reason);
+}
+
 async function capture(target: Locator, name: string) {
   await target.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await expect(target).toBeInViewport({ ratio: 1 });
@@ -117,6 +127,8 @@ for (const [width, theme] of [[390, 'dark'], [1440, 'light']] as const) {
       await expect(detail).not.toContainText('Transferred');
       await expect(detail).toContainText(issue);
       if (!phone) await ring(opener);
+      // On phones the modal covers the selected row until the inspector closes.
+      if (!phone) await checkReason(row, true);
       await capture(detail, 'failed-detail');
       await closeCopy(page, phone);
       await expect(detail).toHaveCount(0);
@@ -124,7 +136,7 @@ for (const [width, theme] of [[390, 'dark'], [1440, 'light']] as const) {
       await expect(opener).toHaveAttribute('aria-expanded', 'false');
       await expect(bar).toHaveCount(0);
       await expect(row.getByText('Failed', { exact: true })).toBeVisible();
-      await expect(row.getByText(issue, { exact: true })).toBeVisible();
+      await checkReason(row, false);
       await expect(other.getByText('Downloaded', { exact: true })).toBeVisible();
       await expect(other).not.toContainText(issue);
       if (!phone) await ring(opener);
