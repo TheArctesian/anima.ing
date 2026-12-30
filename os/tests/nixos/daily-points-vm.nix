@@ -11,6 +11,7 @@ let
   synchronize = import ./synchronize-clock.nix { inherit pkgs; };
   measure = pkgs.writeText "measure-daily-points.py" ''
     import json, mmap, os, pathlib, random, statistics, subprocess, sys, threading, time
+    from concurrent.futures import ThreadPoolExecutor
 
     FOLDERS = 12
     FILES = 5000
@@ -62,19 +63,19 @@ let
     class Load:
         """Two programs beside the work: one writes 4 MiB each second, as a copy or a camera does, and
         one saves 4 KiB with fsync ten times each second, as a database does."""
-        def __init__(self, place):
-            self.place, self.pauses, self.running = pathlib.Path(place), [], True
-            self.threads = [threading.Thread(target=self.stream), threading.Thread(target=self.save)]
+        def __init__(self):
+            self.place, self.pauses, self.running = pathlib.Path(folders()[0]["path"]), [], True
 
         def __enter__(self):
-            for thread in self.threads:
-                thread.start()
+            self.pool = ThreadPoolExecutor()
+            self.programs = [self.pool.submit(self.stream), self.pool.submit(self.save)]
             return self
 
         def __exit__(self, *_):
             self.running = False
-            for thread in self.threads:
-                thread.join()
+            for program in self.programs:
+                # An error of the program comes out here. A load that stopped measures nothing.
+                program.result()
 
         def stream(self):
             block, number = os.urandom(1 << 20), 0
@@ -100,39 +101,44 @@ let
                 os.preadv(drive, [buffer], random.randrange(5 << 20) * 4096)
         return timed(read)
 
-    def daily_run(lists):
-        """The real unit, while a page of the console asks for the list."""
-        done = threading.Event()
+    def lists_beside(work):
+        """The times of the list, while a page of the console asks for it and the work runs."""
+        times, done = [], threading.Event()
         def look():
             while not done.is_set():
-                lists.append(timed(folders))
-                done.wait(2)
-        page = threading.Thread(target=look)
-        page.start()
-        try:
-            run("systemctl", "start", "anima-folders-daily.service")
-        finally:
-            done.set()
-            page.join()
+                times.append(timed(folders))
+                done.wait(1)
+        with ThreadPoolExecutor() as pool:
+            page = pool.submit(look)
+            try:
+                work()
+            finally:
+                done.set()
+            page.result()
+        return times
 
-    def longest(values):
-        return {"median": statistics.median(values), "longest": max(values), "count": len(values)}
+    def reads():
+        return {"240 random reads": [random_reads(240)]}
 
-    def points():
-        subprocess.run(["systemctl", "reset-failed", "anima-folders-daily.service"], check=False)
-        before = random_reads(240)
-        all_folders = folders()
+    def quiet():
         forget()
-        with Load(all_folders[0]["path"]) as alone:
+        with Load() as load:
             time.sleep(8)
         change()
         forget()
-        adds, answers, clears, lists = [], [], [], [timed(folders)]
-        with Load(all_folders[0]["path"]) as beside:
-            for folder in all_folders:
-                adds.append(timed(lambda: ask("restore-point", "add", folder["id"])))
-            forget()
-            for folder in all_folders[:4]:
+        return {"save beside other writes only": load.pauses, "list of the folders": [timed(folders)]}
+
+    def make():
+        forget()
+        with Load() as load:
+            made = [timed(lambda: ask("restore-point", "add", folder["id"])) for folder in folders()]
+        return {"make a point": made, "save beside the points": load.pauses}
+
+    def remove():
+        answers, clears = [], []
+        forget()
+        with Load() as load:
+            for folder in folders()[:4]:
                 # The oldest point differs most from the files of today.
                 oldest = ask("restore-point", "list", folder["id"])["points"][0]["id"]
                 words = ["restore-point", "remove", folder["id"], oldest, "--confirm", folder["name"]]
@@ -140,24 +146,52 @@ let
                 answers.append(timed(lambda: ask(*words)))
                 wait_until_cleared()
                 clears.append(time.monotonic() - start)
-            forget()
-            whole = timed(lambda: daily_run(lists))
-        print(json.dumps({
-            "240 random reads": longest([before]),
-            "save beside other writes only": longest(alone.pauses),
-            "make a point": longest(adds),
-            "remove a point, answer": longest(answers),
-            "remove a point, all space back": longest(clears),
-            "daily run of all folders": longest([whole]),
-            "list of the folders": longest(lists),
-            "save beside the points": longest(beside.pauses),
-        }))
+        return {"remove a point, answer": answers, "remove a point, all space back": clears,
+                "save beside the points": load.pauses}
 
-    {"build": build, "change": change, "points": points}[sys.argv[1]]()
+    def whole_day():
+        """The real unit."""
+        subprocess.run(["systemctl", "reset-failed", "anima-folders-daily.service"], check=False)
+        forget()
+        with Load() as load:
+            start = time.monotonic()
+            lists = lists_beside(lambda: run("systemctl", "start", "anima-folders-daily.service"))
+            took = time.monotonic() - start
+        return {"daily run of all folders": [took], "list of the folders": lists,
+                "save beside the points": load.pauses}
+
+    def little_space():
+        """Other files fill the drive. The server removes three points and then looks at all counts."""
+        other = "/persist/other-files"
+        drive = os.statvfs("/persist")
+        run("fallocate", "-l", str(drive.f_bavail * drive.f_frsize - (3 << 30)), other)
+        forget()
+        looks = []
+        def work():
+            run("anima-os-folders", "make-room")
+            for _ in range(5):
+                looks.append(timed(lambda: run("anima-os-folders", "make-room")))
+        try:
+            with Load() as load:
+                lists = lists_beside(work)
+            state = ask("list")["room"]["state"]
+            assert state in ["other_files", "kept_points"], state
+        finally:
+            os.remove(other)
+            run("sync")
+        return {"look at a drive with little space": looks, "list with little space": lists,
+                "save beside the points": load.pauses}
+
+    steps = {"build": build, "change": change, "reads": reads, "quiet": quiet, "make": make,
+             "remove": remove, "whole_day": whole_day, "little_space": little_space}
+    for name, times in (steps[sys.argv[1]]() or {}).items():
+        print(json.dumps([name, statistics.median(times), max(times), len(times)]))
   '';
 in
 pkgs.testers.runNixOSTest {
   name = "anima-os-daily-points";
+  # "Too slow" must be an answer, and not a test that was ended. The script stops before this.
+  globalTimeout = 9000;
   nodes.machine = { lib, ... }: {
     _module.args.workspaceRoot = workspaceRoot;
     imports = [ ../../modules/folders.nix ];
@@ -178,6 +212,13 @@ pkgs.testers.runNixOSTest {
   };
   testScript = ''
     import json
+    import time
+
+    began = time.monotonic()
+
+    def left(most):
+        """Seconds for one command, so that the answer comes before the limit of the whole test."""
+        return max(1, min(most, int(8400 - (time.monotonic() - began))))
 
     # Seconds, for both drives. The folder service does one thing at a time, and the console stops
     # waiting for the list after 10 seconds. So the list, and each answer that it can wait for, has
@@ -186,6 +227,8 @@ pkgs.testers.runNixOSTest {
         "make a point": 5,
         "remove a point, answer": 5,
         "list of the folders": 5,
+        "list with little space": 5,
+        "look at a drive with little space": 5,
         # One run waits at most 30 minutes for space: 12 folders with two points each.
         "remove a point, all space back": 60,
         # At night, and the copy to the USB drive starts half an hour after it.
@@ -200,18 +243,29 @@ pkgs.testers.runNixOSTest {
     def daily():
         # The unit starts at most six times in half a day.
         machine.execute("systemctl reset-failed anima-folders-daily.service")
-        machine.succeed("systemctl start anima-folders-daily.service", timeout=900)
+        machine.succeed("systemctl start anima-folders-daily.service", timeout=left(900))
+
+    # What took too long, in words.
+    too_slow: list[str] = []
 
     def measured(drive, day):
-        """Print what a day costs with this drive, and give back what took too long."""
+        """Print what a day costs with this drive, each number as soon as it is known."""
         on(day)
-        found = json.loads(machine.succeed("python3 ${measure} points", timeout=2400))
-        for name, value in found.items():
-            limit = f"limit {limits[name]} s" if name in limits else "to compare"
-            print(f"MEASURED {drive}: {name}: median {value['median']:.3f} s, longest "
-                  f"{value['longest']:.3f} s of {value['count']} ({limit})")
-        slow = [f"{drive}: {name}" for name, limit in limits.items() if found[name]["longest"] > limit]
-        return found, slow
+        longest: dict[str, float] = {}
+        for step in ["reads", "quiet", "make", "remove", "whole_day", "little_space"]:
+            most = left(1500 if step == "whole_day" else 600)
+            status, shown = machine.execute(f"python3 ${measure} {step}", timeout=most)
+            if status == 124:
+                too_slow.append(f"{drive}: {step} did not end in {most} s")
+                print(f"MEASURED {too_slow[-1]}", flush=True)
+                return longest
+            assert status == 0, f"{step} failed, so it measured nothing: {shown}"
+            for name, median, most_time, count in map(json.loads, shown.splitlines()):
+                limit = f"limit {limits[name]} s" if name in limits else "to compare"
+                print(f"MEASURED {drive}: {step}: {name}: median {median:.3f} s, longest {most_time:.3f} s of {count} ({limit})", flush=True)
+                longest[name] = max(most_time, longest.get(name, 0.0))
+        too_slow.extend(f"{drive}: {name}" for name, limit in limits.items() if longest[name] > limit)
+        return longest
 
     machine.wait_for_unit("multi-user.target")
     machine.succeed("mkfs.btrfs -f /dev/vdb && mkdir -p /persist && mount /dev/vdb /persist")
@@ -220,11 +274,11 @@ pkgs.testers.runNixOSTest {
 
     with subtest("twelve folders of 5000 small files, with eleven points each"):
         on(1)
-        machine.succeed("python3 ${measure} build", timeout=900)
+        machine.succeed("python3 ${measure} build", timeout=left(900))
         # Three Sundays, and then each day of the week that ends on Sunday 27 January.
         for day in [6, 13, 20, 21, 22, 23, 24, 25, 26, 27]:
             on(day)
-            machine.succeed("python3 ${measure} change", timeout=300)
+            machine.succeed("python3 ${measure} change", timeout=left(300))
             daily()
         folders = json.loads(machine.succeed("anima-os-folders list"))["data"]["folders"]
         assert [folder["points"] for folder in folders] == [10] * 12, folders
@@ -240,23 +294,23 @@ pkgs.testers.runNixOSTest {
     machine.succeed("grep -x qgroup /sys/fs/btrfs/*/qgroups/mode")
 
     with subtest("the fast drive of this machine"):
-        fast, too_slow = measured("fast drive", 28)
+        fast = measured("fast drive", 28)
 
     with subtest("a drive about as slow as a hard drive"):
         machine.send_monitor_command(f"block_set_io_throttle drive2 {120 << 20} 0 0 120 0 0")
         shown = machine.send_monitor_command("info block drive2")
         assert "iops=120 " in shown, shown
-        hard, more = measured("120 operations each second", 29)
-        too_slow += more
+        hard = measured("120 operations each second", 29)
         reads = "240 random reads"
-        assert hard[reads]["longest"] > 1.5 > fast[reads]["longest"], "the limit of the drive does not work"
+        assert hard[reads] > 1.5 > fast[reads], "the limit of the drive does not work"
+
+    answer = f"NO, too slow: {too_slow}" if too_slow else "YES"
+    print(f"MEASURED ANSWER, daily points with full quotas: {answer}", flush=True)
 
     with subtest("the counts are still right"):
         checked = json.loads(machine.succeed("anima-os-folders check"))["data"]["differences"]
         assert checked == [], checked
 
-    answer = f"NO, too slow: {too_slow}" if too_slow else "YES"
-    print(f"MEASURED ANSWER, daily points with full quotas: {answer}")
     assert not too_slow, answer
   '';
 }

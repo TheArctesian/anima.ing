@@ -7,10 +7,11 @@ use crate::{
     record::PointKind,
 };
 use serde_json::Value;
+use std::fs;
 use uuid::Uuid;
 
-/// The day of the test. Each folder has a point of each of the days before it.
-pub(super) const LAST: u64 = 5;
+/// The day of the test. All points of the days before are old enough to go.
+pub(super) const LAST: u64 = 10;
 
 impl Server {
     pub(super) fn with_points(&mut self, name: &str, days: u64) -> (Uuid, Vec<Uuid>) {
@@ -208,9 +209,12 @@ fn a_large_deleted_file_comes_back_although_many_points_hold_it() {
         let path = path(&server, *point);
         server.drive.holds.borrow_mut().insert(path, 40 * GIB);
     }
-    server.hold(id, &points[5..6], 40 * GIB);
     server.drive.free.set(10 * GIB);
-    assert_eq!(server.run(), 6);
+    for _ in 0..5 {
+        assert_eq!(server.step(), Step::Removed);
+    }
+    server.hold(id, &points[5..6], 40 * GIB);
+    assert_eq!(server.run(), 1);
     assert_eq!(server.state(), "enough");
 }
 
@@ -223,7 +227,7 @@ fn a_file_that_the_newest_point_holds_too_costs_no_other_point() {
         server.drive.holds.borrow_mut().insert(path, 40 * GIB);
     }
     server.drive.free.set(10 * GIB);
-    assert_eq!((server.run(), server.state()), (3, "other_files".into()));
+    assert_eq!((server.run(), server.state()), (3, "kept_points".into()));
     // The point of the next day does not hold it any more, so the old ones are worth it.
     server.folders.daily(id, TODAY + 7 * DAY).unwrap();
     let left = server.points(id);
@@ -236,16 +240,24 @@ fn a_file_that_the_newest_point_holds_too_costs_no_other_point() {
 
 #[test]
 fn a_stop_at_each_step_of_a_removal_loses_no_other_point_and_no_fact() {
-    let stops = ["clearing", "delete", "commit"];
+    // The last one leaves a record that the drive has no space for.
+    let stops = ["clearing", "delete", "commit", "record"];
     for (step, power) in stops.map(|step| [(step, true), (step, false)]).concat() {
         let mut server = Server::new();
         let (id, points) = server.with_points("A", 3);
         server.hold(id, &points, 10 * GIB);
         server.drive.free.set(19 * GIB);
+        let block = server.place.path().join("folders.pending");
+        if step == "record" {
+            fs::create_dir(&block).unwrap();
+        }
         server.drive.fails.set(step);
         let stopped = server.folders.make_room(TODAY + LAST * DAY);
-        assert!(stopped.is_err(), "{step}");
+        assert_eq!(stopped.is_err(), step != "record", "{step}");
         server.drive.fails.set("");
+        if step == "record" {
+            fs::remove_dir(&block).unwrap();
+        }
         if power {
             // It also undoes a delete that was not committed.
             server.drive.power_loss();
@@ -277,8 +289,8 @@ fn notes_that_cannot_be_written_do_not_stop_the_removal() {
     let mut server = Server::new();
     let (id, points) = server.with_points("A", 3);
     let notes = server.place.path().join("daily.json");
-    std::fs::remove_file(&notes).unwrap();
-    std::fs::create_dir(&notes).unwrap();
+    fs::remove_file(&notes).unwrap();
+    fs::create_dir(&notes).unwrap();
     server.hold(id, &points, 10 * GIB);
     server.drive.free.set(19 * GIB);
     assert_eq!((server.run(), server.points(id)), (1, points[1..].to_vec()));

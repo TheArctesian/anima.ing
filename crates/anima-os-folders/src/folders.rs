@@ -5,9 +5,11 @@
 mod differences;
 mod erase;
 mod files;
+mod held;
 mod nested;
 mod points;
 mod room;
+mod saved;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -42,6 +44,8 @@ pub struct Folders<V> {
     record: Record,
     notes: Notes,
     notes_path: PathBuf,
+    /// The drive had no space for the last record, so it still names points that are gone.
+    unsaved: bool,
     volumes: V,
     /// For one request.
     erase_time: Duration,
@@ -91,6 +95,7 @@ impl<V: Volumes> Folders<V> {
             record: Record::load(record_path)?,
             notes: Notes::load(&notes_path),
             notes_path,
+            unsaved: false,
             volumes,
             erase_time: ERASE_TIME,
         })
@@ -208,7 +213,7 @@ impl<V: Volumes> Folders<V> {
     fn change(&mut self, edit: impl FnOnce(&mut Record) -> Result<()>) -> Result<()> {
         let mut next = self.record.clone();
         edit(&mut next)?;
-        next.save(&self.record_path)?;
+        self.save(&next)?;
         self.record = next;
         Ok(())
     }

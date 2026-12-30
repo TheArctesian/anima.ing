@@ -14,13 +14,14 @@ use crate::{
     volumes::Volumes,
 };
 use serde::Serialize;
-use std::fs::File;
+use std::{collections::HashSet, fs::File};
 use uuid::Uuid;
 
 /// So many removals show whether more of them help.
 const TRIES: usize = 3;
 /// A deleted volume of another program can wait for days, because something still uses it.
 const OTHERS: u64 = 3600;
+const BRING_OVER: &str = "anima-bring-over@*.service";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -40,11 +41,13 @@ impl<V: Volumes> Folders<V> {
         if self.still_clearing(now)? {
             return Ok(Step::Waiting);
         }
-        if self.notes.room.removing.is_some() {
-            // The drive counts the space as free only after this.
+        let mut space = self.volumes.space()?;
+        if self.notes.room.removing.is_some() || space.missing() > 0 {
+            // The drive counts the space of a deleted point as free only after this.
             self.volumes.commit()?;
+            space = self.volumes.space()?;
         }
-        let space = self.volumes.space()?;
+        self.heal(space);
         self.finish_removal(space);
         self.forget_lost_points()?;
         let next = self.next_to_go(now)?;
@@ -78,7 +81,7 @@ impl<V: Volumes> Folders<V> {
             return Ok(false);
         }
         // A copy that waits or was interrupted leaves the same files.
-        self.volumes.brings_over()
+        self.volumes.runs(BRING_OVER)
     }
 
     /// A stop between two steps can leave a daily point in the record that is not on the drive. It
@@ -99,12 +102,8 @@ impl<V: Volumes> Folders<V> {
         if lost.is_empty() {
             return Ok(());
         }
-        self.change(|record| {
-            for folder in &mut record.folders {
-                folder.points.retain(|point| !lost.contains(&point.id));
-            }
-            Ok(())
-        })
+        self.forget_points(&lost);
+        Ok(())
     }
 
     /// The notes only explain. A drive with no space for them must still get its space back.
@@ -112,6 +111,9 @@ impl<V: Volumes> Folders<V> {
         let record = &self.record;
         let known = |id: &Uuid| record.folder(*id).is_ok();
         self.notes.folders.retain(|id, _| known(id));
+        let points = record.folders.iter().flat_map(|folder| &folder.points);
+        let points: HashSet<_> = points.map(|point| point.id).collect();
+        self.notes.copies.retain(|id, _| points.contains(id));
         if let Err(error) = self.notes.save(&self.notes_path) {
             eprintln!("anima-os-folders: the notes of the daily run: {error}");
         }
@@ -160,42 +162,28 @@ impl<V: Volumes> Folders<V> {
             return State::Enough;
         }
         match room.state {
-            state @ (State::Enough | State::OtherFiles | State::NoMorePoints)
-                if !space.is_low() =>
-            {
-                state
+            State::Removing if self.goes_on(space) => State::Removing,
+            state if state != State::Removing && !space.is_low() => state,
+            State::Enough | State::NoMorePoints => State::Removing,
+            _ => {
+                let (held, worth) = (self.held(now), space.missing() / 10);
+                if held.may_go >= worth {
+                    State::Removing
+                } else if held.stays >= worth {
+                    State::KeptPoints
+                } else {
+                    State::OtherFiles
+                }
             }
-            State::Removing | State::OtherFiles if !self.helps(space, now) => State::OtherFiles,
-            _ => State::Removing,
         }
     }
 
-    /// Whether removing more points can give enough back to be worth their loss.
-    fn helps(&self, space: Space, now: u64) -> bool {
-        let room = &self.notes.room;
-        let untried = room.state == State::Removing && room.freed.len() < TRIES;
-        let freed = room.freed.iter().copied().fold(0, u64::saturating_add);
+    /// Whether the last removals gave enough back to be worth the loss of more points.
+    fn goes_on(&self, space: Space) -> bool {
+        let freed = &self.notes.room.freed;
+        let sum = freed.iter().copied().fold(0, u64::saturating_add);
         // Three points in a row with less than this need hundreds more to reach the goal.
-        let enough = room.state == State::Removing && freed >= space.missing() / 100;
-        untried || enough || self.held(now) >= space.missing() / 10
-    }
-
-    /// At least so many bytes are only in points that may go. One large file that a person deleted
-    /// is in many points, and gives nothing back before the last of them goes.
-    fn held(&self, now: u64) -> u64 {
-        let folders = self.record.folders.iter();
-        let held = folders.filter_map(|folder| {
-            if folder.erase_began() || self.is_copied(folder, now).unwrap_or(true) {
-                return None;
-            }
-            let used = |point| self.volumes.used(&self.point_path(folder.id, point));
-            // The newest point stays, so what it holds too does not come back.
-            let stays = used(retention::newest(&folder.points)?.id)?;
-            let points = retention::removable(&folder.points);
-            let largest = points.filter_map(|(point, _)| used(point)).max()?;
-            Some(largest.saturating_sub(stays))
-        });
-        held.fold(0, u64::saturating_add)
+        freed.len() < TRIES || sum >= space.missing() / 100
     }
 
     fn next_to_go(&self, now: u64) -> Result<Option<PointOf>> {
@@ -204,11 +192,12 @@ impl<V: Volumes> Folders<V> {
             if folder.erase_began() || self.is_copied(folder, now)? {
                 continue;
             }
-            for (point, created_at) in retention::removable(&folder.points) {
-                let folder = folder.id;
-                let known = oldest.get_or_insert((created_at, PointOf { folder, point }));
-                if created_at < known.0 {
-                    *known = (created_at, PointOf { folder, point });
+            // Within a folder the order of the record counts, because a date can be wrong.
+            if let Some((point, created_at)) = retention::removable(&folder.points, now).first() {
+                let (folder, point) = (folder.id, *point);
+                let known = oldest.get_or_insert((*created_at, PointOf { folder, point }));
+                if *created_at < known.0 {
+                    *known = (*created_at, PointOf { folder, point });
                 }
             }
         }
@@ -241,23 +230,25 @@ impl<V: Volumes> Folders<V> {
     }
 
     /// Make the point of today. A new point costs nothing on its day, but it holds what changes
-    /// later. So on a drive with low space it takes the place of the oldest one. Without that, the
-    /// newest point would hold deleted files for as long as space is low.
+    /// later. So on a drive with low space it takes the place of the oldest one that is not young.
+    /// Without that, the newest point would hold deleted files for as long as space is low.
     pub(super) fn add_daily_point(&mut self, id: Uuid, now: u64) -> Result<()> {
-        let folder = self.record.folder(id)?;
-        let oldest = retention::daily(&folder.points).min_by_key(|(_, created_at)| *created_at);
-        let low = self.volumes.space()?.is_low();
-        if low && oldest.is_none() {
-            return Err(Error::NoSpace(FULL));
+        if !self.volumes.space()?.is_low() {
+            self.add_point(id, PointKind::Daily, Some(now))?;
+            return Ok(());
         }
-        if low && self.still_clearing(now)? {
+        let settled = retention::settled(&self.record.folder(id)?.points, now);
+        // When other files fill the drive, a new point in place of an old one gives nothing back.
+        let helps = self.notes.room.state != State::OtherFiles;
+        let Some((oldest, _)) = settled.first().filter(|_| helps) else {
+            return Err(Error::NoSpace(FULL));
+        };
+        if self.still_clearing(now)? {
             return Err(Error::Busy);
         }
         self.add_point(id, PointKind::Daily, Some(now))?;
-        if let (true, Some((oldest, _))) = (low, oldest) {
-            self.drop_point(id, oldest)?;
-            self.notes.count_removed(id, now);
-        }
+        self.drop_point(id, *oldest)?;
+        self.notes.count_removed(id, now);
         Ok(())
     }
 }

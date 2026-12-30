@@ -15338,7 +15338,7 @@ What the gates do not cover: a real hard drive with many files. The VM test `dai
    the film does not stop, and the run ends within 15 minutes.
 3. Run `sudo anima-os-folders check`. Expected: no `wrong-counts`.
 4. Run `sudo fallocate -l SIZE /persist/other-files`, with a size that leaves 4 GiB free, and wait 20 minutes. Expected: only the oldest
-   daily points are gone, or `room.state` says `other_files` or `no_more_points`. The newest point of each folder and each point that you
+   daily points are gone, or `room.state` says `other_files`, `kept_points` or `no_more_points`. The newest point of each folder and each point that you
    made are still there. Then run `sudo rm /persist/other-files`. Expected: after 20 minutes `room.state` is `enough`.
 
 ## HT-544 — Home and Drives on an installed Anima OS (OS3-R35)

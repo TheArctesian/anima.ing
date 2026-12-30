@@ -2,7 +2,7 @@
 use crate::{
     Error, Result,
     reserve::Space,
-    volumes::{Names, Place, Snapshot, Volumes, path_of},
+    volumes::{Count, Names, Place, Snapshot, Volumes, path_of},
 };
 use rustix::fs::{AtFlags, Stat, renameat, statat};
 use std::{
@@ -55,6 +55,12 @@ pub struct State {
     /// Deleted volumes of other programs.
     pub others: RefCell<Vec<u64>>,
     pub brings_over: Cell<bool>,
+    pub backs_up: Cell<bool>,
+    /// How many times all counts were read.
+    pub looks: Cell<u32>,
+    /// What cannot be written while this file holds the last space: the file, and what is in the
+    /// place of the new record.
+    pub full: RefCell<Option<(PathBuf, PathBuf)>>,
     /// A name that comes after each look at its directory.
     pub late: Cell<&'static str>,
     /// No volume can be deleted.
@@ -98,6 +104,9 @@ impl Trial {
             given_back: Cell::new(0),
             others: RefCell::default(),
             brings_over: Cell::new(false),
+            backs_up: Cell::new(false),
+            looks: Cell::new(0),
+            full: RefCell::default(),
             late: Cell::new(""),
             keeps: Cell::new(false),
             fails: Cell::new(""),
@@ -117,9 +126,12 @@ impl Trial {
     }
 
     pub fn power_loss(&self) {
-        self.clearing.take();
-        self.given_back.take();
         for (volume, kept) in self.uncommitted.take() {
+            let back = fs::metadata(&kept).unwrap().ino();
+            self.clearing
+                .borrow_mut()
+                .retain(|gone| gone.volume != back);
+            self.given_back.take();
             fs::create_dir_all(volume.parent().unwrap()).unwrap();
             fs::rename(kept, volume).unwrap();
         }
@@ -251,6 +263,12 @@ impl Volumes for Trial {
     fn commit(&self) -> Result<()> {
         self.step("commit")?;
         self.uncommitted.take();
+        if let Some((spare, block)) = &*self.full.borrow()
+            && !spare.exists()
+            && block.exists()
+        {
+            fs::remove_dir(block)?;
+        }
         self.free.set(self.free.get() + self.given_back.take());
         Ok(())
     }
@@ -269,6 +287,15 @@ impl Volumes for Trial {
     fn alone(&self, volume: &Path) -> Option<u64> {
         let alone = self.alone.borrow().get(volume).copied();
         self.counts_alone.get().then(|| alone.unwrap_or(0))
+    }
+
+    fn counts(&self, volumes: Vec<PathBuf>) -> HashMap<PathBuf, Count> {
+        self.looks.set(self.looks.get() + 1);
+        let count = |volume: PathBuf| {
+            let (used, alone) = (self.used(&volume)?, self.alone(&volume)?);
+            Some((volume, Count { used, alone }))
+        };
+        volumes.into_iter().filter_map(count).collect()
     }
 
     fn number(&self, volume: &Path) -> Result<u64> {
@@ -290,8 +317,13 @@ impl Volumes for Trial {
         Ok(ours.chain(self.others.borrow().iter().copied()).collect())
     }
 
-    fn brings_over(&self) -> Result<bool> {
-        Ok(self.brings_over.get())
+    fn runs(&self, units: &str) -> Result<bool> {
+        self.step("runs")?;
+        Ok(if units.starts_with("anima-backup") {
+            self.backs_up.get()
+        } else {
+            self.brings_over.get()
+        })
     }
 
     fn counts_right(&self) -> Result<bool> {

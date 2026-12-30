@@ -23,6 +23,16 @@ const MAX_BYTES: u64 = 1 << 20;
 pub struct Notes {
     pub room: Room,
     pub folders: BTreeMap<Uuid, Days>,
+    /// The points of copies that the daily work saw.
+    pub copies: BTreeMap<Uuid, Seen>,
+}
+
+/// On how many days the daily work saw something. A jump of the clock is one day at most.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Seen {
+    pub last_day: Option<u64>,
+    pub days: u32,
 }
 
 /// How far the server is with making room.
@@ -46,6 +56,9 @@ pub enum State {
     Removing,
     /// Space is low, and what fills the drive is not in the restore points.
     OtherFiles,
+    /// Space is low, and what fills the drive is in restore points that the server keeps: the
+    /// newest ones, or those of a person.
+    KeptPoints,
     /// Space is low, and no point is left that the server may remove by itself.
     NoMorePoints,
 }
@@ -89,6 +102,15 @@ pub enum Why {
     NoSpace,
     Missing,
     Failed,
+}
+
+impl Seen {
+    pub fn count(&mut self, day: u64) {
+        if self.last_day.is_some_and(|last| day > last) {
+            self.days += 1;
+        }
+        self.last_day = Some(day);
+    }
 }
 
 impl Notes {

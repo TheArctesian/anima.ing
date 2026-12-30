@@ -19,6 +19,10 @@ use std::{
 use uuid::Uuid;
 
 const MAX_MANUAL: usize = 20;
+/// The units that make the points of copies.
+const BACKUP: &str = "anima-backup*.service";
+/// Counted from the first day that saw the point.
+const DAYS_OF_A_COPY: u32 = 7;
 
 impl<V: Volumes> Folders<V> {
     pub fn add_point(&mut self, id: Uuid, kind: PointKind, now: Option<u64>) -> Result<Uuid> {
@@ -155,8 +159,7 @@ impl<V: Volumes> Folders<V> {
         if self.record.folder(id)?.removed.is_some() {
             return self.count_day(id, now);
         }
-        let lost: Vec<_> = retention::lost(&self.record.folder(id)?.points, now).collect();
-        for point in lost {
+        for point in self.lost_copies(id, now)? {
             self.drop_point(id, point)?;
         }
         self.forget_lost_points()?;
@@ -189,11 +192,27 @@ impl<V: Volumes> Folders<V> {
     pub(super) fn drop_point(&mut self, id: Uuid, point: Uuid) -> Result<()> {
         self.delete_if_there(&self.point_path(id, point))?;
         self.volumes.commit()?;
-        self.change(|record| {
-            let points = &mut record.folder_mut(id)?.points;
-            points.retain(|known| known.id != point);
-            Ok(())
-        })
+        self.forget_points(&[point]);
+        Ok(())
+    }
+
+    /// The points of copies that no copy uses any more. Dates do not count here: a clock that jumps
+    /// would take the point from a copy that reads it.
+    fn lost_copies(&mut self, id: Uuid, now: u64) -> Result<Vec<Uuid>> {
+        let mut copies: Vec<_> = retention::of_copies(&self.record.folder(id)?.points).collect();
+        if copies.is_empty() {
+            return Ok(copies);
+        }
+        for point in &copies {
+            let seen = self.notes.copies.entry(*point).or_default();
+            seen.count(retention::day(now));
+        }
+        self.save_notes();
+        copies.retain(|point| self.notes.copies[point].days > DAYS_OF_A_COPY);
+        if !copies.is_empty() && self.volumes.runs(BACKUP)? {
+            copies.clear();
+        }
+        Ok(copies)
     }
 
     pub(super) fn points_directory(&self, id: Uuid) -> PathBuf {

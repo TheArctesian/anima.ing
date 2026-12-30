@@ -3,7 +3,7 @@ use super::{DAY, NOW, SAME, Server, TODAY, low_space::LAST};
 use crate::{
     Error, Request,
     answer::answer,
-    folders::{room::Step, trial::GIB},
+    folders::{PointOf, room::Step, trial::GIB},
     record::notes::Why,
 };
 use serde_json::{Value, json};
@@ -180,4 +180,83 @@ fn an_erased_folder_leaves_no_notes() {
     server.folders.purge(id, "A").unwrap();
     server.folders.daily(other, TODAY).unwrap();
     assert_eq!(known(&server), [other]);
+}
+
+#[test]
+fn a_day_with_low_space_keeps_what_a_person_can_still_miss() {
+    let mut server = Server::new();
+    let id = server.films();
+    server.folders.daily(id, TODAY).unwrap();
+    server.drive.free.set(10 * GIB);
+    fs::remove_file(server.folders.files(id).join("a.mkv")).unwrap();
+    let point = server.points(id);
+    for hours in [24, 47] {
+        let answer = server.folders.daily(id, TODAY + hours * 3600);
+        assert!(matches!(answer, Err(Error::NoSpace(_))), "{hours}");
+        assert_eq!(server.points(id), point);
+    }
+    server.folders.daily(id, TODAY + 2 * DAY).unwrap();
+    assert_ne!(server.points(id), point);
+}
+
+#[test]
+fn a_drive_full_of_other_files_keeps_the_old_points_and_gets_no_new_one() {
+    let mut server = Server::new();
+    let (id, points) = server.with_points("A", 7);
+    server.drive.free.set(10 * GIB);
+    assert_eq!((server.run(), server.state()), (3, "other_files".into()));
+    let answer = server.folders.daily(id, TODAY + LAST * DAY);
+    assert!(matches!(answer, Err(Error::NoSpace(_))));
+    assert_eq!(server.points(id), points[3..]);
+
+    // The person deletes a film. It is still in the newest point, so a new one helps now.
+    for point in &points[3..] {
+        let path = server.folders.point_path(id, *point);
+        server.drive.holds.borrow_mut().insert(path, 40 * GIB);
+    }
+    assert_eq!((server.run(), server.state()), (0, "kept_points".into()));
+    server.folders.daily(id, TODAY + LAST * DAY).unwrap();
+    assert_eq!(server.points(id)[..3], points[4..]);
+}
+
+#[test]
+fn a_clock_that_was_ahead_costs_no_point_of_a_right_day() {
+    let mut server = Server::new();
+    let id = server.folders.create("A".into(), GIB, NOW).unwrap();
+    for day in 30..60 {
+        server.folders.daily(id, TODAY + day * DAY).unwrap();
+    }
+    let ahead = server.points(id);
+    for day in 0..40 {
+        server.folders.daily(id, TODAY + day * DAY).unwrap();
+        let right = |point: &&Uuid| !ahead.contains(point);
+        let made = server.points(id).iter().filter(right).count();
+        assert!(made as u64 >= (day + 1).min(7), "day {day}: {made}");
+    }
+}
+
+#[test]
+fn a_jump_of_the_clock_takes_no_point_from_a_copy() {
+    let mut server = Server::new();
+    let (id, _) = server.with_points("A", 1);
+    let point = Uuid::now_v7();
+    let copy = PointOf { folder: id, point };
+    server.folders.add_temporary_point(copy, NOW).unwrap();
+    for day in [3650, 0, 3651, 1] {
+        let _ = server.folders.daily(id, TODAY + day * DAY);
+        assert!(server.points(id).contains(&point), "{day}");
+    }
+}
+
+#[test]
+fn a_question_that_failed_is_not_an_answer_about_copies() {
+    let mut server = Server::new();
+    let (id, points) = server.with_points("A", 3);
+    fs::create_dir(server.folders.files(id).join(".anima-bring-1")).unwrap();
+    server.drive.fails.set("runs");
+    server.drive.free.set(GIB);
+    let now = TODAY + LAST * DAY;
+    server.folders.make_room(now).unwrap_err();
+    server.folders.daily(id, now).unwrap_err();
+    assert_eq!(server.points(id), points);
 }

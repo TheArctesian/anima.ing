@@ -1,17 +1,20 @@
 //! The drive through the Btrfs and access-list programs.
+mod counts;
+
 use crate::{
     Error, FILES_ID, Result,
     reserve::Space,
-    volumes::{Names, Place, Snapshot, Volumes, path_of},
+    volumes::{Count, Names, Place, Snapshot, Volumes, path_of},
 };
 use rustix::fs::{Dir, Stat, renameat};
 use std::{
+    collections::HashMap,
     ffi::{CStr, OsStr},
     fs::Permissions,
     io,
     os::fd::BorrowedFd,
     os::unix::fs::{PermissionsExt as _, chown},
-    path::Path,
+    path::{Path, PathBuf},
     process::{Command, Output, Stdio},
 };
 
@@ -91,6 +94,14 @@ impl Volumes for Btrfs<'_> {
         count(volume, "exclusive")
     }
 
+    fn counts(&self, volumes: Vec<PathBuf>) -> HashMap<PathBuf, Count> {
+        let words = ["qgroup", "show", "--raw"].map(OsStr::new);
+        match run("btrfs", words.into_iter(), self.root) {
+            Ok(output) => counts::table_of(&output, self.root, volumes),
+            Err(_) => HashMap::new(),
+        }
+    }
+
     fn number(&self, volume: &Path) -> Result<u64> {
         let words = ["inspect-internal", "rootid"];
         let output = run("btrfs", words.map(OsStr::new).iter().copied(), volume)?;
@@ -107,13 +118,11 @@ impl Volumes for Btrfs<'_> {
         numbers(&output.stdout).ok_or(Error::Storage("subvolume list"))
     }
 
-    fn brings_over(&self) -> Result<bool> {
-        let words = ["is-active"].map(OsStr::new);
-        let units = Path::new("anima-bring-over@*.service");
-        // It fails when no copy runs.
-        Ok(says_active(
-            &run("systemctl", words.into_iter(), units)?.stdout,
-        ))
+    fn runs(&self, units: &str) -> Result<bool> {
+        let states = "--state=active,activating,reloading,deactivating";
+        let words = ["list-units", "--plain", "--no-legend", states];
+        let words = words.map(OsStr::new).into_iter();
+        any_unit(&run("systemctl", words, Path::new(units))?)
     }
 
     fn counts_right(&self) -> Result<bool> {
@@ -199,11 +208,11 @@ fn numbers(shown: &[u8]) -> Option<Vec<u64>> {
     shown.lines().map(number).collect()
 }
 
-/// One word for each unit that is loaded.
-fn says_active(shown: &[u8]) -> bool {
-    let shown = String::from_utf8_lossy(shown);
-    let mut words = shown.lines();
-    words.any(|word| ["active", "activating", "reloading", "deactivating"].contains(&word))
+/// One line for each unit that runs. No line is an answer too, so only the exit code tells that the
+/// question failed.
+fn any_unit(output: &Output) -> Result<bool> {
+    succeeded(output, "list-units")?;
+    Ok(!output.stdout.trim_ascii().is_empty())
 }
 
 fn count(volume: &Path, column: &str) -> Option<u64> {
@@ -228,7 +237,7 @@ fn counted(output: &Output, column: &str) -> Option<u64> {
 
 #[cfg(test)]
 mod tests {
-    use super::{counted, numbers, says_active};
+    use super::{any_unit, counted, numbers};
     use std::{
         os::unix::process::ExitStatusExt as _,
         process::{ExitStatus, Output},
@@ -266,8 +275,16 @@ mod tests {
     }
 
     #[test]
-    fn only_a_unit_that_runs_is_a_copy() {
-        assert!(says_active(b"inactive\nactivating\n") && says_active(b"active\n"));
-        assert!(!says_active(b"inactive\nfailed\n") && !says_active(b""));
+    fn a_question_that_failed_is_not_the_answer_that_no_copy_runs() {
+        let answer = |code, shown: &str| {
+            any_unit(&Output {
+                status: ExitStatus::from_raw(code),
+                stdout: shown.into(),
+                stderr: "Failed to connect to bus".into(),
+            })
+        };
+        let unit = "anima-bring-over@1.service loaded activating start Copy\n";
+        assert!(answer(0, unit).unwrap() && !answer(0, "").unwrap());
+        assert!(answer(256, "").is_err());
     }
 }

@@ -36,6 +36,8 @@ let
 in
 pkgs.testers.runNixOSTest {
   name = "anima-os-folders";
+  # A slow machine must give an answer for each part, and not a test that was ended.
+  globalTimeout = 9000;
   nodes.machine = { lib, ... }: {
     _module.args.workspaceRoot = workspaceRoot;
     imports = [ ../../modules/folders.nix ];
@@ -484,17 +486,16 @@ pkgs.testers.runNixOSTest {
             assert ask("list")["room"]["state"] == "other_files", ask("list")["room"]
             assert points(small) == before[3:], "three points show that more do not help"
 
-        # The new day takes the place of the oldest point, and a folder with no point gets none.
+        # A new point in place of an old one gives nothing back, so there is none, and the person sees it.
         on("2031-01-07")
         machine.execute("systemctl reset-failed anima-folders-daily.service")
         machine.succeed("systemctl start --no-block anima-folders-daily.service")
         machine.wait_until_succeeds(f"anima-os-folders show {empty} | grep no_space", timeout=180)
-        now = points(small)
-        assert now[:2] == before[4:] and len(now) == 3, now
-        assert points(empty) == []
+        assert points(small) == before[3:] and points(empty) == []
 
         machine.succeed("systemctl stop anima-folders-daily.service")
         machine.succeed("rm /persist/other-files && sync && sync")
+        assert ask(f"show {small}")["daily"]["missed"]["code"] == "no_space"
         daily()
         assert len(points(empty)) == 1 and ask(f"show {empty}")["daily"]["missed"] is None
         assert ask("list")["room"]["state"] == "enough"
@@ -511,7 +512,8 @@ pkgs.testers.runNixOSTest {
             machine.crash()
             machine.start()
             start("/dev/vdc")
-            on("2031-01-07")
+            # All points but the newest are old enough to go.
+            on("2031-01-10")
             machine.succeed("systemctl start anima-folders-room.service")
             left = points(folder)
             assert left and left == before[-len(left):], left
@@ -519,6 +521,66 @@ pkgs.testers.runNixOSTest {
             told = ask(f"show {folder}")["daily"]
             assert told["removedForSpace"] == len(before) - len(left), told
             assert ask("check")["differences"] == []
+
+    @part("a film that was deleted comes back although many points hold it")
+    def gives_a_shared_film_back():
+        fresh("2031-01-01")
+        folder = ask(f"create --name Films --limit {6 * gib}")["id"]
+        place = ask(f"show {folder}")["path"]
+        machine.succeed(as_files(f"fallocate -l {3 * gib} {place}/film"))
+        for day in range(1, 9):
+            on(f"2031-01-0{day}")
+            if day == 6:
+                machine.succeed(as_files(f"rm {place}/film"))
+            daily()
+        before = points(folder)
+        on("2031-01-10")
+        leave(3 * gib + 512 * mib)
+        machine.succeed("systemctl start anima-folders-room.service")
+        # Three removals give nothing. Only the counts of all points tell that the next two help.
+        assert points(folder) == before[5:], ask("list")["room"]
+        assert free() >= 6 * gib + 256 * mib, free()
+
+    def fill():
+        """Take each free byte, also the small ones."""
+        for size in ["1M", "4k", "1k"]:
+            machine.fail(f"dd if=/dev/zero of=/persist/other-{size} bs={size} && sync")
+        machine.execute("sync")
+        print("free on the full drive:", free())
+
+    @part("a drive with no free byte gets room again")
+    def makes_room_on_a_full_drive():
+        fresh("2031-01-01")
+        folder = with_videos(5, 2 * gib)
+        before = points(folder)
+        machine.succeed("systemctl start anima-folders-room.service")
+        assert machine.succeed("stat -c %s /persist/anima-folders/spare").strip() == str(16 * mib)
+        fill()
+        on("2031-01-09")
+        machine.succeed("systemctl start anima-folders-room.service")
+        assert points(folder) == before[4:], points(folder)
+        assert free() >= 6 * gib + 256 * mib, free()
+        machine.succeed("systemctl restart anima-folders-broker.service")
+        assert points(folder) == before[4:] and ask("check")["differences"] == []
+
+    @part("the only point of a folder does not keep a drive full")
+    def replaces_the_only_point():
+        fresh("2031-01-01")
+        folder = ask(f"create --name Films --limit {10 * gib}")["id"]
+        place = ask(f"show {folder}")["path"]
+        machine.succeed(as_files(f"fallocate -l {8 * gib} {place}/film"))
+        daily()
+        before = points(folder)
+        machine.succeed(as_files(f"rm {place}/film"))
+        machine.succeed("systemctl start anima-folders-room.service")
+        fill()
+        on("2031-01-04")
+        daily()
+        assert len(points(folder)) == 1 and points(folder) != before
+        machine.succeed("systemctl start anima-folders-room.service")
+        assert free() >= 6 * gib + 256 * mib, free()
+        assert ask("list")["room"]["state"] == "enough"
+        assert ask("check")["differences"] == []
 
     assert not failed, "These parts failed:\n" + "\n".join(f"{name}: {why}" for name, why in failed.items())
   '';

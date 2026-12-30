@@ -2,6 +2,7 @@
 use crate::{Result, reserve::Space};
 use rustix::fs::Stat;
 use std::{
+    collections::HashMap,
     ffi::{CStr, CString},
     os::fd::{AsRawFd as _, BorrowedFd},
     path::{Path, PathBuf},
@@ -27,6 +28,14 @@ pub type Names = Box<dyn Iterator<Item = rustix::io::Result<CString>>>;
 /// what it names.
 pub fn path_of(directory: BorrowedFd<'_>) -> PathBuf {
     format!("/proc/{}/fd/{}", std::process::id(), directory.as_raw_fd()).into()
+}
+
+/// What the drive counts for a volume.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Count {
+    pub used: u64,
+    /// The bytes that no other volume holds.
+    pub alone: u64,
 }
 
 pub trait Volumes {
@@ -56,11 +65,13 @@ pub trait Volumes {
     /// The bytes that no other volume holds, or `None` when the count is not reliable. The drive
     /// gets them back when the volume is deleted.
     fn alone(&self, volume: &Path) -> Option<u64>;
+    /// The counts of many volumes at one moment. One with no reliable count is absent.
+    fn counts(&self, volumes: Vec<PathBuf>) -> HashMap<PathBuf, Count>;
     fn number(&self, volume: &Path) -> Result<u64>;
     /// The numbers of the deleted volumes whose space the drive did not give back yet.
     fn clearing(&self) -> Result<Vec<u64>>;
-    /// Whether Bring over copies files into some folder now.
-    fn brings_over(&self) -> Result<bool>;
+    /// Whether a system unit of this name runs now. The name can be a pattern.
+    fn runs(&self, units: &str) -> Result<bool>;
     /// Whether the drive counts what each volume holds right. Without that no limit is reliable.
     fn counts_right(&self) -> Result<bool>;
     /// Give the files account and its group a directory and each new file in it.

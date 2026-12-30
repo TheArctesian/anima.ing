@@ -244,14 +244,22 @@ fn a_person_never_meets_the_point_of_a_copy() {
     let during = server.folders.daily(id, TODAY);
     assert!(matches!(during, Err(Error::Copying)));
     for day in 1..=7 {
-        server.folders.daily(id, TODAY + day * DAY).unwrap();
+        // A run can ask again on the same day.
+        for _ in 0..3 {
+            server.folders.daily(id, TODAY + day * DAY).unwrap();
+        }
         assert!(server.folders.point_path(id, new.point).exists());
     }
-    // The backup program lost it, so nothing else would ever free its space.
+    // A backup that still runs can read it, however long it takes.
+    server.drive.backs_up.set(true);
     server.folders.daily(id, TODAY + 8 * DAY).unwrap();
+    assert!(server.folders.point_path(id, new.point).exists());
+    // The backup program lost it, so nothing else would ever free its space.
+    server.drive.backs_up.set(false);
+    server.folders.daily(id, TODAY + 9 * DAY).unwrap();
     assert!(!server.folders.point_path(id, new.point).exists());
     let kept = server.folders.record().folder(id).unwrap().kept_points();
-    assert_eq!(kept.count(), 20 + 7, "no point of a person went");
+    assert_eq!(kept.count(), 20 + 8, "no point of a person went");
 }
 
 #[test]
