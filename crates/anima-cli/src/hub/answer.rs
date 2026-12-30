@@ -41,6 +41,13 @@ pub fn read<T: DeserializeOwned>(status: u16, body: &[u8]) -> Result<T, HubError
     envelope.data.ok_or(HubError::Malformed { status })
 }
 
+/// Whether the hub answered that the request has no valid token.
+#[must_use]
+pub fn refuses_token(status: u16, body: &[u8]) -> bool {
+    read::<serde::de::IgnoredAny>(status, body)
+        .is_err_and(|error| error.code() == Code::Unauthenticated)
+}
+
 /// # Errors
 /// [`HubError::Malformed`] for a body that is not a JSON object.
 pub fn read_raw(
