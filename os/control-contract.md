@@ -173,7 +173,7 @@ Required behavioral proof before any mutation rollout: unauthorized peer rejecte
 
 ## Native graphical session (OS3-R4)
 
-`anima-os-session` replaces the privileged Python adapter behind the existing Qt/WebChannel shell. It is a separate root-only stdin/stdout process launched after local owner authentication; it does not grant mutation authority to the unprivileged `anima-osd` socket service. Requests retain the graphical bridge's `{id,op,args}` shape, one JSON line, bounded to 64 KiB; replies retain `{id,ok,value|error}`. Eight requests may be active, with at most one mutation. Status, display inventory, update status and diagnostics remain available while a mutation runs. Conflicting mutations fail promptly rather than queueing an unexpected later action.
+`anima-os-session` replaces the privileged Python adapter behind the existing Qt/WebChannel shell. It is a separate root-only stdin/stdout process launched after local owner authentication; it does not grant mutation authority to the unprivileged `anima-osd` socket service. Requests retain the graphical bridge's `{id,op,args}` shape, one JSON line in UTF-8 of at most 65,536 bytes with its line end. The unlock reply publishes this number as `requestBytes`. The bridge refuses a longer request before it sends it, with an error for that request. The session forgets a line that is too long up to its end, answers with the id `invalid`, and goes on. A line without its end is not a request; replies retain `{id,ok,value|error}`. Eight requests may be active, with at most one mutation. Status, display inventory, update status and diagnostics remain available while a mutation runs. Conflicting mutations fail promptly rather than queueing an unexpected later action.
 
 Network control uses fixed NetworkManager commands. Enrollment uses the existing account/device flow and private link/daemon interfaces, sends enrollment secrets over stdin, refuses replacing an enrolled owner and serializes across sessions. The isolated provider browser has no native bridge. TLS verification is mandatory, redirects and environment proxies are disabled, and an administrator-provided `SSL_CERT_FILE` may add trusted enterprise roots. No production account is used in the synthetic HTTPS/Unix-socket VM test.
 
@@ -238,6 +238,10 @@ The console session gives the `folder-*` operations to `anima-os-folders request
 The session shows its own sentence for each error code, never the message of a program, also for a failed job in `bring-status`. The password of an old server is only in the request and on the standard input of the program; the session clears its copies. The action history keeps the kind of the change and no name.
 
 Folder reads have 15 seconds and bring-over reads 30. `jobs` and `home` wait at most 5 seconds for the bring-over status. A job that is checked or copied is work in progress; one that is ready, failed or interrupted needs a person. These rows have no name. A status that cannot be read, or a state that is not known, makes the list incomplete. `lastPointAt` and `skipped` are null when an older program does not give them.
+
+`folder-file-remove` also needs `kind` (`folder`, `file` or `other`), which is what the person saw. The program refuses with `changed` when it is something else now, and with `unfinished` when it stopped before all was erased. The program stops an erase after one minute, and the session waits 120 seconds for its answer.
+
+`hidden` of `folder-files`, `unreadable` of `bring-browse`, and `changed` and `check.warnings` of a job are null when an older program does not give them. The session adds `check.words`: one sentence of its own for each code in `left` and `warnings`. When `bring-status` counts records that it cannot read, the list of work is incomplete. A copy that goes back to `ready` needs the person again and keeps its one row.
 
 ## Local console action history
 

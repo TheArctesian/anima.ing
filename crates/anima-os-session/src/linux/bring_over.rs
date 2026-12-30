@@ -6,10 +6,11 @@
 mod request;
 #[cfg(test)]
 mod tests;
+mod words;
 
 use super::{
     Error, Result,
-    owner::{Nothing, Owner, input, listed, or_null, parsed},
+    owner::{Nothing, Owner, input, listed, member_or_null, or_null, parsed},
 };
 use request::{Browse, OneJob, Probe, Start};
 use serde::{Serialize, de::DeserializeOwned};
@@ -36,6 +37,10 @@ pub async fn status(owner: &Owner<'_>, seconds: u64) -> Result<Value> {
     let mut answer = listed(answer, "jobs", MOST_ROWS)?;
     for job in answer["jobs"].as_array_mut().into_iter().flatten() {
         in_our_words(job);
+        if let Some(check) = job.get_mut("check") {
+            words::explain(check);
+        }
+        member_or_null(job, "changed");
     }
     or_null(&mut answer["jobs"], "skipped");
     Ok(answer)
@@ -75,7 +80,11 @@ async fn asked(owner: &Owner<'_>, operation: &str, args: &Value) -> Result<Value
         "bring-sources" | "bring-probe" | "bring-browse" => READ_SECONDS,
         _ => CHANGE_SECONDS,
     };
-    owner.ask(word, &asked, seconds).await
+    let mut answer = owner.ask(word, &asked, seconds).await?;
+    if operation == "bring-browse" {
+        member_or_null(&mut answer, "unreadable");
+    }
+    Ok(answer)
 }
 
 /// The page and the program use the same names, so a checked request passes as it is.

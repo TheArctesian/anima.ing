@@ -6,6 +6,7 @@ mod diagnostics;
 mod display;
 mod enrollment;
 mod folders;
+mod frame;
 mod http;
 mod inventory;
 mod migration;
@@ -17,11 +18,11 @@ mod session;
 mod storage;
 mod workloads;
 
+use frame::{Frame, REQUEST_BYTES};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{process::ExitCode, sync::Arc};
-use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
-use zeroize::Zeroizing;
+use tokio::io::{AsyncWriteExt, BufReader};
 
 type Result<T> = std::result::Result<T, Error>;
 #[derive(Debug, thiserror::Error)]
@@ -98,28 +99,36 @@ async fn execute() -> Result<()> {
     serve().await
 }
 
+const TOO_LONG: &str = "This is too much for one request. Choose fewer parts.";
+
 async fn serve() -> Result<()> {
     let session = Arc::new(session::Session::new());
     let output = Arc::new(tokio::sync::Mutex::new(tokio::io::stdout()));
     write(
         &output,
-        &json!({"id":"unlock","ok":true,"value":{"operations":session::published_operations()}}),
+        &json!({"id":"unlock","ok":true,"value":{
+            "operations":session::published_operations(),
+            "requestBytes":REQUEST_BYTES,
+        }}),
     )
     .await?;
     let mut input = BufReader::new(tokio::io::stdin());
     let mut tasks = tokio::task::JoinSet::new();
     let permits = Arc::new(tokio::sync::Semaphore::new(8));
     loop {
-        let mut bytes = Zeroizing::new(Vec::new());
-        let read = tokio::io::AsyncReadExt::take(&mut input, 65537)
-            .read_until(b'\n', &mut bytes)
-            .await?;
-        if read == 0 {
-            break;
-        }
-        if bytes.len() > 65536 || bytes.last() != Some(&b'\n') {
-            return Err(Error::Refused("Request exceeded its frame limit."));
-        }
+        let bytes = match frame::next(&mut input).await? {
+            Frame::Request(bytes) => bytes,
+            // The name of the request is lost with the line.
+            Frame::TooLong => {
+                write(
+                    &output,
+                    &json!({"id":"invalid","ok":false,"error":TOO_LONG}),
+                )
+                .await?;
+                continue;
+            }
+            Frame::End => break,
+        };
         let request: Request = serde_json::from_slice(&bytes)?;
         if request.id.len() > 128 || request.op.len() > 64 {
             return Err(Error::Refused("Invalid request identity."));

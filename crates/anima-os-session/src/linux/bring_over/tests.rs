@@ -45,7 +45,7 @@ async fn each_operation_is_one_verb_with_its_request_on_the_input() {
         ("bring-dismiss", "dismiss", job),
     ];
     for (operation, verb, args) in rows {
-        let data = json!({"jobs":[],"job":JOB});
+        let data = json!({"jobs":[],"job":JOB,"unreadable":0});
         let fake = Fake::done(&data);
         let answer = ask(&fake, operation, args.clone()).await;
         assert_eq!(answer.expect(operation), data);
@@ -216,20 +216,67 @@ async fn too_much_for_one_time_is_told_before_the_program_starts() {
 }
 
 #[tokio::test]
-async fn the_paths_that_were_left_out_pass_and_an_older_program_gives_null() {
-    let fake = Fake::done(&json!({"jobs":[{"id":JOB,"skipped":["a/b"]},{"id":JOB}]}));
+async fn an_older_program_gives_null_for_what_it_does_not_know() {
+    let check = |more: Value| {
+        let mut check = json!({"files":1,"bytes":2,"left":[],"leftCount":0,"words":{}});
+        for (name, value) in more.as_object().into_iter().flatten() {
+            check[name] = value.clone();
+        }
+        check
+    };
+    let changed = json!({"files":1,"bytes":2,"leftCount":0});
+    let new = json!({"id":JOB,"error":null,"skipped":["a/b"],"changed":changed,
+        "check":check(json!({"warnings":[]}))});
+    let old = json!({"id":JOB,"error":null,"check":check(json!({}))});
+    let fake = Fake::done(&json!({"jobs":[new, old, {"id":JOB,"error":null,"check":null}]}));
     let answer = ask(&fake, "bring-status", json!({})).await.expect("jobs");
-    assert_eq!(
-        answer["jobs"],
-        json!([{"id":JOB,"skipped":["a/b"]},{"id":JOB,"skipped":null}])
-    );
+    let filled = json!({"id":JOB,"error":null,"skipped":null,"changed":null,
+        "check":check(json!({"warnings":null}))});
+    let none = json!({"id":JOB,"error":null,"skipped":null,"changed":null,"check":null});
+    assert_eq!(answer["jobs"], json!([new, filled, none]));
+
+    let page = json!({"entries":[],"next":null});
+    let args = json!({"source":server(),"path":""});
+    let answer = ask(&Fake::done(&page), "bring-browse", args).await;
+    assert_eq!(answer.expect("page").get("unreadable"), Some(&Value::Null));
+}
+
+#[tokio::test]
+async fn each_code_of_a_check_has_our_words() {
+    let codes = [
+        "link",
+        "special",
+        "bad_path",
+        "name_taken",
+        "no_access",
+        "other_drive",
+        "system",
+        "unreadable",
+        "changing",
+    ];
+    let left: Vec<_> = codes
+        .iter()
+        .chain(&["later"])
+        .map(|code| json!({"path":"a","code":code}))
+        .collect();
+    let check = json!({"left":left,"warnings":["not_closed_well"]});
+    let fake = Fake::done(&json!({"jobs":[{"id":JOB,"check":check}]}));
+    let answer = ask(&fake, "bring-status", json!({})).await.expect("jobs");
+    let told = &answer["jobs"][0]["check"];
+    assert_eq!(told["left"], check["left"]);
+    let general = &told["words"]["later"];
+    assert!(general.is_string());
+    for code in codes.iter().chain(&["not_closed_well"]) {
+        let words = &told["words"][code];
+        assert!(words.is_string() && words != general, "{code}");
+    }
 }
 
 #[tokio::test]
 async fn a_failed_job_has_our_words_too() {
     let failed = |message: &str| {
         let error = json!({"code":"no_space","message":message});
-        json!({"jobs":[{"id":JOB,"error":error,"skipped":null},{"id":JOB,"error":null,"skipped":null}]})
+        json!({"jobs":[{"id":JOB,"error":error,"skipped":null,"changed":null},{"id":JOB,"error":null,"skipped":null,"changed":null}]})
     };
     let fake = Fake::done(&failed("private/name"));
     let answer = ask(&fake, "bring-status", json!({})).await;

@@ -132,8 +132,18 @@ pub struct RemovePoint {
 }
 
 #[derive(Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+enum Kind {
+    Folder,
+    File,
+    Other,
+}
+
+#[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct RemoveFile {
+    /// What the person saw there. The program refuses when it is something else now.
+    kind: Kind,
     #[serde(rename(deserialize = "folder"))]
     id: Uuid,
     #[serde(deserialize_with = "path")]

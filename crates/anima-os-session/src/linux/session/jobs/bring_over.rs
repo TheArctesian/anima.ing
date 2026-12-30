@@ -70,8 +70,11 @@ impl BroughtOver {
             .iter()
             .filter_map(|entry| Entry::deserialize(entry).ok())
             .collect();
+        // The program counts the records that it cannot read. An older one does not.
+        let unreadable = &answer["unreadable"];
+        let all = unreadable.is_null() || *unreadable == 0;
         Self::Read {
-            whole: known.len() == entries.len(),
+            whole: all && known.len() == entries.len(),
             jobs: known.iter().filter_map(shown).collect(),
             told: known.iter().map(|entry| entry.id).collect(),
         }

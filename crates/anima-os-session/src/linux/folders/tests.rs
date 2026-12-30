@@ -90,8 +90,8 @@ async fn what_erases_goes_with_the_typed_name() {
         ),
         (
             "folder-file-remove",
-            of(json!({"path":"2026/a.txt","confirm":"a.txt","confirmed":true})),
-            json!({"action":"remove-file","id":FOLDER,"path":"2026/a.txt","confirm":"a.txt"}),
+            of(json!({"path":"2026/a.txt","kind":"file","confirm":"a.txt","confirmed":true})),
+            json!({"action":"remove-file","id":FOLDER,"path":"2026/a.txt","kind":"file","confirm":"a.txt"}),
         ),
     ])
     .await;
@@ -125,7 +125,7 @@ async fn the_time_of_the_last_point_passes() {
 async fn a_page_of_files_is_bounded_and_goes_on_after_a_name() {
     let page = |count: usize| {
         let entry = json!({"name":"a\nb","kind":"file","bytes":1,"changedAt":null});
-        json!({"entries":vec![entry; count],"next":null,"unreadable":0})
+        json!({"entries":vec![entry; count],"next":null,"unreadable":0,"hidden":2})
     };
     let first = of(json!({"path":"","after":null}));
     let fake = Fake::done(&page(1));
@@ -142,6 +142,9 @@ async fn a_page_of_files_is_bounded_and_goes_on_after_a_name() {
             json!({"action":"list-files","id":FOLDER,"path":""}),
         ]
     );
+    let older = Fake::done(&json!({"entries":[],"next":null,"unreadable":0}));
+    let answer = ask(&older, "folder-files", first.clone()).await;
+    assert_eq!(answer.expect("page").get("hidden"), Some(&Value::Null));
     let long = Fake::done(&page(MOST_ENTRIES + 1));
     assert!(ask(&long, "folder-files", first).await.is_err());
 }
@@ -185,7 +188,18 @@ async fn a_request_that_is_not_exact_reaches_no_program() {
             "folder-point-remove",
             of(json!({"confirm":"Films","confirmed":true})),
         ),
-        ("folder-file-remove", of(json!({"path":"a","confirm":"a"}))),
+        (
+            "folder-file-remove",
+            of(json!({"path":"a","kind":"file","confirm":"a"})),
+        ),
+        (
+            "folder-file-remove",
+            of(json!({"path":"a","confirm":"a","confirmed":true})),
+        ),
+        (
+            "folder-file-remove",
+            of(json!({"path":"a","kind":"link","confirm":"a","confirmed":true})),
+        ),
         ("folder-share", of(json!({}))),
     ];
     let fake = Fake::done(&json!({}));
@@ -213,6 +227,8 @@ async fn a_refusal_has_our_words_and_never_those_of_the_program() {
         "busy",
         "clock_not_set",
         "missing",
+        "changed",
+        "unfinished",
     ] {
         let fake = Fake::refuses(code);
         let error = ask(&fake, "folder-undelete", of(json!({}))).await;
@@ -241,16 +257,19 @@ async fn a_program_that_is_absent_or_gives_another_form_is_told_as_such() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_program_that_hangs_ends_at_the_limit_of_its_read() {
+async fn a_program_that_hangs_ends_at_its_limit() {
     let fake = Fake::new("exec sleep 5");
-    for (operation, args) in [
-        ("folder-details", of(json!({}))),
-        ("folder-files", of(json!({"path":""}))),
+    let erase = json!({"path":"a","kind":"folder","confirm":"a","confirmed":true});
+    for (operation, args, seconds) in [
+        ("folder-details", of(json!({})), 15),
+        ("folder-files", of(json!({"path":""})), 15),
+        // The program itself stops an erase after a minute, and its answer must arrive.
+        ("folder-file-remove", of(erase), 120),
     ] {
         // The clock of the test jumps to the end of the limit while the program still sleeps.
         let start = tokio::time::Instant::now();
         assert!(ask(&fake, operation, args).await.is_err());
-        assert_eq!(start.elapsed().as_secs(), READ_SECONDS, "{operation}");
+        assert_eq!(start.elapsed().as_secs(), seconds, "{operation}");
     }
 }
 

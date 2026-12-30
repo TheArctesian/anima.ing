@@ -71,8 +71,29 @@ fn a_status_that_cannot_be_read_leaves_the_list_incomplete() {
     let odd = brought(&[entry(1, "failed"), entry(2, "splendid")]);
     assert!(!complete(&odd));
     assert_eq!(odd.jobs().len(), 1);
+    let counted = |count: Value| BroughtOver::of(Ok(json!({"jobs":[],"unreadable":count})));
+    assert!(!complete(&counted(json!(1))));
+    assert!(complete(&counted(json!(0))) && complete(&counted(Value::Null)));
     let absent = std::io::Error::from(std::io::ErrorKind::NotFound);
     assert!(complete(&BroughtOver::of(Err(Error::Io(absent)))));
+}
+
+#[test]
+fn a_copy_that_goes_back_to_ready_needs_the_person_in_its_one_row() {
+    for recorded in [Recorded::Running, Recorded::Waiting] {
+        let row = row_of("bring-over", AT, recorded);
+        let Row::Job(job) = &row else {
+            panic!("not a job")
+        };
+        let mut again = entry(1, "ready");
+        again["id"] = json!(job.record.id);
+        again["changed"] = json!({"files":9,"bytes":180,"leftCount":0});
+        let (jobs, _) = list(vec![row.clone()], Some(&json!({})), &brought(&[again]));
+        assert_eq!((jobs.active.len(), jobs.attention.len()), (0, 1));
+        assert_eq!(jobs.attention[0].id, job.record.id.to_string());
+        assert_eq!(jobs.attention[0].state, JobState::Waiting);
+        assert_eq!(jobs.attention[0].percent, None);
+    }
 }
 
 #[test]

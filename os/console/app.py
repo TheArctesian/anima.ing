@@ -23,7 +23,7 @@ from telemetry_snapshot import read_frame as local_observation
 from hardware_check import read_frame as hardware_report
 from auto_lock import AutoLock, remote_count
 from input_idle import InputIdle
-from operations import reads as published_reads
+from operations import REQUEST_BYTES, framed, reads as published_reads, request_limit
 from panel_scale import PanelScale
 
 ROOT = Path(__file__).resolve().parent
@@ -62,6 +62,7 @@ class Bridge(QObject):
         self.unlocked = False
         # Without the session's list, every operation waits for the one before it.
         self.reads = frozenset()
+        self.request_bytes = REQUEST_BYTES
         self.clock = clock
         self.attachment = attachment
         self.auto_lock = AutoLock()
@@ -143,8 +144,17 @@ class Bridge(QObject):
             if op not in reads and any(active not in reads for active in self.pending.values()):
                 self.emit_error(identity, 'Wait for the current operation to finish.')
                 return
+            try:
+                line = framed(request, self.request_bytes)
+            except UnicodeEncodeError:
+                self.emit_error(identity, 'Invalid local request.')
+                return
+            if line is None:
+                # The session cannot read it, and it could not tell which request it was.
+                self.emit_error(identity, 'This is too much for one request. Choose fewer parts.')
+                return
             self.pending[identity] = op
-            self.process.write((json.dumps(request)+'\n').encode())
+            self.process.write(line)
         except (ValueError, KeyError, TypeError):
             self.emit_error('invalid', 'Invalid local request.')
 
@@ -198,6 +208,7 @@ class Bridge(QObject):
     def opened(self, value):
         self.unlocked = True
         self.reads = published_reads(value)
+        self.request_bytes = request_limit(value)
         self.auto_lock.unlocked(self.clock(), self.remote, self.attachment())
         self.idle.start()
 

@@ -68,7 +68,7 @@ fn requests() -> [(&'static str, Value); 5] {
         ),
         (
             "folder-file-remove",
-            json!({"folder":ID,"path":NAME,"confirm":NAME,"confirmed":true}),
+            json!({"folder":ID,"path":NAME,"kind":"file","confirm":NAME,"confirmed":true}),
         ),
         ("folder-remove", json!({"folder":ID,"confirm":NAME})),
         ("activity", json!({})),
@@ -87,6 +87,9 @@ fn a_planted_password_and_planted_names_stay_nowhere() {
         .unwrap();
     let mut input = child.stdin.take().unwrap();
     let requests = requests();
+    // One line that is too long is refused, and the session goes on.
+    let long = json!({"id":"long","op":"status","args":{"path":PASSWORD.repeat(20_000)}});
+    writeln!(input, "{long}").unwrap();
     for (at, (op, args)) in requests.iter().enumerate() {
         // One change runs at a time, so each request waits for the one before it.
         let request = json!({"id":format!("{at}"),"op":op,"args":args});
@@ -96,7 +99,8 @@ fn a_planted_password_and_planted_names_stay_nowhere() {
     drop(input);
     let output = child.wait_with_output().unwrap();
     let answers = String::from_utf8(output.stdout).unwrap();
-    assert_eq!(answers.lines().count(), requests.len() + 1);
+    assert_eq!(answers.lines().count(), requests.len() + 2);
+    assert!(answers.contains("This is too much for one request."));
     let errors = String::from_utf8_lossy(&output.stderr);
     for planted in [PASSWORD, NAME] {
         assert!(!answers.contains(planted) && !errors.contains(planted));

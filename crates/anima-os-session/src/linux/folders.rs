@@ -20,8 +20,8 @@ const MOST_POINTS: usize = 1_000;
 
 const READ_SECONDS: u64 = 15;
 const CHANGE_SECONDS: u64 = 60;
-/// Erasing many files waits for the drive.
-const ERASE_SECONDS: u64 = 300;
+/// The program stops an erase after about a minute, and its answer must still arrive.
+const ERASE_SECONDS: u64 = 120;
 
 pub const INSTALLED: Owner<'static> = Owner {
     program: "/run/current-system/sw/bin/anima-os-folders",
@@ -52,7 +52,8 @@ async fn details(owner: &Owner<'_>, args: &Value) -> Result<Value> {
 
 async fn files(owner: &Owner<'_>, args: &Value) -> Result<Value> {
     let asked = request::<Files>("list-files", args)?;
-    let page = owner.ask("request", &asked, READ_SECONDS).await?;
+    let mut page = owner.ask("request", &asked, READ_SECONDS).await?;
+    member_or_null(&mut page, "hidden");
     listed(page, "entries", MOST_ENTRIES)
 }
 
@@ -95,6 +96,8 @@ fn refusal(code: &str) -> &'static str {
         "clock_not_set" => {
             "The clock of the server is not set. Connect the server to the internet, so that it reaches a time server."
         }
+        "changed" => "This changed since you looked. Look at it again before you remove it.",
+        "unfinished" => "Part of it is erased. Remove it again to go on.",
         "missing" => "The files of this folder are not on the drive.",
         _ => "The server could not finish this. Refresh the page and look before you try again.",
     }
