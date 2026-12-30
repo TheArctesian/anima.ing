@@ -10863,6 +10863,19 @@ merge (WKS-034), so D-23 and R-100 do not change; the cases in which Full auto s
 It does not decide: the approval of WKS-001 to WKS-043, the start of a task, or a change of a contract (CON-001). The security read of
 unattended work stays (THR-285).
 
+## R-NEW-simplequotas — /persist of an Anima OS server moves to simple quotas
+
+Operator, 2026-12-30, first-hand in the chat of the session of the server home, on OD-AOS24 of
+[spare-computer-os.md](proposals/spare-computer-os.md). The question: "May Anima OS servers switch to the lighter way of counting used
+space?" The session had said: the server can no longer show how much space a folder shares with its restore points, the count of an existing
+server starts again at the change, and the change is a task of its own with a VM test on an existing installation. The operator chose:
+"Yes, switch"
+
+It decides OD-AOS24 as A: /persist changes from full Btrfs quotas to simple quotas, and the workspace limits of OS3 move with it. No server
+gets the change before a VM test on an existing installation passes.
+
+It does not decide: a change of a running server, a deployment, or a stable release.
+
 ## R-NEW-dailypoints — An Anima OS server makes a restore point of each folder every day
 
 Operator, 2026-12-30, first-hand in the chat of the session of the server home. The question: "May servers make a daily restore point of every
