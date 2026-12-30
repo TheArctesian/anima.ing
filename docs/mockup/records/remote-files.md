@@ -30,3 +30,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `1b8d2579b890fcde1c143e57601abfd34430a1a5` (2026-12-28, MOB-021). Compared the session layout with the live SSH view in frame 2. The change applies only to the docked VNC picker. Its landscape label clears the arrow at 530 and 568 px in WebKit. The desktop VNC policy and tab controls remain reachable. SSH file controls are outside this selector.
 
 - Compared: `b0858f70eac48b57e9e45e1ff2ba1571d6953a92` (2026-12-28, MOB-021). Compared the session strip shared with frame 2 after integrating the VNC drag and picker changes. Desktop VNC stays flush beside the sidebar, and the phone dock keeps the keyboard control separate from the display picker. No file panel changes.
+
+- Compared: `e55a20c657de3e3f79b4a977c7d3606270979746` (2026-12-31, RA-005, RA-070). Compared frame 2 with the SSH session in WebKit at 1280 px in light and dark. The clipboard message is a toast at the bottom right and no longer covers the toolbar row. While it shows, the toast lies over the lower right corner of the terminal. The file panel was not opened in this comparison and its sources did not change.

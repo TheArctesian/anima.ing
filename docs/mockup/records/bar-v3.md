@@ -42,3 +42,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `83db01ce332bf6145d7272523bfa2b0207dc5513` (2026-12-28, EXT-001). Compared the narrow bar in WebKit at 800 px. Extensions stays selected on the rail while the list reflows around Personal map at doubled text.
 
 - Compared: `afdcb476146e5987a8b6a74e6d28730235ec9f45` (2026-12-28, NAV-005). Compared frames 1 and 2 with the 1280 px WebKit sidebar on Windows dark and macOS light profiles. The expanded Windows brand retains its drag region. The active Devices row and keyboard collapse button remain clear of the window controls. Enter restores the sidebar from the rail.
+
+- Compared: `e55a20c657de3e3f79b4a977c7d3606270979746` (2026-12-31, RA-005, RA-070). Frame 5 now draws the notices at the bottom right, 24 px from both edges, as the screen does. Compared with the toasts in WebKit at 1280 px in light and dark: the same width, icon, title, line and close button. The frame shows two notices; the pictures of the screen show one.
