@@ -37,6 +37,7 @@
 }
 
 .atlas-toolbar {
+  position: relative;
   flex-wrap: wrap;
   justify-content: end;
   padding: var(--space-1);
@@ -112,7 +113,6 @@
 .atlas-pin span:has(svg) { display: inline-flex; }
 
 .atlas-locations {
-  position: relative;
   font-size: var(--text-sm);
   color: var(--text-secondary);
 }
@@ -122,8 +122,17 @@
   cursor: pointer;
 }
 
+.atlas-locations summary:focus-visible {
+  outline: var(--border-focus) solid var(--focus-ring);
+  outline-offset: var(--border-focus);
+  border-radius: var(--radius-md);
+}
+
+/* Anchor below the entire toolbar, including a wrapped device count. */
 .atlas-locations > div {
   position: absolute;
+  z-index: var(--layer-popover);
+  inset-block-start: calc(100% + var(--space-2));
   inset-inline-end: 0;
   display: grid;
   min-inline-size: max-content;

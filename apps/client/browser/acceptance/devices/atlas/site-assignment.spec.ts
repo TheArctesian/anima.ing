@@ -72,8 +72,35 @@ async function chooseSite(page: Page) {
   await edit(page).tap();
 }
 
+async function openLocationsByKeyboard(page: Page) {
+  const summary = menu(page);
+  const option = test.info().project.name === 'webkit' && process.platform === 'darwin';
+  await edit(page).focus();
+  await page.keyboard.press(option ? 'Alt+Shift+Tab' : 'Shift+Tab');
+  await expect(summary).toBeFocused();
+  await page.keyboard.press('Enter');
+  const popup = page.locator('.atlas-locations[open] > div');
+  await expect(popup).toBeInViewport({ ratio: 1 });
+  await expect(summary).toBeFocused();
+  await expect(summary).toHaveCSS('outline-style', 'solid');
+  const caption = page.locator('.atlas-caption');
+  await expect(caption).toBeInViewport({ ratio: 1 });
+  const count = await caption.boundingBox();
+  const box = await popup.boundingBox();
+  if (!count || !box) throw new Error('Expected a device count and Locations menu');
+  expect(box.y - (count.y + count.height)).toBeGreaterThanOrEqual(4);
+  const focus = await summary.evaluate(node => {
+    const rect = node.getBoundingClientRect();
+    const style = getComputedStyle(node);
+    const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+    return { ring, bottom: rect.bottom + ring };
+  });
+  expect(focus.ring).toBeGreaterThan(0);
+  expect(focus.bottom).toBeLessThan(box.y);
+}
+
 async function scopeInventory(page: Page) {
-  await menu(page).press('Enter');
+  await openLocationsByKeyboard(page);
   const workshop = page.getByRole('button', { name: 'Workshop · 1', exact: true });
   await expect(workshop).toBeInViewport({ ratio: 1 });
   await capture(page, 'locations');
@@ -106,7 +133,7 @@ async function unavailableMenu(page: Page) {
   const groups = page.getByRole('button', { name: 'Edit groups', exact: true });
   await expect(status).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
-  await menu(page).press('Enter');
+  await openLocationsByKeyboard(page);
   await expect(groups).toBeInViewport({ ratio: 1 });
   await expect(status).toBeInViewport({ ratio: 1 });
   // The status ignores pointer events, so a successful tap alone cannot rule out overlapping text.
