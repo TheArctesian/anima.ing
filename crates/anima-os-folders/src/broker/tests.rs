@@ -72,3 +72,18 @@ fn systemd_hears_that_the_socket_is_open() {
     assert_eq!(&heard[..length], b"READY=1");
     tell_ready(None).unwrap();
 }
+
+#[test]
+fn a_request_whose_caller_gave_up_is_not_carried_out() {
+    for sent in [&b"{\"action\":\"list\"}\n"[..], b"{}\n"] {
+        let (mut near, far) = UnixStream::pair().unwrap();
+        near.write_all(sent).unwrap();
+        drop(near);
+        let mut asked = false;
+        let served = serve_one(&far, own(), |_| {
+            asked = true;
+            Ok(json!({}))
+        });
+        assert!(!asked && served.is_ok());
+    }
+}

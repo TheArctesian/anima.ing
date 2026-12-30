@@ -2,15 +2,17 @@ mod erase;
 mod files;
 mod points;
 mod remove_file;
+mod restore;
 
 use super::{
-    Folders,
+    Folders, Shown,
     differences::Difference,
     trial::{GIB, Trial},
 };
 use crate::{
     Error,
     record::{PointKind, Right, Who},
+    request::Kind,
 };
 use std::fs;
 use tempfile::TempDir;
@@ -20,6 +22,10 @@ const TODAY: u64 = 1_800_000_000;
 const NOW: Option<u64> = Some(TODAY);
 const DAY: u64 = 86_400;
 const SAME: [Difference; 0] = [];
+
+fn shown(kind: Kind, name: &str) -> Shown<'_> {
+    Shown { kind, name }
+}
 
 struct Server {
     place: TempDir,

@@ -1,5 +1,5 @@
-use super::{NOW, Server};
-use crate::{Error, Request, answer::answer, folders::files::enter};
+use super::{NOW, Server, shown};
+use crate::{Error, Request, answer::answer, folders::files::enter, request::Kind};
 use serde_json::{Value, json};
 use std::{
     fs,
@@ -58,14 +58,16 @@ fn a_listing_shows_folders_first_and_never_what_a_link_points_to() {
         ]
     );
     assert_eq!(page["next"], Value::Null);
-    assert_eq!(page["unreadable"], 1);
+    assert_eq!(
+        (&page["unreadable"], &page["hidden"]),
+        (&json!(1), &json!(1))
+    );
 }
 
 #[test]
 fn only_a_listing_goes_on_during_maintenance() {
     let (id, path) = (Uuid::now_v7(), String::from("a"));
-    let confirm = path.clone();
-    assert!(!Request::RemoveFile { id, path, confirm }.only_reads());
+    assert!(!Request::MakeDirectory { id, path }.only_reads());
     let (path, after) = (String::new(), None);
     assert!(Request::ListFiles { id, path, after }.only_reads());
 }
@@ -139,7 +141,9 @@ fn a_path_never_leaves_the_folder() {
             server.folders.make_directory(id, &inside),
             server.folders.move_file(id, &inside, "moved"),
             server.folders.move_file(id, "a.mkv", &inside),
-            server.folders.remove_file(id, &inside, "new"),
+            server
+                .folders
+                .remove_file(id, &inside, shown(Kind::File, "new")),
         ];
         for answer in answers {
             assert!(matches!(answer, Err(Error::BadPath(_))), "{inside:?}");
@@ -186,7 +190,9 @@ fn a_folder_in_removed_answers_no_request_for_its_files() {
         listed,
         server.folders.make_directory(id, "new"),
         server.folders.move_file(id, "a.mkv", "b.mkv"),
-        server.folders.remove_file(id, "a.mkv", "a.mkv"),
+        server
+            .folders
+            .remove_file(id, "a.mkv", shown(Kind::File, "a.mkv")),
     ];
     for answer in answers {
         assert!(matches!(answer, Err(Error::InUse(_))));

@@ -2,14 +2,20 @@
 use crate::{
     Error, Result,
     reserve::Space,
-    volumes::{Place, Snapshot, Volumes},
+    volumes::{Place, Snapshot, Volumes, path_of},
 };
 use rustix::fs::{AtFlags, Stat, renameat, statat};
 use std::{
     cell::{Cell, RefCell},
     collections::{HashMap, HashSet},
     fs, io,
-    os::{fd::BorrowedFd, unix::fs::MetadataExt as _},
+    os::{
+        fd::BorrowedFd,
+        unix::{
+            ffi::OsStrExt as _,
+            fs::{MetadataExt as _, symlink},
+        },
+    },
     path::{Path, PathBuf},
     rc::Rc,
 };
@@ -87,7 +93,9 @@ impl Trial {
         for entry in fs::read_dir(from)? {
             let (path, to) = (entry.as_ref().unwrap().path(), to.join(entry?.file_name()));
             let meta = fs::symlink_metadata(&path)?;
-            if !meta.is_dir() {
+            if meta.is_symlink() {
+                symlink(fs::read_link(path)?, to)?;
+            } else if !meta.is_dir() {
                 fs::copy(path, to)?;
             } else if self.tops.borrow().contains(&meta.ino()) {
                 fs::create_dir(to)?;
@@ -118,10 +126,17 @@ impl Trial {
     }
 }
 
+fn path(place: Place<'_>) -> io::Result<PathBuf> {
+    let name = std::ffi::OsStr::from_bytes(place.name.to_bytes());
+    Ok(fs::read_link(path_of(place.directory))?.join(name))
+}
+
 impl Volumes for Trial {
     fn create(&self, volume: &Path) -> Result<()> {
         self.step("create")?;
-        Ok(fs::create_dir(volume)?)
+        fs::create_dir(volume)?;
+        self.tops.borrow_mut().insert(fs::metadata(volume)?.ino());
+        Ok(())
     }
 
     fn snapshot(&self, from: &Path, to: &Path, kind: Snapshot) -> Result<()> {
@@ -171,7 +186,12 @@ impl Volumes for Trial {
             return Err(io::Error::from(io::ErrorKind::ReadOnlyFilesystem).into());
         }
         let moved = renameat(from.directory, from.name, to.directory, to.name);
-        Ok(moved.map_err(io::Error::from)?)
+        moved.map_err(io::Error::from)?;
+        let mut writable = self.writable.borrow_mut();
+        if let Some(kind) = writable.remove(&path(from)?) {
+            writable.insert(path(to)?, kind);
+        }
+        Ok(())
     }
 
     fn commit(&self) -> Result<()> {

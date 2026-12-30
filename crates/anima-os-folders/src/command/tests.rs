@@ -2,6 +2,7 @@ use super::{parse, read};
 use crate::{
     Error, Request,
     record::{Right, Who},
+    request::Kind,
 };
 use uuid::Uuid;
 
@@ -57,10 +58,11 @@ fn a_path_is_not_an_identifier() {
 #[test]
 fn a_request_on_standard_input_keeps_each_name_as_it_is() {
     let id = Uuid::now_v7();
-    let sent = serde_json::json!({ "action": "remove-file", "id": id, "path": "--a\n'b", "confirm": "$(c)" });
+    let sent = serde_json::json!({ "action": "remove-file", "id": id, "path": "--a\n'b", "kind": "file", "confirm": "$(c)" });
     let expected = Request::RemoveFile {
         id,
         path: "--a\n'b".into(),
+        kind: Kind::File,
         confirm: "$(c)".into(),
     };
     assert_eq!(read(sent.to_string().as_bytes()).unwrap(), expected);

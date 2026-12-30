@@ -1,11 +1,11 @@
-use super::{DAY, NOW, SAME, Server, TODAY};
+use super::{DAY, NOW, SAME, Server, TODAY, remove_file::large};
 use crate::{
     Error, Request,
     answer::answer,
     folders::{differences::Difference, trial::GIB},
     record::PointKind,
 };
-use std::{fs, os::unix::fs::symlink, path::PathBuf};
+use std::{fs, os::unix::fs::symlink, path::PathBuf, time::Duration};
 use uuid::Uuid;
 
 #[test]
@@ -169,4 +169,39 @@ fn a_folder_that_a_power_loss_left_only_in_the_record_can_go() {
     server.folders.purge(id, "Films").unwrap();
     assert_eq!(server.folders.differences(), SAME);
     assert!(server.folders.record().folder(id).is_err());
+}
+
+#[test]
+fn a_purge_that_has_no_more_time_keeps_the_folder_in_removed_and_goes_on_later() {
+    let mut server = Server::new();
+    let id = server.films();
+    for _ in 0..3 {
+        server
+            .folders
+            .add_point(id, PointKind::Manual, NOW)
+            .unwrap();
+    }
+    let outside = server.place.path().join("outside");
+    fs::create_dir(&outside).unwrap();
+    fs::write(outside.join("keep"), "keep").unwrap();
+    large(&server, &server.folders.files(id), &outside);
+    server.folders.remove(id, "Films", NOW).unwrap();
+    let mut requests = 0;
+    loop {
+        if requests % 50 == 0 {
+            server.restart();
+            assert_eq!(server.folders.settle(), SAME);
+        }
+        server.folders.erase_time = Duration::ZERO;
+        match server.folders.purge(id, "Films") {
+            Err(Error::Unfinished) => (),
+            answer => break answer.unwrap(),
+        }
+        assert!(server.folders.record().removed(id).is_ok());
+        requests += 1;
+        assert!(requests < 5000);
+    }
+    assert!(requests > 100, "{requests}");
+    assert_eq!(server.entries(), 0);
+    assert!(outside.join("keep").exists());
 }

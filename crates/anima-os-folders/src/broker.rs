@@ -12,7 +12,10 @@ use crate::{
     volumes::Volumes,
 };
 use anima_os_maintenance::Admission;
-use rustix::net::sockopt::socket_peercred;
+use rustix::{
+    event::{PollFd, PollFlags, Timespec, poll},
+    net::sockopt::socket_peercred,
+};
 use serde_json::Value;
 use std::{
     ffi::OsStr,
@@ -57,19 +60,36 @@ pub fn serve() -> Result<()> {
     }
     loop {
         let (stream, _) = listener.accept()?;
-        if let Err(error) = serve_one(&stream, 0, |request| act(&mut folders, request)) {
+        if let Err(error) = serve_one(&stream, 0, |request| act(&mut folders, request, &stream)) {
             eprintln!("anima-os-folders: a request ended early: {error}");
         }
     }
 }
 
 /// Changes wait outside maintenance; the lock is held only for this one change.
-fn act<V: Volumes>(folders: &mut Folders<V>, request: Request) -> Result<Value> {
+fn act<V: Volumes>(
+    folders: &mut Folders<V>,
+    request: Request,
+    caller: &UnixStream,
+) -> Result<Value> {
     if request.only_reads() {
         return answer(folders, request, None);
     }
     let _maintenance = Admission::configuration().map_err(|_| Error::Busy)?;
-    answer(folders, request, clock::synchronized_now())
+    let now = clock::synchronized_now();
+    // The clock can take seconds to answer.
+    if gave_up(caller)? {
+        return Err(Error::BadRequest("The caller did not wait."));
+    }
+    answer(folders, request, now)
+}
+
+/// Whether the caller closed its end. One that only sent its last byte still waits.
+fn gave_up(caller: &UnixStream) -> Result<bool> {
+    let mut ends = [PollFd::new(caller, PollFlags::empty())];
+    poll(&mut ends, Some(&Timespec::default())).map_err(io::Error::from)?;
+    let closed = PollFlags::HUP | PollFlags::ERR;
+    Ok(ends[0].revents().intersects(closed))
 }
 
 /// Tell systemd that the socket is open, so that a unit after this one finds it.
@@ -96,7 +116,13 @@ fn serve_one(
     }
     stream.set_read_timeout(Some(WAIT))?;
     stream.set_write_timeout(Some(WAIT))?;
-    let result = read_line(stream, MAX_REQUEST)
+    let line = read_line(stream, MAX_REQUEST);
+    // The request can have waited here for minutes. Its caller told a person that it failed, and
+    // something new can have the same name now.
+    if gave_up(stream)? {
+        return Ok(());
+    }
+    let result = line
         .and_then(|line| Ok(serde_json::from_slice(&line)?))
         .and_then(act);
     let mut bytes = serde_json::to_vec(&reply(result))?;

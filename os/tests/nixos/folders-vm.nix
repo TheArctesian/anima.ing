@@ -139,7 +139,15 @@ pkgs.testers.runNixOSTest {
         machine.succeed(f"mkdir {place}/drive && mount --bind /persist/elsewhere {place}/drive")
         machine.succeed("systemctl restart anima-folders-broker.service")
         request("list-files", "bad_path", id=browse, path="drive")
-        request("remove-file", "bad_path", id=browse, path="drive", confirm="drive")
+        request("remove-file", "bad_path", id=browse, path="drive", kind="folder", confirm="drive")
+        machine.succeed(f"umount {place}/drive && rmdir {place}/drive")
+        # The same with a whole volume of another place, which must stay read-only.
+        machine.succeed("btrfs subvolume create /persist/foreign && echo keep > /persist/foreign/keep")
+        machine.succeed("btrfs property set -t subvol /persist/foreign ro true")
+        machine.succeed(f"mkdir {place}/drive && mount --bind /persist/foreign {place}/drive")
+        machine.succeed("systemctl restart anima-folders-broker.service")
+        request("remove-file", "bad_path", id=browse, path="drive", kind="folder", confirm="drive")
+        machine.succeed("btrfs property get -t subvol /persist/foreign ro | grep ro=true && grep keep /persist/foreign/keep")
         machine.succeed(f"umount {place}/drive && rmdir {place}/drive")
 
         machine.succeed("flock /run/anima-os/maintenance.lock sleep 10 >/dev/null 2>&1 & sleep 1")
@@ -148,23 +156,31 @@ pkgs.testers.runNixOSTest {
         machine.succeed("flock /run/anima-os/maintenance.lock true")
 
     with subtest("a person erases a file, a link and a tree, and nothing outside"):
-        request("remove-file", "bad_path", id=browse, path="out/keep", confirm="keep")
-        request("remove-file", "not_confirmed", id=browse, path=odd, confirm="a")
-        request("remove-file", id=browse, path=odd, confirm=odd)
-        request("remove-file", id=browse, path="out", confirm="out")
+        request("remove-file", "bad_path", id=browse, path="out/keep", kind="file", confirm="keep")
+        request("remove-file", "not_confirmed", id=browse, path=odd, kind="file", confirm="a")
+        request("remove-file", "changed", id=browse, path=odd, kind="folder", confirm=odd)
+        request("remove-file", "changed", id=browse, path="Season 1", kind="file", confirm="Season 1")
+        request("remove-file", id=browse, path=odd, kind="file", confirm=odd)
+        request("remove-file", id=browse, path="out", kind="other", confirm="out")
+        late = {"action": "remove-file", "id": browse, "path": "Season 1", "kind": "folder", "confirm": "Season 1"}
         deep = f"{place}/tree/" + "d/" * 100
         machine.succeed(as_files(f"mkdir -p {deep} && ln -s /persist/elsewhere {deep}out"))
         machine.succeed(as_files(f"btrfs subvolume create {deep}volume && echo x > {deep}volume/file"))
+        machine.succeed(as_files(f"cd {deep}volume && mkdir -p " + "e/" * 150 + "end"))
         machine.succeed(as_files(f"btrfs property set -t subvol {deep}volume ro true"))
         machine.succeed(f"su person -c 'mkdir -m 700 {place}/tree/own && echo x > {place}/tree/own/file'")
-        request("remove-file", id=browse, path="tree", confirm="tree")
+        request("remove-file", id=browse, path="tree", kind="folder", confirm="tree")
         machine.succeed(f"test ! -e {place}/tree && test ! -e /persist/folders/{browse}/nested")
         machine.succeed("grep keep /persist/elsewhere/keep")
+        # Nobody waits for this erase when the broker comes to it.
+        machine.succeed("systemctl kill -s STOP anima-folders-broker.service")
+        machine.fail(f"printf %s {shlex.quote(json.dumps(late))} | timeout -s KILL 2 anima-os-folders request")
+        machine.succeed("systemctl kill -s CONT anima-folders-broker.service")
         left = request("list-files", id=browse, path="")["entries"]
         assert [entry["name"] for entry in left] == ["Season 1"], left
         ask(f"remove {browse} --confirm Browse")
         request("list-files", "in_use", id=browse, path="")
-        request("remove-file", "in_use", id=browse, path="Season 1", confirm="Season 1")
+        request("remove-file", "in_use", id=browse, path="Season 1", kind="folder", confirm="Season 1")
         ask(f"purge {browse} --confirm Browse")
 
     with subtest("the limit stops the folder and not the server"):
@@ -183,6 +199,23 @@ pkgs.testers.runNixOSTest {
         machine.succeed(f"grep app {copy}/app && grep changed {path}/app")
         machine.succeed(as_files(f"echo new > {copy}/new"))
         assert ask(f"show {old}")["access"] == []
+
+    with subtest("a restore leaves out a copy that was not complete when its point was made"):
+        machine.succeed(as_files(f"mkdir -p {path}/.anima-bring-1/in && echo x > {path}/.anima-bring-1/in/file"))
+        machine.succeed(as_files(f"ln -s /persist/elsewhere {path}/.anima-bring-1/link"))
+        assert request("list-files", id=films, path="")["hidden"] == 1
+        during = ask(f"restore-point add {films}")["id"]
+        clean = ask(f"restore-point restore {films} {during} --name Clean")["id"]
+        listed = request("list-files", id=clean, path="")
+        assert listed["hidden"] == 0 and listed["entries"], listed
+        machine.succeed(f"test -d /persist/folders/{films}/points/{during}/.anima-bring-1/in")
+        machine.succeed(f"test ! -e /persist/folders/{clean}/nested && grep keep /persist/elsewhere/keep")
+        clean_path = ask(f"show {clean}")["path"]
+        machine.succeed(f"test $(stat -c %a:%u:%g {clean_path}) = 2770:60600:60600")
+        machine.succeed(as_files(f"echo new > {clean_path}/new"))
+        machine.succeed(f"rm -r {path}/.anima-bring-1")
+        ask(f"remove {clean} --confirm Clean")
+        ask(f"purge {clean} --confirm Clean")
 
     with subtest("the point of a copy is hidden, and goes also when its folder is in Removed"):
         aside = ask(f"create --name Copied --limit {gib}")["id"]

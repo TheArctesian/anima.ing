@@ -3,18 +3,22 @@
 //! Btrfs lets each account make them, and refuses to delete a volume that holds another. Their
 //! names and the links around them are hostile text, so they are reached only through open
 //! directories and get a name of ours before any program sees a path to them.
+#[cfg(test)]
+mod tests;
+
+use super::files::{enter, tree::fresh_name};
 use crate::{
     Error, Result,
+    budget::Budget,
     volumes::{Place, Volumes},
 };
-use rustix::fs::{AtFlags, Dir, FileType, Mode, OFlags, Stat, open, openat, renameat, statat};
+use rustix::fs::{AtFlags, Dir, FileType, Mode, OFlags, Stat, open, renameat, statat};
 use std::{
     ffi::CString,
     fs, io,
     os::fd::{AsFd as _, OwnedFd},
     path::Path,
 };
-use uuid::Uuid;
 
 /// Where the volumes wait for their delete, beside the files of the folder.
 pub const NESTED: &str = "nested";
@@ -34,7 +38,12 @@ const DIRECTORY: OFlags = OFlags::RDONLY
 
 /// Move each volume inside `volume` to `apart`, which only root can enter, and delete it there.
 /// Nothing is deleted before all volumes directly inside `volume` are out.
-pub fn take_apart(volumes: &impl Volumes, volume: &Path, apart: &Path) -> Result<()> {
+pub fn take_apart(
+    volumes: &impl Volumes,
+    volume: &Path,
+    apart: &Path,
+    budget: Budget,
+) -> Result<()> {
     let mut rounds = 0;
     while volume.try_exists()? && volumes.nested(volume)? {
         if rounds == ROUNDS {
@@ -42,30 +51,12 @@ pub fn take_apart(volumes: &impl Volumes, volume: &Path, apart: &Path) -> Result
         }
         rounds += 1;
         make_apart(volumes, apart)?;
-        move_out(volumes, volume, apart)?;
+        move_out(volumes, volume, apart, budget)?;
     }
-    delete_all(volumes, apart)
+    delete_all(volumes, apart, budget)
 }
 
-/// Delete the volumes in one directory of a folder, or the directory when it is a volume itself.
-/// True when it was one.
-pub fn take_out(volumes: &impl Volumes, tree: Place<'_>, apart: &Path) -> Result<bool> {
-    make_apart(volumes, apart)?;
-    let place = open(apart, DIRECTORY, Mode::empty()).map_err(io::Error::from)?;
-    let stat = statat(tree.directory, tree.name, AtFlags::SYMLINK_NOFOLLOW);
-    let whole = volumes.is_volume(&stat.map_err(io::Error::from)?);
-    if whole {
-        take_volume(volumes, tree, &place)?;
-    } else {
-        let top = open_in(tree)?;
-        while pass(volumes, &top, &place)? {}
-    }
-    delete_all(volumes, apart)?;
-    fs::remove_dir(apart)?;
-    Ok(whole)
-}
-
-fn make_apart(volumes: &impl Volumes, apart: &Path) -> Result<()> {
+pub fn make_apart(volumes: &impl Volumes, apart: &Path) -> Result<()> {
     if !apart.try_exists()? {
         fs::create_dir(apart)?;
         volumes.enclose(apart, false)?;
@@ -73,9 +64,9 @@ fn make_apart(volumes: &impl Volumes, apart: &Path) -> Result<()> {
     Ok(())
 }
 
-fn delete_all(volumes: &impl Volumes, apart: &Path) -> Result<()> {
+fn delete_all(volumes: &impl Volumes, apart: &Path, budget: Budget) -> Result<()> {
     for _ in 0..LAYERS {
-        if !delete_layer(volumes, apart)? {
+        if !delete_layer(volumes, apart, budget)? {
             return Ok(());
         }
     }
@@ -84,30 +75,31 @@ fn delete_all(volumes: &impl Volumes, apart: &Path) -> Result<()> {
 
 /// Delete the volumes in `apart`. Those inside them come out for the next layer. False when there
 /// was none.
-fn delete_layer(volumes: &impl Volumes, apart: &Path) -> Result<bool> {
+fn delete_layer(volumes: &impl Volumes, apart: &Path, budget: Budget) -> Result<bool> {
     if !apart.try_exists()? {
         return Ok(false);
     }
     let layer = fs::read_dir(apart)?.collect::<io::Result<Vec<_>>>()?;
     for volume in &layer {
         if volumes.nested(&volume.path())? {
-            move_out(volumes, &volume.path(), apart)?;
+            move_out(volumes, &volume.path(), apart, budget)?;
         }
         volumes.delete(&volume.path())?;
+        budget.check()?;
     }
     Ok(!layer.is_empty())
 }
 
-fn move_out(volumes: &impl Volumes, volume: &Path, apart: &Path) -> Result<()> {
+fn move_out(volumes: &impl Volumes, volume: &Path, apart: &Path, budget: Budget) -> Result<()> {
     let open = |path| open(path, DIRECTORY, Mode::empty()).map_err(io::Error::from);
     let (top, apart) = (open(volume)?, open(apart)?);
     volumes.unlock(top.as_fd())?;
-    while pass(volumes, &top, &apart)? {}
+    while pass(volumes, &top, &apart, budget)? {}
     Ok(())
 }
 
 /// Walk one volume. True when a deep directory moved to its top, which needs another walk.
-fn pass(volumes: &impl Volumes, top: &OwnedFd, apart: &OwnedFd) -> Result<bool> {
+fn pass(volumes: &impl Volumes, top: &OwnedFd, apart: &OwnedFd, budget: Budget) -> Result<bool> {
     let device = rustix::fs::fstat(top).map_err(io::Error::from)?.st_dev;
     let mut moved = false;
     let mut walk = vec![Dir::read_from(top).map_err(io::Error::from)?];
@@ -128,27 +120,23 @@ fn pass(volumes: &impl Volumes, top: &OwnedFd, apart: &OwnedFd) -> Result<bool> 
         if volumes.is_volume(&stat) {
             take_volume(volumes, here, apart)?;
         } else if stat.st_dev == device && depth < DEPTH {
-            let child = Dir::read_from(open_in(here)?).map_err(io::Error::from)?;
+            let child = Dir::read_from(enter(directory, &name)?).map_err(io::Error::from)?;
             walk.push(child);
         } else if stat.st_dev == device {
             renameat(directory, &name, top, fresh_name()?).map_err(io::Error::from)?;
             moved = true;
         }
+        budget.check()?;
     }
 }
 
 fn take_volume(volumes: &impl Volumes, from: Place<'_>, apart: &OwnedFd) -> Result<()> {
-    volumes.unlock(open_in(from)?.as_fd())?;
+    volumes.unlock(enter(from.directory, from.name)?.as_fd())?;
     let to = Place {
         directory: apart.as_fd(),
         name: &fresh_name()?,
     };
     volumes.move_volume(from, to)
-}
-
-fn open_in(place: Place<'_>) -> Result<OwnedFd> {
-    let opened = openat(place.directory, place.name, DIRECTORY, Mode::empty());
-    Ok(opened.map_err(io::Error::from)?)
 }
 
 /// The next directory inside `directory`, never through a link.
@@ -166,9 +154,4 @@ fn next_directory(directory: &mut Dir) -> Result<Option<(CString, Stat)>> {
         }
     }
     Ok(None)
-}
-
-fn fresh_name() -> Result<CString> {
-    let name = CString::new(Uuid::now_v7().to_string());
-    name.map_err(|_| Error::Storage("new name"))
 }

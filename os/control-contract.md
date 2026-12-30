@@ -193,18 +193,24 @@ The Qt/Python graphical presentation and Calamares binding remain. This does not
 
 | `action` | Fields | `data` |
 | --- | --- | --- |
-| `list-files` | `id`, `path`, optional `after` | `entries` (`name`, `kind`: `folder`, `file` or `other`, `bytes` or null, `changedAt` in Unix seconds or null), `next` or null, `unreadable` |
+| `list-files` | `id`, `path`, optional `after` | `entries` (`name`, `kind`: `folder`, `file` or `other`, `bytes` or null, `changedAt` in Unix seconds or null), `next` or null, `unreadable`, `hidden` |
 | `make-directory` | `id`, `path` | `{}` |
 | `move-file` | `id`, `from`, `to` | `{}` |
-| `remove-file` | `id`, `path`, `confirm` (the last part of the path) | `{}` |
+| `remove-file` | `id`, `path`, `kind` (as `list-files` showed it), `confirm` (the last part of the path) | `{}` |
 
 A path is relative to the folder, with parts joined by `/`; an empty path is the top. Empty parts, `.`, `..`, NUL, parts over 255 bytes and names that start with `.anima-` are refused. The kernel resolves each path below the open folder, through no link and no mount. A link is `other`: it can be moved or erased itself, and it is never followed.
 
-A page has at most 200 entries, folders first, then by name. Give `next` back unchanged as `after`. `unreadable` counts the names in the whole directory that are not UTF-8. A directory of more than 200,000 names is refused with `bad_request`. A listing does not wait for maintenance; the other three requests do.
+A page has at most 200 entries, folders first, then by name. Give `next` back unchanged as `after`. `unreadable` counts the names in the whole directory that are not UTF-8. `hidden` counts the names in the whole directory that start with `.anima-`; a directory with one is not empty. A directory of more than 200,000 names is refused with `bad_request`. A listing does not wait for maintenance; the other three requests do.
 
-`move-file` stays inside one folder and never replaces. `remove-file` erases for good, a directory with all that it holds; restore points keep their copy. An erase that fails can be partial. A folder in Removed answers `in_use`.
+`move-file` stays inside one folder and never replaces. `remove-file` erases for good, a directory with all that it holds; restore points keep their copy. When the thing at the path is of another kind now, it answers `changed` and erases nothing. A folder in Removed answers `in_use`.
 
-Codes beside the existing ones: `bad_path` and `not_a_folder`. `not_found` and `name_taken` are also used for files.
+`remove-file` and `purge` stop after about one minute with `unfinished`. Part is erased then. The item is still there under its name, or the folder is still in Removed, and the same request again goes on. Other requests and maintenance can run between. An erase that fails can also be partial.
+
+The broker does not carry out a request whose caller closed the connection before its turn. A caller that closed only its sending side still gets its reply.
+
+A folder made from a restore point does not get the `.anima-bring-*` names at the top of that point: they are copies that were not complete. The point keeps them.
+
+Codes beside the existing ones: `bad_path`, `not_a_folder`, `changed` and `unfinished`. `not_found` and `name_taken` are also used for files.
 
 `list` and `show` also give `lastPointAt`: the time of the newest restore point in Unix seconds, or null when there is none or its time is not known. Points of a running copy do not count.
 

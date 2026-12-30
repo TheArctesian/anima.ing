@@ -4,6 +4,7 @@
 mod answer;
 pub mod broker;
 mod btrfs;
+mod budget;
 pub mod command;
 mod folders;
 mod record;
@@ -31,6 +32,10 @@ pub enum Error {
     BadPath(&'static str),
     #[error("This is a file and not a directory.")]
     NotAFolder,
+    #[error("Something else has this name now. Nothing was erased.")]
+    Changed,
+    #[error("The erase is not complete yet. Send the same request again to go on.")]
+    Unfinished,
     #[error("{0}")]
     NoSpace(&'static str),
     #[error("{0}")]
@@ -60,6 +65,8 @@ impl Error {
             Self::NameTaken | Self::EntryTaken => "name_taken",
             Self::BadPath(_) => "bad_path",
             Self::NotAFolder => "not_a_folder",
+            Self::Changed => "changed",
+            Self::Unfinished => "unfinished",
             Self::NoSpace(_) => "no_space",
             Self::InUse(_) => "in_use",
             Self::NotConfirmed => "not_confirmed",

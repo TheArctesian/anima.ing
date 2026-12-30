@@ -3,7 +3,7 @@
 mod tests;
 
 use super::{path::SYSTEM, refused};
-use crate::{Error, Result};
+use crate::{Error, Result, request::Kind};
 use rustix::{
     fs::{AtFlags, Dir, DirEntry, FileType, Stat, statat},
     io::Errno,
@@ -20,6 +20,8 @@ pub struct Page {
     next: Option<String>,
     /// The names in the whole directory that are not text.
     unreadable: usize,
+    /// The names of the system in the whole directory.
+    hidden: usize,
 }
 
 #[derive(Debug, Serialize)]
@@ -29,14 +31,6 @@ struct Listed {
     kind: Kind,
     bytes: Option<u64>,
     changed_at: Option<u64>,
-}
-
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "lowercase")]
-enum Kind {
-    Folder,
-    File,
-    Other,
 }
 
 /// The place of an entry in the order: folders first, then by name.
@@ -70,7 +64,7 @@ impl Position {
 pub fn page(directory: &OwnedFd, after: Option<&str>, most: usize) -> Result<Page> {
     let after = after.map(Position::parse).transpose()?;
     let mut kept = BinaryHeap::new();
-    let (mut seen, mut unreadable) = (0, 0);
+    let (mut seen, mut unreadable, mut hidden) = (0, 0, 0);
     for entry in Dir::read_from(directory).map_err(refused)? {
         let entry = entry.map_err(refused)?;
         seen += 1;
@@ -83,7 +77,11 @@ pub fn page(directory: &OwnedFd, after: Option<&str>, most: usize) -> Result<Pag
             unreadable += 1;
             continue;
         };
-        if [".", ".."].contains(&name) || name.starts_with(SYSTEM) {
+        if name.starts_with(SYSTEM) {
+            hidden += 1;
+            continue;
+        }
+        if [".", ".."].contains(&name) {
             continue;
         }
         let position = Position {
@@ -109,15 +107,16 @@ pub fn page(directory: &OwnedFd, after: Option<&str>, most: usize) -> Result<Pag
         entries,
         next,
         unreadable,
+        hidden,
     })
 }
 
 fn is_folder(directory: &OwnedFd, entry: &DirEntry) -> Result<bool> {
-    let kind = match entry.file_type() {
-        FileType::Unknown => stat(directory, entry.file_name())?.map(|stat| kind_of(&stat)),
-        kind => Some(kind),
-    };
-    Ok(kind == Some(FileType::Directory))
+    if entry.file_type() != FileType::Unknown {
+        return Ok(entry.file_type() == FileType::Directory);
+    }
+    let stat = stat(directory, entry.file_name())?;
+    Ok(stat.is_some_and(|stat| kind_of(&stat) == Kind::Folder))
 }
 
 /// Nothing when the entry went away since its name was read.
@@ -125,12 +124,8 @@ fn look(directory: &OwnedFd, name: String) -> Result<Option<Listed>> {
     let Some(stat) = stat(directory, name.as_str())? else {
         return Ok(None);
     };
-    let kind = match kind_of(&stat) {
-        FileType::Directory => Kind::Folder,
-        FileType::RegularFile => Kind::File,
-        _ => Kind::Other,
-    };
-    let bytes = matches!(kind, Kind::File).then_some(stat.st_size);
+    let kind = kind_of(&stat);
+    let bytes = (kind == Kind::File).then_some(stat.st_size);
     Ok(Some(Listed {
         name,
         kind,
@@ -147,6 +142,10 @@ fn stat(directory: &OwnedFd, name: impl rustix::path::Arg) -> Result<Option<Stat
     }
 }
 
-fn kind_of(stat: &Stat) -> FileType {
-    FileType::from_raw_mode(stat.st_mode)
+pub fn kind_of(stat: &Stat) -> Kind {
+    match FileType::from_raw_mode(stat.st_mode) {
+        FileType::Directory => Kind::Folder,
+        FileType::RegularFile => Kind::File,
+        _ => Kind::Other,
+    }
 }

@@ -1,12 +1,21 @@
 //! Restore points: read-only copies on the same drive, so they are not a backup.
-use super::{FULL, Folders, Origin, PointOf, Wanted};
+use super::{
+    FULL, Folders, Origin, PointOf, Wanted,
+    files::{partial, tree::fresh_name},
+    nested::{self, NESTED},
+};
 use crate::{
     Error, Result,
     record::{Point, PointKind},
     retention,
-    volumes::{Snapshot, Volumes},
+    volumes::{Place, Snapshot, Volumes},
 };
-use std::{fs, path::PathBuf};
+use std::{
+    ffi::OsStr,
+    fs::{self, File},
+    os::{fd::AsFd as _, unix::ffi::OsStrExt as _},
+    path::{Path, PathBuf},
+};
 use uuid::Uuid;
 
 const MAX_MANUAL: usize = 20;
@@ -104,6 +113,28 @@ impl<V: Volumes> Folders<V> {
             Ok(())
         })?;
         Ok(new)
+    }
+
+    /// Give a new folder the files of a point. They stay where only root can enter until the copies
+    /// that were not complete are out. After a stop before that the folder has no files, and its
+    /// erase finds the rest there.
+    pub(super) fn copy_point(&self, id: Uuid, point: &Path) -> Result<()> {
+        let apart = self.directory(id).join(NESTED);
+        nested::make_apart(&self.volumes, &apart)?;
+        let name = fresh_name()?;
+        let copy = apart.join(OsStr::from_bytes(name.as_bytes()));
+        self.volumes.snapshot(point, &copy, Snapshot::Writable)?;
+        partial::erase_copies(&self.volumes, &File::open(&copy)?.into())?;
+        let (from, to) = (File::open(&apart)?, File::open(self.directory(id))?);
+        let from = Place {
+            directory: from.as_fd(),
+            name: &name,
+        };
+        let to = Place {
+            directory: to.as_fd(),
+            name: c"data",
+        };
+        self.volumes.move_volume(from, to)
     }
 
     /// The daily work of one folder: its point of today and the outdated ones, or a day in

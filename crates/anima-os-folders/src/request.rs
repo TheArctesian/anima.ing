@@ -91,11 +91,22 @@ pub enum Request {
         from: String,
         to: String,
     },
+    /// `kind` is what the person saw at the path.
     RemoveFile {
         id: Uuid,
         path: String,
+        kind: Kind,
         confirm: String,
     },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Kind {
+    Folder,
+    File,
+    /// Also a link, whatever it points to.
+    Other,
 }
 
 impl Request {

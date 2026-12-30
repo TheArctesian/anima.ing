@@ -1,7 +1,7 @@
 //! Requests in, one JSON result out.
 use crate::{
     Error, FILES_ID, Request, Result,
-    folders::{Folders, PointOf},
+    folders::{Folders, PointOf, Shown},
     record::{Folder, PointKind},
     volumes::Volumes,
 };
@@ -85,8 +85,17 @@ fn change<V: Volumes>(
             .map(done),
         Request::MakeDirectory { id, path } => folders.make_directory(id, &path).map(done),
         Request::MoveFile { id, from, to } => folders.move_file(id, &from, &to).map(done),
-        Request::RemoveFile { id, path, confirm } => {
-            folders.remove_file(id, &path, &confirm).map(done)
+        Request::RemoveFile {
+            id,
+            path,
+            kind,
+            confirm,
+        } => {
+            let shown = Shown {
+                kind,
+                name: &confirm,
+            };
+            folders.remove_file(id, &path, shown).map(done)
         }
         Request::List {}
         | Request::Show { .. }

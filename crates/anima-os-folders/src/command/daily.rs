@@ -54,7 +54,7 @@ impl<A: FnMut(&Request) -> Result<Value>, W: FnMut()> Patient<A, W> {
             let passes = match &reply {
                 Ok(reply) => {
                     let code = reply["error"]["code"].as_str();
-                    code.is_some_and(|code| ["busy", "clock_not_set"].contains(&code))
+                    code.is_some_and(|code| ["busy", "clock_not_set", "unfinished"].contains(&code))
                 }
                 // The broker starts again.
                 Err(error) => matches!(error, Error::Io(_)),

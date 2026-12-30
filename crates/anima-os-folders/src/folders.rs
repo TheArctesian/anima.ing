@@ -12,14 +12,20 @@ mod tests;
 #[cfg(test)]
 mod trial;
 
+pub use files::Shown;
+
 use crate::{
     Error, Result,
+    budget::ERASE_TIME,
     record::{Folder, Record, Removed, Right, Who},
-    volumes::{Snapshot, Volumes},
+    volumes::Volumes,
 };
+use nested::NESTED;
 use std::{
     fs,
+    io::ErrorKind::{DirectoryNotEmpty, NotFound},
     path::{Path, PathBuf},
+    time::Duration,
 };
 use uuid::Uuid;
 
@@ -31,6 +37,8 @@ pub struct Folders<V> {
     record_path: PathBuf,
     record: Record,
     volumes: V,
+    /// For one request.
+    erase_time: Duration,
 }
 
 /// A restore point of a folder.
@@ -59,6 +67,7 @@ impl<V: Volumes> Folders<V> {
             record_path: record_path.into(),
             record: Record::load(record_path)?,
             volumes,
+            erase_time: ERASE_TIME,
         })
     }
 
@@ -193,12 +202,19 @@ impl<V: Volumes> Folders<V> {
         let files = self.files(id);
         match origin {
             Origin::Empty => self.volumes.create(&files)?,
-            Origin::Point(point) => self.volumes.snapshot(point, &files, Snapshot::Writable)?,
+            Origin::Point(point) => self.copy_point(id, point)?,
         }
         self.settle_one(self.record.folder(id)?)
     }
 
     fn settle_one(&self, folder: &Folder) -> Result<()> {
+        match fs::remove_dir(self.directory(folder.id).join(NESTED)) {
+            // With volumes in it, an erase of the folder did not end. The next one goes on.
+            Err(error) if ![NotFound, DirectoryNotEmpty].contains(&error.kind()) => {
+                return Err(error.into());
+            }
+            _ => (),
+        }
         let files = self.files(folder.id);
         self.volumes.limit(&files, folder.limit_bytes)?;
         self.volumes.share(&files)?;

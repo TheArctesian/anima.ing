@@ -3,20 +3,25 @@
 //! Applications and people write here, so each name and link is hostile. A path is resolved once,
 //! by the kernel, from the open top of the folder; after that only open directories count.
 mod listing;
+pub(super) mod partial;
 mod path;
-mod tree;
+#[cfg(test)]
+mod tests;
+pub(super) mod tree;
 
-use super::{Folders, nested};
+use super::Folders;
 use crate::{
     Error, Result,
-    volumes::{Place, Volumes, path_of},
+    budget::Budget,
+    request::Kind,
+    volumes::{Volumes, path_of},
 };
 use listing::Page;
 use path::FilePath;
 use rustix::{
     fs::{
         AtFlags, Mode, OFlags, RenameFlags, ResolveFlags, mkdirat, open, openat2, renameat_with,
-        unlinkat,
+        statat, unlinkat,
     },
     io::Errno,
 };
@@ -37,6 +42,13 @@ const INSIDE: ResolveFlags = ResolveFlags::BENEATH
     .union(ResolveFlags::NO_SYMLINKS)
     .union(ResolveFlags::NO_MAGICLINKS)
     .union(ResolveFlags::NO_XDEV);
+
+/// What a person saw and typed before an erase.
+#[derive(Clone, Copy)]
+pub struct Shown<'a> {
+    pub kind: Kind,
+    pub name: &'a str,
+}
 
 /// A name in a directory that is open.
 struct Entry {
@@ -84,31 +96,18 @@ impl<V: Volumes> Folders<V> {
     }
 
     /// Erase a file, a link or a whole directory for good. Restore points keep what they hold.
-    pub fn remove_file(&self, id: Uuid, path: &str, typed: &str) -> Result<()> {
+    /// A large directory can need more than one request; until the last one it keeps its name.
+    pub fn remove_file(&self, id: Uuid, path: &str, shown: Shown<'_>) -> Result<()> {
         let old = self.entry(id, path)?;
-        if old.name.as_bytes() != typed.as_bytes() {
+        if old.name.as_bytes() != shown.name.as_bytes() {
             return Err(Error::NotConfirmed);
         }
-        match unlinkat(&old.directory, &old.name, AtFlags::empty()) {
-            Err(Errno::ISDIR) => self.erase_directory(id, &old),
-            erased => erased.map_err(refused),
+        let now = statat(&old.directory, &old.name, AtFlags::SYMLINK_NOFOLLOW);
+        if listing::kind_of(&now.map_err(refused)?) != shown.kind {
+            return Err(Error::Changed);
         }
-    }
-
-    fn erase_directory(&self, id: Uuid, old: &Entry) -> Result<()> {
-        let apart = self.directory(id).join(nested::NESTED);
-        // An erase that stopped can have left volumes there.
-        if apart.try_exists()? || self.volumes.nested(&self.files(id))? {
-            let place = Place {
-                directory: old.directory.as_fd(),
-                name: &old.name,
-            };
-            if nested::take_out(&self.volumes, place, &apart)? {
-                return Ok(());
-            }
-        }
-        tree::empty(&enter(&old.directory, &old.name)?)?;
-        unlinkat(&old.directory, &old.name, AtFlags::REMOVEDIR).map_err(refused)
+        let budget = Budget::new(self.erase_time);
+        erase(&self.volumes, &old, shown.kind, budget)
     }
 
     fn entry(&self, id: Uuid, path: &str) -> Result<Entry> {
@@ -126,6 +125,24 @@ impl<V: Volumes> Folders<V> {
         let files = self.files(id);
         open(&files, DIRECTORY | OFlags::NOFOLLOW, Mode::empty()).map_err(refused)
     }
+}
+
+/// Someone can swap the entry at any moment, so each step here works on one kind only: the first
+/// never erases a directory, and the second enters nothing else.
+fn erase(volumes: &impl Volumes, old: &Entry, kind: Kind, budget: Budget) -> Result<()> {
+    if kind != Kind::Folder {
+        let erased = unlinkat(&old.directory, &old.name, AtFlags::empty());
+        return erased.map_err(|error| match error {
+            Errno::ISDIR => Error::Changed,
+            error => refused(error),
+        });
+    }
+    let tree = enter(&old.directory, &old.name).map_err(|error| match error {
+        Error::NotAFolder => Error::Changed,
+        error => error,
+    })?;
+    tree::empty(volumes, &tree, budget)?;
+    unlinkat(&old.directory, &old.name, AtFlags::REMOVEDIR).map_err(refused)
 }
 
 /// Open a directory below an open one: through no link, and not on another drive.
