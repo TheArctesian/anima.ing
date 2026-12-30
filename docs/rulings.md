@@ -10898,6 +10898,18 @@ people on the home network. Sharing is off, with no open port, until the operato
 It does not decide: OD-AOS24, restore points that are made each day by default, a share away from home, a guest with no password, a
 deployment, or a stable release.
 
+## R-NEW-sharingcut — Taking access away may end the connections of everybody for a moment
+
+Operator, 2026-12-30, first-hand in the chat of the session of the server home. The question: "Is it all right if everyone's connection drops
+briefly when you take away one person's access?" The session had said: a restart of the sharing service is the surest way to cut a person off,
+and a large copy of another person can stop and need a new start; adding people or folders interrupts nobody. The operator chose: "Yes,
+that's fine"
+
+It decides: when OS3-R38 of [spare-computer-os.md](proposals/spare-computer-os.md) takes access away, the server may restart the sharing
+service, so that no open connection stays.
+
+It does not decide: a limit on wrong passwords, the backup of people, a deployment, or a stable release.
+
 ## R-988 — The first part of the server home of Anima OS lands
 
 Operator, 2026-12-30, first-hand in the chat of the session of the server home. The session had built OS3-R31 to OS3-R35 on the branch
