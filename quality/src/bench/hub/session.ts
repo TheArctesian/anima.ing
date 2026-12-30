@@ -2,7 +2,9 @@
 import { randomBytes, createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { databaseUrl, psql, startServer, stopServer, type Server } from "../postgres.ts";
+import { cloneCluster, databaseUrl, psql, removeClone, startServer, stopServer, type Server } from "../postgres.ts";
+import { FAST_CPUS } from "../processes.ts";
+import { plant } from "./seeds/seed.ts";
 
 export const FLEET_CLUSTER = "fleet";
 /** Fleet hosts are in TEST-NET 1 to 3 (RFC 5737) and every probe is refused, so the hub reaches nothing. */
@@ -17,8 +19,14 @@ export interface HubOptions {
   probeDeny?: string;
   /** Extra environment of the hub, for example `ANIMA_WEB_ROOT`. */
   env?: Record<string, string>;
-  /** CPUs for `taskset`; empty to run unpinned. */
+  /** CPUs for `taskset`; empty to run unpinned, which is the default where `taskset` does not exist (macOS). */
   cpus?: string;
+  /** Run on a copy-on-write clone of the whole fleet cluster, not on a FILE_COPY of the template. */
+  clone?: boolean;
+  /** Seeds that fill the run database before the start (see `seeds/seed.ts`). */
+  seeds?: string[];
+  /** Give the hub a folder of data keys, which seal positions, and one of files, which are sealed with them. */
+  dataKeys?: boolean;
   log?: string;
 }
 
@@ -32,6 +40,8 @@ export interface HubSession {
   spawnedAt: number;
   folder: string;
   hubLog: string;
+  clone: boolean;
+  spawn: () => Bun.Subprocess;
 }
 
 let runNumber = 0;
@@ -46,6 +56,19 @@ export function runDatabase(server: Server, template: string): string {
     GRANT CONNECT ON DATABASE ${name} TO anima_runtime;`);
   psql(server, name, "CREATE EXTENSION IF NOT EXISTS pg_stat_statements;");
   return name;
+}
+
+/** The database that a run uses: a file copy in the fleet cluster, or the template itself, renamed, in a clone of that cluster. */
+export function openFleet(fleet: string, clone: boolean): { server: Server; database: string } {
+  if (!clone) {
+    const server = startServer(FLEET_CLUSTER);
+    return { server, database: runDatabase(server, fleet) };
+  }
+  const server = startServer(cloneCluster(FLEET_CLUSTER));
+  const database = `run_${process.pid}_clone`;
+  psql(server, "postgres", `ALTER DATABASE ${fleet} RENAME TO ${database};`);
+  psql(server, database, "CREATE EXTENSION IF NOT EXISTS pg_stat_statements;");
+  return { server, database };
 }
 
 /** A login token of the one operator, written as the hub writes it: SHA-256 of 32 random bytes (tokens.rs). */
@@ -67,6 +90,7 @@ export function hubEnvironment(folder: string, urlFile: string, options: HubOpti
     ANIMA_PERMITTED_NETWORKS: "127.0.0.0/8",
     ANIMA_PROBE_DENY: options.probeDeny ?? DEFAULT_PROBE_DENY,
     ANIMA_LOG: options.log ?? "warn",
+    ...(options.dataKeys === true ? { ANIMA_DATA_KEY_DIR: join(folder, "data-keys"), ANIMA_FILES_DIR: join(folder, "files") } : {}),
     ...options.env,
   };
 }
@@ -83,26 +107,36 @@ export function hubFolder(server: Server, database: string): string {
 
 /** Start the hub on a new copy of the fleet. The caller measures from `spawnedAt` and calls `stopHub`. */
 export function startHub(options: HubOptions): HubSession {
-  const server = startServer(FLEET_CLUSTER);
-  const database = runDatabase(server, options.fleet);
+  const clone = options.clone ?? false;
+  const { server, database } = openFleet(options.fleet, clone);
   const token = insertToken(server, database);
+  plant(server, database, options.seeds ?? []);
   const folder = hubFolder(server, database);
   const port = options.port ?? 18443;
   const hubLog = join(folder, "hub.log");
   const binary = join(options.tree, "target", "release", "anima-hub");
-  const cpus = options.cpus ?? "0-3,12-15";
+  const cpus = options.cpus ?? (process.platform === "linux" ? FAST_CPUS : "");
   const argv = cpus === "" ? [binary] : ["taskset", "-c", cpus, binary];
   const env = hubEnvironment(folder, join(folder, "hub.url"), options, port);
+  const spawn = (): Bun.Subprocess => Bun.spawn(argv, { env, stdout: Bun.file(hubLog), stderr: Bun.file(hubLog) });
   const spawnedAt = performance.now();
-  const child = Bun.spawn(argv, { env, stdout: Bun.file(hubLog), stderr: Bun.file(hubLog) });
-  return { origin: `http://127.0.0.1:${port}`, token, database, server, process: child, spawnedAt, folder, hubLog };
+  return { origin: `http://127.0.0.1:${port}`, token, database, server, process: spawn(), spawnedAt, folder, hubLog, clone, spawn };
+}
+
+/** Stop the hub process and start it again on the same database; `spawnedAt` moves to the new process. */
+export async function restartHub(session: HubSession): Promise<void> {
+  session.process.kill("SIGTERM");
+  await session.process.exited;
+  session.spawnedAt = performance.now();
+  session.process = session.spawn();
 }
 
 export async function stopHub(session: HubSession, keepServer = false): Promise<void> {
   session.process.kill("SIGTERM");
   await session.process.exited;
-  psql(session.server, "postgres", `DROP DATABASE IF EXISTS ${session.database} WITH (FORCE);`);
-  if (!keepServer) stopServer(session.server);
+  if (session.clone) removeClone(session.server);
+  else psql(session.server, "postgres", `DROP DATABASE IF EXISTS ${session.database} WITH (FORCE);`);
+  if (!keepServer && !session.clone) stopServer(session.server);
   const code = session.process.exitCode;
   if (code !== null && code !== 0 && code !== 143) {
     console.error(`bench: hub exited ${String(code)}; its log is kept in ${session.hubLog}`);
@@ -119,12 +153,12 @@ export interface Answer {
   body: unknown;
 }
 
-/** One GraphQL request, timed at the client on loopback. */
+/** One GraphQL request, timed at the client on loopback; an empty token sends no `Authorization`. */
 export async function graphql(session: Pick<HubSession, "origin" | "token">, query: string, variables: unknown = null): Promise<Answer> {
   const started = performance.now();
   const response = await fetch(`${session.origin}/graphql`, {
     method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${session.token}` },
+    headers: { "content-type": "application/json", ...(session.token === "" ? {} : { authorization: `Bearer ${session.token}` }) },
     body: JSON.stringify({ query, variables }),
   });
   const text = await response.text();

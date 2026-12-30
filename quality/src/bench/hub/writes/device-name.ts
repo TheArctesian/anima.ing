@@ -1,12 +1,13 @@
 // G2: one write that the operator does often, the rename of a device (`updateDevice`), with the name put back after.
-import type { Command } from "../command.ts";
-import { numberOf } from "../arguments.ts";
-import { psql } from "../postgres.ts";
-import { record } from "../run-record.ts";
-import { documentOf } from "./documents/frozen.ts";
-import { BenchError, benchContext, eachRun, problemOf, settle, targetOf, waitForHealth } from "./runs.ts";
-import { graphql } from "./session.ts";
-import { perRequest, readStatements, resetStatements } from "./statements.ts";
+import type { Command } from "../../command.ts";
+import { numberOf, valueOf } from "../../arguments.ts";
+import { psql } from "../../postgres.ts";
+import { record } from "../../run-record.ts";
+import { summarise } from "../../samples.ts";
+import { documentOf } from "../documents/frozen.ts";
+import { BenchError, benchContext, eachRun, problemOf, settle, targetOf, waitForHealth } from "../runs.ts";
+import { graphql } from "../session.ts";
+import { perRequest, readStatements, resetStatements } from "../statements.ts";
 
 export const write: Command = async (root, args) => {
   const context = benchContext(root, args, 18446);
@@ -16,7 +17,7 @@ export const write: Command = async (root, args) => {
   return eachRun(context, async (hub, run) => {
     await waitForHealth(hub);
     await settle(numberOf(args, "--settle-ms", 2000));
-    const { deviceId } = targetOf(hub);
+    const { deviceId } = targetOf(hub, valueOf(args, "--device"));
     const original = psql(hub.server, hub.database, `SELECT name FROM devices.devices WHERE id = '${deviceId}';`).trim();
     let writes = 0;
     const rename = async (): Promise<number> => {
@@ -47,6 +48,8 @@ export const write: Command = async (root, args) => {
       },
       notes: ["statements: pg_stat_statements of role anima_hub, reset after the warm-ups, the calls-modulo-N method; the run database is dropped after the run"],
     });
+    console.log(`METRIC UpdateDevice.p50 ${summarise(samples).median.toFixed(3)} ms`);
+    console.log(`METRIC UpdateDevice.statements ${per.statements} count`);
     console.log(`g2-write run ${run}: ${per.statements} statements per write`);
   });
 };

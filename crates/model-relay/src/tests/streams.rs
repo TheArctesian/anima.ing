@@ -20,7 +20,7 @@ use crate::upstream::{Program, Trust, Upstream, Upstreams};
 pub(super) const WAIT: Duration = Duration::from_secs(10);
 
 /// A listener with a certificate for `localhost` that only this test knows.
-async fn tls_listener() -> (TcpListener, TlsAcceptor, Vec<u8>) {
+pub(super) async fn tls_listener() -> (TcpListener, TlsAcceptor, Vec<u8>) {
     let key = rcgen::KeyPair::generate().expect("a key");
     let certificate = rcgen::CertificateParams::new(vec!["localhost".to_owned()])
         .expect("a name")

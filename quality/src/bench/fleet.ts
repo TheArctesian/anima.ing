@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { numberOf, valueOf } from "./arguments.ts";
 import { FLEET_CLUSTER, hubEnvironment, hubFolder } from "./hub/session.ts";
-import { psql, startServer, stopServer, type Server } from "./postgres.ts";
+import { clientEnvironment, psql, startServer, stopServer, type Server } from "./postgres.ts";
 import { RUNS_DIR } from "./run-record.ts";
 import { commitOf } from "./count/tree.ts";
 
@@ -17,11 +17,12 @@ export interface FleetShape {
   rawDays: number;
 }
 
-/** The three fleets of the charter and a small one to develop with; `--raw-days` shortens the raw history only. */
+/** The three fleets of the charter, a small one to develop with and an empty one, a new hub with its operator only; `--raw-days` shortens the raw history only. */
 export function fleetShape(kind: string, rawDays: number): FleetShape {
   if (kind === "double") return { name: "fleet_double", devices: 2000, checksPerDevice: 10, skew: 1, rawDays };
   if (kind === "small") return { name: "fleet_small", devices: 100, checksPerDevice: 10, skew: 1, rawDays: 1 };
   if (kind === "skew") return { name: "fleet_skew", devices: 1000, checksPerDevice: 10, skew: 100, rawDays };
+  if (kind === "empty") return { name: "fleet_empty", devices: 0, checksPerDevice: 0, skew: 1, rawDays: 0 };
   return { name: "fleet_1000", devices: 1000, checksPerDevice: 10, skew: 1, rawDays };
 }
 
@@ -53,7 +54,7 @@ function hubCommand({ tree, folder, urlFile }: HubCall, args: string[], stdin?: 
 }
 
 /** Rows and bytes of each table (a partitioned table sums its partitions). */
-function volumes(server: Server, database: string): { table: string; rows: number; bytes: number }[] {
+export function volumes(server: Server, database: string): { table: string; rows: number; bytes: number }[] {
   const partitioned = `SELECT t.parent, sum(t.rows)::bigint, sum(t.bytes)::bigint FROM (
       SELECT coalesce(pn.nspname || '.' || p.relname, n.nspname || '.' || c.relname) AS parent,
              greatest(c.reltuples, 0) AS rows, pg_total_relation_size(c.oid) AS bytes
@@ -68,13 +69,18 @@ function volumes(server: Server, database: string): { table: string; rows: numbe
   });
 }
 
-function fillWith(server: Server, shape: FleetShape, file: string, variables: string[]): void {
+export function fillWith(server: Server, shape: Pick<FleetShape, "name">, file: string, variables: string[]): void {
   const filled = Bun.spawnSync(
     [join(server.tools, "psql"), "-X", "-v", "ON_ERROR_STOP=1", ...variables.flatMap((pair) => ["-v", pair]),
       "-h", server.socketDir, "-p", String(server.port), "-U", "anima_owner", "-d", shape.name, "-f", join(import.meta.dir, file)],
-    { stdout: "inherit", stderr: "inherit" },
+    { stdout: "inherit", stderr: "inherit", env: clientEnvironment(server) },
   );
   if (filled.exitCode !== 0) throw new Error(`bench: ${file} failed`);
+}
+
+/** The variables of `fleet.sql` that every fleet gives. */
+export function shapeVariables(shape: FleetShape): string[] {
+  return [`devices=${shape.devices}`, `checks_per_device=${shape.checksPerDevice}`, `skew_device_factor=${shape.skew}`, `raw_days=${shape.rawDays}`];
 }
 
 /** The sub-command `fleet-advance`: move the "now" of a fleet template to the present (raw rows and minute buckets). */
@@ -93,7 +99,10 @@ export function fleetAdvance(_root: string, args: string[]): number {
 
 export function fleet(root: string, args: string[]): number {
   const tree = valueOf(args, "--tree") ?? root;
-  const shape = fleetShape(valueOf(args, "--kind") ?? "normal", numberOf(args, "--raw-days", 30));
+  const kind = fleetShape(valueOf(args, "--kind") ?? "normal", numberOf(args, "--raw-days", 30));
+  const shape = {
+    ...kind, denseDays: numberOf(args, "--dense-days", kind.rawDays), sampleDenseDays: numberOf(args, "--sample-dense-days", kind.rawDays),
+  };
   const server = startServer(FLEET_CLUSTER);
   try {
     ensureRoles(server, root);
@@ -105,8 +114,7 @@ export function fleet(root: string, args: string[]): number {
     hubCommand({ tree, folder, urlFile: "hub.url" }, ["operator", "set", OPERATOR.username], `${OPERATOR.password}\n`);
     const migratedMs = performance.now() - started;
     rmSync(folder, { recursive: true, force: true });
-    fillWith(server, shape, "fleet.sql", [`devices=${shape.devices}`, `checks_per_device=${shape.checksPerDevice}`,
-      `skew_device_factor=${shape.skew}`, `raw_days=${shape.rawDays}`]);
+    if (shape.devices > 0) fillWith(server, shape, "fleet.sql", [...shapeVariables(shape), `dense_days=${shape.denseDays}`, `sample_dense_days=${shape.sampleDenseDays}`]);
     const report = {
       fleet: shape, commit: commitOf(tree, "HEAD"), made: new Date().toISOString(),
       migrate_ms: Math.round(migratedMs), fill_ms: Math.round(performance.now() - started - migratedMs),
