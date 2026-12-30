@@ -6,18 +6,19 @@
   interface Props {
     card: CardOnFile;
     now: () => Date;
-    /** The person is back from the page of the card, so the figures are old. */
+    /** The person is back from the page of the card, so the figures can be old. */
     onreturn: () => void;
   }
 
   const { card, now, onreturn }: Props = $props();
   const row = $derived(paymentRow(card, now()));
-  let away = false;
+  /** The card when the person left for its page. It stays until a different card shows: a new one can take a moment to arrive. */
+  let before: string | null = null;
 
   function returned(): void {
-    if (!away) return;
-    away = false;
-    onreturn();
+    if (before === null) return;
+    if (JSON.stringify(card) === before) onreturn();
+    else before = null;
   }
 </script>
 
@@ -27,7 +28,7 @@
   {#snippet hint()}{#if row.hint !== null}<p class="hint">{row.hint}</p>{/if}{/snippet}
   <span class="value">{row.value}</span>
   <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the billing page on cloud.anima.ing, not a route of this app -->
-  <a class="row-link" href={CARD_PAGE} target="_blank" rel="noopener noreferrer" onclick={() => (away = true)}>{row.link}<Icon name="carbon:arrow-right" size="sm" /></a>
+  <a class="row-link" href={CARD_PAGE} target="_blank" rel="noopener noreferrer" onclick={() => (before = JSON.stringify(card))}>{row.link}<Icon name="carbon:arrow-right" size="sm" /></a>
 </SettingRow>
 
 <style>

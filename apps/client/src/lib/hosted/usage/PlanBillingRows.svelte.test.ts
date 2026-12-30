@@ -21,6 +21,15 @@ async function rows(answer: UsageAnswer, store: AppleStore | null = null): Promi
   flushSync();
 }
 
+/** The window gets the focus back, and what it asks for is answered. */
+async function comeBack(): Promise<void> {
+  window.dispatchEvent(new Event('focus'));
+  flushSync();
+  await tick();
+  await tick();
+  flushSync();
+}
+
 const figures = (answer: unknown = POOL_ANSWER): UsageAnswer => {
   const usage = parseUsage(answer);
   if (usage === undefined) throw new Error('the fixture must parse');
@@ -159,11 +168,11 @@ describe('the payment card in Plan and billing (HM-T71)', () => {
     }
   });
 
-  it('HM-T71: reads the figures again when the person comes back from the page of the card', async () => {
+  it('HM-T71: reads the figures again each time the person comes back from the page of the card, until the card changes', async () => {
     let asked = 0;
     const read = () => {
       asked += 1;
-      return Promise.resolve(figures({ ...POOL_ANSWER, card: asked === 1 ? null : CARD }));
+      return Promise.resolve(figures({ ...POOL_ANSWER, card: asked < 3 ? null : CARD }));
     };
     app = mount(PlanBillingRows, { target: document.body, props: { read, now: () => NOW } });
     await tick();
@@ -173,12 +182,13 @@ describe('the payment card in Plan and billing (HM-T71)', () => {
     expect(asked).toBe(1);
     cardLink()?.addEventListener('click', (event) => event.preventDefault());
     cardLink()?.click();
-    window.dispatchEvent(new Event('focus'));
-    flushSync();
-    await tick();
-    await tick();
-    flushSync();
+    await comeBack();
     expect(asked).toBe(2);
+    expect(words()).toContain('No card');
+    await comeBack();
+    expect(asked).toBe(3);
     expect(words()).toContain('Visa ending 4242');
+    await comeBack();
+    expect(asked).toBe(3);
   });
 });
