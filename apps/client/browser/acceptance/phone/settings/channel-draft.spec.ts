@@ -32,13 +32,17 @@ async function touchTargets(dialog: Locator) {
     return getComputedStyle(node).backgroundColor === expected;
   })).toBe(true);
   for (const name of ['Cancel', 'Save']) await reachable(dialog.getByRole('button', { name, exact: true }));
-  const controls = dialog.locator('button, input, select, textarea');
-  const undersized = await controls.evaluateAll(nodes => nodes.flatMap(node => {
-    const target = node.matches('[type="radio"], [type="checkbox"]') ? node.closest('label') : node;
-    const box = target?.getBoundingClientRect();
-    return box && box.width >= 44 && box.height >= 44 ? [] : [node.id || node.tagName];
-  }));
-  expect(undersized).toEqual([]);
+  const sizes = await dialog.evaluate(root => {
+    const nodes = Array.from(root.querySelectorAll('button, input, select, textarea'));
+    const undersized = nodes.flatMap(node => {
+      const target = node.matches('[type="radio"], [type="checkbox"]') ? node.closest('label') : node;
+      const box = target?.getBoundingClientRect();
+      return box && box.width >= 44 && box.height >= 44 ? [] : [node.id || node.tagName];
+    });
+    return { count: nodes.length, undersized };
+  });
+  expect(sizes.count).toBeGreaterThan(0);
+  expect(sizes.undersized).toEqual([]);
 }
 
 async function invalidField(dialog: Locator, field: Locator, reason: string) {
@@ -125,8 +129,8 @@ for (const [width, height, theme, userAgent] of [[320, 740, 'dark', ANDROID], [3
       await expect(dialog).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       await webhook(dialog);
-      await touchTargets(dialog);
       await capture('webhook-required.png');
+      await touchTargets(dialog);
       await ntfy(dialog);
       await capture('topic-invalid.png');
       await customize(dialog);
