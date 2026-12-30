@@ -181,6 +181,9 @@
 <div class="atlas">
   <div class="atlas-surface" role="group" aria-label="3D device map" tabindex="-1" bind:this={surface}></div>
   <div class="atlas-tools">
+    {#if unavailable}
+      <p class="atlas-unavailable" role="status">The 3D map could not load. Devices are still available.</p>
+    {/if}
     <div class="atlas-toolbar">
       <div class="atlas-caption">
         <h2>{district?.name ?? 'Device map'}</h2>
@@ -194,9 +197,6 @@
         <FormButton size="sm" tone="secondary" aria-expanded={editing} onclick={toggleEditor}>Set location</FormButton>
       </div>
     </div>
-    {#if unavailable}
-      <p class="atlas-unavailable" role="status">The 3D map could not load. Devices are still available.</p>
-    {/if}
     {#if grouping}
       <Grouping {shared} {groups} {devices} apply={applyRules} close={() => { grouping = false; }} />
     {:else if editing}

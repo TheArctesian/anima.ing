@@ -98,7 +98,44 @@ async function scopeInventory(page: Page) {
   await expect(other).toBeVisible();
 }
 
+async function unavailableMenu(page: Page) {
+  // Exercise the no-WebGL path even on runners that can draw the globe.
+  await page.addInitScript(() => { Reflect.deleteProperty(window, 'WebGL2RenderingContext'); });
+  await openDevices(page);
+  const status = page.getByText('The 3D map could not load. Devices are still available.', { exact: true });
+  const groups = page.getByRole('button', { name: 'Edit groups', exact: true });
+  await expect(status).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await menu(page).press('Enter');
+  await expect(groups).toBeInViewport({ ratio: 1 });
+  await expect(status).toBeInViewport({ ratio: 1 });
+  // The status ignores pointer events, so a successful tap alone cannot rule out overlapping text.
+  const popup = page.locator('.atlas-locations[open] > div');
+  await expect(popup).toBeVisible();
+  const message = await status.boundingBox();
+  const box = await popup.boundingBox();
+  if (!message || !box) throw new Error('Expected both the map status and Locations menu');
+  expect(message.y + message.height).toBeLessThanOrEqual(box.y);
+  expect(await groups.evaluate(node => {
+    const { x, y, width, height } = node.getBoundingClientRect();
+    return [0.25, 0.5, 0.75].every(fraction => node.contains(document.elementFromPoint(x + width * fraction, y + height / 2)));
+  })).toBe(true);
+  await capture(page, 'map-unavailable');
+  await groups.tap();
+  await expect(popup).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Device grouping' })).toBeVisible();
+  await expect(status).toBeVisible();
+}
+
 for (const [width, theme] of [[1440, 'dark'], [1100, 'light']] as const) {
+  test('D18-ATLAS: keep Locations clear of an unavailable globe at ' + width + 'px', async ({ page, watch, hub }) => {
+    await page.addInitScript(value => localStorage.setItem('anima.theme', value), theme);
+    await page.setViewportSize({ width, height: 960 });
+    await unavailableMenu(page);
+    expect(hub.recording.foreignRequests).toBe(0);
+    expect(watch.pageErrors).toEqual([]);
+  });
+
   test('D18-ATLAS: recover a refused site assignment and filter by its location at ' + width + 'px', async ({ page, watch, hub }) => {
     const { assignments, estimates } = await syntheticSite(page);
     await page.addInitScript(value => localStorage.setItem('anima.theme', value), theme);
