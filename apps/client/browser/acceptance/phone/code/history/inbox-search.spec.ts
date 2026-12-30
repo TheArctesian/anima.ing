@@ -40,7 +40,7 @@ async function expectClosed(page: Page, via: 'tap' | 'escape') {
     return;
   }
   await expect(find).toHaveCSS('outline-style', 'solid');
-  await expect(find.evaluate(node => {
+  expect(await find.evaluate(node => {
     const style = getComputedStyle(node);
     const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
     const rect = node.getBoundingClientRect();
