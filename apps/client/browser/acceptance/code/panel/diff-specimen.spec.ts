@@ -97,7 +97,17 @@ async function inspectStatus(page: Page) {
   const loading = page.locator('[data-kit="diff-surface-loading"]');
   await expect(empty.getByText('No net changes in this selection.')).toBeVisible();
   await expect(button(empty, 'Refresh diff')).toBeEnabled();
-  await button(empty, 'Refresh diff').press('Enter');
+  const refresh = button(empty, 'Refresh diff');
+  const tab = test.info().project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+  await refresh.focus();
+  await page.keyboard.press('Shift+' + tab);
+  await expect(refresh).not.toBeFocused();
+  await page.keyboard.press(tab);
+  await expect(refresh).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(refresh).toBeFocused();
+  expect(await refresh.evaluate(el => el.matches(':focus-visible'))).toBe(true);
+  expect(await refresh.evaluate(el => parseFloat(getComputedStyle(el).outlineWidth))).toBeGreaterThan(0);
   await expect(page.getByText(/^Last action: refresh\b/)).toBeVisible();
   await capture(empty, 'no-net-changes');
   await expect(loading.getByRole('status', { name: 'Loading commit...' })).toBeVisible();
