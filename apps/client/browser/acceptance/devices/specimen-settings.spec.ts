@@ -41,7 +41,7 @@ async function correctName(page: Page, info: TestInfo): Promise<void> {
   const lane = page.locator('section[aria-labelledby="specimen-device-settings"]');
   const name = lane.locator('#device-name');
   const error = lane.locator('#device-name-error');
-  const mark = lane.locator('.row').filter({ has: name }).getByRole('status');
+  const mark = lane.locator('.row').filter({ has: page.locator('#device-name') }).getByRole('status');
   await expect(name).toHaveValue('pop-os');
   await name.fill('atlas');
   await name.press('Enter');
