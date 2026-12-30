@@ -78,10 +78,18 @@
 
 - Compared: `e6909f8b76c88acd41fe215ec051cf38c9806918` (2026-12-30, OS3-R30, AOS-048), by source, after a merge of `dev`. The layout files that changed after the line above are those of the card "Machine check", compared in its own line above. `dev` changed the wrapping, the note and the focus of the readings inside the Metrics card; the two cards share no file, and neither changes the other. No new picture was made.
 
+- Compared: `5b5f9f624f7eccbb5d69aea250938bb90d0d74da` (2026-12-30, HMD-055, MET-018), by source. The panel Daemon of the tab Settings became one card. No frame of this mockup draws that tab, and no layout file of the tab Overview changed. No new picture of the tab Overview was made.
+
 - Compared: `c295b77a43282e1439153eedaab99415a6f2e88c` (2026-12-30). The phone Checks tab retains the redesign’s Devices link, Connect SSH and Ways in controls and More menu. At 390 px the address and Sessions label fit. At 320 px the address is shortened and the tab scroll arrow partly covers Sessions, both also visible before the correction. The study selects Overview. These captures do not exercise its health summary or trends.
+
+- Compared: `cfee0b9affb38ac3d32b67de2e69f425816b5b2e` (2026-12-30), by source after integrating daemon repair. Neither the independent Checks layout nor the installed daemon card changes the Overview structure. The previously observed Sessions overlap at 320px remains open.
 
 - Compared: `0d1719beb26b9d6ed8c4a371bf8842fc94248c58` (2026-12-30, WEB-001). The redesign selects Overview and puts secondary destinations under More on small screens. The phone captures at `3715459b4b` select Settings. At 320 px dark the shorter tab padding leaves all three labels and More legible. At 390 px light the split connection control reads Connect VNC and Ways in. This merge keeps the same tab styles. The Settings captures do not verify the earlier Sessions overflow on Checks, the Overview readings or physical devices.
 
+- Compared: `8e451a570289320886961fc4ccf71b3b18d04440` (2026-12-30), by source following integration. Overview retains its small-screen More destination. The Settings form source matches the prior phone comparison and the daemon settings source matches the integrated daemon review.
+
 - Compared: `286dc126d5af8b9ec7e18d13946b540875818e95` (2026-12-30). WebKit domain-expiry.spec.ts at 320 px dark and 390 px light. Opening the check editor preserves the device navigation behind the dialog. Scrolling within the editor brings the invalid interval into view while Cancel and Add check remain accessible.
+
+- Compared: `455e855d5bbd8a97f2507046caf83a16466207ac` (2026-12-30), by source. The incoming daemon changes adjust focus restoration and controls in Settings. The Overview study’s resource trends and device hierarchy are unchanged. The phone check validation comparison above still applies.
 
 - Compared: `4bcaaa787b78c80797dde26a3b7dadc79192e78e` (2026-12-30). WebKit, cloud-draft.spec.ts. Device cards stay behind both cloud dialogs. The location and size controls use a single column on the narrow profile, and the unavailable location disables creation.
