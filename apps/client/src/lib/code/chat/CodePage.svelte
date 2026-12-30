@@ -306,7 +306,7 @@
     {#snippet header(toggles)}
       <ChatHeader
         thread={draft === null && sessions?.composing !== true ? open : undefined}
-        none={sessions?.composing === true ? 'New session' : draft !== null ? 'New thread' : undefined}
+        none={sessions?.composing === true ? 'New session' : draft !== null ? 'New thread' : view.remoteTitle}
         {ancestors}
         onancestor={(id) => void choose(id)}
         end={toggles}
