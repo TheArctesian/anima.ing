@@ -87,7 +87,11 @@
           <p role="alert">{problem}</p>
           <button type="button" onclick={refresh} disabled={blocked}>Refresh sign-ins</button>
         {:else if choices.length === 0}
-          <p>Sign in to {name} on a connected computer first.</p>
+          {#if copy}
+            <p>No connected computer offers a replacement sign-in.</p>
+          {:else}
+            <p>Sign in to {name} on a connected computer first.</p>
+          {/if}
         {:else}
           <strong>{copy ? 'Replace from a computer' : 'Copy from a computer'}</strong>
           {#each choices as choice (choice.device)}

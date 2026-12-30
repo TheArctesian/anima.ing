@@ -116,6 +116,8 @@ async function cancelRemoval(page: Page, info: TestInfo) {
   await expect(warning).toHaveCount(0);
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(remove).toBeVisible();
+  await expect(account.getByText('No connected computer offers a replacement sign-in.', { exact: true })).toBeVisible();
+  await expect(account).not.toContainText('Sign in to Claude Code on a connected computer first.');
   await clearOfFade(account);
   await page.screenshot({ path: info.outputPath('removal-cancelled.png'), scale: 'css', animations: 'disabled' });
 }
