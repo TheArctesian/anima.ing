@@ -85,6 +85,13 @@ async function inspectRoute(page: Page, phone: boolean) {
   await activate(page.getByRole('link', { name: 'Connect a domain' }), phone);
 }
 
+async function tabToRefresh(page: Page, refresh: Locator) {
+  await page.getByRole('button', { name: 'Prepare manual connection' }).focus();
+  await page.keyboard.press(process.platform === 'darwin' && test.info().project.name === 'webkit' ? 'Alt+Tab' : 'Tab');
+  await expect(refresh).toBeFocused();
+  await expect(refresh).toHaveCSS('outline-style', 'solid');
+}
+
 for (const [width, theme] of [[390, 'dark'], [1280, 'light']] as const) {
   test.describe('Manual zone recovery at ' + String(width) + 'px', () => {
     const phone = width === 390;
@@ -102,12 +109,7 @@ for (const [width, theme] of [[390, 'dark'], [1280, 'light']] as const) {
       await expect(link).toHaveCount(0);
       await expect(zones.getByText('No manual zones selected yet.')).toHaveCount(0);
       expect(feed.reads()).toBe(1);
-      if (!phone) {
-        await page.getByRole('button', { name: 'Prepare manual connection' }).focus();
-        await page.keyboard.press(process.platform === 'darwin' && test.info().project.name === 'webkit' ? 'Alt+Tab' : 'Tab');
-        await expect(refresh).toBeFocused();
-        await expect(refresh).toHaveCSS('outline-style', 'solid');
-      }
+      if (!phone) await tabToRefresh(page, refresh);
       await checkForm(page, 'Prepare manual connection');
       await reveal(zones, 'zones-failure');
       await activate(refresh, phone);
