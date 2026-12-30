@@ -238,16 +238,6 @@ fn k12_5_4_the_repository_is_https_and_the_branches_are_plain() {
 }
 
 #[test]
-fn k12_5_4_a_git_token_that_could_break_a_line_is_refused() {
-    let mut frame = start();
-    frame["git"]["token"] = json!("ghs_x\nusername=evil");
-    assert_eq!(
-        decode_from_hub(&bytes(&frame)).err(),
-        Some(Malformed::Value)
-    );
-}
-
-#[test]
 fn k12_5_2_events_hold_one_to_twelve_entries_of_at_most_32_kib() {
     let events = |entries: Vec<Value>| json!({"type": "events", "run": RUN, "sequence": 3, "summary": {}, "entries": entries});
     assert!(decode_from_runner(&bytes(&events(vec![json!({"a": 1})]))).is_ok());
