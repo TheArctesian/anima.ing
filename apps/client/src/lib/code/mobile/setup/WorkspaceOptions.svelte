@@ -144,4 +144,41 @@
   .remote-choice { display: flex; align-items: center; gap: var(--space-2); min-block-size: var(--target-min-touch); }
   button:disabled { opacity: var(--opacity-disabled); }
   select { inline-size: 100%; min-inline-size: 0; }
+
+  .remote-choice input:focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: var(--border-focus);
+  }
+
+  @media (forced-colors: none) {
+    .remote-choice input {
+      appearance: none;
+      display: grid;
+      place-content: center;
+      flex: none;
+      inline-size: 1rem;
+      block-size: 1rem;
+      margin: 0;
+      border: var(--border-thin) solid var(--text-secondary);
+      border-radius: var(--radius-sm);
+    }
+
+    .remote-choice input:disabled {
+      opacity: var(--opacity-disabled);
+    }
+
+    .remote-choice input:checked {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .remote-choice input:checked::after {
+      content: '';
+      inline-size: 0.55rem;
+      block-size: 0.28rem;
+      border-inline-start: var(--border-focus) solid var(--on-accent);
+      border-block-end: var(--border-focus) solid var(--on-accent);
+      transform: translateY(-0.06rem) rotate(-45deg);
+    }
+  }
 </style>
