@@ -321,4 +321,20 @@
     padding: var(--space-2) var(--space-4);
     border-block-start: var(--border-thin) solid var(--border-subtle);
   }
+
+  @container (max-width: 22rem) {
+    .variants button {
+      grid-template-columns: var(--icon-sm) minmax(0, 1fr);
+      justify-items: start;
+      row-gap: var(--space-2);
+    }
+
+    .dot { grid-row: span 2; align-self: start; margin-block-start: var(--space-1); }
+
+    .machines li {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: start;
+      gap: var(--space-1);
+    }
+  }
 </style>
