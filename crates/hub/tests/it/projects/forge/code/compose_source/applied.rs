@@ -2,7 +2,6 @@
 
 mod continuity;
 mod fences;
-mod witness;
 
 use anima_hub::clock::Clock as _;
 use axum::{
