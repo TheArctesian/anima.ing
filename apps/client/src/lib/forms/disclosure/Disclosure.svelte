@@ -28,7 +28,14 @@
   let leaving = $state(false);
 
   $effect(() => {
-    if (open && !present) present = true;
+    // Validation can reopen the mounted region long after the close fade ended.
+    if (open && !present) {
+      present = true;
+      if (region) {
+        region.style.top = '';
+        animate(region, { opacity: 1 }, { type: 'instant' });
+      }
+    }
     if (!open && present && !leaving) present = false;
   });
 
@@ -93,16 +100,11 @@
       await tick();
       flip(moved(first), { spring: 'default', preference });
       if (region) await animate(region, { opacity: 0 }, fade()).finished;
-      // A reopen from outside did not run the open path, so the fade is undone here.
       leaving = false;
       const held = measure(scrollerChildren());
       present = false;
       await tick();
       flip(moved(held), { spring: 'default', preference });
-      if (open && region) {
-        region.style.top = '';
-        animate(region, { opacity: 1 }, { type: 'instant' });
-      }
       return;
     }
     open = true;

@@ -7,6 +7,10 @@ import { DEVICE_IDS } from '../../screens';
 async function reachable(control: Locator) {
   await expect(control).toBeInViewport({ ratio: 1 });
   await expect.poll(() => control.evaluate(node => {
+    // Transparent ancestors still pass viewport and hit testing.
+    for (let at: Element | null = node; at; at = at.parentElement) {
+      if (getComputedStyle(at).opacity !== '1') return false;
+    }
     const box = node.getBoundingClientRect();
     return [0.1, 0.9].every(x => [0.1, 0.9].every(y =>
       node.contains(document.elementFromPoint(box.left + box.width * x, box.top + box.height * y))));
@@ -19,6 +23,12 @@ async function reveal(control: Locator) {
 }
 
 async function capture(dialog: Locator, name: string) {
+  const advanced = dialog.getByRole('button', { name: 'Advanced settings' });
+  await expect(advanced).toHaveAttribute('aria-expanded', 'true');
+  await expect.poll(() => advanced.evaluate(button => {
+    const region = document.getElementById(button.getAttribute('aria-controls') ?? '');
+    return region && !region.hidden && !region.inert && getComputedStyle(region).opacity === '1';
+  })).toBe(true);
   await reachable(dialog.getByRole('button', { name: 'Cancel' }));
   await reachable(dialog.getByRole('button', { name: 'Add check' }));
   expect(await dialog.locator('form').evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
