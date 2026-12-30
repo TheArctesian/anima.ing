@@ -60,12 +60,25 @@ async function capture(page: Page, name: string) {
   await page.screenshot({ path: test.info().outputPath(name + '.png'), animations: 'disabled', scale: 'css' });
 }
 
+async function keyboardFocus(control: Locator) {
+  await expect(control).toBeFocused();
+  await expect.poll(() => control.evaluate(node => node.matches(':focus-visible'))).toBe(true);
+  await expect(control).toHaveCSS('outline-style', 'solid');
+  await expect.poll(() => control.evaluate(node => parseFloat(getComputedStyle(node).outlineWidth))).toBeGreaterThanOrEqual(2);
+}
+
 async function openDialog(page: Page, opener: string, title = opener) {
   const trigger = button(page, opener);
   await trigger.scrollIntoViewIfNeeded();
-  await trigger.press('Enter');
+  // Enter from real keyboard navigation so the modal inherits the opener's focus indication.
+  const tab = test.info().project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+  await trigger.press('Shift+' + tab);
+  await expect(trigger).not.toBeFocused();
+  await page.keyboard.press(tab);
+  await keyboardFocus(trigger);
+  await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog', { name: title, exact: true });
-  await expect(button(dialog, 'Cancel')).toBeFocused();
+  await keyboardFocus(button(dialog, 'Cancel'));
   await expect(dialog).toHaveAttribute('aria-modal', 'true');
   return dialog;
 }
