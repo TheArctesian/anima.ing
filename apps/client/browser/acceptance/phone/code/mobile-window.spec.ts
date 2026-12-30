@@ -31,6 +31,16 @@ for (const [device, width, theme, userAgent] of devices) {
       await expectPhoneFrame(page);
       const history = toolbar.getByRole('button', { name: 'History', exact: true });
       await expect(history).toBeInViewport({ ratio: 1 });
+      const rail = page.getByRole('navigation', { name: 'Main', exact: true });
+      const settings = rail.getByRole('link', { name: 'Settings', exact: true });
+      await expect(rail).toHaveCSS('overflow-y', 'auto');
+      await rail.evaluate(node => { node.scrollTop = node.scrollHeight; });
+      await expect(settings).toBeInViewport({ ratio: 1 });
+      const box = await settings.boundingBox();
+      expect(box?.width).toBeGreaterThanOrEqual(44);
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+      await settings.tap({ trial: true });
+      await page.screenshot({ path: info.outputPath('landscape-rail.png'), scale: 'css', animations: 'disabled' });
       await history.tap();
       await expect(page.getByRole('dialog', { name: 'History' })).toBeVisible();
       await expectPhoneFrame(page);
