@@ -10863,6 +10863,17 @@ merge (WKS-034), so D-23 and R-100 do not change; the cases in which Full auto s
 It does not decide: the approval of WKS-001 to WKS-043, the start of a task, or a change of a contract (CON-001). The security read of
 unattended work stays (THR-285).
 
+## R-NEW-dailypoints — An Anima OS server makes a restore point of each folder every day
+
+Operator, 2026-12-30, first-hand in the chat of the session of the server home. The question: "May servers make a daily restore point of every
+folder, removing the oldest when space is low?" The session had said: 7 daily and 4 weekly points are kept, erased files use space until the
+last point that holds them is gone, and a restore point is on the same drive, so it is not a backup. The operator chose: "Yes, every day"
+
+It decides: OS3-R39 of [spare-computer-os.md](proposals/spare-computer-os.md) is named work. The daily run of OS3-R33 is on by default and
+keeps 7 daily and 4 weekly points of each folder. When space is low, the server removes the oldest point first, by itself.
+
+It does not decide: OD-AOS24, restore points of applications, a deployment, or a stable release.
+
 ## R-NEW-homesharing — An Anima OS server may share folders on the home network
 
 Operator, 2026-12-30, first-hand in the chat of the session of the server home. The question: "May Anima OS servers share folders on the
