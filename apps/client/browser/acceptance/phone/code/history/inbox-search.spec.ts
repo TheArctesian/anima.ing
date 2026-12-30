@@ -29,12 +29,24 @@ async function openSearch(page: Page) {
   await expect(find).toHaveAttribute('aria-pressed', 'true');
 }
 
-async function expectClosed(page: Page) {
+async function expectClosed(page: Page, via: 'tap' | 'escape') {
   const { find, search } = controls(page);
   await expect(search).toHaveCount(0);
   await expect(find).toHaveAttribute('aria-pressed', 'false');
   await expect(find).toBeFocused();
   await expect(find).toBeInViewport({ ratio: 1 });
+  if (via === 'tap') {
+    await expect(find).not.toHaveAttribute('data-keyboard-return');
+    return;
+  }
+  await expect(find).toHaveCSS('outline-style', 'solid');
+  await expect(find.evaluate(node => {
+    const style = getComputedStyle(node);
+    const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+    const rect = node.getBoundingClientRect();
+    return ring > 0 && style.outlineColor !== 'rgba(0, 0, 0, 0)' &&
+      rect.left >= ring && rect.right + ring <= innerWidth && rect.top >= ring && rect.bottom + ring <= innerHeight;
+  })).toBe(true);
 }
 
 for (const [width, userAgent, theme] of [[320, ANDROID, 'dark'], [390, IPHONE, 'light']] as const) {
@@ -57,14 +69,18 @@ for (const [width, userAgent, theme] of [[320, ANDROID, 'dark'], [390, IPHONE, '
       await expect(search).toHaveValue('checkout');
       await capture(page, 'find');
       await find.tap();
-      await expectClosed(page);
+      await expectClosed(page, 'tap');
       await page.keyboard.press('Enter');
       await expect(search).toBeFocused();
       await expect(search).toHaveValue('');
       await page.keyboard.press('Escape');
-      await expectClosed(page);
+      await expectClosed(page, 'escape');
       await expect(empty).toBeVisible();
       await capture(page, 'dismissed');
+      await openSearch(page);
+      await expect(find).not.toHaveAttribute('data-keyboard-return');
+      await find.tap();
+      await expectClosed(page, 'tap');
       expect(watch.pageErrors).toEqual([]);
     });
 
@@ -85,7 +101,7 @@ for (const [width, userAgent, theme] of [[320, ANDROID, 'dark'], [390, IPHONE, '
       await expect(history.getByText('No matching conversations.')).toBeVisible();
       await expect(row).toHaveCount(0);
       await page.keyboard.press('Escape');
-      await expectClosed(page);
+      await expectClosed(page, 'escape');
       await expect(history).toBeVisible();
       await expect(row).toBeVisible();
       await capture(page, 'history-restored');

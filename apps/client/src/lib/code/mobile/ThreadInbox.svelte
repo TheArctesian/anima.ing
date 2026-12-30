@@ -40,6 +40,7 @@
   let searching = $state(false);
   let findButton = $state<HTMLButtonElement>();
   let searchInput = $state<HTMLInputElement>();
+  let keyboardReturn = $state(false);
 
   function toggleSearch(): void {
     // Focus during the tap so phone browsers can show the software keyboard.
@@ -55,6 +56,7 @@
     if (event.key !== 'Escape' || event.isComposing) return;
     event.preventDefault();
     event.stopPropagation();
+    keyboardReturn = true;
     toggleSearch();
   }
 
@@ -118,7 +120,11 @@
   <header>
     <h1 id="mobile-code-title">Code</h1>
     <div class="utilities">
-      <button type="button" bind:this={findButton} onclick={toggleSearch} aria-label="Find a conversation" aria-pressed={searching}>
+      <button
+        type="button" bind:this={findButton} onclick={toggleSearch} aria-label="Find a conversation" aria-pressed={searching}
+        data-keyboard-return={keyboardReturn ? '' : undefined}
+        onblur={() => { keyboardReturn = false; }} onpointerdown={() => { keyboardReturn = false; }}
+      >
         <CodeIcon name="search" size="md" />
       </button>
       {#if onnodes}<button type="button" onclick={onnodes} aria-label="Code on a node"><CodeIcon name="laptop" size="md" /></button>{/if}
@@ -232,6 +238,13 @@
     background: transparent;
     color: inherit;
     cursor: pointer;
+  }
+
+  /* Firefox can lose :focus-visible when Escape removes the search field. */
+  .utilities button[data-keyboard-return]:focus {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: var(--border-focus);
+    border-radius: var(--radius-pill);
   }
 
   .utilities button.compose { background: var(--text); color: var(--surface-sunken); border-radius: var(--radius-pill); }
