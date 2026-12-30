@@ -1,5 +1,4 @@
 import type { Locator, Page } from '@playwright/test';
-import { aReference } from '../../../../src/lib/code/sessions/sessions.fixture';
 import { onOperations } from '../../../gallery/steps';
 import { installDesktopShell } from '../../../gallery/threads/desktop-shell';
 import { EVERY_STATE } from '../../../gallery/threads/scenario';
@@ -7,8 +6,18 @@ import { expect, test } from '../../../test-hub';
 
 test.use({ signedIn: true, reducedMotion: 'reduce', viewport: { width: 1280, height: 800 } });
 
-const saved = aReference({ title: 'Review login', program: 'codex', localModel: '@ollama/demo:7b' });
-const available = aReference({ id: 'ref-2', sessionId: 's-2', title: 'Check navigation', importedAt: null });
+const reference = {
+  deviceId: 'dev-1', repository: 'github.com/acme/web', listed: true,
+  startedAt: '2026-12-08T07:00:00Z', activityAt: '2026-12-08T07:50:00Z',
+};
+const saved = {
+  ...reference, id: 'ref-1', sessionId: 's-1', title: 'Review login',
+  program: 'codex', localModel: '@ollama/demo:7b', importedAt: '2026-12-08T07:55:00Z',
+};
+const available = {
+  ...reference, id: 'ref-2', sessionId: 's-2', title: 'Check navigation',
+  program: 'claude_code', localModel: null, importedAt: null,
+};
 const devices = { edges: [{ node: { id: saved.deviceId, name: 'studio-mac', os: 'MACOS', status: 'UP' } }] };
 
 async function sessions(page: Page) {
