@@ -253,7 +253,7 @@ visitor connection asks again.
 | # | Case | Today | Proposed | Structured reason | Retry rule | Supporting test |
 | --- | --- | --- | --- | --- | --- | --- |
 | M1 | The hub asks by port for the port of an application | The hub asks `dial <link address> <port>`. The device refuses: the fixed rule, which `anima-link ports` cannot change (`ErrNotAllowed`); on Android, the fixed set 47101 to 47103 | Unchanged; H109 port rules unchanged | `refused` from the link; door `unavailable` | No retry; the route stays pending | `TestH172TheDeviceRefusesThePortOfAnApplicationThatNoOwnerCanOpen`; `h172_a_link_route_serves_no_byte_that_the_device_or_the_record_refuses` (asserts the line `dial fd41:4e49:4d41::7 3000`) |
-| M2 | A request names only the application, to an older link | `bad_request`; the device parse refuses the line | The hub keeps the route pending; no fallback to a port | `bad_request`; proposed K1 `LISTENER_IDENTITY` | Again after the link is updated | `TestH172AnOlderLinkRefusesARequestThatNamesOnlyAnApplication` |
+| M2 | A request names only the application, to an older link | `bad_request`; the device parse refuses the line | The hub keeps the route pending; no fallback to a port | `bad_request`; proposed K1 `LISTENER_IDENTITY` | Again after the link is updated | `TestTheDialSocketRefusesALineThatIsNotARequest` (`link/dial/socket_test.go`) and `TestOnlyAWholeOpenLineIsARequest` (`link/dial/dial_test.go`): no code knows the word `application`, so the line is refused as any other line that is not a request |
 | M3 | A route with no trusted application record | The door refuses; the link is not asked | Unchanged | door `refused`; K1 `APPLICATION_RECORD` | No retry until H112 writes the record | `h172_a_link_route_serves_no_byte_that_the_device_or_the_record_refuses` (asserts that the link gets no second line) |
 | M4 | A launch that proves itself | Not possible | The hub gets only the bytes after the proof, on the same stream | `ok` | Not needed | `TestH172TheHubGetsOnlyTheBytesThatFollowTheProofOfTheRecordedLaunch` |
 | M5 | A wrong key | Not possible | Refused before any application byte | `closed` today; proposed device word `unproven` | No retry; the owner verifies a new launch | `TestH172EachFalseProofIsRefusedBeforeAnyApplicationByte` (a wrong key) |
@@ -430,7 +430,8 @@ model variant (ii) or option D.
 
 | File | What it shows |
 | --- | --- |
-| `link/dial/application_request_test.go` | M1 and M2 on the existing path, on each system |
+| `link/dial/application_request_test.go` | M1 on the existing path, on each system |
+| `link/dial/socket_test.go`, `link/dial/dial_test.go` | M2 on the existing path, on each system: the general tests of lines that are not requests |
 | `link/dial/application_channel_linux_test.go` | The synthetic protected end, the owner record and the check that stands in `Local.Service` (Linux: `SO_PEERCRED`) |
 | `link/dial/application_matrix_linux_test.go` | M4 to M16 through `Desk`, `ParseRequest`, `Local.Give` and `Deliver` |
 | `link/dial/dial_test.go` | The bench gets two seams: the `Service` of `Local` and a step before the stream to the hub |

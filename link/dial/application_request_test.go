@@ -5,13 +5,8 @@ package dial_test
 // docs/research/hosting/h172-link-channel.md.
 
 import (
-	"context"
 	"errors"
-	"net"
-	"net/netip"
 	"path/filepath"
-	"strings"
-	"sync/atomic"
 	"testing"
 	"time"
 
@@ -19,31 +14,6 @@ import (
 	"github.com/TheArctesian/anima/link/ports"
 	"github.com/TheArctesian/anima/link/statedir"
 )
-
-const anApplication = "0190a000-0000-7000-8009-000000000001"
-
-func TestH172AnOlderLinkRefusesARequestThatNamesOnlyAnApplication(t *testing.T) {
-	var reached atomic.Bool
-	socket := dialSocket(t, func(context.Context, netip.Addr, uint16) (net.Conn, func(), error) {
-		reached.Store(true)
-		return nil, nil, dial.ErrClosed
-	})
-	for _, line := range []string{
-		"application " + theDevice.String() + " " + anApplication + "\n",
-		"dial " + theDevice.String() + " " + anApplication + "\n",
-	} {
-		if word, _, _ := request(t, socket, line); word != "bad_request\n" {
-			t.Errorf("for the line %q the dial socket said %q, want bad_request", line, word)
-		}
-	}
-	if reached.Load() {
-		t.Fatal("a request that names only an application reached a device")
-	}
-	id := strings.Repeat("0a", 16)
-	if _, valid := dial.ParseRequest("application " + anApplication + " " + id); valid {
-		t.Fatal("the device read a line that names only an application as a request")
-	}
-}
 
 func TestH172TheDeviceRefusesThePortOfAnApplicationThatNoOwnerCanOpen(t *testing.T) {
 	dir, err := statedir.Open(filepath.Join(t.TempDir(), "state"))
