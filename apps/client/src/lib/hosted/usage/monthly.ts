@@ -1,3 +1,4 @@
+import { parseCategories, type UsageCategory } from './meter/categories';
 import { amountText, isCurrency, type Money } from './money';
 
 /** The states of a monthly usage with figures. */
@@ -22,9 +23,11 @@ export type MonthlyUsage =
       readonly warning: 80 | 100 | null;
       readonly startsAgain: Date;
       readonly extra: ExtraUse;
+      /** What used it, in a fixed order; empty before anything did (HM-T72). */
+      readonly categories: readonly UsageCategory[];
     };
 
-type Figures = Extract<MonthlyUsage, { readonly state: Counted }>;
+export type MonthlyFigures = Extract<MonthlyUsage, { readonly state: Counted }>;
 
 /** A row of Settings after "This month so far": its value, and the hint under its label. */
 export interface MonthlyRow {
@@ -60,19 +63,19 @@ export function parseMonthly(value: unknown): MonthlyUsage | null {
   if (value.state === 'no_budget') return { state: 'no_budget', startsAgain };
   const extra = extraUse(value.extra);
   if (!isCounted(value.state) || !isCount(value.used_percent) || extra === undefined) return UNAVAILABLE;
-  return { state: value.state, usedPercent: value.used_percent, warning: value.warning, startsAgain, extra };
+  return { state: value.state, usedPercent: value.used_percent, warning: value.warning, startsAgain, extra, categories: parseCategories(value.parts) };
 }
 
 /** The day the monthly usage starts again, in UTC: "1 January". */
-const dayText = (at: Date): string => at.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+export const dayText = (at: Date): string => at.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 
-function usedText(usage: Figures): string {
+export function usedText(usage: MonthlyFigures): string {
   if (usage.state !== 'open' || usage.usedPercent >= 100) return 'All used';
   return usage.usedPercent === 0 ? 'Less than 1% used' : `${usage.usedPercent.toString()}% used`;
 }
 
 /** With `store`, no words tell the person to pay outside the App Store (mobile plan M5-10). */
-function usageHint(usage: Figures, store: boolean, locale?: string): string {
+function usageHint(usage: MonthlyFigures, store: boolean, locale?: string): string {
   const [day, cap, used] = [dayText(usage.startsAgain), amountText(usage.extra.cap, locale), amountText(usage.extra.used, locale)];
   switch (usage.state) {
     case 'paused': {

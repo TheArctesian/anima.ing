@@ -63,6 +63,11 @@
     text-overflow: ellipsis;
   }
 
+  /* The meter of the monthly usage sits over the end of the row (NAV-016); the name ends before it. */
+  :global(:root:not([data-nav='icons']) .hub-row:has(> .usage-meter)) .status {
+    padding-inline-end: calc(var(--control-md) + var(--space-2));
+  }
+
   .status > .words {
     position: absolute;
     inline-size: var(--border-thin);

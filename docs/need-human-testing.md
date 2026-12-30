@@ -15406,3 +15406,24 @@ What the gates do not cover: a real Claude Code or Codex that uses the tools, a 
 7. Do step 1 again with the other agent program, and on a Mac.
 
 Result: Open.
+
+## HT-NEW-navusage — The ring of the monthly usage in the navigation bar on a real account (HM-T72)
+
+Status: Open. Related: HM-T72 of [hosted-mode.md](proposals/hosted-mode.md), NAV-016 and
+[contracts/account-usage.md](../contracts/account-usage.md) Section 2.1. Do it with HT-466, which needs the same switch.
+
+Built on the branch `ui/nav-usage`: the ring on the row of the hub (`apps/client/src/lib/hosted/usage/meter/`), the row "Used by" of
+`anima billing` and `categories` of `anima_billing_plan`. The tests used sample answers in WebKit. They did not prove: a real answer of
+the pool with parts, and the hover in the Tauri window.
+
+Use an Anima.ing account with one hosted hub on a paid plan.
+
+1. Before the budget of the pool is on, open the hosted hub in the application. Expected: no ring on the row of the hub.
+2. With the budget on, open the application again. Expected: a ring at the end of the row "Hosted by Anima.ing".
+3. Rest the pointer on the ring. Expected: a panel with the same percentage as Settings, "Plan and billing". It closes when the pointer leaves.
+4. Use a VPN exit for some minutes, wait ten minutes, then rest the pointer on the ring again. Expected: a row "VPN exits" with a percentage.
+5. Click the ring, then move the pointer away. Expected: the panel stays open. Press Escape. Expected: it closes.
+6. Collapse the navigation bar. Expected: the ring is above the dot of the hub, and its panel opens beside the bar.
+7. Run `anima billing`. Expected: a row "Used by" with the same categories and percentages as the panel.
+
+Result: Open.

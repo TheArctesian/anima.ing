@@ -161,7 +161,8 @@ fn hm_t69_anima_billing_gives_the_two_rows_after_the_month_so_far_as_two_sentenc
         at("Estimate") < at("Monthly usage") && at("Extra use") < at("Billing"),
         "{labels:?}"
     );
-    assert_eq!(at("Monthly usage").map(|place| place + 1), at("Extra use"));
+    assert_eq!(at("Monthly usage").map(|place| place + 1), at("Used by"));
+    assert_eq!(at("Used by").map(|place| place + 1), at("Extra use"));
     assert_eq!(
         rows[at("Monthly usage").unwrap_or_default()].1,
         format!("42% used. {OPEN}")
@@ -199,6 +200,7 @@ fn hm_t69_the_mcp_tool_gives_monthly_usage_with_the_members_of_the_contract() {
     assert_eq!(
         keys(usage),
         [
+            "categories",
             "extra",
             "note",
             "startsAgain",
@@ -242,4 +244,37 @@ fn hm_t69_the_mcp_tool_gives_monthly_usage_with_the_members_of_the_contract() {
     );
     let before = object(&plan::parse(&answer()).expect("parses"));
     assert!(before.get("monthlyUsage").is_none() && before.get("soFar").is_some());
+}
+
+#[test]
+fn hm_t72_the_categories_add_the_further_hubs_and_keep_the_order_and_names_of_the_meter() {
+    let used = |parts: Value| {
+        let usage = summary(&parse(&budget(&json!({ "parts": parts }))));
+        view_row(&usage)
+    };
+    assert_eq!(
+        used(json!([
+            { "part": "inference", "always_on": false, "percent": 0 },
+            { "part": "storage", "always_on": true, "percent": 3 },
+            { "part": "compute", "always_on": false, "percent": 12 },
+            { "part": "hub", "hub": "h2", "always_on": true, "percent": 20 },
+            { "part": "hub", "hub": "h3", "always_on": true, "percent": 5 },
+        ]))
+        .as_deref(),
+        Some("Extra hubs 25%, Compute 12%, AI inference less than 1%, Other 3%")
+    );
+    for nothing in [
+        json!([]),
+        json!(null),
+        json!([null, { "part": "compute" }, { "part": "compute", "percent": -1 }]),
+    ] {
+        assert_eq!(used(nothing), None);
+    }
+}
+
+/// The text of the row "Used by".
+fn view_row(usage: &super::monthly::MonthlyUsage) -> Option<String> {
+    super::monthly::rows(usage)
+        .into_iter()
+        .find_map(|(label, text)| (label == "Used by").then_some(text))
 }

@@ -1,7 +1,7 @@
 import { HUB_ORIGIN } from '../synthetic/access';
 import { expect, type Page } from '@playwright/test';
 import type { Screen } from './shots';
-import { openedDialog, openSettings, section } from './steps';
+import { openDevices, openedDialog, openSettings, section } from './steps';
 import { POOL_ANSWER } from '../../src/lib/hosted/usage/usage.fixture.ts';
 
 // The Updates section is desktop only (UPD-001), so the web client the gallery drives never shows it.
@@ -30,6 +30,23 @@ function channelDialog(slug: string, channel: string): Screen {
       await openedDialog(page);
     },
     target: (page) => page.getByRole('dialog'),
+  };
+}
+
+/** The nav bar's meter of the monthly usage, with a sample of each category (HM-T72). */
+function usageMeter(name: string, collapsed: boolean): Screen {
+  return {
+    name,
+    open: async (page) => {
+      const parts = [{ part: 'hub', hub: 'h2', always_on: true, percent: 24 }, { part: 'compute', always_on: false, percent: 13 }, { part: 'vpn_exit', always_on: false, percent: 5 }];
+      await page.addInitScript((origin) => { localStorage.setItem('anima.hostedHub', origin); }, HUB_ORIGIN);
+      await page.route('**/_door/usage', (route) => route.fulfill({ json: { ...POOL_ANSWER, budget: { ...POOL_ANSWER.budget, parts } } }));
+      await openDevices(page);
+      if (collapsed) await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+      await page.getByRole('button', { name: 'Monthly usage: 42% used' }).hover();
+      await expect(page.getByRole('group', { name: 'Monthly usage' })).toBeVisible();
+    },
+    windowOnly: true,
   };
 }
 
@@ -65,6 +82,8 @@ export const SETTINGS_SCREENS: readonly Screen[] = [
   { name: 'settings-page', open: openSettings },
   ...SECTIONS.map(sectionScreen),
   planAndBilling,
+  usageMeter('nav-usage-meter', false),
+  usageMeter('nav-usage-meter-rail', true),
   {
     name: 'settings-scrolled-to-end',
     open: async (page) => {

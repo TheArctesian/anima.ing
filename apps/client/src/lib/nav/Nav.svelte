@@ -7,6 +7,9 @@
   import CollapseToggle from './collapse/CollapseToggle.svelte';
   import ResizeEdge from './collapse/ResizeEdge.svelte';
   import HubStatus from './status/HubStatus.svelte';
+  import UsageMeter from '$lib/hosted/usage/meter/UsageMeter.svelte';
+  import { readAccountUsage } from '$lib/hosted/usage/read';
+  import { hubIsHosted } from '$lib/hosted/mark';
   import LiveSessions from '$lib/sessions/live/LiveSessions.svelte';
   import RunningWork from '$lib/work/running/RunningWork.svelte';
   import { press } from '$lib/motion/roles/press';
@@ -104,7 +107,15 @@
     <!-- What is live sits at the foot, directly above the hub it runs through (NAV-001; operator, 2026-11-19). -->
     <LiveSessions {hub} {iconOnly} />
   {/if}
-  <HubStatus {iconOnly} />
+  {#if !phoneLayout() && hubIsHosted(hub.address.origin)}
+    <!-- The monthly usage of the plan sits on the row of the hosted hub that it belongs to (NAV-016). -->
+    <div class="hub-row">
+      <HubStatus {iconOnly} />
+      <UsageMeter read={() => readAccountUsage()} store={capabilities().storePurchases} {onnavigate} />
+    </div>
+  {:else}
+    <HubStatus {iconOnly} />
+  {/if}
   {#if !phoneLayout()}
     {@render destination(EXTENSIONS)}
     {@render destination(SETTINGS)}
@@ -255,6 +266,13 @@
   :global(:root[data-nav='icons']) .brand {
     justify-content: center;
     padding: 0 0 var(--space-4);
+  }
+
+  .hub-row {
+    position: relative;
+    display: flex;
+    flex: none;
+    flex-direction: column;
   }
 
   hr {

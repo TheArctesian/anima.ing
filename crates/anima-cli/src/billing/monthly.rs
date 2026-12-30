@@ -6,6 +6,7 @@ use chrono::{DateTime, Utc};
 use serde::Serialize;
 use serde_json::Value;
 
+use super::categories::{self, Category};
 use super::money::{Money, amount_text, currency};
 
 const NOT_AVAILABLE: &str = "Not available just now";
@@ -44,6 +45,8 @@ pub enum Monthly {
         warning: Option<u64>,
         starts_again: DateTime<Utc>,
         extra: ExtraUse,
+        /// What used it; empty before anything did (HM-T72).
+        categories: Vec<Category>,
     },
 }
 
@@ -65,6 +68,9 @@ pub struct MonthlyUsage {
     pub note: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub extra: Option<ExtraSummary>,
+    /// What used it, in the order of the meter; left out when nothing did (HM-T72).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub categories: Vec<Category>,
 }
 
 /// The extra use, in the smallest unit of `currency`, with the words of the row "Extra use".
@@ -108,6 +114,7 @@ fn counted(budget: &Value) -> Option<Monthly> {
         warning,
         starts_again,
         extra: extra_use(budget.get("extra")?)?,
+        categories: categories::parse(budget.get("parts")),
     })
 }
 
@@ -135,6 +142,7 @@ pub fn summary(monthly: &Monthly) -> MonthlyUsage {
             used: NOT_AVAILABLE.to_owned(),
             note: None,
             extra: None,
+            categories: Vec::new(),
         },
         Monthly::NoBudget { starts_again } => MonthlyUsage {
             state: "no_budget",
@@ -143,6 +151,7 @@ pub fn summary(monthly: &Monthly) -> MonthlyUsage {
             used: "None".to_owned(),
             note: Some(NO_BUDGET.to_owned()),
             extra: None,
+            categories: Vec::new(),
         },
         Monthly::Counted {
             state,
@@ -150,6 +159,7 @@ pub fn summary(monthly: &Monthly) -> MonthlyUsage {
             warning,
             starts_again,
             extra,
+            categories,
         } => MonthlyUsage {
             state: match state {
                 State::Open => "open",
@@ -161,6 +171,7 @@ pub fn summary(monthly: &Monthly) -> MonthlyUsage {
             used: used_words(*state, *used_percent),
             note: Some(usage_note(*state, *warning, starts_again, extra)),
             extra: Some(extra_summary(extra)),
+            categories: categories.clone(),
         },
     }
 }
@@ -237,6 +248,9 @@ pub fn rows(usage: &MonthlyUsage) -> Vec<(String, String)> {
         "Monthly usage".to_owned(),
         sentences(&usage.used, usage.note.as_deref()),
     )];
+    if !usage.categories.is_empty() {
+        rows.push(("Used by".to_owned(), categories::words(&usage.categories)));
+    }
     if let Some(extra) = &usage.extra {
         rows.push((
             "Extra use".to_owned(),

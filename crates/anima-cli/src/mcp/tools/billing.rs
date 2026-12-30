@@ -65,8 +65,9 @@ const PLAN: [(&str, &str, &str); 13] = [
         "The monthly usage, as Settings shows it; left out when the account gives \
          none. state (no_budget, open, extra, paused or unavailable), usedPercent \
          (not with no_budget or unavailable), startsAgain (YYYY-MM-DD, UTC; not with \
-         unavailable), used and note (the value and the hint of Monthly usage), extra \
-         (not with no_budget or unavailable: on, cap and used in the smallest unit of \
+         unavailable), used and note (the value and the hint of Monthly usage), categories \
+         (what used it: kind, name and percent of the whole month; left out when \
+         nothing did), extra (not with no_budget or unavailable: on, cap and used in the smallest unit of \
          currency, currency, words and note).",
     ),
     ("billing", "string", "How and when the account is billed."),
