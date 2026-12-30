@@ -1,4 +1,4 @@
-import type { ThisComputerShell } from '$lib/desktop/daemon/shell';
+import type { OlderDaemon, ThisComputerShell } from '$lib/desktop/daemon/shell';
 import type { DaemonCalls } from './install.svelte';
 
 export interface PanelDevice {
@@ -12,6 +12,8 @@ export class ThisComputerInstall {
   busy = $state(false);
   error = $state<string | null>(null);
   installed = $state(false);
+  /** The daemon that the update of this start left older than the app; `undefined` until the shell can tell (HMD-055). */
+  older = $state<OlderDaemon | null | undefined>(undefined);
 
   /** Counts disposals, so an answer that arrives after the panel closed changes nothing. */
   private epoch = 0;
@@ -32,6 +34,13 @@ export class ThisComputerInstall {
     if (epoch === this.epoch) this.offered = bundled;
   }
 
+  async readOlder(): Promise<void> {
+    if (this.shell === null) return;
+    const epoch = this.epoch;
+    const older = await this.shell.leftOlder();
+    if (epoch === this.epoch) this.older = older;
+  }
+
   async install(): Promise<boolean> {
     if (this.shell === null || !this.offered || this.busy) return false;
     const epoch = this.epoch;
@@ -43,6 +52,7 @@ export class ThisComputerInstall {
     this.busy = false;
     this.error = error;
     this.installed = error === null;
+    if (this.installed && this.older) this.older = null;
     return this.installed;
   }
 
