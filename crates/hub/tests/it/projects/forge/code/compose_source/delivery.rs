@@ -4,7 +4,7 @@
 //! adds a candidate receipt, a handoff mark and a candidate check. Triggers attach that check
 //! to the real queue transaction and the real one-use file release of the H86 operator path.
 //! The tests then read only Hub tables and K10 answers: job rows, sealed files, bindings, audit
-//! entries, claims and `SECRET_REFUSED`.
+//! entries, claims and released files. No test now makes the release trigger refuse.
 //!
 //! Assumptions of the model: the receipt row stands in for an H65 receipt with the H85 and
 //! H86 pins and for the stamp of the job (the H65 tests prove the browser confirmation and the
@@ -162,15 +162,11 @@ impl Fixture {
     async fn preparing(&self) -> Value {
         let (status, item) = self.claim(&self.token).await;
         assert_eq!(status, StatusCode::OK, "{item}");
-        self.report_preparing(&item).await;
-        item
-    }
-
-    async fn report_preparing(&self, item: &Value) {
         let report = json!({"id":item["id"],"attempt":item["attempt"],"state":"preparing",
             "result":null});
         let answer = self.post(&self.token, "report", &report).await;
         assert_eq!(answer.0, StatusCode::OK, "{answer:?}");
+        item
     }
 
     async fn release(&self, token: &str, item: &Value, purpose: &str) -> (StatusCode, Value) {
