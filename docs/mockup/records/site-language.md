@@ -113,12 +113,22 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `e6909f8b76c88acd41fe215ec051cf38c9806918` (2026-12-30, OS3-R30, AOS-048), by source, after a merge of `dev`. The layout files that changed after the line above are those of the card "Machine check", compared in its own line above. `dev` changed the wrapping, the note and the focus of the readings inside the Metrics card; the two cards share no file, and neither changes the other. No new picture was made.
 
+- Compared: `5b5f9f624f7eccbb5d69aea250938bb90d0d74da` (2026-12-30, HMD-055, MET-018), by source. The specimen of the device settings gained only the call that its stand-in of the hub needs. The new card of the panel Daemon uses the existing panel, pill, button and disclosure, with the surface, line and state colours of this page. `Disclosure` gained a form with no frame for the foot of a card; its other uses look the same. The card was looked at in WebKit, dark and light, at 1280 px and 390 px.
+
 - Compared: `c295b77a43282e1439153eedaab99415a6f2e88c` (2026-12-30). The phone device page keeps the active Checks underline and pairs the status dot with Up. The check rows place type, status and latency beneath the name and actions. In the recovered history a missed response has a gap in the chart and a dash in the list. The 320 px dark view shortens the address and the tab scroll arrow covers part of Sessions. The 390 px light view shows both in full. These observations cover Chromium, Firefox and WebKit with simulated touch.
+
+- Compared: `cfee0b9affb38ac3d32b67de2e69f425816b5b2e` (2026-12-30), by source after integrating daemon repair. The installed daemon card uses the shared status, surface and action styles with a frameless disclosure in its footer. The Settings specimen supplies a no-op watch subscription. Checks retains its own responsive rows.
 
 - Compared: `0d1719beb26b9d6ed8c4a371bf8842fc94248c58` (2026-12-30). Device settings puts save feedback beside the field label. In the phone Address example, Not saved appears there and the correction sits under the field. Web interfaces has separate Save and Add web interface actions. An ftp URL leaves the guidance directly below the invalid value in both themes. The desktop section index and successful saves were outside the phone exercise.
 
+- Compared: `8e451a570289320886961fc4ccf71b3b18d04440` (2026-12-30), by source following integration. Field-level web address feedback remains beside the label. The installed daemon uses the card hierarchy separately and the Settings specimen still provides the watch subscription.
+
 - Compared: `286dc126d5af8b9ec7e18d13946b540875818e95` (2026-12-30). WebKit domain-expiry.spec.ts at 320 px dark and 390 px light. The hourly minimum now appears under Interval in the higher contrast error text colour. Both field errors meet the 4.5 to 1 contrast check against the solid dialog in the tested profiles.
 
+- Compared: `455e855d5bbd8a97f2507046caf83a16466207ac` (2026-12-30), by source. The Settings specimen adds an inert watch callback. It leaves the Devices heading and actions in the study unchanged. The earlier phone check validation comparison remains applicable.
+
 - Compared: `4bcaaa787b78c80797dde26a3b7dadc79192e78e` (2026-12-30). WebKit, cloud-draft.spec.ts. The cloud form explains that automatic deletion includes the disk. Choosing to keep the server removes the warning. The invalid name explanation stays associated with the field.
+
+- Compared: `83de7f5646daab0857d487783f38b3f970af40db` (2026-12-30), by source. The incoming Settings specimen adds a watch callback without changing the device list. Larger mobile controls apply only inside cloud setup. Devices keeps its existing navigation and search actions.
 
 - Compared: `84cc7f6b2a3cdf5be3a8dad357ef7fcb5110d9a1` (2026-12-30). The wide recording specimen follows the raised surface and right-aligned actions by analogy. Its opaque panel keeps 24 lines and both actions visible. Compact dialogs retain their material. Phone revoke confirmation is opaque at both touch widths, with keyboard focus restored on cancellation. The specimen earns no production coverage.

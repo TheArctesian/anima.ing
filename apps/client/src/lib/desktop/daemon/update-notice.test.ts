@@ -16,6 +16,14 @@ describe('noticeWords (HMD-055)', () => {
     expect(words).not.toContain('is older than this app');
   });
 
+  it('HMD-055: when no daemon runs after a failed update, the words never say that the one of before runs', () => {
+    for (const step of ['sign-in', 'down']) {
+      const words = noticeWords([{ kind: 'not_updated', from: '0.0.39', to: '0.0.44', step }]);
+      expect(words).toContain('No daemon runs on this computer now');
+      expect(words).not.toContain('runs again');
+    }
+  });
+
   it('HMD-055: an older daemon says the way to update it', () => {
     expect(noticeWords([{ kind: 'older', installed: '0.9.29', app: '0.10.72', why: 'copy' }])).toContain('Quit Anima and open it again');
     expect(noticeWords([{ kind: 'older', installed: null, app: '0.10.72', why: 'not_sealed' }])).toContain('Install the app again');
