@@ -53,6 +53,13 @@ for (const width of [320, 1280]) {
     };
     await expect(panel).toBeVisible();
     expect(reads()).toBe(0);
+    if (!phone) {
+      await panel.getByRole('heading').focus();
+      await page.keyboard.press('Tab');
+      const disclosure = panel.getByRole('button', { name: 'Read thresholds' });
+      await expect(disclosure).toBeFocused();
+      await expect(disclosure).toHaveCSS('outline-style', 'solid');
+    }
     await activate('Read thresholds');
     await expect(panel.getByRole('status')).toHaveText('Threshold observations are unavailable for this device.');
     await capture('retry.png');
