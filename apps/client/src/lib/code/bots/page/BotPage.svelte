@@ -111,7 +111,11 @@
   <section aria-labelledby="{bot.id}-starts">
     <h3 id="{bot.id}-starts">Starts on</h3>
     <ul>{#each triggers as line (line)}<li>{line}</li>{/each}</ul>
-    {#if bot.skippedWhilePaused > 0}<p class="quiet">{bot.skippedWhilePaused} triggers came while the bot was paused. They did not start a run.</p>{/if}
+    {#if bot.skippedWhilePaused === 1}
+      <p class="quiet">1 trigger came while the bot was paused. It did not start a run.</p>
+    {:else if bot.skippedWhilePaused > 1}
+      <p class="quiet">{bot.skippedWhilePaused} triggers came while the bot was paused. They did not start a run.</p>
+    {/if}
   </section>
   <section aria-labelledby="{bot.id}-work">
     <h3 id="{bot.id}-work">Instructions</h3>

@@ -68,7 +68,8 @@
   }
 
   .fold {
-    padding-block: var(--space-2);
+    margin-inline: var(--space-2);
+    padding: var(--space-2);
     border: 0;
     background: none;
     color: var(--text-secondary);

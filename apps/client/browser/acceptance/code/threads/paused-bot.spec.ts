@@ -7,6 +7,8 @@ import { expect, test } from '../../../test-hub';
 
 test.use({ signedIn: true, reducedMotion: 'reduce', viewport: { width: 1440, height: 960 } });
 
+const visitorId = '2002';
+const allowedId = '1001';
 const paused = aBot({ name: 'Issue triage', state: 'PAUSED', skippedWhilePaused: 1, nextAt: null, upcoming: [] });
 
 async function installBot(page: Page) {
@@ -18,7 +20,7 @@ async function installBot(page: Page) {
   });
   const devices = { edges: [{ node: { id: 'dev-1', name: 'studio-mac' } }] };
   await onOperations(page, ['CodeBots'], route => route.fulfill({ json: { data: { bots: [paused], devices } } }));
-  const denied = aTrigger({ author: '2002', authorLogin: 'visitor', outcome: 'REFUSED', reason: 'NOT_ON_LIST', thread: null });
+  const denied = aTrigger({ author: visitorId, authorLogin: 'visitor', outcome: 'REFUSED', reason: 'NOT_ON_LIST', thread: null });
   const nodes = [
     aTrigger({ id: '3', reference: '#73', outcome: 'SKIPPED', reason: 'PAUSED', thread: null }),
     { ...denied, id: '2', reference: '#72' },
@@ -38,7 +40,7 @@ async function inspectHistory(page: Page, tab: string) {
   const strangers = home.getByRole('region', { name: 'Not on the list' });
   await expect(strangers.getByRole('listitem')).toHaveCount(1);
   await expect(strangers).toContainText('visitor');
-  await expect(strangers).toContainText('#2002');
+  await expect(strangers).toContainText('#' + visitorId);
   await expect(strangers).toContainText('Asked 2 times');
   const closed = home.getByRole('button', { name: /^Closed\s*1$/ });
   await expect(closed).toHaveAttribute('aria-expanded', 'false');
@@ -49,6 +51,14 @@ async function inspectHistory(page: Page, tab: string) {
   await expect(closed).toBeFocused();
   await expect(closed).toHaveCSS('outline-style', 'solid');
   await expect(closed).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => closed.evaluate(node => {
+    const panel = node.closest('[role="tabpanel"]')?.getBoundingClientRect();
+    if (!panel) return false;
+    const box = node.getBoundingClientRect();
+    const style = getComputedStyle(node);
+    const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+    return ring > 0 && box.left - ring >= panel.left && box.right + ring <= Math.min(panel.right, window.innerWidth);
+  })).toBe(true);
   await capture(page, 'paused');
   await page.keyboard.press('Enter');
   await expect(closed).toHaveAttribute('aria-expanded', 'true');
@@ -75,6 +85,7 @@ for (const theme of ['dark', 'light']) {
     await expect(article.getByRole('button', { name: 'Resume' })).toBeEnabled();
     await expect(article.getByRole('button', { name: 'Stop the run' })).toHaveCount(0);
     await expect(article.getByRole('heading', { name: 'Runs on studio-mac' })).toBeVisible();
+    await expect(article.getByText('1 trigger came while the bot was paused. It did not start a run.')).toBeVisible();
     await expect(page.getByRole('tab', { name: paused.name })).toHaveAttribute('aria-selected', 'true');
     await page.evaluate(() => document.fonts.ready);
     await inspectHistory(page, browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
@@ -88,7 +99,7 @@ for (const theme of ['dark', 'light']) {
     await expect(field).toHaveAttribute('aria-invalid', 'true');
     await expect(field).toBeFocused();
     await expect(allowed.getByRole('listitem')).toHaveCount(1);
-    await expect(allowed.getByRole('listitem')).toContainText('#1001');
+    await expect(allowed.getByRole('listitem')).toContainText('#' + allowedId);
     await alert.scrollIntoViewIfNeeded();
     await expect(alert).toBeInViewport({ ratio: 1 });
     await expect(field).toBeInViewport({ ratio: 1 });
