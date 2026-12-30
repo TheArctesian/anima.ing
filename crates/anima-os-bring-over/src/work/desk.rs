@@ -105,7 +105,7 @@ pub fn start(setting: &Setting<'_>, request: Start) -> Result<Uuid> {
         private::remove(&setting.record(id))?;
         return Err(error);
     }
-    setting.host.launch(id)?;
+    setting.launch(id)?;
     Ok(id)
 }
 
@@ -130,7 +130,7 @@ fn repeated(setting: &Setting<'_>, request: &Start) -> Result<bool> {
         return Err(Error::BadRequest("This request belongs to another copy."));
     }
     if row.state == State::Queued {
-        setting.host.launch(record.id)?;
+        setting.launch(record.id)?;
     }
     Ok(true)
 }
@@ -218,10 +218,15 @@ pub fn approve(setting: &Setting<'_>, id: Uuid) -> Result<()> {
     record.done = None;
     record.error = None;
     record.save(setting)?;
-    setting.host.launch(id).inspect_err(|_| {
+    setting.launch(id).inspect_err(|_| {
         // When this fails too, the next start of the server begins the copy.
         let _ = before.save(setting);
     })
+}
+
+/// Whether a job that a person wants has a unit, or gets one in a moment.
+const fn goes_on(state: State) -> bool {
+    matches!(state, State::Queued | State::Running | State::Waiting)
 }
 
 fn require_no_other(setting: &Setting<'_>, id: Uuid) -> Result<()> {
@@ -231,7 +236,7 @@ fn require_no_other(setting: &Setting<'_>, id: Uuid) -> Result<()> {
             continue;
         }
         let state = status::row(setting, other.id).map(|row| row.state);
-        if matches!(state, Ok(State::Running | State::Waiting)) {
+        if state.is_ok_and(goes_on) {
             return Err(Error::Busy("Another copy runs now. Pause it or wait."));
         }
     }
@@ -245,7 +250,7 @@ fn require_no_other(setting: &Setting<'_>, id: Uuid) -> Result<()> {
 pub fn pause(setting: &Setting<'_>, id: Uuid) -> Result<()> {
     let _lock = setting.lock()?;
     let Open { row, record, .. } = open(setting, id)?;
-    let runs = matches!(row.state, State::Running | State::Waiting) && record.wanted;
+    let runs = goes_on(row.state) && record.wanted;
     if !runs || record.phase != Phase::Copying {
         return Err(Error::NotReady);
     }
@@ -288,7 +293,7 @@ pub fn resume(setting: &Setting<'_>, id: Uuid) -> Result<()> {
         record.error = None;
     }
     record.save(setting)?;
-    setting.host.launch(id)
+    setting.launch(id)
 }
 
 /// End a job and remove what it copied so far.
@@ -305,7 +310,7 @@ pub fn cancel(setting: &Setting<'_>, id: Uuid) -> Result<()> {
     match journal.request_cancel(id, now()) {
         Ok(row) if row.state == State::Cancelled => {}
         // The unit removes the files. It alone may write in the shared folder.
-        Ok(_) => return setting.host.launch(id),
+        Ok(_) => return setting.launch(id),
         // The drive can be full of this very copy. The unit makes room before it writes.
         Err(anima_os_jobs::Error::Io(_)) => return cancel_by_file(setting, id),
         // The journal takes no wish while files get their names. The unit keeps those that have one.
@@ -327,5 +332,5 @@ fn cancel_by_file(setting: &Setting<'_>, id: Uuid) -> Result<()> {
     std::fs::File::create(setting.cancel(id)).map_err(Error::at_records)?;
     // A full drive cannot keep it, and the cancel is what makes room there.
     let _ = private::mark(&setting.kept_cancel(id));
-    setting.host.launch(id)
+    setting.launch(id)
 }

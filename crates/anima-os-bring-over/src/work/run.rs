@@ -3,7 +3,7 @@ pub(super) mod steps;
 
 use std::time::{Duration, Instant};
 
-use anima_os_jobs::{Error as JournalError, Progress, Unit, Worker};
+use anima_os_jobs::{Error as JournalError, Progress, State, Unit, Worker};
 use uuid::Uuid;
 
 use super::{Outcome, Phase, Problem, Record, Setting, journal_error, name, now};
@@ -67,9 +67,15 @@ pub fn run(setting: &Setting<'_>, id: Uuid) -> Result<()> {
 /// `None`: the job ended, or another run has it.
 fn begin(setting: &Setting<'_>, id: Uuid) -> Result<Option<Worker>> {
     let journal = setting.journal()?;
-    // What the last run left as "running" is interrupted, and only then can it start.
-    journal.recover(now()).map_err(journal_error)?;
-    match journal.start(id, now()) {
+    let mut started = journal.start(id, now());
+    if matches!(started, Err(JournalError::NotAllowed(State::Running))) {
+        // The last run was killed. This looks at all jobs, and calls one interrupted that only
+        // waits for its unit.
+        journal.recover(now()).map_err(journal_error)?;
+        started = journal.start(id, now());
+    }
+    private::remove(&setting.launched(id))?;
+    match started {
         Err(JournalError::NotAllowed(_) | JournalError::Busy) => Ok(None),
         other => other.map(Some).map_err(journal_error),
     }

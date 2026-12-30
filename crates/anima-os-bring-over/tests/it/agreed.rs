@@ -8,6 +8,7 @@ mod lists;
 mod nothing;
 mod placed;
 mod source;
+mod starting;
 mod times;
 mod unreadable;
 mod ways_out;

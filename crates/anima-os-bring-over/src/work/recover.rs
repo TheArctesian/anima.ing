@@ -34,7 +34,7 @@ pub fn recover(setting: &Setting<'_>) -> Result<()> {
                 // The unit stopped before the journal knew that the job is ready.
                 let untold = record.phase == Phase::Ready && row.state == State::Interrupted;
                 if record.wanted || stops(setting, &row) || ending || untold {
-                    setting.host.launch(record.id)?;
+                    setting.launch(record.id)?;
                 }
             }
             row => {

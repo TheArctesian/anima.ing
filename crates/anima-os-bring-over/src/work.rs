@@ -28,12 +28,15 @@ use crate::{
     Error, Result,
     engine::{Access, again::Reading},
     host::Host,
+    private,
 };
 
 const OWNER: &str = "bring-over";
 /// A job with this error can only be cancelled.
 const NOTHING_LEFT: Error = Error::NotFound("The source has nothing of the choice any more.");
 const LOCK_LIMIT: Duration = Duration::from_secs(5);
+/// A unit that did not begin its work in this time does not come any more.
+const START_LIMIT: Duration = Duration::from_secs(60);
 
 /// The server around the jobs, and the places of their records.
 pub struct Setting<'a> {
@@ -116,7 +119,7 @@ impl<'a> Setting<'a> {
     }
 
     /// The small files of a job that mean nothing after its end.
-    fn leftovers(&self, job: Uuid) -> [PathBuf; 6] {
+    fn leftovers(&self, job: Uuid) -> [PathBuf; 7] {
         [
             self.finished(job),
             self.pause(job),
@@ -124,7 +127,28 @@ impl<'a> Setting<'a> {
             self.trouble(job),
             self.kept_cancel(job),
             self.progress(job),
+            self.launched(job),
         ]
+    }
+
+    /// The unit was asked to start and did not begin yet. It is in the memory, because no unit
+    /// starts any more after a power loss.
+    fn launched(&self, job: Uuid) -> PathBuf {
+        self.volatile.join(format!("{job}.launched"))
+    }
+
+    fn launch(&self, job: Uuid) -> Result<()> {
+        let mark = self.launched(job);
+        // Without the mark, the job only looks interrupted for a moment.
+        let _ = File::create(&mark);
+        self.host.launch(job).inspect_err(|_| {
+            let _ = private::remove(&mark);
+        })
+    }
+
+    fn is_starting(&self, job: Uuid) -> bool {
+        let asked = std::fs::metadata(self.launched(job)).and_then(|mark| mark.modified());
+        asked.is_ok_and(|asked| asked.elapsed().is_ok_and(|time| time < START_LIMIT))
     }
 
     fn progress(&self, job: Uuid) -> PathBuf {

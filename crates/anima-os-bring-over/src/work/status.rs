@@ -100,7 +100,8 @@ impl Room {
     }
 }
 
-/// What the journal says about a job now. Work without a worker is interrupted.
+/// What the journal says about a job now. Work without a worker is interrupted, unless its unit
+/// starts at this moment: then it is queued.
 pub(super) fn row(setting: &Setting<'_>, id: Uuid) -> Result<Row> {
     let mut all = rows(setting)?.0.into_iter();
     all.find(|row| row.id == id)
@@ -113,10 +114,19 @@ fn rows(setting: &Setting<'_>) -> Result<(Vec<Row>, usize)> {
         owner: name(OWNER)?,
         uid: geteuid().as_raw(),
     };
+    // Before the rows: a unit removes its mark only after its row says that it runs.
+    let starting = Record::all(setting)?.0.into_iter().map(|record| record.id);
+    let starting: Vec<_> = starting.filter(|id| setting.is_starting(*id)).collect();
     let (mut rows, mut unreadable) = (Vec::new(), 0);
     for row in anima_os_jobs::read(&setting.jobs, &[source]) {
         match row {
-            Listed::Job(job) => rows.push(job.record),
+            Listed::Job(job) => {
+                let mut row = job.record;
+                if row.state == State::Interrupted && starting.contains(&row.id) {
+                    row.state = State::Queued;
+                }
+                rows.push(row);
+            }
             Listed::Unreadable(_) => unreadable += 1,
         }
     }
@@ -212,8 +222,9 @@ fn state(record: &Record, row: &Row) -> &'static str {
             "paused"
         }
         State::Queued | State::Running | State::Waiting => match record.phase {
-            Phase::Checking => "checking",
-            Phase::Ready => "ready",
+            // Only a job that rests takes an approval.
+            Phase::Ready if row.state == State::Waiting => "ready",
+            Phase::Checking | Phase::Ready => "checking",
             Phase::Copying | Phase::Placing | Phase::Ending(_) => "copying",
         },
     }
