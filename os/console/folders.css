@@ -1,0 +1,66 @@
+/* Folders and Bring over. The grid, cards and tones come from home.css. */
+#anima-console .folder-title{display:flex;align-items:flex-start;gap:.5rem;min-width:0;flex:1 1 16rem}
+#anima-console .folder-title>div{min-width:0}
+#anima-console .folder-title h1{margin:.125rem 0 .25rem}
+#anima-console .folder-title .utility{flex:none;margin-top:-.125rem}
+#anima-console .folder-told{margin:.75rem 0 0;padding:.625rem .875rem;border-left:2px solid var(--status-up-text);background:var(--surface-raised);color:var(--text);max-width:none;overflow-wrap:anywhere}
+#anima-console .folder-list,#anima-console .file-list,#anima-console .left-out{margin:0;padding:0;list-style:none}
+#anima-console .folder-list{padding:.25rem 0}
+#anima-console .folder-list>li+li,#anima-console .file-row+.file-row{border-top:var(--border-thin) solid var(--border-subtle)}
+#anima-console .folder-row{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,4fr) minmax(0,3fr) 18px;align-items:center;gap:.25rem 1.25rem;width:100%;min-height:3.75rem;padding:.625rem var(--space);text-align:left;border-color:transparent;background:transparent}
+#anima-console button.folder-row:hover{background:var(--surface-base);border-color:transparent}
+#anima-console .folder-name{display:flex;align-items:center;gap:.75rem;min-width:0}
+#anima-console .folder-name strong{min-width:0;overflow-wrap:anywhere}
+#anima-console .folder-row .glyph,#anima-console .file-name .glyph{color:var(--text-secondary)}
+#anima-console .folder-row .folder-name .glyph,#anima-console button.file-name .glyph{color:var(--accent)}
+#anima-console .folder-used{display:grid;gap:.375rem;min-width:0}
+#anima-console .fill{display:block;height:6px;border-radius:3px;background:var(--border-subtle);overflow:hidden}
+#anima-console .fill i{display:block;height:100%;background:var(--accent)}
+#anima-console .fill.nearly i{background:var(--status-warning-text)}
+#anima-console .fill.unknown{background:none;border:1px dashed var(--border-strong)}
+#anima-console [data-space] .fill{height:10px;margin-bottom:.75rem}
+#anima-console [data-space] strong{display:block;overflow-wrap:anywhere}
+#anima-console .files-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 1rem;margin-bottom:.5rem}
+#anima-console .crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem;min-width:0;flex:1 1 12rem;min-height:2.75rem;overflow-wrap:anywhere;border-radius:var(--radius-md)}
+#anima-console .crumbs:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#anima-console .crumbs strong,#anima-console .crumbs button{min-width:0;max-width:100%;overflow-wrap:anywhere;text-align:left}
+#anima-console .crumbs button{min-width:2.75rem;padding-inline:.375rem;color:var(--accent)}
+#anima-console .file-row{display:flex;align-items:center;justify-content:space-between;gap:.75rem;min-height:3.25rem;padding:.25rem 0}
+#anima-console .file-name{display:flex;flex:1 1 auto;align-items:center;justify-content:flex-start;gap:.75rem;min-width:0;padding:.375rem .5rem;text-align:left}
+#anima-console button.file-name{background:transparent;border-color:transparent}
+#anima-console button.file-name:hover{background:var(--surface-base)}
+#anima-console .file-name>span:not(.glyph),#anima-console .tick>span{min-width:0;overflow-wrap:anywhere}
+#anima-console .file-row strong,#anima-console .left-out strong{display:block;font-weight:500}
+#anima-console .file-row small,#anima-console .left-out small{display:block;color:var(--text-secondary);font-size:var(--text-xs)}
+#anima-console .file-row>button:not(.file-name){flex:none}
+#anima-console .file-row>button.quiet:not(.file-name){color:var(--text-secondary)}
+#anima-console .file-row:hover>button.quiet:not(.file-name),#anima-console .file-row>button.quiet:not(.file-name):focus-visible{color:var(--text)}
+#anima-console .file-row>button.quiet:not(.file-name):hover{background:var(--surface-base)}
+#anima-console .tick{flex:1 1 auto;flex-direction:row;align-items:center;gap:.75rem;min-width:0;max-width:none;min-height:2.75rem;margin:0;font-size:inherit;cursor:pointer}
+#anima-console .tick input{flex:none;width:1.25rem;height:1.25rem;min-height:0;margin:0 0 0 .25rem;padding:0;accent-color:var(--accent)}
+#anima-console .list-more,#anima-console .card-action{margin-top:.875rem}
+#anima-console .page-content>.list-more{margin-top:1.5rem}
+#anima-console .left-out{overflow-wrap:anywhere}
+#anima-console .left-out li+li{margin-top:.5rem}
+#anima-console .left-out[data-bring-summary]{margin-bottom:1rem}
+#anima-console .folder-path{overflow-wrap:anywhere;color:var(--text)}
+#anima-console .folder-path small{display:block;color:var(--text-secondary)}
+#anima-console .bring-job+.bring-job{margin-top:.75rem}
+#anima-console .bring-job h3{display:flex;align-items:center;gap:.625rem;margin:0;font-size:var(--text-lg);font-weight:400}
+#anima-console .bring-job .job-percent{font-size:var(--text-xl);font-weight:300;font-variant-numeric:tabular-nums}
+#anima-console .bring-job progress{width:100%;height:8px;margin:.5rem 0;accent-color:var(--accent)}
+#anima-console .bring-job .folder-path{margin:.375rem 0 .75rem;max-width:none}
+#anima-console .bring-job details{margin:.5rem 0 0;max-width:none}
+#anima-console .bring-job .left-out{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr));gap:.75rem 1.5rem}
+#anima-console .bring-job .left-out li{margin:0}
+#anima-console .bring-job>.hint{margin-bottom:.75rem}
+#anima-console .bring-job .notice{margin:.5rem 0 .75rem}
+#anima-console [data-bring-into] label{max-width:none;margin-bottom:.75rem}
+#anima-console [data-points] .row{flex-wrap:wrap;gap:.5rem 1rem}
+#anima-console [data-points] .card>p:first-child{margin-bottom:.75rem}
+#anima-console [data-removed-folders] .row{flex-wrap:wrap;gap:.5rem 1rem}
+#anima-console .dialog .message:empty{margin:0}
+#anima-console .dialog .dialog-steps{position:static;justify-content:flex-start;margin:0;padding:.25rem 0;background:none}
+#anima-console .dialog form[id^=bring-] .reveal-password{justify-content:flex-start;gap:.625rem;min-height:44px;margin-top:0}
+#anima-console .dialog form[id^=bring-] .reveal-password input{flex:none;width:1.25rem;height:1.25rem;min-height:0;margin:0;padding:0}
+@media(max-width:900px),(orientation:portrait){#anima-console .folder-row{grid-template-columns:minmax(0,1fr) 18px}#anima-console .folder-row>*{grid-column:1}#anima-console .folder-row>.glyph{grid-column:2;grid-row:1}}

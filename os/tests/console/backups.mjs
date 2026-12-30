@@ -173,7 +173,7 @@ async function checkDoubt(tools) {
 }
 
 /** Real key presses: Tab until the wanted control has the focus, then Enter. */
-function keyboard({js, cmd}) {
+export function keyboard({js, cmd}) {
   const press = async (key, code, keyCode, modifiers = 0, typed) => {
     for (const type of ['keyDown', 'keyUp']) await cmd('Input.dispatchKeyEvent', {type, key, code, windowsVirtualKeyCode: keyCode, modifiers, ...type === 'keyDown' && typed ? {text: typed} : {}});
   };
