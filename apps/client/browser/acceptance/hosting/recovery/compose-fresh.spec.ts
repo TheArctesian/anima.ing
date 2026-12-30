@@ -80,8 +80,8 @@ async function checkIdentity(dialog: Locator, application: Locator) {
     await expect(application).toBeFocused();
     await expect(application).toHaveValue(applicationId);
     const index = end ? applicationId.length : 0;
-    await expect(application).toHaveJSProperty('selectionStart', index);
-    await expect(application).toHaveJSProperty('selectionEnd', index);
+    await expect.poll(() => application.evaluate((node: HTMLInputElement) =>
+      [node.selectionStart, node.selectionEnd])).toEqual([index, index]);
     await expect.poll(() => application.evaluate((node, atEnd) => {
       const gap = atEnd ? node.scrollWidth - node.clientWidth - node.scrollLeft : node.scrollLeft;
       return gap <= (atEnd ? parseFloat(getComputedStyle(node).paddingRight) : 0) + 1;
