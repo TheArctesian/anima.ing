@@ -46,6 +46,8 @@ async function recoverAddress(page: Page) {
   const address = device.getByRole('textbox', { name: 'Address', exact: true });
   await expect(address).toHaveValue(/.+/);
   const stored = await address.inputValue();
+  const selected = page.getByRole('tab', { name: 'Settings', selected: true }).locator('.word');
+  await reachable(selected);
   await reveal(address);
   await address.tap();
   await address.fill('https://panel.example');
@@ -75,7 +77,14 @@ async function dismissSuggestion(web: Locator) {
   const dismiss = web.getByRole('button', { name: 'Dismiss Panel' });
   await reveal(dismiss);
   await reachable(web.getByRole('button', { name: 'Add Panel' }));
-  await expect(web.getByText(suggestion.url, { exact: true })).toBeVisible();
+  const url = web.getByText(suggestion.url, { exact: true });
+  await reachable(url);
+  expect(await url.evaluate(node => {
+    const label = node.previousElementSibling?.getBoundingClientRect();
+    const text = document.createRange();
+    text.selectNodeContents(node);
+    return label && label.bottom < node.getBoundingClientRect().top && text.getClientRects().length === 1;
+  })).toBe(true);
   await capture(page, 'suggestion');
   await dismiss.tap();
   await expect(web.getByRole('heading', { name: 'Suggested from HTTP checks' })).toHaveCount(0);
@@ -119,6 +128,14 @@ async function keepDashboard(web: Locator) {
   const cancel = dialog.getByRole('button', { name: 'Cancel' });
   await expect(cancel).toBeFocused();
   await expect(dialog).toHaveCSS('opacity', '1');
+  await expect(dialog.locator('.glass-layer')).toHaveAttribute('data-solid');
+  await expect.poll(() => cancel.evaluate(node => {
+    const style = getComputedStyle(node);
+    const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+    const rect = node.getBoundingClientRect();
+    return style.outlineStyle === 'solid' && parseFloat(style.outlineWidth) >= 2 &&
+      rect.left >= ring && rect.top >= ring && rect.bottom + ring <= innerHeight && rect.right + ring <= innerWidth;
+  })).toBe(true);
   await reachable(cancel);
   await reachable(dialog.getByRole('button', { name: 'Delete Dashboard' }));
   await capture(page, 'confirm-removal');

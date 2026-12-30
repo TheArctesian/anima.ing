@@ -12,7 +12,7 @@
     rowKey: string;
     onSave: (input: WebInterfaceInput) => Promise<HubResult<unknown>>;
     /** Asks the owner to confirm and delete; absent for the row that adds one. */
-    onDelete?: () => void;
+    onDelete?: (event: MouseEvent) => void;
     /** Closes the row that adds one. */
     onCancel?: () => void;
   }
@@ -153,7 +153,7 @@
 
   .error {
     margin: 0;
-    color: var(--status-down);
+    color: var(--status-down-text);
   }
 
   small.error:empty {

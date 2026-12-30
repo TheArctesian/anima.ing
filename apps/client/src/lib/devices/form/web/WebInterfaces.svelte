@@ -23,6 +23,7 @@
 
   const { interfaces, suggestions, calls }: Props = $props();
   let adding = $state(false);
+  let keyboard = $state(false);
   let deleting = $state<WebInterface | null>(null);
 
   async function create(input: WebInterfaceInput): Promise<HubResult<unknown>> {
@@ -55,7 +56,8 @@
           saved={web}
           rowKey="web-{web.id}"
           onSave={(input) => calls.onUpdate(web.id, input)}
-          onDelete={() => {
+          onDelete={(event) => {
+            keyboard = event.detail === 0;
             deleting = web;
           }}
         />
@@ -73,6 +75,9 @@
 {#key deleting?.id}
   <ConfirmModal
     open={deleting !== null}
+    solid
+    reflow
+    {keyboard}
     title="Delete {deleting?.label ?? ''}?"
     body="Anima.ing stops showing {deleting?.url ?? ''} for this device."
     confirmLabel="Delete {deleting?.label ?? ''}"

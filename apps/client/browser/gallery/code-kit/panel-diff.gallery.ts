@@ -1,4 +1,6 @@
 import type { Locator } from '@playwright/test';
+import { contrastRatio } from '../../../../../design/src/contrast';
+import { sampleInk } from '../../acceptance/chat/draft/source-paint';
 import { expect, test } from '../../test-hub';
 
 // The app exposes this panel specimen only in a VITE_ANIMA_SPECIMEN=1 build.
@@ -20,6 +22,21 @@ async function ink(target: Locator, property: 'color' | 'backgroundColor') {
   }, property);
 }
 
+async function checkComments(body: Locator) {
+  for (const kind of ['addition', 'deletion']) {
+    const line = body.locator('[data-line][data-line-type="change-' + kind + '"]').filter({ hasText: 'After the sign-in' });
+    await expect(line).toBeVisible();
+    const samples = await sampleInk(line.locator('span:not(:has(span))'));
+    const words = samples.filter(sample => sample.text?.trim());
+    expect(words.map(word => word.text).join('')).toContain('After the sign-in');
+    for (const word of words) {
+      expect(word.background.alpha).toBe(255);
+      expect(word.opacity).toBe(1);
+      expect(contrastRatio(word.foreground.hex, word.background.hex), kind + ' comment ' + String(word.text)).toBeGreaterThanOrEqual(4.5);
+    }
+  }
+}
+
 async function changes(file: Locator, format: 'single' | 'split') {
   const body = file.locator('[data-diff-type="' + format + '"]');
   const removed = body.locator('[data-line][data-line-type="change-deletion"]').filter({ hasText: 'await goto(back());' });
@@ -31,6 +48,7 @@ async function changes(file: Locator, format: 'single' | 'split') {
   await expect.poll(() => added.locator('span').evaluateAll(nodes =>
     new Set(nodes.filter(node => node.textContent?.trim()).map(node => getComputedStyle(node).color)).size
   )).toBeGreaterThan(1);
+  await checkComments(body);
   const base = await ink(body.locator('[data-line][data-line-type="context"]').first(), 'backgroundColor');
   const up = await ink(added, 'backgroundColor');
   const down = await ink(removed, 'backgroundColor');

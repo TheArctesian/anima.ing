@@ -70,6 +70,32 @@ async function reviewUpdate(dialog: Locator, phone: boolean) {
   await capture(review.getByRole('heading'), 'review-target');
 }
 
+async function checkIdentity(dialog: Locator, application: Locator) {
+  // A single-line UUID can scroll inside its input. The field and its label must still fit.
+  const field = dialog.locator('label').filter({ has: application });
+  await expect(field).toHaveCount(1);
+  for (const end of [false, true]) {
+    await application.selectText();
+    await application.press(end ? 'ArrowRight' : 'ArrowLeft');
+    await expect(application).toBeFocused();
+    await expect(application).toHaveValue(applicationId);
+    const index = end ? applicationId.length : 0;
+    await expect(application).toHaveJSProperty('selectionStart', index);
+    await expect(application).toHaveJSProperty('selectionEnd', index);
+    await expect.poll(() => application.evaluate((node, atEnd) => {
+      const gap = atEnd ? node.scrollWidth - node.clientWidth - node.scrollLeft : node.scrollLeft;
+      return gap <= (atEnd ? parseFloat(getComputedStyle(node).paddingRight) : 0) + 1;
+    }, end)).toBe(true);
+    await capture(field, end ? 'application-id-end' : 'fresh-options');
+    await expect(application).toBeInViewport({ ratio: 1 });
+    expect(await application.evaluate(node => {
+      const box = node.getBoundingClientRect();
+      return [box.top + 2, box.bottom - 2].every(y =>
+        node.contains(document.elementFromPoint(box.left + box.width / 2, y)));
+    })).toBe(true);
+  }
+}
+
 async function retryDraft(dialog: Locator, phone: boolean) {
   const fresh = dialog.getByRole('button', { name: 'Prepare fresh apply' });
   if (phone) expect(await fresh.evaluate(node => node.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
@@ -84,7 +110,8 @@ async function retryDraft(dialog: Locator, phone: boolean) {
   await expect(dialog.getByRole('checkbox', { name: 'Pull images again' })).toBeChecked();
   await expect(dialog.getByRole('checkbox', { name: 'Keep the previous version' })).toBeChecked();
   await expect(dialog.getByRole('button', { name: 'Review deployment' })).toBeDisabled();
-  await capture(application, 'fresh-options');
+  if (phone) await checkIdentity(dialog, application);
+  else await capture(application, 'fresh-options');
   await dialog.getByRole('radio', { name: 'Environment file' }).click();
   const variables = dialog.getByRole('textbox', { name: 'Variables' });
   await expect(variables).toHaveValue('');
