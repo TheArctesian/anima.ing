@@ -49,6 +49,32 @@ async function installReview(page: Page) {
   return () => page.evaluate(() => Reflect.get(window, 'commitReviewRequests') as unknown[]);
 }
 
+async function highlighted(diff: Locator) {
+  for (const change of ['removed', 'added']) {
+    const code = diff.locator('tr.' + change + ' td.text');
+    await expect.poll(() => code.evaluate(cell => {
+      const tokens = Array.from(cell.querySelectorAll('span'));
+      return tokens.map(token => token.textContent).join('') === cell.textContent &&
+        new Set(tokens.map(token => getComputedStyle(token).color)).size >= 2;
+    })).toBe(true);
+  }
+}
+
+async function solidDialog(dialog: Locator) {
+  await expect(dialog).toHaveCSS('opacity', '1');
+  const layer = dialog.locator(':scope > .glass-layer[data-solid]');
+  await expect(layer).toHaveCSS('opacity', '1');
+  await expect.poll(() => layer.evaluate(node => {
+    const probe = document.createElement('span');
+    probe.hidden = true;
+    probe.style.backgroundColor = 'var(--surface-overlay)';
+    node.append(probe);
+    const expected = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return getComputedStyle(node).backgroundColor === expected;
+  })).toBe(true);
+}
+
 async function inspectChanges(page: Page) {
   await page.getByRole('button', { name: 'Add to message', exact: true }).press('Enter');
   await page.getByRole('dialog', { name: 'Add to message' }).getByRole('button', { name: 'Diff hunk' }).press('Enter');
@@ -58,16 +84,25 @@ async function inspectChanges(page: Page) {
   const file = panel.getByRole('button', { name: /limits\.ts/u });
   await expect(file).toHaveAccessibleName(/1 added\s*1 removed/u);
   await expect(file.locator('svg[aria-hidden="true"]')).toBeVisible();
-  await file.press('Enter');
+  const opener = panel.getByRole('button', { name: 'Review for commit' });
+  await panel.getByRole('button', { name: 'Refresh diff' }).focus();
+  const option = process.platform === 'darwin' && page.context().browser()?.browserType().name() === 'webkit';
+  const tab = option ? 'Alt+Tab' : 'Tab';
+  await page.keyboard.press(tab);
+  await expect(opener).toBeFocused();
+  await page.keyboard.press(tab);
+  await expect(file).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(file).toHaveAttribute('aria-expanded', 'true');
   const diff = panel.getByRole('region', { name: 'Diff of limits.ts' });
   await expect(diff).toContainText('const limit = 3;');
   await expect(diff).toContainText('const limit = 5;');
+  await highlighted(diff);
+  await expect(file).toBeFocused();
+  await expect(file).toHaveCSS('outline-style', 'solid');
+  await expect(file).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: test.info().outputPath('changes.png'), animations: 'disabled' });
-  const opener = panel.getByRole('button', { name: 'Review for commit' });
-  await panel.getByRole('button', { name: 'Refresh diff' }).focus();
-  const option = process.platform === 'darwin' && page.context().browser()?.browserType().name() === 'webkit';
-  await page.keyboard.press(option ? 'Alt+Tab' : 'Tab');
+  await page.keyboard.press('Shift+' + tab);
   await expect(opener).toBeFocused();
   await page.keyboard.press('Enter');
   return opener;
@@ -107,6 +142,7 @@ for (const theme of ['dark', 'light']) {
     await expect(dialog.getByRole('button', { name: 'Commit', exact: true })).toHaveCount(0);
     const branch = dialog.getByRole('button', { name: 'Commit on new branch' });
     await expect(branch).toBeDisabled();
+    await solidDialog(dialog);
     await chooseFiles(dialog, branch);
     await page.screenshot({ path: info.outputPath('selection.png'), animations: 'disabled' });
     await branch.press('Enter');
@@ -119,6 +155,7 @@ for (const theme of ['dark', 'light']) {
     await expect(dialog.getByRole('textbox', { name: 'Commit message' })).toHaveValue('Raise the request limit');
     await page.keyboard.press('Tab');
     await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await solidDialog(dialog);
     await page.screenshot({ path: info.outputPath('branch.png'), animations: 'disabled' });
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
