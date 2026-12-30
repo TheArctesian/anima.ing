@@ -48,7 +48,19 @@ async function capture(target: Locator, name: string) {
     return box.left >= 0 && box.right <= innerWidth && [0.1, 0.9].every(y =>
       node.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height * y)));
   })).toBe(true);
-  await target.page().screenshot({ path: test.info().outputPath(name + '.png'), animations: 'disabled', scale: 'css' });
+  // Native tap feedback can outlast the DOM change. Keep the last frame only after
+  // two stable intervals, without overriding tap styles or hiding the focused control.
+  const page = target.page();
+  const shot = { scale: 'css', animations: 'disabled' } as const;
+  const path = test.info().outputPath(name + '.png');
+  let previous = await page.screenshot(shot);
+  let stable = 0;
+  await expect.poll(async () => {
+    const current = await page.screenshot({ ...shot, path });
+    stable = current.equals(previous) ? stable + 1 : 0;
+    previous = current;
+    return stable;
+  }, { intervals: [180], timeout: 4000 }).toBe(2);
 }
 
 async function findLoan(page: Page) {
@@ -64,9 +76,19 @@ async function findLoan(page: Page) {
   await expect(dialog.getByText('Lent 2020-07-01 · Morgan')).toBeVisible();
   const remind = dialog.getByRole('button', { name: 'Set reminder' });
   await expect(remind).toBeDisabled();
-  await dialog.getByLabel('Check on return').fill('2021-01-01T12:00');
+  const date = dialog.getByLabel('Check on return');
+  await date.fill('2021-01-01T12:00');
   await remind.tap();
   await capture(dialog.getByText('Choose a future time.'), 'past-date');
+  await expect(date).toHaveValue('2021-01-01T12:00');
+  await expect(date).toBeInViewport({ ratio: 1 });
+  // The native segments live in browser chrome. Guard their available content
+  // width here and review the rendered PM and picker together in past-date.png.
+  const room = await date.evaluate(node => {
+    const style = getComputedStyle(node);
+    return node.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  });
+  expect(room).toBeGreaterThanOrEqual(228);
   return dialog;
 }
 
