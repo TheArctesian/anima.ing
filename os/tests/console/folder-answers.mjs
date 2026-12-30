@@ -71,12 +71,14 @@ async function checkCancelling(tools) {
   await click('[data-action=bring-cancel]');
   await assert(`${title} === 'Cancelling' && ${buttons} === '' && !${card}.includes('Nothing is copied yet')`, 'After Cancel the copy is cancelling, and has no other buttons');
   await assert(`${title} === 'Cancelled' && ${buttons} === 'Remove from this list' && ${calls('bring-cancel')}.length === 1`, 'Without a click the page shows the end');
-  for (const name of ['copying', 'paused', 'placed', 'interrupted']) {
+  for (const name of ['copying', 'paused', 'placed']) {
     await show(tools, name, {cancelling: true}, 'Folders');
     await assert(`${title} === 'Cancelling' && ${buttons} === '' && !document.querySelector('[data-bring-job] progress') && !${card}.includes('goes on when')`, `${name}: only the word, also on the page Folders`);
   }
   await js('fixture.folders.calls = []');
   await assert(`${calls('bring-status')}.length > 0`, 'The status is read again by itself');
+  await show(tools, 'interrupted', {cancelling: true});
+  await assert(`${title} === 'The cancel is not finished' && ${buttons} === 'Cancel'`, 'A cancel that stopped half way can be given again');
   await show(tools, 'cancelled', {cancelling: true});
   await assert(`${title} === 'Cancelled' && ${buttons} === 'Remove from this list'`, 'A copy that ended is not cancelling');
 }

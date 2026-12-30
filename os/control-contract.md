@@ -277,7 +277,7 @@ When a change reaches its time limit, the session says that it may still finish 
 
 `folder-create` and `folder-point-restore` take an optional `requestId` (a UUID). The same one again gives the folder that the first request made, also when the name or the limit is different now. An older program refuses the field with `bad_request` before it does anything; the session then asks once more without it, and a repeated request can be refused with `name_taken`.
 
-A job with `cancelling: true` is work in progress with the step `cancelling` until it ends, whatever its state. It does not need a person.
+A job with `cancelling: true` is work in progress with the step `cancelling`, and does not need a person. When it is `interrupted`, the cancel stopped half way: it needs the person, who can cancel again.
 
 ## Local console action history
 

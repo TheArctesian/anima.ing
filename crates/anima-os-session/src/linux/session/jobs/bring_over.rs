@@ -130,6 +130,9 @@ fn shown(entry: &Entry) -> Option<Job> {
     let cancelling = entry.cancelling == Some(true);
     let (state, step) = match entry.state {
         State::Done | State::Cancelled => return None,
+        // A cancel that stopped half way needs the person too.
+        State::Failed => (JobState::Failed, None),
+        State::Interrupted => (JobState::Interrupted, None),
         // The person has decided already, whatever the work waited for.
         _ if cancelling => (JobState::Running, Some("cancelling")),
         State::Checking => (JobState::Running, Some("checking")),
@@ -137,8 +140,6 @@ fn shown(entry: &Entry) -> Option<Job> {
         // A person paused it, so it is not work that waits for a decision.
         State::Paused => (JobState::Queued, Some("paused")),
         State::Ready => (JobState::Waiting, Some("ready-to-copy")),
-        State::Failed => (JobState::Failed, None),
-        State::Interrupted => (JobState::Interrupted, None),
     };
     let bytes = |amount: &Option<Amount>| amount.as_ref().and_then(|amount| amount.bytes);
     let amounts = bytes(&entry.done).zip(bytes(&entry.check));

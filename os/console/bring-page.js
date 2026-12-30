@@ -30,6 +30,8 @@ window.AnimaBringPage = (() => {
 
   /** The program accepted a cancel and stops soon. An older one gives null. */
   const cancelling = job => job.cancelling === true && !ENDED.includes(job.state);
+  /** The cancel was accepted, but the work stopped before it was done. A second one goes on with it. */
+  const cancelStopped = job => cancelling(job) && job.state === 'interrupted';
   /** What changes without a person, so it is read often. */
   const moves = job => MOVING.includes(job.state) || cancelling(job);
   /** Each chosen folder went away. A copy with no files can still have empty folders, so the number alone does not say it. */
@@ -41,7 +43,7 @@ window.AnimaBringPage = (() => {
 
   /** The actions of each state. The server refuses one that came too late. */
   function controls(job, can) {
-    if (cancelling(job)) return '';
+    if (cancelling(job) && !cancelStopped(job)) return '';
     const named = {
       approve: [job.changed ? 'Copy the rest' : 'Start copying', 'primary'], pause: ['Pause'], resume: ['Go on', 'primary'],
       cancel: ['Cancel', 'danger'], dismiss: ['Remove from this list'],
@@ -50,6 +52,7 @@ window.AnimaBringPage = (() => {
       checking: ['cancel'], ready: nothing(job) ? ['cancel'] : ['approve', 'cancel'], copying: ['pause', 'cancel'], paused: ['resume', 'cancel'],
       interrupted: ['resume', 'cancel'], failed: ['dismiss'], done: ['dismiss'], cancelled: ['dismiss'],
     }[job.state] ?? [];
+    if (cancelStopped(job)) offered.splice(0, offered.length, 'cancel');
     return offered.filter(name => can(`bring-${name}`)).map(name => button(named[name][0], `bring-${name}`, job.id, named[name][1]));
   }
 
@@ -136,6 +139,7 @@ window.AnimaBringPage = (() => {
   }
 
   function headline(entry) {
+    if (cancelStopped(entry)) return ['The cancel is not finished', 'warning'];
     if (cancelling(entry)) return ['Cancelling', 'quiet'];
     if (entry.state === 'done') return ended(entry);
     if (nothing(entry)) return ['Nothing is left to bring over.', 'warning'];
@@ -145,6 +149,7 @@ window.AnimaBringPage = (() => {
 
   /** What the person should know about this state, between the first line and the actions. */
   function facts(entry, whole, sized) {
+    if (cancelStopped(entry)) return html`${entry.error ? notice({tone: 'warning', title: entry.error.message || 'The reason is not known.'}) : ''}<p class="hint">Choose Cancel again to go on with it. The old copy is not changed.</p>`;
     if (cancelling(entry)) return html`<p class="hint">This can take a moment. The old copy is not changed.</p>`;
     if (nothing(entry)) return notice({tone: 'warning', title: 'What you chose is not there any more.', line: 'Check that the old drive or server is on and complete. Then cancel this and choose again.'});
     return html`${entry.error ? notice({tone: 'warning', title: entry.error.message || 'The reason is not known.'}) : ''}${warnings(entry)}${agreed(entry, sized)}${whole ? figures(entry, sized) : ''}${room(entry)}${

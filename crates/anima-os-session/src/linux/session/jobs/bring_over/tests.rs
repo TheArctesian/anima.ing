@@ -122,14 +122,7 @@ fn a_job_that_a_person_cancelled_is_in_progress_until_it_ends() {
         entry["cancelling"] = cancelling;
         list(Vec::new(), Some(&json!({})), &brought(&[entry])).0
     };
-    for state in [
-        "checking",
-        "copying",
-        "paused",
-        "ready",
-        "failed",
-        "interrupted",
-    ] {
+    for state in ["checking", "copying", "paused", "ready"] {
         let jobs = cancelled(state, json!(true));
         assert!(jobs.attention.is_empty() && jobs.complete, "{state}");
         let [job] = &jobs.active[..] else {
@@ -138,6 +131,13 @@ fn a_job_that_a_person_cancelled_is_in_progress_until_it_ends() {
         assert_eq!(job.state, JobState::Running, "{state}");
         assert_eq!(job.step.as_deref(), Some("cancelling"), "{state}");
         assert_eq!(job.percent, None, "{state}");
+    }
+    for state in ["failed", "interrupted"] {
+        let jobs = cancelled(state, json!(true));
+        assert!(
+            jobs.active.is_empty() && jobs.attention.len() == 1,
+            "{state}"
+        );
     }
     for state in ["done", "cancelled"] {
         let jobs = cancelled(state, json!(true));
