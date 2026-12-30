@@ -69,13 +69,14 @@ async function chooseSite(page: Page) {
   await expect(update).toBeDisabled();
   await expect(page.getByText(/^1 of 8 mapped$/)).toBeVisible();
   await capture(page, 'site-assigned');
-  await edit(page).tap();
+  await edit(page).press('Enter');
 }
 
 async function openLocationsByKeyboard(page: Page) {
   const summary = menu(page);
   const option = test.info().project.name === 'webkit' && process.platform === 'darwin';
   await edit(page).focus();
+  await expect(edit(page)).toBeFocused();
   await page.keyboard.press(option ? 'Alt+Shift+Tab' : 'Shift+Tab');
   await expect(summary).toBeFocused();
   await page.keyboard.press('Enter');
