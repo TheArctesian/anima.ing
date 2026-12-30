@@ -124,7 +124,7 @@ fn install_here(
         deadline: limits.install,
         stop: limits.stop,
     };
-    run::run(&install).map_err(|error| DaemonError::of_run(error, DaemonError::Install))?;
+    run::run(&install).map_err(DaemonError::of_install)?;
     Ok(installed)
 }
 
@@ -326,7 +326,11 @@ pub async fn daemon_install<R: Runtime>(
 ) -> Result<(), DaemonError> {
     let result = install(&webview, &installing, Zeroizing::new(code), &origin).await;
     match &result {
-        Ok(()) => log::info!("the daemon was installed on this computer"),
+        Ok(()) => {
+            log::info!("the daemon was installed on this computer");
+            #[cfg(unix)]
+            at_start::repaired(&webview);
+        }
         Err(error) => log::warn!("the daemon was not installed: {}", error.code()),
     }
     result
