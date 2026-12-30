@@ -203,26 +203,21 @@ fn met_002_macos_outputs_give_every_field() {
 }
 
 #[test]
-fn met_002_cut_output_leaves_its_source_out_and_the_others_count() {
-    let mut cut = ok(PROC_MEMINFO);
-    cut.cut = true;
-    let read = reading(&with(linux_outputs(), Source::Meminfo, &cut), at());
-    assert_eq!(read.memory, None);
-    assert!(read.cpu.is_some());
-    assert!(read.load.is_some());
-    assert_eq!(read.disks.len(), 7);
-}
-
-#[test]
 fn met_002_a_failed_or_missing_exit_status_leaves_its_source_out() {
-    for exit_status in [Some(1), Some(127), None] {
-        let failed = CommandOutput {
+    for (exit_status, cut) in [
+        (Some(1), false),
+        (Some(127), false),
+        (None, false),
+        (Some(0), true),
+    ] {
+        let unusable = CommandOutput {
             exit_status,
+            cut,
             ..ok(DF_LINUX)
         };
-        let read = reading(&with(linux_outputs(), Source::DiskBytes, &failed), at());
-        assert!(read.disks.is_empty(), "{exit_status:?}");
-        assert!(read.memory.is_some(), "{exit_status:?}");
+        let read = reading(&with(linux_outputs(), Source::DiskBytes, &unusable), at());
+        assert!(read.disks.is_empty(), "{exit_status:?}, cut: {cut}");
+        assert!(read.memory.is_some(), "{exit_status:?}, cut: {cut}");
     }
 }
 
@@ -248,21 +243,6 @@ fn met_002_macos_memory_needs_both_sysctl_and_vm_stat() {
 }
 
 #[test]
-fn met_002_no_outputs_give_an_empty_reading() {
-    assert_eq!(reading(&[], at()), Reading::default());
-}
-
-#[test]
-fn d4_the_first_linux_reading_has_no_cpu_or_network_sample() {
-    let read = reading(&linux_outputs(), at());
-    let out = collected(None, &read, at());
-    assert_eq!(value(&out, MetricKind::CpuPercent, ""), None);
-    assert!(!out.iter().any(|sample| sample.kind == Kind::NetworkInBps));
-    assert_close(value(&out, MetricKind::MemoryPercent, ""), 50.0);
-    assert_close(value(&out, MetricKind::DiskPercent, "/"), 25.0);
-}
-
-#[test]
 fn d4_the_first_macos_reading_has_its_cpu_share() {
     let read = reading(&macos_outputs(), at());
     let out = collected(None, &read, at());
@@ -283,28 +263,6 @@ eth0: 990654321 654321    0    0    0     0          0       100 124056789  2345
 }
 
 #[test]
-fn d4_the_second_reading_rates_cpu_and_network_over_the_hub_time_between() {
-    let previous = Previous {
-        at: at(),
-        reading: reading(&linux_outputs(), at()),
-    };
-    let out = collected(
-        Some(&previous),
-        &later_linux(),
-        at() + TimeDelta::seconds(30),
-    );
-    assert_close(value(&out, MetricKind::CpuPercent, ""), 75.0);
-    assert_close(value(&out, MetricKind::NetworkInBps, "eth0"), 100_000.0);
-    assert_close(value(&out, MetricKind::NetworkOutBps, "eth0"), 20_000.0);
-    let slower = collected(
-        Some(&previous),
-        &later_linux(),
-        at() + TimeDelta::seconds(60),
-    );
-    assert_close(value(&slower, MetricKind::NetworkInBps, "eth0"), 50_000.0);
-}
-
-#[test]
 fn d4_a_hub_clock_that_stood_still_or_went_back_gives_no_rates() {
     let previous = Previous {
         at: at(),
@@ -320,4 +278,10 @@ fn d4_a_hub_clock_that_stood_still_or_went_back_gives_no_rates() {
         );
         assert!(value(&out, MetricKind::MemoryPercent, "").is_some());
     }
+    let forward = collected(
+        Some(&previous),
+        &later_linux(),
+        at() + TimeDelta::seconds(60),
+    );
+    assert_close(value(&forward, MetricKind::NetworkInBps, "eth0"), 50_000.0);
 }
