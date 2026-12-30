@@ -135,6 +135,22 @@ for (const [width, height, userAgent] of [[320, 568, IPHONE], [360, 800, ANDROID
         const capture = (file: string) => page.screenshot({ path: info.outputPath(file), scale: 'css', animations: 'disabled' });
         await warningAndLaunch(dialog);
         await capture('resource-warning.png');
+        if (!pending) {
+          const keep = dialog.getByRole('checkbox', { name: 'Keep workspace on hub' });
+          const consent = dialog.getByRole('checkbox', { name: /uses the processor and the memory of the hub/ });
+          await expect(keep).toBeChecked();
+          await consent.press('Space');
+          await expect(consent).toBeChecked();
+          await expect(consent).toBeFocused();
+          await expect(consent).toHaveCSS('outline-style', 'solid');
+          await clearOfFade(consent);
+          await expect(dialog.getByRole('button', { name: 'Use hub · Supervised' })).toBeEnabled();
+          await capture('resource-consent.png');
+          await consent.press('Space');
+          await expect(consent).not.toBeChecked();
+          await expect(keep).toBeChecked();
+          await warningAndLaunch(dialog);
+        }
         await searchByTouch(dialog);
         const option = process.platform === 'darwin' && info.project.name === 'webkit';
         await page.keyboard.press(option ? 'Alt+Tab' : 'Tab');
