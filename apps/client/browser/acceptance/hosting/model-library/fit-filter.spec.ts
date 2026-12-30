@@ -26,7 +26,7 @@ async function library(page: Page) {
 }
 
 async function capture(list: Locator, name: string) {
-  await expect.poll(() => list.evaluate(node => [node, ...node.querySelectorAll('[role="radiogroup"], li button, li .fit')].every(
+  await expect.poll(() => list.evaluate(node => [node, ...node.querySelectorAll('[role="radiogroup"], li button, li .badge')].every(
     part => part.scrollWidth <= part.clientWidth + 1,
   ))).toBe(true);
   await list.page().screenshot({ path: test.info().outputPath(name + '.png'), scale: 'css', animations: 'disabled' });
