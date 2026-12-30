@@ -185,6 +185,7 @@ async fn a_refusal_has_our_words_and_never_those_of_the_program() {
         "no_space",
         "source_changed",
         "source_gone",
+        "not_closed_well",
         "busy",
         "bad_path",
         "not_ready",

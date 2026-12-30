@@ -3,10 +3,10 @@ pub(super) mod steps;
 
 use std::time::{Duration, Instant};
 
-use anima_os_jobs::{Error as JournalError, Progress, Unit, Worker};
+use anima_os_jobs::{Error as JournalError, Progress, State, Unit, Worker};
 use uuid::Uuid;
 
-use super::{Outcome, Phase, Problem, Record, Setting, journal_error, name, now};
+use super::{Outcome, Phase, Problem, Record, Setting, journal_error, name, now, run_lock};
 use crate::{
     Error, Result, Wish,
     engine::{Amount, Finished, again::Trouble, staging::Staging},
@@ -21,9 +21,20 @@ const LONGEST_WAIT: Duration = Duration::from_secs(60);
 /// # Errors
 /// The records cannot be read or written. The unit then starts again.
 pub fn run(setting: &Setting<'_>, id: Uuid) -> Result<()> {
-    let Some(_only) = setting.try_lock(&format!("{id}.run"))? else {
+    // A look at the jobs holds this lock for an instant.
+    let Some(_only) = setting.wait_for_lock(&run_lock(id))? else {
         return Ok(());
     };
+    private::remove(&setting.launched(id))?;
+    work(setting, id).inspect_err(|error| {
+        if matches!(error, Error::Busy(_)) {
+            // Nothing is wrong with the job, and the system starts its unit again in a moment.
+            setting.expect_unit(id);
+        }
+    })
+}
+
+fn work(setting: &Setting<'_>, id: Uuid) -> Result<()> {
     let mut record = Record::load(setting, id)?;
     // A full drive cannot hold the next step of the journal before there is room.
     let ends = matches!(record.phase, Phase::Ending(outcome) if outcome != Outcome::Done);
@@ -64,13 +75,18 @@ pub fn run(setting: &Setting<'_>, id: Uuid) -> Result<()> {
     run.go()
 }
 
-/// `None`: the job ended, or another run has it.
+/// `None`: the job ended.
 fn begin(setting: &Setting<'_>, id: Uuid) -> Result<Option<Worker>> {
     let journal = setting.journal()?;
-    // What the last run left as "running" is interrupted, and only then can it start.
-    journal.recover(now()).map_err(journal_error)?;
-    match journal.start(id, now()) {
-        Err(JournalError::NotAllowed(_) | JournalError::Busy) => Ok(None),
+    let mut started = journal.start(id, now());
+    if matches!(started, Err(JournalError::NotAllowed(State::Running))) {
+        // The last run was killed. This looks at all jobs, and calls one interrupted that only
+        // waits for its unit.
+        journal.recover(now()).map_err(journal_error)?;
+        started = journal.start(id, now());
+    }
+    match started {
+        Err(JournalError::NotAllowed(_)) => Ok(None),
         other => other.map(Some).map_err(journal_error),
     }
 }

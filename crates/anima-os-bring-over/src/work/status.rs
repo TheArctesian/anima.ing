@@ -100,34 +100,74 @@ impl Room {
     }
 }
 
-/// What the journal says about a job now. Work without a worker is interrupted.
+/// What a job does now: it is `Running`, `Queued` while its unit comes or goes, `Waiting` when it
+/// rests, `Interrupted` when it has work and no unit, or it ended.
 pub(super) fn row(setting: &Setting<'_>, id: Uuid) -> Result<Row> {
-    let mut all = rows(setting)?.0.into_iter();
+    let mut all = Look::new(setting)?.rows.into_iter();
     all.find(|row| row.id == id)
         .ok_or(Error::NotFound("There is no such copy."))
 }
 
-/// The rows that can be read, and the number of the others.
-fn rows(setting: &Setting<'_>) -> Result<(Vec<Row>, usize)> {
-    let source = Source {
-        owner: name(OWNER)?,
-        uid: geteuid().as_raw(),
-    };
-    let (mut rows, mut unreadable) = (Vec::new(), 0);
-    for row in anima_os_jobs::read(&setting.jobs, &[source]) {
-        match row {
-            Listed::Job(job) => rows.push(job.record),
-            Listed::Unreadable(_) => unreadable += 1,
+/// The jobs that can be read, and the number of the rows that cannot.
+struct Look {
+    rows: Vec<Row>,
+    records: Vec<Record>,
+    damaged: usize,
+}
+
+impl Look {
+    fn new(setting: &Setting<'_>) -> Result<Self> {
+        let source = Source {
+            owner: name(OWNER)?,
+            uid: geteuid().as_raw(),
+        };
+        // A unit can go after this, and another one can come before the end. Both count.
+        let ids = Record::all(setting)?.0.into_iter().map(|record| record.id);
+        let units: Vec<_> = ids.filter(|id| setting.has_unit(*id)).collect();
+        let (records, _) = Record::all(setting)?;
+        let (mut rows, mut damaged) = (Vec::new(), 0);
+        for row in anima_os_jobs::read(&setting.jobs, &[source]) {
+            match row {
+                Listed::Job(job) => rows.push(job.record),
+                Listed::Unreadable(_) => damaged += 1,
+            }
         }
+        for row in &mut rows {
+            let record = records.iter().find(|record| record.id == row.id);
+            if record.is_some_and(|record| needs_unit(setting, record, row)) {
+                let has_unit = units.contains(&row.id) || setting.has_unit(row.id);
+                row.state = if has_unit {
+                    State::Queued
+                } else {
+                    State::Interrupted
+                };
+            }
+        }
+        Ok(Self {
+            rows,
+            records,
+            damaged,
+        })
     }
-    Ok((rows, unreadable))
+}
+
+/// Whether there is work for a unit, and no worker has it.
+fn needs_unit(setting: &Setting<'_>, record: &Record, row: &Row) -> bool {
+    match row.state {
+        State::Queued | State::Interrupted => true,
+        State::Waiting => record.wanted || stops(setting, row),
+        State::Running | State::Succeeded | State::Failed | State::Cancelled => false,
+    }
 }
 
 /// # Errors
 /// The records cannot be listed.
 pub fn status(setting: &Setting<'_>) -> Result<Value> {
-    let (rows, damaged_rows) = rows(setting)?;
-    let (records, _) = Record::all(setting)?;
+    let Look {
+        rows,
+        records,
+        damaged,
+    } = Look::new(setting)?;
     let no_row = |record: &Record| rows.iter().all(|row| row.id != record.id);
     if records
         .iter()
@@ -141,7 +181,7 @@ pub fn status(setting: &Setting<'_>) -> Result<Value> {
     // Home lists these too, so a person must not see an empty page here.
     let has_record = |row: &&Row| records.iter().any(|record| record.id == row.id);
     let without_record = rows.iter().filter(|row| row.active() && !has_record(row));
-    let unreadable = damaged_rows + without_record.count();
+    let unreadable = damaged + without_record.count();
     let shown = records.iter().filter(|record| !record.dismissed);
     let shown: Vec<_> = shown
         .filter_map(|record| {
@@ -202,18 +242,11 @@ fn state(record: &Record, row: &Row) -> &'static str {
         State::Failed => "failed",
         State::Cancelled => "cancelled",
         State::Interrupted => "interrupted",
-        State::Waiting
-            if !record.wanted
-                && matches!(
-                    record.phase,
-                    Phase::Checking | Phase::Copying | Phase::Placing
-                ) =>
-        {
-            "paused"
-        }
-        State::Queued | State::Running | State::Waiting => match record.phase {
-            Phase::Checking => "checking",
-            Phase::Ready => "ready",
+        // Only a job that rests takes an approval.
+        State::Waiting if record.phase == Phase::Ready => "ready",
+        State::Waiting => "paused",
+        State::Queued | State::Running => match record.phase {
+            Phase::Checking | Phase::Ready => "checking",
             Phase::Copying | Phase::Placing | Phase::Ending(_) => "copying",
         },
     }

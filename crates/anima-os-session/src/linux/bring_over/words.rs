@@ -69,6 +69,9 @@ pub fn refusal(code: &str) -> &'static str {
             "The files changed after the check. Start again, so that they are checked again."
         }
         "source_gone" => "The drive or the old server is not connected any more.",
+        "not_closed_well" => {
+            "This drive was not ejected. Connect it to the computer it came from, or to another Linux computer, eject it there, then try again."
+        }
         "folders_unavailable" => "The folder service does not answer. Try again in a moment.",
         "busy" => "The server is busy with other work. Wait for it to finish, and try again.",
         "bad_path" => {

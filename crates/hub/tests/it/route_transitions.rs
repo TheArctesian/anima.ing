@@ -83,18 +83,6 @@ fn redirect(access: Access, to: &str) -> Shape {
     }
 }
 
-/// A private TCP stream from `listen_port` of the hub to `port`.
-fn stream(listen_port: i64, port: i64) -> Shape {
-    Shape {
-        kind: Kind::TcpStream,
-        access: Access::Private,
-        port: Some(port),
-        listen_port: Some(listen_port),
-        protocol: None,
-        redirect_to: None,
-    }
-}
-
 fn route(name: &str, (application, device): (&str, &str), shape: Shape) -> NewRoute {
     NewRoute {
         name: name.to_owned(),

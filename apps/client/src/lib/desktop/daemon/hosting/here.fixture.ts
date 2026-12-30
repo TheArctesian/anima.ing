@@ -14,7 +14,7 @@ export const ORIGIN = 'http://127.0.0.1:41001';
 export const ok = <T>(value: T): HubResult<T> => ({ ok: true, value });
 export const denied: HubResult<never> = { ok: false, error: { code: 'FORBIDDEN', message: 'x' } satisfies HubError };
 
-export type Answers = { readonly [Part in Exclude<keyof DaemonHereParts, 'origin' | 'wait' | 'log' | 'keychainWaits' | 'add' | 'precedence' | 'recover' | 'host'>]?: Awaited<ReturnType<DaemonHereParts[Part]>> };
+export type Answers = { readonly [Part in Exclude<keyof DaemonHereParts, 'origin' | 'wait' | 'log' | 'keychainWaits' | 'add' | 'precedence' | 'recover' | 'stopped' | 'host'>]?: Awaited<ReturnType<DaemonHereParts[Part]>> };
 
 export function parts(answers: Answers = {}) {
   return {

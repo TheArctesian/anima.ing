@@ -10876,6 +10876,19 @@ gets the change before a VM test on an existing installation passes.
 
 It does not decide: a change of a running server, a deployment, or a stable release.
 
+## R-NEW-quotaswait — The change to simple quotas waits for the kernel
+
+Operator, 2026-12-30, first-hand in the chat of the session of the server home. After R-NEW-simplequotas the session had found that the
+locked kernel, 6.18, lacks two corrections of simple quotas: one fault can turn the whole drive read-only until a person repairs it, and the
+change cannot be undone in practice. The question: "May I put the counting switch on hold until the standard kernel has both fixes?" The other
+choice was to carry the two corrections ourselves. The operator chose: "Yes, wait"
+
+It decides: OS3-R40 of [spare-computer-os.md](proposals/spare-computer-os.md) starts when the kernel that NixOS gives us holds both
+corrections (`f13342e15dea` and `99aacd195141`). Until then servers keep full quotas. OS3-R39 does not wait for OS3-R40: daily points come on
+with full quotas if a VM test shows that the server stays fast enough.
+
+It does not decide: a kernel of our own, a change of a running server, a deployment, or a stable release.
+
 ## R-NEW-dailypoints — An Anima OS server makes a restore point of each folder every day
 
 Operator, 2026-12-30, first-hand in the chat of the session of the server home. The question: "May servers make a daily restore point of every
