@@ -26,6 +26,12 @@
 
   const { recent = [], servers = [], onopen, onforget }: Props = $props();
   const shown = $derived(recent.slice(0, MAX_RECENT));
+
+  // Firefox can leave a partly visible server row clipped after Tab.
+  function revealCard(event: FocusEvent & { currentTarget: HTMLButtonElement }) {
+    const card = event.currentTarget;
+    if (card.matches(':focus-visible')) card.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
 </script>
 
 <!-- The start page of a browser tab (report 05, Section 6.4): nothing known, or the addresses used before and the local servers. -->
@@ -44,7 +50,7 @@
           <ul>
             {#each shown as page (page.url)}
               <li>
-                <button type="button" class="card" onclick={() => onopen(page.url)}>
+                <button type="button" class="card" onfocus={revealCard} onclick={() => onopen(page.url)}>
                   <span class="name">{page.title ?? page.url}</span>
                   {#if page.title !== undefined}<span class="url">{page.url}</span>{/if}
                 </button>
@@ -60,7 +66,7 @@
           <ul>
             {#each servers as server (server.url)}
               <li>
-                <button type="button" class="card" onclick={() => onopen(server.url)}>
+                <button type="button" class="card" onfocus={revealCard} onclick={() => onopen(server.url)}>
                   <span class="name">{server.url}</span>
                   <span class="url">{server.process === undefined ? START_WORDS.listening : `${server.process} · ${START_WORDS.listening}`}</span>
                 </button>
