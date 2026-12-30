@@ -6,10 +6,10 @@ use super::{enter, refused};
 use crate::{
     Error, Result,
     budget::Budget,
-    volumes::{Place, Volumes},
+    volumes::{Names, Place, Volumes},
 };
 use rustix::{
-    fs::{AtFlags, Dir, fstat, renameat, unlinkat},
+    fs::{AtFlags, fstat, renameat, unlinkat},
     io::Errno,
 };
 use std::{
@@ -36,26 +36,31 @@ pub fn empty(volumes: &impl Volumes, top: &OwnedFd, budget: Budget) -> Result<()
 
 struct Level {
     name: CString,
-    directory: Dir,
+    directory: OwnedFd,
+    names: Names,
     volume: bool,
 }
 
-/// Walk the tree once. True when a directory moved up, which needs another walk.
+/// Walk the tree once. True when a directory moved up or did not go, which needs another walk.
 fn pass(volumes: &impl Volumes, top: &OwnedFd, budget: Budget) -> Result<bool> {
-    let (mut moved, mut above) = (false, Vec::new());
-    let mut here = level(CString::default(), top, false)?;
+    let (mut again, mut above) = (false, Vec::new());
+    let mut here = level(volumes, CString::default(), top.try_clone()?)?;
     loop {
-        let Some(name) = next_directory(&mut here.directory, budget)? else {
+        let Some(name) = next_directory(&mut here, budget)? else {
             let Some(parent) = above.pop() else {
-                return Ok(moved);
+                return Ok(again);
             };
             let done = std::mem::replace(&mut here, parent);
-            let parent = here.directory.fd().map_err(refused)?;
-            gone(unlinkat(parent, &done.name, AtFlags::REMOVEDIR))?;
+            match unlinkat(&here.directory, &done.name, AtFlags::REMOVEDIR) {
+                // Something came after its names were read: a deep directory that moved up to its
+                // volume, or a new file of an application.
+                Err(Errno::NOTEMPTY) => again = true,
+                erased => gone(erased)?,
+            }
             budget.check()?;
             continue;
         };
-        let directory = here.directory.fd().map_err(refused)?;
+        let directory = here.directory.as_fd();
         let child = match enter(directory, &name) {
             Err(Error::NoEntry) => continue,
             child => child?,
@@ -69,22 +74,23 @@ fn pass(volumes: &impl Volumes, top: &OwnedFd, budget: Budget) -> Result<bool> {
             let (directory, name) = (top.as_fd(), &fresh_name()?);
             volumes.move_volume(from, Place { directory, name })?;
         } else if above.len() + 1 >= DEPTH {
-            move_up(from, up(top, &above)?)?;
+            move_up(from, up(top, &above))?;
         } else {
-            let child = level(name, &child, volume)?;
+            let mut child = level(volumes, name, child)?;
+            child.volume = volume;
             above.push(std::mem::replace(&mut here, child));
             continue;
         }
-        moved = true;
+        again = true;
         budget.check()?;
     }
 }
 
 /// Where a deep directory goes. It cannot leave its volume, and each volume is directly in `top`.
-fn up<'a>(top: &'a OwnedFd, above: &'a [Level]) -> Result<BorrowedFd<'a>> {
+fn up<'a>(top: &'a OwnedFd, above: &'a [Level]) -> BorrowedFd<'a> {
     match above.get(1) {
-        Some(level) if level.volume => level.directory.fd().map_err(refused),
-        _ => Ok(top.as_fd()),
+        Some(level) if level.volume => level.directory.as_fd(),
+        _ => top.as_fd(),
     }
 }
 
@@ -98,11 +104,13 @@ fn move_up(from: Place<'_>, to: BorrowedFd<'_>) -> Result<()> {
     )
 }
 
-fn level(name: CString, directory: &OwnedFd, volume: bool) -> Result<Level> {
+fn level(volumes: &impl Volumes, name: CString, directory: OwnedFd) -> Result<Level> {
+    let names = volumes.names(directory.as_fd())?;
     Ok(Level {
         name,
-        directory: Dir::read_from(directory).map_err(refused)?,
-        volume,
+        directory,
+        names,
+        volume: false,
     })
 }
 
@@ -118,14 +126,10 @@ fn unlock(volumes: &impl Volumes, directory: &OwnedFd) -> Result<bool> {
 
 /// Erase entries up to the next directory. The kernel says what is one, at the moment of the
 /// erase, and it never follows a link here.
-fn next_directory(directory: &mut Dir, budget: Budget) -> Result<Option<CString>> {
-    while let Some(entry) = directory.next() {
-        let name = entry.map_err(refused)?.file_name().to_owned();
-        if [c".", c".."].contains(&name.as_c_str()) {
-            continue;
-        }
-        let here = directory.fd().map_err(refused)?;
-        match unlinkat(here, &name, AtFlags::empty()) {
+fn next_directory(here: &mut Level, budget: Budget) -> Result<Option<CString>> {
+    for name in &mut here.names {
+        let name = name.map_err(refused)?;
+        match unlinkat(&here.directory, &name, AtFlags::empty()) {
             Err(Errno::ISDIR) => return Ok(Some(name)),
             erased => gone(erased)?,
         }

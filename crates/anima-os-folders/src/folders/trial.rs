@@ -2,12 +2,13 @@
 use crate::{
     Error, Result,
     reserve::Space,
-    volumes::{Place, Snapshot, Volumes, path_of},
+    volumes::{Names, Place, Snapshot, Volumes, path_of},
 };
 use rustix::fs::{AtFlags, Stat, renameat, statat};
 use std::{
     cell::{Cell, RefCell},
     collections::{HashMap, HashSet},
+    ffi::CString,
     fs, io,
     os::{
         fd::BorrowedFd,
@@ -40,6 +41,8 @@ pub struct State {
     /// Deletes that a power loss undoes: the volume and where its files wait.
     uncommitted: RefCell<Vec<(PathBuf, PathBuf)>>,
     trash: tempfile::TempDir,
+    /// A name that comes after each look at its directory.
+    pub late: Cell<&'static str>,
     /// No volume can be deleted.
     pub keeps: Cell<bool>,
     /// The step that fails.
@@ -67,6 +70,7 @@ impl Trial {
             locked: RefCell::default(),
             uncommitted: RefCell::default(),
             trash: tempfile::tempdir().unwrap(),
+            late: Cell::new(""),
             keeps: Cell::new(false),
             fails: Cell::new(""),
         }))
@@ -169,6 +173,18 @@ impl Volumes for Trial {
 
     fn is_volume(&self, directory: &Stat) -> bool {
         self.tops.borrow().contains(&directory.st_ino)
+    }
+
+    /// All names are read at once, so that none that comes later is among them on any drive.
+    fn names(&self, directory: BorrowedFd<'_>) -> Result<Names> {
+        let mut names = Vec::new();
+        for entry in fs::read_dir(path_of(directory))? {
+            let name = entry?.file_name();
+            if name != self.late.get() {
+                names.push(Ok(CString::new(name.as_bytes()).unwrap()));
+            }
+        }
+        Ok(Box::new(names.into_iter()))
     }
 
     fn unlock(&self, volume: BorrowedFd<'_>) -> Result<()> {
