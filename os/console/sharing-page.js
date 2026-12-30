@@ -54,7 +54,7 @@ window.AnimaSharingPage = (() => {
   function connect(value) {
     if (value.state !== 'on') return '';
     const address = value.networks.find(entry => entry.home)?.address;
-    const way = (system, where, typed) => html`<dt>${system}</dt><dd>${where} <code>${typed}</code></dd>`;
+    const way = (system, where, typed) => html`<div><dt>${system}</dt><dd>${where} <code>${typed}</code></dd></div>`;
     return section({title: 'How to connect', attributes: {'data-connect': true}, children: address ? html`<div class="card"><p>On a computer at home:</p><dl class="sharing-ways">${
       way('Mac', 'In Finder, choose Go, then Connect to Server, and type', `smb://${address}`)}${
       way('Windows', 'In File Explorer, click the address bar and type', `\\\\${address}`)}${
@@ -70,7 +70,7 @@ window.AnimaSharingPage = (() => {
     const old = failed ? notice({tone: 'warning', live: true, title: `The last check failed. What you see is from ${readAt.toLocaleTimeString([], {timeStyle: 'short'})}.`}) : '';
     return html`${top({title: 'Sharing', back: true, actions: html`${value.people.length && can('sharing-person-add') ? add('primary') : ''}${refresh}`})}${told(view.told)}${old}${
       stateCard(value, can)}<div class="home-grid backup-grid"><div class="home-main">${
-      section({title: 'People', children: people(value, can)})}${unusable(value)}</div><div class="home-side">${connect(value)}${network(value, can)}</div></div>`;
+      section({title: 'People', children: people(value, can)})}${unusable(value)}${connect(value)}</div><div class="home-side">${network(value, can)}</div></div>`;
   }
 
   /** The way to the page, from the list of the folders. */

@@ -436,9 +436,10 @@ html,body{margin:0;background:var(--surface-base);overflow:hidden}
 #anima-console .sharing-people .row{flex-wrap:wrap;gap:.5rem 1rem}
 #anima-console .sharing-names{overflow-wrap:anywhere;color:var(--text)}
 #anima-console .sharing-actions{display:flex;flex-wrap:wrap;gap:.5rem}
-#anima-console .sharing-ways{margin:0 0 .75rem}
+#anima-console .sharing-ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:0 1.25rem;margin:0 0 .75rem}
+#anima-console .sharing-ways>div{display:flex;flex-direction:column}
 #anima-console .sharing-ways dt{font-weight:500}
-#anima-console .sharing-ways dd{margin:0 0 .75rem;color:var(--text-secondary);font-size:var(--text-sm)}
+#anima-console .sharing-ways dd{display:flex;flex:1;flex-direction:column;justify-content:space-between;margin:0 0 .75rem;color:var(--text-secondary);font-size:var(--text-sm)}
 #anima-console .sharing-ways code,#anima-console .sharing-secret{display:block;margin-top:.375rem;padding:.625rem .75rem;background:var(--surface-sunken);border:1px solid var(--border-strong);border-radius:var(--radius-md);color:var(--text);font-family:var(--font-mono);overflow-wrap:anywhere}
 #anima-console .sharing-secret{margin-bottom:.5rem;font-size:1.25rem;font-weight:500;letter-spacing:.06em;text-align:center;user-select:none}
 #anima-console .sharing-secret:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
@@ -4231,7 +4232,7 @@ window.AnimaSharingWords = (() => {
   const kindOf = network => KINDS[network.kind] ?? 'Network card';
 
   /** What a person has to know before something is taken away (R-NEW-sharingcut). */
-  const CUT = 'Everybody’s connection drops for a moment, also the connections of other people. Their computers connect again by themselves.';
+  const CUT = 'Everybody’s connection drops for a moment, also the connections of other people. Their computers connect again by themselves, but a copy that runs now can stop.';
   const NETWORK_WARNING = 'Choose only the network of your own home. Do not choose a network that other people use too, such as one in a café, a hotel or an office: everybody there could try to sign in.';
   const BAD_NAME = 'The home network cannot use its name, or another folder has almost the same one. Rename the folder first. Letters, digits, spaces and the signs - _ . \' ( ) & ! @ ~ can be used.';
   const PASSWORD_LENGTH = 'Type a password of 12 to 128 characters.';
@@ -5052,7 +5053,7 @@ window.AnimaSharingPage = (() => {
   function connect(value) {
     if (value.state !== 'on') return '';
     const address = value.networks.find(entry => entry.home)?.address;
-    const way = (system, where, typed) => html`<dt>${system}</dt><dd>${where} <code>${typed}</code></dd>`;
+    const way = (system, where, typed) => html`<div><dt>${system}</dt><dd>${where} <code>${typed}</code></dd></div>`;
     return section({title: 'How to connect', attributes: {'data-connect': true}, children: address ? html`<div class="card"><p>On a computer at home:</p><dl class="sharing-ways">${
       way('Mac', 'In Finder, choose Go, then Connect to Server, and type', `smb://${address}`)}${
       way('Windows', 'In File Explorer, click the address bar and type', `\\\\${address}`)}${
@@ -5068,7 +5069,7 @@ window.AnimaSharingPage = (() => {
     const old = failed ? notice({tone: 'warning', live: true, title: `The last check failed. What you see is from ${readAt.toLocaleTimeString([], {timeStyle: 'short'})}.`}) : '';
     return html`${top({title: 'Sharing', back: true, actions: html`${value.people.length && can('sharing-person-add') ? add('primary') : ''}${refresh}`})}${told(view.told)}${old}${
       stateCard(value, can)}<div class="home-grid backup-grid"><div class="home-main">${
-      section({title: 'People', children: people(value, can)})}${unusable(value)}</div><div class="home-side">${connect(value)}${network(value, can)}</div></div>`;
+      section({title: 'People', children: people(value, can)})}${unusable(value)}${connect(value)}</div><div class="home-side">${network(value, can)}</div></div>`;
   }
 
   /** The way to the page, from the list of the folders. */
