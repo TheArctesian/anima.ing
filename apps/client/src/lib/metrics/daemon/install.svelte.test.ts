@@ -10,15 +10,16 @@ const ENV: PanelEnv = {
   later: () => () => undefined,
 };
 const NEVER = () => Promise.reject(new Error('not called'));
+const callsOf = (answered: Partial<DaemonCalls>): DaemonCalls => ({
+  enrolDaemon: NEVER, daemonStatus: NEVER, revokeDaemonToken: NEVER, watch: () => () => undefined, ...answered,
+});
 
 describe('DaemonInstall (MET-012)', () => {
   it('MET-012: an answer that arrives after the panel cleared the code does not bring it back', async () => {
     let answer: (result: HubResult<DaemonEnrolment>) => void = () => undefined;
-    const calls: DaemonCalls = {
+    const calls = callsOf({
       enrolDaemon: () => new Promise((resolve) => { answer = resolve; }),
-      daemonStatus: NEVER,
-      revokeDaemonToken: NEVER,
-    };
+    });
     const install = new DaemonInstall(calls, 'd1', ENV);
     const pending = install.makeCode();
     install.clear();
@@ -29,13 +30,13 @@ describe('DaemonInstall (MET-012)', () => {
 
   it('MET-018: a failed read leaves no earlier state standing behind the error', async () => {
     const answers: HubResult<DaemonStatusView | null>[] = [
-      { ok: true, value: { metricsSource: 'DAEMON', metricsStale: false, daemonVersion: null } },
+      { ok: true, value: { metricsSource: 'DAEMON', metricsStale: false, daemonVersion: null, lastAt: null } },
       { ok: false, error: { code: 'INTERNAL', message: 'down' } },
     ];
-    const calls: DaemonCalls = { enrolDaemon: NEVER, daemonStatus: () => Promise.resolve(answers.shift() ?? answers[0]), revokeDaemonToken: NEVER };
+    const calls = callsOf({ daemonStatus: () => Promise.resolve(answers.shift() ?? answers[0]) });
     const install = new DaemonInstall(calls, 'd1', ENV);
     await install.loadStatus();
-    expect(install.status).toEqual({ metricsSource: 'DAEMON', metricsStale: false, daemonVersion: null });
+    expect(install.status).toEqual({ metricsSource: 'DAEMON', metricsStale: false, daemonVersion: null, lastAt: null });
     await install.loadStatus();
     expect(install.status).toBeNull();
     expect(install.statusError?.message).toBe('down');
@@ -43,31 +44,28 @@ describe('DaemonInstall (MET-012)', () => {
 
   it('MET-018: an older status answer does not replace a newer one', async () => {
     const waiting: ((result: HubResult<DaemonStatusView | null>) => void)[] = [];
-    const calls: DaemonCalls = {
-      enrolDaemon: NEVER,
+    const calls = callsOf({
       daemonStatus: () => new Promise((resolve) => { waiting.push(resolve); }),
-      revokeDaemonToken: NEVER,
-    };
+    });
     const install = new DaemonInstall(calls, 'd1', ENV);
     const first = install.loadStatus();
     const second = install.loadStatus();
-    waiting[1]?.({ ok: true, value: { metricsSource: 'DAEMON', metricsStale: true, daemonVersion: null } });
-    waiting[0]?.({ ok: true, value: { metricsSource: 'DAEMON', metricsStale: false, daemonVersion: null } });
+    waiting[1]?.({ ok: true, value: { metricsSource: 'DAEMON', metricsStale: true, daemonVersion: null, lastAt: null } });
+    waiting[0]?.({ ok: true, value: { metricsSource: 'DAEMON', metricsStale: false, daemonVersion: null, lastAt: null } });
     await Promise.all([first, second]);
     expect(install.status?.metricsStale).toBe(true);
   });
 
   it('MET-018: a status read that was pending when the token was revoked does not undo the revoke', async () => {
     let oldStatus: (result: HubResult<DaemonStatusView | null>) => void = () => undefined;
-    const calls: DaemonCalls = {
-      enrolDaemon: NEVER,
+    const calls = callsOf({
       daemonStatus: () => new Promise((resolve) => { oldStatus = resolve; }),
-      revokeDaemonToken: () => Promise.resolve({ ok: true, value: { metricsSource: 'DAEMON', metricsStale: true, daemonVersion: null } }),
-    };
+      revokeDaemonToken: () => Promise.resolve({ ok: true, value: { metricsSource: 'DAEMON', metricsStale: true, daemonVersion: null, lastAt: null } }),
+    });
     const install = new DaemonInstall(calls, 'd1', ENV);
     const loading = install.loadStatus();
     await install.revoke();
-    oldStatus({ ok: true, value: { metricsSource: 'DAEMON', metricsStale: false, daemonVersion: null } });
+    oldStatus({ ok: true, value: { metricsSource: 'DAEMON', metricsStale: false, daemonVersion: null, lastAt: null } });
     await loading;
     expect(install.revoked).toBe(true);
     expect(install.status?.metricsStale).toBe(true);
