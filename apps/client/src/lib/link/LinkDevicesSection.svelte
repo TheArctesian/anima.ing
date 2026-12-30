@@ -114,6 +114,7 @@
 
 {#key revoking?.key}
   <ConfirmModal
+    solid
     open={revoking !== null}
     title="Revoke {revoking?.name ?? ''}?"
     body="Its link and open sessions end now. Rejoining needs a new invite."

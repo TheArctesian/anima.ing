@@ -90,6 +90,7 @@ async function inspectDevices(page: Page, section: Locator) {
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Revoke Tablet?' });
   await expect(dialog).toHaveAccessibleDescription('Its link and open sessions end now. Rejoining needs a new invite.');
+  await expect(dialog.locator('.material-overlay')).toHaveAttribute('data-solid', 'true');
   const cancel = dialog.getByRole('button', { name: 'Cancel' });
   await expect(cancel).toBeFocused();
   await expect(dialog.getByRole('button', { name: 'Revoke Tablet' })).toBeInViewport({ ratio: 1 });

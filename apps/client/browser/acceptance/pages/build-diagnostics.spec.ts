@@ -184,6 +184,7 @@ async function builderSettings(page: Page) {
   for (const delay of [1_000, 5_000, 15_000]) await page.clock.fastForward(delay);
   const retry = tools.getByRole('button', { name: 'Retry sign-in' });
   await expect(retry).toBeVisible();
+  await expect(tools.getByText(/Checking…/)).toHaveCount(0);
   const open = tools.getByRole('button', { name: 'Open log folder' });
   await activateFrom(retry, open);
   await expect(tools.getByRole('alert').filter({ hasText: 'Could not open the log folder.' })).toBeVisible();
