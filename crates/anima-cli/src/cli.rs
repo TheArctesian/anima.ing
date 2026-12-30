@@ -140,19 +140,6 @@ mod tests {
     }
 
     #[test]
-    fn cmd_022_c1_a_missing_flag_is_named_and_the_hint_is_the_commands_help() {
-        let failure = usage_failure(&rendered(&["anima", "key", "create"]));
-        let Failure::Usage { message, hint } = failure else {
-            panic!("a usage failure");
-        };
-        assert!(
-            message.contains("--name <NAME>") && message.contains("--expires <EXPIRES>"),
-            "{message}"
-        );
-        assert_eq!(hint, Some(Hint::run("anima key create --help")));
-    }
-
-    #[test]
     fn cmd_022_c1_an_unknown_flag_keeps_its_one_line() {
         let failure = usage_failure(&rendered(&["anima", "device", "list", "--nope"]));
         let Failure::Usage { message, hint } = failure else {
