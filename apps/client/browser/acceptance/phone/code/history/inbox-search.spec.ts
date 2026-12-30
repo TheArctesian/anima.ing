@@ -44,7 +44,14 @@ async function expectClosed(page: Page, via: 'tap' | 'escape') {
     const style = getComputedStyle(node);
     const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
     const rect = node.getBoundingClientRect();
-    return ring > 0 && style.outlineColor !== 'rgba(0, 0, 0, 0)' &&
+    const swatch = document.createElement('span');
+    swatch.style.color = 'var(--focus-ring)';
+    node.append(swatch);
+    const focus = getComputedStyle(swatch).color;
+    swatch.style.color = 'transparent';
+    const clear = getComputedStyle(swatch).color;
+    swatch.remove();
+    return ring > 0 && style.outlineColor === focus && focus !== clear &&
       rect.left >= ring && rect.right + ring <= innerWidth && rect.top >= ring && rect.bottom + ring <= innerHeight;
   })).toBe(true);
 }
