@@ -2342,8 +2342,8 @@ On this Mac:
    `ing.anima.daemon.plist`.
 3. Run `ls -l "$HOME/Library/Application Support/anima-daemon/"`. Expected: `link.sock` (its line
    starts with `srw-------`) and `daemon.json`.
-4. Open the device of this Mac, Settings, the panel "Daemon". Expected: "Metrics come from the daemon
-   on ...", with a time of the last report that is less than 2 minutes old.
+4. Open the device of this Mac, Settings, the panel "Daemon". Expected: "Running", and Metrics
+   says "Current".
 5. Quit the application. Wait 5 minutes. Open it again. Expected: the chart of this Mac has no hole
    for those 5 minutes: the link and the daemon ran with the application closed.
 6. Open Agent usage after you used Claude Code or Codex on this Mac. Expected: the page shows counts
@@ -15325,6 +15325,8 @@ What the gates do not cover: a real USB drive, a real old server and the package
 5. Start the copy, leave the page and restart the computer in the middle. Expected: the copy goes on and ends with "Done. The old copy is still there."
 6. Bring a folder over from the old server, first with a wrong password. Expected: a plain refusal; with the right password the copy ends as in step 5.
 7. Compare the drive and the old server with their state before. Expected: nothing changed on them.
+8. Take the drive of a real Windows computer (NTFS), once pulled out while Windows ran and once after a normal shutdown with fast start on. Expected: each time the check warns that the newest files can be missing. After a full shutdown (hold Shift) there is no warning.
+9. Pull a Linux drive (ext4) out of a running computer. Expected: the server refuses it and says to eject it on that or another Linux computer. After that the copy works.
 
 ## HT-NEW-dailypoints — Daily restore points on a real hard drive (OS3-R39)
 
@@ -15435,5 +15437,25 @@ What the gates do not cover: a real Claude Code or Codex that uses the tools, a 
 5. Take the lead away from the workstream while it runs, then ask it to read the workstream. Expected: its tool does not work, and it says so.
 6. Look at the audit log. Expected: one entry for each change, by the bot, with no title, question or reason.
 7. Do step 1 again with the other agent program, and on a Mac.
+
+Result: Open.
+
+## HT-545-repair — A failed update of the daemon repairs itself, and the panel "Daemon" shows it (HMD-055, THR-113)
+
+Status: Open. Branch `fix/daemon-repair-panel`. Use a Mac with a signed Nightly application of this change.
+
+What the gates do not cover: a signed daemon with its item in the real Keychain, the real `launchctl`, and a holder of a real earlier enrolment. The
+tests use stand-in programs.
+
+1. Open the device of this Mac, Settings, the panel "Daemon". Expected: "Running", Metrics "Current", the version of the application, and "Up to date".
+2. Open "Repair or set up by hand" and press "Repair daemon". Expected: "Waiting for the first readings…", then Metrics "Current" within one
+   minute, with no reload of the page.
+3. Press "Repair daemon" again, then start a Code session on this Mac from a different device. Expected: the session starts. The file
+   `~/Library/Application Support/anima-daemon/threads/runner-startup.json` is not there.
+4. Install the next Nightly while the daemon has no usable sign-in: quit the application, run `~/.local/bin/anima-daemon stop`, delete the item
+   `ing.anima.daemon` in Keychain Access, install the newer application and open it. Expected: within two minutes the panel shows "Running" and the new
+   version, and the log of the application has a line "the update left no daemon running, so this computer enrols again".
+5. Revoke the daemon of this Mac from a different computer, then quit and open the application here. Expected: it does not enrol again by itself; the
+   panel offers "Repair daemon".
 
 Result: Open.

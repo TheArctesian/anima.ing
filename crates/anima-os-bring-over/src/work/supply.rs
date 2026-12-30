@@ -40,7 +40,11 @@ impl<'a> Supply<'a> {
     /// The source is away or has no such folder.
     pub fn folder(&mut self, path: &SourcePath) -> Result<OwnedFd> {
         let opened = self.look(path.as_str(), |top, inside| folder(top, inside))?;
-        opened.map_err(refusal)
+        opened.map_err(|errno| match refusal(errno) {
+            // The drive can have the folder where only its own computer finds it.
+            Error::NotFound(_) if self.unclean => Error::NotClosedWell,
+            error => error,
+        })
     }
 
     /// As `folder`, for a source that a person saw before: a chosen folder that cannot come is not

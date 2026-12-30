@@ -104,20 +104,6 @@ impl Engine {
         self.containers.remove(id);
     }
 
-    pub(crate) fn start(&mut self, project: &str) {
-        for (id, container) in &mut self.containers {
-            if container.project.as_deref() == Some(project) {
-                container.running = true;
-                self.started.push(id.clone());
-            }
-        }
-    }
-
-    /// The containers that the engine started, also those that were removed after the start.
-    pub(crate) fn started(&self) -> &[String] {
-        &self.started
-    }
-
     pub(crate) fn identity(&self, name: &str) -> Option<&Identity> {
         self.volumes.get(name)
     }

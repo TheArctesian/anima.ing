@@ -8,6 +8,7 @@ use uuid::Uuid;
 use crate::{Error, Result, private};
 
 mod device;
+mod marks;
 mod mount;
 
 pub use device::answers;

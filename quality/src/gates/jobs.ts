@@ -21,10 +21,10 @@ const RUNNERS = [
   "quality/bin/rustc-cache.sh",
 ];
 
-// Rust tests read `link/hublink/`, `deploy/postgres/roles.sql` and `contracts/`.
+// Rust tests read `link/hublink/`, `deploy/postgres/roles.sql`, `contracts/` and the logo that `anima mcp` gives (MCP-061).
 // The desktop shell embeds `apps/client/build`, but no Rust job builds the client.
 const NOT_RUST = ["apps/client/", "apps/desktop/", "link/", "deploy/", "quality/"];
-const RUST_INSIDE = ["apps/desktop/src-tauri/", "link/hublink/", "deploy/postgres/"];
+const RUST_INSIDE = ["apps/client/static/favicon.png", "apps/desktop/src-tauri/", "link/hublink/", "deploy/postgres/"];
 
 function readByRust(path: string): boolean {
   if (RUST_INSIDE.some((prefix) => path.startsWith(prefix))) return true;

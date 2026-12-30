@@ -2,15 +2,12 @@
 use std::{
     fs::{self, File},
     io::Read as _,
-    os::unix::fs::FileExt as _,
     path::Path,
 };
 
 use rustix::fs::{Mode, OFlags, open};
 
 const BLOCK: usize = 4096;
-/// Where Btrfs keeps the place of a log that was not brought in: a number that is 0 without one.
-const BTRFS_LOG: u64 = 0x1_0000 + 96;
 
 /// Whether the device still gives bytes. The kernel can know the bytes of a drive that is gone, so
 /// this read passes its memory by.
@@ -27,13 +24,6 @@ fn gives_bytes(mut open: File) -> bool {
     let block = start.checked_add(BLOCK).map(|end| start..end);
     let block = block.and_then(|block| memory.get_mut(block));
     block.is_some_and(|block| open.read(block).is_ok_and(|count| count > 0))
-}
-
-/// Whether a drive with Btrfs has a log that was not brought in. One that cannot be read counts.
-pub(super) fn has_btrfs_log(device: &str) -> bool {
-    let mut place = [0; 8];
-    let read = File::open(device).and_then(|open| open.read_exact_at(&mut place, BTRFS_LOG));
-    read.is_err() || place != [0; 8]
 }
 
 /// The loop device that another run of this program has in front of `device`. `blocks` is
@@ -96,21 +86,6 @@ mod tests {
         let made = "/proc/self/stat";
         assert!(gives_bytes(File::open(made).unwrap()));
         assert!(!answers(made));
-    }
-
-    #[test]
-    fn a_log_of_btrfs_is_seen() {
-        let folder = tempfile::tempdir().unwrap();
-        let path = folder.path().join("drive");
-        let device = path.to_str().unwrap();
-        assert!(has_btrfs_log(device));
-        let mut bytes = vec![1; 0x1_1000];
-        bytes[0x1_0060..0x1_0068].fill(0);
-        fs::write(&path, &bytes).unwrap();
-        assert!(!has_btrfs_log(device));
-        bytes[0x1_0062] = 1;
-        fs::write(&path, &bytes).unwrap();
-        assert!(has_btrfs_log(device));
     }
 
     #[test]

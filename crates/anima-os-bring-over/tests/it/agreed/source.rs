@@ -6,6 +6,8 @@ use uuid::Uuid;
 
 use crate::world::{NO_FILES, NO_NAMES, World, request};
 
+mod unclean;
+
 /// The job waits for the person again, and nothing has a name in the shared folder.
 #[track_caller]
 fn asks_again(world: &World, job: Uuid) {
@@ -226,29 +228,6 @@ fn the_next_approve_copies_only_the_rest() {
     assert_eq!(world.state(job), "done");
     let after = fs::metadata(world.path("shared/a/f")).unwrap().ino();
     assert_eq!(before, after);
-}
-
-#[test]
-fn a_drive_that_was_not_closed_well_is_named() {
-    let world = World::new();
-    world.write("source/one/a/f", "x");
-    world.host.unclean.set(true);
-    let job = world.ready(&["one/a"]);
-    let warnings = json!([{ "code": "not_closed_well" }]);
-    assert_eq!(world.job(job)["check"]["warnings"], warnings);
-    world.change("approve", job).unwrap();
-    world.run(job);
-    assert_eq!(world.state(job), "done");
-}
-
-#[test]
-fn a_drive_that_was_pulled_out_since_the_check_asks_again() {
-    let world = World::new();
-    world.write("source/one/a/f", "x");
-    let job = world.approved(&["one/a"]);
-    world.host.unclean.set(true);
-    world.run(job);
-    asks_again(&world, job);
 }
 
 #[test]

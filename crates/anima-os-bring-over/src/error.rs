@@ -35,6 +35,10 @@ pub enum Error {
     SourceChanged,
     #[error("The source went away or cannot be read.")]
     SourceGone,
+    #[error(
+        "This drive was not ejected. Connect it to the computer it came from, or to another Linux computer, eject it there, then try again."
+    )]
+    NotClosedWell,
     #[error("{0}")]
     Busy(&'static str),
     #[error("{0}")]
@@ -76,6 +80,7 @@ impl Error {
             Self::FoldersUnavailable => "folders_unavailable",
             Self::SourceChanged => "source_changed",
             Self::SourceGone => "source_gone",
+            Self::NotClosedWell => "not_closed_well",
             Self::Busy(_) => "busy",
             Self::BadPath(_) => "bad_path",
             Self::NotReady => "not_ready",

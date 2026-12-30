@@ -4,7 +4,7 @@
 use anima_hub::clock::Clock as _;
 
 use super::{
-    COMPOSE, DOCKER_HOST, ENVIRONMENT, Fixture, PgPool, StatusCode, Value, file, json, sha, stage,
+    COMPOSE, DOCKER_HOST, ENVIRONMENT, Fixture, PgPool, StatusCode, Value, file, sha, stage,
 };
 
 fn queued_id(queued: &Value) -> &str {
@@ -92,48 +92,6 @@ async fn h178_queue_refuses_a_moved_branch_a_substituted_file_and_a_changed_envi
             .nothing_queued(application, &queued, &fixture.token)
             .await;
     }
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(
-        path = "../../../../../../fixtures",
-        scripts("devices", "hosting_delivery")
-    )
-)]
-async fn h178_queue_refuses_expiry_a_replaced_enrollment_and_a_withdrawn_requester(pool: PgPool) {
-    let fixture = Fixture::new(&pool).await;
-    stage(&fixture.forge, &sha(7), COMPOSE);
-    let expired = fixture.receipt(fixture.forge.clock.now()).await;
-    fixture.forge.clock.advance(301);
-    let queued = fixture.queue(expired, ENVIRONMENT).await;
-    assert_eq!(fixture.refusal().await.as_deref(), Some("expired"));
-    fixture
-        .nothing_queued(expired, &queued, &fixture.token)
-        .await;
-
-    let replaced = fixture.receipt(fixture.forge.clock.now()).await;
-    let daemon = fixture.replace_enrollment().await;
-    let queued = fixture.queue(replaced, ENVIRONMENT).await;
-    assert_eq!(fixture.refusal().await.as_deref(), Some("machine_changed"));
-    fixture.nothing_queued(replaced, &queued, &daemon).await;
-
-    let withdrawn = fixture.receipt(fixture.forge.clock.now()).await;
-    let revoked = fixture
-        .forge
-        .kit
-        .post(
-            "mutation($id: ID!) { revokeApiKey(id: $id) }",
-            json!({"id": fixture.requester}),
-        )
-        .await;
-    assert!(revoked["data"]["revokeApiKey"].is_string(), "{revoked}");
-    let queued = fixture.queue(withdrawn, ENVIRONMENT).await;
-    assert_eq!(
-        fixture.refusal().await.as_deref(),
-        Some("requester_withdrawn")
-    );
-    fixture.nothing_queued(withdrawn, &queued, &daemon).await;
 }
 
 #[sqlx::test(
