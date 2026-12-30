@@ -1,19 +1,18 @@
 //! One walk through a hostile folder. The check and the copy both use it, so that they see the
 //! same files.
 use std::{
-    collections::BTreeSet,
-    ffi::{CStr, CString},
+    ffi::CStr,
     fs::File,
-    os::fd::OwnedFd,
+    os::fd::{AsFd as _, OwnedFd},
 };
 
 use rustix::{
-    fs::{AtFlags, Dir, FileType, Stat, fstat, statat},
+    fs::{AtFlags, FileType, Stat, fstat, statat},
     io::Errno,
 };
 use serde::{Deserialize, Serialize};
 
-use super::{file, folder};
+use super::{again::Again, file, folder, names::Names, skips::Skips};
 use crate::{
     Error, Result,
     path::{DEPTH, SourcePath, works},
@@ -37,6 +36,12 @@ pub enum Left {
     OtherDrive,
     /// The system of the old computer keeps it at the top of a drive for itself.
     System,
+    /// The source answers, but not for this file or folder.
+    Unreadable,
+    /// It was another file each time that it was read.
+    Changing,
+    /// A chosen folder that was there at the check.
+    NotFound,
 }
 
 pub struct Found<'a> {
@@ -52,70 +57,46 @@ pub trait Visit {
     ///
     /// # Errors
     /// The walk ends.
-    fn enter(&mut self, name: &CStr) -> Result<()>;
+    fn enter(&mut self, path: &str, name: &CStr) -> Result<()>;
     /// # Errors
     /// The walk ends.
     fn leave(&mut self, was: &Stat) -> Result<()>;
     /// # Errors
     /// The walk ends.
-    fn file(&mut self, found: Found<'_>) -> Result<()>;
+    fn file(&mut self, found: Found<'_>, again: &mut Again<'_>) -> Result<()>;
     /// # Errors
     /// The walk ends.
     fn left(&mut self, path: &str, why: Left) -> Result<()>;
 }
 
 struct Level {
-    entries: Dir,
+    open: OwnedFd,
+    names: Names,
     stat: Stat,
     /// The length of the path of this folder.
     length: usize,
 }
 
-/// The parts that a person left out, and those that the walk met.
-pub struct Skips<'a> {
-    all: BTreeSet<&'a str>,
-    met: usize,
-}
-
-impl<'a> Skips<'a> {
-    #[must_use]
-    pub fn new(parts: &'a [SourcePath]) -> Self {
-        Self {
-            all: parts.iter().map(SourcePath::as_str).collect(),
-            met: 0,
-        }
-    }
-
-    fn meets(&mut self, path: &str) -> bool {
-        let skipped = self.all.contains(path);
-        self.met += usize::from(skipped);
-        skipped
-    }
-
-    /// Each part was at the source. Else a person left out something that has another name now,
-    /// and it would be copied against the wish of the person.
-    #[must_use]
-    pub fn all_met(&self) -> bool {
-        self.met == self.all.len()
-    }
-}
-
 /// Visit all that is inside `top`, whose own path is `path`.
 ///
 /// # Errors
-/// The source cannot be read, or the visitor ends the walk.
+/// The source went away, a part to leave out is gone, or the visitor ends the walk.
 pub fn walk(
     top: OwnedFd,
     path: &SourcePath,
-    skips: &mut Skips<'_>,
+    (skips, again): (&mut Skips<'_>, &mut Again<'_>),
     visit: &mut impl Visit,
 ) -> Result<()> {
     let whole = path.is_whole();
     let mut path = path.as_str().to_owned();
-    let mut levels = vec![level(top, path.len())?];
+    let Some(first) = level(Ok(top), &path, again)? else {
+        return visit.left(&path, Left::Unreadable);
+    };
+    skips.require(&path, &first.open, &first.names)?;
+    let mut levels = vec![first];
     while let Some(here) = levels.last_mut() {
         path.truncate(here.length);
-        let Some(entry) = here.entries.next() else {
+        let Some(name) = here.names.following() else {
             let stat = here.stat;
             levels.pop();
             if !levels.is_empty() {
@@ -123,15 +104,11 @@ pub fn walk(
             }
             continue;
         };
-        let name = entry.map_err(Error::at_source)?.file_name().to_owned();
-        if [c".", c".."].contains(&name.as_c_str()) {
-            continue;
-        }
         if !path.is_empty() {
             path.push('/');
         }
         path.push_str(&name.to_string_lossy());
-        if skips.meets(&path) {
+        if skips.passes_by(&path) {
             continue;
         }
         let fits = path.len() <= PATH_BYTES && name.to_str().is_ok_and(works);
@@ -144,13 +121,15 @@ pub fn walk(
             continue;
         }
         let deepest = levels.len() == DEPTH;
-        if let Some(below) = meet(here_of(&levels)?, &name, &path, visit)? {
+        if let Some(below) = meet(&levels, (&name, &path), again, visit)? {
             if deepest {
                 visit.left(&path, Left::BadPath)?;
                 continue;
             }
-            visit.enter(&name)?;
-            levels.push(level(below, path.len())?);
+            // Before anything inside it is copied.
+            skips.require(&path, &below.open, &below.names)?;
+            visit.enter(&path, &name)?;
+            levels.push(below);
         }
     }
     Ok(())
@@ -169,9 +148,8 @@ fn is_system(name: &str) -> bool {
 /// The source cannot be read.
 pub fn top_names(top: &OwnedFd) -> Result<Vec<String>> {
     let mut names = Vec::new();
-    for entry in Dir::read_from(top).map_err(Error::at_source)? {
-        let entry = entry.map_err(Error::at_source)?;
-        let name = entry.file_name().to_str().unwrap_or_default();
+    for name in Names::of(top).map_err(Error::at_source)?.each() {
+        let name = name.to_str().unwrap_or_default();
         if works(name) && !is_system(name) {
             names.push(name.to_owned());
         }
@@ -180,62 +158,110 @@ pub fn top_names(top: &OwnedFd) -> Result<Vec<String>> {
     Ok(names)
 }
 
-fn here_of(levels: &[Level]) -> Result<&Dir> {
-    levels
-        .last()
-        .map(|level| &level.entries)
-        .ok_or(Error::SourceGone)
-}
-
-fn level(open: OwnedFd, length: usize) -> Result<Level> {
-    let stat = fstat(&open).map_err(Error::at_source)?;
-    let entries = Dir::new(open).map_err(Error::at_source)?;
-    Ok(Level {
-        entries,
-        stat,
-        length,
-    })
+/// List a folder: twice as it is open, then through a new connection. `None`: the source answers,
+/// but this folder cannot be read.
+fn level(
+    open: rustix::io::Result<OwnedFd>,
+    path: &str,
+    again: &mut Again<'_>,
+) -> Result<Option<Level>> {
+    if again.is_bad(path) {
+        return Ok(None);
+    }
+    let length = path.len();
+    let list = again.reading.folder;
+    let read = |open: OwnedFd| -> rustix::io::Result<Level> {
+        let names = list(open.as_fd()).or_else(|_| list(open.as_fd()))?;
+        Ok(Level {
+            stat: fstat(&open)?,
+            names,
+            open,
+            length,
+        })
+    };
+    if let Ok(level) = open.and_then(read) {
+        again.worked();
+        return level.names.require_few().map(|()| Some(level));
+    }
+    let Some(open) = again.reopen(path)? else {
+        return Ok(None);
+    };
+    let Ok(level) = read(open) else {
+        again.give_up(path);
+        return Ok(None);
+    };
+    again.rescued()?;
+    level.names.require_few().map(|()| Some(level))
 }
 
 /// Visit one name. A folder is returned open.
-fn meet(here: &Dir, name: &CString, path: &str, visit: &mut impl Visit) -> Result<Option<OwnedFd>> {
-    let here = here.fd().map_err(Error::at_source)?;
-    let seen = match statat(here, name, AtFlags::SYMLINK_NOFOLLOW) {
-        Ok(seen) => seen,
-        Err(errno) => return refused(errno, path, visit),
+fn meet(
+    levels: &[Level],
+    (name, path): (&CStr, &str),
+    again: &mut Again<'_>,
+    visit: &mut impl Visit,
+) -> Result<Option<Level>> {
+    let here = &levels.last().ok_or(Error::SourceGone)?.open;
+    let look = || statat(here, name, AtFlags::SYMLINK_NOFOLLOW);
+    let kind = match look().or_else(|_| look()) {
+        Ok(seen) => FileType::from_raw_mode(seen.st_mode),
+        Err(errno) => match refused(errno) {
+            Some(why) => return visit.left(path, why).map(|()| None),
+            // Only a new connection can tell a bad name from a source that went away.
+            None => FileType::Unknown,
+        },
     };
-    let opened = match FileType::from_raw_mode(seen.st_mode) {
-        FileType::Directory => folder(here, name.as_c_str()),
-        FileType::RegularFile => file(here, name),
+    let opened = match kind {
         FileType::Symlink => return visit.left(path, Left::Link).map(|()| None),
+        FileType::Directory => folder(here, name),
+        FileType::RegularFile => file(here, name).or_else(|_| file(here, name)),
+        FileType::Unknown => Err(Errno::IO),
         _ => return visit.left(path, Left::Special).map(|()| None),
     };
+    if let Err(errno) = opened
+        && let Some(why) = refused(errno)
+    {
+        return visit.left(path, why).map(|()| None);
+    }
+    if kind == FileType::Directory {
+        let below = level(opened, path, again)?;
+        if below.is_none() {
+            visit.left(path, Left::Unreadable)?;
+        }
+        return Ok(below);
+    }
     let opened = match opened {
-        Ok(opened) => opened,
-        Err(errno) => return refused(errno, path, visit),
+        Ok(opened) => Some(opened),
+        Err(_) if again.is_bad(path) => None,
+        Err(_) => again.reopen(path)?,
     };
-    let stat = fstat(&opened).map_err(Error::at_source)?;
+    let looked = opened.and_then(|open| Some((fstat(&open).ok()?, open)));
+    let Some((stat, open)) = looked else {
+        return visit.left(path, Left::Unreadable).map(|()| None);
+    };
     match FileType::from_raw_mode(stat.st_mode) {
-        FileType::Directory => Ok(Some(opened)),
-        FileType::RegularFile => visit
-            .file(Found {
+        FileType::RegularFile => {
+            let file = open.into();
+            let found = Found {
                 path,
                 name,
-                file: opened.into(),
+                file,
                 stat,
-            })
-            .map(|()| None),
-        // Another file took the name after the first look.
-        _ => Err(Error::SourceChanged),
+            };
+            visit.file(found, again).map(|()| None)
+        }
+        // Another thing took the name after the first look.
+        _ => visit.left(path, Left::Changing).map(|()| None),
     }
 }
 
-fn refused(errno: Errno, path: &str, visit: &mut impl Visit) -> Result<Option<OwnedFd>> {
-    let why = match errno {
+/// The source answers for this one name, and it says no.
+const fn refused(errno: Errno) -> Option<Left> {
+    match errno {
         // A server can list a name that nobody can open, such as a link that points out.
-        Errno::ACCESS | Errno::PERM | Errno::NOENT => Left::NoAccess,
-        Errno::XDEV => Left::OtherDrive,
-        other => return Err(Error::at_source(other)),
-    };
-    visit.left(path, why).map(|()| None)
+        Errno::ACCESS | Errno::PERM | Errno::NOENT => Some(Left::NoAccess),
+        Errno::XDEV => Some(Left::OtherDrive),
+        Errno::LOOP | Errno::NOTDIR | Errno::ISDIR => Some(Left::Changing),
+        _ => None,
+    }
 }

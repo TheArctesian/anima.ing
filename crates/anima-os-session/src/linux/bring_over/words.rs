@@ -30,6 +30,7 @@ fn sentence(code: &str) -> &'static str {
         "system" => "The old computer keeps it for itself.",
         "unreadable" => "The old drive or server could not read it.",
         "changing" => "It changed again and again while it was read.",
+        "not_found" => "It is not there any more.",
         "not_closed_well" => {
             "This drive was not removed safely the last time. Its newest changes may be missing."
         }

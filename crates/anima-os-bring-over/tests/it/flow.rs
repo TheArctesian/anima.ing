@@ -24,7 +24,7 @@ fn check_approve_copy_done() {
     assert_eq!(seen["state"], "ready");
     assert_eq!(
         seen["check"],
-        json!({ "files": 2, "bytes": 8, "freeBytes": 1 << 30, "fits": true, "left": [], "leftCount": 0 })
+        json!({ "files": 2, "bytes": 8, "freeBytes": 1 << 30, "fits": true, "left": [], "leftCount": 0, "warnings": [] })
     );
     assert_eq!(
         world.shared(),
@@ -70,9 +70,12 @@ fn a_job_has_each_field_that_the_console_reads() {
         "folder",
         "items",
         "skipped",
+        "placed",
         "check",
+        "changed",
         "done",
         "error",
+        "cut",
         "createdAt",
         "endedAt",
     ];

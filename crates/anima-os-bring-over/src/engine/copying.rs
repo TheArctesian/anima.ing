@@ -1,8 +1,12 @@
 //! One pass over a chosen folder that copies each file that is not safe yet.
+mod tries;
+
 use std::{
+    collections::HashSet,
     ffi::CStr,
     fs::File,
-    io::{self, Read as _, Seek as _, Write as _},
+    hash::{BuildHasher as _, RandomState},
+    io::{self, Seek as _, Write as _},
     os::fd::{AsFd as _, BorrowedFd, OwnedFd},
 };
 
@@ -16,17 +20,37 @@ use rustix::{
 use sha2::{Digest as _, Sha256};
 
 use super::{
-    Access, Amount, Finished, Pulse, folder,
-    staging::{PART, Staging, set_times, staged_name, sync},
-    walk::{Found, Left, Skips, Visit, walk},
+    Access, Amount, Finished, Pulse,
+    again::{Again, Reading},
+    folder,
+    skips::Skips,
+    staging::{PART, Staging, erase, set_times, staged_name, sync},
+    survey::Tally,
+    walk::{Found, Left, Visit, walk},
 };
 use crate::{Error, Result, path::SourcePath};
+use tries::Miss;
 
-/// How often a file that changes, or that the drive gives back wrong, is copied again.
-const TRIES: u32 = 3;
 const CHUNK: usize = 1 << 20;
 
 type Sum = [u8; 32];
+
+/// The files and folders that one pass met, by a hash of the path.
+#[derive(Default)]
+struct Met {
+    paths: HashSet<u64>,
+    key: RandomState,
+}
+
+impl Met {
+    fn add(&mut self, path: &str) {
+        self.paths.insert(self.key.hash_one(path));
+    }
+
+    fn has(&self, path: &str) -> bool {
+        self.paths.contains(&self.key.hash_one(path))
+    }
+}
 
 pub struct Copying<'a> {
     staging: &'a Staging,
@@ -36,9 +60,9 @@ pub struct Copying<'a> {
     /// The open folders at this server, from the top one to the present one.
     folders: Vec<OwnedFd>,
     buffer: Vec<u8>,
-    pub done: Amount,
-    /// What stayed at the source in this pass.
-    pub left: u64,
+    met: Met,
+    /// What is safe here, and what stayed at the source in this pass.
+    pub tally: Tally,
 }
 
 impl<'a> Copying<'a> {
@@ -56,8 +80,8 @@ impl<'a> Copying<'a> {
             pulse,
             folders: Vec::new(),
             buffer: vec![0; CHUNK],
-            done: Amount::default(),
-            left: 0,
+            met: Met::default(),
+            tally: Tally::default(),
         }
     }
 
@@ -68,16 +92,26 @@ impl<'a> Copying<'a> {
     pub fn bring(
         &mut self,
         index: usize,
-        top: OwnedFd,
-        (path, skip): (&SourcePath, &[SourcePath]),
+        (top, path): (OwnedFd, &SourcePath),
+        (skips, again): (&mut Skips<'_>, &mut Again<'_>),
     ) -> Result<()> {
         let was = fstat(&top).map_err(Error::at_source)?;
         self.folders.clear();
-        self.enter(&staged_name(index)?)?;
-        let walked = walk(top, path, &mut Skips::new(skip), self);
+        self.enter(path.as_str(), &staged_name(index)?)?;
+        let walked = walk(top, path, (skips, again), self);
         self.finished.save()?;
         walked?;
         self.leave(&was)
+    }
+
+    /// Erase what earlier passes copied into the folder `index` and this one did not meet: the
+    /// person did not agree to it. Call this only before the files get their names.
+    ///
+    /// # Errors
+    /// The private folder cannot be changed.
+    pub fn sweep(&self, index: usize, path: &SourcePath) -> Result<u64> {
+        let met = |path: &str| self.met.has(path);
+        self.staging.sweep(index, path.as_str(), &met)
     }
 
     fn here(&self) -> BorrowedFd<'_> {
@@ -94,7 +128,12 @@ impl<'a> Copying<'a> {
             })
     }
 
-    fn copy(&mut self, source: &mut File, was: &Stat) -> Result<()> {
+    fn copy(
+        &mut self,
+        source: &mut File,
+        was: &Stat,
+        reading: Reading,
+    ) -> std::result::Result<(), Miss> {
         let staging = &self.staging.open;
         match unlinkat(staging, PART, AtFlags::empty()) {
             Err(Errno::NOENT) => {}
@@ -103,26 +142,30 @@ impl<'a> Copying<'a> {
         let flags = OFlags::RDWR | OFlags::CREATE | OFlags::EXCL | OFlags::CLOEXEC;
         let part = openat(staging, PART, flags, Mode::RUSR | Mode::WUSR);
         let mut part = File::from(part.map_err(Error::at_folder)?);
-        let (sum, bytes) = self.pour(source, &mut part)?;
-        let now = fstat(&*source).map_err(Error::at_source)?;
+        let (sum, bytes) = self.pour((source, reading), &mut part)?;
+        let now = fstat(&*source).map_err(|_| Miss::Unread)?;
         if !same(was, &now) || i64::try_from(bytes) != Ok(was.st_size) {
-            return Err(Error::SourceChanged);
+            return Err(Miss::Changed);
         }
         let given = self.access.give(&part, self.access.file_mode);
         given.map_err(Error::at_folder)?;
         set_times(&part, was)?;
         sync(&part)?;
         if self.read_back(&mut part)? != sum {
-            return Err(Error::BadChecksum);
+            return Err(Miss::BadChecksum);
         }
         Ok(())
     }
 
-    fn pour(&mut self, source: &mut File, part: &mut File) -> Result<(Sum, u64)> {
-        source.rewind().map_err(Error::at_source)?;
+    fn pour(
+        &mut self,
+        (source, reading): (&mut File, Reading),
+        part: &mut File,
+    ) -> std::result::Result<(Sum, u64), Miss> {
+        source.rewind().map_err(|_| Miss::Unread)?;
         let (mut hash, mut bytes) = (Sha256::new(), 0);
         loop {
-            let count = read(source, &mut self.buffer).map_err(Error::at_source)?;
+            let count = read(reading.file, source, &mut self.buffer).map_err(|_| Miss::Unread)?;
             if count == 0 {
                 return Ok((hash.finalize().into(), bytes));
             }
@@ -130,9 +173,10 @@ impl<'a> Copying<'a> {
             hash.update(chunk);
             part.write_all(chunk).map_err(Error::at_folder)?;
             bytes += count as u64;
+            let done = self.tally.found;
             (self.pulse)(Amount {
-                files: self.done.files,
-                bytes: self.done.bytes.saturating_add(bytes),
+                files: done.files,
+                bytes: done.bytes.saturating_add(bytes),
             })?;
         }
     }
@@ -143,31 +187,53 @@ impl<'a> Copying<'a> {
         part.rewind().map_err(Error::at_folder)?;
         let mut hash = Sha256::new();
         loop {
-            let count = read(part, &mut self.buffer).map_err(Error::at_folder)?;
+            let count =
+                read(Reading::SYSTEM.file, part, &mut self.buffer).map_err(Error::at_folder)?;
             if count == 0 {
                 return Ok(hash.finalize().into());
             }
             hash.update(&self.buffer[..count]);
-            (self.pulse)(self.done)?;
+            (self.pulse)(self.tally.found)?;
         }
     }
 }
 
-impl Visit for Copying<'_> {
-    fn enter(&mut self, name: &CStr) -> Result<()> {
-        match mkdirat(self.here(), name, Mode::RWXU) {
-            // From an earlier pass.
-            Err(Errno::EXIST) => {}
+impl Copying<'_> {
+    fn keep(&mut self, found: &Found<'_>) -> Result<()> {
+        let give = |this: &Self| renameat(&this.staging.open, PART, this.here(), found.name);
+        match give(self) {
+            // A folder had this name in an earlier pass.
+            Err(Errno::ISDIR) => {
+                erase(self.here(), found.name)?;
+                give(self).map_err(Error::at_folder)?;
+            }
             other => other.map_err(Error::at_folder)?,
         }
+        self.finished.add(found.path, &found.stat)
+    }
+}
+
+impl Visit for Copying<'_> {
+    fn enter(&mut self, path: &str, name: &CStr) -> Result<()> {
+        let make = |this: &Self| match mkdirat(this.here(), name, Mode::RWXU) {
+            // From an earlier pass.
+            Err(Errno::EXIST) => Ok(()),
+            other => other.map_err(Error::at_folder),
+        };
+        make(self)?;
         let open = match folder(self.here(), name) {
             // A file had this name in an earlier pass.
-            Err(Errno::NOTDIR) => return Err(Error::SourceChanged),
+            Err(Errno::NOTDIR) => {
+                erase(self.here(), name)?;
+                make(self)?;
+                folder(self.here(), name).map_err(Error::at_folder)?
+            }
             other => other.map_err(Error::at_folder)?,
         };
         let given = self.access.give(&open, self.access.folder_mode);
         given.map_err(Error::at_folder)?;
         self.folders.push(open);
+        self.met.add(path);
         Ok(())
     }
 
@@ -178,38 +244,31 @@ impl Visit for Copying<'_> {
             .map_or(Ok(()), |open| set_times(open, was))
     }
 
-    fn file(&mut self, mut found: Found<'_>) -> Result<()> {
-        if self.is_safe(&found) {
-            self.done.add(size(&found.stat));
-            return (self.pulse)(self.done);
-        }
-        let mut tries = 1;
-        loop {
-            match self.copy(&mut found.file, &found.stat) {
-                Err(Error::SourceChanged | Error::BadChecksum) if tries < TRIES => tries += 1,
-                other => break other?,
+    fn file(&mut self, mut found: Found<'_>, again: &mut Again<'_>) -> Result<()> {
+        if !self.is_safe(&found) {
+            if let Some(why) = self.fetch(&mut found, again)? {
+                return self.left(found.path, why);
             }
-            found.stat = fstat(&found.file).map_err(Error::at_source)?;
+            self.keep(&found)?;
         }
-        match renameat(&self.staging.open, PART, self.here(), found.name) {
-            // A folder had this name in an earlier pass.
-            Err(Errno::ISDIR) => return Err(Error::SourceChanged),
-            other => other.map_err(Error::at_folder)?,
-        }
-        self.finished.add(found.path, &found.stat)?;
-        self.done.add(size(&found.stat));
-        (self.pulse)(self.done)
+        self.met.add(found.path);
+        self.tally.file(found.path, size(&found.stat))?;
+        (self.pulse)(self.tally.found)
     }
 
-    fn left(&mut self, _: &str, _: Left) -> Result<()> {
-        self.left += 1;
-        (self.pulse)(self.done)
+    fn left(&mut self, path: &str, why: Left) -> Result<()> {
+        self.tally.left(path, why);
+        (self.pulse)(self.tally.found)
     }
 }
 
-fn read(file: &mut File, buffer: &mut [u8]) -> io::Result<usize> {
+fn read(
+    read: fn(&mut File, &mut [u8]) -> io::Result<usize>,
+    file: &mut File,
+    buffer: &mut [u8],
+) -> io::Result<usize> {
     loop {
-        match file.read(buffer) {
+        match read(file, buffer) {
             Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
             other => return other,
         }

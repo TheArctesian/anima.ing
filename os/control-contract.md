@@ -222,7 +222,7 @@ Codes beside the existing ones: `bad_path`, `not_a_folder`, `changed` and `unfin
 | --- | --- | --- |
 | `sources` | none | `drives` (`id`, `name`, `filesystem`, `bytes`, `model`, `usable`, `reason`) |
 | `probe` | `address` | `address`, `services` (`["smb"]`) |
-| `browse` | `source`, `path`, optional `after` | `entries` (`name`, `kind`: `folder`, `bytes`: null), `next` or null |
+| `browse` | `source`, `path`, optional `after` | `entries` (`name`, `kind`: `folder`, `bytes`: null), `next` or null, `unreadable` (folders whose name is not a usable text) |
 | `start` | `requestId`, `source`, `items` (`path`, `skip`), `folder` | `job` |
 | `status` | none | `jobs`, `unreadable` |
 | `approve`, `pause`, `resume`, `cancel`, `dismiss` | `job` | `{}` |
@@ -231,9 +231,13 @@ Codes beside the existing ones: `bad_path`, `not_a_folder`, `changed` and `unfin
 
 Each path starts at the top of the source; on a server the first name is the share. For a server, `browse` with an empty path lists the shares. The item path `""` is everything at the top of a drive, with its loose files; it is then the only item, and a server refuses it. A request has at most 100 items and 1000 parts to leave out. The same `requestId` gives the same job and never a second copy.
 
-A job is `checking`, `ready`, `copying`, `paused`, `done`, `failed`, `cancelled` or `interrupted`. It has `id`, `state`, `from` (`kind`, `name`), `folder`, `items`, `skipped` (the first 100), `check` (`files`, `bytes`, `freeBytes`, `fits`, `left`, `leftCount`), `done` (`files`, `bytes`), `error`, `createdAt` and `endedAt`. Nothing is written before `approve`. `done` means that each file was read back from the drive of this server with the SHA-256 of the bytes read from the source, and that the source file did not change while it was read. `unreadable` counts jobs whose record is damaged; `dismiss` removes one by its id, with its password and its partial copy.
+A job is `checking`, `ready`, `copying`, `paused`, `done`, `failed`, `cancelled` or `interrupted`. It has `id`, `state`, `from` (`kind`, `name`), `folder`, `items`, `skipped`, `placed` (items that have their name in the folder while the rest does not), `check` (`files`, `bytes`, `freeBytes`, `fits`, `left`, `leftCount`, `warnings`), `changed` (null, or `files`, `bytes` and `leftCount` of the check that was approved before), `done` (`files`, `bytes`), `error`, `cut`, `createdAt` and `endedAt`. Each list has at most 100 entries, and all lists together have a limit in bytes; `cut` is true when one was shortened, and `leftCount` is always the true number. Nothing is written before `approve`.
 
-Codes in `left`: `link`, `special`, `bad_path`, `name_taken`, `no_access`, `other_drive`, `system`. Error codes: `not_private`, `no_answer`, `sign_in_refused`, `old_protocol`, `not_found`, `name_taken`, `no_space`, `source_changed`, `source_gone`, `busy`, `bad_path`, `not_ready`, `too_many`, `bad_checksum`, `bad_request`, `failed`.
+The state `done` means that the last pass found and copied exactly what the person approved, that each file was read back from the drive of this server with the SHA-256 of the bytes read from the source, and that the source file did not change while it was read. In any other case nothing more gets a name, the copy is kept, and the job is `ready` again with the new check and `changed`. The next `approve` copies only the rest. When a name is taken while the files get their names, the rest stays in the private folder and the job is `ready` again. A cancel keeps what is in `placed`.
+
+`unreadable` counts jobs whose record is damaged; `dismiss` removes one by its id, with its password and its partial copy.
+
+Codes in `left`: `link`, `special`, `bad_path`, `name_taken`, `no_access`, `other_drive`, `system`, `unreadable`, `changing`, `not_found`. Codes in `warnings`: `not_closed_well` (the newest files of the drive can be missing) and `part_not_found` with `path` (a part to leave out has no such name any more). Error codes: `not_private`, `no_answer`, `sign_in_refused`, `old_protocol`, `not_found`, `name_taken`, `no_space`, `source_changed`, `source_gone`, `busy`, `bad_path`, `not_ready`, `too_many`, `bad_checksum`, `bad_request`, `failed`.
 
 Only private and link-local addresses are used, and a name is resolved once for each job. A password is only in a root-only file while its job is open, and is deleted when the job is done, failed or cancelled. An interrupted job keeps it, so that it can go on. An existing name is never replaced. One copy runs at a time.
 

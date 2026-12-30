@@ -1,10 +1,7 @@
 //! A source that changes under the copy to lead it elsewhere.
 use std::{cell::Cell, fs, os::unix::fs::symlink, path::Path};
 
-use anima_os_bring_over::{
-    Error,
-    engine::{Amount, folder},
-};
+use anima_os_bring_over::engine::{Amount, folder};
 use rustix::io::Errno;
 use serde_json::json;
 
@@ -101,9 +98,7 @@ fn what_the_check_did_not_show_does_not_stay_behind_in_silence() {
     let job = world.approved(&["share/photos"]);
     symlink("/etc", world.path("source/share/photos/new-link")).unwrap();
     world.run(job);
-    assert_eq!(
-        (&*world.state(job), &*world.error(job)),
-        ("interrupted", Error::SourceChanged.code())
-    );
+    assert_eq!(world.state(job), "ready");
+    assert_eq!(world.job(job)["check"]["leftCount"], 1);
     assert!(!world.shared().contains(&"photos".to_owned()));
 }

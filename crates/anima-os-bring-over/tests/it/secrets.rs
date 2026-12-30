@@ -1,5 +1,5 @@
 //! The password is in one private file while the job is open, and nowhere after it.
-use std::os::unix::fs::PermissionsExt as _;
+use std::{fs, os::unix::fs::PermissionsExt as _};
 
 use anima_os_bring_over::Error;
 use serde_json::json;
@@ -94,4 +94,24 @@ fn a_refused_request_saves_no_password() {
         "not_found"
     );
     assert_eq!(world.holds(PASSWORD), NO_FILES);
+}
+
+#[test]
+fn a_start_that_fails_keeps_no_password() {
+    let world = World::new();
+    world.write("source/one/a/f", "x");
+    let first = world.ready(&["one/a"]);
+    let lock = fs::File::options()
+        .write(true)
+        .open(world.path("persist-jobs/bring-over/lock"));
+    let lock = lock.unwrap();
+    lock.lock().unwrap();
+    let answer = world.ask("start", &request(&["one/a"]));
+    assert_eq!(answer.map_err(Error::code), Err("busy"));
+    drop(lock);
+    world.change("cancel", first).unwrap();
+    world.run(first);
+    assert_eq!(world.holds(PASSWORD), NO_FILES);
+    let records = fs::read_dir(world.path("state")).unwrap();
+    assert_eq!(records.count(), 1, "the record of the first job");
 }

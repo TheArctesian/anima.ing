@@ -13,15 +13,16 @@ use std::{
 
 use rustix::{
     fs::{
-        AtFlags, Dir, DirEntry, FileType, Gid, Mode, RenameFlags, Timestamps, Uid, fchmod, fchown,
-        fstat, futimens, mkdirat, renameat_with, statat, syncfs, unlinkat,
+        AtFlags, Dir, DirEntry, FileType, Gid, Mode, RenameFlags, Stat, Timestamps, Uid, fchmod,
+        fchown, fstat, futimens, mkdirat, renameat_with, statat, syncfs, unlinkat,
     },
     io::Errno,
     process::geteuid,
 };
+use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use super::{Access, folder};
+use super::{Access, Amount, folder, names::Names};
 use crate::{Error, Result, path::STAGING};
 
 /// The file that is copied now. It gets its name after it was read back.
@@ -88,60 +89,124 @@ impl Staging {
         Ok(fstat(&self.open).map_err(Error::at_folder)?.st_ino)
     }
 
-    /// Give each finished folder its name in the shared folder. A folder that is not here any more
-    /// has its name since an earlier try. Nothing that exists is replaced.
+    /// Give what is finished its name in the shared folder. What is not here any more has its name
+    /// since an earlier try. Nothing that exists is replaced.
     ///
     /// # Errors
-    /// `NameTaken`: a name was taken during the copy. The other folders have their names then.
-    pub fn place(&self, names: &[(usize, &str)]) -> Result<()> {
+    /// `NameTaken`: a name is taken. When that is known at the start, nothing gets a name.
+    pub fn place(&self, spots: &[Spot]) -> Result<()> {
         // Every file is safe before it can be seen.
         syncfs(&self.open).map_err(Error::at_folder)?;
-        let mut own = Vec::new();
-        for (index, name) in names {
-            let staged = staged_name(*index)?;
-            match statat(&self.open, &staged, AtFlags::SYMLINK_NOFOLLOW) {
-                Err(Errno::NOENT) => continue,
-                other => other.map_err(Error::at_folder)?,
-            };
-            own.push((staged, (*name).to_owned()));
+        let names = taken_names(self.above.as_fd())?;
+        let mut waiting = Vec::new();
+        for spot in spots {
+            if self.holds(spot)? {
+                if names.contains(&spot.name.to_lowercase()) {
+                    return Err(Error::NameTaken);
+                }
+                waiting.push(spot);
+            }
         }
-        self.give_names(&self.open, own)
+        let placed = waiting.into_iter().try_for_each(|spot| {
+            let (from, staged) = self.at(spot)?;
+            match renameat_with(
+                from,
+                staged,
+                &self.above,
+                &spot.name,
+                RenameFlags::NOREPLACE,
+            ) {
+                Err(Errno::EXIST) => Err(Error::NameTaken),
+                other => other.map_err(Error::at_folder),
+            }
+        });
+        syncfs(&self.above).map_err(Error::at_folder)?;
+        placed
     }
 
-    /// As `place`, for a whole drive: each name inside the one staged folder is a name in the
-    /// shared folder.
+    fn at(&self, spot: &Spot) -> Result<(OwnedFd, CString)> {
+        let staged = CString::new(spot.staged.as_str()).map_err(Error::at_folder)?;
+        let from = spot.inside.as_deref().unwrap_or(".");
+        Ok((folder(&self.open, from).map_err(Error::at_folder)?, staged))
+    }
+
+    /// Whether this one has no name in the shared folder yet.
     ///
     /// # Errors
-    /// As `place`.
-    pub fn place_whole(&self) -> Result<()> {
-        syncfs(&self.open).map_err(Error::at_folder)?;
-        let staged = folder(&self.open, staged_name(0)?.as_c_str()).map_err(Error::at_folder)?;
-        let mut own = Vec::new();
-        for entry in Dir::read_from(&staged).map_err(Error::at_folder)? {
-            let name = entry.map_err(Error::at_folder)?.file_name().to_owned();
-            if ![c".", c".."].contains(&name.as_c_str()) {
-                let shown = name.to_str().map_err(|_| Error::Folder)?.to_owned();
-                own.push((name, shown));
-            }
+    /// The private folder cannot be read.
+    pub fn holds(&self, spot: &Spot) -> Result<bool> {
+        let (from, staged) = self.at(spot)?;
+        match statat(from, staged, AtFlags::SYMLINK_NOFOLLOW) {
+            Err(Errno::NOENT) => Ok(false),
+            other => other.map(|_| true).map_err(Error::at_folder),
         }
-        self.give_names(&staged, own)
     }
 
-    fn give_names(&self, from: &OwnedFd, own: Vec<(CString, String)>) -> Result<()> {
-        let mut names = taken_names(self.above.as_fd())?;
-        let mut taken = false;
-        for (staged, name) in own {
-            if !names.insert(name.to_lowercase()) {
-                taken = true;
-                continue;
+    /// The files that are here, or only those of one spot.
+    ///
+    /// # Errors
+    /// The private folder cannot be read.
+    pub fn amount(&self, spot: Option<&Spot>) -> Result<Amount> {
+        let mut found = Amount::default();
+        let mut open = self.open.try_clone().map_err(Error::at_folder)?;
+        if let Some(spot) = spot {
+            let (from, staged) = self.at(spot)?;
+            let stat = statat(&from, &staged, AtFlags::SYMLINK_NOFOLLOW);
+            let stat = stat.map_err(Error::at_folder)?;
+            if !is_folder(&stat) {
+                found.add(u64::try_from(stat.st_size).unwrap_or(0));
+                return Ok(found);
             }
-            match renameat_with(from, &staged, &self.above, &name, RenameFlags::NOREPLACE) {
-                Err(Errno::EXIST) => taken = true,
-                other => other.map_err(Error::at_folder)?,
-            }
+            open = folder(from, staged).map_err(Error::at_folder)?;
         }
-        syncfs(&self.above).map_err(Error::at_folder)?;
-        if taken { Err(Error::NameTaken) } else { Ok(()) }
+        each(&open, "", &mut |_, stat, _| {
+            if !is_folder(stat) {
+                found.add(u64::try_from(stat.st_size).unwrap_or(0));
+            }
+            Ok(true)
+        })?;
+        Ok(found)
+    }
+
+    /// The names inside the staged folder of a whole drive.
+    ///
+    /// # Errors
+    /// The private folder cannot be read.
+    pub fn whole(&self) -> Result<Vec<Spot>> {
+        let name = staged_name(0)?;
+        let open = folder(&self.open, name.as_c_str()).map_err(Error::at_folder)?;
+        let spot = |name: CString| {
+            let name = name.into_string().map_err(|_| Error::Folder)?;
+            Ok(Spot {
+                inside: Some("0".into()),
+                staged: name.clone(),
+                name,
+            })
+        };
+        let names = Names::of(open).map_err(Error::at_folder)?;
+        names.each().map(spot).collect()
+    }
+
+    /// Erase each name in the folder `index` that is not `met`, and count the files that stay.
+    /// `path` is the path of the folder at the source.
+    pub(super) fn sweep(
+        &self,
+        index: usize,
+        path: &str,
+        met: &dyn Fn(&str) -> bool,
+    ) -> Result<u64> {
+        let name = staged_name(index)?;
+        let open = folder(&self.open, name.as_c_str()).map_err(Error::at_folder)?;
+        let mut files = 0;
+        each(&open, path, &mut |here, stat, (name, path)| {
+            if !met(path) {
+                erase(here, name)?;
+                return Ok(false);
+            }
+            files += u64::from(!is_folder(stat));
+            Ok(true)
+        })?;
+        Ok(files)
     }
 
     /// Erase the private folder with all that is left in it.
@@ -149,7 +214,7 @@ impl Staging {
     /// # Errors
     /// A part of it is still there.
     pub fn remove(self) -> Result<()> {
-        empty(self.open.try_clone().map_err(Error::at_folder)?)?;
+        empty(&self.open)?;
         // An application can have moved it and put another folder at its name.
         let here = statat(&self.above, &*self.name, AtFlags::SYMLINK_NOFOLLOW);
         if here.is_ok_and(|here| Some(here.st_ino) == self.inode().ok()) {
@@ -157,6 +222,15 @@ impl Staging {
         }
         syncfs(&self.above).map_err(Error::at_folder)
     }
+}
+
+/// One finished file or folder, and the name that it gets.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Spot {
+    /// The staged folder that holds it, when it is not a chosen folder itself.
+    pub inside: Option<String>,
+    pub staged: String,
+    pub name: String,
 }
 
 /// The folders have numbers here, so that their names cannot meet one of ours.
@@ -178,30 +252,47 @@ pub fn taken_names(shared: BorrowedFd<'_>) -> Result<BTreeSet<String>> {
     entries.map(small).collect()
 }
 
-/// The depth is that of a copy, which has a limit.
-fn empty(open: OwnedFd) -> Result<()> {
-    let mut entries = Dir::new(open).map_err(Error::at_folder)?;
-    while let Some(entry) = entries.next() {
-        let name = entry.map_err(Error::at_folder)?.file_name().to_owned();
-        if [c".", c".."].contains(&name.as_c_str()) {
-            continue;
+fn is_folder(stat: &Stat) -> bool {
+    FileType::from_raw_mode(stat.st_mode) == FileType::Directory
+}
+
+/// Look at each name below `open`. `look` says whether to go into a folder. The depth is that of a
+/// copy, which has a limit.
+fn each(open: &OwnedFd, path: &str, look: &mut Look<'_>) -> Result<()> {
+    for name in Names::of(open).map_err(Error::at_folder)?.each() {
+        let stat = statat(open, &name, AtFlags::SYMLINK_NOFOLLOW).map_err(Error::at_folder)?;
+        let above = if path.is_empty() { "" } else { "/" };
+        let path = format!("{path}{above}{}", name.to_string_lossy());
+        if look(open, &stat, (&name, &path))? && is_folder(&stat) {
+            let below = folder(open, name.as_c_str()).map_err(Error::at_folder)?;
+            each(&below, &path, look)?;
         }
-        let here = entries.fd().map_err(Error::at_folder)?;
-        let stat = statat(here, &name, AtFlags::SYMLINK_NOFOLLOW).map_err(Error::at_folder)?;
-        let mut kind = AtFlags::empty();
-        if FileType::from_raw_mode(stat.st_mode) == FileType::Directory {
-            empty(folder(here, name.as_c_str()).map_err(Error::at_folder)?)?;
-            kind = AtFlags::REMOVEDIR;
-        }
-        unlinkat(here, &name, kind).map_err(Error::at_folder)?;
     }
     Ok(())
+}
+
+type Look<'a> = dyn FnMut(&OwnedFd, &Stat, (&CStr, &str)) -> Result<bool> + 'a;
+
+/// Remove one name and all that is inside it.
+pub(super) fn erase(here: impl std::os::fd::AsFd, name: &CStr) -> Result<()> {
+    let stat = statat(&here, name, AtFlags::SYMLINK_NOFOLLOW).map_err(Error::at_folder)?;
+    let mut kind = AtFlags::empty();
+    if is_folder(&stat) {
+        empty(&folder(&here, name).map_err(Error::at_folder)?)?;
+        kind = AtFlags::REMOVEDIR;
+    }
+    unlinkat(&here, name, kind).map_err(Error::at_folder)
+}
+
+fn empty(open: &OwnedFd) -> Result<()> {
+    let names = Names::of(open).map_err(Error::at_folder)?;
+    names.each().try_for_each(|name| erase(open, &name))
 }
 
 impl Access {
     /// The owner first: a change of the owner takes the set-group-ID bit away.
     pub(super) fn give(self, open: impl std::os::fd::AsFd, mode: u32) -> io::Result<()> {
-        let (user, group) = (Uid::from_raw(self.owner), Gid::from_raw(self.owner));
+        let (user, group) = (Uid::from_raw(self.owner), Gid::from_raw(self.group));
         fchown(&open, Some(user), Some(group))?;
         Ok(fchmod(&open, Mode::from_raw_mode(mode))?)
     }

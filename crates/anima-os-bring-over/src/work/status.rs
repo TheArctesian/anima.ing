@@ -5,10 +5,17 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-use super::{Check, OWNER, Phase, Problem, Record, Setting, name};
-use crate::{Error, Result, engine::Amount, path::SourcePath, private};
+use super::{Changed, Check, OWNER, Phase, Problem, Record, Setting, name};
+use crate::{
+    Error, Result,
+    engine::{Amount, survey::LeftOut},
+    path::SourcePath,
+    private,
+};
 
 const SHOWN: usize = 100;
+/// The session reads at most 1 MiB. The lists of all jobs together stay below this.
+const LISTS: usize = 700_000;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -18,13 +25,74 @@ struct Job<'a> {
     from: Value,
     folder: Uuid,
     items: Vec<&'a str>,
-    /// The parts that the person left out, the first ones.
+    /// The parts that the person left out.
     skipped: Vec<&'a str>,
-    check: Option<&'a Check>,
+    /// The items that have their name in the shared folder while the rest does not.
+    placed: Vec<&'a str>,
+    check: Option<Looked<'a>>,
+    changed: Option<Changed>,
     done: Option<Amount>,
     error: Option<&'a Problem>,
+    /// A list here is not complete: it was too long to show.
+    cut: bool,
     created_at: u64,
     ended_at: Option<u64>,
+}
+
+/// The check without what only the program needs.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Looked<'a> {
+    files: u64,
+    bytes: u64,
+    free_bytes: Option<u64>,
+    fits: Option<bool>,
+    left: Vec<&'a LeftOut>,
+    left_count: u64,
+    warnings: Vec<Warning<'a>>,
+}
+
+/// What a person should know before the approval.
+#[derive(Serialize)]
+#[serde(tag = "code", rename_all = "snake_case")]
+enum Warning<'a> {
+    /// The drive was pulled out or lost its power, so its newest files can be missing.
+    NotClosedWell,
+    /// A part to leave out has no such name any more. Under another name it would come.
+    PartNotFound { path: &'a SourcePath },
+}
+
+fn warnings(check: &Check) -> impl Iterator<Item = Warning<'_>> {
+    let unclean = check.unclean.then_some(Warning::NotClosedWell);
+    let missing = check.missing.iter();
+    unclean
+        .into_iter()
+        .chain(missing.map(|path| Warning::PartNotFound { path }))
+}
+
+/// The bytes that the lists of one job may still take.
+struct Room {
+    left: usize,
+    cut: bool,
+}
+
+impl Room {
+    /// The first entries that fit into a part of the room.
+    fn take<T: Serialize>(&mut self, parts: usize, all: impl IntoIterator<Item = T>) -> Vec<T> {
+        let mut share = self.left / parts;
+        let mut shown = Vec::new();
+        for entry in all {
+            let size = serde_json::to_string(&entry).map_or(usize::MAX, |text| text.len() + 1);
+            if shown.len() == SHOWN || size > share {
+                self.cut = true;
+                break;
+            }
+            share -= size;
+            self.left -= size;
+            shown.push(entry);
+        }
+        shown
+    }
 }
 
 /// What the journal says about a job now. Work without a worker is interrupted.
@@ -60,29 +128,51 @@ pub fn status(setting: &Setting<'_>) -> Result<Value> {
     let without_record = rows.iter().filter(|row| row.active() && !has_record(row));
     let unreadable = damaged_rows + without_record.count();
     let shown = records.iter().filter(|record| !record.dismissed);
-    let jobs: Vec<_> = shown
+    let shown: Vec<_> = shown
         .filter_map(|record| {
             let row = rows.iter().find(|row| row.id == record.id)?;
-            Some(job(setting, record, row))
+            Some((record, row))
         })
         .collect();
+    let room = LISTS / shown.len().max(1);
+    let jobs = shown
+        .iter()
+        .map(|(record, row)| job(setting, (record, row), room));
+    let jobs: Vec<_> = jobs.collect();
     Ok(json!({ "jobs": jobs, "unreadable": unreadable }))
 }
 
-fn job<'a>(setting: &Setting<'_>, record: &'a Record, row: &Row) -> Job<'a> {
+fn job<'a>(setting: &Setting<'_>, (record, row): (&'a Record, &Row), room: usize) -> Job<'a> {
     let state = state(record, row);
     let live = (state == "copying").then(|| private::read(&setting.progress(record.id)));
     let live = live.and_then(Result::ok).flatten();
-    let check = record.check.as_ref();
+    let mut room = Room {
+        left: room,
+        cut: false,
+    };
+    let picks = record.picks.iter();
     let skipped = record.picks.iter().flat_map(|pick| &pick.skip);
+    let check = record.check.as_ref().map(|check| Looked {
+        files: check.files,
+        bytes: check.bytes,
+        free_bytes: check.free_bytes,
+        fits: check.fits,
+        warnings: room.take(5, warnings(check)),
+        left: room.take(2, &check.left),
+        left_count: check.left_count,
+    });
+    let all_left = |check: &Looked<'_>| check.left.len() as u64 == check.left_count;
     Job {
         id: record.id,
         state,
         from: json!({ "kind": record.from.kind(), "name": record.from.name() }),
         folder: record.folder,
-        items: record.picks.iter().map(|pick| pick.path.as_str()).collect(),
-        skipped: skipped.map(SourcePath::as_str).take(SHOWN).collect(),
+        items: room.take(3, picks.map(|pick| pick.path.as_str())),
+        placed: room.take(2, record.placed.iter().map(SourcePath::as_str)),
+        skipped: room.take(1, skipped.map(SourcePath::as_str)),
+        cut: room.cut || !check.as_ref().is_none_or(all_left),
         check,
+        changed: record.changed,
         done: live.or(record.done),
         error: record.error.as_ref(),
         created_at: record.created_at,

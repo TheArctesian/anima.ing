@@ -2,7 +2,7 @@
 use anima_os_jobs::{AfterRestart, Draft, Journal, Record as Row, State, Subject};
 use uuid::Uuid;
 
-use super::{Check, Origin, Outcome, Phase, Record, Setting, journal_error, name, now, status};
+use super::{Origin, Outcome, Phase, Record, Setting, journal_error, name, now, status};
 use crate::{
     Error, Result, address,
     host::Host,
@@ -13,8 +13,6 @@ use crate::{
 
 /// Jobs that did not end. Each can keep a password and a part of a copy.
 const OPEN: usize = 16;
-/// The room that the drive needs for each file beside its bytes.
-const FILE_ROOM: u64 = 4096;
 
 /// Find the source, and fix the address of a server for the whole use.
 ///
@@ -85,17 +83,24 @@ pub fn start(setting: &Setting<'_>, request: Start) -> Result<Uuid> {
     let mut record = Record::new(id, from, request.items, request.folder);
     record.has_password = password.is_some();
     // The record first: what it does not name, nobody would clean up.
-    record.save(setting)?;
-    if let Some(password) = password.as_ref().map(Password::expose) {
-        private::replace(&setting.secret(id), password.as_bytes())?;
-    }
     let draft = Draft {
         id,
         kind: name("copy")?,
         subject,
         after_restart: AfterRestart::Resume,
     };
-    journal.create(draft, now()).map_err(journal_error)?;
+    let created = record.save(setting).and_then(|()| {
+        if let Some(password) = password.as_ref().map(Password::expose) {
+            private::replace(&setting.secret(id), password.as_bytes())?;
+        }
+        journal.create(draft, now()).map_err(journal_error)
+    });
+    if let Err(error) = created {
+        // Without a job nobody would ever delete the password.
+        private::remove(&setting.secret(id))?;
+        private::remove(&setting.record(id))?;
+        return Err(error);
+    }
     setting.host.launch(id)?;
     Ok(id)
 }
@@ -171,6 +176,8 @@ pub fn approve(setting: &Setting<'_>, id: Uuid) -> Result<()> {
         row, mut record, ..
     } = open(setting, id)?;
     let rests = row.state == State::Waiting && !row.cancel_requested && !record.wanted;
+    let before = record.clone();
+    let kept = record.kept;
     let Some(check) = record
         .check
         .as_mut()
@@ -183,29 +190,24 @@ pub fn approve(setting: &Setting<'_>, id: Uuid) -> Result<()> {
     if shelf.removed {
         return Err(Error::FolderGone);
     }
-    check.compare(shelf.free);
+    check.compare(shelf.free, kept);
     if check.fits == Some(false) {
         return Err(Error::NoSpace);
     }
     require_no_other(setting, id)?;
     let _short = setting.host.short_step()?;
+    // The progress of the last pass is not that of this one.
+    private::remove(&setting.progress(id))?;
     record.phase = Phase::Copying;
     record.wanted = true;
+    record.changed = None;
+    record.done = None;
+    record.error = None;
     record.save(setting)?;
     setting.host.launch(id).inspect_err(|_| {
-        record.phase = Phase::Ready;
-        record.wanted = false;
         // When this fails too, the next start of the server begins the copy.
-        let _ = record.save(setting);
+        let _ = before.save(setting);
     })
-}
-
-impl Check {
-    pub(super) fn compare(&mut self, free: Option<u64>) {
-        let room = self.files.saturating_mul(FILE_ROOM);
-        self.free_bytes = free;
-        self.fits = free.map(|free| self.bytes.saturating_add(room) <= free);
-    }
 }
 
 fn require_no_other(setting: &Setting<'_>, id: Uuid) -> Result<()> {
@@ -274,10 +276,16 @@ pub fn cancel(setting: &Setting<'_>, id: Uuid) -> Result<()> {
         mut record,
         ..
     } = open(setting, id)?;
-    let row = journal.request_cancel(id, now()).map_err(journal_error)?;
-    if row.state != State::Cancelled {
+    match journal.request_cancel(id, now()) {
+        Ok(row) if row.state == State::Cancelled => {}
         // The unit removes the files. It alone may write in the shared folder.
-        return setting.host.launch(id);
+        Ok(_) => return setting.host.launch(id),
+        // The drive can be full of this very copy. The unit makes room before it writes.
+        Err(anima_os_jobs::Error::Io(_)) => {
+            std::fs::File::create(setting.cancel(id)).map_err(Error::at_records)?;
+            return setting.host.launch(id);
+        }
+        Err(error) => return Err(journal_error(error)),
     }
     private::remove(&setting.secret(id))?;
     record.phase = Phase::Ending(Outcome::Cancelled);

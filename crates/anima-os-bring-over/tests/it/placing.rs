@@ -1,12 +1,25 @@
 //! The step that makes the files visible, and what may be erased.
 use std::{fs, path::Path};
 
-use anima_os_bring_over::{Error, engine::staging::Staging};
+use anima_os_bring_over::{
+    Error,
+    engine::staging::{Spot, Staging},
+};
 use uuid::Uuid;
 
 use crate::{engine::open, world::World};
 
 const JOB: Uuid = Uuid::from_u128(9);
+
+/// Finished folders, each with its number and the name that it gets.
+fn spots(names: &[(usize, &str)]) -> Vec<Spot> {
+    let spot = |(index, name): &(usize, &str)| Spot {
+        inside: None,
+        staged: index.to_string(),
+        name: (*name).to_owned(),
+    };
+    names.iter().map(spot).collect()
+}
 
 struct Shared(tempfile::TempDir);
 
@@ -38,18 +51,17 @@ fn an_existing_name_is_never_replaced() {
     }
     fs::create_dir(shared.path().join("photos")).unwrap();
     fs::create_dir(shared.path().join("FILMS")).unwrap();
-    let names = [(0, "photos"), (1, "Films"), (2, "music")];
+    let names = spots(&[(2, "music"), (0, "photos"), (1, "Films")]);
     assert_eq!(staging.place(&names), Err(Error::NameTaken));
     // An empty folder is what a plain rename replaces.
-    assert_eq!(
-        fs::read_dir(shared.path().join("photos")).unwrap().count(),
-        0
-    );
-    assert!(!shared.path().join("Films").exists());
-    assert!(
-        shared.path().join("music/new").exists(),
-        "the others have their names"
-    );
+    let kept = fs::read_dir(shared.path().join("photos")).unwrap();
+    assert_eq!(kept.count(), 0);
+    for name in ["Films", "music"] {
+        assert!(!shared.path().join(name).exists(), "nothing gets a name");
+    }
+    for spot in &names {
+        assert!(staging.holds(spot).unwrap(), "nothing is lost");
+    }
 }
 
 #[test]
@@ -59,7 +71,7 @@ fn placing_goes_on_after_a_stop_between_two_names() {
     fs::create_dir(shared.path().join("photos")).unwrap();
     fs::create_dir(shared.private().join("1")).unwrap();
     // The first one has its name since an earlier try.
-    let names = [(0, "photos"), (1, "films")];
+    let names = spots(&[(0, "photos"), (1, "films")]);
     staging.place(&names).unwrap();
     staging.place(&names).unwrap();
     assert!(shared.path().join("films").exists() && !shared.private().join("1").exists());

@@ -46,12 +46,6 @@ impl SourcePath {
         &self.0
     }
 
-    /// The first name, and the rest or `.`.
-    #[must_use]
-    pub fn split(&self) -> (&str, &str) {
-        self.0.split_once('/').unwrap_or((&self.0, "."))
-    }
-
     #[must_use]
     pub fn last(&self) -> &str {
         self.0.rsplit('/').next().unwrap_or(&self.0)
@@ -172,11 +166,6 @@ mod tests {
         }
         assert!(path("a/".repeat(200).trim_end_matches('/')).is_err());
         assert!(path(&"é".repeat(128)).is_err(), "256 bytes");
-        assert_eq!(
-            path("Photos/2019: Rome").unwrap().split(),
-            ("Photos", "2019: Rome")
-        );
-        assert_eq!(path("Photos").unwrap().split(), ("Photos", "."));
     }
 
     #[test]

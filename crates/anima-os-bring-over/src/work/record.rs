@@ -6,13 +6,18 @@ use uuid::Uuid;
 use super::Setting;
 use crate::{
     Error, Result,
-    engine::{Amount, survey::LeftOut},
+    engine::{
+        Amount,
+        survey::{LeftOut, Tally},
+    },
     path::{Pick, SourcePath},
     private,
     request::Password,
 };
 
 const VERSION: u8 = 1;
+/// The room that the drive needs for each file beside its bytes.
+const FILE_ROOM: u64 = 4096;
 
 /// Where the files come from, without the password.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -77,6 +82,66 @@ pub(crate) struct Check {
     pub fits: Option<bool>,
     pub left: Vec<LeftOut>,
     pub left_count: u64,
+    /// The drive was not closed well, so its newest files can be missing.
+    pub unclean: bool,
+    /// The parts to leave out that are not at the source.
+    pub missing: Vec<SourcePath>,
+    /// Covers each path, size and reason, so that equal numbers of other files are not the same.
+    pub seal: String,
+}
+
+impl Check {
+    pub fn new(tally: Tally, unclean: bool, missing: BTreeSet<SourcePath>) -> Self {
+        Self {
+            files: tally.found.files,
+            bytes: tally.found.bytes,
+            free_bytes: None,
+            fits: None,
+            seal: tally.seal(),
+            left: tally.left,
+            left_count: tally.left_count,
+            unclean,
+            missing: missing.into_iter().collect(),
+        }
+    }
+
+    /// Whether a person who agreed to this check agreed to what `now` found.
+    pub fn agrees(&self, now: &Self) -> bool {
+        (self.files, self.bytes, self.left_count) == (now.files, now.bytes, now.left_count)
+            && self.seal == now.seal
+            && self.unclean == now.unclean
+            && self.missing == now.missing
+    }
+
+    /// Compare with the free space. What is in the private folder already needs no more.
+    pub fn compare(&mut self, free: Option<u64>, kept: Amount) {
+        let files = self.files.saturating_sub(kept.files);
+        let bytes = self.bytes.saturating_sub(kept.bytes);
+        let room = files.saturating_mul(FILE_ROOM).saturating_add(bytes);
+        self.free_bytes = free;
+        self.fits = free.map(|free| room <= free);
+    }
+}
+
+/// The numbers of the check that a person approved, when the source is not like that any more.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct Changed {
+    pub files: u64,
+    pub bytes: u64,
+    pub left_count: u64,
+}
+
+impl Changed {
+    /// The approved check counts only what had no name in the shared folder at that time, so
+    /// `placed` comes on top.
+    pub const fn new(check: &Check, placed: Amount) -> Self {
+        Self {
+            files: check.files + placed.files,
+            bytes: check.bytes + placed.bytes,
+            left_count: check.left_count,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -111,6 +176,14 @@ pub(crate) struct Record {
     /// The unit should work on the job now, also after a restart.
     pub wanted: bool,
     pub check: Option<Check>,
+    /// The check is another one than the person approved.
+    pub changed: Option<Changed>,
+    /// What has its name in the shared folder already, while the rest waits for the person.
+    pub placed: BTreeSet<SourcePath>,
+    pub placed_amount: Amount,
+    /// What the private folder holds, for the space that the rest needs.
+    pub kept: Amount,
+    /// How far the approved check is, and at rest or at the end all that is in the shared folder.
     pub done: Option<Amount>,
     pub error: Option<Problem>,
     /// The inode of the private folder in the shared folder, while it exists.
@@ -133,6 +206,10 @@ impl Record {
             phase: Phase::Checking,
             wanted: true,
             check: None,
+            changed: None,
+            placed: BTreeSet::new(),
+            placed_amount: Amount::default(),
+            kept: Amount::default(),
             done: None,
             error: None,
             staging: None,
@@ -145,15 +222,34 @@ impl Record {
     /// The picks that are copied, with their numbers.
     pub fn chosen(&self) -> impl Iterator<Item = (usize, &Pick)> {
         let all = self.picks.iter().enumerate();
-        all.filter(|(_, pick)| !self.taken.contains(&pick.path))
+        all.filter(|(_, pick)| {
+            !self.taken.contains(&pick.path) && !self.placed.contains(&pick.path)
+        })
     }
 
-    /// What the walk through `pick` passes by. A part inside a taken name is not met there.
-    pub fn passed_by(&self, pick: &Pick) -> Vec<SourcePath> {
-        let hidden = |part: &SourcePath| self.taken.iter().any(|name| part.is_below(name));
-        let skips = pick.skip.iter().filter(|part| !hidden(part));
-        let taken = self.taken.iter().filter(|name| name.is_below(&pick.path));
-        skips.chain(taken).cloned().collect()
+    /// Whether the files have no names in the shared folder yet, and none gets one now.
+    pub fn can_cancel(&self) -> bool {
+        !matches!(self.phase, Phase::Placing | Phase::Ending(Outcome::Done))
+    }
+
+    pub fn is_whole(&self) -> bool {
+        self.picks.iter().any(|pick| pick.path.is_whole())
+    }
+
+    /// The names inside `pick` that do not come for a reason of this server, and the parts that
+    /// the person left out. A part inside such a name is not met.
+    pub fn passed_by<'a>(&self, pick: &'a Pick) -> (Vec<SourcePath>, Vec<&'a SourcePath>) {
+        let here = self.taken.iter().chain(&self.placed);
+        let passed: Vec<_> = here
+            .filter(|name| name.is_below(&pick.path))
+            .cloned()
+            .collect();
+        let hidden = |part: &SourcePath| {
+            let inside = |name: &SourcePath| part == name || part.is_below(name);
+            passed.iter().any(inside)
+        };
+        let parts = pick.skip.iter().filter(|part| !hidden(part)).collect();
+        (passed, parts)
     }
 
     pub fn save(&self, setting: &Setting<'_>) -> Result<()> {

@@ -23,8 +23,10 @@ pub enum Error {
     NotFound(&'static str),
     #[error("The shared folder has something with this name already.")]
     NameTaken,
-    #[error("The shared folder has too little space.")]
+    #[error("The drive of this server has too little space.")]
     NoSpace,
+    #[error("A part to leave out is not at the source any more.")]
+    PartGone,
     #[error("Files changed at the source during the copy.")]
     SourceChanged,
     #[error("The source went away or cannot be read.")]
@@ -64,7 +66,7 @@ impl Error {
             Self::NoAnswer => "no_answer",
             Self::SignInRefused => "sign_in_refused",
             Self::OldProtocol => "old_protocol",
-            Self::NotFound(_) | Self::FolderGone => "not_found",
+            Self::NotFound(_) | Self::PartGone | Self::FolderGone => "not_found",
             Self::NameTaken => "name_taken",
             Self::NoSpace => "no_space",
             Self::SourceChanged => "source_changed",
@@ -130,8 +132,12 @@ impl Error {
 
     /// An error of the records of this program.
     pub(crate) fn at_records(error: impl Into<io::Error>) -> Self {
-        let kind = error.into().kind();
-        eprintln!("anima-os-bring-over: the records: {kind}");
+        let error = error.into();
+        let errno = error.raw_os_error().map(Errno::from_raw_os_error);
+        if matches!(errno, Some(Errno::NOSPC | Errno::DQUOT)) {
+            return Self::NoSpace;
+        }
+        eprintln!("anima-os-bring-over: the records: {}", error.kind());
         Self::Records
     }
 }

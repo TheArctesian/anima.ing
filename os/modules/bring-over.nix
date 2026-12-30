@@ -34,6 +34,8 @@ let
       DeviceAllow = [ "block-* r" "/dev/loop-control rw" "block-loop rw" ];
       # The answer names folders of people. The records hold what a person must know.
       StandardOutput = "null";
+      # Only codes, kinds of errors and the numbers of jobs: no path, name, address or password.
+      StandardError = "journal";
       Nice = 15;
       IOSchedulingClass = "idle";
       CPUWeight = 20;

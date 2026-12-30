@@ -110,10 +110,11 @@ fn a_name_that_is_taken_during_the_copy_is_not_replaced() {
     world.change("approve", job).unwrap();
     world.write("shared/note", "mine");
     world.run(job);
-    assert_eq!(
-        (&*world.state(job), &*world.error(job)),
-        ("failed", "name_taken")
-    );
+    assert_eq!(world.state(job), "ready");
+    assert!(left(&world.job(job)).contains(&("note", "name_taken")));
+    world.change("approve", job).unwrap();
+    world.run(job);
+    assert_eq!(world.state(job), "done", "{}", world.job(job));
     assert_eq!(world.read("shared/note"), "mine");
     assert_eq!(world.shared(), ["Films", "Music", "letter.txt", "note"]);
 }

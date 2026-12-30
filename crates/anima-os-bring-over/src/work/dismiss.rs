@@ -53,13 +53,9 @@ pub(super) fn erase(setting: &Setting<'_>, id: Uuid) -> Result<()> {
             staging.remove()?;
         }
     }
-    for left in [
-        setting.finished(id),
-        setting.pause(id),
-        setting.progress(id),
-        setting.record(id),
-    ] {
+    for left in setting.leftovers(id) {
         private::remove(&left)?;
     }
-    Ok(())
+    private::remove(&setting.cancel(id))?;
+    private::remove(&setting.record(id))
 }

@@ -20,6 +20,8 @@ const NAMES: usize = 100_000;
 pub struct Page {
     pub entries: Vec<Entry>,
     pub next: Option<String>,
+    /// The folders whose name is not a text that can be shown or used.
+    pub unreadable: usize,
 }
 
 #[derive(Debug, PartialEq, Eq, Serialize)]
@@ -57,7 +59,7 @@ pub fn browse(host: &dyn Host, request: &Browse) -> Result<Page> {
             name: user.as_deref(),
             password,
         };
-        return Ok(page(host.shares(login)?, after));
+        return Ok(page((host.shares(login)?, 0), after));
     }
     let mut supply = Supply::new(host, &from, password);
     let open = if request.path.is_empty() {
@@ -68,14 +70,15 @@ pub fn browse(host: &dyn Host, request: &Browse) -> Result<Page> {
     Ok(page(folders(open)?, after))
 }
 
-fn folders(open: OwnedFd) -> Result<Vec<String>> {
+/// The names that can be shown, sorted, and the number of the others.
+fn folders(open: OwnedFd) -> Result<(Vec<String>, usize)> {
     let mut entries = Dir::new(open).map_err(Error::at_source)?;
-    let mut names = Vec::new();
+    let (mut names, mut unreadable) = (Vec::new(), 0);
     while let Some(entry) = entries.next() {
         let entry = entry.map_err(Error::at_source)?;
-        let Ok(name) = entry.file_name().to_str() else {
+        if [c".", c".."].contains(&entry.file_name()) {
             continue;
-        };
+        }
         let kind = match entry.file_type() {
             // Some formats do not say it in the list.
             FileType::Unknown => {
@@ -87,18 +90,22 @@ fn folders(open: OwnedFd) -> Result<Vec<String>> {
             }
             kind => kind,
         };
-        if kind == FileType::Directory && works(name) {
-            names.push(name.to_owned());
+        if kind != FileType::Directory {
+            continue;
         }
-        if names.len() > NAMES {
+        match entry.file_name().to_str() {
+            Ok(name) if works(name) => names.push(name.to_owned()),
+            _ => unreadable += 1,
+        }
+        if names.len() + unreadable > NAMES {
             return Err(Error::TooMany("This folder has too many folders to show."));
         }
     }
     names.sort();
-    Ok(names)
+    Ok((names, unreadable))
 }
 
-fn page(sorted: Vec<String>, after: Option<&str>) -> Page {
+fn page((sorted, unreadable): (Vec<String>, usize), after: Option<&str>) -> Page {
     let mut rest = sorted
         .into_iter()
         .skip_while(|name| after.is_some_and(|after| name.as_str() <= after))
@@ -106,6 +113,7 @@ fn page(sorted: Vec<String>, after: Option<&str>) -> Page {
     let names: Vec<_> = rest.by_ref().take(PAGE).collect();
     Page {
         next: rest.peek().and(names.last().cloned()),
+        unreadable,
         entries: names
             .into_iter()
             .map(|name| Entry {
@@ -126,7 +134,7 @@ mod tests {
         let all: Vec<_> = (0..1200).map(|number| format!("{number:04}")).collect();
         let (mut seen, mut after) = (Vec::new(), None);
         loop {
-            let found = page(all.clone(), after.as_deref());
+            let found = page((all.clone(), 0), after.as_deref());
             seen.extend(found.entries.into_iter().map(|entry| entry.name));
             after = found.next;
             if after.is_none() {
@@ -134,6 +142,6 @@ mod tests {
             }
         }
         assert_eq!(seen, all);
-        assert_eq!(page(all[..500].to_vec(), None).next, None);
+        assert_eq!(page((all[..500].to_vec(), 0), None).next, None);
     }
 }

@@ -35,8 +35,9 @@ const OPTIONS: [(&str, &str); 5] = [
     ("sec", "ntlmssp"),
 ];
 /// `soft`: an error, and no endless wait, when the server is gone. `noperm`: the server decides who
-/// may read. `nodfs`: a server cannot send us on to another one.
-const FLAGS: [&str; 4] = ["ro", "soft", "noperm", "nodfs"];
+/// may read. `nodfs`: a server cannot send us on to another one. `nolease`: with a lease the kernel
+/// answers from its memory, and does not see a change that a program at the server itself makes.
+const FLAGS: [&str; 5] = ["ro", "soft", "noperm", "nodfs", "nolease"];
 
 /// # Errors
 /// The server is away or too old, refuses the sign-in, or has no such share.
@@ -114,7 +115,9 @@ mod tests {
             assert!(CLOSED.contains(flag));
         }
         assert!(OPTIONS.contains(&("vers", "3")));
-        assert!(FLAGS.contains(&"ro") && FLAGS.contains(&"nodfs"));
+        for flag in ["ro", "nodfs", "nolease"] {
+            assert!(FLAGS.contains(&flag), "{flag}");
+        }
         assert_eq!(refusal(Errno::ACCESS), Error::SignInRefused);
         assert_eq!(refusal(Errno::NOENT).code(), "not_found");
         assert_eq!(refusal(Errno::HOSTDOWN), Error::NoAnswer);

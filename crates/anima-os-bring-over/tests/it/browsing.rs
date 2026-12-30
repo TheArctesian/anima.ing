@@ -31,7 +31,7 @@ fn a_look_shows_folders_and_saves_nothing() {
         world.ask("browse", &first).unwrap(),
         json!({ "entries": [
             { "name": "2019", "kind": "folder", "bytes": null },
-            { "name": "2020", "kind": "folder", "bytes": null } ], "next": null })
+            { "name": "2020", "kind": "folder", "bytes": null } ], "next": null, "unreadable": 0 })
     );
     assert_eq!(world.holds(PASSWORD), NO_FILES);
     assert_eq!(fs::read_dir(world.path("state")).unwrap().count(), 0);

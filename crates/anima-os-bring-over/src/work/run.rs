@@ -9,7 +9,7 @@ use uuid::Uuid;
 use super::{Outcome, Phase, Problem, Record, Setting, journal_error, name, now};
 use crate::{
     Error, Result, Wish,
-    engine::{Amount, staging::Staging},
+    engine::{Amount, again::Trouble, staging::Staging},
     private,
 };
 
@@ -21,18 +21,34 @@ const LONGEST_WAIT: Duration = Duration::from_secs(60);
 /// # Errors
 /// The records cannot be read or written. The unit then starts again.
 pub fn run(setting: &Setting<'_>, id: Uuid) -> Result<()> {
-    let journal = setting.journal()?;
-    // What the last run left as "running" is interrupted, and only then can it start.
-    journal.recover(now()).map_err(journal_error)?;
-    let record = Record::load(setting, id)?;
-    let worker = match journal.start(id, now()) {
-        // It ended, or another run has it.
-        Err(JournalError::NotAllowed(_) | JournalError::Busy) => return Ok(()),
-        other => other.map_err(journal_error)?,
+    let Some(_only) = setting.try_lock(&format!("{id}.run"))? else {
+        return Ok(());
     };
+    let mut record = Record::load(setting, id)?;
+    // A full drive cannot hold the next step of the journal before there is room.
+    let ends = matches!(record.phase, Phase::Ending(outcome) if outcome != Outcome::Done);
+    if ends || setting.cancel(id).exists() && record.can_cancel() {
+        make_room(setting, &mut record)?;
+    }
+    let worker = match begin(setting, id) {
+        Err(Error::NoSpace) if record.staging.is_some() && record.can_cancel() => {
+            record.error = Some(Problem::from(Error::NoSpace));
+            clear_staging(setting, &mut record);
+            record.phase = Phase::Ending(Outcome::Failed);
+            record.save(setting)?;
+            begin(setting, id)?
+        }
+        other => other?,
+    };
+    let Some(worker) = worker else {
+        return Ok(());
+    };
+    // Without the list, the bad files are read again.
+    let bad = private::read(&setting.trouble(id)).ok().flatten();
     let run = Run {
         setting,
         record,
+        trouble: Trouble::new(bad.unwrap_or_default()),
         pulse: Pulse {
             setting,
             worker,
@@ -45,9 +61,21 @@ pub fn run(setting: &Setting<'_>, id: Uuid) -> Result<()> {
     run.go()
 }
 
+/// `None`: the job ended, or another run has it.
+fn begin(setting: &Setting<'_>, id: Uuid) -> Result<Option<Worker>> {
+    let journal = setting.journal()?;
+    // What the last run left as "running" is interrupted, and only then can it start.
+    journal.recover(now()).map_err(journal_error)?;
+    match journal.start(id, now()) {
+        Err(JournalError::NotAllowed(_) | JournalError::Busy) => Ok(None),
+        other => other.map(Some).map_err(journal_error),
+    }
+}
+
 struct Run<'a> {
     setting: &'a Setting<'a>,
     record: Record,
+    trouble: Trouble,
     pulse: Pulse<'a>,
 }
 
@@ -55,7 +83,10 @@ impl Run<'_> {
     fn go(mut self) -> Result<()> {
         let outcome = match self.steps() {
             Ok(Some(outcome)) => outcome,
-            Ok(None) => return self.rest("ready"),
+            Ok(None) => {
+                private::remove(&self.setting.pause(self.record.id))?;
+                return self.rest("ready");
+            }
             Err(Error::Stopped(Wish::Pause)) => {
                 self.record.wanted = false;
                 self.record.save(self.setting)?;
@@ -65,16 +96,31 @@ impl Run<'_> {
             Err(Error::Stopped(Wish::Cancel)) => Outcome::Cancelled,
             Err(error) => {
                 self.record.error = Some(Problem::from(error));
-                let checking = self.record.phase == Phase::Checking;
-                if !(error.ends_a_copy() || checking && error.tries() == 0) {
-                    eprintln!("anima-os-bring-over: interrupted: {}", error.code());
+                if !self.is_the_end(error) {
+                    eprintln!(
+                        "anima-os-bring-over: {} is interrupted: {}",
+                        self.record.id,
+                        error.code()
+                    );
                     // Without an end from its worker, the journal calls the job interrupted.
-                    return self.record.save(self.setting);
+                    return self.save();
                 }
                 Outcome::Failed
             }
         };
         self.end(outcome)
+    }
+
+    /// Whether trying again later is of no use. What has cost a long copy is not thrown away for
+    /// trouble that a person can end.
+    fn is_the_end(&self, error: Error) -> bool {
+        match self.record.phase {
+            Phase::Placing => error == Error::FolderGone,
+            Phase::Checking if self.record.changed.is_none() => {
+                error.ends_a_copy() || error.tries() == 0
+            }
+            _ => error.ends_a_copy(),
+        }
     }
 
     fn rest(self, step: &str) -> Result<()> {
@@ -88,16 +134,33 @@ impl Run<'_> {
     fn end(mut self, outcome: Outcome) -> Result<()> {
         let id = self.record.id;
         self.record.phase = Phase::Ending(outcome);
-        if outcome != Outcome::Done {
-            self.record.done = None;
+        if outcome == Outcome::Done {
+            self.record.save(self.setting)?;
+        } else {
+            let placed = self.record.placed_amount;
+            self.record.done = (!self.record.placed.is_empty()).then_some(placed);
+            // The room first: this copy can have filled the drive that holds the records.
+            if outcome == Outcome::Cancelled {
+                make_room(self.setting, &mut self.record)?;
+            } else {
+                clear_staging(self.setting, &mut self.record);
+            }
+            self.record.save(self.setting)?;
         }
-        self.record.save(self.setting)?;
         private::remove(&self.setting.secret(id))?;
         clear(self.setting, &mut self.record)?;
         self.record.wanted = false;
         self.record.ended_at.get_or_insert_with(now);
         self.record.save(self.setting)?;
-        let worker = self.pulse.worker;
+        let mut worker = self.pulse.worker;
+        if outcome == Outcome::Cancelled && self.setting.cancel(id).exists() {
+            // The journal could not hold the wish before there was room.
+            worker
+                .step(name("cancel")?, true, now())
+                .map_err(journal_error)?;
+            let journal = self.setting.journal()?;
+            journal.request_cancel(id, now()).map_err(journal_error)?;
+        }
         let ended = match outcome {
             Outcome::Done => worker.succeed(now()),
             Outcome::Cancelled => worker.cancelled(now()),
@@ -111,20 +174,26 @@ impl Run<'_> {
         };
         ended
             .map(drop)
-            .map_err(|unfinished| journal_error(unfinished.error))
+            .map_err(|unfinished| journal_error(unfinished.error))?;
+        private::remove(&self.setting.cancel(id))
     }
 
     fn save(&self) -> Result<()> {
+        let bad = self.trouble.bad();
+        if !bad.is_empty() {
+            private::write(&self.setting.trouble(self.record.id), &bad)?;
+        }
         self.record.save(self.setting)
     }
 
     /// Try a step again while its trouble can pass by itself. Each file that got safe in between
     /// gives it all its tries back.
-    fn patiently(&mut self, step: fn(&mut Self) -> Result<()>) -> Result<()> {
+    fn patiently<T>(&mut self, step: fn(&mut Self) -> Result<T>) -> Result<T> {
         let (mut tries, mut best) = (0, 0);
         loop {
-            let Err(error) = step(self) else {
-                return Ok(());
+            let error = match step(self) {
+                Ok(done) => return Ok(done),
+                Err(error) => error,
             };
             if self.pulse.most_files > best {
                 (tries, best) = (0, self.pulse.most_files);
@@ -143,19 +212,34 @@ impl Run<'_> {
     }
 }
 
-/// Remove what a job that ended has left. A private folder that does not go now stays in the
-/// record, for the next start of the server.
-pub(super) fn clear(setting: &Setting<'_>, record: &mut Record) -> Result<()> {
+/// What a cancelled job does not need any more. This writes nothing.
+fn make_room(setting: &Setting<'_>, record: &mut Record) -> Result<()> {
+    private::remove(&setting.secret(record.id))?;
+    clear_staging(setting, record);
+    Ok(())
+}
+
+/// A private folder that does not go now stays in the record, for the next start of the server.
+fn clear_staging(setting: &Setting<'_>, record: &mut Record) {
     if record.staging.is_some() {
         match remove_staging(setting, record) {
             Ok(()) => record.staging = None,
-            Err(error) => eprintln!("anima-os-bring-over: a part of a copy stays: {error}"),
+            Err(error) => eprintln!(
+                "anima-os-bring-over: a part of {} stays: {}",
+                record.id,
+                error.code()
+            ),
         }
     }
-    for left in [setting.finished(record.id), setting.pause(record.id)] {
+}
+
+/// Remove what a job that ended has left.
+pub(super) fn clear(setting: &Setting<'_>, record: &mut Record) -> Result<()> {
+    clear_staging(setting, record);
+    for left in setting.leftovers(record.id) {
         private::remove(&left)?;
     }
-    private::remove(&setting.progress(record.id))
+    Ok(())
 }
 
 fn remove_staging(setting: &Setting<'_>, record: &Record) -> Result<()> {
@@ -202,10 +286,11 @@ impl Pulse<'_> {
 
     fn require_no_wish(&self) -> Result<()> {
         // A record that cannot be read now is read again at the next beat.
-        if self.worker.cancel_requested().unwrap_or(false) {
+        let id = self.worker.record().id;
+        if self.worker.cancel_requested().unwrap_or(false) || self.setting.cancel(id).exists() {
             return Err(Error::Stopped(Wish::Cancel));
         }
-        if self.setting.pause(self.worker.record().id).exists() {
+        if self.setting.pause(id).exists() {
             return Err(Error::Stopped(Wish::Pause));
         }
         Ok(())

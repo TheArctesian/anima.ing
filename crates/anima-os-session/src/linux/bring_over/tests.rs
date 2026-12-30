@@ -253,6 +253,7 @@ async fn each_code_of_a_check_has_our_words() {
         "system",
         "unreadable",
         "changing",
+        "not_found",
     ];
     let left: Vec<_> = codes
         .iter()

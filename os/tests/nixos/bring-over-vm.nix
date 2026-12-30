@@ -1,6 +1,7 @@
 # Folders from a USB drive and from an old server on the network: a part that is left out, a wrong
-# password, a server that is too old, a cut network, a power loss, a changed byte, a full folder, a
-# link that points out, a cancel, and a password that is in no file after the end.
+# password, a server that is too old, a cut network, a power loss, a file that changes, a source that
+# is not what it was, a drive with a bad block, drives that were pulled out, a full folder, a link that
+# points out, a cancel, and a password that is in no file after the end.
 { pkgs, workspaceRoot }:
 let
   # The version of SMB is the only difference between the two old servers.
@@ -36,14 +37,17 @@ in pkgs.testers.runNixOSTest {
       imports = [ ../../modules/folders.nix ../../modules/bring-over.nix ];
       virtualisation = {
         memorySize = 2048;
-        emptyDiskImages = [ 20480 ];
+        emptyDiskImages = [ 20480 512 ];
         qemu.options = [
           "-blockdev driver=raw,node-name=stick,file.driver=file,file.filename=../stick.img"
           "-device qemu-xhci,id=xhci"
           "-device usb-storage,bus=xhci.0,drive=stick,id=stick"
         ];
       };
-      environment.systemPackages = [ pkgs.acl pkgs.btrfs-progs pkgs.e2fsprogs pkgs.util-linux ];
+      environment.systemPackages = [
+        pkgs.acl pkgs.btrfs-progs pkgs.e2fsprogs pkgs.iproute2 pkgs.lvm2 pkgs.ntfs3g pkgs.procps
+        pkgs.util-linux pkgs.xfsprogs
+      ];
       # The test makes the drive of the system first.
       systemd.services.anima-folders-broker.wantedBy = lib.mkForce [ ];
       systemd.services.anima-bring-over-recover.wantedBy = lib.mkForce [ ];
@@ -102,6 +106,13 @@ in pkgs.testers.runNixOSTest {
         ask("approve", job=name)
         return name
 
+    def sums(machine, folder):
+        # The order of the names depends on the language of the machine.
+        return sorted(machine.succeed(f"cd {folder} && sha256sum *").splitlines())
+
+    # A mount without a place is in no list, but its connection is.
+    CONNECTED = "ss -Htn state established '( dport = :445 )' | grep ."
+
     def in_the_middle(name):
         def some(_):
             done = job(name)["done"]
@@ -113,9 +124,9 @@ in pkgs.testers.runNixOSTest {
         # Without the password file and with no part of a copy that a person did not get.
         server.fail(f"grep -rqF -- {PASSWORD} /persist /run /tmp /var/log")
         server.fail(f"journalctl --no-pager | grep -F -- {PASSWORD}")
-        server.succeed(f"test -z \"$(find {path_of(target)} -maxdepth 1 -name '.anima-bring-*')\"")
+        assert ".anima-bring-" not in server.succeed(f"ls -A {path_of(target)}")
         server.wait_until_fails("losetup --list --noheadings | grep .", timeout=30)
-        server.fail("grep -q cifs /proc/self/mountinfo")
+        server.wait_until_fails(CONNECTED, timeout=60)
 
     def boot(first=False):
         server.start()
@@ -141,9 +152,10 @@ in pkgs.testers.runNixOSTest {
         "echo raw > /srv/media/Photos/Raw/big.raw",
         "ln -s /etc /srv/media/Photos/out",
         "for n in $(seq 20); do head -c 40M /dev/urandom > /srv/media/Films/$n; done",
+        "mkdir /srv/media/Log && head -c 200M /dev/urandom > /srv/media/Log/live && echo rest > /srv/media/Log/rest",
         "chown -R ann:users /srv/media",
     )
-    films = attic.succeed("cd /srv/media/Films && sha256sum * | sort")
+    films = sums(attic, "/srv/media/Films")
 
     boot(first=True)
     stick = server.succeed("lsblk --noheadings --paths --output NAME,TRAN | awk '$2 == \"usb\" {print $1}'").strip()
@@ -172,7 +184,7 @@ in pkgs.testers.runNixOSTest {
     with subtest("a drive with a part left out"):
         name = start(blue, {"Music": ["Music/Secret"]}, family)
         check = wait(name, "ready")["check"]
-        assert check["files"] == 1 and check["fits"], check
+        assert check["files"] == 1 and check["fits"] and check["warnings"] == [], check
         assert sorted(left["code"] for left in check["left"]) == ["link", "special"], check
         server.succeed(f"test -z \"$(ls -A {path})\"")
         ask("approve", job=name)
@@ -192,9 +204,10 @@ in pkgs.testers.runNixOSTest {
         assert {"path": "lost+found", "code": "system"} in now["check"]["left"], now
         ask("approve", job=name)
         wait(name, "done")
-        assert server.succeed(f"ls -A {path_of(whole)}").split() == ["Music", "letter.txt"]
+        assert set(server.succeed(f"ls -A {path_of(whole)}").split()) == {"Music", "letter.txt"}
         server.succeed(f"test $(stat -c %a:%u:%g {path_of(whole)}/letter.txt) = 660:60600:60600")
         nothing_left(whole)
+        assert server.succeed(f"sha256sum < {stick}") == before, "the drive was changed"
 
     with subtest("a name is never replaced"):
         name = start(blue, {"Music": []}, family)
@@ -212,8 +225,14 @@ in pkgs.testers.runNixOSTest {
         assert {"Films", "Photos"} <= set(listed), listed
 
     with subtest("an old server with a part left out"):
-        name = approved(login(), {"media/Photos": ["media/Photos/Raw"]}, family)
-        server.succeed(f"test $(stat -c %a /persist/anima-bring-over/{name}.secret) = 600")
+        name = start(login(), {"media/Photos": ["media/Photos/Raw"]}, family)
+        # The job waits here, so its password is still in the one file that may have it.
+        wait(name, "ready")
+        secret = f"/persist/anima-bring-over/{name}.secret"
+        assert server.succeed(f"stat -c %a:%u {secret}").strip() == "600:0"
+        _, found = server.execute(f"grep -rlF -- {PASSWORD} /persist /run 2>/dev/null")
+        assert found.split() == [secret], found
+        ask("approve", job=name)
         wait(name, "done")
         server.succeed(f"grep rome {path}/Photos/2019/rome.jpg")
         server.fail(f"test -e {path}/Photos/Raw")
@@ -223,11 +242,16 @@ in pkgs.testers.runNixOSTest {
     with subtest("the network is cut for a short time"):
         name = approved(login(), {"media/Films": []}, family)
         in_the_middle(name)
+        # What `nothing_left` looks for is there now.
+        server.succeed(CONNECTED)
+        server.succeed("pgrep -f 'anima-os-bring-over run'")
+        # The kernel keeps 15 letters of the name of a program.
+        server.fail("ss -Hltnup | grep anima-os-bring")
         attic.block()
         server.sleep(45)
         attic.unblock()
         wait(name, "done", 600)
-        assert server.succeed(f"cd {path}/Films && sha256sum * | sort") == films
+        assert sums(server, f"{path}/Films") == films
         nothing_left(family)
         server.succeed(f"rm -r {path}/Films")
 
@@ -237,19 +261,100 @@ in pkgs.testers.runNixOSTest {
         server.crash()
         boot()
         wait(name, "done", 600)
-        assert server.succeed(f"cd {path}/Films && sha256sum * | sort") == films
+        assert sums(server, f"{path}/Films") == films
         nothing_left(family)
         server.succeed(f"rm -r {path}/Films")
 
-    with subtest("a file that changes is read again, and never half"):
-        name = approved(login(), {"media/Films": []}, family)
-        in_the_middle(name)
-        attic.succeed("printf X | dd of=/srv/media/Films/9 bs=1 seek=1000 conv=notrunc")
+    with subtest("a file that never rests is left behind, and the person decides"):
+        name = start(login(), {"media/Log": []}, family)
+        assert wait(name, "ready")["check"]["files"] == 2
+        # A program of the old server itself writes, so no other client is told.
+        attic.succeed(
+            "systemd-run --unit=writer --setenv=PATH=$PATH $(command -v bash) -c "
+            "'while :; do printf X | dd of=/srv/media/Log/live bs=1 seek=1000 conv=notrunc; sleep 0.05; done'"
+        )
+        ask("approve", job=name)
+        now = wait(name, "ready", 600)
+        assert now["check"]["left"] == [{"path": "media/Log/live", "code": "changing"}], now
+        assert now["changed"]["files"] == 2 and now["check"]["files"] == 1, now
+        server.fail(f"test -e {path}/Log")
+        attic.succeed("systemctl stop writer.service")
+        # It can be read now, which is again not what the person agreed to.
+        ask("approve", job=name)
+        assert wait(name, "ready", 600)["check"]["files"] == 2
+        ask("approve", job=name)
         wait(name, "done", 600)
-        ours = server.succeed(f"cd {path}/Films && sha256sum * | sort")
-        # The file was copied whole before the change or whole after it.
-        assert ours in (films, attic.succeed("cd /srv/media/Films && sha256sum * | sort"))
-        server.succeed(f"rm -r {path}/Films")
+        assert sums(server, f"{path}/Log") == sums(attic, "/srv/media/Log")
+        nothing_left(family)
+        server.succeed(f"rm -r {path}/Log")
+
+    with subtest("a folder that is empty after the check is not done"):
+        name = start(login(), {"media/Log": []}, family)
+        wait(name, "ready")
+        attic.succeed("mv /srv/media/Log /srv/Log && mkdir /srv/media/Log")
+        ask("approve", job=name)
+        now = wait(name, "ready")
+        assert now["check"]["files"] == 0 and now["changed"]["files"] == 2, now
+        server.fail(f"test -e {path}/Log")
+        ask("cancel", job=name)
+        wait(name, "cancelled")
+        nothing_left(family)
+
+    def source(label):
+        drives = ask("sources")["drives"]
+        return {"kind": "drive", "id": next(drive["id"] for drive in drives if drive["name"] == label)}
+
+    with subtest("a drive with a bad block"):
+        server.succeed("mkfs.ext4 -q -b 4096 -L Worn /dev/vdc && mount /dev/vdc /mnt && mkdir /mnt/Old")
+        server.succeed("for n in a bad c; do head -c 3M /dev/urandom > /mnt/Old/$n; done")
+        good = sums(server, "/mnt/Old")
+        server.succeed("umount /mnt")
+        # The middle of the file, in sectors of 512 bytes.
+        block = int(server.succeed("debugfs -R 'bmap /Old/bad 384' /dev/vdc 2>/dev/null").strip())
+        size = int(server.succeed("blockdev --getsz /dev/vdc").strip())
+        first, after = block * 8, block * 8 + 8
+        table = f"0 {first} linear /dev/vdc 0\\n{first} 8 error\\n{after} {size - after} linear /dev/vdc {after}\\n"
+        server.succeed(f"printf '{table}' | dmsetup create worn && udevadm settle")
+        server.fail("dd if=/dev/mapper/worn of=/dev/null bs=4096 iflag=direct")
+        name = start(source("Worn"), {"Old": []}, family)
+        assert wait(name, "ready")["check"]["files"] == 3
+        ask("approve", job=name)
+        now = wait(name, "ready", 300)
+        assert now["check"]["left"] == [{"path": "Old/bad", "code": "unreadable"}], now
+        assert now["changed"]["files"] == 3 and now["check"]["files"] == 2, now
+        server.fail(f"test -e {path}/Old")
+        ask("approve", job=name)
+        wait(name, "done")
+        assert sums(server, f"{path}/Old") == [line for line in good if not line.endswith(" bad")]
+        nothing_left(family)
+        server.succeed("dmsetup remove --retry worn && udevadm settle")
+
+    formats = {
+        "ext4": ("mkfs.ext4 -q -F -L", "ext4", ""),
+        "xfs": ("mkfs.xfs -q -f -L", "xfs", ""),
+        # The newest file is then only in the log.
+        "btrfs": ("mkfs.btrfs -q -f -L", "btrfs", "-o commit=300"),
+        "ntfs": ("mkfs.ntfs -q -F -f -L", "ntfs3", ""),
+    }
+    for kind, (make, reader, options) in formats.items():
+        with subtest(f"a drive with {kind} that was pulled out"):
+            label = f"Pulled-{kind}"
+            server.succeed(f"{make} {label} /dev/vdc && mount -t {reader} {options} /dev/vdc /mnt")
+            server.succeed(f"mkdir /mnt/{kind} && echo first > /mnt/{kind}/first && sync")
+            server.succeed(f"echo newest | dd of=/mnt/{kind}/newest conv=fsync")
+            # What the drive holds at this moment is what a person would connect.
+            server.succeed("dd if=/dev/vdc of=/persist/pulled bs=1M iflag=direct && umount /mnt")
+            server.succeed("dd if=/persist/pulled of=/dev/vdc bs=1M oflag=direct && rm /persist/pulled")
+            server.succeed("udevadm trigger --settle /dev/vdc")
+            image = server.succeed("sha256sum < /dev/vdc")
+            name = start(source(label), {kind: []}, family)
+            now = wait(name, "ready")
+            assert now["check"]["warnings"] == [{"code": "not_closed_well"}], now
+            ask("approve", job=name)
+            wait(name, "done")
+            server.succeed(f"grep first {path}/{kind}/first")
+            nothing_left(family)
+            assert server.succeed("sha256sum < /dev/vdc") == image, "the drive was changed"
 
     with subtest("pause, go on and cancel"):
         name = approved(login(), {"media/Films": []}, family)
@@ -280,8 +385,13 @@ in pkgs.testers.runNixOSTest {
         server.succeed(f"test $(ls -A {path_of(filled)}) = other")
         nothing_left(filled)
 
-    with subtest("the units listen nowhere and the old server is as it was"):
-        server.fail("ss -Hltnup | grep bring-over")
+    with subtest("the journal names no file, and the old server is as it was"):
+        unit = "systemctl show --property=StandardError --value anima-bring-over-recover.service"
+        assert server.succeed(unit).strip() == "journal"
+        # The unit of a job has its own lines there, so the search looks at the right place.
+        server.succeed(f"journalctl --no-pager --unit=anima-bring-over@{name}.service | grep 'Copy of folders'")
+        server.fail("journalctl --no-pager --unit='anima-bring-over*' | grep -E 'media|Films|Photos|Music|Blue|attic'")
         attic.succeed("test $(ls /srv/media/Films | wc -l) = 20 && grep raw /srv/media/Photos/Raw/big.raw")
+        assert sums(attic, "/srv/media/Films") == films
   '';
 }

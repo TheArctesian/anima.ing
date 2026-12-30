@@ -3,7 +3,6 @@ use std::{
     cell::{Cell, RefCell},
     fs, io,
     net::SocketAddr,
-    os::fd::OwnedFd,
     path::{Path, PathBuf},
     time::Duration,
 };
@@ -11,8 +10,8 @@ use std::{
 use anima_os_bring_over::{
     Error, Result, command,
     drives::Drive,
-    engine::Access,
-    host::{Host, Shelf},
+    engine::{Access, again::Reading},
+    host::{Attached, Host, Shelf},
     request::Password,
     server::Login,
     work::{Origin, Setting, run::run},
@@ -34,6 +33,7 @@ type Hook = Box<dyn Fn(usize) -> Result<()>>;
 pub fn own_access() -> Access {
     Access {
         owner: rustix::process::geteuid().as_raw(),
+        group: rustix::process::getegid().as_raw(),
         folder_mode: 0o770,
         file_mode: 0o660,
     }
@@ -46,6 +46,7 @@ pub struct Fake {
     pub addresses: RefCell<Vec<&'static str>>,
     pub launched: RefCell<Vec<Uuid>>,
     pub launch_fails: Cell<bool>,
+    pub unclean: Cell<bool>,
     attached: Cell<usize>,
     /// Runs before the source opens for the time that it gets, from 1.
     pub on_attach: RefCell<Hook>,
@@ -63,6 +64,7 @@ impl Fake {
             addresses: RefCell::new(vec!["192.168.1.9:445"]),
             launched: RefCell::default(),
             launch_fails: Cell::new(false),
+            unclean: Cell::new(false),
             attached: Cell::new(0),
             on_attach: RefCell::new(Box::new(|_| Ok(()))),
             placed: Cell::new(0),
@@ -100,7 +102,7 @@ impl Host for Fake {
         Ok(vec!["films".into(), "photos".into()])
     }
 
-    fn attach(&self, from: &Origin, password: Option<&Password>, share: &str) -> Result<OwnedFd> {
+    fn attach(&self, from: &Origin, password: Option<&Password>, share: &str) -> Result<Attached> {
         (self.on_attach.borrow())(count(&self.attached))?;
         // `Password` shows nothing, so its words come from the record of the job in `secrets`.
         if matches!(from, Origin::Server { .. }) && password.is_none() {
@@ -108,7 +110,10 @@ impl Host for Fake {
         }
         let folder = fs::File::open(self.root.join("source").join(share));
         folder
-            .map(OwnedFd::from)
+            .map(|open| Attached {
+                top: open.into(),
+                unclean: self.unclean.get(),
+            })
             .map_err(|_| Error::NotFound("The server has no such share."))
     }
 
@@ -146,6 +151,7 @@ pub const FOLDER: Uuid = Uuid::from_u128(0x0199_a0b1_1111_7aaa_8bbb_0000_0000_00
 
 pub struct World {
     pub host: Fake,
+    pub reading: Reading,
     _root: Option<TempDir>,
 }
 
@@ -164,6 +170,7 @@ impl World {
         }
         Self {
             host: Fake::new(root.path()),
+            reading: Reading::SYSTEM,
             _root: Some(root),
         }
     }
@@ -172,6 +179,7 @@ impl World {
     pub fn again(root: &Path) -> Self {
         Self {
             host: Fake::new(root),
+            reading: Reading::SYSTEM,
             _root: None,
         }
     }
@@ -200,6 +208,7 @@ impl World {
                 volatile: self.path("run-jobs"),
             },
             access: own_access(),
+            reading: self.reading,
             wait: Duration::from_millis(1),
         }
     }

@@ -32,6 +32,14 @@ pub struct Shelf {
     pub removed: bool,
 }
 
+/// The top folder of a drive or a share, open for reading only.
+#[derive(Debug)]
+pub struct Attached {
+    pub top: OwnedFd,
+    /// The drive was not closed well, so its newest files can be missing.
+    pub unclean: bool,
+}
+
 pub trait Host {
     /// # Errors
     /// The drives cannot be listed.
@@ -46,7 +54,7 @@ pub trait Host {
     ///
     /// # Errors
     /// The source is away or refuses the sign-in.
-    fn attach(&self, from: &Origin, password: Option<&Password>, share: &str) -> Result<OwnedFd>;
+    fn attach(&self, from: &Origin, password: Option<&Password>, share: &str) -> Result<Attached>;
     /// # Errors
     /// `FolderGone`: there is no such folder.
     fn shelf(&self, folder: Uuid) -> Result<Shelf>;
@@ -92,7 +100,7 @@ impl Host for Linux {
         shares::list(login, "smbclient")
     }
 
-    fn attach(&self, from: &Origin, password: Option<&Password>, share: &str) -> Result<OwnedFd> {
+    fn attach(&self, from: &Origin, password: Option<&Password>, share: &str) -> Result<Attached> {
         match from {
             // The list is made again, because the server can use the drive itself by now.
             Origin::Drive { id, .. } => {
@@ -105,7 +113,10 @@ impl Host for Linux {
                     name: user.as_deref(),
                     password,
                 };
-                mount::open(login, share)
+                mount::open(login, share).map(|top| Attached {
+                    top,
+                    unclean: false,
+                })
             }
         }
     }
@@ -124,11 +135,19 @@ impl Host for Linux {
 
     fn launch(&self, job: Uuid) -> Result<()> {
         let unit = format!("anima-bring-over@{job}.service");
+        // After too many failures the system would refuse the start, and nobody would see it.
+        let _ = Command::new("systemctl")
+            .args(["reset-failed", &unit])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
         let started = Command::new("systemctl")
             // A run that ends in this moment would take the wish of a plain start with it.
             .args(["restart", "--no-block", &unit])
             .stdin(Stdio::null())
             .stdout(Stdio::null())
+            .stderr(Stdio::null())
             .status();
         if started.is_ok_and(|status| status.success()) {
             Ok(())

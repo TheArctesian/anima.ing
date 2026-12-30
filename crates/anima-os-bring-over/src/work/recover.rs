@@ -6,7 +6,9 @@ use super::{
 };
 use crate::{Error, Result, private};
 
-const KINDS: [&str; 5] = ["json", "secret", "finished", "pause", "pending"];
+const KINDS: [&str; 7] = [
+    "json", "secret", "finished", "pause", "placing", "trouble", "pending",
+];
 
 /// # Errors
 /// The records cannot be read or written.
@@ -45,7 +47,10 @@ pub fn recover(setting: &Setting<'_>) -> Result<()> {
             other => other.map_or(true, |row| row.active()),
         };
         if !shown && let Err(error) = erase(setting, *id) {
-            eprintln!("anima-os-bring-over: a part of a copy stays: {error}");
+            eprintln!(
+                "anima-os-bring-over: a part of {id} stays: {}",
+                error.code()
+            );
         }
     }
     remove_strays(setting, &damaged)

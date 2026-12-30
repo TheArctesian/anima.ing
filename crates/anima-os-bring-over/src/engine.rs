@@ -2,8 +2,11 @@
 //!
 //! Each step goes from an open directory to one name in it, never through a link, so that neither
 //! side can lead the copy to another place while it runs.
+pub mod again;
 pub mod copying;
 mod finished;
+pub mod names;
+pub mod skips;
 pub mod staging;
 pub mod survey;
 pub mod walk;
@@ -33,6 +36,7 @@ impl Amount {
 #[derive(Clone, Copy, Debug)]
 pub struct Access {
     pub owner: u32,
+    pub group: u32,
     pub folder_mode: u32,
     pub file_mode: u32,
 }
@@ -40,6 +44,7 @@ pub struct Access {
 impl Access {
     pub const SHARED: Self = Self {
         owner: crate::FILES_ID,
+        group: crate::FILES_ID,
         folder_mode: 0o2770,
         file_mode: 0o660,
     };
@@ -59,6 +64,12 @@ const INSIDE: ResolveFlags = ResolveFlags::BENEATH
 /// It is absent, is not a directory, or a part of the path is a link or a mount.
 pub fn folder(above: impl AsFd, path: impl rustix::path::Arg) -> rustix::io::Result<OwnedFd> {
     let flags = OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC;
+    openat2(above, path, flags, Mode::empty(), INSIDE)
+}
+
+/// Open a file or a folder below `above`, with the same rules.
+pub(crate) fn any(above: impl AsFd, path: &str) -> rustix::io::Result<OwnedFd> {
+    let flags = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC;
     openat2(above, path, flags, Mode::empty(), INSIDE)
 }
 

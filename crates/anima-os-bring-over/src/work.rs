@@ -21,10 +21,14 @@ use anima_os_jobs::{Folders, Journal, Name};
 use uuid::Uuid;
 
 pub use record::Origin;
-pub(crate) use record::{Check, Outcome, Phase, Problem, Record};
+pub(crate) use record::{Changed, Check, Outcome, Phase, Problem, Record};
 pub use status::status;
 
-use crate::{Error, Result, engine::Access, host::Host};
+use crate::{
+    Error, Result,
+    engine::{Access, again::Reading},
+    host::Host,
+};
 
 const OWNER: &str = "bring-over";
 const LOCK_LIMIT: Duration = Duration::from_secs(5);
@@ -38,6 +42,7 @@ pub struct Setting<'a> {
     pub volatile: PathBuf,
     pub jobs: Folders,
     pub access: Access,
+    pub reading: Reading,
     /// The first wait after a source went away. Later waits are longer.
     pub wait: Duration,
 }
@@ -54,6 +59,7 @@ impl<'a> Setting<'a> {
                 volatile: "/run/anima-jobs".into(),
             },
             access: Access::SHARED,
+            reading: Reading::SYSTEM,
             wait: Duration::from_secs(5),
         }
     }
@@ -84,6 +90,32 @@ impl<'a> Setting<'a> {
     /// The wish of a person to pause.
     fn pause(&self, job: Uuid) -> PathBuf {
         self.file(job, "pause")
+    }
+
+    /// What gets a name in the shared folder in the last step.
+    fn placing(&self, job: Uuid) -> PathBuf {
+        self.file(job, "placing")
+    }
+
+    /// The files at the source that cannot be read.
+    fn trouble(&self, job: Uuid) -> PathBuf {
+        self.file(job, "trouble")
+    }
+
+    /// The wish of a person to cancel, when a full drive cannot hold it.
+    fn cancel(&self, job: Uuid) -> PathBuf {
+        self.volatile.join(format!("{job}.cancel"))
+    }
+
+    /// The small files of a job that mean nothing after its end.
+    fn leftovers(&self, job: Uuid) -> [PathBuf; 5] {
+        [
+            self.finished(job),
+            self.pause(job),
+            self.placing(job),
+            self.trouble(job),
+            self.progress(job),
+        ]
     }
 
     fn progress(&self, job: Uuid) -> PathBuf {

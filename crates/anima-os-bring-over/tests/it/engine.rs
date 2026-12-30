@@ -15,10 +15,12 @@ use anima_os_bring_over::{
     Error, Result,
     engine::{
         Access, Amount, Finished,
+        again::{Again, Reading, Trouble},
         copying::Copying,
+        skips::{Missing, Skips},
         staging::Staging,
-        survey::{AllLeft, Survey},
-        walk::{Skips, walk},
+        survey::{Survey, Tally},
+        walk::{Left, walk},
     },
     path::SourcePath,
 };
@@ -68,37 +70,48 @@ impl Pass {
         Staging::open(open(&self.root.path().join("shared")), JOB, None).unwrap()
     }
 
-    pub fn copy(&self, pulse: &mut dyn FnMut(Amount) -> Result<()>) -> Result<Amount> {
+    pub fn copy(&self, pulse: &mut dyn FnMut(Amount) -> Result<()>) -> Result<Tally> {
         let staging = self.staging();
         let finished = Finished::open(&self.root.path().join("finished"))?;
         let mut beat = |done| pulse(done);
         let mut copying = Copying::new(&staging, self.access, finished, &mut beat);
-        copying.bring(0, open(&self.source("")), (&path("top"), &self.skip))?;
-        Ok(copying.done)
+        let top = path("top");
+        let parts: Vec<_> = self.skip.iter().collect();
+        let mut skips = Skips::new(&top, &parts, &[], Missing::Known(&[]));
+        let mut connect = |_: &str| Ok(None);
+        let mut trouble = Trouble::default();
+        let mut again = Again::new(&mut connect, &mut trouble, Reading::SYSTEM);
+        copying.bring(0, (open(&self.source("")), &top), (&mut skips, &mut again))?;
+        assert_eq!(copying.sweep(0, &top)?, copying.tally.found.files);
+        Ok(copying.tally)
     }
 
     fn check(&self) -> (Amount, Vec<(String, String)>) {
         let mut beat = |_: Amount| Ok(());
         let mut survey = Survey {
-            found: Amount::default(),
-            left: AllLeft::default(),
+            tally: Tally::default(),
             pulse: &mut beat,
         };
-        let mut skips = Skips::new(&self.skip);
+        let top = path("top");
+        let parts: Vec<_> = self.skip.iter().collect();
+        let mut skips = Skips::new(&top, &parts, &[], Missing::Tell);
+        let mut connect = |_: &str| Ok(None);
+        let mut trouble = Trouble::default();
+        let mut again = Again::new(&mut connect, &mut trouble, Reading::SYSTEM);
         walk(
             open(&self.source("")),
-            &path("top"),
-            &mut skips,
+            &top,
+            (&mut skips, &mut again),
             &mut survey,
         )
         .unwrap();
-        let left = survey.left.shown.into_iter();
+        let left = survey.tally.left.into_iter();
         let mut left: Vec<_> = left
             .map(|left| (left.path, serde_json::to_value(left.code).unwrap()))
             .map(|(path, code)| (path, code.as_str().unwrap().to_owned()))
             .collect();
         left.sort();
-        (survey.found, left)
+        (survey.tally.found, left)
     }
 }
 
@@ -125,7 +138,7 @@ fn a_folder_comes_whole_with_its_times_and_the_rights_of_the_shared_folder() {
 
     let done = pass.copy(&mut { QUIET }).unwrap();
 
-    assert_eq!((done.files, done.bytes), (2, 3 + (3 << 20)));
+    assert_eq!((done.found.files, done.found.bytes), (2, 3 + (3 << 20)));
     assert_eq!(
         fs::read(pass.staged("0/a/deep/film")).unwrap(),
         vec![7; 3 << 20]
@@ -148,17 +161,21 @@ fn a_folder_comes_whole_with_its_times_and_the_rights_of_the_shared_folder() {
 #[ignore = "needs root, and a system that lets it set the set-group-ID bit"]
 fn root_gives_the_files_to_the_account_of_the_shared_folders() {
     let mut pass = Pass::new();
-    pass.access = Access::SHARED;
+    pass.access = Access {
+        group: 60601,
+        ..Access::SHARED
+    };
     fs::create_dir(pass.source("a")).unwrap();
     fs::write(pass.source("a/b"), "x").unwrap();
     fs::set_permissions(pass.source("a/b"), PermissionsExt::from_mode(0o6755)).unwrap();
     pass.copy(&mut { QUIET }).unwrap();
+    assert_eq!((Access::SHARED.owner, Access::SHARED.group), (60600, 60600));
     let rights = |name: &str| {
         let found = fs::metadata(pass.staged(name)).unwrap();
         (found.uid(), found.gid(), found.mode() & 0o7777)
     };
-    assert_eq!(rights("0/a"), (60600, 60600, 0o2770));
-    assert_eq!(rights("0/a/b"), (60600, 60600, 0o660));
+    assert_eq!(rights("0/a"), (60600, 60601, 0o2770));
+    assert_eq!(rights("0/a/b"), (60600, 60601, 0o660));
 }
 
 #[test]
@@ -193,9 +210,8 @@ fn links_and_special_files_stay_and_the_check_names_them() {
     assert_eq!(left, expected);
     assert!(!pass.staged("").exists(), "the check writes nothing");
 
-    assert_eq!(pass.copy(&mut { QUIET }).unwrap().files, 1);
-    let copied: Vec<_> = fs::read_dir(pass.staged("0")).unwrap().collect();
-    assert_eq!(copied.len(), 1);
+    assert_eq!(pass.copy(&mut { QUIET }).unwrap().found.files, 1);
+    assert_eq!(fs::read_dir(pass.staged("0")).unwrap().count(), 1);
 }
 
 #[test]
@@ -219,7 +235,12 @@ fn a_file_that_changes_during_the_copy_is_copied_again() {
 
     fs::write(pass.source("log"), vec![3; 2 << 20]).unwrap();
     changes.set(200);
-    assert_eq!(pass.copy(&mut { change }), Err(Error::SourceChanged));
+    let left = pass.copy(&mut { change }).unwrap().left;
+    assert_eq!((left.len(), left[0].code), (1, Left::Changing));
+    assert!(
+        !pass.staged("0/log").exists(),
+        "nobody agreed to the old one"
+    );
 }
 
 #[test]
@@ -246,7 +267,7 @@ fn a_byte_that_the_drive_gives_back_wrong_is_never_accepted() {
         }
         Ok(())
     };
-    assert_eq!(pass.copy(&mut { damage }), Err(Error::BadChecksum));
+    assert_eq!(pass.copy(&mut { damage }).err(), Some(Error::BadChecksum));
     assert!(!pass.staged("0/second").exists());
 }
 
@@ -265,7 +286,7 @@ fn a_second_pass_copies_only_what_is_not_safe() {
             Ok(())
         }
     };
-    assert_eq!(pass.copy(&mut { stop }), Err(Error::SourceGone));
+    assert_eq!(pass.copy(&mut { stop }).err(), Some(Error::SourceGone));
     assert!(!pass.staged("0/z-big").exists(), "a half file has no name");
 
     pass.copy(&mut { QUIET }).unwrap();
@@ -275,7 +296,7 @@ fn a_second_pass_copies_only_what_is_not_safe() {
     fs::remove_file(pass.staged("0/c")).unwrap();
     fs::write(pass.staged("0/d"), "torn").unwrap();
     let done = pass.copy(&mut { QUIET }).unwrap();
-    assert_eq!(done.files, 5);
+    assert_eq!(done.found.files, 5);
     assert_eq!(inode("0/a"), before.0, "it was safe");
     assert_ne!(inode("0/b"), before.1);
     for (name, text) in [("0/a", "a"), ("0/b", "changed"), ("0/c", "c"), ("0/d", "d")] {
@@ -301,8 +322,7 @@ fn a_copy_that_is_not_in_the_list_is_not_trusted() {
 #[test]
 fn a_very_deep_folder_ends_with_a_word_and_not_with_a_crash() {
     let pass = Pass::new();
-    let deep = vec!["d"; 200].join("/");
-    fs::create_dir_all(pass.source(&deep)).unwrap();
+    fs::create_dir_all(pass.source(&["d"; 200].join("/"))).unwrap();
     fs::write(pass.source("d/file"), "x").unwrap();
     let (found, left) = pass.check();
     assert_eq!((found.files, left.len(), &*left[0].1), (1, 1, "bad_path"));
