@@ -88,8 +88,14 @@ for (const [width, theme] of [[390, 'dark'], [1280, 'light']] as const) {
       const account = plan.getByRole('link', { name: 'Open your account' });
       await expect(account).toHaveAttribute('href', 'https://cloud.anima.ing/account');
       await expect(account).toHaveAttribute('rel', 'noreferrer');
+      const tab = test.info().project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
       await account.focus();
+      await page.keyboard.press('Shift+' + tab);
+      await expect(account).not.toBeFocused();
+      await page.keyboard.press(tab);
       await expect(account).toBeFocused();
+      expect(await account.evaluate(el => el.matches(':focus-visible'))).toBe(true);
+      expect(await account.evaluate(el => parseFloat(getComputedStyle(el).outlineWidth))).toBeGreaterThan(0);
       await capture(plan, 'account-recovered');
       await capture(kept, 'counts-recovered');
       expect(hub.recording.foreignRequests).toBe(0);

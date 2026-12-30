@@ -58,7 +58,15 @@ for (const theme of ['dark', 'light']) {
     await draft.fill(note);
     await expect(main.getByText('Parent is still streaming.')).toBeVisible();
     await start.scrollIntoViewIfNeeded();
-    await start.press('Enter');
+    const tab = test.info().project.name === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+    await start.focus();
+    await page.keyboard.press('Shift+' + tab);
+    await expect(start).not.toBeFocused();
+    await page.keyboard.press(tab);
+    await expect(start).toBeFocused();
+    expect(await start.evaluate(el => el.matches(':focus-visible'))).toBe(true);
+    expect(await start.evaluate(el => parseFloat(getComputedStyle(el).outlineWidth))).toBeGreaterThan(0);
+    await page.keyboard.press('Enter');
     await expect(pending).toBeDisabled();
     await expect(pending).toBeFocused();
     await expect(pending).toBeInViewport({ ratio: 1 });
