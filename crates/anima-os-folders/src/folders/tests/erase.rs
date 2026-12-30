@@ -143,6 +143,18 @@ fn volumes_inside_a_folder_are_erased_with_it_and_nothing_outside() {
 }
 
 #[test]
+fn deep_volumes_in_a_folder_are_erased_in_one_request() {
+    let mut server = Server::new();
+    let id = server.films();
+    let outside = server.place.path().join("outside");
+    fs::create_dir(&outside).unwrap();
+    large(&server, &server.folders.files(id), &outside);
+    server.folders.remove(id, "Films", NOW).unwrap();
+    server.folders.purge(id, "Films").unwrap();
+    assert_eq!(server.entries(), 0);
+}
+
+#[test]
 fn a_volume_that_cannot_come_out_stops_the_erase_before_any_loss() {
     for step in ["nested", "move", "delete"] {
         let mut server = Server::new();

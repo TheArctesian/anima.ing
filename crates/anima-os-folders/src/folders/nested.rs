@@ -10,13 +10,13 @@ use super::files::{enter, tree::fresh_name};
 use crate::{
     Error, Result,
     budget::Budget,
-    volumes::{Place, Volumes},
+    volumes::{Names, Place, Volumes},
 };
-use rustix::fs::{AtFlags, Dir, FileType, Mode, OFlags, Stat, open, renameat, statat};
+use rustix::fs::{AtFlags, FileType, Mode, OFlags, Stat, open, renameat, statat};
 use std::{
     ffi::CString,
     fs, io,
-    os::fd::{AsFd as _, OwnedFd},
+    os::fd::{AsFd as _, BorrowedFd, OwnedFd},
     path::Path,
 };
 
@@ -102,17 +102,17 @@ fn move_out(volumes: &impl Volumes, volume: &Path, apart: &Path, budget: Budget)
 fn pass(volumes: &impl Volumes, top: &OwnedFd, apart: &OwnedFd, budget: Budget) -> Result<bool> {
     let device = rustix::fs::fstat(top).map_err(io::Error::from)?.st_dev;
     let mut moved = false;
-    let mut walk = vec![Dir::read_from(top).map_err(io::Error::from)?];
+    let mut walk = vec![open_level(volumes, top.try_clone()?)?];
     loop {
         let depth = walk.len();
-        let Some(directory) = walk.last_mut() else {
+        let Some((directory, names)) = walk.last_mut() else {
             return Ok(moved);
         };
-        let Some((name, stat)) = next_directory(directory)? else {
+        let directory = directory.as_fd();
+        let Some((name, stat)) = next_directory(directory, names)? else {
             walk.pop();
             continue;
         };
-        let directory = directory.fd().map_err(io::Error::from)?;
         let here = Place {
             directory,
             name: &name,
@@ -120,8 +120,8 @@ fn pass(volumes: &impl Volumes, top: &OwnedFd, apart: &OwnedFd, budget: Budget) 
         if volumes.is_volume(&stat) {
             take_volume(volumes, here, apart)?;
         } else if stat.st_dev == device && depth < DEPTH {
-            let child = Dir::read_from(enter(directory, &name)?).map_err(io::Error::from)?;
-            walk.push(child);
+            let child = enter(directory, &name)?;
+            walk.push(open_level(volumes, child)?);
         } else if stat.st_dev == device {
             renameat(directory, &name, top, fresh_name()?).map_err(io::Error::from)?;
             moved = true;
@@ -139,14 +139,15 @@ fn take_volume(volumes: &impl Volumes, from: Place<'_>, apart: &OwnedFd) -> Resu
     volumes.move_volume(from, to)
 }
 
-/// The next directory inside `directory`, never through a link.
-fn next_directory(directory: &mut Dir) -> Result<Option<(CString, Stat)>> {
-    while let Some(entry) = directory.next() {
-        let name = entry.map_err(io::Error::from)?.file_name().to_owned();
-        if [c".", c".."].contains(&name.as_c_str()) {
-            continue;
-        }
-        let here = directory.fd().map_err(io::Error::from)?;
+fn open_level(volumes: &impl Volumes, directory: OwnedFd) -> Result<(OwnedFd, Names)> {
+    let names = volumes.names(directory.as_fd())?;
+    Ok((directory, names))
+}
+
+/// The next directory inside `here`, never through a link.
+fn next_directory(here: BorrowedFd<'_>, names: &mut Names) -> Result<Option<(CString, Stat)>> {
+    for name in names {
+        let name = name.map_err(io::Error::from)?;
         let stat = statat(here, &name, AtFlags::SYMLINK_NOFOLLOW).map_err(io::Error::from)?;
         let directory = FileType::from_raw_mode(stat.st_mode) == FileType::Directory;
         if directory && stat.st_ino != LEFT_OUT {

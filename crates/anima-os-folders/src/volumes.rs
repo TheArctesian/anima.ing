@@ -2,7 +2,7 @@
 use crate::{Result, reserve::Space};
 use rustix::fs::Stat;
 use std::{
-    ffi::CStr,
+    ffi::{CStr, CString},
     os::fd::{AsRawFd as _, BorrowedFd},
     path::{Path, PathBuf},
 };
@@ -20,6 +20,9 @@ pub struct Place<'a> {
     pub name: &'a CStr,
 }
 
+/// The names in a directory, without itself and the one above.
+pub type Names = Box<dyn Iterator<Item = rustix::io::Result<CString>>>;
+
 /// A path to an open directory for a program that takes only paths. No rename or link changes
 /// what it names.
 pub fn path_of(directory: BorrowedFd<'_>) -> PathBuf {
@@ -35,6 +38,9 @@ pub trait Volumes {
     fn nested(&self, volume: &Path) -> Result<bool>;
     /// Whether a directory is the top of a volume.
     fn is_volume(&self, directory: &Stat) -> bool;
+    /// Read a directory. Btrfs gives the names of this moment: one that comes later, also through a
+    /// move of ours, is not among them.
+    fn names(&self, directory: BorrowedFd<'_>) -> Result<Names>;
     /// Make a volume writable. Its owner can make it read-only, and nothing moves out of or into
     /// another place from a read-only volume.
     fn unlock(&self, volume: BorrowedFd<'_>) -> Result<()>;

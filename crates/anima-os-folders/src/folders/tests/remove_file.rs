@@ -186,6 +186,39 @@ fn left_its_volume(tree: &Path) -> bool {
 }
 
 #[test]
+fn deep_volumes_in_a_tree_go_in_one_request() {
+    let mut server = Server::new();
+    let id = server.films();
+    let (files, outside) = (server.folders.files(id), outside(&server));
+    large(&server, &files, &outside);
+    let answer = server
+        .folders
+        .remove_file(id, "tree", shown(Folder, "tree"));
+    answer.unwrap();
+    assert_eq!((count(&files), count(&outside)), (1, 1));
+    assert_eq!(server.folders.differences(), SAME);
+}
+
+#[test]
+fn someone_who_keeps_writing_cannot_keep_the_broker() {
+    let mut server = Server::new();
+    let id = server.films();
+    let late = server.folders.files(id).join("tree/in/late");
+    fs::create_dir_all(late.parent().unwrap()).unwrap();
+    fs::write(&late, "").unwrap();
+    let erase = || {
+        server
+            .folders
+            .remove_file(id, "tree", shown(Folder, "tree"))
+    };
+    server.drive.late.set("late");
+    assert_eq!(erase().unwrap_err().code(), "in_use");
+    assert!(late.exists());
+    server.drive.late.set("");
+    erase().unwrap();
+}
+
+#[test]
 fn an_erase_that_has_no_more_time_keeps_the_name_and_goes_on_later() {
     let mut server = Server::new();
     let id = server.films();

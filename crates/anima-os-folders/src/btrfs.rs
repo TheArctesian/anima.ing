@@ -2,11 +2,11 @@
 use crate::{
     Error, FILES_ID, Result,
     reserve::Space,
-    volumes::{Place, Snapshot, Volumes, path_of},
+    volumes::{Names, Place, Snapshot, Volumes, path_of},
 };
-use rustix::fs::{Stat, renameat};
+use rustix::fs::{Dir, Stat, renameat};
 use std::{
-    ffi::OsStr,
+    ffi::{CStr, OsStr},
     fs::Permissions,
     io,
     os::fd::BorrowedFd,
@@ -49,6 +49,14 @@ impl Volumes for Btrfs<'_> {
 
     fn is_volume(&self, directory: &Stat) -> bool {
         directory.st_ino == VOLUME_TOP
+    }
+
+    fn names(&self, directory: BorrowedFd<'_>) -> Result<Names> {
+        let entries = Dir::read_from(directory).map_err(io::Error::from)?;
+        let names = entries.map(|entry| Ok(entry?.file_name().to_owned()));
+        Ok(Box::new(names.filter(|name| {
+            !matches!(name.as_deref().map(CStr::to_bytes), Ok(b"." | b".."))
+        })))
     }
 
     fn unlock(&self, volume: BorrowedFd<'_>) -> Result<()> {
