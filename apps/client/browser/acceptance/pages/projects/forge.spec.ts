@@ -114,6 +114,12 @@ async function workflows(page: Page) {
   await branch.fill('release-preview');
   await expect(run).toBeEnabled();
   await expect(workflow).toHaveValue('w2');
+  if (page.viewportSize()?.width === 390) {
+    const label = dialog.locator('.workflow .selected');
+    await expect(label).toBeVisible();
+    await expect(label).toHaveText('Deploy (.github/workflows/deploy.yml)');
+    expect(await label.evaluate(node => node.scrollWidth <= node.clientWidth && node.scrollHeight <= node.clientHeight)).toBe(true);
+  }
   await capture(page, 'dispatch-preview');
   await dismiss(page, 'Run workflow');
   const fresh = await openDialog(page, 'Run workflow');
@@ -190,6 +196,7 @@ async function branchFiles(page: Page) {
   await button(code, 'main.ts').tap();
   const text = code.getByRole('list', { name: 'Text of main.ts' });
   await expect(text).toHaveText('export const answer = 42;');
+  await expect(code.getByText(/^1 line ·/)).toBeVisible();
   await capture(page, 'main-file');
   await branch.selectOption('feature-12');
   await expect(branch).toHaveValue('feature-12');
