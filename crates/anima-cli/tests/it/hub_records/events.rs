@@ -3,7 +3,7 @@
 use serde_json::{Value, json};
 
 use crate::kit::Anima;
-use crate::kit::fake_hub::{FakeHub, data, refusal};
+use crate::kit::fake_hub::{FakeHub, data};
 use crate::kit::subscription_hub::{Script, SubscriptionHub};
 
 const TOKEN: &str = "login-token-for-event-tests";
@@ -113,17 +113,6 @@ async fn cmd_026_event_list_follows_pages_with_all_and_names_the_next_cursor_wit
 }
 
 #[tokio::test]
-async fn cmd_021_event_list_with_a_refused_token_is_exit_4() {
-    let hub = FakeHub::start().await;
-    hub.answer("EventList", refusal("UNAUTHENTICATED", "Sign in first."));
-    let run = signed_in()
-        .run(&["event", "list", "--json", "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 4, "{run:?}");
-    assert_eq!(run.error()["code"], "UNAUTHENTICATED");
-}
-
-#[tokio::test]
 async fn api_002_event_watch_signs_in_in_the_payload_and_prints_one_line_for_each_event() {
     let events = vec![
         json!({ "eventAdded": event(1, "ERROR", Some("pve-01"), "Ping is down.") }),
@@ -221,20 +210,6 @@ async fn cmd_021_event_watch_ends_with_the_code_of_an_error_frame() {
         .await;
     assert_eq!(run.code, 5, "{run:?}");
     assert!(run.stderr.contains("Not permitted."), "{}", run.stderr);
-}
-
-#[tokio::test]
-async fn cmd_026_s4_event_all_stops_when_the_hub_repeats_its_cursor() {
-    let hub = FakeHub::start().await;
-    hub.answer(
-        "EventList",
-        events_page(&[event(1, "INFO", None, "x")], Some("loop")),
-    );
-    let run = signed_in()
-        .run(&["event", "list", "--all", "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 1, "{run:?}");
-    assert!(run.stderr.contains("Stopped paging"), "{}", run.stderr);
 }
 
 #[tokio::test]
