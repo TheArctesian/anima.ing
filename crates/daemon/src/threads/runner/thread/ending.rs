@@ -35,16 +35,23 @@ impl Thread {
     pub const fn end_asked(&mut self) {
         self.row.end = Some(ProgramEnd::Asked);
     }
+
+    /// The runner ends the program because it cannot work; a request of a person still comes first.
+    pub const fn end_failed(&mut self) {
+        if !matches!(self.row.end, Some(ProgramEnd::Asked)) {
+            self.row.end = Some(ProgramEnd::Error);
+        }
+    }
 }
 
-/// How a program with this exit ended. A request to end it comes first: the end of a program that
-/// was asked to end is often a signal.
+/// How a program with this exit ended. A cause that the runner knew before the exit comes first: the end
+/// of a program that the runner ends is often a signal.
 pub(super) const fn ended_as(
-    asked: Option<ProgramEnd>,
+    known: Option<ProgramEnd>,
     exit: (Option<i32>, Option<i32>),
 ) -> Option<ProgramEnd> {
-    match (asked, exit) {
-        (Some(ProgramEnd::Asked), _) => Some(ProgramEnd::Asked),
+    match (known, exit) {
+        (Some(known), _) => Some(known),
         (_, (Some(0), _)) => Some(ProgramEnd::Finished),
         (_, (Some(_), _)) => Some(ProgramEnd::Error),
         (_, (None, Some(_))) => Some(ProgramEnd::Killed),

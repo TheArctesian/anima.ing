@@ -36,6 +36,7 @@ pub(super) struct Row {
     pub(super) workers: i32,
     pub(super) paused: bool,
     pub(super) pause_cause: Option<String>,
+    pub(super) pause_at: Option<DateTime<Utc>>,
     pub(super) pause_reason: Option<String>,
     pub(super) skipped_while_paused: i32,
     pub(super) active_run: Option<Uuid>,
@@ -114,6 +115,7 @@ fn hub_pause(row: &Row) -> Result<Option<HubPause>, Error> {
         last: (row.pause_reason.as_deref())
             .map(|reason| RunReason::parse(reason).ok_or(Error::Unreadable))
             .transpose()?,
+        at: row.pause_at.ok_or(Error::Unreadable)?,
     }))
 }
 

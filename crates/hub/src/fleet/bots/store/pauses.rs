@@ -6,9 +6,9 @@ use sqlx::PgConnection;
 
 use super::super::{
     Error,
-    model::{HubPause, RunReason},
+    model::{HubPause, Reason, RunReason},
 };
-use crate::ids::{BotId, BotTriggerId};
+use crate::ids::BotId;
 
 /// The runs of `bot` that failed or were lost after its last run that succeeded and after its last
 /// resume (THR-297). A run with a different result does not count and does not set the count to 0.
@@ -28,57 +28,52 @@ pub(in crate::fleet::bots) async fn failures_in_a_row(
     Ok(count)
 }
 
-/// Whether each trigger of `bot` that needed its computer was refused because the computer was down,
-/// from `since` or earlier until now (THR-338). A trigger that was refused before a computer
-/// mattered (`not_on_list`, `fork`, `edited`), one that found the place of the wait full, one that
-/// still waits and a missed time say nothing of the computer.
-pub(in crate::fleet::bots) async fn computer_off_since(
+/// The last resume of `bot`; `None` before the first.
+pub(in crate::fleet::bots) async fn resumed_at(
     conn: &mut PgConnection,
     bot: BotId,
-    since: DateTime<Utc>,
+) -> Result<Option<DateTime<Utc>>, Error> {
+    let at = sqlx::query_scalar("SELECT failures_from FROM bots.bots WHERE id = $1")
+        .bind(bot)
+        .fetch_one(conn)
+        .await?;
+    Ok(at)
+}
+
+/// Whether a trigger of `bot` that came at `from` or later was refused because it waited too long
+/// (THR-338).
+pub(in crate::fleet::bots) async fn refused_since(
+    conn: &mut PgConnection,
+    bot: BotId,
+    from: DateTime<Utc>,
 ) -> Result<bool, Error> {
-    let off = sqlx::query_scalar(
-        "SELECT coalesce(min(t.at) <= $2, false) FROM bots.triggers AS t \
-         WHERE t.bot_id = $1 AND t.machine_down AND t.at > coalesce(greatest( \
-             (SELECT max(o.at) FROM bots.triggers AS o WHERE o.bot_id = $1 AND ( \
-                 o.outcome IN ('started', 'skipped') OR (o.outcome = 'refused' AND NOT o.machine_down \
-                     AND o.reason NOT IN ('not_on_list', 'fork', 'edited', 'pending_full')))), \
-             (SELECT failures_from FROM bots.bots WHERE id = $1)), '-infinity')",
+    let refused = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT FROM bots.triggers \
+         WHERE bot_id = $1 AND outcome = 'refused' AND reason = $3 AND at >= $2)",
     )
     .bind(bot)
-    .bind(since)
+    .bind(from)
+    .bind(Reason::WaitedTooLong.as_str())
     .fetch_one(conn)
     .await?;
-    Ok(off)
+    Ok(refused)
 }
 
-/// Says of these refused triggers that the computer of their bot was down.
-pub(in crate::fleet::bots) async fn mark_computer_down(
-    conn: &mut PgConnection,
-    triggers: &[BotTriggerId],
-) -> Result<(), Error> {
-    sqlx::query("UPDATE bots.triggers SET machine_down = true WHERE id = ANY($1)")
-        .bind(triggers)
-        .execute(conn)
-        .await?;
-    Ok(())
-}
-
-/// Pauses `bot` with the cause of the hub; `false` when it is paused already.
+/// Pauses `bot` with the cause of the hub; `false` when it is paused already. `changed_at` stays: the
+/// times of the schedule that came before the pause are still due (THR-298).
 pub(in crate::fleet::bots) async fn pause(
     conn: &mut PgConnection,
     bot: BotId,
     pause: HubPause,
-    now: DateTime<Utc>,
 ) -> Result<bool, Error> {
     let done = sqlx::query(
         "UPDATE bots.bots SET paused = true, pause_cause = $2, pause_reason = $3, \
-         revision = revision + 1, changed_at = $4 WHERE id = $1 AND NOT paused",
+         pause_at = $4, revision = revision + 1 WHERE id = $1 AND NOT paused",
     )
     .bind(bot)
     .bind(pause.cause.as_str())
     .bind(pause.last.map(RunReason::as_str))
-    .bind(now)
+    .bind(pause.at)
     .execute(conn)
     .await?;
     Ok(done.rows_affected() == 1)

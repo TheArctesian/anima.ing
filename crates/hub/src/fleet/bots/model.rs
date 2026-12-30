@@ -167,6 +167,7 @@ pub struct HubPause {
     pub cause: PauseCause,
     /// Why the last run failed or was lost, for [`PauseCause::Failures`].
     pub last: Option<RunReason>,
+    pub at: DateTime<Utc>,
 }
 
 /// The state of a bot (THR-284).

@@ -254,6 +254,9 @@ impl Thread {
     pub fn interrupt(&mut self) -> Vec<Step> {
         self.stall();
         let mut steps = self.turn_stop();
+        if steps.contains(&Step::EndProgram) {
+            self.end_asked();
+        }
         steps.extend(self.close_all("the turn was stopped"));
         steps.extend(self.state_change());
         steps

@@ -55,6 +55,8 @@ pub struct Ticking {
     pub bus: Bus,
     /// The facts of the nodes, which the wiring reads from their domains.
     pub nodes: Arc<dyn Nodes>,
+    /// When this hub started: a daemon needs some time to report to it again.
+    pub started: DateTime<Utc>,
 }
 
 /// What one round did.
@@ -143,12 +145,10 @@ impl Ticking {
         Ok(())
     }
 
-    /// The facts of the node of `bot`: `None` on the hub, and for a bot with no schedule, which
-    /// needs none.
+    /// The facts of the node of `bot`: `None` on the hub, and for a bot on any device.
     async fn node_of(&self, bot: &Bot) -> Result<Option<Node>, NodeUnreadable> {
         let definition = &bot.definition;
-        let (Some(_), Place::Node { device, folder }) = (&definition.schedule, &definition.place)
-        else {
+        let Place::Node { device, folder } = &definition.place else {
             return Ok(None);
         };
         let start = Start {

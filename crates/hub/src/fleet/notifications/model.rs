@@ -93,23 +93,23 @@ impl NotificationKind {
         )
     }
 
+    pub const ALL: [Self; 10] = [
+        Self::Down,
+        Self::Up,
+        Self::StillDown,
+        Self::CertificateExpiry,
+        Self::DomainExpiry,
+        Self::Test,
+        Self::Reminder,
+        Self::ApplicationFailed,
+        Self::BotPaused,
+        Self::BotMissed,
+    ];
+
     /// The kind whose stored text is `text`.
     #[must_use]
     pub fn from_stored(text: &str) -> Option<Self> {
-        [
-            Self::Down,
-            Self::Up,
-            Self::StillDown,
-            Self::CertificateExpiry,
-            Self::DomainExpiry,
-            Self::Test,
-            Self::Reminder,
-            Self::ApplicationFailed,
-            Self::BotPaused,
-            Self::BotMissed,
-        ]
-        .into_iter()
-        .find(|kind| kind.as_str() == text)
+        Self::ALL.into_iter().find(|kind| kind.as_str() == text)
     }
 }
 

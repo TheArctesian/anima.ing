@@ -94,7 +94,9 @@ const REASONS: Readonly<Record<BotReason, (facts: ReasonFacts) => string>> = {
 
 /** Why a bot or a trigger waits, was skipped or was refused, or why a bot is broken; the fixed words of each reason. */
 export function reasonWords(reason: BotReason, place: string, until: Date | null, zone: string): string {
-  return REASONS[reason]({ place, until, zone });
+  // A newer hub can send a reason that this client does not know.
+  const words = (REASONS as Partial<typeof REASONS>)[reason];
+  return words?.({ place, until, zone }) ?? reason.toLowerCase().replaceAll('_', ' ');
 }
 
 const PAUSE_WORDS: Readonly<Record<BotPauseCause, string>> = {

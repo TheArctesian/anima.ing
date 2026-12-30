@@ -51,6 +51,7 @@ pub(super) const READY: Node = Node {
     up: true,
     takes_work: Some(true),
     threads_here: Some(true),
+    silent_since: None,
 };
 
 pub(super) fn ticking(pool: &PgPool, bots: &Bots, node: Node) -> Ticking {
@@ -58,6 +59,7 @@ pub(super) fn ticking(pool: &PgPool, bots: &Bots, node: Node) -> Ticking {
         pool: pool.clone(),
         bus: bots.hub.bus.clone(),
         nodes: Arc::new(Facts(node, Vec::new())),
+        started: at(-60),
     }
 }
 

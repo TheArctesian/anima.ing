@@ -4,23 +4,23 @@
 -- `pause_cause` says why the hub paused the bot; null for a pause of the person. It has a meaning
 -- only while `paused` is true: an older release of the hub resumes a bot and does not know the
 -- column, so no check ties the two. `pause_reason` is the fixed word of the last run that failed or was
--- lost (`bots.runs.reason`). `failures_from` is the time of the last resume: a run that ended
+-- lost (`bots.runs.reason`). `pause_at` is the time of the pause of the hub: a time of the schedule
+-- before it can still be missed (THR-298). `failures_from` is the time of the last resume: a run that ended
 -- before it does not count for THR-297.
 alter table bots.bots
     add column pause_cause text check (pause_cause in ('failures', 'computer_off')),
     add column pause_reason text check (pause_reason ~ '^[a-z_]{1,40}$'),
+    add column pause_at timestamptz,
     add column failures_from timestamptz;
 
 -- `missed`: a time of the schedule that got no trigger within 15 minutes and starts no run
 -- (THR-298). `late_on` is the day of a time that the hub handled later than that, in the time zone of
--- the bot, for the one notification of the day. `machine_down` says that the node of the bot was down
--- when the hub refused the trigger after 24 hours (THR-338).
+-- the bot, for the one notification of the day.
 alter table bots.triggers
     drop constraint triggers_outcome_check,
     add constraint triggers_outcome_check
         check (outcome in ('started', 'waiting', 'skipped', 'refused', 'missed')),
-    add column late_on date,
-    add column machine_down boolean not null default false;
+    add column late_on date;
 
 create index triggers_late on bots.triggers (late_on) where late_on is not null;
 

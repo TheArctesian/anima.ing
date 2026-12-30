@@ -40,21 +40,20 @@ pub(in crate::fleet::bots) async fn waiting(
 }
 
 /// Refuses each time of `bot` that waits since `before` or earlier, with `WAITED_TOO_LONG`
-/// (THR-265), and gives their references. `down` says that the node of the bot is down now (THR-338).
+/// (THR-265), and gives their references.
 pub(in crate::fleet::bots) async fn refuse_waited(
     conn: &mut PgConnection,
-    (bot, down): (BotId, bool),
+    bot: BotId,
     before: DateTime<Utc>,
 ) -> Result<Vec<String>, Error> {
     let references = sqlx::query_scalar(
-        "UPDATE bots.triggers SET outcome = 'refused', reason = $3, machine_down = $4 \
+        "UPDATE bots.triggers SET outcome = 'refused', reason = $3 \
          WHERE bot_id = $1 AND kind = 'schedule' AND outcome = 'waiting' AND at <= $2 \
          RETURNING reference",
     )
     .bind(bot)
     .bind(before)
     .bind(Reason::WaitedTooLong.as_str())
-    .bind(down)
     .fetch_all(conn)
     .await?;
     Ok(references)

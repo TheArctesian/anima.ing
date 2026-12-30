@@ -52,7 +52,7 @@ use super::{
     model::{Bot, Place, Program, Reason, RunReason, TriggerOutcome},
     pauses,
     runner::channel::Link,
-    schedule::{Nodes, Start, WAIT_MOST},
+    schedule::{Nodes, WAIT_MOST},
     store::{self, active_run, runs as stored},
     trail::{self, HUB_CLIENT},
 };
@@ -257,34 +257,12 @@ impl Starter {
         };
         let references = stored::refuse_waited_events(&mut tx, bot.id, now - WAIT_MOST).await?;
         let refused = (TriggerOutcome::Refused, Reason::WaitedTooLong);
-        let down = !references.is_empty() && self.computer_down(&bot).await;
-        if down {
-            let ids: Vec<_> = references.iter().map(|(id, _, _)| *id).collect();
-            store::pauses::mark_computer_down(&mut tx, &ids).await?;
-        }
-        for (_, kind, reference) in &references {
+        for (kind, reference) in &references {
             let entry = trail::decided(&bot, (*kind, reference), refused);
             audit(&self.running, &mut tx, entry, now).await?;
         }
-        if down {
-            pauses::computer_off(&mut tx, &self.running.bus, &bot, now).await?;
-        }
         tx.commit().await?;
         Ok(references.len())
-    }
-
-    /// Whether the node of `bot` is down now; `false` for a bot with no node of its own, and when the
-    /// facts of the node cannot be read.
-    async fn computer_down(&self, bot: &Bot) -> bool {
-        let Place::Node { device, folder } = &bot.definition.place else {
-            return false;
-        };
-        let start = Start {
-            project: bot.definition.project,
-            folder,
-            program: bot.definition.program,
-        };
-        (self.running.nodes.node(*device, start).await).is_ok_and(|node| !node.up)
     }
 }
 

@@ -15,10 +15,7 @@ use crate::fleet::bots::{
     store::{self, events::count_skipped, schedule},
     trail::{self, HUB_CLIENT},
 };
-use crate::{
-    fleet::events::{Operator, Trail, TrailEntry},
-    ids::BotId,
-};
+use crate::fleet::events::{Operator, Trail, TrailEntry};
 
 /// A time of the schedule must have its trigger within this time, else it is missed or late (THR-298).
 const ON_TIME: TimeDelta = TimeDelta::minutes(15);
@@ -42,8 +39,14 @@ pub(super) async fn time(
     if bot.definition.place != listed.definition.place {
         return Ok(Tick::default());
     }
-    let refused = refuse_waited(ticking, &mut tx, (&bot, node), now).await?;
-    let (times, missed) = take_times(ticking, &mut tx, (bot.id, node), now).await?;
+    let refused = refuse_waited(ticking, &mut tx, &bot, now).await?;
+    let (times, missed) = take_times(ticking, &mut tx, (&bot, node), now).await?;
+    // After the times: those that came before the pause are still handled as such.
+    if let Some(since) = node.and_then(|node| node.silent_since)
+        && now - ticking.started >= ON_TIME
+    {
+        pauses::computer_off(&mut tx, &ticking.bus, (&bot, since), now).await?;
+    }
     tx.commit().await?;
     Ok(Tick {
         times,
@@ -53,53 +56,47 @@ pub(super) async fn time(
     })
 }
 
-/// Refuses the times of `bot` that waited 24 hours, and pauses the bot when its computer was off for
-/// seven days (THR-265, THR-338). Returns the count.
+/// Refuses the times of `bot` that waited 24 hours (THR-265). Returns the count.
 async fn refuse_waited(
     ticking: &Ticking,
     conn: &mut PgConnection,
-    (bot, node): (&Bot, Option<Node>),
+    bot: &Bot,
     now: DateTime<Utc>,
 ) -> Result<usize, Error> {
-    let down = node.is_some_and(|node| !node.up);
-    let waited = schedule::refuse_waited(&mut *conn, (bot.id, down), now - WAIT_MOST).await?;
+    let waited = schedule::refuse_waited(&mut *conn, bot.id, now - WAIT_MOST).await?;
     let refused = (TriggerOutcome::Refused, Reason::WaitedTooLong);
     for reference in &waited {
         let entry = trail::scheduled(bot, reference, refused);
         audit(ticking, &mut *conn, entry, now).await?;
     }
-    if down && !waited.is_empty() {
-        pauses::computer_off(conn, &ticking.bus, bot, now).await?;
-    }
     Ok(waited.len())
 }
 
-/// Writes the trigger of the last time that came, and of each time before it that the hub missed. The
-/// bot is read again: the hub may have paused it in this transaction. Returns the count of each.
+/// Writes the trigger of the last time that came, and of each time before it that the hub missed. Returns
+/// the count of each.
 async fn take_times(
     ticking: &Ticking,
     conn: &mut PgConnection,
-    (bot, node): (BotId, Option<Node>),
+    (bot, node): (&Bot, Option<Node>),
     now: DateTime<Utc>,
 ) -> Result<(usize, usize), Error> {
-    let bot = (store::get(&mut *conn, bot, true).await?).ok_or(Error::NotFound)?;
-    let times = due(&mut *conn, &bot, now).await?;
+    let times = due(&mut *conn, bot, now).await?;
     let Some((due, before)) = times.split_last() else {
         return Ok((0, 0));
     };
     let mut missed = 0;
     for time in before {
-        missed += miss(ticking, &mut *conn, (&bot, *time), now).await?;
+        missed += miss(ticking, &mut *conn, (bot, *time), now).await?;
     }
     let waiting = schedule::waiting(&mut *conn, bot.id).await?;
-    let verdict = gate::verdict(&bot, node, waiting);
+    let verdict = gate::verdict(bot, node, waiting);
     let reference = due.to_rfc3339_opts(SecondsFormat::Secs, true);
-    let outcome = (verdict.trigger(), late_on(&bot, *due, now));
+    let outcome = (verdict.trigger(), late_on(bot, *due, now));
     schedule::add(&mut *conn, (bot.id, *due, &reference), outcome).await?;
     if verdict == Verdict::Skipped(Reason::Paused) {
         count_skipped(&mut *conn, bot.id).await?;
     }
-    let entry = trail::scheduled(&bot, &reference, verdict.trigger());
+    let entry = trail::scheduled(bot, &reference, verdict.trigger());
     audit(ticking, conn, entry, now).await?;
     Ok((1, missed))
 }
@@ -128,11 +125,13 @@ async fn miss(
     Ok(1)
 }
 
-/// The day of a time that the hub handles too late; `None` for one that is on time, and for a bot that
-/// is paused.
+/// The day of a time that the hub handles too late; `None` for one that is on time, and for one that
+/// came while the bot was paused. A pause of the person is a change of the bot, so [`due`] gives no
+/// time before it; a pause of the hub is not.
 fn late_on(bot: &Bot, time: DateTime<Utc>, now: DateTime<Utc>) -> Option<NaiveDate> {
     let schedule: &Schedule = bot.definition.schedule.as_ref()?;
-    (!bot.paused && now - time > ON_TIME).then(|| times::day_of(schedule, time))
+    let paused = bot.paused && bot.hub_pause.is_none_or(|pause| time >= pause.at);
+    (!paused && now - time > ON_TIME).then(|| times::day_of(schedule, time))
 }
 
 async fn audit(

@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use agent_threads::{
-    control::{Action, Call, Change, Reply, RunState},
+    control::{Action, Call, Change, ProgramEnd, Reply, RunState},
     drive::{DriveEvent, Program},
     lead::LeadCall,
     tree::TreeCall,
@@ -138,10 +138,11 @@ impl Runner {
             .collect();
         for id in ids {
             let (back, _receiver) = socket::internal_caller();
-            let _ = self.stop(id, back).await;
             // No person asked for this end: the sign-in of the program is gone.
-            if let Some(thread) = self.threads.get_mut(&id) {
-                thread.row.end = None;
+            if self.stop(id, back).await.is_ok()
+                && let Some(thread) = self.threads.get_mut(&id)
+            {
+                thread.row.end = Some(ProgramEnd::Error);
             }
         }
     }

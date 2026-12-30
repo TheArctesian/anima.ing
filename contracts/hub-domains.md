@@ -667,7 +667,7 @@ The record of each run is `bots.runs` (TH234, migration 1110): `store::active_ru
 releases a run, and a release needs the reason of the end, which `runs::ending` gives from the facts
 (THR-296). `botRuns` reads it.
 A bot that stops itself is `bots::pauses` (TH235, migration 1111): `pauses::end_run` ends a run and pauses the bot at its fifth
-failure in a row (THR-297), and `pauses::computer_off` pauses it after seven days with its node down (THR-338). Each queues one
+failure in a row (THR-297), and `pauses::computer_off` pauses it after seven days with its node silent (THR-338; `schedule::Node.silent_since`, from `metrics::stale_since`). Each queues one
 notice with `notifications::queue_bot_notice`. The round of `schedule` marks the times that the hub missed and tells them, one
 notice for each day (THR-298). The hub never resumes a bot.
 

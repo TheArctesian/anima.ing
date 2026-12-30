@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import type { BotReason } from '$lib/hub/generated/graphql';
 import { aBot, NODES, NOW, ZONE } from './bots.fixture';
 import { botOrder, botRow } from './row';
 import { reasonWords } from './words';
@@ -47,6 +48,7 @@ it('THR-284: the limit says when it resets, on the clock of the zone', () => {
 
 it('R-778: a trigger whose issue or comment changed after the check is refused in fixed words', () => {
   expect(reasonWords('EDITED', 'the hub', null, ZONE)).toBe('Refused: the issue or comment changed after the check');
+  expect(reasonWords('NEW_IN_A_LATER_HUB' as BotReason, 'the hub', null, ZONE)).toBe('new in a later hub');
 });
 
 it('THR-291: a bot on any device that no machine can take says so, and its place is "any device"', () => {

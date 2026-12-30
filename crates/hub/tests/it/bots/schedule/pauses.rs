@@ -11,7 +11,15 @@ use crate::bots::{Bots, DEVICE};
 
 const PAUSED: &str = "query($id: ID!) { bot(id: $id) { state pauseCause pauseReason } }";
 const DAY: i64 = 24 * 60;
-const DOWN: Node = Node { up: false, ..READY };
+
+/// A node that does not report since this minute.
+fn silent(since: i64) -> Node {
+    Node {
+        up: false,
+        silent_since: Some(at(since)),
+        ..READY
+    }
+}
 
 /// A channel that takes each notice of the hub.
 pub(in crate::bots) async fn channel(pool: &PgPool) {
@@ -128,7 +136,7 @@ async fn on_the_node(pool: &PgPool, bots: &Bots) -> String {
 async fn thr_338_a_computer_that_was_off_for_seven_days_pauses_its_bot_once(pool: PgPool) {
     let bots = Bots::new(&pool).await;
     let bot = on_the_node(&pool, &bots).await;
-    let down = ticking(&pool, &bots, DOWN);
+    let down = ticking(&pool, &bots, silent(0));
     for day in 0..7 {
         down.round(at(day * DAY + 65)).await.expect("a round");
         assert_ne!(paused(&bots, &bot).await[0], "PAUSED", "day {day}");
@@ -152,9 +160,74 @@ async fn thr_338_a_computer_that_was_on_for_a_day_starts_the_seven_days_again(po
     let bots = Bots::new(&pool).await;
     let bot = on_the_node(&pool, &bots).await;
     for day in 0..9 {
-        let node = if day == 4 { READY } else { DOWN };
+        let node = match day {
+            0..4 => silent(0),
+            4 => READY,
+            _ => silent(5 * DAY),
+        };
         let ticking = ticking(&pool, &bots, node);
         ticking.round(at(day * DAY + 65)).await.expect("a round");
         assert_ne!(paused(&bots, &bot).await[0], "PAUSED", "day {day}");
     }
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn thr_338_a_hub_that_was_off_blames_no_computer_and_keeps_its_missed_times(pool: PgPool) {
+    let bots = Bots::new(&pool).await;
+    let bot = on_the_node(&pool, &bots).await;
+    let waits = ticking(&pool, &bots, silent(0));
+    waits.round(at(65)).await.expect("a round");
+
+    // The hub marked each daemon as silent when it came back.
+    let mut back = ticking(&pool, &bots, silent(8 * DAY));
+    back.started = at(8 * DAY);
+    let first = back.round(at(8 * DAY + 1)).await.expect("a round");
+    assert_eq!((first.times, first.refused), (1, 1));
+    assert!(first.missed > 100, "{first:?}");
+    back.round(at(8 * DAY + 65)).await.expect("a round");
+    assert_ne!(paused(&bots, &bot).await[0], "PAUSED");
+    assert!(!notices(&pool, "bot_missed").await.is_empty());
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn thr_338_a_hub_that_just_started_gives_the_computer_time_to_report(pool: PgPool) {
+    let bots = Bots::new(&pool).await;
+    let bot = on_the_node(&pool, &bots).await;
+    let waits = ticking(&pool, &bots, silent(0));
+    waits.round(at(65)).await.expect("a round");
+    waits.round(at(DAY + 65)).await.expect("a round");
+
+    let mut back = ticking(&pool, &bots, silent(0));
+    back.started = at(8 * DAY);
+    back.round(at(8 * DAY + 1)).await.expect("a round");
+    assert_ne!(paused(&bots, &bot).await[0], "PAUSED");
+    back.round(at(8 * DAY + 16)).await.expect("a round");
+    assert_eq!(paused(&bots, &bot).await[1], "COMPUTER_OFF");
+}
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn thr_298_a_pause_of_the_hub_does_not_hide_the_times_that_came_before_it(pool: PgPool) {
+    let bots = Bots::new(&pool).await;
+    channel(&pool).await;
+    let bot = hourly(&bots, "hourly", None).await;
+    confirm(&bots, &bot).await;
+    let ticking = ticking(&pool, &bots, READY);
+    ticking.round(at(65)).await.expect("on time");
+    sqlx::query(
+        "UPDATE bots.bots SET paused = true, pause_cause = 'failures', \
+         pause_reason = 'not_followed', pause_at = $1",
+    )
+    .bind(at(5 * 60 + 30))
+    .execute(&pool)
+    .await
+    .unwrap();
+    let back = ticking.round(at(8 * 60 + 5)).await.expect("a round");
+    assert_eq!((back.times, back.missed), (1, 4), "14:00 to 17:00");
+    assert_eq!(notices(&pool, "bot_missed").await.len(), 1);
 }

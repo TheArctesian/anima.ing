@@ -34,6 +34,7 @@ impl Thread {
             );
             if grok.failed {
                 steps.push(Step::EndProgram);
+                self.end_failed();
             }
         }
         // A new use of tokens goes to the clients with the row when no turn runs: the change of

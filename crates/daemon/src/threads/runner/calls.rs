@@ -7,7 +7,7 @@ use uuid::Uuid;
 use super::log::{Kind, Line};
 use super::socket::{self, CLIENT_BYTES, CLIENT_QUEUE, Caller, Client, Incoming};
 use super::start::NewThread;
-use super::{Runner, Waits};
+use super::{Runner, Thread, Waits};
 use crate::threads::wire;
 use answer::Answering;
 use send::Sender;
@@ -317,13 +317,13 @@ impl Runner {
             return Err(Refusal::NotRunning);
         }
         thread.stall();
-        thread.end_asked();
         let command = self
             .command(wire::Action::Stop {
                 thread: id.to_string(),
             })
             .await
             .ok_or(Refusal::Holder)?;
+        self.threads.entry(id).and_modify(Thread::end_asked);
         self.save();
         self.note(Kind::Stop, Some(id), "program stopped");
         self.waits

@@ -23,7 +23,7 @@ use crate::{
 /// So many runs in a row that failed or were lost pause a bot (OD-THR163).
 pub const FAILURES: i64 = 5;
 
-/// So many days in which each trigger was refused because the computer was off pause a bot.
+/// So many days with its computer off, in which a trigger was refused, pause a bot.
 pub const DAYS_OFF: i64 = 7;
 
 /// Whether a run with this result counts for [`FAILURES`].
@@ -57,6 +57,7 @@ pub(super) async fn end_run(
     let cause = HubPause {
         cause: PauseCause::Failures,
         last: Some(reason),
+        at: now,
     };
     let notice = |bot| BotNotice::PausedAfterFailures {
         bot,
@@ -67,24 +68,30 @@ pub(super) async fn end_run(
     Ok(true)
 }
 
-/// Pauses `bot` when its computer was off for [`DAYS_OFF`] days. The caller holds the lock of the bot
-/// and just refused a trigger because the computer is down.
+/// Pauses `bot` when its computer is silent for [`DAYS_OFF`] days, `since` then, and a trigger of these
+/// days was refused. A resume starts the days again. The caller holds the lock of the bot.
 ///
 /// # Errors
 /// `Database`, `Unreadable` or `Audit`.
 pub(super) async fn computer_off(
     conn: &mut PgConnection,
     bus: &Bus,
-    bot: &Bot,
+    (bot, since): (&Bot, DateTime<Utc>),
     now: DateTime<Utc>,
 ) -> Result<(), Error> {
-    let since = now - TimeDelta::days(DAYS_OFF);
-    if bot.paused || !stored::computer_off_since(conn, bot.id, since).await? {
+    let from = stored::resumed_at(conn, bot.id)
+        .await?
+        .map_or(since, |at| at.max(since));
+    if bot.paused
+        || now - from < TimeDelta::days(DAYS_OFF)
+        || !stored::refused_since(conn, bot.id, from).await?
+    {
         return Ok(());
     }
     let cause = HubPause {
         cause: PauseCause::ComputerOff,
         last: None,
+        at: now,
     };
     let notice = |bot| BotNotice::PausedComputerOff {
         bot,
@@ -100,7 +107,7 @@ async fn pause(
     (cause, notice): (HubPause, impl FnOnce(String) -> BotNotice),
     now: DateTime<Utc>,
 ) -> Result<(), Error> {
-    if !stored::pause(conn, id, cause, now).await? {
+    if !stored::pause(conn, id, cause).await? {
         return Ok(());
     }
     let bot = store::get(conn, id, false).await?.ok_or(Error::NotFound)?;
