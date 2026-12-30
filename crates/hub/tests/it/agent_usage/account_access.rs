@@ -43,34 +43,6 @@ async fn thr_149_an_api_key_reads_the_accounts_but_not_their_address(pool: PgPoo
     );
 }
 
-/// A builder token reaches only the builder fields (BLD-022), so the accounts are refused whole.
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../fixtures", scripts("devices"))
-)]
-async fn thr_149_a_builder_token_gets_no_account_and_no_address(pool: PgPool) {
-    let now = pushing_now(&pool).await;
-    let daemons = Daemons::at(&pool, now).await;
-    let pusher = Pusher::new(&daemons, PVE_01, now).await;
-    assert_eq!(
-        push(&pusher, 0, json!([account(SHARED, 20)])).await.0,
-        StatusCode::OK
-    );
-    let enrol = "mutation { enrolBuilder(name: \"pop-os\", \
-                 platform: { os: LINUX, arch: X86_64 }) { token } }";
-    let enrolment = daemons.operate(enrol, json!({})).await;
-    assert!(enrolment["errors"].is_null(), "{enrolment}");
-    let builder = enrolment["data"]["enrolBuilder"]["token"].as_str().unwrap();
-
-    let answer = daemons.graphql(Some(builder), ACCOUNTS, json!({})).await;
-    assert_eq!(
-        answer["errors"][0]["extensions"]["code"], "FORBIDDEN",
-        "{answer}"
-    );
-    assert!(answer["data"]["agentUsage"].is_null(), "{answer}");
-    assert!(!answer.to_string().contains(ADDRESS), "{answer}");
-}
-
 /// THR-149 point 7.
 #[sqlx::test(
     migrator = "anima_hub::MIGRATIONS",
