@@ -32,8 +32,9 @@ export function firstMachine(machines: readonly Machine[]): Machine | undefined 
 /** Why `machine` holds no managed workspaces, and what works instead; `null` when it can hold them. */
 export function notHostWords(machine: Machine | undefined, machines: readonly Machine[]): string | null {
   if (machine?.hosts !== false) return null;
-  const other = machines.some(({ hosts }) => hosts === true)
-    ? 'Choose an Anima OS computer above'
-    : 'No computer on this hub runs Anima OS yet';
+  const preferred = firstMachine(machines);
+  let other = 'No computer on this hub runs Anima OS yet';
+  if (preferred?.hosts === true) other = 'Choose an Anima OS computer above';
+  else if (preferred && preferred.hosts == null) other = 'Check another computer above';
   return `Managed workspaces need Anima OS, and ${machine.name} runs another system. ${other}, or start the session on ${machine.name} itself: it then shows in the Code inbox.`;
 }

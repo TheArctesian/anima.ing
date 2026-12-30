@@ -57,6 +57,9 @@
 .development [data-tone]::before { content: '● '; }
 .development [data-tone='up'] { color: var(--status-up-text); }
 .development [data-tone='down'] { color: var(--status-down-text); }
+/* Keep the failure marker on selected rows while the label clears the tinted background. */
+.development button.columns[aria-pressed='true'] [data-tone='down'] { color: var(--text); }
+.development button.columns[aria-pressed='true'] [data-tone='down']::before { color: var(--status-down-text); }
 .development [data-tone='warning'] { color: var(--status-warning-text); }
 .development.facts.full {
   display: grid;

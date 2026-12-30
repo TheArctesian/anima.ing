@@ -212,6 +212,7 @@
     overflow-wrap: anywhere;
     cursor: pointer;
   }
+  .summary th > button { padding-inline-end: var(--space-2); }
   button span { min-inline-size: 0; }
   .disclosure { justify-content: space-between; }
   .toggle { flex: none; inline-size: var(--control-md); justify-content: center; }
