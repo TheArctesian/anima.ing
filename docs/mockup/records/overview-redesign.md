@@ -83,3 +83,5 @@
 - Compared: `0d1719beb26b9d6ed8c4a371bf8842fc94248c58` (2026-12-30, WEB-001). The redesign selects Overview and puts secondary destinations under More on small screens. The phone captures at `3715459b4b` select Settings. At 320 px dark the shorter tab padding leaves all three labels and More legible. At 390 px light the split connection control reads Connect VNC and Ways in. This merge keeps the same tab styles. The Settings captures do not verify the earlier Sessions overflow on Checks, the Overview readings or physical devices.
 
 - Compared: `286dc126d5af8b9ec7e18d13946b540875818e95` (2026-12-30). WebKit domain-expiry.spec.ts at 320 px dark and 390 px light. Opening the check editor preserves the device navigation behind the dialog. Scrolling within the editor brings the invalid interval into view while Cancel and Add check remain accessible.
+
+- Compared: `4bcaaa787b78c80797dde26a3b7dadc79192e78e` (2026-12-30). WebKit, cloud-draft.spec.ts. Device cards stay behind both cloud dialogs. The location and size controls use a single column on the narrow profile, and the unavailable location disables creation.

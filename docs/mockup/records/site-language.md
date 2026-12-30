@@ -118,3 +118,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `0d1719beb26b9d6ed8c4a371bf8842fc94248c58` (2026-12-30). Device settings puts save feedback beside the field label. In the phone Address example, Not saved appears there and the correction sits under the field. Web interfaces has separate Save and Add web interface actions. An ftp URL leaves the guidance directly below the invalid value in both themes. The desktop section index and successful saves were outside the phone exercise.
 
 - Compared: `286dc126d5af8b9ec7e18d13946b540875818e95` (2026-12-30). WebKit domain-expiry.spec.ts at 320 px dark and 390 px light. The hourly minimum now appears under Interval in the higher contrast error text colour. Both field errors meet the 4.5 to 1 contrast check against the solid dialog in the tested profiles.
+
+- Compared: `4bcaaa787b78c80797dde26a3b7dadc79192e78e` (2026-12-30). WebKit, cloud-draft.spec.ts. The cloud form explains that automatic deletion includes the disk. Choosing to keep the server removes the warning. The invalid name explanation stays associated with the field.

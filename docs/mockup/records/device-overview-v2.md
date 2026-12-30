@@ -87,3 +87,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `0d1719beb26b9d6ed8c4a371bf8842fc94248c58` (2026-12-30). Frame 4 illustrates the scroll arrow for an overflowing strip of device tabs. In invalid-host.png at 320 px dark and 390 px light the phone shows Overview, Checks, Settings and More. The active Settings underline and all three labels clear the chevron in Chromium, Firefox and WebKit. The narrower padding applies at up to 22 rem. The 800 px loading view was compared by source only.
 
 - Compared: `286dc126d5af8b9ec7e18d13946b540875818e95` (2026-12-30). WebKit domain-expiry.spec.ts at 320 px dark and 390 px light. The Checks destination opens a form with its own scrolling area. After validation the interval remains 3599 and the reopened Advanced settings section shows the hourly minimum. The tab strip is unchanged.
+
+- Compared: `4bcaaa787b78c80797dde26a3b7dadc79192e78e` (2026-12-30). WebKit, cloud-draft.spec.ts. The device overview remains behind the Add device flow. The invalid import name shows a correction inside the dialog without interference from device rows beneath it.
