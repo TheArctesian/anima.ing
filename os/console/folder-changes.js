@@ -30,7 +30,10 @@ window.AnimaFolderChanges = {
     }
 
     /** The share of the folder changes with it, and that ends each connection for a moment (R-NEW-sharingcut). */
-    const cut = id => isShared(id) ? html`<p data-folder-cut>People can open this folder from other computers. ${AnimaSharingWords.CUT}</p>` : '';
+    function cut(id) {
+      const shared = isShared(id);
+      return shared === false ? '' : html`<p data-folder-cut>${shared ? `People can open this folder from other computers. ${AnimaSharingWords.CUT}` : AnimaSharingWords.PERHAPS_CUT}</p>`;
+    }
 
     const requests = new WeakMap();
     /** Each try from one dialog is the same request, so a lost answer never makes a second folder. Another name or limit is another request. */

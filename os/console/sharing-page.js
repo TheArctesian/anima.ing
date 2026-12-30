@@ -40,11 +40,14 @@ window.AnimaSharingPage = (() => {
   }
 
   const facts = list => html`<dl class="placed">${list.map(([name, value]) => html`<div><dt>${name}</dt><dd>${value}</dd></div>`)}</dl>`;
+  /** The home network is chosen, and no network of now is it. */
+  const absent = state => state === 'on' ? 'A home network is chosen. Its router did not answer just now, so the addresses are not shown. Refresh the page.'
+    : state === 'away' ? 'A home network is chosen, and the server is not on it now.' : 'A home network is chosen. The server is not on it now, or its router did not answer just now.';
   function network(value, can) {
     const here = value.networks.find(entry => entry.home);
-    const about = !value.network ? html`<p>No network is chosen, so nobody can connect.</p>`
+    const about = !value.network ? html`<p>${words.isShut(value.state) ? 'No network is chosen, so nobody can connect.' : 'No network is chosen.'}</p>`
       : here ? facts([['Connection', words.kindOf(here)], ['Address of this server', here.address], ['Address of the router', here.routerAddress ?? 'Not known']])
-        : html`<p>A home network is chosen, and the server is not on it now.</p>`;
+        : html`<p>${absent(value.state)}</p>`;
     // The card of the state has the button already when the network is the next step.
     const next = ['no_network', 'away'].includes(value.state) || !can('sharing-network-set') ? '' : choose(value.network ? 'Choose another network' : 'Choose the home network');
     const stop = value.network && can('sharing-network-clear') ? action({label: 'Stop sharing', action: 'sharing-stop', glyph: null, tone: 'danger'}) : '';
@@ -62,13 +65,14 @@ window.AnimaSharingPage = (() => {
       : html`<div class="card"><p>The address of this server is not known at the moment. Refresh the page.</p></div>`});
   }
 
+  const stale = readAt => notice({tone: 'warning', live: true, title: `The last check failed. What you see is from ${readAt.toLocaleTimeString([], {timeStyle: 'short'})}.`});
+
   function page(view) {
     const {value, can, failed, readAt, loading, problem} = view;
     const refresh = action({label: 'Refresh', action: 'folders-refresh', glyph: 'renew', busy: loading});
     if (!value) return html`${top({title: 'Sharing', back: true, actions: refresh})}${failed
       ? notice({tone: 'warning', live: true, title: 'Sharing could not be read.', line: problem}) : html`<p role="status">Reading who can open the folders…</p>`}`;
-    const old = failed ? notice({tone: 'warning', live: true, title: `The last check failed. What you see is from ${readAt.toLocaleTimeString([], {timeStyle: 'short'})}.`}) : '';
-    return html`${top({title: 'Sharing', back: true, actions: html`${value.people.length && can('sharing-person-add') ? add('primary') : ''}${refresh}`})}${told(view.told)}${old}${
+    return html`${top({title: 'Sharing', back: true, actions: html`${value.people.length && can('sharing-person-add') ? add('primary') : ''}${refresh}`})}${told(view.told)}${failed ? stale(readAt) : ''}${
       stateCard(value, can)}<div class="home-grid backup-grid"><div class="home-main">${
       section({title: 'People', children: people(value, can)})}${unusable(value)}${connect(value)}</div><div class="home-side">${network(value, can)}</div></div>`;
   }
@@ -78,16 +82,19 @@ window.AnimaSharingPage = (() => {
     detail: value ? words.titled(value.state)[0] : 'Who can open these folders', data: {action: 'sharing-open'}})}</div>`});
 
   /** Who can open one folder. */
-  function access({value, failed, problem}, id) {
+  function access({value, failed, readAt, problem}, id) {
     const folder = value?.folders.find(entry => entry.id === id);
     const holders = (value?.people ?? []).flatMap(person => person.folders.filter(grant => grant.id === id).map(({right}) => ({person, right})));
     const list = holders.map(({person, right}) => row({title: visible(person.name), value: words.RIGHTS[right] ?? 'Access not known'}));
+    const shut = words.isShut(value?.state);
+    const troubled = title => notice({tone: 'warning', title: `${title}.`, line: shut ? 'Nobody can connect now.' : value.words});
     const state = !value ? html`<p role="status">${failed ? `Who can open this folder could not be read. ${problem}` : 'Reading who can open this folder…'}</p>`
+      : !shut && value.state !== 'on' ? troubled(words.titled(value.state)[0])
       : !folder ? html`<p>Sharing does not know this folder yet. Refresh the page.</p>`
         : folder.state === 'bad_name' ? notice({tone: 'warning', title: 'This folder cannot be shared.', line: words.BAD_NAME})
-          : holders.length && value.state !== 'on' ? notice({tone: 'warning', title: `${words.titled(value.state)[0]}.`, line: 'Nobody can connect now.'}) : '';
-    return section({title: 'Who can open it', attributes: {'data-access': true}, children: html`<div class="card">${state}${
-      folder && !list.length ? html`<p>Nobody can open it from another computer.</p>` : list}${linkRow({glyph: 'user-avatar', title: 'Sharing', detail: 'Change who can open the folders', data: {action: 'sharing-open'}})}</div>`});
+          : shut && holders.length ? troubled(words.titled(value.state)[0]) : '';
+    return section({title: 'Who can open it', attributes: {'data-access': true}, children: html`<div class="card">${value && failed ? stale(readAt) : ''}${state}${
+      folder && !list.length ? html`<p>${shut || value.state === 'on' ? 'Nobody can open it from another computer.' : 'No person has access to it.'}</p>` : list}${linkRow({glyph: 'user-avatar', title: 'Sharing', detail: 'Change who can open the folders', data: {action: 'sharing-open'}})}</div>`});
   }
 
   return {page, link, access};

@@ -1146,8 +1146,15 @@ fixture.sessionSamples={"backup-jobs": {"schema": 1, "jobs": [{"schema": 1, "id"
     away: 'The server is not on your home network now, so nobody can connect. Connect it to that network, or choose the network that it is on now.',
     on: 'The people below can open their folders on your home network.',
     failed: 'Sharing could not start, so nobody can connect. The server tries again every 15 seconds. If this stays, restart the server.',
+    still_open: 'Somebody can still be connected, also a person who has no access any more. Restart the server, so that nobody keeps access.',
+    unknown: 'This console does not know the state of sharing. Refresh the page, or update the server.',
   };
   fixture.sharingWords = words;
+  /** What a change says that could not end the connections: a new person can be refused before the save. */
+  fixture.sharingOpen = {
+    add: 'The server could not end the open connections. Restart the server, then look at the list of people.',
+    saved: 'The change is saved, but the server could not end the open connections. Restart the server, so that nobody keeps access.',
+  };
   let made = 0;
   const identity = () => `0199b300-0000-7000-8000-${String(++made).padStart(12, '0')}`;
   const refuse = text => { throw Error(text); };
@@ -1155,12 +1162,13 @@ fixture.sessionSamples={"backup-jobs": {"schema": 1, "jobs": [{"schema": 1, "id"
   const WIFI = {interface: 'wlan0', kind: 'wifi', address: '10.0.4.7', routerAddress: '10.0.4.1', router: 'aa:bb:cc:00:00:02'};
   const homeOf = ({interface: card, router}) => ({interface: card, router});
 
-  /** states: none, off, no_network, away, on, failed. Folders are the ones of `useFolders`, so call that first. */
+  /** With `silent` the routers do not answer the question of one list, and sharing goes on. */
+  /** states: none, off, no_network, away, on, failed, still_open, unknown. Folders are the ones of `useFolders`, so call that first. */
   fixture.useSharing = (name = 'none') => {
     const [photos, films] = fixture.folders.all;
     const people = name === 'none' ? [] : [{id: identity(), name: 'Anna', folders: name === 'off' ? [] : [{id: photos.id, right: 'write'}, {id: films.id, right: 'read'}]}, {id: identity(), name: 'Ben', folders: name === 'off' ? [] : [{id: films.id, right: 'read'}]}];
-    fixture.sharing = {people, networks: [{...CABLE}, {...WIFI}], network: ['on', 'failed'].includes(name) ? homeOf(CABLE) : name === 'away' ? {interface: 'enp1s0', router: 'aa:bb:cc:00:00:09'} : null,
-      broken: name === 'failed', calls: [], done: {}, passwordCodes: [], matched: []};
+    fixture.sharing = {people, networks: [{...CABLE}, {...WIFI}], network: ['on', 'failed', 'still_open', 'unknown'].includes(name) ? homeOf(CABLE) : name === 'away' ? {interface: 'enp1s0', router: 'aa:bb:cc:00:00:09'} : null,
+      broken: ['failed', 'still_open', 'unknown'].includes(name) ? name : null, calls: [], done: {}, passwordCodes: [], matched: []};
     delete fixture.lateSharing;
     delete fixture.failSharing;
     delete fixture.sharingDelays;
@@ -1172,9 +1180,10 @@ fixture.sessionSamples={"backup-jobs": {"schema": 1, "jobs": [{"schema": 1, "id"
   const personOf = id => fixture.sharing.people.find(person => person.id === id) ?? refuse('This person or folder is no longer there. Refresh the page.');
   function state() {
     const {people, network, networks, broken} = fixture.sharing;
+    if (['still_open', 'unknown'].includes(broken)) return broken;
     if (!people.some(person => person.folders.some(({id}) => folderOf(id) && fit(folderOf(id)) === 'ready'))) return 'off';
     if (!network) return 'no_network';
-    return !networks.some(entry => same(entry, network)) ? 'away' : broken ? 'failed' : 'on';
+    return !networks.some(entry => same(entry, network)) ? 'away' : broken ?? 'on';
   }
   const typed = () => String.fromCharCode(...fixture.sharing.passwordCodes);
   /** Which password came is never kept, only whether it is the one that the test typed or the server suggested. */
@@ -1192,16 +1201,19 @@ fixture.sessionSamples={"backup-jobs": {"schema": 1, "jobs": [{"schema": 1, "id"
     return folders;
   }
   /** The same request again changes nothing more. */
-  const change = edit => args => {
-    const {done} = fixture.sharing;
+  const change = (edit, isNew) => args => {
+    const {done, broken} = fixture.sharing;
+    if (isNew && broken === 'still_open') refuse(fixture.sharingOpen.add);
     const id = args.requestId && args.requestId in done ? done[args.requestId] : edit(args) ?? null;
     if (args.requestId) done[args.requestId] = id;
+    if (broken === 'still_open') refuse(fixture.sharingOpen.saved);
     return {id, state: state(), words: words[state()]};
   };
 
   const answers = {
     'sharing-list'() {
-      const {people, network, networks} = fixture.sharing;
+      const {people, network, silent} = fixture.sharing;
+      const networks = fixture.sharing.networks.map(entry => silent ? {...entry, router: null} : entry);
       return {state: state(), words: words[state()], network, networks: networks.map(entry => ({...entry, home: same(entry, network)})),
         people: people.map(person => ({...person, folders: person.folders.filter(({id}) => folderOf(id))})),
         folders: fixture.folders.all.map(folder => ({id: folder.id, name: folder.name, state: fit(folder), people: people.filter(person => person.folders.some(({id}) => id === folder.id)).length}))};
@@ -1213,7 +1225,7 @@ fixture.sessionSamples={"backup-jobs": {"schema": 1, "jobs": [{"schema": 1, "id"
       const next = {id: identity(), name, folders: grants(folders)};
       fixture.sharing.people.push(next);
       return next.id;
-    }),
+    }, true),
     'sharing-password-set': change(({person, password}) => { personOf(person); accept(password); return person; }),
     'sharing-folders-set': change(({person, folders}) => { personOf(person).folders = grants(folders, personOf(person).folders); return person; }),
     'sharing-person-remove': change(({person, confirm, confirmed}) => {
@@ -1231,8 +1243,10 @@ fixture.sessionSamples={"backup-jobs": {"schema": 1, "jobs": [{"schema": 1, "id"
   /** Null for an operation of another part. */
   fixture.answerSharing = (op, args) => {
     if (!Object.hasOwn(answers, op)) return null;
-    fixture.sharing.calls.push({op, args: 'password' in args ? {...args, password: true} : args});
     const delay = fixture.sharingDelays?.[op];
+    /** Before this moment the page has no answer. */
+    const until = performance.now() + (delay ?? 20);
+    fixture.sharing.calls.push({op, args: 'password' in args ? {...args, password: true} : args, until});
     try {
       if (fixture.failSharing?.[op]) refuse(fixture.failSharing[op]);
       const extra = Object.keys(args).filter(name => !operations[op].includes(name));
@@ -4225,14 +4239,19 @@ window.AnimaSharingWords = (() => {
     away: ['The server is not on your home network', 'warning'],
     on: ['Sharing is on', 'good'],
     failed: ['Sharing could not start', 'down'],
+    still_open: ['Open connections could not be ended', 'down'],
   };
   const titled = state => TITLES[state] ?? ['The state of sharing is not known', 'warning'];
+  /** Only these states mean that nobody can connect. Connections can be open in another one, also in one that is not known. */
+  const isShut = state => ['off', 'no_network', 'away', 'failed'].includes(state);
   const RIGHTS = {read: 'can open', write: 'can change'};
   const KINDS = {cable: 'Cable', wifi: 'Wi-Fi'};
   const kindOf = network => KINDS[network.kind] ?? 'Network card';
 
   /** What a person has to know before something is taken away (R-NEW-sharingcut). */
   const CUT = 'Everybody’s connection drops for a moment, also the connections of other people. Their computers connect again by themselves, but a copy that runs now can stop.';
+  /** The same, when it is not known whether people open the folder. */
+  const PERHAPS_CUT = `If people open this folder from other computers, ${CUT[0].toLowerCase()}${CUT.slice(1)}`;
   const NETWORK_WARNING = 'Choose only the network of your own home. Do not choose a network that other people use too, such as one in a café, a hotel or an office: everybody there could try to sign in.';
   const BAD_NAME = 'The home network cannot use its name, or another folder has almost the same one. Rename the folder first. Letters, digits, spaces and the signs - _ . \' ( ) & ! @ ~ can be used.';
   const PASSWORD_LENGTH = 'Type a password of 12 to 128 characters.';
@@ -4259,7 +4278,7 @@ window.AnimaSharingWords = (() => {
     return lines.length ? [...lines, ...shut] : ['Cannot open a folder yet.'];
   }
 
-  return {BAD_NAME, CUT, NETWORK_WARNING, RIGHTS, closed, kindOf, quoted, refusal, rights, several, titled, visible};
+  return {BAD_NAME, CUT, NETWORK_WARNING, PERHAPS_CUT, RIGHTS, closed, isShut, kindOf, quoted, refusal, rights, several, titled, visible};
 })();
 </script><script>
 /* The dialogs of the folders: a form that keeps what was typed when it is refused, and the typed name. */
@@ -4538,7 +4557,10 @@ window.AnimaFolderChanges = {
     }
 
     /** The share of the folder changes with it, and that ends each connection for a moment (R-NEW-sharingcut). */
-    const cut = id => isShared(id) ? html`<p data-folder-cut>People can open this folder from other computers. ${AnimaSharingWords.CUT}</p>` : '';
+    function cut(id) {
+      const shared = isShared(id);
+      return shared === false ? '' : html`<p data-folder-cut>${shared ? `People can open this folder from other computers. ${AnimaSharingWords.CUT}` : AnimaSharingWords.PERHAPS_CUT}</p>`;
+    }
 
     const requests = new WeakMap();
     /** Each try from one dialog is the same request, so a lost answer never makes a second folder. Another name or limit is another request. */
@@ -4732,8 +4754,11 @@ window.AnimaBackupPeople = {
       return folder.name === name ? `${earlier}: ${can}` : `${earlier} is now ${quoted(folder.name)}: ${can}`;
     }
 
+    /** A folder that came back can have a name that no share can have. */
+    const usable = ({folder}, sharing) => folder && !['bad_name', 'removed'].includes(sharing?.folders.find(entry => entry.id === folder.id)?.state);
     /** What happens with sharing after it. When that cannot be read, both cases are told. */
-    const after = sharing => !sharing ? 'Sharing starts at once if a home network is chosen on this server. If not, it stays off until you choose one.'
+    const after = (sharing, people) => !people.some(person => person.folders.some(grant => usable(grant, sharing))) ? 'Nobody has a folder here that can be shared yet. Choose the folders of each person in Folders, under Sharing.'
+      : !sharing ? 'Sharing starts at once if a home network is chosen on this server. If not, it stays off until you choose one.'
       : sharing.network ? 'A home network is chosen on this server, so sharing starts at once.' : 'Sharing stays off until you choose the home network on this server.';
 
     async function preview(copy) {
@@ -4756,7 +4781,7 @@ window.AnimaBackupPeople = {
       dialog.modal(TITLE, html`${people.length ? html`<div class="backup-list">${rows}</div>` : html`<p>This copy holds no people of shared folders.</p>`}${
         people.length && lost && !present ? notice({tone: 'warning', title: 'Some folders did not come back yet. Bring them back first. A folder that comes later opens for nobody until you choose it in Sharing.'}) : ''}${
         people.length && present ? notice({tone: 'warning', title: 'This server has people already, so these cannot come back.', line: 'Remove the people of this server first, or add the others by hand. Both are in Folders, under Sharing.'}) : ''}${
-        possible ? html`<p data-people-after>Their passwords stay the same. ${after(network)}</p>` : ''}`,
+        possible ? html`<p data-people-after>Their passwords stay the same. ${after(network, people)}</p>` : ''}`,
       html`${back}${cancel}${possible ? action({label: 'Bring the people back', action: 'backup-people-start', glyph: null, tone: 'primary'}) : ''}`);
     }
 
@@ -5039,11 +5064,14 @@ window.AnimaSharingPage = (() => {
   }
 
   const facts = list => html`<dl class="placed">${list.map(([name, value]) => html`<div><dt>${name}</dt><dd>${value}</dd></div>`)}</dl>`;
+  /** The home network is chosen, and no network of now is it. */
+  const absent = state => state === 'on' ? 'A home network is chosen. Its router did not answer just now, so the addresses are not shown. Refresh the page.'
+    : state === 'away' ? 'A home network is chosen, and the server is not on it now.' : 'A home network is chosen. The server is not on it now, or its router did not answer just now.';
   function network(value, can) {
     const here = value.networks.find(entry => entry.home);
-    const about = !value.network ? html`<p>No network is chosen, so nobody can connect.</p>`
+    const about = !value.network ? html`<p>${words.isShut(value.state) ? 'No network is chosen, so nobody can connect.' : 'No network is chosen.'}</p>`
       : here ? facts([['Connection', words.kindOf(here)], ['Address of this server', here.address], ['Address of the router', here.routerAddress ?? 'Not known']])
-        : html`<p>A home network is chosen, and the server is not on it now.</p>`;
+        : html`<p>${absent(value.state)}</p>`;
     // The card of the state has the button already when the network is the next step.
     const next = ['no_network', 'away'].includes(value.state) || !can('sharing-network-set') ? '' : choose(value.network ? 'Choose another network' : 'Choose the home network');
     const stop = value.network && can('sharing-network-clear') ? action({label: 'Stop sharing', action: 'sharing-stop', glyph: null, tone: 'danger'}) : '';
@@ -5061,13 +5089,14 @@ window.AnimaSharingPage = (() => {
       : html`<div class="card"><p>The address of this server is not known at the moment. Refresh the page.</p></div>`});
   }
 
+  const stale = readAt => notice({tone: 'warning', live: true, title: `The last check failed. What you see is from ${readAt.toLocaleTimeString([], {timeStyle: 'short'})}.`});
+
   function page(view) {
     const {value, can, failed, readAt, loading, problem} = view;
     const refresh = action({label: 'Refresh', action: 'folders-refresh', glyph: 'renew', busy: loading});
     if (!value) return html`${top({title: 'Sharing', back: true, actions: refresh})}${failed
       ? notice({tone: 'warning', live: true, title: 'Sharing could not be read.', line: problem}) : html`<p role="status">Reading who can open the folders…</p>`}`;
-    const old = failed ? notice({tone: 'warning', live: true, title: `The last check failed. What you see is from ${readAt.toLocaleTimeString([], {timeStyle: 'short'})}.`}) : '';
-    return html`${top({title: 'Sharing', back: true, actions: html`${value.people.length && can('sharing-person-add') ? add('primary') : ''}${refresh}`})}${told(view.told)}${old}${
+    return html`${top({title: 'Sharing', back: true, actions: html`${value.people.length && can('sharing-person-add') ? add('primary') : ''}${refresh}`})}${told(view.told)}${failed ? stale(readAt) : ''}${
       stateCard(value, can)}<div class="home-grid backup-grid"><div class="home-main">${
       section({title: 'People', children: people(value, can)})}${unusable(value)}${connect(value)}</div><div class="home-side">${network(value, can)}</div></div>`;
   }
@@ -5077,16 +5106,19 @@ window.AnimaSharingPage = (() => {
     detail: value ? words.titled(value.state)[0] : 'Who can open these folders', data: {action: 'sharing-open'}})}</div>`});
 
   /** Who can open one folder. */
-  function access({value, failed, problem}, id) {
+  function access({value, failed, readAt, problem}, id) {
     const folder = value?.folders.find(entry => entry.id === id);
     const holders = (value?.people ?? []).flatMap(person => person.folders.filter(grant => grant.id === id).map(({right}) => ({person, right})));
     const list = holders.map(({person, right}) => row({title: visible(person.name), value: words.RIGHTS[right] ?? 'Access not known'}));
+    const shut = words.isShut(value?.state);
+    const troubled = title => notice({tone: 'warning', title: `${title}.`, line: shut ? 'Nobody can connect now.' : value.words});
     const state = !value ? html`<p role="status">${failed ? `Who can open this folder could not be read. ${problem}` : 'Reading who can open this folder…'}</p>`
+      : !shut && value.state !== 'on' ? troubled(words.titled(value.state)[0])
       : !folder ? html`<p>Sharing does not know this folder yet. Refresh the page.</p>`
         : folder.state === 'bad_name' ? notice({tone: 'warning', title: 'This folder cannot be shared.', line: words.BAD_NAME})
-          : holders.length && value.state !== 'on' ? notice({tone: 'warning', title: `${words.titled(value.state)[0]}.`, line: 'Nobody can connect now.'}) : '';
-    return section({title: 'Who can open it', attributes: {'data-access': true}, children: html`<div class="card">${state}${
-      folder && !list.length ? html`<p>Nobody can open it from another computer.</p>` : list}${linkRow({glyph: 'user-avatar', title: 'Sharing', detail: 'Change who can open the folders', data: {action: 'sharing-open'}})}</div>`});
+          : shut && holders.length ? troubled(words.titled(value.state)[0]) : '';
+    return section({title: 'Who can open it', attributes: {'data-access': true}, children: html`<div class="card">${value && failed ? stale(readAt) : ''}${state}${
+      folder && !list.length ? html`<p>${shut || value.state === 'on' ? 'Nobody can open it from another computer.' : 'No person has access to it.'}</p>` : list}${linkRow({glyph: 'user-avatar', title: 'Sharing', detail: 'Change who can open the folders', data: {action: 'sharing-open'}})}</div>`});
   }
 
   return {page, link, access};
@@ -5094,10 +5126,11 @@ window.AnimaSharingPage = (() => {
 </script><script>
 /* The changes of sharing: people, their folders and passwords, and the home network. */
 window.AnimaSharingChanges = {
-  create({call, supports, dialog, forms, valueOf, refresh, done}) {
+  create({call, supports, dialog, forms, now, place, refresh, done}) {
     const {action, html} = AnimaParts;
     const words = AnimaSharingWords;
     const {CUT, quoted, visible} = words;
+    const valueOf = () => now().value;
     const personOf = id => valueOf()?.people.find(person => person.id === id);
     const named = (lead, person) => html`<p>${lead}</p><p class="folder-path"><strong>${visible(person.name)}</strong></p>`;
 
@@ -5111,14 +5144,20 @@ window.AnimaSharingChanges = {
       return requests.get(form);
     }
 
+    /** How many forms were sent, for a read that must not take the place of an answer. */
+    let sent = 0;
+    let running = 0;
     async function change(form, op, args, told) {
+      sent++;
+      running++;
       const answer = await forms.send(form, call(op, {...args, ...op === 'sharing-network-clear' ? {} : {requestId: identity(form)}}).catch(error => {
         void refresh(); // The change can be made all the same, and the page must not show the state from before it.
         throw error;
-      }));
+      }).finally(() => { running--; }));
       if (answer === dialog.superseded) return refresh();
       dialog.close();
-      await done(['on', 'off'].includes(answer.state) || op === 'sharing-network-clear' ? told : `${told} ${answer.words}`);
+      const more = op === 'sharing-network-clear' && words.isShut(answer.state) ? ' Nobody can connect.' : ['on', 'off'].includes(answer.state) ? '' : ` ${answer.words}`;
+      await done(told + more);
     }
 
     /** The suggested password is never a part of the markup: it goes into its place as text, and the dialog empties that when it closes. */
@@ -5128,8 +5167,9 @@ window.AnimaSharingChanges = {
       <div data-sharing-typed${suggested ? ' hidden' : ''}><label>Password<input name="password" type="password" data-secret autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="sharing-password-hint" required${suggested ? ' disabled' : ''}></label>
       <label class="reveal-password"><input type="checkbox" data-reveal-password> Show what I type</label><p class="hint" id="sharing-password-hint">12 to 128 characters. The server cannot show it again.</p></div>`;
     async function withPassword(open) {
+      const page = place();
       const answer = await forms.ask(supports('sharing-suggest-password') ? call('sharing-suggest-password').catch(() => null) : Promise.resolve(null));
-      if (answer === dialog.superseded) return;
+      if (answer === dialog.superseded || place() !== page) return;
       const panel = open(!!answer?.password);
       if (answer?.password) panel.querySelector('.sharing-secret').textContent = answer.password;
     }
@@ -5193,13 +5233,19 @@ window.AnimaSharingChanges = {
         lead: html`${lead}${state === 'on' ? html`<p>With another network, each connection of now ends.</p>` : ''}`, fields: html`<fieldset class="sharing-networks"><legend>Networks of this server</legend>${found.map(choice)}</fieldset>`});
     }
     async function networksAgain() {
-      if (await forms.ask(refresh()) !== dialog.superseded) networks();
+      if (running) return;
+      const before = sent;
+      if (await forms.ask(refresh()) === dialog.superseded || sent !== before) return;
+      const {failed, problem} = now();
+      if (failed) throw Error(`The networks could not be read, so these are the ones from before. ${problem}`);
+      networks();
     }
 
     /** After an answer that came too late the person can be gone behind the open dialog. */
     function known(form) {
       const person = personOf(form.dataset.person);
-      if (!person) throw Error('This person is not there any more. Close this and look at the list.');
+      if (!person) throw Error(valueOf()?.state === 'still_open' ? 'This person is not in the list any more, but the server could not end the open connections. Restart the server, so that nobody keeps access.'
+        : 'This person is not there any more. Close this and look at the list.');
       return person;
     }
     /** A click on a row that is gone since the last reading does nothing but read again. */
@@ -5224,7 +5270,7 @@ window.AnimaSharingChanges = {
           if (!router) throw Error('Choose a network.');
           return change(form, 'sharing-network-set', {network: {interface: card, router}}, 'The home network is chosen.');
         },
-        'sharing-stop-form': form => change(form, 'sharing-network-clear', {confirmed: true}, 'Sharing has ended. Nobody can connect.'),
+        'sharing-stop-form': form => change(form, 'sharing-network-clear', {confirmed: true}, 'Sharing has ended.'),
       },
       change(field) {
         if (field.matches('[data-sharing-own]')) own(field);
@@ -5236,7 +5282,7 @@ window.AnimaSharingChanges = {
 </script><script>
 /* Sharing on the home network: its reading, for the Sharing page and for the pages of the folders. */
 window.AnimaSharing = {
-  create({call, supports, dialog, forms, unlocked, tell, changed}) {
+  create({call, supports, dialog, forms, unlocked, place, tell, changed}) {
     /** This sentence of the session (sharing.rs, letter for letter) says that the system has no such program. */
     const ABSENT = 'This version of Anima OS cannot share folders on the home network.';
     let problem = '';
@@ -5252,14 +5298,20 @@ window.AnimaSharing = {
       if (list.loading) await list.refresh();
       if (unlocked()) await refresh();
     }
-    const changes = AnimaSharingChanges.create({call, supports, dialog, forms, valueOf: () => list.value, refresh: settled,
-      async done(text) { tell(text); await settled(); }});
     const now = () => ({value: list.value, failed: list.failed, readAt: list.observedAt, loading: list.loading, problem});
+    const changes = AnimaSharingChanges.create({call, supports, dialog, forms, now, place, refresh: settled,
+      async done(text) { tell(text); await settled(); }});
+    /** Whether people have access to a folder, or null when that is not known at the moment. */
+    function isShared(id) {
+      if (!offered()) return false;
+      const folder = list.value?.folders.find(entry => entry.id === id);
+      return folder?.people ? true : !folder || list.failed ? null : false;
+    }
 
     return {
       ...changes, refresh, settled, offered, clear() { list.clear(); problem = ''; },
       get loading() { return list.loading; },
-      isShared: id => !!list.value?.folders.find(folder => folder.id === id)?.people,
+      isShared,
       render: shown => offered() ? AnimaSharingPage.page({...shown, ...now()}) : AnimaSharingPage.page({...shown, ...now(), value: undefined, failed: true, problem: ABSENT}),
       link: () => offered() ? AnimaSharingPage.link(list.value) : '',
       access: id => offered() ? AnimaSharingPage.access(now(), id) : '',
@@ -5859,7 +5911,7 @@ window.AnimaFolders = {
     const heading = selector => (document.querySelector(`.page-content ${selector}`) ?? document.querySelector('.page-content h1'))?.focus();
 
     const shared = {call, supports, dialog, forms, unlocked, size, sized, changed, space, folderOf, isShared: id => sharing.isShared(id), pointsOf: () => detail?.reading.value?.points ?? []};
-    const sharing = AnimaSharing.create({...shared, tell});
+    const sharing = AnimaSharing.create({...shared, tell, place: () => view});
     const files = AnimaFolderFiles.create({...shared, done: tell});
     const changes = AnimaFolderChanges.create({...shared, done: finished});
     const bring = AnimaBringOver.create({...shared, tell, shows: onPage, opened: openBring});

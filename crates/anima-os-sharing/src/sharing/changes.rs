@@ -170,7 +170,8 @@ impl<H: Host> Sharing<H> {
         if let Err(error) = next.save(&self.paths.record) {
             // The last step can fail after the new record has its name. The drive decides.
             self.record = Record::load(&self.paths.record)?;
-            self.follow()?;
+            // `StillOpen` would say that the change is saved. The state of the list has it.
+            drop(self.follow());
             return Err(error);
         }
         self.record = next;

@@ -10,13 +10,13 @@ const dialog = text('.dialog');
 const told = text('[data-folder-told]');
 const card = `document.querySelector('[data-sharing-state]')`;
 const closed = `document.querySelector('.overlay').hidden`;
-const calls = op => `fixture.sharing.calls.filter(call => call.op === '${op}')`;
+export const calls = op => `fixture.sharing.calls.filter(call => call.op === '${op}')`;
 const last = op => `${calls(op)}.at(-1)?.args`;
 const HOSTILE = '<img data-untrusted-person src=x onerror=alert(1)>';
 const SUGGESTED = 'k7mw-9hqx-t3ra-vd5n';
 const OWN = 'seven old boats at sea';
-const CUT = 'connection drops for a moment';
-const plant = password => `fixture.sharing.passwordCodes = ${JSON.stringify([...password].map(letter => letter.charCodeAt(0)))}`;
+export const CUT = 'connection drops for a moment';
+export const plant = password => `fixture.sharing.passwordCodes = ${JSON.stringify([...password].map(letter => letter.charCodeAt(0)))}`;
 
 export async function checkSharing(tools) {
   const {js, click, assert, cmd} = tools;
@@ -27,21 +27,21 @@ export async function checkSharing(tools) {
   await assert('fixture.pending === 0', 'Sharing leaves nothing behind');
 }
 
-async function open(tools, state = 'on', code = '') {
+export async function open(tools, state = 'on', code = '') {
   await visit(tools, 'few', `fixture.useSharing('${state}'); ${plant(SUGGESTED)}; ${code}`);
   await tools.click('main [data-action=sharing-open]');
   await tools.until(`${text('main h1')} === 'Sharing' && !!${card}`);
 }
 /** As a person types: what is there goes, and the page hears of it. */
-const type = ({js}, field, value) => js(`{ const input = document.querySelector('.dialog [name=${field}]'); input.focus(); input.value = ${JSON.stringify(value)}; input.dispatchEvent(new Event('input', {bubbles: true})); }`);
-const choose = ({js}, name, right) => js(`{ const field = [...document.querySelectorAll('.sharing-folder')].find(row => row.querySelector('span').firstChild.textContent === ${JSON.stringify(name)}).querySelector('select');
+export const type = ({js}, field, value) => js(`{ const input = document.querySelector('.dialog [name=${field}]'); input.focus(); input.value = ${JSON.stringify(value)}; input.dispatchEvent(new Event('input', {bubbles: true})); }`);
+export const choose = ({js}, name, right) => js(`{ const field = [...document.querySelectorAll('.sharing-folder')].find(row => row.querySelector('span').firstChild.textContent === ${JSON.stringify(name)}).querySelector('select');
   field.value = '${right}'; for (const kind of ['input', 'change']) field.dispatchEvent(new Event(kind, {bubbles: true})); }`);
 const person = (name, action) => `[data-person="' + fixture.sharing.people.find(person => person.name === ${JSON.stringify(name)}).id + '"] [data-action=${action}]`;
-const act = ({js}, name, action) => js(`{ const button = document.querySelector('${person(name, action)}'); button.focus(); button.click(); }`);
+export const act = ({js}, name, action) => js(`{ const button = document.querySelector('${person(name, action)}'); button.focus(); button.click(); }`);
 
 async function checkWords({js, assert}) {
   const sources = ['sharing/words.rs', 'folders/words.rs', 'sharing.rs'].map(name => readFileSync(resolve(import.meta.dir, '../../../crates/anima-os-session/src/linux', name), 'utf8')).join('\n');
-  for (const sentence of Object.values(await js('fixture.sharingWords'))) if (!sources.includes(`"${sentence}"`)) throw Error(`The session does not say: ${sentence}`);
+  for (const sentence of await js('Object.values({...fixture.sharingWords, ...fixture.sharingOpen})')) if (!sources.includes(`"${sentence}"`)) throw Error(`The session does not say: ${sentence}`);
   const page = readFileSync(resolve(import.meta.dir, '../../console/sharing.js'), 'utf8') + readFileSync(resolve(import.meta.dir, '../../console/folders.js'), 'utf8');
   for (const [, sentence] of page.matchAll(/'((?:This version of Anima OS cannot share|The change is saved)[^']+)'/g)) if (!sources.includes(`"${sentence}"`)) throw Error(`The page waits for a sentence that the session does not say: ${sentence}`);
   await assert(`fixture.sharingOperations.every(op => Object.hasOwn(fixture.operations, op))`, 'The session publishes each operation of sharing');
@@ -50,7 +50,7 @@ async function checkWords({js, assert}) {
 async function checkStates(tools) {
   const {js, click, assert} = tools;
   for (const [state, title, next] of [['none', 'Nobody can open a folder yet', 'sharing-person-new'], ['off', 'Nobody can open a folder yet', null], ['no_network', 'No home network is chosen', 'sharing-network-choose'],
-    ['away', 'The server is not on your home network', 'sharing-network-choose'], ['on', 'Sharing is on', null], ['failed', 'Sharing could not start', null]]) {
+    ['away', 'The server is not on your home network', 'sharing-network-choose'], ['on', 'Sharing is on', null], ['failed', 'Sharing could not start', null], ['still_open', 'Open connections could not be ended', null], ['unknown', 'The state of sharing is not known', null]]) {
     await open(tools, state);
     await assert(`${card}.querySelector('strong').textContent === '${title}' && ${card}.querySelector('p').textContent === fixture.sharingWords['${state === 'none' ? 'off' : state}']`, `${state} says what it means and what to do`);
     await assert(`(${card}.querySelector('button')?.dataset.action ?? null) === ${JSON.stringify(next)}`, `${state} has its next step`);
@@ -158,10 +158,10 @@ async function checkRights(tools) {
   await js('delete fixture.sharingDelays');
   await act(tools, 'Ben', 'sharing-password');
   await assert(`${dialog}.includes('${CUT}') && ${dialog}.includes('Ben') && ${text('.sharing-secret')} === '${SUGGESTED}'`, 'A new password says that connections drop');
-  await js(`fixture.failSharing = {'sharing-password-set': 'The change is saved, but the server could not end the open connections. Restart the server, so that nobody keeps access.'}`);
+  await js(`fixture.sharing.broken = 'still_open'`);
   await click('#sharing-password-form [type=submit]');
-  await assert(`${dialog}.includes('Restart the server')`, 'Connections that did not end ask for a restart');
-  await js('delete fixture.failSharing');
+  await assert(`${dialog}.includes(fixture.sharingOpen.saved) && ${card}.dataset.sharingState === 'still_open' && ${card}.textContent.includes('Restart the server') && !${main}.includes('obody can connect')`, 'Connections that did not end ask for a restart, in the dialog and on the page behind it');
+  await js('fixture.sharing.broken = null');
   await click('#sharing-password-form [type=submit]');
   await assert(`${closed} && ${told} === '“Ben” has a new password.' && document.activeElement.dataset.action === 'sharing-password'`, 'The password is changed, and the focus is where it was');
   await act(tools, 'Ben', 'sharing-folders');
@@ -229,14 +229,18 @@ async function checkFolder(tools) {
   await assert(`${access}.includes('This folder cannot be shared.') && ${access}.includes('Rename the folder first.')`, 'A name that the network cannot use says so');
   await click('[data-access] [data-action=sharing-open]');
   await assert(`${text('main h1')} === 'Sharing' && document.activeElement.matches('h1')`, 'The way to Sharing starts on its title');
-  await js(`fixture.sharingDelays = {'sharing-list': 700}`);
+  const late = `${calls('sharing-list')}.some(call => call.until > performance.now())`;
+  await js(`fixture.useSharing('on'); fixture.sharingDelays = {'sharing-list': 700}`);
   await visit(tools, 'few');
   await js(`document.querySelector('main [data-action=folder-open]').click()`);
-  await assert(`${text('main h1')} === 'Family photos' && !!document.querySelector('[data-files]')`, 'A slow router holds nothing back on the page of a folder');
+  await assert(`${text('main h1')} === 'Family photos' && !!document.querySelector('[data-files] .file-row') && ${late}`, 'A slow router holds nothing back on the page of a folder');
+  // The list of now can only fail, so a state on the page would be the one from before the lock.
+  await js(`fixture.sharingDelays = {}; fixture.failSharing = {'sharing-list': 'Sharing does not answer. Try again in a moment.'}`);
   await relock({...tools, assert: async () => {}});
-  await js('delete fixture.sharingDelays');
-  await until(`${closed} && fixture.pending === 0`);
-  await assert(`${text('main h1')} === 'Folders'`, 'A late answer after a lock changes nothing');
+  await until(`${closed} && fixture.pending === 0 && !${late}`);
+  await js('new Promise(done => setTimeout(done, 100))');
+  await assert(`${text('main h1')} === 'Folders' && ${text('main [data-action=sharing-open]')}.includes('Who can open these folders')`, 'A late answer after a lock changes nothing');
+  await js('delete fixture.sharingDelays; delete fixture.failSharing');
 }
 
 async function checkRestore(tools) {
@@ -311,22 +315,35 @@ async function checkKeys(tools) {
   await cmd('Emulation.setDeviceMetricsOverride', {width: 1280, height: 800, deviceScaleFactor: 1, mobile: false});
 }
 
-/** Nothing that the page still holds has a password in it, also not its memory. */
+/** Nothing that the page still holds has a password in it, also not its memory. The page gets each one as numbers, so that no code of the test holds it. */
 async function checkSecrets(tools) {
   const {js, click, cmd, listen, consoleText, until} = tools;
-  await open(tools, 'on');
-  await click('main [data-action=sharing-person-new]');
-  await type(tools, 'name', 'Lee');
-  await click('#sharing-add-form [type=submit]');
-  await until(`${closed} && fixture.pending === 0`);
+  const [suggested, typed] = ['p4xe-7nkd-w9gs-c2vh', 'nine green doors by the lake'];
+  const clean = (where, content) => { for (const secret of [suggested, typed]) if (content.includes(secret)) throw Error(`The password is still in the ${where}`); };
+  const ends = {
+    'it is sent': async () => { await click('#sharing-add-form [type=submit]'); },
+    'a cancel': async () => { await click('.dialog [data-action=close]'); },
+    'a lock': async () => { await relock(tools); await click('main [data-action=sharing-open]'); },
+  };
+  for (const own of [false, true]) for (const [name, end] of Object.entries(ends)) {
+    await open(tools, 'on', plant(suggested));
+    await click('main [data-action=sharing-person-new]');
+    await type(tools, 'name', 'Lee');
+    if (own) await js(`document.querySelector('[data-sharing-own]').click(); ${plant(typed)}; { const input = document.querySelector('.dialog [name=password]'); input.value = String.fromCharCode(...fixture.sharing.passwordCodes); input.dispatchEvent(new Event('input', {bubbles: true})); }`);
+    const there = await js(`{ const shown = [...(document.querySelector('.dialog [name=password]:enabled')?.value ?? document.querySelector('.sharing-secret').textContent)]; shown.map(letter => letter.charCodeAt(0)).join() === fixture.sharing.passwordCodes.join(); }`);
+    if (!there) throw Error('The password was not in the dialog');
+    await end();
+    await until(`${closed} && fixture.pending === 0`);
+    if (name === 'it is sent' && !await js('fixture.sharing.matched.at(-1) === true')) throw Error('The password was not sent');
+    clean(`page after ${name}`, await js(`[document.documentElement.outerHTML, ...[...document.querySelectorAll('input')].map(input => input.value), JSON.stringify([{...localStorage}, {...sessionStorage}, fixture.sharing, fixture.calls]), location.href].join('\\n')`));
+  }
   const memory = [];
   listen('HeapProfiler.addHeapSnapshotChunk', ({chunk}) => memory.push(chunk));
   await cmd('HeapProfiler.collectGarbage');
   await cmd('HeapProfiler.takeHeapSnapshot', {reportProgress: false});
-  const page = await js(`[document.documentElement.outerHTML, JSON.stringify([{...localStorage}, {...sessionStorage}, fixture.sharing, fixture.calls]), location.href].join('\\n')`);
-  const places = {page, console: consoleText.join('\n'), memory: memory.join('')};
-  if (places.memory.length < 100_000) throw Error('The memory of the page was not read');
-  for (const [where, content] of Object.entries(places)) if (content.includes(SUGGESTED)) throw Error(`The password is still in the ${where}`);
+  if (memory.join('').length < 100_000) throw Error('The memory of the page was not read');
+  clean('console', consoleText.join('\n'));
+  clean('memory', memory.join(''));
 }
 
 export const sharingChecks = [checkWords, checkStates, checkPeople, checkAdd, checkRights, checkNetwork, checkFolder, checkRestore, checkKeys, checkSecrets];

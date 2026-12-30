@@ -1,9 +1,10 @@
 /* The changes of sharing: people, their folders and passwords, and the home network. */
 window.AnimaSharingChanges = {
-  create({call, supports, dialog, forms, valueOf, refresh, done}) {
+  create({call, supports, dialog, forms, now, place, refresh, done}) {
     const {action, html} = AnimaParts;
     const words = AnimaSharingWords;
     const {CUT, quoted, visible} = words;
+    const valueOf = () => now().value;
     const personOf = id => valueOf()?.people.find(person => person.id === id);
     const named = (lead, person) => html`<p>${lead}</p><p class="folder-path"><strong>${visible(person.name)}</strong></p>`;
 
@@ -17,14 +18,20 @@ window.AnimaSharingChanges = {
       return requests.get(form);
     }
 
+    /** How many forms were sent, for a read that must not take the place of an answer. */
+    let sent = 0;
+    let running = 0;
     async function change(form, op, args, told) {
+      sent++;
+      running++;
       const answer = await forms.send(form, call(op, {...args, ...op === 'sharing-network-clear' ? {} : {requestId: identity(form)}}).catch(error => {
         void refresh(); // The change can be made all the same, and the page must not show the state from before it.
         throw error;
-      }));
+      }).finally(() => { running--; }));
       if (answer === dialog.superseded) return refresh();
       dialog.close();
-      await done(['on', 'off'].includes(answer.state) || op === 'sharing-network-clear' ? told : `${told} ${answer.words}`);
+      const more = op === 'sharing-network-clear' && words.isShut(answer.state) ? ' Nobody can connect.' : ['on', 'off'].includes(answer.state) ? '' : ` ${answer.words}`;
+      await done(told + more);
     }
 
     /** The suggested password is never a part of the markup: it goes into its place as text, and the dialog empties that when it closes. */
@@ -34,8 +41,9 @@ window.AnimaSharingChanges = {
       <div data-sharing-typed${suggested ? ' hidden' : ''}><label>Password<input name="password" type="password" data-secret autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="sharing-password-hint" required${suggested ? ' disabled' : ''}></label>
       <label class="reveal-password"><input type="checkbox" data-reveal-password> Show what I type</label><p class="hint" id="sharing-password-hint">12 to 128 characters. The server cannot show it again.</p></div>`;
     async function withPassword(open) {
+      const page = place();
       const answer = await forms.ask(supports('sharing-suggest-password') ? call('sharing-suggest-password').catch(() => null) : Promise.resolve(null));
-      if (answer === dialog.superseded) return;
+      if (answer === dialog.superseded || place() !== page) return;
       const panel = open(!!answer?.password);
       if (answer?.password) panel.querySelector('.sharing-secret').textContent = answer.password;
     }
@@ -99,13 +107,19 @@ window.AnimaSharingChanges = {
         lead: html`${lead}${state === 'on' ? html`<p>With another network, each connection of now ends.</p>` : ''}`, fields: html`<fieldset class="sharing-networks"><legend>Networks of this server</legend>${found.map(choice)}</fieldset>`});
     }
     async function networksAgain() {
-      if (await forms.ask(refresh()) !== dialog.superseded) networks();
+      if (running) return;
+      const before = sent;
+      if (await forms.ask(refresh()) === dialog.superseded || sent !== before) return;
+      const {failed, problem} = now();
+      if (failed) throw Error(`The networks could not be read, so these are the ones from before. ${problem}`);
+      networks();
     }
 
     /** After an answer that came too late the person can be gone behind the open dialog. */
     function known(form) {
       const person = personOf(form.dataset.person);
-      if (!person) throw Error('This person is not there any more. Close this and look at the list.');
+      if (!person) throw Error(valueOf()?.state === 'still_open' ? 'This person is not in the list any more, but the server could not end the open connections. Restart the server, so that nobody keeps access.'
+        : 'This person is not there any more. Close this and look at the list.');
       return person;
     }
     /** A click on a row that is gone since the last reading does nothing but read again. */
@@ -130,7 +144,7 @@ window.AnimaSharingChanges = {
           if (!router) throw Error('Choose a network.');
           return change(form, 'sharing-network-set', {network: {interface: card, router}}, 'The home network is chosen.');
         },
-        'sharing-stop-form': form => change(form, 'sharing-network-clear', {confirmed: true}, 'Sharing has ended. Nobody can connect.'),
+        'sharing-stop-form': form => change(form, 'sharing-network-clear', {confirmed: true}, 'Sharing has ended.'),
       },
       change(field) {
         if (field.matches('[data-sharing-own]')) own(field);

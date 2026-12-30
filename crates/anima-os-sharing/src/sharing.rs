@@ -60,6 +60,8 @@ pub enum State {
     On,
     /// Something of the server failed. Nothing is shared until it works again.
     Failed,
+    /// Something of the server failed, and what was open before can still be open.
+    StillOpen,
 }
 
 pub struct Sharing<H> {
@@ -114,8 +116,9 @@ impl<H: Host> Sharing<H> {
         match self.enforce() {
             Ok(state) => self.state = state,
             Err(error) => {
-                eprintln!("anima-os-sharing: nothing is shared: {error}");
+                eprintln!("anima-os-sharing: sharing ends: {error}");
                 if let Err(Error::StillOpen) = self.close() {
+                    self.state = State::StillOpen;
                     return Err(Error::StillOpen);
                 }
             }

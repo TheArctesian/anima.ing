@@ -1,6 +1,6 @@
 /* Sharing on the home network: its reading, for the Sharing page and for the pages of the folders. */
 window.AnimaSharing = {
-  create({call, supports, dialog, forms, unlocked, tell, changed}) {
+  create({call, supports, dialog, forms, unlocked, place, tell, changed}) {
     /** This sentence of the session (sharing.rs, letter for letter) says that the system has no such program. */
     const ABSENT = 'This version of Anima OS cannot share folders on the home network.';
     let problem = '';
@@ -16,14 +16,20 @@ window.AnimaSharing = {
       if (list.loading) await list.refresh();
       if (unlocked()) await refresh();
     }
-    const changes = AnimaSharingChanges.create({call, supports, dialog, forms, valueOf: () => list.value, refresh: settled,
-      async done(text) { tell(text); await settled(); }});
     const now = () => ({value: list.value, failed: list.failed, readAt: list.observedAt, loading: list.loading, problem});
+    const changes = AnimaSharingChanges.create({call, supports, dialog, forms, now, place, refresh: settled,
+      async done(text) { tell(text); await settled(); }});
+    /** Whether people have access to a folder, or null when that is not known at the moment. */
+    function isShared(id) {
+      if (!offered()) return false;
+      const folder = list.value?.folders.find(entry => entry.id === id);
+      return folder?.people ? true : !folder || list.failed ? null : false;
+    }
 
     return {
       ...changes, refresh, settled, offered, clear() { list.clear(); problem = ''; },
       get loading() { return list.loading; },
-      isShared: id => !!list.value?.folders.find(folder => folder.id === id)?.people,
+      isShared,
       render: shown => offered() ? AnimaSharingPage.page({...shown, ...now()}) : AnimaSharingPage.page({...shown, ...now(), value: undefined, failed: true, problem: ABSENT}),
       link: () => offered() ? AnimaSharingPage.link(list.value) : '',
       access: id => offered() ? AnimaSharingPage.access(now(), id) : '',

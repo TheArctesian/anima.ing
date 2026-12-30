@@ -8,6 +8,7 @@ pub fn known(state: &str) -> &'static str {
         "away" => "away",
         "on" => "on",
         "failed" => "failed",
+        "still_open" => "still_open",
         _ => "unknown",
     }
 }
@@ -28,6 +29,9 @@ pub fn state(state: &str) -> &'static str {
         "failed" => {
             "Sharing could not start, so nobody can connect. The server tries again every 15 seconds. If this stays, restart the server."
         }
+        "still_open" => {
+            "Somebody can still be connected, also a person who has no access any more. Restart the server, so that nobody keeps access."
+        }
         _ => {
             "This console does not know the state of sharing. Refresh the page, or update the server."
         }
@@ -35,7 +39,7 @@ pub fn state(state: &str) -> &'static str {
 }
 
 /// Our sentence for a request that the program refused.
-pub fn refusal(code: &str) -> &'static str {
+pub fn refusal(operation: &str, code: &str) -> &'static str {
     match code {
         "not_found" => "This person or folder is no longer there. Refresh the page.",
         "name_taken" => "Another person already has this name. Choose another name.",
@@ -54,6 +58,10 @@ pub fn refusal(code: &str) -> &'static str {
         "not_confirmed" => "The typed name is not the same. Type it again.",
         "changed" => {
             "The server is not on this network any more. Look at the networks again, and choose again."
+        }
+        // A new person has to wait for the end of all earlier access, so this can come before the save.
+        "still_open" if operation == "sharing-person-add" => {
+            "The server could not end the open connections. Restart the server, then look at the list of people."
         }
         "still_open" => {
             "The change is saved, but the server could not end the open connections. Restart the server, so that nobody keeps access."

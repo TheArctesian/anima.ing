@@ -27,7 +27,7 @@ const CHANGE: Limit = Limit::Change(90);
 
 pub const INSTALLED: Owner<'static> = Owner {
     program: "/run/current-system/sw/bin/anima-os-sharing",
-    refusal: |_, code| words::refusal(code),
+    refusal: words::refusal,
     absent: "This version of Anima OS cannot share folders on the home network.",
 };
 

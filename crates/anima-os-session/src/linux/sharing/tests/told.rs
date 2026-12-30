@@ -21,12 +21,12 @@ const CODES: [&str; 15] = [
 
 #[tokio::test]
 async fn a_refusal_has_our_words() {
-    let general = words::refusal("");
+    let general = words::refusal("sharing-person-add", "");
     let mut all = Vec::new();
     for code in CODES {
         let error = ask(&Fake::refuses(code), "sharing-person-add", new_person()).await;
         let text = error.expect_err(code).to_string();
-        assert_eq!(text, words::refusal(code));
+        assert_eq!(text, words::refusal("sharing-person-add", code));
         assert_ne!(text, general, "{code}");
         all.push(text);
     }
@@ -43,17 +43,32 @@ async fn a_refusal_has_our_words() {
     }
 }
 
-/// The change is saved then, and the connections that are open go on.
-#[test]
-fn connections_that_did_not_end_ask_for_a_restart() {
-    let text = words::refusal("still_open");
-    assert!(text.contains("saved") && text.contains("Restart the server"));
+/// The connections that are open go on. Only a new person can be refused before the save.
+#[tokio::test]
+async fn connections_that_did_not_end_ask_for_a_restart() {
+    let password = json!({"person":PERSON,"password":PASSWORD});
+    let folders = json!({"person":PERSON,"folders":[]});
+    let person = json!({"person":PERSON,"confirm":"Anna","confirmed":true});
+    let network = json!({"network":{"interface":"eth0","router":"aa:aa:aa:aa:aa:01"}});
+    for (operation, args, saved) in [
+        ("sharing-person-add", new_person(), false),
+        ("sharing-password-set", password, true),
+        ("sharing-folders-set", folders, true),
+        ("sharing-person-remove", person, true),
+        ("sharing-network-set", network, true),
+        ("sharing-network-clear", json!({"confirmed":true}), true),
+    ] {
+        let error = ask(&Fake::refuses("still_open"), operation, args).await;
+        let text = error.expect_err(operation).to_string();
+        assert_eq!(text.contains("saved"), saved, "{operation}: {text}");
+        assert!(text.contains("Restart the server"), "{operation}: {text}");
+    }
 }
 
 #[tokio::test]
 async fn each_state_has_its_own_words_after_a_change_too() {
     let mut all = Vec::new();
-    for state in ["off", "no_network", "away", "on", "failed"] {
+    for state in ["off", "no_network", "away", "on", "failed", "still_open"] {
         let fake = Fake::done(&json!({"id":null,"state":state}));
         let args = json!({"confirmed":true});
         let answer = ask(&fake, "sharing-network-clear", args).await;
@@ -64,7 +79,7 @@ async fn each_state_has_its_own_words_after_a_change_too() {
     }
     all.sort_unstable();
     all.dedup();
-    assert_eq!(all.len(), 5);
+    assert_eq!(all.len(), 6);
     let later = Fake::done(&json!({"id":PERSON,"state":"a state of a later version"}));
     let answer = ask(&later, "sharing-person-add", new_person()).await;
     let answer = answer.expect("saved");

@@ -106,10 +106,36 @@ fn a_failure_never_leaves_access_behind_a_good_answer() {
             assert_eq!(house.code(&add), "still_open");
             assert_eq!(house.sharing.record.people.len(), 0);
         }
+        assert_eq!(house.sharing.state == State::StillOpen, open, "{broken:?}");
         house.world.broken.borrow_mut().clear();
         house.sharing.follow().unwrap();
+        assert_eq!(house.sharing.state, State::Off);
         assert!(!house.world.is_open(&connection) && !house.world.has_samba());
     }
+}
+
+fn state(house: &mut House) -> Value {
+    house.ask(&json!({"action": "list"})).unwrap()["state"].take()
+}
+
+/// It stays the state of the list until a later look closes all, also when only the gate works.
+#[test]
+fn what_is_still_open_is_told_until_it_is_closed() {
+    let (mut house, anna) = House::with_anna();
+    let (_, connection) = house.world.open(HOME, ANNA, "Films").unwrap();
+    let broken = ["nft", "stop", "start"];
+    house.world.broken.borrow_mut().extend(broken);
+    let folders = json!({"action": "set-folders", "id": anna, "folders": []});
+    assert_eq!(house.code(&folders), "still_open");
+    for _ in 0..2 {
+        assert!(house.world.is_open(&connection));
+        assert_eq!(state(&mut house), "still_open");
+        assert_eq!(house.sharing.follow().unwrap_err().code(), "still_open");
+    }
+    house.world.broken.borrow_mut().remove("nft");
+    assert_eq!(house.sharing.follow().unwrap(), State::Failed);
+    assert!(!house.world.is_open(&connection));
+    assert_eq!(state(&mut house), "failed");
 }
 
 #[test]
@@ -141,6 +167,11 @@ fn a_change_that_cannot_be_saved_is_not_done() {
         assert_eq!(house.right(ANNA, "Films"), Some(Right::Write));
         assert_eq!(house.right(BEN, "Films"), None);
     }
+    // `still_open` is for a change that is saved, and this one is not.
+    house.world.broken.borrow_mut().extend(["nft", "stop"]);
+    let request = json!({"action": "set-password", "id": anna, "password": "another password"});
+    assert_eq!(house.code(&request), "failed");
+    assert_eq!(state(&mut house), "still_open");
 }
 
 #[test]

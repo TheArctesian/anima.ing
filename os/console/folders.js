@@ -33,7 +33,7 @@ window.AnimaFolders = {
     const heading = selector => (document.querySelector(`.page-content ${selector}`) ?? document.querySelector('.page-content h1'))?.focus();
 
     const shared = {call, supports, dialog, forms, unlocked, size, sized, changed, space, folderOf, isShared: id => sharing.isShared(id), pointsOf: () => detail?.reading.value?.points ?? []};
-    const sharing = AnimaSharing.create({...shared, tell});
+    const sharing = AnimaSharing.create({...shared, tell, place: () => view});
     const files = AnimaFolderFiles.create({...shared, done: tell});
     const changes = AnimaFolderChanges.create({...shared, done: finished});
     const bring = AnimaBringOver.create({...shared, tell, shows: onPage, opened: openBring});

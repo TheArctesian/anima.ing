@@ -22,8 +22,11 @@ window.AnimaBackupPeople = {
       return folder.name === name ? `${earlier}: ${can}` : `${earlier} is now ${quoted(folder.name)}: ${can}`;
     }
 
+    /** A folder that came back can have a name that no share can have. */
+    const usable = ({folder}, sharing) => folder && !['bad_name', 'removed'].includes(sharing?.folders.find(entry => entry.id === folder.id)?.state);
     /** What happens with sharing after it. When that cannot be read, both cases are told. */
-    const after = sharing => !sharing ? 'Sharing starts at once if a home network is chosen on this server. If not, it stays off until you choose one.'
+    const after = (sharing, people) => !people.some(person => person.folders.some(grant => usable(grant, sharing))) ? 'Nobody has a folder here that can be shared yet. Choose the folders of each person in Folders, under Sharing.'
+      : !sharing ? 'Sharing starts at once if a home network is chosen on this server. If not, it stays off until you choose one.'
       : sharing.network ? 'A home network is chosen on this server, so sharing starts at once.' : 'Sharing stays off until you choose the home network on this server.';
 
     async function preview(copy) {
@@ -46,7 +49,7 @@ window.AnimaBackupPeople = {
       dialog.modal(TITLE, html`${people.length ? html`<div class="backup-list">${rows}</div>` : html`<p>This copy holds no people of shared folders.</p>`}${
         people.length && lost && !present ? notice({tone: 'warning', title: 'Some folders did not come back yet. Bring them back first. A folder that comes later opens for nobody until you choose it in Sharing.'}) : ''}${
         people.length && present ? notice({tone: 'warning', title: 'This server has people already, so these cannot come back.', line: 'Remove the people of this server first, or add the others by hand. Both are in Folders, under Sharing.'}) : ''}${
-        possible ? html`<p data-people-after>Their passwords stay the same. ${after(network)}</p>` : ''}`,
+        possible ? html`<p data-people-after>Their passwords stay the same. ${after(network, people)}</p>` : ''}`,
       html`${back}${cancel}${possible ? action({label: 'Bring the people back', action: 'backup-people-start', glyph: null, tone: 'primary'}) : ''}`);
     }
 
