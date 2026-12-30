@@ -26,6 +26,46 @@ async function inventory(page: Page) {
   };
 }
 
+async function ring(control: Locator) {
+  await expect(control).toBeFocused();
+  await expect.poll(() => control.evaluate(node => {
+    const probe = document.createElement('span');
+    probe.hidden = true;
+    probe.style.outline = 'var(--border-focus) solid var(--focus-ring)';
+    node.append(probe);
+    const expected = getComputedStyle(probe);
+    const actual = getComputedStyle(node);
+    const visible = node.matches(':focus-visible') && actual.outlineStyle === 'solid' &&
+      parseFloat(actual.outlineWidth) > 0 && actual.outlineWidth === expected.outlineWidth &&
+      actual.outlineColor === expected.outlineColor;
+    probe.remove();
+    return visible;
+  })).toBe(true);
+}
+
+async function tabTo(control: Locator) {
+  const tab = process.platform === 'darwin' && test.info().project.name === 'webkit' ? 'Alt+Tab' : 'Tab';
+  for (let step = 0; step < 6; step++) {
+    await control.page().keyboard.press(tab);
+    if (await control.evaluate(node => document.activeElement === node)) break;
+  }
+  await ring(control);
+}
+
+async function openCopy(opener: Locator, other: Locator, phone: boolean) {
+  if (phone) return opener.tap();
+  // Start one row earlier so Firefox sees a keyboard transition before activation.
+  await other.getByRole('button', { name: /^Details for / }).focus();
+  await tabTo(opener);
+  await opener.page().keyboard.press('Enter');
+}
+
+async function closeCopy(page: Page, phone: boolean) {
+  if (phone) return page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).tap();
+  await tabTo(page.getByRole('button', { name: 'Close inspector', exact: true }));
+  await page.keyboard.press('Enter');
+}
+
 async function capture(target: Locator, name: string) {
   await target.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await expect(target).toBeInViewport({ ratio: 1 });
@@ -58,14 +98,14 @@ for (const [width, theme] of [[390, 'dark'], [1440, 'light']] as const) {
       await expect(other.getByText('Downloaded', { exact: true })).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       await capture(row, 'downloading');
-      if (phone) await opener.tap();
-      else await opener.press('Enter');
+      await openCopy(opener, other, phone);
 
       const detail = page.getByRole('region', { name: active.address + ' on ' + active.place.name, exact: true });
       const identity = detail.getByText(active.id, { exact: true });
       await expect(identity).toBeVisible();
       await expect(detail).toContainText(active.repository);
       await expect(detail).toContainText('2.0 GiB of 5.0 GiB');
+      if (!phone) await ring(opener);
       await capture(detail, 'transfer');
       const initial = feed.reads();
       feed.stop();
@@ -76,9 +116,9 @@ for (const [width, theme] of [[390, 'dark'], [1440, 'light']] as const) {
       await expect(detail).not.toContainText(peer.id);
       await expect(detail).not.toContainText('Transferred');
       await expect(detail).toContainText(issue);
+      if (!phone) await ring(opener);
       await capture(detail, 'failed-detail');
-      if (phone) await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).tap();
-      else await page.getByRole('button', { name: 'Close inspector', exact: true }).press('Enter');
+      await closeCopy(page, phone);
       await expect(detail).toHaveCount(0);
       await expect(opener).toBeFocused();
       await expect(opener).toHaveAttribute('aria-expanded', 'false');
@@ -87,6 +127,7 @@ for (const [width, theme] of [[390, 'dark'], [1440, 'light']] as const) {
       await expect(row.getByText(issue, { exact: true })).toBeVisible();
       await expect(other.getByText('Downloaded', { exact: true })).toBeVisible();
       await expect(other).not.toContainText(issue);
+      if (!phone) await ring(opener);
       await capture(row, 'failed-row');
       for (const operation of ['HostingPullModel', 'HostingRemoveModelCopy', 'HostingKeepModelCopy', 'HostingValidateModelCopy']) {
         expect(hub.recording.where({ operation })).toHaveLength(0);

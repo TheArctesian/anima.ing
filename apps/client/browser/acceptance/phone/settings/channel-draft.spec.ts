@@ -18,6 +18,29 @@ async function reachable(control: Locator) {
   })).toEqual({ fits: true, top: true, bottom: true });
 }
 
+async function touchTargets(dialog: Locator) {
+  await expect(dialog).toHaveCSS('opacity', '1');
+  const surface = dialog.locator('.glass-layer[data-solid]');
+  await expect(surface).toHaveCSS('background-image', 'none');
+  await expect(surface).toHaveCSS('opacity', '1');
+  expect(await surface.evaluate(node => {
+    const probe = document.createElement('span');
+    probe.style.backgroundColor = 'var(--surface-overlay)';
+    node.append(probe);
+    const expected = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return getComputedStyle(node).backgroundColor === expected;
+  })).toBe(true);
+  for (const name of ['Cancel', 'Save']) await reachable(dialog.getByRole('button', { name, exact: true }));
+  const controls = dialog.locator('button, input, select, textarea');
+  const undersized = await controls.evaluateAll(nodes => nodes.flatMap(node => {
+    const target = node.matches('[type="radio"], [type="checkbox"]') ? node.closest('label') : node;
+    const box = target?.getBoundingClientRect();
+    return box && box.width >= 44 && box.height >= 44 ? [] : [node.id || node.tagName];
+  }));
+  expect(undersized).toEqual([]);
+}
+
 async function invalidField(dialog: Locator, field: Locator, reason: string) {
   const save = dialog.getByRole('button', { name: 'Save', exact: true });
   await reachable(save);
@@ -102,10 +125,12 @@ for (const [width, height, theme, userAgent] of [[320, 740, 'dark', ANDROID], [3
       await expect(dialog).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       await webhook(dialog);
+      await touchTargets(dialog);
       await capture('webhook-required.png');
       await ntfy(dialog);
       await capture('topic-invalid.png');
       await customize(dialog);
+      await touchTargets(dialog);
       await reachable(cancel);
       await capture('custom-template.png');
       await cancel.tap();
