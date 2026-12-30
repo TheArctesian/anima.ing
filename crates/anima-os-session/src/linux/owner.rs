@@ -16,16 +16,53 @@ const MOST_INPUT: usize = 128 * 1_024;
 
 pub struct Owner<'a> {
     pub program: &'a str,
-    /// Our own sentence for a code of the program, and a general one for a code that is new.
-    pub refusal: fn(&str) -> &'static str,
+    /// Our own sentence for an operation of the console and a code of the program, and a general
+    /// one for a code that is new.
+    pub refusal: fn(&str, &str) -> &'static str,
     /// What a system without the program says.
     pub absent: &'static str,
 }
 
+/// The most seconds that the program may take.
+#[derive(Clone, Copy)]
+pub enum Limit {
+    Read(u64),
+    /// The program can go on with a change after nobody waits for its answer any more.
+    Change(u64),
+}
+
+impl Limit {
+    const fn seconds(self) -> u64 {
+        match self {
+            Self::Read(seconds) | Self::Change(seconds) => seconds,
+        }
+    }
+
+    fn told(self, error: Error) -> Error {
+        match (self, error) {
+            (Self::Change(_), Error::TimedOut) => LATE,
+            (_, error) => error,
+        }
+    }
+}
+
+/// What the console asks of a program.
+pub struct Ask<'a> {
+    /// The operation of the console, for the words of a refusal.
+    pub operation: &'a str,
+    /// The one argument of the program.
+    pub word: &'a str,
+    pub input: &'a [u8],
+    pub limit: Limit,
+}
+
 impl Owner<'_> {
     /// The `data` of the one answer.
-    pub async fn ask(&self, word: &str, input: &[u8], seconds: u64) -> Result<Value> {
-        let mut reply = command::json_answer(self.program, &[word], Some(input), seconds).await?;
+    pub async fn ask(&self, ask: Ask<'_>) -> Result<Value> {
+        let seconds = ask.limit.seconds();
+        let mut reply = command::json_answer(self.program, &[ask.word], Some(ask.input), seconds)
+            .await
+            .map_err(|error| ask.limit.told(error))?;
         if reply["version"] != 1 {
             return Err(UNKNOWN);
         }
@@ -33,7 +70,7 @@ impl Owner<'_> {
             return Ok(reply["data"].take());
         }
         let code = reply["error"]["code"].as_str().unwrap_or_default();
-        Err(Error::Refused((self.refusal)(code)))
+        Err(Error::Refused((self.refusal)(ask.operation, code)))
     }
 
     /// An older system does not have the program, and says so.
@@ -48,6 +85,10 @@ impl Owner<'_> {
 
 pub const UNKNOWN: Error =
     Error::Refused("This part of the server gave an answer that this console does not know.");
+
+const LATE: Error = Error::Refused(
+    "This takes longer than expected and may still finish. Look at the list before you try again.",
+);
 
 pub fn absent(error: &Error) -> bool {
     matches!(error, Error::Io(cause) if cause.kind() == io::ErrorKind::NotFound)

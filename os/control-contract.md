@@ -247,11 +247,17 @@ The console session gives the `folder-*` operations to `anima-os-folders request
 
 The session shows its own sentence for each error code, never the message of a program, also for a failed job in `bring-status`. The password of an old server is only in the request and on the standard input of the program; the session clears its copies. The action history keeps the kind of the change and no name.
 
-Folder reads have 15 seconds and bring-over reads 30. `jobs` and `home` wait at most 5 seconds for the bring-over status. A job that is checked or copied is work in progress; one that is ready, failed or interrupted needs a person. These rows have no name. A status that cannot be read, or a state that is not known, makes the list incomplete. `lastPointAt` and `skipped` are null when an older program does not give them.
+Folder reads have 15 seconds (the list of all folders 10) and bring-over reads 30. `jobs` and `home` wait at most 5 seconds for the bring-over status. A job that is checked or copied is work in progress; one that is ready, failed or interrupted needs a person. These rows have no name. A status that cannot be read, or a state that is not known, makes the list incomplete. `lastPointAt` and `skipped` are null when an older program does not give them.
 
 `folder-file-remove` also needs `kind` (`folder`, `file` or `other`), which is what the person saw. The program refuses with `changed` when it is something else now, and with `unfinished` when it stopped before all was erased. The program stops an erase after one minute, and the session waits 120 seconds for its answer.
 
 `hidden` of `folder-files`, `unreadable` of `bring-browse`, and `changed` and `check.warnings` of a job are null when an older program does not give them. The session adds `check.words`: one sentence of its own for each code in `left` and `warnings`. When `bring-status` counts records that it cannot read, the list of work is incomplete. A copy that goes back to `ready` needs the person again and keeps its one row.
+
+`folders` says that this version has no shared folders when the program is absent. The words for a code can depend on the operation: `name_taken` for `folder-undelete`, `unfinished` for `folder-purge`, and `too_many`. `source_changed` and `not_found` have other words in a failed job than for a refused request.
+
+When a change reaches its time limit, the session says that it may still finish and that the person must look at the list first. A read says that it timed out; `folders` says that the shared folders are unavailable.
+
+`eraseBegan` in `removed` of a folder and `cancelling` of a job are null when an older program does not give them.
 
 ## Local console action history
 

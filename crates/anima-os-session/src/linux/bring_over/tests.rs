@@ -1,3 +1,5 @@
+mod told;
+
 use super::*;
 use crate::linux::{owner::fake::Fake, session::Session};
 use serde_json::json;
@@ -172,7 +174,7 @@ fn all_text_of_a_request_is_cleared() {
 
 #[tokio::test]
 async fn a_refusal_has_our_words_and_never_those_of_the_program() {
-    let general = refusal("");
+    let general = words::refusal("");
     for code in [
         "not_private",
         "no_answer",
@@ -192,7 +194,7 @@ async fn a_refusal_has_our_words_and_never_those_of_the_program() {
     ] {
         let error = ask(&Fake::refuses(code), "bring-sources", json!({})).await;
         let text = error.expect_err(code).to_string();
-        assert_eq!(text, refusal(code));
+        assert_eq!(text, words::refusal(code));
         assert_ne!(text, general, "{code}");
     }
     let error = ask(&Fake::refuses("new"), "bring-sources", json!({})).await;
@@ -206,7 +208,10 @@ async fn too_much_for_one_time_is_told_before_the_program_starts() {
     let fake = Fake::done(&json!({"job":JOB}));
     for items in [picks(101), skips(1_001)] {
         let error = ask(&fake, "bring-start", start(&server(), &items)).await;
-        assert_eq!(error.expect_err("many").to_string(), refusal("too_many"));
+        assert_eq!(
+            error.expect_err("many").to_string(),
+            words::refusal("too_many")
+        );
     }
     assert_eq!(fake.calls(), []);
     for items in [picks(100), skips(1_000)] {
@@ -225,14 +230,15 @@ async fn an_older_program_gives_null_for_what_it_does_not_know() {
         check
     };
     let changed = json!({"files":1,"bytes":2,"leftCount":0});
-    let new = json!({"id":JOB,"error":null,"skipped":["a/b"],"changed":changed,
+    let new = json!({"id":JOB,"error":null,"skipped":["a/b"],"changed":changed,"cancelling":false,
         "check":check(json!({"warnings":[]}))});
     let old = json!({"id":JOB,"error":null,"check":check(json!({}))});
     let fake = Fake::done(&json!({"jobs":[new, old, {"id":JOB,"error":null,"check":null}]}));
     let answer = ask(&fake, "bring-status", json!({})).await.expect("jobs");
-    let filled = json!({"id":JOB,"error":null,"skipped":null,"changed":null,
+    let filled = json!({"id":JOB,"error":null,"skipped":null,"changed":null,"cancelling":null,
         "check":check(json!({"warnings":null}))});
-    let none = json!({"id":JOB,"error":null,"skipped":null,"changed":null,"check":null});
+    let none =
+        json!({"id":JOB,"error":null,"skipped":null,"changed":null,"cancelling":null,"check":null});
     assert_eq!(answer["jobs"], json!([new, filled, none]));
 
     let page = json!({"entries":[],"next":null});
@@ -277,11 +283,11 @@ async fn each_code_of_a_check_has_our_words() {
 async fn a_failed_job_has_our_words_too() {
     let failed = |message: &str| {
         let error = json!({"code":"no_space","message":message});
-        json!({"jobs":[{"id":JOB,"error":error,"skipped":null,"changed":null},{"id":JOB,"error":null,"skipped":null,"changed":null}]})
+        json!({"jobs":[{"id":JOB,"error":error,"skipped":null,"changed":null,"cancelling":null},{"id":JOB,"error":null,"skipped":null,"changed":null,"cancelling":null}]})
     };
     let fake = Fake::done(&failed("private/name"));
     let answer = ask(&fake, "bring-status", json!({})).await;
-    assert_eq!(answer.expect("jobs"), failed(refusal("no_space")));
+    assert_eq!(answer.expect("jobs"), failed(words::refusal("no_space")));
 }
 
 #[tokio::test]

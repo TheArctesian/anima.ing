@@ -1,6 +1,6 @@
 //! What the owners of the drives and the folders keep. The readings come from their timers, so no
 //! read here wakes a drive.
-use super::{Error, Result, command, owner::or_null, session::DiskHealth};
+use super::{Error, Result, command, folders, session::DiskHealth};
 use chrono::{TimeDelta, Utc};
 use serde::Deserialize;
 use serde_json::Value;
@@ -12,7 +12,6 @@ mod tests;
 use age::Age;
 
 const STORAGE: &str = "/run/current-system/sw/bin/anima-os-storage";
-const FOLDERS: &str = "/run/current-system/sw/bin/anima-os-folders";
 
 /// What this console reads from the saved report of the drives.
 #[derive(Deserialize)]
@@ -71,10 +70,7 @@ pub async fn dispatch(operation: &str, args: &Value) -> Result<Value> {
         "data-volumes" => data_volumes().await,
         "drives" => drives(saved("drives").await?),
         "usage" => usage(saved("usage").await?),
-        "folders" => {
-            let reply = command::json_reply(FOLDERS, &["list"], 10).await;
-            folders(reply.map_err(|_| UNAVAILABLE_FOLDERS)?)
-        }
+        "folders" => folders::list(&folders::INSTALLED).await,
         _ => Err(Error::Refused("Unsupported storage operation.")),
     }
 }
@@ -128,18 +124,8 @@ fn aged(mut value: Value, limit: TimeDelta) -> Result<Value> {
     Ok(value)
 }
 
-fn folders(mut reply: Value) -> Result<Value> {
-    if reply["version"] != 1 || reply["ok"] != true || !reply["data"]["folders"].is_array() {
-        return Err(UNAVAILABLE_FOLDERS);
-    }
-    let mut data = reply["data"].take();
-    or_null(&mut data["folders"], "lastPointAt");
-    Ok(data)
-}
-
 const UNKNOWN_READING: Error =
     Error::Refused("The saved drive reading is not one that this console knows.");
-const UNAVAILABLE_FOLDERS: Error = Error::Refused("The shared folders are unavailable.");
 
 fn empty(args: &Value) -> Result<()> {
     if args.as_object().is_some_and(serde_json::Map::is_empty) {

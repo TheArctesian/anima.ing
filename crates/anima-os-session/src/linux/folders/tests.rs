@@ -1,3 +1,5 @@
+mod told;
+
 use super::*;
 use crate::linux::{owner::fake::Fake, session::Session};
 
@@ -214,6 +216,8 @@ async fn a_request_that_is_not_exact_reaches_no_program() {
 
 #[tokio::test]
 async fn a_refusal_has_our_words_and_never_those_of_the_program() {
+    let refusal = |code: &str| words::refusal("folder-point-remove", code);
+    let point = || of(json!({"point":POINT,"confirm":"Films","confirmed":true}));
     let general = refusal("");
     for code in [
         "bad_request",
@@ -229,15 +233,19 @@ async fn a_refusal_has_our_words_and_never_those_of_the_program() {
         "missing",
         "changed",
         "unfinished",
+        "erase_began",
+        "too_many",
+        "limit_below_use",
+        "not_running",
     ] {
         let fake = Fake::refuses(code);
-        let error = ask(&fake, "folder-undelete", of(json!({}))).await;
+        let error = ask(&fake, "folder-point-remove", point()).await;
         let text = error.expect_err(code).to_string();
         assert_eq!(text, refusal(code));
         assert_ne!(text, general, "{code}");
     }
     for code in ["failed", "a code of a later version"] {
-        let error = ask(&Fake::refuses(code), "folder-undelete", of(json!({}))).await;
+        let error = ask(&Fake::refuses(code), "folder-point-remove", point()).await;
         assert_eq!(error.expect_err(code).to_string(), general);
     }
 }

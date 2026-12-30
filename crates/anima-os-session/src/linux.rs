@@ -35,6 +35,8 @@ enum Error {
     Network(#[from] reqwest::Error),
     #[error(transparent)]
     Maintenance(#[from] anima_os_maintenance::Error),
+    #[error("The operation timed out. Check its state before retrying.")]
+    TimedOut,
     #[error("{0}")]
     Refused(&'static str),
     #[error("The operation failed: {0}")]

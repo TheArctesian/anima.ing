@@ -149,9 +149,7 @@ async fn capture(
     };
     let result = tokio::time::timeout(Duration::from_secs(seconds), request)
         .await
-        .unwrap_or(Err(Error::Refused(
-            "The operation timed out. Check its state before retrying.",
-        )));
+        .unwrap_or(Err(Error::TimedOut));
     if result.is_err() && child.try_wait()?.is_none() {
         child.kill().await?;
     }

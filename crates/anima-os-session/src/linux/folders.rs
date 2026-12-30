@@ -3,10 +3,11 @@
 mod request;
 #[cfg(test)]
 mod tests;
+mod words;
 
 use super::{
     Error, Result,
-    owner::{Owner, listed, member_or_null},
+    owner::{Ask, Limit, Owner, UNKNOWN, listed, member_or_null},
 };
 use request::{
     Create, Files, Folder, MakeDirectory, MoveFile, RemoveFile, RemoveFolder, RemovePoint, Rename,
@@ -18,16 +19,40 @@ use serde_json::{Value, json};
 const MOST_ENTRIES: usize = 1_000;
 const MOST_POINTS: usize = 1_000;
 
-const READ_SECONDS: u64 = 15;
-const CHANGE_SECONDS: u64 = 60;
+/// The list of all folders is also a part of other pages.
+const LIST: Limit = Limit::Read(10);
+const READ: Limit = Limit::Read(15);
+const CHANGE: Limit = Limit::Change(60);
 /// The program stops an erase after about a minute, and its answer must still arrive.
-const ERASE_SECONDS: u64 = 120;
+const ERASE: Limit = Limit::Change(120);
 
 pub const INSTALLED: Owner<'static> = Owner {
     program: "/run/current-system/sw/bin/anima-os-folders",
-    refusal,
+    refusal: words::refusal,
     absent: "This version of Anima OS does not have shared folders.",
 };
+
+/// Every folder, also the removed ones.
+pub async fn list(owner: &Owner<'_>) -> Result<Value> {
+    let ask = Ask {
+        operation: "folders",
+        word: "list",
+        input: b"",
+        limit: LIST,
+    };
+    let answer = owner.ask(ask).await;
+    let mut all = answer.map_err(|error| match owner.told(error) {
+        told @ Error::Refused(_) => told,
+        _ => Error::Refused("The shared folders are unavailable."),
+    })?;
+    if !all["folders"].is_array() {
+        return Err(UNKNOWN);
+    }
+    for folder in all["folders"].as_array_mut().into_iter().flatten() {
+        completed(folder);
+    }
+    Ok(all)
+}
 
 pub async fn dispatch(owner: &Owner<'_>, operation: &str, args: &Value) -> Result<Value> {
     let result = match operation {
@@ -42,17 +67,17 @@ async fn details(owner: &Owner<'_>, args: &Value) -> Result<Value> {
     let show = request::<Folder>("show", args)?;
     let list = request::<Folder>("list-points", args)?;
     let (mut folder, points) = tokio::try_join!(
-        owner.ask("request", &show, READ_SECONDS),
-        owner.ask("request", &list, READ_SECONDS),
+        requested(owner, "folder-details", &show, READ),
+        requested(owner, "folder-details", &list, READ),
     )?;
     let mut points = listed(points, "points", MOST_POINTS)?;
-    member_or_null(&mut folder, "lastPointAt");
+    completed(&mut folder);
     Ok(json!({"folder":folder,"points":points["points"].take()}))
 }
 
 async fn files(owner: &Owner<'_>, args: &Value) -> Result<Value> {
     let asked = request::<Files>("list-files", args)?;
-    let mut page = owner.ask("request", &asked, READ_SECONDS).await?;
+    let mut page = requested(owner, "folder-files", &asked, READ).await?;
     member_or_null(&mut page, "hidden");
     listed(page, "entries", MOST_ENTRIES)
 }
@@ -73,32 +98,32 @@ async fn change(owner: &Owner<'_>, operation: &str, args: &Value) -> Result<Valu
         "folder-file-remove" => request::<RemoveFile>("remove-file", args),
         _ => Err(Error::Refused("Unsupported folder operation.")),
     }?;
-    let seconds = match operation {
-        "folder-purge" | "folder-point-remove" | "folder-file-remove" => ERASE_SECONDS,
-        _ => CHANGE_SECONDS,
+    let limit = match operation {
+        "folder-purge" | "folder-point-remove" | "folder-file-remove" => ERASE,
+        _ => CHANGE,
     };
-    owner.ask("request", &asked, seconds).await
+    requested(owner, operation, &asked, limit).await
 }
 
-fn refusal(code: &str) -> &'static str {
-    match code {
-        "bad_request" => "The server did not accept this. Check what you entered, and try again.",
-        "bad_path" => "This name or place cannot be used in a shared folder.",
-        "not_a_folder" => "This is a file, not a folder.",
-        "not_found" => "This is no longer there. Refresh the page.",
-        "name_taken" => "Something else already has this name. Choose another name.",
-        "no_space" => "There is not enough space.",
-        "in_use" => {
-            "This folder cannot be changed now. An app may use it, or it may be in Removed. Refresh the page."
-        }
-        "not_confirmed" => "The typed name is not the same. Type it again.",
-        "busy" => "The server is busy with maintenance or another change. Try again soon.",
-        "clock_not_set" => {
-            "The clock of the server is not set. Connect the server to the internet, so that it reaches a time server."
-        }
-        "changed" => "This changed since you looked. Look at it again before you remove it.",
-        "unfinished" => "Part of it is erased. Remove it again to go on.",
-        "missing" => "The files of this folder are not on the drive.",
-        _ => "The server could not finish this. Refresh the page and look before you try again.",
+async fn requested(
+    owner: &Owner<'_>,
+    operation: &str,
+    input: &[u8],
+    limit: Limit,
+) -> Result<Value> {
+    let ask = Ask {
+        operation,
+        word: "request",
+        input,
+        limit,
+    };
+    owner.ask(ask).await
+}
+
+/// An older program does not give all of these.
+fn completed(folder: &mut Value) {
+    member_or_null(folder, "lastPointAt");
+    if let Some(removed) = folder.get_mut("removed") {
+        member_or_null(removed, "eraseBegan");
     }
 }
