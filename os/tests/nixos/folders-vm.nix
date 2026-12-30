@@ -142,6 +142,7 @@ pkgs.testers.runNixOSTest {
     machine.succeed("mkdir /persist/elsewhere && echo keep > /persist/elsewhere/keep")
     # A name that no command line would survive.
     odd = "--a\n'$(id)'"
+    aside = ""
 
     @part("applications and people can change each other's files, and a stranger none")
     def works_together():
