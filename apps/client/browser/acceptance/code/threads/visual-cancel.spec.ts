@@ -17,7 +17,16 @@ async function cancelRegion(page: Page, capture: Capture) {
   await expect(after).toBeFocused();
   await expect(after).toBeInViewport({ ratio: 1 });
   await expect(pair.getByText('The header changed.')).toBeVisible();
-  await expect(after.getByRole('img')).toHaveJSProperty('naturalWidth', 128);
+  // Both lazy thumbnails must have decoded before recording the comparison.
+  for (const [button, alt] of [[before, 'Warm header'], [after, 'Blue header']] as const) {
+    const thumbnail = button.locator('img');
+    await expect(thumbnail).toHaveAttribute('alt', alt);
+    const dimensions = await thumbnail.evaluate(async image => {
+      await image.decode();
+      return [image.naturalWidth, image.naturalHeight];
+    });
+    expect(dimensions).toEqual([128, 64]);
+  }
   await capture('comparison');
   await page.keyboard.press('Enter');
   const inspector = page.getByRole('region', { name: 'Image comparison inspector' });
