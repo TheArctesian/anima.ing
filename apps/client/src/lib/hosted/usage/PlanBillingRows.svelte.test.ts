@@ -9,11 +9,7 @@ import { POOL_ANSWER, withHub } from './usage.fixture';
 
 let app: ReturnType<typeof mount> | undefined;
 
-afterEach(async () => {
-  if (app) await unmount(app);
-  app = undefined;
-  document.body.replaceChildren();
-});
+afterEach(() => clear());
 
 const NOW = new Date('2026-11-20T08:05:00Z');
 const words = () => (document.body.textContent ?? '').replace(/\s+/g, ' ');
@@ -30,6 +26,19 @@ const figures = (answer: unknown = POOL_ANSWER): UsageAnswer => {
   if (usage === undefined) throw new Error('the fixture must parse');
   return { state: 'figures', usage };
 };
+
+const APPLE: AppleStore = {
+  solo: () => Promise.resolve(answered({ state: 'offer', price: '¤1.00', period: 'month' })),
+  subscribe: () => Promise.resolve(answered('solo')),
+  restore: () => Promise.resolve(answered('nothing')),
+  manage: () => Promise.resolve(answered(true)),
+};
+
+async function clear(): Promise<void> {
+  if (app) await unmount(app);
+  app = undefined;
+  document.body.replaceChildren();
+}
 
 describe('Plan and billing in Settings on a hosted hub (HM-T68)', () => {
   it('shows the plan with its price, the use and amount of the month, how it is billed and the time of the figures', async () => {
@@ -93,14 +102,8 @@ describe('Plan and billing in Settings on a hosted hub (HM-T68)', () => {
 
 describe('Plan and billing with Solo bought through Apple (M5-10)', () => {
   it('M5-10: in the iPhone app sells Solo through Apple, and no link or text sends the person to pay elsewhere', async () => {
-    const store: AppleStore = {
-      solo: () => Promise.resolve(answered({ state: 'offer', price: '¤1.00', period: 'month' })),
-      subscribe: () => Promise.resolve(answered('solo')),
-      restore: () => Promise.resolve(answered('nothing')),
-      manage: () => Promise.resolve(answered(true)),
-    };
     const budget = { ...POOL_ANSWER.budget, state: 'paused', used_percent: 100, warning: 100 };
-    await rows(figures({ ...POOL_ANSWER, budget }), store);
+    await rows(figures({ ...POOL_ANSWER, budget }), APPLE);
     await tick();
     flushSync();
     expect(words()).toContain('Subscribe');
@@ -141,26 +144,18 @@ describe('the payment card in Plan and billing (HM-T71)', () => {
   });
 
   it('HM-T71: leaves the row out when the card is not known, through Apple, when another pays and in the iPhone app', async () => {
-    const store: AppleStore = {
-      solo: () => Promise.resolve(answered({ state: 'offer', price: '¤1.00', period: 'month' })),
-      subscribe: () => Promise.resolve(answered('solo')),
-      restore: () => Promise.resolve(answered('nothing')),
-      manage: () => Promise.resolve(answered(true)),
-    };
     const cases: readonly (readonly [unknown, AppleStore | null])[] = [
       [POOL_ANSWER, null],
       [{ ...POOL_ANSWER, card: { brand: 'visa' } }, null],
       [{ ...POOL_ANSWER, card: CARD, paid_through: 'apple' }, null],
       [{ ...withHub({ paid_by_another: true }), card: null }, null],
-      [{ ...POOL_ANSWER, card: CARD }, store],
+      [{ ...POOL_ANSWER, card: CARD }, APPLE],
     ];
     for (const [answer, shop] of cases) {
       await rows(figures(answer), shop);
       expect(words()).not.toContain('Payment method');
       expect(cardLink()).toBeNull();
-      if (app) await unmount(app);
-      app = undefined;
-      document.body.replaceChildren();
+      await clear();
     }
   });
 
