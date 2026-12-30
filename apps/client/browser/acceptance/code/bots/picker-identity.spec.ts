@@ -109,6 +109,32 @@ async function repository(sheet: Locator) {
   await expect(chip).toBeFocused();
 }
 
+async function expectCreateFocus(create: Locator) {
+  await expect(create).toBeFocused();
+  await expect(create).toBeInViewport({ ratio: 1 });
+  expect(await create.evaluate(node => node.matches(':focus-visible'))).toBe(true);
+  await expect(create).toHaveCSS('outline-style', 'solid');
+  expect(await create.evaluate(node => parseFloat(getComputedStyle(node).outlineWidth))).toBeGreaterThanOrEqual(2);
+}
+
+async function submitByKeyboard(sheet: Locator) {
+  const keyboard = sheet.page().keyboard;
+  const cancel = sheet.getByRole('button', { name: 'Cancel' });
+  const create = sheet.getByRole('button', { name: /^Create/ });
+  // Start where Escape returned focus. The modal handles plain Tab on every engine.
+  for (let step = 0; step < 12; step++) {
+    await keyboard.press('Tab');
+    if (await cancel.evaluate(node => node === document.activeElement)) break;
+  }
+  await expect(cancel).toBeFocused();
+  await keyboard.press('Tab');
+  await expectCreateFocus(create);
+  await keyboard.press('Enter');
+  await expect(sheet.getByRole('alert')).toContainText('The hub refused');
+  await expect(create).toBeEnabled();
+  await expectCreateFocus(create);
+}
+
 test.use({ signedIn: true, reducedMotion: 'reduce', viewport: { width: 1280, height: 900 } });
 
 for (const theme of ['light', 'dark'] as const) {
@@ -127,8 +153,7 @@ for (const theme of ['light', 'dark'] as const) {
     await program(sheet);
     await repository(sheet);
     expect(attempts).toEqual([]);
-    await sheet.getByRole('button', { name: /^Create/ }).press('Enter');
-    await expect(sheet.getByRole('alert')).toContainText('The hub refused');
+    await submitByKeyboard(sheet);
     expect(attempts).toEqual([expect.objectContaining({ projectId: 'review', repositoryId: 'audit-copy', program: 'codex' })]);
     await expect(sheet.getByRole('button', { name: 'Repository: shared' })).toBeVisible();
     await expect(sheet.getByRole('button', { name: 'Program: Codex' })).toBeVisible();
