@@ -88,6 +88,11 @@ async fn take_times(
     for time in before {
         missed += miss(ticking, &mut *conn, (bot, *time), now).await?;
     }
+    // It came before the hub paused the bot: it is a missed time and no skipped one.
+    if bot.paused && late_on(bot, *due, now).is_some() {
+        missed += miss(ticking, conn, (bot, *due), now).await?;
+        return Ok((0, missed));
+    }
     let waiting = schedule::waiting(&mut *conn, bot.id).await?;
     let verdict = gate::verdict(bot, node, waiting);
     let reference = due.to_rfc3339_opts(SecondsFormat::Secs, true);

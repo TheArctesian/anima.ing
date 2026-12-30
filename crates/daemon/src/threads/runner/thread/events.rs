@@ -209,6 +209,7 @@ impl Thread {
             // Codex did not start its thread: the program ends, and its end stops the thread.
             Err(fault) => {
                 self.last_error = Some(fault.clone());
+                self.end_failed();
                 vec![said(DriveEvent::Notice { text: fault }), Step::EndProgram]
             }
         }

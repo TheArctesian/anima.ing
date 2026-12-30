@@ -9,7 +9,11 @@ use super::{Scene, results::execute, state, working};
 use crate::bots::{
     DEVICE,
     runs::records::{end, ended, records},
-    schedule::pauses::{channel, notices, paused},
+    schedule::{
+        READY,
+        pauses::{channel, notices, paused},
+        ticking,
+    },
 };
 
 const RESUME: &str = "mutation($id: ID!) { resumeBot(id: $id) { state pauseCause } }";
@@ -77,6 +81,23 @@ async fn thr_297_the_fifth_failure_pauses_the_bot_and_a_resume_counts_from_zero(
     );
     lost(&scene, &pool, &bot).await;
     assert_ne!(paused(&scene.bots, &bot).await[0], "PAUSED", "two failures");
+}
+
+/// The runs can pause a bot before the first round of the schedule after an outage reads its times.
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../../fixtures", scripts("devices"))
+)]
+async fn thr_298_the_times_before_the_fifth_failure_are_missed_and_not_skipped(pool: PgPool) {
+    let (scene, node, bot, mut thread) = working(&pool).await;
+    ran(&pool, &bot, &["failed"; 4]).await;
+    node.says(&mut thread, "stopped", &[stopped("error")]).await;
+    scene.round(204).await;
+    assert_eq!(paused(&scene.bots, &bot).await[1], "FAILURES");
+    execute(&pool, "DELETE FROM bots.triggers").await;
+    let ticking = ticking(&pool, &scene.bots, READY);
+    let tick = ticking.round(super::at(210)).await.expect("a round");
+    assert_eq!((tick.times, tick.missed), (0, 3), "13:00, 14:00 and 15:00");
 }
 
 /// Ends a run of `bot` whose launch the hub does not know, which is Lost.
